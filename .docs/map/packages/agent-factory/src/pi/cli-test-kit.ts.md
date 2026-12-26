@@ -25,7 +25,7 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/release-call.ts`](../base/release-call.ts.md)
 
 ## Interfaces

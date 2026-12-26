@@ -8,7 +8,7 @@ The architect is the agent that writes the contracts between a plan's specificat
 Consumes:
 - Command line: the plan store and the calling session's origin, an empty string for none
 - The job lock the spawning side already holds; the job wrapper gives it up at exit
-- The plan's full document as the text of the `plans.get` card
+- The plan's full document as markdown, the one `plans.get` shows with `full`
 
 Provides:
 - At most one architect turn per start, and none when the store's architect is no longer pending
@@ -16,7 +16,6 @@ Provides:
 
 Facts:
 - A failed turn is not retried here: the process fails, and the next run of the plan's approval starts a new one
-- It passes the check of a thread's handoff (`architecture-result.ts`) into `runArchitect`
 
 ## Directory
 
@@ -24,12 +23,11 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
-- [`packages/agent-factory/src/plan/architecture-result.ts`](architecture-result.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
+- [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
 ## Imported by
@@ -40,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runArchitectJob`](#interface-runArchitectJob) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/architect-runner.ts:16-25` |
+| [`runArchitectJob`](#interface-runArchitectJob) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/architect-runner.ts:15-24` |
 
 <a id="interface-runArchitectJob"></a>
 
-**`runArchitectJob`** · `packages/agent-factory/src/plan/architect-runner.ts:16-25` · function · ×0 files · ×0 uses
+**`runArchitectJob`** · `packages/agent-factory/src/plan/architect-runner.ts:15-24` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runArchitectJob(store: string, origin: string | null): Promise<void>

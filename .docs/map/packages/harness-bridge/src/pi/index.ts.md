@@ -31,22 +31,22 @@ Facts:
 
 - [`packages/harness-bridge/src/pi/client.ts`](client.ts.md)
 - [`packages/harness-bridge/src/pi/engine.ts`](engine.ts.md)
-- [`packages/harness-bridge/src/pi/service/paths.ts`](service/paths.ts.md)
-- [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md)
+- [`packages/harness-bridge/src/pi/wire/paths.ts`](wire/paths.ts.md)
 - [`packages/harness-bridge/src/places/piAgentDir.ts`](../places/piAgentDir.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TURN_LEFT_WITHOUT_END`](transcriptItems.ts.md#interface-TURN_LEFT_WITHOUT_END) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/transcriptItems.ts | `packages/harness-bridge/src/pi/index.ts:19` |
+| [`TURN_LEFT_WITHOUT_END`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/wire/operations.ts | `packages/harness-bridge/src/pi/index.ts:19` |
 | [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:28-63` |
 
 <a id="interface-TURN_LEFT_WITHOUT_END"></a>
 
 **`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/index.ts:19` · re-export · ×0 files · ×0 uses
 
-Defined in [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md#interface-TURN_LEFT_WITHOUT_END)
+Defined in [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END)
 
 <a id="interface-connectPi"></a>
 

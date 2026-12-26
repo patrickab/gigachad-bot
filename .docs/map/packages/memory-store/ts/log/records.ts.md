@@ -54,17 +54,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](#interface-Log) | class | ×8 | ×18 |  | `packages/memory-store/ts/log/records.ts:307-652` |
+| [`Log`](#interface-Log) | class | ×7 | ×17 |  | `packages/memory-store/ts/log/records.ts:307-652` |
 | [`record`](#interface-record) | function | ×7 | ×9 |  | `packages/memory-store/ts/log/records.ts:134-150` |
 | [`line`](#interface-line) | constant | ×6 | ×23 |  | `packages/memory-store/ts/log/records.ts:73` |
+| [`Item`](#interface-Item) | type | ×5 | ×10 |  | `packages/memory-store/ts/log/records.ts:107` |
 | [`text`](#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:74` |
-| [`Item`](#interface-Item) | type | ×4 | ×7 |  | `packages/memory-store/ts/log/records.ts:107` |
 | [`Action`](#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:160` |
+| [`Field`](#interface-Field) | type | ×3 | ×6 |  | `packages/memory-store/ts/log/records.ts:37-48` |
 | [`json`](#interface-json) | function | ×3 | ×5 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:87` |
-| [`Field`](#interface-Field) | type | ×2 | ×2 |  | `packages/memory-store/ts/log/records.ts:37-48` |
 | [`lines`](#interface-lines) | constant | ×2 | ×6 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:77-78` |
 | [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:655-660` |
 | [`RecordTool`](#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:284-290` |
+| [`RecordType`](#interface-RecordType) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:109-117` |
 | [`RecordWrite`](#interface-RecordWrite) | type | ×1 | ×1 | An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. | `packages/memory-store/ts/log/records.ts:121-130` |
 | [`Role`](#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:752-818` |
 | [`choice`](#interface-choice) | function | ×1 | ×6 |  | `packages/memory-store/ts/log/records.ts:81-84` |
@@ -74,7 +75,6 @@ Facts:
 | [`Folded`](#interface-Folded) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:170` |
 | [`LogView`](#interface-LogView) | type | ×0 | ×0 | The log as `appendWith`'s decide sees it under the lock. | `packages/memory-store/ts/log/records.ts:663-670` |
 | [`Op`](#interface-Op) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:159` |
-| [`RecordType`](#interface-RecordType) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:109-117` |
 | [`Schema`](#interface-Schema) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:176-182` |
 | [`SchemaOp`](#interface-SchemaOp) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:171` |
 | [`StaleEdit`](#interface-StaleEdit) | class | ×0 | ×0 | An edit refused because the item changed after its `based_on_seq`; `actions` are the item's lines since. | `packages/memory-store/ts/log/records.ts:276-282` |
@@ -83,7 +83,7 @@ Facts:
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:307-652` · class · ×8 files · ×18 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:307-652` · class · ×7 files · ×17 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
@@ -105,6 +105,14 @@ export function record<F extends Fields>(name: string, definition: RecordDefinit
 export const line
 ```
 
+<a id="interface-Item"></a>
+
+**`Item`** · `packages/memory-store/ts/log/records.ts:107` · type · ×5 files · ×10 uses
+
+```ts
+export type Item<F extends Fields = Fields>
+```
+
 <a id="interface-text"></a>
 
 **`text`** · `packages/memory-store/ts/log/records.ts:74` · constant · ×5 files · ×13 uses
@@ -113,20 +121,20 @@ export const line
 export const text
 ```
 
-<a id="interface-Item"></a>
-
-**`Item`** · `packages/memory-store/ts/log/records.ts:107` · type · ×4 files · ×7 uses
-
-```ts
-export type Item<F extends Fields = Fields>
-```
-
 <a id="interface-Action"></a>
 
 **`Action`** · `packages/memory-store/ts/log/records.ts:160` · type · ×3 files · ×5 uses
 
 ```ts
 export type Action
+```
+
+<a id="interface-Field"></a>
+
+**`Field`** · `packages/memory-store/ts/log/records.ts:37-48` · type · ×3 files · ×6 uses
+
+```ts
+export type Field<Value = unknown>
 ```
 
 <a id="interface-json"></a>
@@ -138,14 +146,6 @@ export function json<T = unknown>(options: FieldOptions & { nullable: true }): F
 ```
 
 Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused.
-
-<a id="interface-Field"></a>
-
-**`Field`** · `packages/memory-store/ts/log/records.ts:37-48` · type · ×2 files · ×2 uses
-
-```ts
-export type Field<Value = unknown>
-```
 
 <a id="interface-lines"></a>
 
@@ -173,6 +173,14 @@ One change `appendWith`'s decide asks for.
 
 ```ts
 export type RecordTool
+```
+
+<a id="interface-RecordType"></a>
+
+**`RecordType`** · `packages/memory-store/ts/log/records.ts:109-117` · type · ×1 files · ×1 uses
+
+```ts
+export type RecordType<F extends Fields = Fields>
 ```
 
 <a id="interface-RecordWrite"></a>
@@ -253,14 +261,6 @@ The log as `appendWith`'s decide sees it under the lock.
 
 ```ts
 export type Op
-```
-
-<a id="interface-RecordType"></a>
-
-**`RecordType`** · `packages/memory-store/ts/log/records.ts:109-117` · type · ×0 files · ×0 uses
-
-```ts
-export type RecordType<F extends Fields = Fields>
 ```
 
 <a id="interface-Schema"></a>

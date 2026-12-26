@@ -1,19 +1,21 @@
 # `packages/memory-store/ts/repo_map/explore/types.ts`
 
-Shared data shapes for exploring a repository with agents: recorded jobs, and options, plans and results of each pass.
+Shared data shapes for exploring a repository with agents: what a pass is, its plan and result, and recorded jobs.
 
 Consumes:
 - The scout engine's request and run and the map's resolved store, as types
 
 Provides:
 - The contract between the recorded scout runs and the passes that follow workflows, examine folders and judge findings
-- The outcomes and plans that `repo-map populate` reports
+- The interface of an exploring pass, through which `repo-map populate` runs, plans and reports each one without knowing which it is
+- The names `--only` accepts for the exploring passes
 
 Invariants:
 - Jobs and workflows are stored as JSON in the map's store: changing their shape changes what earlier records mean
 - A pass's accept step must bear a second call with the same report, because an abort can repeat it
 
 Facts:
+- In the list of passes plans and outcomes are of unknown type, so the compiler does not catch one handed to another pass than the one that made it
 - `exploration` is the memory_store path of an exploration, not its bare name
 - A job's paths are keys, not always file paths: a workflow's name, folders, finding ids or a fixed label for the workflow list
 - An empty scope means the whole repository
@@ -31,32 +33,47 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](decoupling-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](judge-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/records.ts`](records.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/report.ts`](../populate/report.ts.md)
+- [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ExploringPass`](#interface-ExploringPass) | interface | ×6 | ×7 | One pass of ./index.ts. A caller that goes over the list hands each plan and outcome back to the pass it came from. | `packages/memory-store/ts/repo_map/explore/types.ts:138-149` |
 | [`ExplorationJob`](#interface-ExplorationJob) | type | ×4 | ×13 | What one scout works on. | `packages/memory-store/ts/repo_map/explore/types.ts:22-27` |
-| [`ExplorePassOptions`](#interface-ExplorePassOptions) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/explore/types.ts:122-129` |
+| [`ExplorePassOptions`](#interface-ExplorePassOptions) | interface | ×4 | ×9 |  | `packages/memory-store/ts/repo_map/explore/types.ts:122-129` |
+| [`ExplorePlanOptions`](#interface-ExplorePlanOptions) | type | ×4 | ×4 | Planning starts no scout and writes nothing. | `packages/memory-store/ts/repo_map/explore/types.ts:132` |
 | [`RecordedPass`](#interface-RecordedPass) | interface | ×4 | ×8 | What a pass supplies to run its scouts as recorded jobs. `paths` are the scout engine's keys: a workflow's name,… | `packages/memory-store/ts/repo_map/explore/types.ts:43-53` |
 | [`AcceptedReport`](#interface-AcceptedReport) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:55-59` |
 | [`RecordedOutcome`](#interface-RecordedOutcome) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/explore/types.ts:61-68` |
-| [`DecouplingOutcome`](#interface-DecouplingOutcome) | interface | ×2 | ×3 | The lists hold folders. | `packages/memory-store/ts/repo_map/explore/types.ts:93-100` |
-| [`DecouplingPlan`](#interface-DecouplingPlan) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:102-106` |
-| [`JudgeOutcome`](#interface-JudgeOutcome) | interface | ×2 | ×3 | The lists hold finding ids. | `packages/memory-store/ts/repo_map/explore/types.ts:109-115` |
-| [`JudgePlan`](#interface-JudgePlan) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:117-120` |
-| [`WorkflowOutcome`](#interface-WorkflowOutcome) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:75-84` |
-| [`WorkflowPlan`](#interface-WorkflowPlan) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:86-90` |
-| [`LeftOver`](#interface-LeftOver) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/types.ts:70-73` |
+| [`DecouplingOutcome`](#interface-DecouplingOutcome) | interface | ×1 | ×3 | The lists hold folders. | `packages/memory-store/ts/repo_map/explore/types.ts:93-100` |
+| [`DecouplingPlan`](#interface-DecouplingPlan) | interface | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:102-106` |
+| [`ExploringPassName`](#interface-ExploringPassName) | type | ×1 | ×1 | What `--only` calls the exploring passes. | `packages/memory-store/ts/repo_map/explore/types.ts:135` |
+| [`JudgeOutcome`](#interface-JudgeOutcome) | interface | ×1 | ×3 | The lists hold finding ids. | `packages/memory-store/ts/repo_map/explore/types.ts:109-115` |
+| [`JudgePlan`](#interface-JudgePlan) | interface | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:117-120` |
 | [`SettledScout`](#interface-SettledScout) | interface | ×1 | ×4 |  | `packages/memory-store/ts/repo_map/explore/types.ts:35-40` |
 | [`StartedScout`](#interface-StartedScout) | interface | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:29-33` |
 | [`Workflow`](#interface-Workflow) | interface | ×1 | ×12 |  | `packages/memory-store/ts/repo_map/explore/types.ts:14-19` |
+| [`WorkflowOutcome`](#interface-WorkflowOutcome) | interface | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:75-84` |
+| [`WorkflowPlan`](#interface-WorkflowPlan) | interface | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:86-90` |
+| [`LeftOver`](#interface-LeftOver) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/explore/types.ts:70-73` |
+
+<a id="interface-ExploringPass"></a>
+
+**`ExploringPass`** · `packages/memory-store/ts/repo_map/explore/types.ts:138-149` · interface · ×6 files · ×7 uses
+
+```ts
+export interface ExploringPass<Plan = unknown, Outcome = unknown>
+```
+
+One pass of ./index.ts. A caller that goes over the list hands each plan and outcome back to the pass it came from.
 
 <a id="interface-ExplorationJob"></a>
 
@@ -70,11 +87,21 @@ What one scout works on.
 
 <a id="interface-ExplorePassOptions"></a>
 
-**`ExplorePassOptions`** · `packages/memory-store/ts/repo_map/explore/types.ts:122-129` · interface · ×4 files · ×12 uses
+**`ExplorePassOptions`** · `packages/memory-store/ts/repo_map/explore/types.ts:122-129` · interface · ×4 files · ×9 uses
 
 ```ts
 export interface ExplorePassOptions
 ```
+
+<a id="interface-ExplorePlanOptions"></a>
+
+**`ExplorePlanOptions`** · `packages/memory-store/ts/repo_map/explore/types.ts:132` · type · ×4 files · ×4 uses
+
+```ts
+export type ExplorePlanOptions
+```
+
+Planning starts no scout and writes nothing.
 
 <a id="interface-RecordedPass"></a>
 
@@ -104,7 +131,7 @@ export interface RecordedOutcome
 
 <a id="interface-DecouplingOutcome"></a>
 
-**`DecouplingOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:93-100` · interface · ×2 files · ×3 uses
+**`DecouplingOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:93-100` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface DecouplingOutcome
@@ -114,15 +141,25 @@ The lists hold folders.
 
 <a id="interface-DecouplingPlan"></a>
 
-**`DecouplingPlan`** · `packages/memory-store/ts/repo_map/explore/types.ts:102-106` · interface · ×2 files · ×3 uses
+**`DecouplingPlan`** · `packages/memory-store/ts/repo_map/explore/types.ts:102-106` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface DecouplingPlan
 ```
 
+<a id="interface-ExploringPassName"></a>
+
+**`ExploringPassName`** · `packages/memory-store/ts/repo_map/explore/types.ts:135` · type · ×1 files · ×1 uses
+
+```ts
+export type ExploringPassName
+```
+
+What `--only` calls the exploring passes.
+
 <a id="interface-JudgeOutcome"></a>
 
-**`JudgeOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:109-115` · interface · ×2 files · ×3 uses
+**`JudgeOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:109-115` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface JudgeOutcome
@@ -132,34 +169,10 @@ The lists hold finding ids.
 
 <a id="interface-JudgePlan"></a>
 
-**`JudgePlan`** · `packages/memory-store/ts/repo_map/explore/types.ts:117-120` · interface · ×2 files · ×3 uses
+**`JudgePlan`** · `packages/memory-store/ts/repo_map/explore/types.ts:117-120` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface JudgePlan
-```
-
-<a id="interface-WorkflowOutcome"></a>
-
-**`WorkflowOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:75-84` · interface · ×2 files · ×3 uses
-
-```ts
-export interface WorkflowOutcome
-```
-
-<a id="interface-WorkflowPlan"></a>
-
-**`WorkflowPlan`** · `packages/memory-store/ts/repo_map/explore/types.ts:86-90` · interface · ×2 files · ×3 uses
-
-```ts
-export interface WorkflowPlan
-```
-
-<a id="interface-LeftOver"></a>
-
-**`LeftOver`** · `packages/memory-store/ts/repo_map/explore/types.ts:70-73` · interface · ×1 files · ×1 uses
-
-```ts
-export interface LeftOver
 ```
 
 <a id="interface-SettledScout"></a>
@@ -184,4 +197,28 @@ export interface StartedScout
 
 ```ts
 export interface Workflow
+```
+
+<a id="interface-WorkflowOutcome"></a>
+
+**`WorkflowOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:75-84` · interface · ×1 files · ×3 uses
+
+```ts
+export interface WorkflowOutcome
+```
+
+<a id="interface-WorkflowPlan"></a>
+
+**`WorkflowPlan`** · `packages/memory-store/ts/repo_map/explore/types.ts:86-90` · interface · ×1 files · ×3 uses
+
+```ts
+export interface WorkflowPlan
+```
+
+<a id="interface-LeftOver"></a>
+
+**`LeftOver`** · `packages/memory-store/ts/repo_map/explore/types.ts:70-73` · interface · ×0 files · ×0 uses
+
+```ts
+export interface LeftOver
 ```

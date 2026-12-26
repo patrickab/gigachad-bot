@@ -28,29 +28,18 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/models.ts`](models.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
 
-- [`packages/harness-bridge/src/pi/engine.ts`](../engine.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MODEL_SWITCH_METHODS`](#interface-MODEL_SWITCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. | `packages/harness-bridge/src/pi/service/modelSwitch.ts:22-24` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/modelSwitch.ts:46` |
-
-<a id="interface-MODEL_SWITCH_METHODS"></a>
-
-**`MODEL_SWITCH_METHODS`** · `packages/harness-bridge/src/pi/service/modelSwitch.ts:22-24` · constant · ×1 files · ×1 uses
-
-```ts
-export const MODEL_SWITCH_METHODS
-```
-
-The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`.
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/modelSwitch.ts:39` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/modelSwitch.ts:46` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/modelSwitch.ts:39` · unknown · ×1 files · ×1 uses

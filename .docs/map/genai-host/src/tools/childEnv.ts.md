@@ -33,6 +33,7 @@ Facts:
 
 - [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/browserSessions.ts`](browserSessions.ts.md)
+- [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/process.ts`](process.ts.md)
 
 ## Interfaces
@@ -84,4 +85,4 @@ export function inUserScope(command: string[], env: NodeJS.ProcessEnv = process.
 
 `command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command
 as it is where none can be had (`canUseUserScope`), as `systemd-run` would fail there instead of running it; genai-host
-then ends what it started at its own shutdown (server.ts).
+then ends what it started at its own shutdown (host.ts).

@@ -8,7 +8,6 @@ Consumes:
 - Pi's RPC event stream and its answers to commands; events are taken strictly one after another
 - The session file, stored setup and stored tool gate, read at every start; the file also stands in for Pi's entries once the process is gone
 - The engine's own Pi extension, which writes turn markers, records of handled turns, and rewind records; a refused turn it only closes, without a record
-- The appending of entries to a session file, to record a turn whose Pi it ended
 
 Provides:
 - Turn start, end and item events whose items equal the ones later read from the file, ids included
@@ -20,7 +19,6 @@ Provides:
 - A `model.request` event per ended assistant message, after its items, equal to what the file's reading gives, also when Pi is gone before its entry was read
 - Every Pi event to the observers, also one this session failed to take
 - The resource figures of its Pi process, `null` once it exited
-- A bound on stopping: a turn still running 30 s after it was asked to stop has its Pi process ended and ends `interrupted`, in events and in the file's reading
 
 Invariants:
 - A turn that ran ends only when Pi has settled and reports itself idle with nothing pending; a process exit or a refused prompt ends it too
@@ -46,9 +44,6 @@ Facts:
 - A compaction arrives without its stored entry, which is therefore fetched from Pi
 - A file that shrank counts as changed from outside, although no outside entries are reported for it
 - An event whose handling fails is logged to stderr and the next one is taken
-- The turn-interrupted record is appended after the ended Pi is gone and before the turn ends, while the turn still holds the writer lock
-- A prompt left unanswered by a Pi ended to stop its turn is not treated as refused: the send still answers the turn's id
-- A requested stop whose requests fail because the limit ended Pi does not throw
 
 ## Directory
 
@@ -68,6 +63,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
 

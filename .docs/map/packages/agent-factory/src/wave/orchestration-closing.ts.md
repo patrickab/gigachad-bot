@@ -32,7 +32,6 @@ Facts:
 
 - [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
-- [`packages/agent-factory/src/wave/wave-runner.ts`](wave-runner.ts.md)
 
 ## Interfaces
 
@@ -41,7 +40,7 @@ Facts:
 | [`DECISION`](#interface-DECISION) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:20` |
 | [`ORCHESTRATION_DONE_PARAMS`](#interface-ORCHESTRATION_DONE_PARAMS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:28-36` |
 | [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×8 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:15` |
-| [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:37` |
+| [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:37` |
 | [`decisionEntries`](#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:59-66` |
 | [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/wave/orchestration-closing.ts:72-83` |
 
@@ -71,7 +70,7 @@ export const ORCHESTRATION_DONE_TOOL
 
 <a id="interface-OrchestrationDoneParams"></a>
 
-**`OrchestrationDoneParams`** · `packages/agent-factory/src/wave/orchestration-closing.ts:37` · type · ×1 files · ×1 uses
+**`OrchestrationDoneParams`** · `packages/agent-factory/src/wave/orchestration-closing.ts:37` · type · ×1 files · ×3 uses
 
 ```ts
 export type OrchestrationDoneParams

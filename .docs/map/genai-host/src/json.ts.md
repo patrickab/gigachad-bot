@@ -44,8 +44,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×10 | ×29 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
-| [`readIfPresent`](#interface-readIfPresent) | function | ×6 | ×14 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `genai-host/src/json.ts:33` |
+| [`isRecord`](#interface-isRecord) | function | ×10 | ×28 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
+| [`readIfPresent`](#interface-readIfPresent) | function | ×5 | ×13 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `genai-host/src/json.ts:33` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×2 | ×2 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `genai-host/src/json.ts:69-85` |
 | [`writeAtomically`](#interface-writeAtomically) | function | ×2 | ×5 | Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. | `genai-host/src/json.ts:45-50` |
 | [`JsonFileRecord`](#interface-JsonFileRecord) | type | ×1 | ×1 |  | `genai-host/src/json.ts:61-66` |
@@ -54,7 +54,7 @@ Facts:
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `genai-host/src/json.ts:23-25` · function · ×10 files · ×29 uses
+**`isRecord`** · `genai-host/src/json.ts:23-25` · function · ×10 files · ×28 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>
@@ -64,7 +64,7 @@ True for a plain JSON object (not null, not an array).
 
 <a id="interface-readIfPresent"></a>
 
-**`readIfPresent`** · `genai-host/src/json.ts:33` · function · ×6 files · ×14 uses
+**`readIfPresent`** · `genai-host/src/json.ts:33` · function · ×5 files · ×13 uses
 
 ```ts
 export async function readIfPresent(path: string): Promise<string | undefined>

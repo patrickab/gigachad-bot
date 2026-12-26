@@ -53,9 +53,9 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-failures.ts`](tool-failures.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
+- [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pool/launch-record.ts`](../pool/launch-record.ts.md)
 
 ## Imported by
 

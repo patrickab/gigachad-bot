@@ -40,6 +40,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/base/control-group.ts`](control-group.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](run.ts.md)
@@ -55,16 +56,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`coresUsed`](#interface-coresUsed) | function | ×2 | ×2 | The cores a recorded command used on average, its CPU time over its run time; null when it was not measured. | `packages/agent-factory/src/base/machine-usage.ts:150-154` |
-| [`MeasuredOptions`](#interface-MeasuredOptions) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:31-46` |
-| [`MeasuredResult`](#interface-MeasuredResult) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:52` |
-| [`RecordedCommand`](#interface-RecordedCommand) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/machine-usage.ts:48` |
-| [`commandName`](#interface-commandName) | function | ×1 | ×1 | The name a command without a `command` of its own is recorded under: its first words. Those after every leading `env… | `packages/agent-factory/src/base/machine-usage.ts:143-147` |
-| [`runMeasured`](#interface-runMeasured) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:80-120` |
+| [`coresUsed`](#interface-coresUsed) | function | ×2 | ×2 | The cores a recorded command used on average, its CPU time over its run time; null when it was not measured. | `packages/agent-factory/src/base/machine-usage.ts:151-155` |
+| [`MeasuredOptions`](#interface-MeasuredOptions) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:32-47` |
+| [`MeasuredResult`](#interface-MeasuredResult) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:53` |
+| [`RecordedCommand`](#interface-RecordedCommand) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/machine-usage.ts:49` |
+| [`commandName`](#interface-commandName) | function | ×1 | ×1 | The name a command without a `command` of its own is recorded under: its first words. Those after every leading `env… | `packages/agent-factory/src/base/machine-usage.ts:144-148` |
+| [`runMeasured`](#interface-runMeasured) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:81-121` |
 
 <a id="interface-coresUsed"></a>
 
-**`coresUsed`** · `packages/agent-factory/src/base/machine-usage.ts:150-154` · function · ×2 files · ×2 uses
+**`coresUsed`** · `packages/agent-factory/src/base/machine-usage.ts:151-155` · function · ×2 files · ×2 uses
 
 ```ts
 export function coresUsed({ usage, startedAt, endedAt }: Pick<CommandFact, "usage" | "startedAt" | "endedAt">): number | null
@@ -74,7 +75,7 @@ The cores a recorded command used on average, its CPU time over its run time; nu
 
 <a id="interface-MeasuredOptions"></a>
 
-**`MeasuredOptions`** · `packages/agent-factory/src/base/machine-usage.ts:31-46` · type · ×1 files · ×1 uses
+**`MeasuredOptions`** · `packages/agent-factory/src/base/machine-usage.ts:32-47` · type · ×1 files · ×1 uses
 
 ```ts
 export type MeasuredOptions
@@ -82,7 +83,7 @@ export type MeasuredOptions
 
 <a id="interface-MeasuredResult"></a>
 
-**`MeasuredResult`** · `packages/agent-factory/src/base/machine-usage.ts:52` · type · ×1 files · ×1 uses
+**`MeasuredResult`** · `packages/agent-factory/src/base/machine-usage.ts:53` · type · ×1 files · ×1 uses
 
 ```ts
 export type MeasuredResult
@@ -90,7 +91,7 @@ export type MeasuredResult
 
 <a id="interface-RecordedCommand"></a>
 
-**`RecordedCommand`** · `packages/agent-factory/src/base/machine-usage.ts:48` · type · ×1 files · ×2 uses
+**`RecordedCommand`** · `packages/agent-factory/src/base/machine-usage.ts:49` · type · ×1 files · ×2 uses
 
 ```ts
 export type RecordedCommand
@@ -98,7 +99,7 @@ export type RecordedCommand
 
 <a id="interface-commandName"></a>
 
-**`commandName`** · `packages/agent-factory/src/base/machine-usage.ts:143-147` · function · ×1 files · ×1 uses
+**`commandName`** · `packages/agent-factory/src/base/machine-usage.ts:144-148` · function · ×1 files · ×1 uses
 
 ```ts
 export function commandName(argv: readonly string[]): string
@@ -109,7 +110,7 @@ Those after every leading `env NAME=value ...`, whose values can differ on every
 
 <a id="interface-runMeasured"></a>
 
-**`runMeasured`** · `packages/agent-factory/src/base/machine-usage.ts:80-120` · function · ×1 files · ×1 uses
+**`runMeasured`** · `packages/agent-factory/src/base/machine-usage.ts:81-121` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runMeasured(argv: string[], options: MeasuredOptions): Promise<MeasuredResult>

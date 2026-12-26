@@ -97,12 +97,13 @@ Facts:
 | [`unlockFile`](#interface-unlockFile) | re-export | ×12 | ×20 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×11 | ×14 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](#interface-lockFile) | re-export | ×8 | ×8 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:27-31` |
+| [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:23-27` |
 | [`procAlive`](#interface-procAlive) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`procStart`](#interface-procStart) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`startRunner`](#interface-startRunner) | function | ×4 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:55-70` |
-| [`handLockFile`](#interface-handLockFile) | function | ×1 | ×1 | Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it. | `packages/agent-factory/src/base/lock.ts:34-37` |
-| [`RunnerStart`](#interface-RunnerStart) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/lock.ts:39-48` |
+| [`startRunner`](#interface-startRunner) | function | ×4 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:45-60` |
+| [`lockHolderPid`](#interface-lockHolderPid) | re-export | ×3 | ×3 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`handLockFile`](#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`RunnerStart`](#interface-RunnerStart) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/lock.ts:29-38` |
 
 <a id="interface-withLock"></a>
 
@@ -122,7 +123,7 @@ Facts:
 
 <a id="interface-lockRunner"></a>
 
-**`lockRunner`** · `packages/agent-factory/src/base/lock.ts:27-31` · function · ×4 files · ×4 uses
+**`lockRunner`** · `packages/agent-factory/src/base/lock.ts:23-27` · function · ×4 files · ×4 uses
 
 ```ts
 export async function lockRunner(path: string, id: string): Promise<number | null>
@@ -140,7 +141,7 @@ The runner holding the lock file `path`: its pid when that process runs with `id
 
 <a id="interface-startRunner"></a>
 
-**`startRunner`** · `packages/agent-factory/src/base/lock.ts:55-70` · function · ×4 files · ×5 uses
+**`startRunner`** · `packages/agent-factory/src/base/lock.ts:45-60` · function · ×4 files · ×5 uses
 
 ```ts
 export async function startRunner(runner: RunnerStart): Promise<void>
@@ -150,19 +151,17 @@ Starts `bun <argv>` detached in `cwd` (`spawnDetached`), output appended to `log
 `env` plus `vars`, and hands it the lock file `lock`, which the caller holds. A runner that does not start
 releases the lock and throws.
 
+<a id="interface-lockHolderPid"></a>
+
+**`lockHolderPid`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×3 files · ×3 uses
+
 <a id="interface-handLockFile"></a>
 
-**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:34-37` · function · ×1 files · ×1 uses
-
-```ts
-export async function handLockFile(path: string, pid: number): Promise<void>
-```
-
-Passes the lock file `path` to the process `pid` (a runner this process spawned); only while this process holds it.
+**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
 <a id="interface-RunnerStart"></a>
 
-**`RunnerStart`** · `packages/agent-factory/src/base/lock.ts:39-48` · type · ×0 files · ×0 uses
+**`RunnerStart`** · `packages/agent-factory/src/base/lock.ts:29-38` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunnerStart

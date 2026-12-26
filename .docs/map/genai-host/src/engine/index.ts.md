@@ -77,8 +77,8 @@ Facts:
 | [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:130` |
 | [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:145-164` |
 | [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:139-141` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:194-478` |
-| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:481-484` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:194-477` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:480-483` |
 | [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed; roles are read from `rolesDirectory`;… | `genai-host/src/engine/index.ts:183-192` |
 
 <a id="interface-CALL_PATH"></a>
@@ -118,7 +118,7 @@ engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:194-478` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:194-477` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -135,7 +135,7 @@ export function createEngineBridge({
 
 <a id="interface-warnWhenSlow"></a>
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:481-484` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:480-483` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void

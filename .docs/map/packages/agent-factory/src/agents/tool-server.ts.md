@@ -57,6 +57,7 @@ Facts:
 - [`packages/agent-factory/src/agent-call.ts`](../agent-call.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/thread-agent.ts`](thread-agent.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](tool-server-runner.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
@@ -69,15 +70,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×6 | ×8 |  | `packages/agent-factory/src/agents/tool-server.ts:39` |
+| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×5 | ×7 |  | `packages/agent-factory/src/agents/tool-server.ts:39` |
 | [`readSupervisorBinding`](#interface-readSupervisorBinding) | function | ×4 | ×6 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:131-133` |
+| [`ThreadRecord`](#interface-ThreadRecord) | type | ×3 | ×7 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:79` |
 | [`readDeliveryRecord`](#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:136-138` |
 | [`readThreadRecord`](#interface-readThreadRecord) | function | ×3 | ×3 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:126-128` |
-| [`threadRecordPath`](#interface-threadRecordPath) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/tool-server.ts:96-98` |
-| [`ThreadRecord`](#interface-ThreadRecord) | type | ×2 | ×6 | The assignment file shape (`actions/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:79` |
 | [`dropDeliveryRecord`](#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:159-161` |
 | [`recordDelivery`](#interface-recordDelivery) | function | ×2 | ×3 | Records this process as the one delivering the session's notices, and starts the tool server that follows it when none… | `packages/agent-factory/src/agents/tool-server.ts:146-156` |
 | [`supervisorBindingPath`](#interface-supervisorBindingPath) | function | ×2 | ×3 |  | `packages/agent-factory/src/agents/tool-server.ts:104-106` |
+| [`threadRecordPath`](#interface-threadRecordPath) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/tool-server.ts:96-98` |
 | [`toolServerPaths`](#interface-toolServerPaths) | function | ×2 | ×2 | The tool server's files: control socket, kit state, kept port, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:82-94` |
 | [`ControlAnswer`](#interface-ControlAnswer) | type | ×1 | ×4 | `grant` and `mcpServer` answer `issue` only; a refusal's `code` is `failed` unless given. | `packages/agent-factory/src/agents/tool-server.ts:63` |
 | [`ControlRequest`](#interface-ControlRequest) | type | ×1 | ×3 |  | `packages/agent-factory/src/agents/tool-server.ts:54-60` |
@@ -86,7 +87,7 @@ Facts:
 | [`bindGrant`](#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:214-216` |
 | [`control`](#interface-control) | function | ×1 | ×1 | Sends one request to the running process, starting it when none listens; a refused request throws `failed`. | `packages/agent-factory/src/agents/tool-server.ts:229-236` |
 | [`deliveryRecordsDir`](#interface-deliveryRecordsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:108-110` |
-| [`ensureToolServer`](#interface-ensureToolServer) | function | ×1 | ×1 | Has a process listen; `isReplacing`: one of another release gives way when this process is of the current one. | `packages/agent-factory/src/agents/tool-server.ts:297-319` |
+| [`ensureToolServer`](#interface-ensureToolServer) | function | ×1 | ×1 | Has a process listen; `isReplacing`: one of another release gives way when this process is of the current one. | `packages/agent-factory/src/agents/tool-server.ts:296-318` |
 | [`issueGrant`](#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:205-208` |
 | [`revokeGrant`](#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:219-221` |
 | [`revokeSession`](#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:224-226` |
@@ -99,7 +100,7 @@ Facts:
 
 <a id="interface-TOOL_SERVER_NAME"></a>
 
-**`TOOL_SERVER_NAME`** · `packages/agent-factory/src/agents/tool-server.ts:39` · constant · ×6 files · ×8 uses
+**`TOOL_SERVER_NAME`** · `packages/agent-factory/src/agents/tool-server.ts:39` · constant · ×5 files · ×7 uses
 
 ```ts
 export const TOOL_SERVER_NAME
@@ -114,6 +115,17 @@ export function readSupervisorBinding(session: string): Promise<SupervisorBindin
 ```
 
 The supervisor binding of the engine session; null when it has none.
+
+<a id="interface-ThreadRecord"></a>
+
+**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:79` · type · ×3 files · ×7 uses
+
+```ts
+export type ThreadRecord
+```
+
+The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
+`factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
 
 <a id="interface-readDeliveryRecord"></a>
 
@@ -134,25 +146,6 @@ export function readThreadRecord(session: string): Promise<ThreadRecord | null>
 ```
 
 The thread record of the engine session; null when it has none.
-
-<a id="interface-threadRecordPath"></a>
-
-**`threadRecordPath`** · `packages/agent-factory/src/agents/tool-server.ts:96-98` · function · ×3 files · ×3 uses
-
-```ts
-export function threadRecordPath(session: string): string
-```
-
-<a id="interface-ThreadRecord"></a>
-
-**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:79` · type · ×2 files · ×6 uses
-
-```ts
-export type ThreadRecord
-```
-
-The assignment file shape (`actions/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
-`factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
 
 <a id="interface-dropDeliveryRecord"></a>
 
@@ -181,6 +174,14 @@ none runs. Called at every look: a server that cannot start is tried again only 
 
 ```ts
 export function supervisorBindingPath(session: string): string
+```
+
+<a id="interface-threadRecordPath"></a>
+
+**`threadRecordPath`** · `packages/agent-factory/src/agents/tool-server.ts:96-98` · function · ×2 files · ×2 uses
+
+```ts
+export function threadRecordPath(session: string): string
 ```
 
 <a id="interface-toolServerPaths"></a>
@@ -264,7 +265,7 @@ export function deliveryRecordsDir(): string
 
 <a id="interface-ensureToolServer"></a>
 
-**`ensureToolServer`** · `packages/agent-factory/src/agents/tool-server.ts:297-319` · function · ×1 files · ×1 uses
+**`ensureToolServer`** · `packages/agent-factory/src/agents/tool-server.ts:296-318` · function · ×1 files · ×1 uses
 
 ```ts
 export async function ensureToolServer({ isReplacing } = { isReplacing: true }): Promise<void>

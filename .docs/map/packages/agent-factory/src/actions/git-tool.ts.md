@@ -9,7 +9,7 @@ A scout's read-only `git` tool: runs `git <args>` without a shell, for the histo
 ## Imports
 
 - [`packages/agent-factory/src/actions/agent-tools.ts`](agent-tools.ts.md)
-- [`packages/agent-factory/src/actions/agent-values.ts`](agent-values.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/read-only-bash.ts`](../base/read-only-bash.ts.md)
 
 ## Imported by

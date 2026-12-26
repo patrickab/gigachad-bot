@@ -2,7 +2,7 @@
 
 Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
 
-Pi runs both in the app's agent threads and on its own in a terminal. In the app, a picked file opens in the file panel of the agent's tab; in a terminal, it opens in the user's editor. Terminal Pi can also use gigachad's tool server, and the wake add-on starts a new turn there when a background process ends or another agent sends a message. The folder has no packages of its own: it is type-checked with genai-host's settings and dependencies.
+Pi runs both in the app's agent threads and on its own in a terminal. In the app, a picked file opens in the file panel of the agent's tab; in a terminal, it opens in the user's editor. Terminal Pi can also use gigachad's tool server, and the wake add-on starts a new turn there when a background process ends or another agent sends a message; without the server's token it follows nothing. The folder has no packages of its own: it is type-checked with genai-host's settings and dependencies.
 
 ## Where to change
 

@@ -6,6 +6,7 @@ Publishing a new release removes old ones. A Pi session does not show in its com
 
 Consumes:
 - Process start times from `/proc`
+- The rule of which release a path belongs to (`release-roots.ts`)
 
 Provides:
 - A mark that this process uses the release its code was loaded from
@@ -20,7 +21,8 @@ State:
 
 Facts:
 - The code path is resolved before the first await: the `current` link may point to another release a moment later
-- Code outside the releases folder, such as a development checkout, marks nothing
+- Code on a path without a `releases/<commit>` part, such as a development checkout, marks nothing
+- A release of another factory home is marked too, under this home's releases folder
 - Marking throws when the own start time cannot be read
 
 ## Directory
@@ -31,11 +33,11 @@ Facts:
 
 - [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
+- [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](util.ts.md)
 
 ## Imported by
 
-- [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](../pi/index.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 
@@ -43,24 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RELEASE_NAME`](#interface-RELEASE_NAME) | constant | ×2 | ×2 | The folder name of a release: its full commit. | `packages/agent-factory/src/base/release-users.ts:16` |
-| [`markReleaseUse`](#interface-markReleaseUse) | function | ×1 | ×1 | Marks the release holding `codeDir` as used by this process; code outside the releases marks nothing. | `packages/agent-factory/src/base/release-users.ts:23-30` |
-| [`removeReleaseMarks`](#interface-removeReleaseMarks) | function | ×1 | ×1 | Removes the marks folder of a release that is being deleted. | `packages/agent-factory/src/base/release-users.ts:55-57` |
-| [`sweepReleaseUsers`](#interface-sweepReleaseUsers) | function | ×1 | ×1 | The releases a living process marked, after deleting every mark of a dead one. | `packages/agent-factory/src/base/release-users.ts:46-52` |
-
-<a id="interface-RELEASE_NAME"></a>
-
-**`RELEASE_NAME`** · `packages/agent-factory/src/base/release-users.ts:16` · constant · ×2 files · ×2 uses
-
-```ts
-export const RELEASE_NAME
-```
-
-The folder name of a release: its full commit.
+| [`markReleaseUse`](#interface-markReleaseUse) | function | ×1 | ×1 | Marks the release holding `codeDir` as used by this process; code outside the releases marks nothing. | `packages/agent-factory/src/base/release-users.ts:22-29` |
+| [`removeReleaseMarks`](#interface-removeReleaseMarks) | function | ×1 | ×1 | Removes the marks folder of a release that is being deleted. | `packages/agent-factory/src/base/release-users.ts:54-56` |
+| [`sweepReleaseUsers`](#interface-sweepReleaseUsers) | function | ×1 | ×1 | The releases a living process marked, after deleting every mark of a dead one. | `packages/agent-factory/src/base/release-users.ts:45-51` |
 
 <a id="interface-markReleaseUse"></a>
 
-**`markReleaseUse`** · `packages/agent-factory/src/base/release-users.ts:23-30` · function · ×1 files · ×1 uses
+**`markReleaseUse`** · `packages/agent-factory/src/base/release-users.ts:22-29` · function · ×1 files · ×1 uses
 
 ```ts
 export async function markReleaseUse(codeDir: string): Promise<void>
@@ -70,7 +61,7 @@ Marks the release holding `codeDir` as used by this process; code outside the re
 
 <a id="interface-removeReleaseMarks"></a>
 
-**`removeReleaseMarks`** · `packages/agent-factory/src/base/release-users.ts:55-57` · function · ×1 files · ×1 uses
+**`removeReleaseMarks`** · `packages/agent-factory/src/base/release-users.ts:54-56` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeReleaseMarks(release: string): Promise<void>
@@ -80,7 +71,7 @@ Removes the marks folder of a release that is being deleted.
 
 <a id="interface-sweepReleaseUsers"></a>
 
-**`sweepReleaseUsers`** · `packages/agent-factory/src/base/release-users.ts:46-52` · function · ×1 files · ×1 uses
+**`sweepReleaseUsers`** · `packages/agent-factory/src/base/release-users.ts:45-51` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sweepReleaseUsers(): Promise<Set<string>>

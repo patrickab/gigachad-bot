@@ -8,10 +8,10 @@ The `scout` tool for supervisor sessions and factory agents: `scouts.start` with
 
 ## Imports
 
-- [`packages/agent-factory/src/actions/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](factory-call.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 

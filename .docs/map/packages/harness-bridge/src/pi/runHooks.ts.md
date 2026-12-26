@@ -44,11 +44,8 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/pi/client.ts`](client.ts.md)
-- [`packages/harness-bridge/src/pi/launch.ts`](launch.ts.md)
-- [`packages/harness-bridge/src/pi/service/protocol.ts`](service/protocol.ts.md)
-- [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
-- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
-- [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md)
+- [`packages/harness-bridge/src/pi/wire/protocol.ts`](wire/protocol.ts.md)
 
 ## Imported by
 
@@ -58,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectionRunHooks`](#interface-ConnectionRunHooks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/runHooks.ts:96-200` |
-| [`HookSetup`](#interface-HookSetup) | type | ×0 | ×0 | What a session's creation fixes for the hooks it can have. | `packages/harness-bridge/src/pi/runHooks.ts:76` |
+| [`ConnectionRunHooks`](#interface-ConnectionRunHooks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/runHooks.ts:107-216` |
+| [`HookSetup`](#interface-HookSetup) | type | ×0 | ×0 | What a session's creation fixes for the hooks it can have. | `packages/harness-bridge/src/pi/runHooks.ts:82` |
 
 <a id="interface-ConnectionRunHooks"></a>
 
-**`ConnectionRunHooks`** · `packages/harness-bridge/src/pi/runHooks.ts:96-200` · class · ×1 files · ×2 uses
+**`ConnectionRunHooks`** · `packages/harness-bridge/src/pi/runHooks.ts:107-216` · class · ×1 files · ×2 uses
 
 ```ts
 export class ConnectionRunHooks
@@ -71,7 +68,7 @@ export class ConnectionRunHooks
 
 <a id="interface-HookSetup"></a>
 
-**`HookSetup`** · `packages/harness-bridge/src/pi/runHooks.ts:76` · type · ×0 files · ×0 uses
+**`HookSetup`** · `packages/harness-bridge/src/pi/runHooks.ts:82` · type · ×0 files · ×0 uses
 
 ```ts
 export type HookSetup

@@ -22,6 +22,7 @@ Shapes the scouting modules and their callers pass around (types only, no behavi
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/pack.ts`](pack.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](report-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/split.ts`](split.ts.md)
 
@@ -29,7 +30,7 @@ Shapes the scouting modules and their callers pass around (types only, no behavi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutRun`](#interface-ScoutRun) | interface | ×11 | ×31 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/scouting/types.ts:37-43` |
+| [`ScoutRun`](#interface-ScoutRun) | interface | ×12 | ×31 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/scouting/types.ts:37-43` |
 | [`Group`](#interface-Group) | interface | ×5 | ×9 | index 1-based in run order; parts: the labels of its parts in tree order; files in tree order; tokens: their sum. | `packages/memory-store/ts/repo_map/scouting/types.ts:22-27` |
 | [`SizedFile`](#interface-SizedFile) | interface | ×5 | ×15 | A file of the map with its Repomix token count; path repository-relative POSIX. | `packages/memory-store/ts/repo_map/scouting/types.ts:9-12` |
 | [`GroupPack`](#interface-GroupPack) | interface | ×2 | ×2 | directory: absolute, outside the repository; partPaths: absolute, in reading order; entryCandidates: the packed files… | `packages/memory-store/ts/repo_map/scouting/types.ts:30-34` |
@@ -37,7 +38,7 @@ Shapes the scouting modules and their callers pass around (types only, no behavi
 
 <a id="interface-ScoutRun"></a>
 
-**`ScoutRun`** · `packages/memory-store/ts/repo_map/scouting/types.ts:37-43` · interface · ×11 files · ×31 uses
+**`ScoutRun`** · `packages/memory-store/ts/repo_map/scouting/types.ts:37-43` · interface · ×12 files · ×31 uses
 
 ```ts
 export interface ScoutRun

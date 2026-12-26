@@ -40,10 +40,9 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/action.ts`](actions/action.ts.md)
-- [`packages/agent-factory/src/actions/agent-values.ts`](actions/agent-values.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agents/agent-roles.ts.md)
-- [`packages/agent-factory/src/agents/scouts.ts`](agents/scouts.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](base/engine.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
 - [`packages/agent-factory/src/core.ts`](core.ts.md)
@@ -51,4 +50,3 @@ Facts:
 - [`packages/agent-factory/src/pool/core-budget.ts`](pool/core-budget.ts.md)
 - [`packages/agent-factory/src/task/prepare-branch.ts`](task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/views/agent-view.ts`](views/agent-view.ts.md)
-- [`packages/agent-factory/src/wave/orchestrator.ts`](wave/orchestrator.ts.md)

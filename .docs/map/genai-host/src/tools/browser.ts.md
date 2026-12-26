@@ -43,13 +43,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserTools`](#interface-browserTools) | constant | ×1 | ×1 | The `browser` tool over the shared production `browserSessions`. | `genai-host/src/tools/browser.ts:80` |
+| [`browserTools`](#interface-browserTools) | constant | ×1 | ×1 | The `browser` tool over the shared production `browserSessions`. | `genai-host/src/tools/browser.ts:83-86` |
 | [`ScreenshotLevel`](#interface-ScreenshotLevel) | type | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:23` |
-| [`createBrowserTools`](#interface-createBrowserTools) | function | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:82-155` |
+| [`createBrowserTools`](#interface-createBrowserTools) | function | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:88-161` |
 
 <a id="interface-browserTools"></a>
 
-**`browserTools`** · `genai-host/src/tools/browser.ts:80` · constant · ×1 files · ×1 uses
+**`browserTools`** · `genai-host/src/tools/browser.ts:83-86` · constant · ×1 files · ×1 uses
 
 ```ts
 export const browserTools: ToolFactory
@@ -67,8 +67,8 @@ export type ScreenshotLevel
 
 <a id="interface-createBrowserTools"></a>
 
-**`createBrowserTools`** · `genai-host/src/tools/browser.ts:82-155` · function · ×0 files · ×0 uses
+**`createBrowserTools`** · `genai-host/src/tools/browser.ts:88-161` · function · ×0 files · ×0 uses
 
 ```ts
-export function createBrowserTools(browser: AgentBrowser, openPreview: WorkspaceActions["openPreview"]): Tool[]
+export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPreview): Tool[]
 ```

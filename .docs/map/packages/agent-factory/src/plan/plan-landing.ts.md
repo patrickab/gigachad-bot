@@ -9,7 +9,7 @@ Consumes:
 - The proof of the central branch's tip: a recorded run of the gates; a tip that a wave's merge or a plan's landing produced needs none
 - The shared landing of central branches (`central/land.ts`) under a plan's rules, which also tells the branches below the target and does the push and the `after_land` hooks
 - The plan store's cross-repository dependencies, linked for the proof and the merge gates
-- The plan report and the plan card, handed in by the caller because they lie above this tier
+- The plan report and the plan card, bound by `landPlanStore` (`views/plan-card.ts`) because they lie above this tier
 
 Provides:
 - The answer of `plans.finish`: landed, waiting for a proof, waiting for the target's checkout, or handed to a fix wave
@@ -90,11 +90,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`LandPlanStore`](#interface-LandPlanStore) | type | ×2 | ×4 | `finishPlan` with the plan's report and card bound (`landPlanStore`, `views/plan-card.ts`), as the plan stage is handed… | `packages/agent-factory/src/plan/plan-landing.ts:69` |
 | [`LandingScope`](#interface-LandingScope) | type | ×1 | ×1 | What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. | `packages/agent-factory/src/plan/plan-landing.ts:58` |
-| [`PLAN_FIX_WAVES`](#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare; past it a stop fails the landing. | `packages/agent-factory/src/plan/plan-landing.ts:110` |
-| [`PlanLanding`](#interface-PlanLanding) | interface | ×1 | ×3 | What `plans.finish` answers: landed (`alreadyLanded`, `push`), waiting for its `proof` or for the target checkout's… | `packages/agent-factory/src/plan/plan-landing.ts:93-103` |
-| [`finishPlan`](#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch on the plan's target with `landCentral`: its tip proven green first (`proveCentral`). A… | `packages/agent-factory/src/plan/plan-landing.ts:73-87` |
+| [`PLAN_FIX_WAVES`](#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare; past it a stop fails the landing. | `packages/agent-factory/src/plan/plan-landing.ts:113` |
+| [`PlanLanding`](#interface-PlanLanding) | interface | ×1 | ×1 | What `plans.finish` answers: landed (`alreadyLanded`, `push`), waiting for its `proof` or for the target checkout's… | `packages/agent-factory/src/plan/plan-landing.ts:96-106` |
+| [`finishPlan`](#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch on the plan's target with `landCentral`: its tip proven green first (`proveCentral`). A… | `packages/agent-factory/src/plan/plan-landing.ts:76-90` |
 | [`LandingCaller`](#interface-LandingCaller) | interface | ×0 | ×0 | What a landing needs of its caller: whom it reports to, and the plan's report and card, which lie above plan. | `packages/agent-factory/src/plan/plan-landing.ts:61-66` |
+
+<a id="interface-LandPlanStore"></a>
+
+**`LandPlanStore`** · `packages/agent-factory/src/plan/plan-landing.ts:69` · type · ×2 files · ×4 uses
+
+```ts
+export type LandPlanStore
+```
+
+`finishPlan` with the plan's report and card bound (`landPlanStore`, `views/plan-card.ts`), as the plan stage is handed it.
 
 <a id="interface-LandingScope"></a>
 
@@ -108,7 +119,7 @@ What a landing covers first: the ids of the waves no earlier landing covered, an
 
 <a id="interface-PLAN_FIX_WAVES"></a>
 
-**`PLAN_FIX_WAVES`** · `packages/agent-factory/src/plan/plan-landing.ts:110` · constant · ×1 files · ×1 uses
+**`PLAN_FIX_WAVES`** · `packages/agent-factory/src/plan/plan-landing.ts:113` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PLAN_FIX_WAVES
@@ -118,7 +129,7 @@ How many fix waves a plan's landing stops declare; past it a stop fails the land
 
 <a id="interface-PlanLanding"></a>
 
-**`PlanLanding`** · `packages/agent-factory/src/plan/plan-landing.ts:93-103` · interface · ×1 files · ×3 uses
+**`PlanLanding`** · `packages/agent-factory/src/plan/plan-landing.ts:96-106` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanLanding
@@ -129,7 +140,7 @@ uncommitted files it collides with (`checkoutCollides`), or handed to its `fixWa
 
 <a id="interface-finishPlan"></a>
 
-**`finishPlan`** · `packages/agent-factory/src/plan/plan-landing.ts:73-87` · function · ×1 files · ×1 uses
+**`finishPlan`** · `packages/agent-factory/src/plan/plan-landing.ts:76-90` · function · ×1 files · ×1 uses
 
 ```ts
 export async function finishPlan(plan: string, caller: LandingCaller): Promise<PlanLanding>

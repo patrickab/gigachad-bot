@@ -6,8 +6,8 @@ Consumers of harness-bridge drive any coding agent through one `Engine` contract
 
 Consumes:
 - An open client connection to the Pi service
-- The service's method names and input shapes, defined by each operation group
-- The capability list the service's operation groups declare
+- The operations declared in `wire/operations.ts`, which give each call its input and output type
+- The capabilities declared there per operation group
 
 Provides:
 - Every engine operation for Pi sessions
@@ -38,30 +38,8 @@ Facts:
 
 - [`packages/harness-bridge/src/pi/client.ts`](client.ts.md)
 - [`packages/harness-bridge/src/pi/runHooks.ts`](runHooks.ts.md)
-- [`packages/harness-bridge/src/pi/service/btw.ts`](service/btw.ts.md)
-- [`packages/harness-bridge/src/pi/service/checkpoints.ts`](service/checkpoints.ts.md)
-- [`packages/harness-bridge/src/pi/service/commands.ts`](service/commands.ts.md)
-- [`packages/harness-bridge/src/pi/service/contextUsage.ts`](service/contextUsage.ts.md)
-- [`packages/harness-bridge/src/pi/service/dialogs.ts`](service/dialogs.ts.md)
-- [`packages/harness-bridge/src/pi/service/fork.ts`](service/fork.ts.md)
-- [`packages/harness-bridge/src/pi/service/images.ts`](service/images.ts.md)
-- [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
-- [`packages/harness-bridge/src/pi/service/marks.ts`](service/marks.ts.md)
-- [`packages/harness-bridge/src/pi/service/modelRequests.ts`](service/modelRequests.ts.md)
-- [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](service/modelSwitch.ts.md)
-- [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
-- [`packages/harness-bridge/src/pi/service/protocol.ts`](service/protocol.ts.md)
-- [`packages/harness-bridge/src/pi/service/rename.ts`](service/rename.ts.md)
-- [`packages/harness-bridge/src/pi/service/resourceUsage.ts`](service/resourceUsage.ts.md)
-- [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
-- [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](service/sessionDeletion.ts.md)
-- [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](service/sessionMethods.ts.md)
-- [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
-- [`packages/harness-bridge/src/pi/service/setAgent.ts`](service/setAgent.ts.md)
-- [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
-- [`packages/harness-bridge/src/pi/service/toolLimit.ts`](service/toolLimit.ts.md)
-- [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
-- [`packages/harness-bridge/src/pi/service/usageMeters.ts`](service/usageMeters.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md)
+- [`packages/harness-bridge/src/pi/wire/protocol.ts`](wire/protocol.ts.md)
 
 ## Imported by
 
@@ -71,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:95-295` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:92-274` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:95-295` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:92-274` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

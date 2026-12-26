@@ -31,13 +31,13 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`backend.ts`](tools/backend.ts.md)                 | Client through which genai-host's agent tools reach the Python backend: secrets, widgets, plugins, merges, threads. |
+| [`backend.ts`](tools/backend.ts.md)                 | The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets. |
 | [`browser.ts`](tools/browser.ts.md)                 | The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots. |
 | [`browserSessions.ts`](tools/browserSessions.ts.md) | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
 | [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
 | [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
-| [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces, runners. |
-| [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend. |
+| [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
+| [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals. |
 | [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
 | [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask, reply, read. |
 | [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
@@ -66,26 +66,47 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:25` |
+| [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×1 | ×2 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
+| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×1 | ×1 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:48-52` |
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:31-44` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:47-66` |
-| [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:11` |
-| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:41` |
-| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:69-76` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×4 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:121-125` |
-| [`canUseUserScope`](tools/childEnv.ts.md#interface-canUseUserScope) | function | ×1 | ×1 | Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. | `genai-host/src/tools/childEnv.ts:53-55` |
+| [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:20` |
+| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:45` |
+| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:91-98` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:121-125` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
-| [`createBackendClient`](tools/backend.ts.md#interface-createBackendClient) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:78-172` |
+| [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:54-65` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:102-254` |
 | [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:123-125` |
 | [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:128-130` |
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:140-147` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:78-157` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:100-174` |
+| [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:77-79` |
 
 **`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:25` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BROWSER_STREAM_PATH
 ```
+
+**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×1 files · ×2 uses
+
+```ts
+export class BackendError extends Error
+```
+
+A backend answer other than success; `status` tells the cases of the contract apart.
+
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:48-52` · type · ×1 files · ×1 uses
+
+```ts
+export type BackendRequest
+```
+
+Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content.
+
+- `Answer` is the caller's word for what the route answers, unchecked
+- Any status but success rejects with `BackendError`
 
 **`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:31-44` · type · ×1 files · ×1 uses
 
@@ -103,13 +124,13 @@ export type BrowserStreamSocketData
 
 The data of one browser stream socket; its id is the control holder id it takes control with.
 
-**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:11` · constant · ×1 files · ×2 uses
+**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:20` · constant · ×1 files · ×2 uses
 
 ```ts
 export const PLUGIN_TOOLS: readonly string[]
 ```
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:41` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:45` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
@@ -117,27 +138,19 @@ export const TOOL_SERVER_STATE_PATH
 
 The bound-token state file `startToolHost` uses by default.
 
-**`ToolHost`** · `genai-host/src/tools/host.ts:69-76` · type · ×1 files · ×2 uses
+**`ToolHost`** · `genai-host/src/tools/host.ts:91-98` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:121-125` · constant · ×1 files · ×4 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:121-125` · constant · ×1 files · ×2 uses
 
 ```ts
 export const browserSessions: AgentBrowser
 ```
 
 Production instance, lazy: starts nothing until first used.
-
-**`canUseUserScope`** · `genai-host/src/tools/childEnv.ts:53-55` · function · ×1 files · ×1 uses
-
-```ts
-export function canUseUserScope(env: NodeJS.ProcessEnv = process.env, systemdRun = Bun.which("systemd-run")): boolean
-```
-
-Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager.
 
 **`childEnv`** · `genai-host/src/tools/childEnv.ts:41-50` · function · ×1 files · ×1 uses
 
@@ -147,10 +160,10 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 
 The allowlisted environment a child gets. Pi's own update check is off.
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:78-172` · function · ×1 files · ×1 uses
+**`createBackendRequest`** · `genai-host/src/tools/backend.ts:54-65` · function · ×1 files · ×1 uses
 
 ```ts
-export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
+export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest
 ```
 
 **`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:102-254` · function · ×1 files · ×1 uses
@@ -183,7 +196,7 @@ export async function runningTerminal(session: SessionId, socketPath = DEFAULT_O
 
 Where the running processes of `session` can be attached to, null when none runs.
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:78-157` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:100-174` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({
@@ -195,5 +208,16 @@ export async function startToolHost({
   statePath = TOOL_SERVER_STATE_PATH,
   fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
   rolesDirectory = ROLES_DIRECTORY,
+  browsers,
+  terminals,
+  hasUserScope = canUseUserScope(),
 }: ToolHostOptions): Promise<ToolHost>
 ```
+
+**`threadPath`** · `genai-host/src/tools/backend.ts:77-79` · function · ×1 files · ×2 uses
+
+```ts
+export function threadPath(threadId: string, route: string): string
+```
+
+The path of a thread's `route`, e.g. `workspace/review`.

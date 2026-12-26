@@ -26,7 +26,6 @@ Facts:
 ## Imported by
 
 - [`src/backend/identity.py`](backend/identity.py.md)
-- [`src/backend/routes/deps.py`](backend/routes/deps.py.md)
 - [`src/backend/routes/pi.py`](backend/routes/pi.py.md)
 - [`src/backend/routes/workbench.py`](backend/routes/workbench.py.md)
 - [`src/backend/server.py`](backend/server.py.md)
@@ -37,7 +36,6 @@ Facts:
 - [`src/lib/document_library.py`](lib/document_library.py.md)
 - [`src/lib/document_service.py`](lib/document_service.py.md)
 - [`src/lib/factory_changes.py`](lib/factory_changes.py.md)
-- [`src/lib/factory_preview.py`](lib/factory_preview.py.md)
 - [`src/lib/factory_sessions.py`](lib/factory_sessions.py.md)
 - [`src/lib/file_lock.py`](lib/file_lock.py.md)
 - [`src/lib/genai_host.py`](lib/genai_host.py.md)
@@ -47,9 +45,11 @@ Facts:
 - [`src/lib/mineru.py`](lib/mineru.py.md)
 - [`src/lib/model_provider_store.py`](lib/model_provider_store.py.md)
 - [`src/lib/ollama_models.py`](lib/ollama_models.py.md)
+- [`src/lib/own_threads.py`](lib/own_threads.py.md)
 - [`src/lib/pi_models_json.py`](lib/pi_models_json.py.md)
 - [`src/lib/pi_session_files.py`](lib/pi_session_files.py.md)
 - [`src/lib/preview_plans.py`](lib/preview_plans.py.md)
+- [`src/lib/preview_runtime.py`](lib/preview_runtime.py.md)
 - [`src/lib/project_rename.py`](lib/project_rename.py.md)
 - [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
 - [`src/lib/references.py`](lib/references.py.md)
@@ -58,6 +58,7 @@ Facts:
 - [`src/lib/thread_owners.py`](lib/thread_owners.py.md)
 - [`src/lib/thread_workspaces.py`](lib/thread_workspaces.py.md)
 - [`src/lib/usage_report.py`](lib/usage_report.py.md)
+- [`src/lib/workbench/chats.py`](lib/workbench/chats.py.md)
 
 ## Interfaces
 

@@ -8,8 +8,9 @@ Where the record of an engine thread lies (contract factory-thread-agents) and t
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
+- [`packages/agent-factory/src/agent-call.ts`](../agent-call.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/thread-shell.ts`](../pi/thread-shell.ts.md)
 
 ## Interfaces

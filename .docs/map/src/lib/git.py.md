@@ -47,11 +47,11 @@ Facts:
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
 - [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/factory_task_code.py`](factory_task_code.py.md)
+- [`src/lib/factory_workspaces.py`](factory_workspaces.py.md)
 - [`src/lib/file_roots.py`](file_roots.py.md)
 - [`src/lib/git_diff.py`](git_diff.py.md)
 - [`src/lib/git_worktree.py`](git_worktree.py.md)
 - [`src/lib/preview_plans.py`](preview_plans.py.md)
-- [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces

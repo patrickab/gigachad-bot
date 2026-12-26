@@ -41,39 +41,19 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
 ## Imported by
 
-- [`packages/harness-bridge/src/pi/engine.ts`](../engine.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SEARCH_METHODS`](#interface-SEARCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/search.ts:39-41` |
-| [`SearchInput`](#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:43` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:71` |
-
-<a id="interface-SEARCH_METHODS"></a>
-
-**`SEARCH_METHODS`** · `packages/harness-bridge/src/pi/service/search.ts:39-41` · constant · ×1 files · ×1 uses
-
-```ts
-export const SEARCH_METHODS
-```
-
-The service method of the `Engine` operation of the same name.
-
-<a id="interface-SearchInput"></a>
-
-**`SearchInput`** · `packages/harness-bridge/src/pi/service/search.ts:43` · type · ×1 files · ×1 uses
-
-```ts
-export type SearchInput
-```
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:64` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/search.ts:71` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/search.ts:64` · unknown · ×1 files · ×1 uses

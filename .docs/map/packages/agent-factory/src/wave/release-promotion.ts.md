@@ -55,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`releaseStatus`](#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:89-115` |
-| [`startPromotion`](#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:127-140` |
+| [`releaseStatus`](#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:89-113` |
+| [`startPromotion`](#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:125-138` |
 
 <a id="interface-releaseStatus"></a>
 
-**`releaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:89-115` · function · ×1 files · ×1 uses
+**`releaseStatus`** · `packages/agent-factory/src/wave/release-promotion.ts:89-113` · function · ×1 files · ×1 uses
 
 ```ts
 export async function releaseStatus(repo: string): Promise<ReleaseStatus>
@@ -70,7 +70,7 @@ The current release against master's head of the factory's repository `repo`.
 
 <a id="interface-startPromotion"></a>
 
-**`startPromotion`** · `packages/agent-factory/src/wave/release-promotion.ts:127-140` · function · ×1 files · ×1 uses
+**`startPromotion`** · `packages/agent-factory/src/wave/release-promotion.ts:125-138` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startPromotion(repo: string, env: RunnerEnv): Promise<Promotion>

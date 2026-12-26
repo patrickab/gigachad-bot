@@ -8,7 +8,7 @@ Consumes:
 - Contracts kept in the memory store under `run/contract/` (map views, render, repositories, interfaces, narrow reads and batch write), which it names as owners of the shapes or operations it describes
 
 Provides:
-- The current rules for directory pages and overviews (versions, writes, staleness): the section "Directory pages" owns them itself, not the contract `repo-map-pages` it names as the origin of the shapes
+- The current rules for directory overviews (versions, writes, staleness): the section "Directory overviews" owns them itself, not the contract `repo-map-pages` it names as the origin of the shapes
 - The rules for the states unexplored, current, stale and check, and for notes that follow a moved file
 - The rules for which version of a note or an overview a checkout reads and confirms, since all worktrees share one store
 - Which read opens which note logs, overview logs and source, and so which read a damaged log fails

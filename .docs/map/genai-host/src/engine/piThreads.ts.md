@@ -56,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:94-407` |
-| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:75` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:92-400` |
+| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:73` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:94-407` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:92-400` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine
@@ -69,7 +69,7 @@ export class PiThreadsEngine implements Engine
 
 <a id="interface-PiThreadsOptions"></a>
 
-**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:75` · type · ×0 files · ×0 uses
+**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:73` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiThreadsOptions

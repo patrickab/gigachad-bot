@@ -76,18 +76,19 @@ Facts:
 - [`src/lib/document_service.py`](document_service.py.md)
 - [`src/lib/file_search.py`](file_search.py.md)
 - [`src/lib/pi_pastes.py`](pi_pastes.py.md)
+- [`src/lib/workbench/chats.py`](workbench/chats.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×20 | ×84 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:85-317` |
+| [`FileRoots`](#interface-FileRoots) | class | ×21 | ×84 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:85-325` |
 | [`folders_shown`](#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/file_roots.py:67-82` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:85-317` · class · ×20 files · ×84 uses
+**`FileRoots`** · `src/lib/file_roots.py:85-325` · class · ×21 files · ×84 uses
 
 ```python
 class FileRoots

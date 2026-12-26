@@ -24,7 +24,9 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/pi/service/protocol.ts`](protocol.ts.md)
+- [`packages/harness-bridge/src/pi/extraModules.ts`](../extraModules.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
-- [`packages/harness-bridge/src/pi/service/sourceFingerprint.ts`](sourceFingerprint.ts.md)
+- [`packages/harness-bridge/src/pi/wire/protocol.ts`](../wire/protocol.ts.md)
+- [`packages/harness-bridge/src/pi/wire/serviceLaunch.ts`](../wire/serviceLaunch.ts.md)
+- [`packages/harness-bridge/src/pi/wire/sourceFingerprint.ts`](../wire/sourceFingerprint.ts.md)

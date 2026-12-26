@@ -72,18 +72,18 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×1 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
-| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:614` |
-| [`PiEvent`](src/pool/launch-record.ts.md#interface-PiEvent) | type | ×1 | ×1 |  | `packages/agent-factory/src/pool/launch-record.ts:24` |
+| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:621` |
+| [`PiEvent`](src/base/pi-events.ts.md#interface-PiEvent) | type | ×1 | ×1 | One object of an agent's event stream. | `packages/agent-factory/src/base/pi-events.ts:9` |
 | [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
-| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-480` |
-| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:599-609` |
+| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-482` |
+| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:606-616` |
 | [`isBusy`](src/base/util.ts.md#interface-isBusy) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`listTasks`](src/task/tasks.ts.md#interface-listTasks) | function | ×1 | ×1 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
 | [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:219-221` |
 | [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×1 | ×1 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
-| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:645-653` |
-| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:633-637` |
+| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:652-660` |
+| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:640-644` |
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
 | [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`unlockFile`](src/base/lock.ts.md#interface-unlockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -99,7 +99,7 @@ export type AgentSession
 
 An agent's Pi session: its folder and session id.
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:614` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:621` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -107,11 +107,13 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
-**`PiEvent`** · `packages/agent-factory/src/pool/launch-record.ts:24` · type · ×1 files · ×1 uses
+**`PiEvent`** · `packages/agent-factory/src/base/pi-events.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
 export type PiEvent
 ```
+
+One object of an agent's event stream.
 
 **`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×1 files · ×2 uses
 
@@ -119,7 +121,7 @@ export type PiEvent
 export interface TaskRecord
 ```
 
-**`WaveView`** · `packages/agent-factory/src/answers.ts:427-480` · interface · ×1 files · ×3 uses
+**`WaveView`** · `packages/agent-factory/src/answers.ts:427-482` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts">
@@ -127,7 +129,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
 
 A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks.
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:599-609` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:606-616` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -167,7 +169,7 @@ export async function readWave(id: string): Promise<WaveFile>
 
 The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:645-653` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:652-660` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -178,7 +180,7 @@ The shape file after regenerating it from the samples' shapes (contract `answer-
 - Raised version, or an action not committed yet: the samples' shape replaces the entry
 - Lowered version: refused
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:633-637` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:640-644` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes

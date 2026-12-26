@@ -10,7 +10,7 @@ This machine's settings for Python code: the values of `packages/machine-setting
 
 - [`src/backend/websocket_origin.py`](../backend/websocket_origin.py.md)
 - [`src/lib/app_slots.py`](app_slots.py.md)
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
+- [`src/lib/preview_runtime.py`](preview_runtime.py.md)
 - [`src/lib/workspace_preview.py`](workspace_preview.py.md)
 
 ## Interfaces

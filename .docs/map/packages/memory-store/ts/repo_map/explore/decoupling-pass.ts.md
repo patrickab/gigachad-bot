@@ -13,6 +13,7 @@ Consumes:
 Provides:
 - Examined, already examined and unexamined folders with reasons, and the number of findings added
 - A plan of the folder groups that starts no scout and waits for none
+- The text of its plan and outcome, and whether an outcome is complete: no folder is left unexamined
 
 Invariants:
 - Whether a folder is examined is read from the scout log alone: a settled decoupling scout without a failure covers it
@@ -45,6 +46,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](../scouting/report-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/split.ts`](../scouting/split.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
@@ -52,31 +54,18 @@ Facts:
 
 ## Imported by
 
-- [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`exploreDecoupling`](#interface-exploreDecoupling) | function | ×1 | ×1 | Examine every coupled folder in the scope that this exploration has not examined yet. | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:43-71` |
-| [`planDecoupling`](#interface-planDecoupling) | function | ×1 | ×1 | What the pass would do now; scouts an aborted run left open are not waited for, their folders count as left. | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:74-83` |
+| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:55-62` |
 
-<a id="interface-exploreDecoupling"></a>
+<a id="interface-decouplingPass"></a>
 
-**`exploreDecoupling`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:43-71` · function · ×1 files · ×1 uses
-
-```ts
-export async function exploreDecoupling(options: ExplorePassOptions): Promise<DecouplingOutcome>
-```
-
-Examine every coupled folder in the scope that this exploration has not examined yet.
-
-<a id="interface-planDecoupling"></a>
-
-**`planDecoupling`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:74-83` · function · ×1 files · ×1 uses
+**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:55-62` · constant · ×1 files · ×1 uses
 
 ```ts
-export async function planDecoupling({ repositoryDir, scope, exploration }: PlanOptions): Promise<DecouplingPlan>
+export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome>
 ```
-
-What the pass would do now; scouts an aborted run left open are not waited for, their folders count as left.

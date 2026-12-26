@@ -45,11 +45,13 @@ Facts:
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/upstream.py`](../backend/routes/upstream.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
+- [`src/backend/thread_feed.py`](../backend/thread_feed.py.md)
 - [`src/lib/c4_service.py`](c4_service.py.md)
 - [`src/lib/claude_accounts.py`](claude_accounts.py.md)
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/engine.py`](engine.py.md)
 - [`src/lib/factory_cli.py`](factory_cli.py.md)
+- [`src/lib/factory_workspaces.py`](factory_workspaces.py.md)
 - [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/jupyter.py`](jupyter.py.md)
 - [`src/lib/jupyter_service.py`](jupyter_service.py.md)
@@ -66,9 +68,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×16 | ×27 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
-| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×15 | ×30 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×11 | ×19 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
+| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×17 | ×27 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×16 | ×30 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×13 | ×22 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
 | [`tls_context`](#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-159` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
@@ -82,7 +84,7 @@ Facts:
 
 <a id="interface-UpstreamUnavailable"></a>
 
-**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×16 files · ×27 uses
+**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×17 files · ×27 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -92,7 +94,7 @@ The upstream service does not answer.
 
 <a id="interface-UpstreamRequestFailed"></a>
 
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×15 files · ×30 uses
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×16 files · ×30 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -102,7 +104,7 @@ The upstream service refused the request, `status` and `message` are its own.
 
 <a id="interface-UpstreamContractError"></a>
 
-**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×11 files · ×19 uses
+**`UpstreamContractError`** · `src/lib/upstream.py:29-30` · class · ×13 files · ×22 uses
 
 ```python
 class UpstreamContractError(Exception)

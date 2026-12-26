@@ -1,0 +1,119 @@
+# `packages/agent-factory/src/base/agent-values.ts`
+
+The names of the values the factory hands to an agent's tools, hooks and shell, and their readers: from the file…
+
+## Directory
+
+- [`packages/agent-factory/src/base/`](../base.md)
+
+## Imports
+
+- [`packages/agent-factory/src/base/thread-record.ts`](thread-record.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
+- [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/actions/git-tool.ts`](../actions/git-tool.ts.md)
+- [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
+- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
+- [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
+- [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](run.ts.md)
+- [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/pi/cli-test-kit.ts`](../pi/cli-test-kit.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](../pi/register-factory-tool.ts.md)
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
+- [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
+- [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
+- [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
+- [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
+- [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×26 | ×91 |  | `packages/agent-factory/src/base/agent-values.ts:13-48` |
+| [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×7 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/base/agent-values.ts:96-100` |
+| [`AgentValueName`](#interface-AgentValueName) | type | ×3 | ×5 |  | `packages/agent-factory/src/base/agent-values.ts:50` |
+| [`agentValue`](#interface-agentValue) | function | ×3 | ×19 |  | `packages/agent-factory/src/base/agent-values.ts:77-81` |
+| [`agentValues`](#interface-agentValues) | function | ×2 | ×2 | Every current value, for the environment of a child process. | `packages/agent-factory/src/base/agent-values.ts:89-93` |
+| [`isScoutPi`](#interface-isScoutPi) | function | ×1 | ×1 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/base/agent-values.ts:84-86` |
+| [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×0 | ×0 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/base/agent-values.ts:53` |
+
+<a id="interface-AGENT_VALUE"></a>
+
+**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-48` · constant · ×26 files · ×91 uses
+
+```ts
+export const AGENT_VALUE
+```
+
+<a id="interface-agentChildEnv"></a>
+
+**`agentChildEnv`** · `packages/agent-factory/src/base/agent-values.ts:96-100` · function · ×5 files · ×7 uses
+
+```ts
+export function agentChildEnv(): Record<string, string | undefined>
+```
+
+The environment of a child process an extension starts: the pi's own, its agent values from the assignment.
+
+<a id="interface-AgentValueName"></a>
+
+**`AgentValueName`** · `packages/agent-factory/src/base/agent-values.ts:50` · type · ×3 files · ×5 uses
+
+```ts
+export type AgentValueName
+```
+
+<a id="interface-agentValue"></a>
+
+**`agentValue`** · `packages/agent-factory/src/base/agent-values.ts:77-81` · function · ×3 files · ×19 uses
+
+```ts
+export function agentValue(name: AgentValueName): string | undefined
+```
+
+<a id="interface-agentValues"></a>
+
+**`agentValues`** · `packages/agent-factory/src/base/agent-values.ts:89-93` · function · ×2 files · ×2 uses
+
+```ts
+export function agentValues(): Record<string, string>
+```
+
+Every current value, for the environment of a child process.
+
+<a id="interface-isScoutPi"></a>
+
+**`isScoutPi`** · `packages/agent-factory/src/base/agent-values.ts:84-86` · function · ×1 files · ×1 uses
+
+```ts
+export function isScoutPi(): boolean
+```
+
+Whether this pi runs a scout: a scout starts no scout.
+
+<a id="interface-AGENT_VALUE_NAMES"></a>
+
+**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/base/agent-values.ts:53` · constant · ×0 files · ×0 uses
+
+```ts
+export const AGENT_VALUE_NAMES: readonly AgentValueName[]
+```
+
+Every variable name an agent's tools or hooks read as an agent value.

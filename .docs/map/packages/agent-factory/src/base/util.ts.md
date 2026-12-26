@@ -50,7 +50,6 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
-- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
 - [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
@@ -68,9 +67,11 @@ Facts:
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
 - [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](config.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](engine.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](git.ts.md)
@@ -120,12 +121,14 @@ Facts:
 - [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
+- [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
+- [`packages/agent-factory/src/stats/insights-card.ts`](../stats/insights-card.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](../stats/insights-machine.ts.md)
 - [`packages/agent-factory/src/stats/insights-summary.ts`](../stats/insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
@@ -210,33 +213,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×97 | ×324 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×94 | ×318 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×74 | ×171 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×39 | ×187 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×31 | ×38 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`short`](#interface-short) | function | ×39 | ×179 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×30 | ×37 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×29 | ×58 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`isRecord`](#interface-isRecord) | function | ×20 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
-| [`oneLine`](#interface-oneLine) | function | ×19 | ×38 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
+| [`oneLine`](#interface-oneLine) | function | ×21 | ×39 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
+| [`isRecord`](#interface-isRecord) | function | ×20 | ×58 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
-| [`plural`](#interface-plural) | function | ×12 | ×50 |  | `packages/agent-factory/src/base/util.ts:109-111` |
+| [`plural`](#interface-plural) | function | ×13 | ×50 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`isBusy`](#interface-isBusy) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
+| [`dollars`](#interface-dollars) | function | ×8 | ×30 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:133-135` |
 | [`readJsonl`](#interface-readJsonl) | function | ×7 | ×16 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:138-140` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:168-177` |
-| [`dollars`](#interface-dollars) | function | ×6 | ×30 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:133-135` |
-| [`cacheHitRate`](#interface-cacheHitRate) | function | ×5 | ×5 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:154-158` |
+| [`kiloTokens`](#interface-kiloTokens) | function | ×6 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
+| [`duration`](#interface-duration) | function | ×5 | ×26 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`jsonLines`](#interface-jsonLines) | re-export | ×5 | ×6 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`kiloTokens`](#interface-kiloTokens) | function | ×5 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
-| [`piUsage`](#interface-piUsage) | function | ×5 | ×5 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:161-165` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×4 | ×3 |  | `packages/agent-factory/src/base/util.ts:26` |
-| [`duration`](#interface-duration) | function | ×4 | ×26 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
+| [`cacheHitRate`](#interface-cacheHitRate) | function | ×4 | ×4 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:154-158` |
 | [`fileStamp`](#interface-fileStamp) | function | ×4 | ×8 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
+| [`piUsage`](#interface-piUsage) | function | ×4 | ×4 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:161-165` |
+| [`checked`](#interface-checked) | function | ×3 | ×3 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`quantile`](#interface-quantile) | function | ×3 | ×6 | The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. | `packages/agent-factory/src/base/util.ts:90-96` |
 | [`ERROR_TAIL_CHARS`](#interface-ERROR_TAIL_CHARS) | constant | ×2 | ×3 | How much of a failed command's output an error message keeps. | `packages/agent-factory/src/base/util.ts:23` |
 | [`FactoryErrorDetail`](#interface-FactoryErrorDetail) | type | ×2 | ×1 | `{force: true}`: a refused `tasks.remove` that `force: true` would carry out. | `packages/agent-factory/src/base/util.ts:29` |
-| [`checked`](#interface-checked) | function | ×2 | ×2 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`errorLine`](#interface-errorLine) | function | ×2 | ×2 | The line of a failed command's output that states its error (of several the first: a cause follows its error), else its… | `packages/agent-factory/src/base/util.ts:78-82` |
 | [`splitTitle`](#interface-splitTitle) | function | ×2 | ×4 | A title split at its conventional prefix; no prefix leaves `prefix` empty. | `packages/agent-factory/src/base/util.ts:117-120` |
 | [`toCents`](#interface-toCents) | function | ×2 | ×6 | A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown. | `packages/agent-factory/src/base/util.ts:85-87` |
@@ -246,7 +249,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×97 files · ×324 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×94 files · ×318 uses
 
 ```ts
 export class FactoryError extends Error
@@ -264,7 +267,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×39 files · ×187 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×39 files · ×179 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -274,29 +277,29 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×31 files · ×38 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×30 files · ×37 uses
 
 <a id="interface-ifMissing"></a>
 
 **`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×29 files · ×58 uses
 
-<a id="interface-isRecord"></a>
-
-**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×20 files · ×60 uses
-
-```ts
-export function isRecord(value: unknown): value is Record<string, unknown>
-```
-
 <a id="interface-oneLine"></a>
 
-**`oneLine`** · `packages/agent-factory/src/base/util.ts:105-107` · function · ×19 files · ×38 uses
+**`oneLine`** · `packages/agent-factory/src/base/util.ts:105-107` · function · ×21 files · ×39 uses
 
 ```ts
 export function oneLine(text: string): string
 ```
 
 One line: each newline with the whitespace around it becomes one space (git output in an error).
+
+<a id="interface-isRecord"></a>
+
+**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×20 files · ×58 uses
+
+```ts
+export function isRecord(value: unknown): value is Record<string, unknown>
+```
 
 <a id="interface-nonEmpty"></a>
 
@@ -318,7 +321,7 @@ The trimmed end of a command's output, `"killed"` when it printed nothing.
 
 <a id="interface-plural"></a>
 
-**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×12 files · ×50 uses
+**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×13 files · ×50 uses
 
 ```ts
 export function plural(count: number, word: string): string
@@ -346,6 +349,16 @@ export function addUsage(a: Usage, b: Usage | null): Usage
 
 `a` plus `b`, null when both are.
 
+<a id="interface-dollars"></a>
+
+**`dollars`** · `packages/agent-factory/src/base/util.ts:133-135` · function · ×8 files · ×30 uses
+
+```ts
+export function dollars(cost: number | null): string
+```
+
+`$2.10`; `?` for an unknown cost.
+
 <a id="interface-readJsonl"></a>
 
 **`readJsonl`** · `packages/agent-factory/src/base/util.ts:138-140` · function · ×7 files · ×16 uses
@@ -366,33 +379,9 @@ export function byId<T>(items: readonly T[], idOf: (item: T) => string, id: unkn
 
 The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`.
 
-<a id="interface-dollars"></a>
-
-**`dollars`** · `packages/agent-factory/src/base/util.ts:133-135` · function · ×6 files · ×30 uses
-
-```ts
-export function dollars(cost: number | null): string
-```
-
-`$2.10`; `?` for an unknown cost.
-
-<a id="interface-cacheHitRate"></a>
-
-**`cacheHitRate`** · `packages/agent-factory/src/base/util.ts:154-158` · function · ×5 files · ×5 uses
-
-```ts
-export function cacheHitRate(usage: Usage | null): number | null
-```
-
-Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens.
-
-<a id="interface-jsonLines"></a>
-
-**`jsonLines`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×5 files · ×6 uses
-
 <a id="interface-kiloTokens"></a>
 
-**`kiloTokens`** · `packages/agent-factory/src/base/util.ts:128-130` · function · ×5 files · ×11 uses
+**`kiloTokens`** · `packages/agent-factory/src/base/util.ts:128-130` · function · ×6 files · ×11 uses
 
 ```ts
 export function kiloTokens(tokens: number): string
@@ -400,15 +389,19 @@ export function kiloTokens(tokens: number): string
 
 `115k`.
 
-<a id="interface-piUsage"></a>
+<a id="interface-duration"></a>
 
-**`piUsage`** · `packages/agent-factory/src/base/util.ts:161-165` · function · ×5 files · ×5 uses
+**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×5 files · ×26 uses
 
 ```ts
-export function piUsage(raw: unknown): Usage | null
+export function duration(ms: number): string
 ```
 
-Pi's `usage` of one assistant message, a field it left out counted 0; null without one.
+Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
+
+<a id="interface-jsonLines"></a>
+
+**`jsonLines`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×5 files · ×6 uses
 
 <a id="interface-FactoryErrorCode"></a>
 
@@ -418,15 +411,15 @@ Pi's `usage` of one assistant message, a field it left out counted 0; null witho
 export type FactoryErrorCode
 ```
 
-<a id="interface-duration"></a>
+<a id="interface-cacheHitRate"></a>
 
-**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×4 files · ×26 uses
+**`cacheHitRate`** · `packages/agent-factory/src/base/util.ts:154-158` · function · ×4 files · ×4 uses
 
 ```ts
-export function duration(ms: number): string
+export function cacheHitRate(usage: Usage | null): number | null
 ```
 
-Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
+Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens.
 
 <a id="interface-fileStamp"></a>
 
@@ -437,6 +430,27 @@ export function fileStamp(path: string): string | null
 ```
 
 What changes when a file is written: size and mtime; null when it is gone.
+
+<a id="interface-piUsage"></a>
+
+**`piUsage`** · `packages/agent-factory/src/base/util.ts:161-165` · function · ×4 files · ×4 uses
+
+```ts
+export function piUsage(raw: unknown): Usage | null
+```
+
+Pi's `usage` of one assistant message, a field it left out counted 0; null without one.
+
+<a id="interface-checked"></a>
+
+**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×3 files · ×3 uses
+
+```ts
+export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
+```
+
+`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
+(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
 
 <a id="interface-quantile"></a>
 
@@ -467,17 +481,6 @@ export type FactoryErrorDetail
 ```
 
 `{force: true}`: a refused `tasks.remove` that `force: true` would carry out.
-
-<a id="interface-checked"></a>
-
-**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×2 files · ×2 uses
-
-```ts
-export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
-```
-
-`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
-(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
 
 <a id="interface-errorLine"></a>
 

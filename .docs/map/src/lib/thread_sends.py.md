@@ -52,6 +52,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
+- [`src/backend/thread_feed.py`](../backend/thread_feed.py.md)
 
 ## Interfaces
 

@@ -38,7 +38,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×20 | ×109 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
 | [`ifMissing`](#interface-ifMissing) | function | ×9 | ×15 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:27-32` |
-| [`writeAtomic`](#interface-writeAtomic) | function | ×5 | ×6 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:51-62` |
+| [`writeAtomic`](#interface-writeAtomic) | function | ×6 | ×7 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:51-62` |
 | [`isBusy`](#interface-isBusy) | function | ×4 | ×4 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:22-24` |
 | [`ErrorCode`](#interface-ErrorCode) | type | ×2 | ×1 | Store codes, log codes and the codes of both. | `packages/memory-store/ts/util.ts:6-9` |
 | [`jsonLines`](#interface-jsonLines) | function | ×2 | ×2 | The JSON objects of `text`, one per line; blank, torn and non-object lines are skipped. | `packages/memory-store/ts/util.ts:39-48` |
@@ -65,7 +65,7 @@ export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/memory-store/ts/util.ts:51-62` · function · ×5 files · ×6 uses
+**`writeAtomic`** · `packages/memory-store/ts/util.ts:51-62` · function · ×6 files · ×7 uses
 
 ```ts
 export async function writeAtomic(path: string, text: string, mode?: number): Promise<void>

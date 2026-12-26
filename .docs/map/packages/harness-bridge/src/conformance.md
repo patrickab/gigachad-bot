@@ -50,14 +50,13 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching. |
 | [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance tests for replacing the agent definition of an existing session. |
 | [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance tests for the status lines a harness sets, changes and clears in a session. |
-| [`stepHooks.ts`](conformance/stepHooks.ts.md)               | Conformance suite: the step hook (`RunHooks.afterStep`) on a harness with the capability `stepHooks`; `capabilities.ts`… |
+| [`stepHooks.ts`](conformance/stepHooks.ts.md)               | Conformance tests for the hook that lets a consumer continue or stop an agent after each tool step. |
 | [`structuredOutput.ts`](conformance/structuredOutput.ts.md) | Conformance tests for turns that must answer with JSON matching a given schema. |
 | [`subject.ts`](conformance/subject.ts.md)                   | Defines what an engine adapter must supply to be conformance-tested, plus helpers all the suites share. |
 | [`toolServer.ts`](conformance/toolServer.ts.md)             | Conformance tests that tools served by harness-bridge work end to end from inside an agent session. |
 | [`transcript.ts`](conformance/transcript.ts.md)             | Conformance tests for reading a session's stored conversation: order, tool results, ids and paging. |
 | [`turnControl.ts`](conformance/turnControl.ts.md)           | Conformance tests for controlling a running turn: interrupting, steering into it and queueing behind it. |
 | [`turns.ts`](conformance/turns.ts.md)                       | Conformance tests for turns run to their end: their result, their token usage and the session's state afterwards. |
-| [`usage.ts`](conformance/usage.ts.md)                       | Conformance tests for a harness's subscription meters, the readings of how much of a plan is used. |
 
 ## Entry points
 

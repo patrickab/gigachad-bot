@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
@@ -54,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:48` |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:58-66` |
+| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:34` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:44-52` |
 
 <a id="interface-SCOUT_ANSWER"></a>
 
-**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:48` · constant · ×0 files · ×0 uses
+**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:34` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCOUT_ANSWER
@@ -67,7 +68,7 @@ export const SCOUT_ANSWER
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:58-66` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:44-52` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

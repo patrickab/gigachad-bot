@@ -12,7 +12,7 @@ Which sessions started a factory wave: the app calls them supervisors.
 
 ## Imported by
 
-- [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
+- [`src/lib/user_threads.py`](user_threads.py.md)
 
 ## Interfaces
 

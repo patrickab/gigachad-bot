@@ -14,7 +14,7 @@ The analysis asks `index.ts` for the unit of a path by its last extension, runs 
 ## Where to change
 
 - Support another programming language: `packages/memory-store/ts/repo_map/analysis/languages/index.ts`, `packages/memory-store/ts/repo_map/analysis/languages/unit.ts`
-- Change how doc comments are cleaned up (TypeScript holds its own copy of the rules): `packages/memory-store/ts/repo_map/analysis/languages/comments.ts`, `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`
+- Change how Rust and TypeScript doc comments are cleaned up: `packages/memory-store/ts/repo_map/analysis/languages/comments.ts`
 
 ## Parent
 
@@ -47,22 +47,14 @@ The analysis asks `index.ts` for the unit of a path by its last extension, runs 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LanguageUnit`](languages/unit.ts.md#interface-LanguageUnit) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` |
-| [`directoriesAbove`](languages/unit.ts.md#interface-directoriesAbove) | function | ×3 | ×3 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
 | [`unitFor`](languages/index.ts.md#interface-unitFor) | function | ×3 | ×5 | The unit reading `path`, by its last extension; null for a language repo-map does not know. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` |
+| [`directoriesAbove`](languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
 
 **`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` · interface · ×4 files · ×12 uses
 
 ```ts
 export interface LanguageUnit
 ```
-
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×3 files · ×3 uses
-
-```ts
-export function directoriesAbove(path: string): string[]
-```
-
-`a/b/c.py` -> `.`, `a`, `a/b`.
 
 **`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` · function · ×3 files · ×5 uses
 
@@ -71,3 +63,11 @@ export function unitFor(path: string): LanguageUnit | null
 ```
 
 The unit reading `path`, by its last extension; null for a language repo-map does not know.
+
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×2 files · ×2 uses
+
+```ts
+export function directoriesAbove(path: string): string[]
+```
+
+`a/b/c.py` -> `.`, `a`, `a/b`.

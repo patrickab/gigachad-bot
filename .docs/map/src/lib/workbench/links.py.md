@@ -41,21 +41,21 @@ Facts:
 
 ## Imported by
 
-- [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/lib/project_rename.py`](../project_rename.py.md)
 - [`src/lib/references.py`](../references.py.md)
+- [`src/lib/workbench/chats.py`](chats.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×5 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-167` |
-| [`Link`](#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
+| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×3 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/workbench/links.py:65-167` |
+| [`Link`](#interface-Link) | class | ×1 | ×2 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
 | [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/workbench/links.py:198-205` |
 
 <a id="interface-SessionLinks"></a>
 
-**`SessionLinks`** · `src/lib/workbench/links.py:65-167` · class · ×2 files · ×5 uses
+**`SessionLinks`** · `src/lib/workbench/links.py:65-167` · class · ×2 files · ×3 uses
 
 ```python
 class SessionLinks
@@ -68,7 +68,7 @@ Every change rereads the links and retries when another process wrote them meanw
 
 <a id="interface-Link"></a>
 
-**`Link`** · `src/lib/workbench/links.py:40-62` · class · ×1 files · ×3 uses
+**`Link`** · `src/lib/workbench/links.py:40-62` · class · ×1 files · ×2 uses
 
 ```python
 class Link

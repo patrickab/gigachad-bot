@@ -1,6 +1,12 @@
 # `packages/harness-bridge/src/pi/service/longPoll.ts`
 
-The wait of the service's long polls (`toolHooks.next`, `stepHooks.next`, `runUsage.next`): a poll waits until what it…
+The wait behind the Pi service's long polls: a poll sleeps until woken, at most ten seconds.
+
+Provides:
+- A wait that ends at the next wake-all or after 10 s, so a poll of a closed connection ends within that bound
+
+Facts:
+- The 10 s limit is a fixed constant: a test that needs a client to poll again has to wait it out unless something wakes the waiters
 
 ## Directory
 

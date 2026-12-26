@@ -39,58 +39,18 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
 
-- [`packages/harness-bridge/src/pi/runHooks.ts`](../runHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RUN_USAGE_METHODS`](#interface-RUN_USAGE_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:34` |
-| [`RunUsagePoll`](#interface-RunUsagePoll) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:42-47` |
-| [`RunUsageQuery`](#interface-RunUsageQuery) | type | ×1 | ×1 | `after`: the version of the last answer the caller read; without it the call answers at once. | `packages/harness-bridge/src/pi/service/runUsage.ts:37` |
-| [`RunUsageReport`](#interface-RunUsageReport) | type | ×1 | ×1 | The latest usage update of a session's turns. | `packages/harness-bridge/src/pi/service/runUsage.ts:40` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:69` |
-
-<a id="interface-RUN_USAGE_METHODS"></a>
-
-**`RUN_USAGE_METHODS`** · `packages/harness-bridge/src/pi/service/runUsage.ts:34` · constant · ×1 files · ×1 uses
-
-```ts
-export const RUN_USAGE_METHODS
-```
-
-<a id="interface-RunUsagePoll"></a>
-
-**`RunUsagePoll`** · `packages/harness-bridge/src/pi/service/runUsage.ts:42-47` · type · ×1 files · ×1 uses
-
-```ts
-export type RunUsagePoll
-```
-
-<a id="interface-RunUsageQuery"></a>
-
-**`RunUsageQuery`** · `packages/harness-bridge/src/pi/service/runUsage.ts:37` · type · ×1 files · ×1 uses
-
-```ts
-export type RunUsageQuery
-```
-
-`after`: the version of the last answer the caller read; without it the call answers at once.
-
-<a id="interface-RunUsageReport"></a>
-
-**`RunUsageReport`** · `packages/harness-bridge/src/pi/service/runUsage.ts:40` · type · ×1 files · ×1 uses
-
-```ts
-export type RunUsageReport
-```
-
-The latest usage update of a session's turns.
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/runUsage.ts:60` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/runUsage.ts:69` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/runUsage.ts:60` · unknown · ×1 files · ×1 uses

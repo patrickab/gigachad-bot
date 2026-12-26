@@ -15,14 +15,14 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
-- [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](engine.ts.md)
 - [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
 - [`packages/agent-factory/src/base/models.ts`](models.ts.md)
-- [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
 - [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
@@ -67,9 +67,9 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×40 | ×49 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
-| [`releasesDir`](#interface-releasesDir) | function | ×6 | ×21 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
+| [`factoryHome`](#interface-factoryHome) | function | ×41 | ×49 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
 | [`waveLockPath`](#interface-waveLockPath) | function | ×6 | ×12 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
+| [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
 | [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:59-64` |
 | [`registerRepo`](#interface-registerRepo) | function | ×3 | ×3 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:54-56` |
@@ -77,7 +77,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×40 files · ×49 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×41 files · ×49 uses
 
 ```ts
 export function factoryHome(): string
@@ -85,16 +85,6 @@ export function factoryHome(): string
 
 The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
 its own whose `factory` links to the user's, and below that long path a socket exceeds the unix limit.
-
-<a id="interface-releasesDir"></a>
-
-**`releasesDir`** · `packages/agent-factory/src/base/home.ts:25-27` · function · ×6 files · ×21 uses
-
-```ts
-export function releasesDir(): string
-```
-
-The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run.
 
 <a id="interface-waveLockPath"></a>
 
@@ -105,6 +95,16 @@ export function waveLockPath(id: string): string
 ```
 
 The wave runner's lock: whoever holds it is the wave's one runner.
+
+<a id="interface-releasesDir"></a>
+
+**`releasesDir`** · `packages/agent-factory/src/base/home.ts:25-27` · function · ×5 files · ×19 uses
+
+```ts
+export function releasesDir(): string
+```
+
+The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run.
 
 <a id="interface-repoDirName"></a>
 

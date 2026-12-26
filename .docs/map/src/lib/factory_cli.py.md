@@ -43,6 +43,7 @@ Facts:
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
+- [`src/lib/factory_workspaces.py`](factory_workspaces.py.md)
 - [`src/lib/plan_starts.py`](plan_starts.py.md)
 - [`src/lib/preview_cleanup.py`](preview_cleanup.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
@@ -52,8 +53,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×2 | ×3 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:51-59` |
-| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×2 | ×2 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:47-48` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×4 | ×6 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_cli.py:51-59` |
+| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×3 | ×3 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_cli.py:47-48` |
 | [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:41` |
 | [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:39` |
 | [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_cli.py:36` |
@@ -66,7 +67,7 @@ Facts:
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_cli.py:51-59` · class · ×2 files · ×3 uses
+**`FactoryCallError`** · `src/lib/factory_cli.py:51-59` · class · ×4 files · ×6 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -77,7 +78,7 @@ The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`)
 
 <a id="interface-FactoryPluginMissing"></a>
 
-**`FactoryPluginMissing`** · `src/lib/factory_cli.py:47-48` · class · ×2 files · ×2 uses
+**`FactoryPluginMissing`** · `src/lib/factory_cli.py:47-48` · class · ×3 files · ×3 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)

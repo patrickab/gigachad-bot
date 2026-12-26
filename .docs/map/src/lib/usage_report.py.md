@@ -48,6 +48,7 @@ Facts:
 ## Imports
 
 - [`src/config.py`](../config.py.md)
+- [`src/lib/background.py`](background.py.md)
 - [`src/lib/pi_session_files.py`](pi_session_files.py.md)
 
 ## Imported by
@@ -68,10 +69,9 @@ Facts:
 | [`lock`](#interface-lock) | function | ×0 | ×0 | Hold every other writer of the usage tables off until the transaction ends. | `src/lib/usage_report.py:307-309` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/usage_report.py:50` |
 | [`refresh`](#interface-refresh) | function | ×0 | ×0 | Read the session files that changed since the last refresh and rebuild the days they touch. Blocking. | `src/lib/usage_report.py:441-468` |
+| [`refresh_forever`](#interface-refresh_forever) | function | ×0 | ×0 |  | `src/lib/usage_report.py:471-472` |
 | [`replace_copies`](#interface-replace_copies) | function | ×0 | ×0 | Replace the copies of these files of another host, or with *is_restart* all of its copies, and rebuild their days. | `src/lib/usage_report.py:360-380` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Refresh now and every `REFRESH_SECONDS` in the background, for the backend's lifetime. | `src/lib/usage_report.py:483-486` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/usage_report.py:489-495` |
-| [`usage_report`](#interface-usage_report) | function | ×0 | ×0 | The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop. | `src/lib/usage_report.py:566-669` |
+| [`usage_report`](#interface-usage_report) | function | ×0 | ×0 | The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop. | `src/lib/usage_report.py:543-646` |
 
 <a id="interface-Granularity"></a>
 
@@ -145,6 +145,14 @@ Read the session files that changed since the last refresh and rebuild the days 
 - One transaction under an advisory lock parses and stores: concurrent refreshes (backend processes, a forced refresh
   during the periodic one) run one after another, and a report never sees records without their daily sums
 
+<a id="interface-refresh_forever"></a>
+
+**`refresh_forever`** · `src/lib/usage_report.py:471-472` · function · ×0 files · ×0 uses
+
+```python
+async def refresh_forever(pool: ConnectionPool) -> None
+```
+
 <a id="interface-replace_copies"></a>
 
 **`replace_copies`** · `src/lib/usage_report.py:360-380` · function · ×0 files · ×0 uses
@@ -157,27 +165,9 @@ Replace the copies of these files of another host, or with *is_restart* all of i
 
 A file without records loses its copy. The caller holds `lock`.
 
-<a id="interface-start"></a>
-
-**`start`** · `src/lib/usage_report.py:483-486` · function · ×0 files · ×0 uses
-
-```python
-def start(pool: ConnectionPool) -> None
-```
-
-Refresh now and every `REFRESH_SECONDS` in the background, for the backend's lifetime.
-
-<a id="interface-stop"></a>
-
-**`stop`** · `src/lib/usage_report.py:489-495` · function · ×0 files · ×0 uses
-
-```python
-async def stop() -> None
-```
-
 <a id="interface-usage_report"></a>
 
-**`usage_report`** · `src/lib/usage_report.py:566-669` · function · ×0 files · ×0 uses
+**`usage_report`** · `src/lib/usage_report.py:543-646` · function · ×0 files · ×0 uses
 
 ```python
 def usage_report(

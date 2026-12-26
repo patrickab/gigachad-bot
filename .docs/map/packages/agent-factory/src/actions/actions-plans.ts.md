@@ -18,7 +18,7 @@ Provides:
 - Points closed, or dropped so they never come back
 
 Invariants:
-- The report writer and the plan card are passed into the landing step from here, because they lie above the plan code
+- `plans.finish` lands through `landPlanStore` (`views/plan-card.ts`), as the wave runner does, so both give the same report and card
 - `plans.start` has no view, so no agent is offered it; other releases and the backend call it, so its params and both answers must stay readable for them
 
 Facts:
@@ -44,7 +44,6 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
-- [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -59,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLANS`](#interface-PLANS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-plans.ts:98-265` |
+| [`PLANS`](#interface-PLANS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-242` |
 
 <a id="interface-PLANS"></a>
 
-**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:98-265` · constant · ×1 files · ×1 uses
+**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-242` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PLANS

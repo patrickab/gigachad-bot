@@ -4,17 +4,18 @@ The Pi adapter of harness-bridge: lets a program run, follow and read sessions o
 
 harness-bridge drives any coding agent through one common engine interface, and this is its version for Pi. Sessions run in a long-lived background service, one per state directory, so they outlive the program that started them, unless that program is a systemd unit whose stop ends every process of the unit. A session with an agent definition (its prompt, tools, skills and MCP servers) loads that definition and, from the user's own Pi setup, only the login, model files, managed binaries and what the definition lists; a session started in a terminal keeps loading what a terminal Pi loads.
 
-A program connects through `index.ts`; the client starts the service if none runs and swaps an outdated one once it is idle, unless the program asked to use only a service another process starts. The engine forwards operations to the service, which runs one Pi process per live session and, for a session with a definition, checks it and rebuilds a private Pi config folder before each start. Pi's session files are the record of conversations, and the service's event log stores their items a second time as events: an extension loaded into Pi adds turn and rewind records to the session file, while its answers to side questions go to a separate file. Stored files and live streams pass through the same transcript mapping, so a finished message gives identical items from both. Callbacks of the embedding program run on its own side of the connection, and a tool call that needs approval is blocked when the callback fails.
+A program connects through `index.ts`; the client starts the service if none runs and swaps an outdated one once it is idle, unless the program asked to use only a service another process starts. Client and service share only the declarations in `wire/`, so a connecting program loads none of the service's code. The engine forwards operations to the service, which runs one Pi process per live session and, for a session with a definition, checks it and rebuilds a private Pi config folder before each start. Pi's session files are the record of conversations, and the service's event log stores their items a second time as events: an extension loaded into Pi adds turn and rewind records to the session file, while its answers to side questions go to a separate file. Stored files and live streams pass through the same transcript mapping, so a finished message gives identical items from both. Callbacks of the embedding program run on its own side of the connection, and a tool call that needs approval is blocked when the callback fails.
 
 ## Boundaries
 
+- `index.ts`, `client.ts`, `engine.ts` and `runHooks.ts` import nothing of `service/`
 - The extension files Pi loads by path run in Pi's own process and import nothing from this package: `toolHookExtension.ts` imports nothing, `piExtension.ts` and `shellDescriptionExtension.ts` at runtime only Pi's own packages and Node modules
 - The session index never writes below Pi's sessions directory, and the state directory must not lie inside it
 
 ## Where to change
 
 - Accept or refuse another setting in a Pi session's agent definition: `packages/harness-bridge/src/pi/agentDir.ts`, `packages/harness-bridge/src/pi/definition.ts`, `packages/harness-bridge/src/pi/launch.ts`
-- Add an operation to the Pi engine: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/service`
+- Add an operation to the Pi engine: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/wire/operations.ts`
 - Record something new in the session file from inside Pi, or show another kind of Pi record in the transcript: `packages/harness-bridge/src/pi/ids.ts`, `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/sessionFile.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
 - Change how a side question or handoff is asked, or how its JSON answer is checked: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/structuredOutput.ts`
 - Change which tool calls wait for a program's approval: `packages/harness-bridge/src/pi/runHooks.ts`, `packages/harness-bridge/src/pi/toolHookExtension.ts`
@@ -29,12 +30,14 @@ A program connects through `index.ts`; the client starts the service if none run
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
 | [`service/`](pi/service.md)                                          | The background service that runs Pi agent sessions and serves them to applications over a local socket. |
+| [`wire/`](pi/wire.md)                                                | What the Pi client and the background Pi service agree on: operations, message format, socket path and launch settings. |
 | [`agentDir.ts`](pi/agentDir.ts.md)                                   | Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows. |
 | [`catalogue.ts`](pi/catalogue.ts.md)                                 | Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state. |
 | [`client.ts`](pi/client.ts.md)                                       | Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events. |
 | [`contextEdits.ts`](pi/contextEdits.ts.md)                           | Turns Pi's records of folded or pruned context into transcript items that show what was summarized away. |
 | [`definition.ts`](pi/definition.ts.md)                               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
 | [`engine.ts`](pi/engine.ts.md)                                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
+| [`extraModules.ts`](pi/extraModules.ts.md)                           | Loads the extra modules a launch names (`ServiceLaunch.extraModules`; only tests name any): the service registers what… |
 | [`files.ts`](pi/files.ts.md)                                         | File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files. |
 | [`ids.ts`](pi/ids.ts.md)                                             | Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items. |
 | [`index.ts`](pi/index.ts.md)                                         | Public entry of the Pi engine: checks the given directories and connects a program to the Pi service. |
@@ -61,16 +64,16 @@ A program connects through `index.ts`; the client starts the service if none run
 ## Imported by
 
 - [`packages/agent-factory/scripts/`](../../agent-factory/scripts.md)
+- [`packages/agent-factory/src/base/`](../../agent-factory/src/base.md)
 - [`packages/agent-factory/src/scenarios/`](../../agent-factory/src/scenarios.md)
-- [`packages/agent-factory/src/task/`](../../agent-factory/src/task.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
+| [`stopService`](pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:253-264` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:253-264` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

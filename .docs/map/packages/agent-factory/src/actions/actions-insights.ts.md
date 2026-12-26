@@ -22,8 +22,8 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
+- [`packages/agent-factory/src/stats/insights-card.ts`](../stats/insights-card.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
-- [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 
 ## Imported by
 

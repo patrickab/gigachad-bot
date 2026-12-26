@@ -32,6 +32,7 @@ Facts:
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/factory.py`](factory.py.md)
 - [`src/lib/factory_preview.py`](../../lib/factory_preview.py.md)
+- [`src/lib/preview_runtime.py`](../../lib/preview_runtime.py.md)
 
 ## Imported by
 
@@ -41,16 +42,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FULL_TASK_ID_LENGTH`](#interface-FULL_TASK_ID_LENGTH) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:32` |
-| [`TaskId`](#interface-TaskId) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:30` |
-| [`get_task_preview`](#interface-get_task_preview) | function | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:48-51` |
-| [`post_preview_start`](#interface-post_preview_start) | function | ×0 | ×0 | Start the task's preview in an export of its code. One that already starts or serves is answered as it is. | `src/backend/routes/factory_preview.py:55-59` |
-| [`post_preview_stop`](#interface-post_preview_stop) | function | ×0 | ×0 | Stop the task's preview with its database and data. Fine when none runs. | `src/backend/routes/factory_preview.py:63-68` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:27` |
+| [`FULL_TASK_ID_LENGTH`](#interface-FULL_TASK_ID_LENGTH) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:34` |
+| [`TaskId`](#interface-TaskId) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:32` |
+| [`get_task_preview`](#interface-get_task_preview) | function | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:50-53` |
+| [`post_preview_start`](#interface-post_preview_start) | function | ×0 | ×0 | Start the task's preview in an export of its code. One that already starts or serves is answered as it is. | `src/backend/routes/factory_preview.py:57-61` |
+| [`post_preview_stop`](#interface-post_preview_stop) | function | ×0 | ×0 | Stop the task's preview with its database and data. Fine when none runs. | `src/backend/routes/factory_preview.py:65-70` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/factory_preview.py:29` |
 
 <a id="interface-FULL_TASK_ID_LENGTH"></a>
 
-**`FULL_TASK_ID_LENGTH`** · `src/backend/routes/factory_preview.py:32` · constant · ×0 files · ×0 uses
+**`FULL_TASK_ID_LENGTH`** · `src/backend/routes/factory_preview.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 FULL_TASK_ID_LENGTH
@@ -58,7 +59,7 @@ FULL_TASK_ID_LENGTH
 
 <a id="interface-TaskId"></a>
 
-**`TaskId`** · `src/backend/routes/factory_preview.py:30` · constant · ×0 files · ×0 uses
+**`TaskId`** · `src/backend/routes/factory_preview.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 TaskId
@@ -66,7 +67,7 @@ TaskId
 
 <a id="interface-get_task_preview"></a>
 
-**`get_task_preview`** · `src/backend/routes/factory_preview.py:48-51` · function · ×0 files · ×0 uses
+**`get_task_preview`** · `src/backend/routes/factory_preview.py:50-53` · function · ×0 files · ×0 uses
 
 ```python
 async def get_task_preview(task_id: TaskId) -> Preview | None
@@ -74,7 +75,7 @@ async def get_task_preview(task_id: TaskId) -> Preview | None
 
 <a id="interface-post_preview_start"></a>
 
-**`post_preview_start`** · `src/backend/routes/factory_preview.py:55-59` · function · ×0 files · ×0 uses
+**`post_preview_start`** · `src/backend/routes/factory_preview.py:57-61` · function · ×0 files · ×0 uses
 
 ```python
 async def post_preview_start(task_id: TaskId) -> Preview
@@ -84,7 +85,7 @@ Start the task's preview in an export of its code. One that already starts or se
 
 <a id="interface-post_preview_stop"></a>
 
-**`post_preview_stop`** · `src/backend/routes/factory_preview.py:63-68` · function · ×0 files · ×0 uses
+**`post_preview_stop`** · `src/backend/routes/factory_preview.py:65-70` · function · ×0 files · ×0 uses
 
 ```python
 async def post_preview_stop(task_id: TaskId) -> Preview
@@ -94,7 +95,7 @@ Stop the task's preview with its database and data. Fine when none runs.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/factory_preview.py:27` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/factory_preview.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 router

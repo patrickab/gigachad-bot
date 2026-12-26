@@ -38,7 +38,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`](typescript.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](../pool.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/resolve.ts`](../resolve.ts.md)
-- [`packages/memory-store/ts/repo_map/module-map/render.ts`](../../module-map/render.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/tree.ts`](../../module-map/tree.ts.md)
 
 ## Interfaces
@@ -46,8 +45,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` |
-| [`directoriesAbove`](#interface-directoriesAbove) | function | ×4 | ×4 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
 | [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:120-134` |
+| [`directoriesAbove`](#interface-directoriesAbove) | function | ×3 | ×3 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
 | [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:111-118` |
 
 <a id="interface-LanguageUnit"></a>
@@ -58,16 +57,6 @@ Facts:
 export interface LanguageUnit
 ```
 
-<a id="interface-directoriesAbove"></a>
-
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×4 files · ×4 uses
-
-```ts
-export function directoriesAbove(path: string): string[]
-```
-
-`a/b/c.py` -> `.`, `a`, `a/b`.
-
 <a id="interface-ImportResolution"></a>
 
 **`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:120-134` · interface · ×3 files · ×3 uses
@@ -75,6 +64,16 @@ export function directoriesAbove(path: string): string[]
 ```ts
 export interface ImportResolution
 ```
+
+<a id="interface-directoriesAbove"></a>
+
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×3 files · ×3 uses
+
+```ts
+export function directoriesAbove(path: string): string[]
+```
+
+`a/b/c.py` -> `.`, `a`, `a/b`.
 
 <a id="interface-UnitQueries"></a>
 

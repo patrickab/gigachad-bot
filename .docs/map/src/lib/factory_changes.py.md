@@ -59,7 +59,7 @@ Facts:
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
 - [`src/lib/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/factory_supervisors.py`](factory_supervisors.py.md)
-- [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
+- [`src/lib/factory_workspaces.py`](factory_workspaces.py.md)
 
 ## Interfaces
 

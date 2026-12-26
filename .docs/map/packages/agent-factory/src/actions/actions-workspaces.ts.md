@@ -6,6 +6,7 @@ A workspace lets an agent the factory does not run, such as a chat thread, work 
 
 Consumes:
 - Workspace records and the jobs that sync, land and review them
+- The shared read of a workspace, which restarts an interrupted landing or review first
 - A registered repository
 
 Provides:
@@ -15,12 +16,11 @@ Provides:
 - Storage of the landing's commit message and changelog entry, or of the thread that can write them
 
 Invariants:
-- Every call that acts on a workspace first moves its last activity time
 - Reading one or listing writes nothing unless it resumes an interrupted job: gigachad's backend watches the records, and open pages read again on each change
 
 Facts:
 - Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
-- No code decides anything by the last activity time; it is only part of the answer
+- Which state accepts which action is decided in src/workspace/workspaces.ts, not here
 - Only a released workspace can be gone on with; the new one gets an id of its own and works on the released one's branch, or on a fresh branch from it while another worktree has it checked out; when that branch is gone, on a fresh one from its last commit if the target lacks it, else from the target
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
 - Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry
@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:43-212` |
+| [`WORKSPACES`](#interface-WORKSPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-workspaces.ts:34-198` |
 
 <a id="interface-WORKSPACES"></a>
 
-**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:43-212` · constant · ×1 files · ×1 uses
+**`WORKSPACES`** · `packages/agent-factory/src/actions/actions-workspaces.ts:34-198` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACES

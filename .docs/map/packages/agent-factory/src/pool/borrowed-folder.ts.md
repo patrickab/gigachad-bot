@@ -8,10 +8,12 @@ Consumes:
 - The pi-slot pool, leased as a child so that the borrow never queues
 - The core budget, in which a borrowed command is booked as an agent's probe
 - A callback from the caller that saves the work of a dead coder whose slot the borrow lands on
+- The caller's agent values, which say which scout, wave, workspace or plan it works for
 
 Provides:
 - A folder at exactly the given commit, released when the call ends, also after an error
 - For a command: the same relative directory and the same `.deps` links as the caller's folder, and the command's exit code
+- Whom a calling reading agent works for, as the owner of its borrow; any other caller is refused
 
 Invariants:
 - The lease is a child's: a borrower whose parent holds a slot could otherwise wait for that slot
@@ -27,9 +29,11 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](../base/dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](pi-slots.ts.md)
@@ -45,12 +49,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withBorrowedFolder`](#interface-withBorrowedFolder) | function | ×3 | ×3 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` |
-| [`runInBorrowedFolder`](#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:34-46` |
+| [`withBorrowedFolder`](#interface-withBorrowedFolder) | function | ×3 | ×3 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:35-47` |
+| [`borrowOwner`](#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pool/borrowed-folder.ts:22-32` |
+| [`runInBorrowedFolder`](#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:50-62` |
 
 <a id="interface-withBorrowedFolder"></a>
 
-**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` · function · ×3 files · ×3 uses
+**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:35-47` · function · ×3 files · ×3 uses
 
 ```ts
 export async function withBorrowedFolder<T>(
@@ -61,9 +66,19 @@ export async function withBorrowedFolder<T>(
 
 Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only.
 
+<a id="interface-borrowOwner"></a>
+
+**`borrowOwner`** · `packages/agent-factory/src/pool/borrowed-folder.ts:22-32` · function · ×1 files · ×1 uses
+
+```ts
+export function borrowOwner(): SlotOwner
+```
+
+Whom the calling reading agent works for, from its agent values; refused for any other caller.
+
 <a id="interface-runInBorrowedFolder"></a>
 
-**`runInBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:34-46` · function · ×1 files · ×1 uses
+**`runInBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:50-62` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runInBorrowedFolder(

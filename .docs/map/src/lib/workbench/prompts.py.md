@@ -20,7 +20,7 @@ Facts:
 
 ## Imported by
 
-- [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
+- [`src/lib/workbench/chats.py`](chats.py.md)
 
 ## Interfaces
 

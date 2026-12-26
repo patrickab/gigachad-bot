@@ -52,17 +52,15 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 - [`packages/memory-store/ts/repo_map/module-map/`](module-map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 - [`packages/memory-store/ts/repo_map/render/`](render.md)
-- [`packages/memory-store/ts/repo_map/visualize/`](visualize.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` |
-| [`directoriesAbove`](analysis/languages/unit.ts.md#interface-directoriesAbove) | function | ×3 | ×3 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
 | [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:83-96` |
-| [`CACHE_DIRECTORY`](analysis/cache.ts.md#interface-CACHE_DIRECTORY) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:42` |
+| [`directoriesAbove`](analysis/languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | type | ×1 | ×1 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". | `packages/memory-store/ts/repo_map/analysis/types.ts:10` |
 | [`NameUse`](analysis/types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
@@ -79,14 +77,6 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 export function languageOf(path: string): LanguageSupport
 ```
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×3 files · ×3 uses
-
-```ts
-export function directoriesAbove(path: string): string[]
-```
-
-`a/b/c.py` -> `.`, `a`, `a/b`.
-
 **`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20` · re-export · ×2 files · ×9 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-FileAnalysis)
@@ -97,11 +87,13 @@ Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/type
 export interface FileAnalysis
 ```
 
-**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:42` · constant · ×1 files · ×1 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×2 files · ×2 uses
 
 ```ts
-export const CACHE_DIRECTORY
+export function directoriesAbove(path: string): string[]
 ```
+
+`a/b/c.py` -> `.`, `a`, `a/b`.
 
 **`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20` · re-export · ×1 files · ×1 uses
 

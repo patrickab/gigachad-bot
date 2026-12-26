@@ -53,33 +53,23 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
+- [`packages/harness-bridge/src/pi/wire/protocol.ts`](../wire/protocol.ts.md)
 
 ## Imported by
 
-- [`packages/harness-bridge/src/pi/client.ts`](../client.ts.md)
-- [`packages/harness-bridge/src/pi/service/protocol.ts`](protocol.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EventScope`](#interface-EventScope) | type | ×2 | ×5 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:45` |
-| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:77-268` |
-| [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 | An event as session code appends it: the log gives it its cursor. | `packages/harness-bridge/src/pi/service/eventLog.ts:50` |
-| [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 | What a resume reads of a file's end first. | `packages/harness-bridge/src/pi/service/eventLog.ts:63` |
-
-<a id="interface-EventScope"></a>
-
-**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:45` · type · ×2 files · ×5 uses
-
-```ts
-export type EventScope
-```
+| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:76-267` |
+| [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 | An event as session code appends it: the log gives it its cursor. | `packages/harness-bridge/src/pi/service/eventLog.ts:49` |
+| [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 | What a resume reads of a file's end first. | `packages/harness-bridge/src/pi/service/eventLog.ts:62` |
 
 <a id="interface-EventLog"></a>
 
-**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:77-268` · class · ×1 files · ×2 uses
+**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:76-267` · class · ×1 files · ×2 uses
 
 ```ts
 export class EventLog
@@ -87,7 +77,7 @@ export class EventLog
 
 <a id="interface-LoggedEvent"></a>
 
-**`LoggedEvent`** · `packages/harness-bridge/src/pi/service/eventLog.ts:50` · type · ×1 files · ×1 uses
+**`LoggedEvent`** · `packages/harness-bridge/src/pi/service/eventLog.ts:49` · type · ×1 files · ×1 uses
 
 ```ts
 export type LoggedEvent
@@ -97,7 +87,7 @@ An event as session code appends it: the log gives it its cursor.
 
 <a id="interface-FIRST_TAIL_BLOCK_BYTES"></a>
 
-**`FIRST_TAIL_BLOCK_BYTES`** · `packages/harness-bridge/src/pi/service/eventLog.ts:63` · constant · ×0 files · ×0 uses
+**`FIRST_TAIL_BLOCK_BYTES`** · `packages/harness-bridge/src/pi/service/eventLog.ts:62` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FIRST_TAIL_BLOCK_BYTES

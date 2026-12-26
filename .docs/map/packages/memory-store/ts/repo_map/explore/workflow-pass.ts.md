@@ -13,6 +13,7 @@ Consumes:
 Provides:
 - Explored, already explored and unexplored workflows with reasons, and the number of findings added
 - A plan by the log as it is now, in which null workflows mean that an agent lists them first
+- The text of its plan and outcome, and whether an outcome is complete: the list came about and no workflow is left unexplored
 
 Invariants:
 - A workflow's name is its identity in an exploration: it keys the jobs, the log and the outcome
@@ -24,7 +25,7 @@ State:
 
 Facts:
 - The last usable list of the same scope is kept and reused, also an empty one, so a later run of the exploration makes no new list
-- A workflow counts as explored once a scout of it was settled without a failure, whatever scope it was started for
+- A workflow counts as explored once a scout of it was settled without a failure, whatever scope it was started for; the report lists those explored before in any scope
 - A list is refused as a whole when it has more than 20 entries, a repeated name, an untracked file or an entry with no file in the scope
 
 ## Directory
@@ -40,35 +41,25 @@ Facts:
 - [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](../scouting/report-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 
 ## Imported by
 
-- [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`exploreWorkflows`](#interface-exploreWorkflows) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:68-92` |
-| [`planWorkflows`](#interface-planWorkflows) | function | ×1 | ×1 | What the pass would do by the scout log as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:95-99` |
+| [`workflowPass`](#interface-workflowPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:71-78` |
 
-<a id="interface-exploreWorkflows"></a>
+<a id="interface-workflowPass"></a>
 
-**`exploreWorkflows`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:68-92` · function · ×1 files · ×1 uses
-
-```ts
-export async function exploreWorkflows(options: ExplorePassOptions): Promise<WorkflowOutcome>
-```
-
-<a id="interface-planWorkflows"></a>
-
-**`planWorkflows`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:95-99` · function · ×1 files · ×1 uses
+**`workflowPass`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:71-78` · constant · ×1 files · ×1 uses
 
 ```ts
-export async function planWorkflows(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<WorkflowPlan>
+export const workflowPass: ExploringPass<WorkflowPlan, WorkflowOutcome>
 ```
-
-What the pass would do by the scout log as it is now; scouts an aborted run left open are not waited for.

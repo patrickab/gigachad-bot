@@ -43,13 +43,12 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](service/sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](service/setAgent.ts.md)
-- [`packages/harness-bridge/src/pi/service/usageMeters.ts`](service/usageMeters.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PI_BARE_HARNESS`](#interface-PI_BARE_HARNESS) | constant | ×3 | ×5 |  | `packages/harness-bridge/src/pi/definition.ts:35` |
+| [`PI_BARE_HARNESS`](#interface-PI_BARE_HARNESS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/definition.ts:35` |
 | [`ResolvedPiDefinition`](#interface-ResolvedPiDefinition) | type | ×2 | ×3 | An agent definition as a Pi launch applies it; every check passed. | `packages/harness-bridge/src/pi/definition.ts:53-72` |
 | [`validatePiDefinition`](#interface-validatePiDefinition) | function | ×2 | ×2 | Rejects `agent` as `createSession` and `setAgent` must for `pi-bare`; reads its context files. | `packages/harness-bridge/src/pi/definition.ts:75-77` |
 | [`isAllowedByLimit`](#interface-isAllowedByLimit) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/definition.ts:90-93` |
@@ -58,7 +57,7 @@ Facts:
 
 <a id="interface-PI_BARE_HARNESS"></a>
 
-**`PI_BARE_HARNESS`** · `packages/harness-bridge/src/pi/definition.ts:35` · constant · ×3 files · ×5 uses
+**`PI_BARE_HARNESS`** · `packages/harness-bridge/src/pi/definition.ts:35` · constant · ×2 files · ×4 uses
 
 ```ts
 export const PI_BARE_HARNESS

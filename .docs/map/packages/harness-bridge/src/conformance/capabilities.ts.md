@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/capabilities.ts:124-151` |
+| [`registerCapabilitySuite`](#interface-registerCapabilitySuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/capabilities.ts:123-150` |
 
 <a id="interface-registerCapabilitySuite"></a>
 
-**`registerCapabilitySuite`** · `packages/harness-bridge/src/conformance/capabilities.ts:124-151` · function · ×1 files · ×1 uses
+**`registerCapabilitySuite`** · `packages/harness-bridge/src/conformance/capabilities.ts:123-150` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCapabilitySuite(subject: ConformanceSubject): void

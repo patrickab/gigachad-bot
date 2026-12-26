@@ -32,6 +32,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](../notes/guidance.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/interfaces.ts`](../notes/interfaces.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](../notes/kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](../notes/write.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
@@ -43,7 +44,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 |  | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:17` |
-| [`isMissingFileError`](#interface-isMissingFileError) | function | ×2 | ×5 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` |
+| [`isMissingFileError`](#interface-isMissingFileError) | function | ×3 | ×4 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` |
 | [`paragraphLine`](#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:107-115` |
 | [`HEADER_READ_BYTES`](#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | A header comment cut off by this limit has no closing mark and counts as none. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:16` |
 | [`fileHead`](#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:145-147` |
@@ -61,7 +62,7 @@ export const MAX_LINE_CHARS
 
 <a id="interface-isMissingFileError"></a>
 
-**`isMissingFileError`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` · function · ×2 files · ×5 uses
+**`isMissingFileError`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` · function · ×3 files · ×4 uses
 
 ```ts
 export function isMissingFileError(error: unknown): boolean

@@ -5,7 +5,7 @@ The agent tools that list a project's plugins and run their actions, the same on
 Plugins are small apps a project brings along, run by the backend. With these tools an agent works on the same data the user sees on the plugin's page.
 
 Consumes:
-- The backend's plugin listing and calls, addressed by the thread's workspace
+- The backend's plugin listing and call routes, addressed by the thread's workspace
 
 Provides:
 - Listing with each action's signature, and calls that return JSON
@@ -39,12 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLUGIN_TOOLS`](#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:11` |
-| [`pluginTools`](#interface-pluginTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plugins.ts:21-73` |
+| [`PLUGIN_TOOLS`](#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:20` |
+| [`pluginTools`](#interface-pluginTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plugins.ts:30-86` |
 
 <a id="interface-PLUGIN_TOOLS"></a>
 
-**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:11` · constant · ×1 files · ×2 uses
+**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:20` · constant · ×1 files · ×2 uses
 
 ```ts
 export const PLUGIN_TOOLS: readonly string[]
@@ -52,7 +52,7 @@ export const PLUGIN_TOOLS: readonly string[]
 
 <a id="interface-pluginTools"></a>
 
-**`pluginTools`** · `genai-host/src/tools/plugins.ts:21-73` · constant · ×1 files · ×1 uses
+**`pluginTools`** · `genai-host/src/tools/plugins.ts:30-86` · constant · ×1 files · ×1 uses
 
 ```ts
 export const pluginTools: ToolFactory

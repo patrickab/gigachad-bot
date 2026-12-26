@@ -40,15 +40,16 @@ Facts:
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
+- [`src/backend/thread_feed.py`](../backend/thread_feed.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`NoticeLevel`](#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/thread_tool_status.py:38` |
+| [`ThreadToolStatus`](#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:61-110` |
 | [`ToolNotice`](#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/thread_tool_status.py:50-58` |
 | [`StatusLine`](#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/thread_tool_status.py:42-46` |
-| [`ThreadToolStatus`](#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:61-110` |
 | [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/thread_tool_status.py:33` |
 | [`MAX_NOTICE_PAYLOAD_BYTES`](#interface-MAX_NOTICE_PAYLOAD_BYTES) | constant | ×0 | ×0 |  | `src/lib/thread_tool_status.py:36` |
 | [`MAX_NOTICE_TEXT_CHARS`](#interface-MAX_NOTICE_TEXT_CHARS) | constant | ×0 | ×0 |  | `src/lib/thread_tool_status.py:35` |
@@ -61,6 +62,16 @@ Facts:
 ```python
 NoticeLevel
 ```
+
+<a id="interface-ThreadToolStatus"></a>
+
+**`ThreadToolStatus`** · `src/lib/thread_tool_status.py:61-110` · class · ×2 files · ×5 uses
+
+```python
+class ThreadToolStatus
+```
+
+Every thread's tool-server status lines and notices; callers check thread ownership themselves.
 
 <a id="interface-ToolNotice"></a>
 
@@ -79,16 +90,6 @@ A notice of a thread's tool server; `notice_id` is unique per notice, `action` h
 ```python
 class StatusLine
 ```
-
-<a id="interface-ThreadToolStatus"></a>
-
-**`ThreadToolStatus`** · `src/lib/thread_tool_status.py:61-110` · class · ×1 files · ×3 uses
-
-```python
-class ThreadToolStatus
-```
-
-Every thread's tool-server status lines and notices; callers check thread ownership themselves.
 
 <a id="interface-CHANGES_CHANNEL"></a>
 

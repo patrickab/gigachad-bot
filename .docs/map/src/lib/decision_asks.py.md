@@ -43,8 +43,8 @@ Facts:
 
 - [`src/lib/engine.py`](engine.py.md)
 - [`src/lib/factory_cli.py`](factory_cli.py.md)
-- [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/postgres_pool.py`](postgres_pool.py.md)
+- [`src/lib/preview_runtime.py`](preview_runtime.py.md)
 - [`src/lib/thread_owners.py`](thread_owners.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/upstream.py`](upstream.py.md)

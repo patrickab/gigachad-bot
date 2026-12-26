@@ -34,9 +34,9 @@ A read of the whole map takes the files from git, analyses their source and atta
 | [`cli/`](repo_map/cli.md)                            | The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests. |
 | [`deploy/`](repo_map/deploy.md)                      | Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale. |
 | [`explore/`](repo_map/explore.md)                    | Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts. |
-| [`module-map/`](repo_map/module-map.md)              | Builds the module map, a repository's file tree with one line per file, and decides which files belong to it. |
+| [`module-map/`](repo_map/module-map.md)              | Decides which files belong to a repository's map and reads the comment line at the top of each. |
 | [`notes/`](repo_map/notes.md)                        | Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid. |
-| [`pages/`](repo_map/pages.md)                        | Reads, checks and stores the overview of each directory, and decides when an overview is out of date. |
+| [`pages/`](repo_map/pages.md)                        | Checks and stores the overview of each directory, and decides which version is shown and when it is out of date. |
 | [`populate/`](repo_map/populate.md)                  | The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code. |
 | [`render/`](repo_map/render.md)                      | Writes a repository's map as linked markdown pages, by default into its `.docs` folder. |
 | [`scouting/`](repo_map/scouting.md)                  | The shared kit for giving work to scouts, the read-only agents that write, check and explore a repository's map. |
@@ -49,7 +49,7 @@ A read of the whole map takes the files from git, analyses their source and atta
 | [`git.ts`](repo_map/git.ts.md)                       | All git access of the repository map: lists files, reads them at a commit and finds what changed. |
 | [`index.ts`](repo_map/index.ts.md)                   | Public library surface of the repository map: what other packages can import from it. |
 | [`store.ts`](repo_map/store.ts.md)                   | Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely. |
-| [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory pages and overviews, and the repository map's own error type with its codes. |
+| [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory overviews, and the repository map's own error type with its codes. |
 
 ## Entry points
 

@@ -55,38 +55,37 @@ Facts:
 - [`packages/harness-bridge/src/conformance/transcript.ts`](transcript.ts.md)
 - [`packages/harness-bridge/src/conformance/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/conformance/turns.ts`](turns.ts.md)
-- [`packages/harness-bridge/src/conformance/usage.ts`](usage.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceScenarios`](subject.ts.md#interface-ConformanceScenarios) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:36` |
-| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:36` |
-| [`LoadedDefinition`](subject.ts.md#interface-LoadedDefinition) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:36` |
-| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `packages/harness-bridge/src/conformance/index.ts:38-69` |
+| [`ConformanceScenarios`](subject.ts.md#interface-ConformanceScenarios) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:35` |
+| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:35` |
+| [`LoadedDefinition`](subject.ts.md#interface-LoadedDefinition) | re-export | ×0 | ×0 | from packages/harness-bridge/src/conformance/subject.ts | `packages/harness-bridge/src/conformance/index.ts:35` |
+| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `packages/harness-bridge/src/conformance/index.ts:37-67` |
 
 <a id="interface-ConformanceScenarios"></a>
 
-**`ConformanceScenarios`** · `packages/harness-bridge/src/conformance/index.ts:36` · re-export · ×0 files · ×0 uses
+**`ConformanceScenarios`** · `packages/harness-bridge/src/conformance/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ConformanceScenarios)
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/index.ts:36` · re-export · ×0 files · ×0 uses
+**`ConformanceSubject`** · `packages/harness-bridge/src/conformance/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ConformanceSubject)
 
 <a id="interface-LoadedDefinition"></a>
 
-**`LoadedDefinition`** · `packages/harness-bridge/src/conformance/index.ts:36` · re-export · ×0 files · ×0 uses
+**`LoadedDefinition`** · `packages/harness-bridge/src/conformance/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/conformance/subject.ts`](subject.ts.md#interface-LoadedDefinition)
 
 <a id="interface-runConformance"></a>
 
-**`runConformance`** · `packages/harness-bridge/src/conformance/index.ts:38-69` · function · ×0 files · ×0 uses
+**`runConformance`** · `packages/harness-bridge/src/conformance/index.ts:37-67` · function · ×0 files · ×0 uses
 
 ```ts
 export function runConformance(subject: ConformanceSubject): void

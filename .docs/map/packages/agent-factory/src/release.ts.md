@@ -61,7 +61,7 @@ Facts:
 | [`SCENARIOS_DIR`](#interface-SCENARIOS_DIR) | constant | ×0 | ×0 | The end-to-end scenario tests, relative to the repository. | `packages/agent-factory/src/release.ts:181` |
 | [`promote`](#interface-promote) | function | ×0 | ×0 | Promote (contract `factory-release`): builds the release of `commit` of `repo` and, when it moves forward and passes… | `packages/agent-factory/src/release.ts:189-220` |
 | [`rollback`](#interface-rollback) | function | ×0 | ×0 | Rollback: swaps `current` and `previous`. One-time scripts of the release it leaves stay applied; it names them. | `packages/agent-factory/src/release.ts:223-245` |
-| [`status`](#interface-status) | function | ×0 | ×0 | Status: the current and previous release and the commits of `repo`'s `HEAD` that wait for a promotion. | `packages/agent-factory/src/release.ts:248-261` |
+| [`status`](#interface-status) | function | ×0 | ×0 | Status: the current and previous release and the commits of `repo`'s `HEAD` that wait for a promotion. | `packages/agent-factory/src/release.ts:248-260` |
 
 <a id="interface-ReleaseChecks"></a>
 
@@ -106,7 +106,7 @@ Rollback: swaps `current` and `previous`. One-time scripts of the release it lea
 
 <a id="interface-status"></a>
 
-**`status`** · `packages/agent-factory/src/release.ts:248-261` · function · ×0 files · ×0 uses
+**`status`** · `packages/agent-factory/src/release.ts:248-260` · function · ×0 files · ×0 uses
 
 ```ts
 export async function status(repo: string): Promise<string>

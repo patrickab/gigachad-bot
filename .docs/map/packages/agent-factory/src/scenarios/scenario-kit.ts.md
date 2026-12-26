@@ -40,6 +40,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](../base/base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/store-test-kit.ts`](../base/store-test-kit.ts.md)
@@ -56,24 +57,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Case`](#interface-Case) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:50-66` |
-| [`ModelCall`](#interface-ModelCall) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:38-44` |
-| [`Reply`](#interface-Reply) | type | ×0 | ×0 | One assistant message: tool calls, or text that ends the turn. | `packages/agent-factory/src/scenarios/scenario-kit.ts:47` |
-| [`Role`](#interface-Role) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:37` |
-| [`Script`](#interface-Script) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:48` |
-| [`Setup`](#interface-Setup) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:187-196` |
-| [`ToolCall`](#interface-ToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:45` |
-| [`bash`](#interface-bash) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:98` |
-| [`events`](#interface-events) | constant | ×0 | ×0 | The events of `notices`: `&lt;task\|wave>:&lt;id>:&lt;event>`, each key without its count. | `packages/agent-factory/src/scenarios/scenario-kit.ts:161` |
-| [`scenario`](#interface-scenario) | function | ×0 | ×0 | A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,… | `packages/agent-factory/src/scenarios/scenario-kit.ts:202-283` |
-| [`terminate`](#interface-terminate) | function | ×0 | ×0 | SIGTERM to the live runners of the task or wave `id`, as a host shutting down sends it. | `packages/agent-factory/src/scenarios/scenario-kit.ts:164-169` |
-| [`verdict`](#interface-verdict) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:99-101` |
-| [`write`](#interface-write) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:97` |
-| [`writesNamed`](#interface-writesNamed) | constant | ×0 | ×0 | The coder writes the file its request names (`WRITE &lt;path>`); the reviewer approves. | `packages/agent-factory/src/scenarios/scenario-kit.ts:104-108` |
+| [`Case`](#interface-Case) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:51-67` |
+| [`ModelCall`](#interface-ModelCall) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:39-45` |
+| [`Reply`](#interface-Reply) | type | ×0 | ×0 | One assistant message: tool calls, or text that ends the turn. | `packages/agent-factory/src/scenarios/scenario-kit.ts:48` |
+| [`Role`](#interface-Role) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:38` |
+| [`Script`](#interface-Script) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:49` |
+| [`Setup`](#interface-Setup) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:186-195` |
+| [`ToolCall`](#interface-ToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:46` |
+| [`bash`](#interface-bash) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:99` |
+| [`events`](#interface-events) | constant | ×0 | ×0 | The events of `notices`: `&lt;task\|wave>:&lt;id>:&lt;event>`, each key without its count. | `packages/agent-factory/src/scenarios/scenario-kit.ts:162` |
+| [`scenario`](#interface-scenario) | function | ×0 | ×0 | A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,… | `packages/agent-factory/src/scenarios/scenario-kit.ts:201-278` |
+| [`terminate`](#interface-terminate) | function | ×0 | ×0 | SIGTERM to the live runners of the task or wave `id`, as a host shutting down sends it. | `packages/agent-factory/src/scenarios/scenario-kit.ts:165-170` |
+| [`verdict`](#interface-verdict) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:100-102` |
+| [`write`](#interface-write) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:98` |
+| [`writesNamed`](#interface-writesNamed) | constant | ×0 | ×0 | The coder writes the file its request names (`WRITE &lt;path>`); the reviewer approves. | `packages/agent-factory/src/scenarios/scenario-kit.ts:105-109` |
 
 <a id="interface-Case"></a>
 
-**`Case`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:50-66` · interface · ×0 files · ×0 uses
+**`Case`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:51-67` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Case
@@ -81,7 +82,7 @@ export interface Case
 
 <a id="interface-ModelCall"></a>
 
-**`ModelCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:38-44` · interface · ×0 files · ×0 uses
+**`ModelCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:39-45` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ModelCall
@@ -89,7 +90,7 @@ export interface ModelCall
 
 <a id="interface-Reply"></a>
 
-**`Reply`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:47` · type · ×0 files · ×0 uses
+**`Reply`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:48` · type · ×0 files · ×0 uses
 
 ```ts
 export type Reply
@@ -99,7 +100,7 @@ One assistant message: tool calls, or text that ends the turn.
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:37` · type · ×0 files · ×0 uses
+**`Role`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:38` · type · ×0 files · ×0 uses
 
 ```ts
 export type Role
@@ -107,7 +108,7 @@ export type Role
 
 <a id="interface-Script"></a>
 
-**`Script`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:48` · type · ×0 files · ×0 uses
+**`Script`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:49` · type · ×0 files · ×0 uses
 
 ```ts
 export type Script
@@ -115,7 +116,7 @@ export type Script
 
 <a id="interface-Setup"></a>
 
-**`Setup`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:187-196` · interface · ×0 files · ×0 uses
+**`Setup`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:186-195` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Setup
@@ -123,7 +124,7 @@ export interface Setup
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:45` · type · ×0 files · ×0 uses
+**`ToolCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:46` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolCall
@@ -131,7 +132,7 @@ export type ToolCall
 
 <a id="interface-bash"></a>
 
-**`bash`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:98` · constant · ×0 files · ×0 uses
+**`bash`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:99` · constant · ×0 files · ×0 uses
 
 ```ts
 export const bash
@@ -139,7 +140,7 @@ export const bash
 
 <a id="interface-events"></a>
 
-**`events`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:161` · constant · ×0 files · ×0 uses
+**`events`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:162` · constant · ×0 files · ×0 uses
 
 ```ts
 export const events
@@ -149,7 +150,7 @@ The events of `notices`: `<task|wave>:<id>:<event>`, each key without its count.
 
 <a id="interface-scenario"></a>
 
-**`scenario`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:202-283` · function · ×0 files · ×0 uses
+**`scenario`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:201-278` · function · ×0 files · ×0 uses
 
 ```ts
 export function scenario(name: string, script: Script, body: (c: Case) => Promise<void>, setup: Setup = {}): void
@@ -160,7 +161,7 @@ A test that runs `body` in a case of its own with the model answering from `scri
 
 <a id="interface-terminate"></a>
 
-**`terminate`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:164-169` · function · ×0 files · ×0 uses
+**`terminate`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:165-170` · function · ×0 files · ×0 uses
 
 ```ts
 export async function terminate(id: string): Promise<void>
@@ -170,7 +171,7 @@ SIGTERM to the live runners of the task or wave `id`, as a host shutting down se
 
 <a id="interface-verdict"></a>
 
-**`verdict`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:99-101` · constant · ×0 files · ×0 uses
+**`verdict`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:100-102` · constant · ×0 files · ×0 uses
 
 ```ts
 export const verdict
@@ -178,7 +179,7 @@ export const verdict
 
 <a id="interface-write"></a>
 
-**`write`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:97` · constant · ×0 files · ×0 uses
+**`write`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:98` · constant · ×0 files · ×0 uses
 
 ```ts
 export const write
@@ -186,7 +187,7 @@ export const write
 
 <a id="interface-writesNamed"></a>
 
-**`writesNamed`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:104-108` · constant · ×0 files · ×0 uses
+**`writesNamed`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:105-109` · constant · ×0 files · ×0 uses
 
 ```ts
 export const writesNamed: Script

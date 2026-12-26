@@ -24,7 +24,7 @@ Facts:
 
 - [`packages/harness-bridge/src/pi/launch.ts`](../launch.ts.md)
 - [`packages/harness-bridge/src/pi/piProcess.ts`](../piProcess.ts.md)
-- [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
+- [`packages/harness-bridge/src/pi/wire/serviceLaunch.ts`](../wire/serviceLaunch.ts.md)
 
 ## Imported by
 

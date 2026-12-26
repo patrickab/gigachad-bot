@@ -45,6 +45,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](thread-launch.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 
 ## Interfaces
@@ -53,8 +54,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×2 | The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. | `packages/agent-factory/src/agents/thread-agent.ts:71-76` |
 | [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:65-68` |
-| [`threadAgent`](#interface-threadAgent) | function | ×2 | ×2 | Makes a thread's definition that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:99-104` |
-| [`threadModel`](#interface-threadModel) | function | ×2 | ×2 | The harness, model and thinking level a thread of `agent` starts with. | `packages/agent-factory/src/agents/thread-agent.ts:79-88` |
+| [`threadAgent`](#interface-threadAgent) | function | ×1 | ×1 | Makes a thread's definition that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:99-104` |
+| [`threadModel`](#interface-threadModel) | function | ×1 | ×1 | The harness, model and thinking level a thread of `agent` starts with. | `packages/agent-factory/src/agents/thread-agent.ts:79-88` |
 
 <a id="interface-loadThreadRole"></a>
 
@@ -78,7 +79,7 @@ Allows a call, an unranged `read` ranged from the file start.
 
 <a id="interface-threadAgent"></a>
 
-**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:99-104` · function · ×2 files · ×2 uses
+**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:99-104` · function · ×1 files · ×1 uses
 
 ```ts
 export async function threadAgent(role: AgentRole, systemPrompt: string): Promise<(agent: AgentDefinition) => AgentDefinition>
@@ -88,7 +89,7 @@ Makes a thread's definition that of the factory's `role` with `systemPrompt`.
 
 <a id="interface-threadModel"></a>
 
-**`threadModel`** · `packages/agent-factory/src/agents/thread-agent.ts:79-88` · function · ×2 files · ×2 uses
+**`threadModel`** · `packages/agent-factory/src/agents/thread-agent.ts:79-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function threadModel(engine: Pick<Engine, "harnesses">, agent: AgentLaunch): Promise<{ harness: HarnessId; model: ModelId; thinking?: ThinkingLevel }>
