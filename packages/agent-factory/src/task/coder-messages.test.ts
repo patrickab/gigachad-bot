@@ -1,7 +1,6 @@
 /** `takesUp`: which waiting pool message starts a run of a resting task, by the task's state (contract coder-build). */
 import { expect, test } from "bun:test";
 import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
-import type { State } from "../answers.ts";
 import { takesUp } from "./coder-messages.ts";
 
 const OPEN_QUESTION = "open-question" as MessageId;
@@ -23,15 +22,17 @@ type MessageName = keyof typeof MESSAGES;
 const ALL = Object.keys(MESSAGES) as MessageName[];
 const ALL_BUT_RETURNED = ALL.filter((name) => MESSAGES[name].kind !== "returned");
 
-const inWave = { isWaveTask: true };
-const alone = { isWaveTask: false };
+const BEFORE_MESSAGES = "2025-12-31T23:59:59.999Z";
+const inWave = { stateAt: BEFORE_MESSAGES, isWaveTask: true };
+const alone = { stateAt: BEFORE_MESSAGES, isWaveTask: false };
 
-test.each<[string, { state: State | null; questionMessage?: string; isWaveTask: boolean }, MessageName[]]>([
+test.each<[string, Parameters<typeof takesUp>[0], MessageName[]]>([
   ["waiting for the answer to a pool question", { state: "waiting_answer", questionMessage: OPEN_QUESTION, ...inWave }, ["authored", "answer", "authoredForeignAnswer", "returned"]],
   ["waiting for the answer to a question from before the pools", { state: "waiting_answer", ...inWave }, ALL],
   ["blocked", { state: "blocked", ...inWave }, ALL_BUT_RETURNED],
   ["waiting for its review", { state: "reviewing", ...inWave }, ALL_BUT_RETURNED],
   ["cancelled", { state: "cancelled", ...inWave }, ALL_BUT_RETURNED],
+  ["cancelled after the messages", { ...inWave, state: "cancelled", stateAt: common.at }, []],
   ["interrupted", { state: "running", ...inWave }, ALL_BUT_RETURNED],
   ["done, outside a wave", { state: "done", ...alone }, ALL_BUT_RETURNED],
   ["done, in a wave", { state: "done", ...inWave }, []],

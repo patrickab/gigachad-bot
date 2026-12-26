@@ -11,15 +11,18 @@ import { messageData } from "../agents/messages.ts";
 /**
  * Whether `message` waiting for the coder of a task AT REST starts a run now.
  * - `state` null: the task has not started, the message waits for its start. `running`: its runner died
+ * - `stateAt`: when the task got its state (`Snapshot.at`). A message from before a cancel does not undo it; it is given
+ *   with the next run
  * - `questionMessage` absent while `waiting_answer`: the question was asked before the pools, any message answers it
  * - Whether the task's wave still takes work is the caller's to check
  */
-export function takesUp(task: { state: State | null; questionMessage?: string; isWaveTask: boolean }, message: PoolMessage): boolean {
-  const { state, questionMessage, isWaveTask } = task;
+export function takesUp(task: { state: State | null; stateAt: string | null; questionMessage?: string; isWaveTask: boolean }, message: PoolMessage): boolean {
+  const { state, stateAt, questionMessage, isWaveTask } = task;
   if (state === null || state === "merging") return false;
   if (state === "waiting_answer") return questionMessage === undefined || endsPause(questionMessage, message);
   const isDoneInWave = state === "done" && isWaveTask;
-  return !isDoneInWave && message.kind !== "returned";
+  const isFromBeforeCancel = state === "cancelled" && stateAt !== null && message.at <= stateAt;
+  return !isDoneInWave && !isFromBeforeCancel && message.kind !== "returned";
 }
 
 /** The answer or the return of the open question, or any word of the owner or the supervisor. */

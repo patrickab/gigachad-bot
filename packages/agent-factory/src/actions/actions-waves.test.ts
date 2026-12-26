@@ -29,7 +29,6 @@ import { failingProof, proofsDir, proofView } from "../central-worktree/central.
 import { landHooksDir } from "../task/land-hook.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
-import { taskInboxPath } from "../task/launch.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
@@ -724,19 +723,17 @@ describe("waiting on waves and the wave actions", () => {
 
     await callAction("tasks.retry", { id: cancelled.id });
     await callAction("tasks.retry", { id: blocked.id });
-    // The stand-in never reads its inbox: once it ended, the message goes through a new runner. It ends only when the line
-    // is there: a runner that is just exiting holds its lock but counts as gone, which refuses a new message as busy.
-    const sent = callAction("tasks.message", { id: running.id, text: "one more thing" });
-    await until(() => existsSync(taskInboxPath(running.id)));
+    await callAction("tasks.message", { id: running.id, text: "one more thing" });
     writeFileSync(taskRunnerEnd, "");
-    await sent;
     writeFileSync(waveRunnerEnd, "");
     await Promise.all([taskRunner.exited, waveRunner.exited]);
     expect(sentCommands(startRunner)).toEqual([
       [cancelled.id, "/factory retry"],
       [blocked.id, "/factory retry"],
-      [running.id, "From the supervisor:\none more thing"],
     ]);
+    const { key } = (await getWave()).tasks.find((task) => task.taskId === running.id)!;
+    const waiting = await pendingMessages(postAddress({ role: "coder", wave: WAVE(), key }));
+    expect(waiting.map(({ message }) => message.text)).toEqual(["one more thing"]);
   }, 30_000);
 
   test("a task of a wave past building is not continued (invariant 2): retry and a message refused, actions say so; its question is answered", async () => {

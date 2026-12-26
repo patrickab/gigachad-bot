@@ -16,9 +16,12 @@ import { TASK_ENTRY } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { deliveryRecordPath, readDeliveryRecord, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
+import { postMessage } from "../agents/message-client.ts";
 import { factoryHome } from "../base/home.ts";
+import * as lock from "../base/lock.ts";
 import { procStart } from "../base/lock.ts";
 import { claimMessages } from "../notify/supervisor-inbox.ts";
+import { coderSeat } from "../wave/coder-seat.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import * as cliCalls from "../actions/factory-call.ts";
@@ -301,6 +304,65 @@ test("the look pokes the wave of an orchestrator whose waking message was stored
   } finally {
     pokeWave.mockRestore();
   }
+});
+
+/** Stands in for the task runners started: each holds its task's lock until the case ends. */
+function heldTaskRunners() {
+  const started: [task: string, command: string][] = [];
+  const startRunner = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+    const [, task, , sessionId] = runner.argv;
+    started.push([task, runner.argv.at(-1)!]);
+    // It ends with its input, so also when this process dies.
+    const holder = Bun.spawn(["sh", "-c", "read _", "sh", sessionId], { stdin: "pipe" });
+    stops.push(async () => {
+      holder.kill();
+      await holder.exited;
+    });
+    await lock.handLockFile(runner.lock, holder.pid);
+  });
+  stops.push(async () => startRunner.mockRestore());
+  return started;
+}
+
+/** The supervisor's plain message to the coder of the lone task `n`. */
+async function tellCoder(n: number, text: string): Promise<void> {
+  const { pool, partner, post } = (await coderSeat({ id: taskId(n), wave: null }))!;
+  await postMessage({ kind: "message", pool, from: partner, to: post, text });
+}
+
+test("a message waiting for a resting task starts one runner although the arrival and the look both see it", async () => {
+  const started = heldTaskRunners();
+  await blockedTaskOf(1, "thread-a");
+  const { errors } = await messageReactions();
+  await tellCoder(1, "go on");
+  await until(() => started.length > 0);
+  // The look follows the arrival after 50 ms.
+  await Bun.sleep(300);
+  expect(started).toEqual([[taskId(1), "/factory messages"]]);
+  expect(errors).toEqual([]);
+});
+
+test("a message that takes its task not up starts none; one stored while the tool server was down is found by the look", async () => {
+  const started = heldTaskRunners();
+  const cancelledLater = { ...BLOCKED, data: { ...BLOCKED.data, state: "cancelled" }, timestamp: "2999-01-01T00:00:00.000Z" };
+  const waiting = [
+    { type: "custom", customType: "factory-question", data: { text: "Which table?", message: "the-question" }, timestamp: "2026-01-01T00:01:00.000Z" },
+    { type: "custom", customType: "factory-state", data: { state: "waiting_answer", round: 1, reason: "question" }, timestamp: "2026-01-01T00:01:00.000Z" },
+  ];
+  await taskOf(1, "thread-a", [cancelledLater]);
+  await taskOf(2, "thread-a", waiting);
+  await blockedTaskOf(3, "thread-a");
+  closePools = await openTestPools();
+  for (const n of [1, 2, 3]) await tellCoder(n, `message ${n}`);
+  await closePools();
+  expect(started).toEqual([]);
+
+  const { errors } = await messageReactions();
+  await until(() => started.length > 0);
+  // A stop waits for the look, which serves the other posts too.
+  await stops.splice(1, 1)[0]();
+  expect(started).toEqual([[taskId(3), "/factory messages"]]);
+  expect(errors).toEqual([]);
 });
 
 test("a session whose own process comes back during the delivery gets the notice once", async () => {

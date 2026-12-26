@@ -1,24 +1,35 @@
 /**
- * The steps of a wave's task (`wave-task-steps.ts`): named by key or id, a message queued while it is pending, the order
- * kept when it is cancelled pending, and its removal once its wave merged.
+ * The steps of a wave's task (`wave-task-steps.ts`): named by key or id, the order kept when it is cancelled pending, its
+ * removal once its wave merged, and what `tasks.message` leaves in the pools and starts. Task runners are stood in for.
  */
-import { expect } from "bun:test";
+import { afterEach, expect, mock, spyOn } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { MessageId, PostAddress } from "harness-bridge/message-pools";
+import { openTestPools, orchestratedWave, sentCommands, stubTaskRunners } from "../actions/actions-test-kit.ts";
+import { startMessageReactions, type MessageReactions } from "../actions/thread-supervisors.ts";
+import * as messageClient from "../agents/message-client.ts";
+import { openQuestions, pendingMessages, postMessage } from "../agents/message-client.ts";
+import { messageData, postAddress } from "../agents/messages.ts";
+import type { State } from "../answers.ts";
+import * as lock from "../base/lock.ts";
+import { handLockFile, unlockFile } from "../base/lock.ts";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { caseTests, git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, makeRepo, messagesTaken, runnerEnded, runnerHolding, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
-import { stopRunners } from "../task/launch.ts";
-import { listTasks, tasksDir, writeTask } from "../task/tasks.ts";
+import { caseDir, fakeRecord, makeRepo, runnerHolding, stateEntry, TASK_ENTRY, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask, writeSession } from "../task/core-test-kit.ts";
+import { tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { deliverToCoderPost } from "./coder-delivery.ts";
+import { coderSeat } from "./coder-seat.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { findTask } from "./wave-task-steps.ts";
-import { startWaveTasks } from "./wave-task-start.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, readWave, waveLockPath } from "./wave-store.ts";
-import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
+import * as waveStore from "./wave-store.ts";
+import { useInProcessPools } from "./in-process-agents-test-kit.ts";
 
-const agents = useInProcessAgents();
+useInProcessPools();
 useCoreFixture();
+afterEach(() => mock.restore());
 
 const test = caseTests();
 
@@ -110,20 +121,156 @@ test("a done task of a wave merged as a squash is removed without force and drop
   }
 });
 
-test("a message to a pending wave task is queued, then delivered to the task once it starts", async () => {
-  agents.isolated();
+/** What waits at `post`: each text with who the factory says wrote it. */
+const waitingAt = async (post: PostAddress) => (await pendingMessages(post)).map(({ message }) => [message.text, messageData(message).author]);
+
+/** The task's coder asks its partner and the task waits for the answer, as its runner records it. */
+async function askAndWait(record: TaskRecord): Promise<MessageId> {
+  const { pool, post, partner } = (await coderSeat(record))!;
+  const { id, text } = await postMessage({ kind: "question", pool, from: post, to: partner, text: "Which table?", default: null });
+  writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:00.500Z", data: { text, message: id } }, stateEntry("waiting_answer")]);
+  return id;
+}
+
+test("a message to a pending wave task waits in its coder's pool and leaves the wave's log alone", async () => {
   const { wave, release } = await waveOfPendingTask(2);
   try {
-    const answer = (await callAction("tasks.message", { wave, key: "a", text: "mind the cache" })) as { queued?: boolean };
-    expect(answer.queued).toBe(true);
-    expect(await startWaveTasks(wave)).toEqual(["a"]);
-    await until(async () => (await messagesTaken((await listTasks())[0])).includes("From the supervisor:\nmind the cache"));
-    expect((await readWave(wave)).fold.tasks[0].messages).toEqual([]);
+    expect(await callAction("tasks.message", { wave, key: "a", text: "mind the cache" })).toMatchObject({ key: "a", queued: true });
+    expect(await waitingAt(postAddress({ role: "coder", wave, key: "a" }))).toEqual([["mind the cache", "owner"]]);
+    expect((await readWave(wave)).events.map((event) => event.kind)).toEqual(["tasks"]);
   } finally {
-    for (const record of await listTasks()) {
-      await stopRunners(record);
-      await until(() => runnerEnded(record));
-    }
     await release();
   }
-}, 30_000);
+});
+
+test("a message to a task that waits answers its question and starts one runner; a second one before the runner took it is a message", async () => {
+  const startRunner = stubTaskRunners();
+  const record = await writeRestingTask(makeRepo());
+  const question = await askAndWait(record);
+  startRunner.mockImplementation(async (runner) => unlockFile(runner.lock));
+  await callAction("tasks.message", { id: record.id, text: "users" }, { origin: "session-0" });
+  await callAction("tasks.message", { id: record.id, text: "and roles" }, { origin: "session-0" });
+
+  const { post, partner } = (await coderSeat(record))!;
+  const [answer, second] = (await pendingMessages(post)).map(({ message }) => message);
+  expect(answer).toMatchObject({ kind: "answer", question, text: "users", data: { author: "supervisor" } });
+  expect(second).toMatchObject({ kind: "message", text: "and roles" });
+  expect(await openQuestions(partner)).toEqual([]);
+  expect(sentCommands(startRunner)[0]).toEqual([record.id, "/factory messages"]);
+});
+
+for (const state of ["blocked", "cancelled", "done"] satisfies State[]) {
+  test(`a message takes a ${state} lone task up`, async () => {
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo(), state);
+    await callAction("tasks.message", { id: record.id, text: "also do b" });
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory messages"]]);
+    expect(await waitingAt(postAddress({ role: "coder", task: record.id }))).toEqual([["also do b", "owner"]]);
+  });
+}
+
+test("a message that started a run but has not reached the coder starts no other one and stays in the pool", async () => {
+  const startRunner = stubTaskRunners();
+  const record = await writeRestingTask(makeRepo());
+  const { pool, post, partner } = (await coderSeat(record))!;
+  const { id, text } = await postMessage({ kind: "message", pool, from: partner, to: post, text: "go on" });
+  writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-message", timestamp: "2026-01-01T00:00:00.500Z", data: { text, message: id } }, stateEntry("blocked")]);
+  await deliverToCoderPost(post, { role: "coder", task: record.id }, console.error);
+  expect(startRunner).not.toHaveBeenCalled();
+  expect(await waitingAt(post)).toEqual([["go on", undefined]]);
+});
+
+test("a message whose runner does not start fails, and is kept for the next one", async () => {
+  const startRunner = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+    await unlockFile(runner.lock);
+    throw new Error("no bun");
+  });
+  const record = await writeRestingTask(makeRepo());
+  await expect(callAction("tasks.message", { id: record.id, text: "go on" })).rejects.toMatchObject({ code: "failed", message: expect.stringContaining("no bun") });
+  expect(startRunner).toHaveBeenCalledTimes(1);
+  expect(await waitingAt(postAddress({ role: "coder", task: record.id }))).toEqual([["go on", "owner"]]);
+});
+
+for (const isStartFailing of [true, false]) {
+  const outcome = isStartFailing ? "learns that no runner starts" : "sees the runner it started";
+  test(`whoever sends a message the tool server sees first ${outcome}`, async () => {
+    const record = await writeRestingTask(makeRepo());
+    const startRunner = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+      // Long enough for the sender to meet the held lock.
+      await Bun.sleep(200);
+      if (!isStartFailing) return void (await handLockFile(runner.lock, holder.pid));
+      await unlockFile(runner.lock);
+      throw new Error("no bun");
+    });
+    // The runner's stand-in ends with its input, so also when this process dies.
+    const holder = Bun.spawn(["sh", "-c", "read _", "sh", record.sessionId], { stdin: "pipe" });
+    const errors: unknown[] = [];
+    let reactions: MessageReactions | undefined;
+    const closePools = await openTestPools((message) => reactions?.arrived(message));
+    reactions = startMessageReactions({ onError: (error) => errors.push(error), graceMs: 60_000 });
+    const { say } = messageClient;
+    spyOn(messageClient, "say").mockImplementation(async (message) => {
+      const said = await say(message);
+      await until(() => startRunner.mock.calls.length === 1);
+      return said;
+    });
+    try {
+      const sent = callAction("tasks.message", { id: record.id, text: "go on" });
+      if (isStartFailing) await expect(sent).rejects.toMatchObject({ code: "failed", message: expect.stringContaining("no bun") });
+      else expect(await sent).toMatchObject({ running: true });
+      expect([startRunner.mock.calls.length, errors.length]).toEqual(isStartFailing ? [2, 1] : [1, 0]);
+    } finally {
+      await reactions.stop();
+      await closePools();
+      holder.kill();
+      await holder.exited;
+    }
+  });
+}
+
+test("a refused message is stored nowhere: the task merges, is done in its wave, or its wave has left building", async () => {
+  const startRunner = stubTaskRunners();
+  const cases: { state: State; stage: "building" | "reviewing" }[] = [
+    { state: "merging", stage: "building" },
+    { state: "done", stage: "building" },
+    { state: "blocked", stage: "reviewing" },
+  ];
+  for (const [index, { state, stage }] of cases.entries()) {
+    const task = taskEntry("a");
+    const { repo, wave, release } = await waveOfPendingTasks(20 + index, [task]);
+    try {
+      const { sessionId } = await writeRestingTask(repo, state, { id: task.id, wave });
+      await appendWaveEvent(wave, { kind: "task", key: "a", taskId: task.id, sessionId });
+      await appendWaveEvent(wave, { kind: "stage", stage, reason: null });
+      await expect(callAction("tasks.message", { wave, key: "a", text: "more" })).rejects.toMatchObject({ code: "refused" });
+      expect(await waitingAt(postAddress({ role: "coder", wave, key: "a" }))).toEqual([]);
+    } finally {
+      await release();
+    }
+  }
+  expect(startRunner).not.toHaveBeenCalled();
+});
+
+test("the orchestrator's inbox holds what the owner and the supervisor said to its coders, not what it said itself", async () => {
+  stubTaskRunners();
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  const repo = makeRepo();
+  const { wave } = await orchestratedWave(repo, "session-0");
+  const [started, pending] = [taskEntry("a"), taskEntry("b")];
+  await appendWaveEvent(wave, { kind: "tasks", tasks: [started, pending] });
+  await appendWaveEvent(wave, { kind: "stage", stage: "building", reason: null });
+  const { sessionId } = await writeRestingTask(repo, "blocked", { id: started.id, wave });
+  await appendWaveEvent(wave, { kind: "task", key: "a", taskId: started.id, sessionId });
+
+  await callAction("tasks.message", { wave, key: "a", text: "OWNERS" });
+  await callAction("tasks.message", { wave, key: "b", text: "SUPERVISORS" }, { origin: "session-0" });
+  for (const key of ["a", "b"]) await callFactoryTool({ action: "tasks.message", key, text: "ITS-OWN" }, "orchestrator", { wave });
+  pokeWave.mockRestore();
+
+  expect(await waitingAt(postAddress({ role: "coder", wave, key: "a" }))).toEqual([["OWNERS", "owner"], ["ITS-OWN", undefined]]);
+  expect(await waitingAt(postAddress({ role: "coder", wave, key: "b" }))).toEqual([["SUPERVISORS", "supervisor"], ["ITS-OWN", undefined]]);
+  expect(await waitingAt(postAddress({ role: "orchestrator", wave }))).toEqual([
+    [expect.stringMatching(/owner.* task a[^]*OWNERS/), undefined],
+    [expect.stringMatching(/supervisor.* task b[^]*SUPERVISORS/), undefined],
+  ]);
+});
