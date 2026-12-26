@@ -14,6 +14,7 @@ Provides:
 - Reading a single part of the state, so that a header or composer does not re-render on every streamed piece of text
 - The capabilities of the thread's harness, empty until both the catalog and the thread's summary are read
 - An interrupt that returns the waiting messages for the composer, also when the interrupt itself failed
+- The thread's configuration with its agent's issues, read on mount and again on request, since no event announces a change of it
 
 Invariants:
 - A selector must return the same value for unchanged state: a field or a primitive, never a new object
@@ -26,6 +27,7 @@ Facts:
 - When a waiting message could not be taken back before a successful interrupt, only its text is returned and its images are lost; after a 404 the agent has it and nothing is returned
 - Such a returned text can be a duplicate if the agent read the message just before the stop
 - Taking back or steering a message the agent already has answers null or false instead of throwing
+- Reading the configuration does not hold the thread live, and while it is read again its value is undefined
 
 ## Directory
 

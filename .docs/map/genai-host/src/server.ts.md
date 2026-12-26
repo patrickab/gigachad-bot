@@ -10,11 +10,13 @@ Consumes:
 - The full and gateway token files
 - The backend's thread records, to refresh a thread's setup before its turn
 - The backend's internal `claude-accounts` route, which stores the login of a further Claude subscription
-- The machine's library of installed connectors and Pi's connector logins, from which the connectors' layer and login kinds are made
+- The library of installed items and Pi's connector logins, from which the connectors' layer and login kinds are made
+- The catalogues of the agent-catalogues package and the owner's agent files, which the store's routes list beside the library
 - GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
 
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, the Findings panel's routes, tool secrets and the browser stream
+- The store's routes under `/library`: list, detail, install, update and removal of agents, skills and connectors
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
 - Renewal of a Pi login
 - The sign-in, sign-out and listing of every login kind under `/logins`: Pi's model providers, the adding of a further Claude subscription and the installed connectors
@@ -25,6 +27,7 @@ Invariants:
 - Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
 - Factory grants and thread config versions lie beside the tool server's token state; development and production keep them apart because production's unit sets a GIGACHAD_TOOLS_STATE_DIR of its own
 - The connectors' layer kind and login kind come from one `connectorKinds` call, so they share what was learned about servers that need no login
+- The store's routes, the connector logins and the agents a thread can choose use the one library instance of `engine/agents.ts`
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory

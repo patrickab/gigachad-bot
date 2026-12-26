@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createModels, fauxAssistantMessage, fauxProvider, type FauxProviderHandle } from "@earendil-works/pi-ai";
 import type { CompletionBridge } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
-import type { Engine } from "harness-bridge";
+import { EngineError, type Engine } from "harness-bridge";
 import { createEngineBridge } from "../src/engine/index.ts";
 import { createGateway } from "../src/gateway/index.ts";
 import { readPreviewModel } from "../src/gateway/previewModel.ts";
@@ -89,6 +89,47 @@ describe("engine bridge", () => {
       { method: "createSession", args: [{ harness: "pi-bare", model: expected, thinking: "high", workspace: "/workspace", agent: expect.anything() }] },
       { method: "setModel", args: ["session-1", { model: expected, thinking: "low" }] },
     ]);
+  });
+});
+
+describe("a thread made before the pin", () => {
+  /** The methods that reached the engine for `method` on an idle or running thread on `model`, and the model change among them. */
+  async function reached(method: string, { model = REQUESTED, status = "idle", isPinned = true, setModel = async () => {} } = {}) {
+    const calls: Call[] = [];
+    const record = (name: string) => async (...args: unknown[]) => void calls.push({ method: name, args });
+    const engine = {
+      harnesses: async () => [{ id: "pi-bare", models: [{ id: PINNED, thinkingLevels: ["low", "high"] }] }],
+      getSession: async () => ({ id: "session-1", model, status, thinking: "max" }),
+      setModel: async (...args: unknown[]) => { await setModel(); calls.push({ method: "setModel", args }); },
+      send: record("send"),
+      commands: async () => { calls.push({ method: "commands", args: [] }); return []; },
+      close: async () => undefined,
+    };
+    const bridge = createEngineBridge({ connect: async () => engine as unknown as Engine, pinnedModel: isPinned ? PINNED : undefined, globalPlaceFile: null, ownThreadsFile: "" });
+    const url = new URL("http://genai-host/engine/call");
+    const response = await bridge.handle(new Request(url, { method: "POST", body: JSON.stringify({ method, args: ["session-1", { text: "hi" }] }) }), url);
+    return { calls, isRefused: response?.status !== 200 };
+  }
+
+  test("moves to the pinned model, with a level it has, before its next message", async () => {
+    const { calls } = await reached("send");
+    expect(calls.map(({ method }) => method)).toEqual(["setModel", "send"]);
+    expect(calls[0].args).toEqual(["session-1", { model: PINNED, thinking: "high" }]);
+  });
+
+  test("gets no message when it cannot be moved", async () => {
+    const { calls, isRefused } = await reached("send", { setModel: () => Promise.reject(new EngineError("invalid_input", "no such model")) });
+    expect({ calls, isRefused }).toEqual({ calls: [], isRefused: true });
+  });
+
+  test.each([
+    { label: "already on the pinned model", method: "send", options: { model: PINNED } },
+    { label: "whose turn runs", method: "send", options: { status: "running" } },
+    { label: "asked for its commands only", method: "commands", options: {} },
+    { label: "without a pin", method: "send", options: { isPinned: false } },
+  ])("$label is left as it is", async ({ method, options }) => {
+    const { calls } = await reached(method, options);
+    expect(calls.map((call) => call.method)).toEqual([method]);
   });
 });
 

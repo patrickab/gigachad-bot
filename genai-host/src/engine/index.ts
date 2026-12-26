@@ -43,7 +43,7 @@
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
  * every `createSession`, every `setModel` naming a model or a thinking level and every model
  * the turn-start refresh applies reach the engine with the pinned model, whatever the place or caller asks; the harness stays as it
- * would be. A thinking level the pinned model lacks becomes its nearest one (`threadSetup.ts`,
+ * would be. An idle thread on another model, made before the pin, moves to it before a call that starts its process. A thinking level the pinned model lacks becomes its nearest one (`threadSetup.ts`,
  * `runnableThinking`).
  *
  * Own threads (contract own-threads): while `GIGACHAD_OWN_THREADS_FILE` is set, every engine call, through
@@ -291,11 +291,26 @@ export function createEngineBridge({
     await threadSetup.refresh(connected, session as SessionId);
   }
 
+  /**
+   * Move the idle thread a call is about to run a model on to the pinned one: it may be older than the pin. A failure fails the
+   * call. `commands` runs no model and leaves the thread as it is. A running thread keeps its model, also for a message queued
+   * behind that turn: only a turn started before the pin can be on another one.
+   */
+  async function pinnedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
+    const session = args[0];
+    if (pinnedModel === undefined || method === "commands" || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
+    const { model, status, thinking } = await connected.getSession(session as SessionId);
+    if (model === pinnedModel || status === "running") return;
+    const change = await withPinnedModel(thinking === null ? {} : { thinking });
+    await connected.setModel(session as SessionId, change as Parameters<Engine["setModel"]>[1]);
+  }
+
   /** Call an engine method for `/engine/call` or `connection`: behind the own-threads guard, after the turn-start refresh. */
   async function reachEngine(method: string, args: unknown[]): Promise<unknown> {
     const run = async () => {
       const connected = await engine();
       await refreshedBeforeStart(connected, method, args);
+      await pinnedBeforeStart(connected, method, args);
       return invoke(connected, method, args);
     };
     return ownThreadsGuard ? ownThreadsGuard({ method, args, engine, run }) : run();

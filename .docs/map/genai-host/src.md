@@ -4,19 +4,20 @@ Source of genai-host, the local service that gives the Python backend models, ag
 
 The Python backend reaches language models and coding agents through this service instead of running them itself. It is also where agent threads get the app's own tools, such as browser, terminal and web search.
 
-At start, `server.ts` loads two access tokens, opens the tool server on a port of its own and connects it with the agent engine; it exits when Pi, the coding agent program, cannot be run or the tool server cannot open. From then on every request to the main port passes one check in `auth.ts`, which refuses browser origins and wrong tokens, before a route answers it, among them those of `gateway/`, `engine/`, `memory/` and `tools/`. The agent engine's Pi processes and the backend's web research are handed only the weaker token, which opens the model gateway and nothing else. The agent engine is kept running by a separate process, so a restart of genai-host does not end running agent turns. Small records, such as factory grants and applied thread setups, lie in files and survive that restart too. For those grants genai-host runs the agent factory's command line, and also to have the factory's explainer, an agent that checks and explains findings, look at what a chat reported or clean up a repository's findings when the user asks for it in the Findings panel. `explorations.ts` serves that panel.
+At start, `server.ts` loads two access tokens, opens the tool server on a port of its own and connects it with the agent engine; it exits when Pi, the coding agent program, cannot be run or the tool server cannot open. From then on every request to the main port passes one check in `auth.ts`, which refuses browser origins and wrong tokens, before a route answers it, among them those of `gateway/`, `engine/`, `memory/` and `tools/`. The agent engine's Pi processes and the backend's web research are handed only the weaker token, which opens the model gateway and nothing else. The agent engine is kept running by a separate process, so a restart of genai-host does not end running agent turns. Small records, such as factory grants and applied thread setups, lie in files and survive that restart too. For those grants genai-host runs the agent factory's command line, and also to have the factory's explainer, an agent that checks and explains findings, look at what a chat reported or clean up a repository's findings when the user asks for it in the Findings panel. `explorations.ts` serves that panel. `library.ts` serves the store: it joins what the catalogues of installable agents, skills and connectors (MCP servers that agents name) offer with what is installed, and installs, updates and removes it; the agents installed there are the ones `engine/` lets a thread choose. `logins.ts` runs the one sign-in flow for everything that needs a login, such as Pi's model providers, the installed connectors or a further Claude subscription, whose login the backend stores; the flows under way are held in memory only. `server.ts` itself answers the backend's requests to renew a login of Pi ahead of time, through the completion-bridge package.
 
 ## Boundaries
 
 - Only programs holding a token may call the main port; a request with a browser origin is refused, even with a valid token
 - It listens on the local machine only, unless `GENAI_HOST_BIND_HOST` names another address
-- Running completions belongs to the completion-bridge package, and the memory's rules and storage to memory-store; this directory adds the HTTP side
+- Running completions belongs to the completion-bridge package, the memory's rules and storage to memory-store, reading the store's sources to agent-catalogues and keeping installed items to harness-bridge; this directory adds the HTTP side
 
 ## Where to change
 
 - Change who may reach which route, or how the access tokens are made: `genai-host/src/auth.ts`
 - Add a tool that agents can call: `genai-host/src/tools`
 - Change how a role's setup reaches a running agent thread: `genai-host/src/engine`
+- Change what the store lists, how it is ordered or what an install answers: `genai-host/src/library.ts`
 - Add a route family or change what happens at start: `genai-host/src/server.ts`
 
 ## Parent
