@@ -162,12 +162,11 @@ const WAVE: Spec<WaveView> = {
     timeouts: { array: { fields: { at: "string", what: "string", ms: "number" } } },
     silentSince: { nullable: "string" },
     actions: STRINGS,
-    feedback: {
+    findings: {
       optional: {
         array: {
           fields: {
-            kind: "string", what: "string", cost: { nullable: "string" }, suggestion: { nullable: "string" },
-            task: { nullable: "string" }, wave: { nullable: "string" }, role: "string",
+            id: "string", category: "string", impact: "string", title: "string", task: { nullable: "string" },
           },
         },
       },

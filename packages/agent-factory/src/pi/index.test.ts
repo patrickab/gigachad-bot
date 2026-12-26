@@ -237,6 +237,33 @@ describe("/factory start", () => {
     expect(mapTools(coder.toolNames())).toEqual(["map_read", "map_write"]);
     expect(mapTools(idle.toolNames())).toEqual(["map_read"]);
   });
+
+  test("a task's session has report_finding with the repository's categories", async () => {
+    writeFileSync(join(repo, "factory.yaml"), "gates: []\ncategories_findings:\n  style: Code reads badly.\n");
+    gitIn(repo, "commit", "--quiet", "-am", "chore: categories");
+    const coder = session(addTaskWorktree());
+    await coder.start();
+    const report = { category: "style", impact: "medium", title: "t", problem: "p", evidence: [{ file: "README.md", line: 1 }] };
+
+    expect((await coder.tool("report_finding", report)).isError).toBeUndefined();
+    const refused = await coder.tool("report_finding", { ...report, category: "security" });
+    expect([refused.isError, refused.content[0].text.includes("style")]).toEqual([true, true]);
+    expect(coder.toolNames()).not.toContain("feedback");
+  });
+
+  test("an interrupted task resumed where categories_findings is invalid starts completely, with the default categories and a warning", async () => {
+    writeFileSync(join(repo, "factory.yaml"), "gates: []\ncategories_findings: {}\n");
+    gitIn(repo, "commit", "--quiet", "-am", "chore: empty categories");
+    const resumed = session(addTaskWorktree(), [TASK_ENTRY, stateEntry("running")]);
+    await resumed.emit("session_start");
+
+    expect(resumed.states()).toEqual(["running/start", "blocked/interrupted"]);
+    expect(resumed.toolNames()).toEqual(expect.arrayContaining(["report_finding", "factory_ask_supervisor", "factory_note", "map_read", "map_write"]));
+    const refused = await resumed.tool("report_finding", { category: "style", impact: "medium", title: "t", problem: "p", evidence: [{ file: "README.md", line: 1 }] });
+    for (const name of ["security", "data-loss", "performance", "friction"]) expect(refused.content[0].text).toContain(name);
+    const warnings = resumed.notes.filter((note) => note.startsWith("warning:"));
+    expect(warnings).toEqual([expect.stringContaining("categories_findings")]);
+  });
 });
 
 describe("the factory tool's visibility", () => {

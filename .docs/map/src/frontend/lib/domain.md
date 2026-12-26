@@ -153,7 +153,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
 | [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:19-25` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:46-53` |
-| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:844-849` |
+| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:843-848` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×6 | ×8 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
 | [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×6 | ×10 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`ArchitectureOperation`](domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:97-118` |
@@ -222,6 +222,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×3 | ×11 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:241` |
 | [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×3 | ×7 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:39` |
 | [`TopicFact`](domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
+| [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×3 | ×12 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`ViewportSize`](domain/viewport.ts.md#interface-ViewportSize) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
 | [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:247` |
 | [`centre`](domain/edgeBend.ts.md#interface-centre) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/edgeBend.ts:12` |
@@ -279,7 +280,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ToolNotice`](domain/threads.ts.md#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:74-80` |
 | [`Topic`](domain/memory.ts.md#interface-Topic) | type | ×2 | ×2 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
 | [`TopicEdit`](domain/memory.ts.md#interface-TopicEdit) | type | ×2 | ×2 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:20-25` |
-| [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×2 | ×7 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`UsageGranularity`](domain/usageReport.ts.md#interface-UsageGranularity) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:5` |
 | [`UsageReport`](domain/usageReport.ts.md#interface-UsageReport) | interface | ×2 | ×7 |  | `src/frontend/lib/domain/usageReport.ts:9-54` |
 | [`UsageTimeRange`](domain/usageReport.ts.md#interface-UsageTimeRange) | type | ×2 | ×4 |  | `src/frontend/lib/domain/usageReport.ts:4` |
@@ -705,7 +705,7 @@ Everything that differs between attachment kinds, in one place.
 export function fileContentOf(path: string, text: string): FileContent
 ```
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:844-849` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:843-848` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
@@ -1211,6 +1211,14 @@ export type TopicFact
 
 A fact of a topic; `at`, `by` and `why` belong to its last change.
 
+**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:51-53` · type · ×3 files · ×12 uses
+
+```ts
+export type TranscriptItem
+```
+
+The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is.
+
 **`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:3-6` · interface · ×3 files · ×5 uses
 
 ```ts
@@ -1630,14 +1638,6 @@ export type TopicEdit
 ```
 
 One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`.
-
-**`TranscriptItem`** · `src/frontend/lib/domain/threads.ts:51-53` · type · ×2 files · ×7 uses
-
-```ts
-export type TranscriptItem
-```
-
-The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is.
 
 **`UsageGranularity`** · `src/frontend/lib/domain/usageReport.ts:5` · type · ×2 files · ×3 uses
 

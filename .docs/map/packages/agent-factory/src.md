@@ -71,17 +71,24 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×2 | ×2 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
+| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:215` |
 | [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×1 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:621` |
+| [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:322-337` |
+| [`FactoryError`](src/base/util.ts.md#interface-FactoryError) | class | ×1 | ×1 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`PiEvent`](src/base/pi-events.ts.md#interface-PiEvent) | type | ×1 | ×1 | One object of an agent's event stream. | `packages/agent-factory/src/base/pi-events.ts:9` |
 | [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
-| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-482` |
+| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:424-479` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:606-616` |
+| [`feedbackFinding`](src/plan/feedback.ts.md#interface-feedbackFinding) | function | ×1 | ×1 | The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it. | `packages/agent-factory/src/plan/feedback.ts:38-44` |
+| [`findBrainstorm`](src/plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:401-403` |
 | [`isBusy`](src/base/util.ts.md#interface-isBusy) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`listTasks`](src/task/tasks.ts.md#interface-listTasks) | function | ×1 | ×1 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
 | [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:219-221` |
+| [`memoryStoreRoot`](src/base/store.ts.md#interface-memoryStoreRoot) | function | ×1 | ×2 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:179-181` |
-| [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×1 | ×1 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
+| [`planChat`](src/plan/report-finding.ts.md#interface-planChat) | function | ×1 | ×1 | The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none. | `packages/agent-factory/src/plan/report-finding.ts:149-155` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:652-660` |
 | [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:640-644` |
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
@@ -90,6 +97,20 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
 | [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
 | [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
+
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×2 files · ×2 uses
+
+```ts
+export async function readWave(id: string): Promise<WaveFile>
+```
+
+The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
+
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:215` · type · ×1 files · ×1 uses
+
+```ts
+export type AgentRole
+```
 
 **`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×1 files · ×1 uses
 
@@ -107,6 +128,20 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
+**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:322-337` · type · ×1 files · ×1 uses
+
+```ts
+export type Brainstorm
+```
+
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×1 files · ×1 uses
+
+```ts
+export class FactoryError extends Error
+```
+
+One sentence with a code (`core.ts` names them).
+
 **`PiEvent`** · `packages/agent-factory/src/base/pi-events.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
@@ -121,7 +156,7 @@ One object of an agent's event stream.
 export interface TaskRecord
 ```
 
-**`WaveView`** · `packages/agent-factory/src/answers.ts:427-482` · interface · ×1 files · ×3 uses
+**`WaveView`** · `packages/agent-factory/src/answers.ts:424-479` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts">
@@ -136,6 +171,22 @@ export function answerSamples(): AnswerSamples
 ```
 
 One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces.
+
+**`feedbackFinding`** · `packages/agent-factory/src/plan/feedback.ts:38-44` · function · ×1 files · ×1 uses
+
+```ts
+export function feedbackFinding({ what, cost, suggestion }: Pick<FeedbackParams, "what" | "cost" | "suggestion">): FindingReport
+```
+
+The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it.
+
+**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:401-403` · function · ×1 files · ×1 uses
+
+```ts
+export function findBrainstorm(repo: string): Brainstorm | null
+```
+
+The brainstorm of `repo`, or null when it has no brainstorm store.
 
 **`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×1 files · ×1 uses
 
@@ -155,19 +206,27 @@ export async function lockTask(id: string): Promise<void>
 
 Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it.
 
+**`memoryStoreRoot`** · `packages/agent-factory/src/base/store.ts:19-21` · function · ×1 files · ×2 uses
+
+```ts
+export function memoryStoreRoot(): string
+```
+
+Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`.
+
 **`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined
 ```
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×1 files · ×1 uses
+**`planChat`** · `packages/agent-factory/src/plan/report-finding.ts:149-155` · function · ×1 files · ×1 uses
 
 ```ts
-export async function readWave(id: string): Promise<WaveFile>
+export async function planChat(plan: string): Promise<string | undefined>
 ```
 
-The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
+The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none.
 
 **`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:652-660` · function · ×1 files · ×1 uses
 

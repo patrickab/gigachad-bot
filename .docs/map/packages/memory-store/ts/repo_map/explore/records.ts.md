@@ -18,7 +18,7 @@ State:
 - `exploration-scouts.jsonl` in the repository's store directory, one item per scout, shared by the repository's explorations
 
 Facts:
-- It holds which scout worked on what, and the workflow lists they made; findings, ranks and statuses live in the exploration itself
+- It holds which scout worked on what, and the workflow lists they made; findings, impacts and statuses live in the exploration itself
 
 ## Directory
 

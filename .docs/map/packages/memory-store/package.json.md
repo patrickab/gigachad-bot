@@ -1,13 +1,13 @@
 # `packages/memory-store/package.json`
 
-Package manifest of memory-store: its two commands, six library entries, scripts and dependencies.
+Package manifest of memory-store: its two commands, seven library entries, scripts and dependencies.
 
 Consumes:
 - The tree-sitter runtime and its prebuilt language grammars
 
 Provides:
 - The commands `memory-store` and `repo-map`
-- The imports `memory-store`, `memory-store/user-memory`, `memory-store/changelog`, `memory-store/exploration`, `memory-store/repo-map` and `memory-store/slot-pool`; no other path is importable from outside
+- The imports `memory-store`, `memory-store/user-memory`, `memory-store/changelog`, `memory-store/exploration`, `memory-store/report-finding`, `memory-store/repo-map` and `memory-store/slot-pool`; no other path is importable from outside
 - `bun test` and the type check as scripts
 
 Facts:

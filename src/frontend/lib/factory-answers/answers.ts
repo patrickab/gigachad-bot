@@ -190,7 +190,7 @@ export type TaskRole = (typeof TASK_ROLES)[number];
 /** The model tiers a project names; `roles` say which role runs on which. */
 export const TIERS = ["mini", "small", "big", "huge"] as const;
 export type Tier = (typeof TIERS)[number];
-export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect"] as const;
+export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect", "explainer"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 export type TierModels = Record<Tier, string>;
 export type Roles = { coder: Tier[] } & Record<Exclude<ModelRole, "coder">, Tier>;
@@ -206,16 +206,13 @@ export type Usage = { input: number; output: number; cacheRead: number; cacheWri
 /** A limit a step ran into: what timed out, after how long. */
 export type Timeout = { what: string; ms: number };
 export const FEEDBACK_KINDS = ["runtime", "context", "request", "contract", "tools", "environment", "communication"] as const;
-export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
-export interface FeedbackEntry {
-  kind: FeedbackKind;
-  what: string;
-  cost: string | null;
-  suggestion: string | null;
-  /** Null: the wave's own (its reviewer's fit pass). */
+/** A reported finding as a wave shows it; `task` null: not a task's. */
+export interface WaveFinding {
+  id: string;
+  category: string;
+  impact: "critical" | "high" | "medium";
+  title: string;
   task: string | null;
-  wave: string | null;
-  role: string;
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
@@ -478,8 +475,8 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
    */
   silentSince: string | null;
   actions: string[];
-  /** What the agents reported (`feedback.ts`), oldest first; only `waves.get` reads the store. */
-  feedback?: FeedbackEntry[];
+  /** The findings reported for this wave, oldest first; only `waves.get` reads them. */
+  findings?: WaveFinding[];
 }
 /** Wall time in ms. Parallel tasks sum, so the parts may exceed `total` (from its first `building` to its end or now). */
 export type WaveTime = { coding: number; gates: number; review: number; merge: number; waiting: number; total: number };
@@ -1337,6 +1334,22 @@ export type WorkspaceView = {
 export type WorkspacesListAnswer = { version: number; workspaces: WorkspaceView[] };
 /** The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. */
 export type WorkspaceSync = { merged: number; base: string; conflict: WorkspaceView["conflict"]; reinstalled: string[] };
+
+/** What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). */
+export interface ExplainerState {
+  /** The primary checkout. */
+  repo: string;
+  /** The kind of the run at work. */
+  running: "explain" | "clean-up" | null;
+  /** The findings of that run; `exploration`: the path of their log. */
+  findings: { exploration: string; id: string }[];
+  /** Reported findings still to be explained, those of the run at work not counted. */
+  waiting: number;
+  /** Until when few new findings are held back to be explained together. */
+  coolingDownUntil: string | null;
+  /** The requested, unfinished clean-up; `left`: the findings it has not checked yet. */
+  cleanUp: { since: string; left: number } | null;
+}
 
 // Map views (`map.agentView`): what an agent sees of a repository's map; tokens are characters / 4, rounded up.
 

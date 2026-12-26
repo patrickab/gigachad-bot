@@ -342,7 +342,8 @@ describe("PiSessionPicker", () => {
       pi.items.mockClear()
       await renderPicker(vi.fn(), tabShowing("held"))
 
-      expect(await screen.findByText("question of held")).toBeInTheDocument()
+      // Looked up anew: the preview may be rendered again between finding it and the check
+      await waitFor(() => expect(screen.getByText("question of held")).toBeInTheDocument())
       await waitFor(() => expect(requestedIds()).toEqual(["not-held"]))
 
       fireEvent.keyDown(searchBox(), { key: "ArrowDown" })

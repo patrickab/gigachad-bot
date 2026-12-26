@@ -120,6 +120,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/notebook/`](features/notebook.md)
 - [`src/frontend/features/pi/`](features/pi.md)
+- [`src/frontend/features/pi/findings/`](features/pi/findings.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
@@ -133,7 +134,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | --- | --- | --- | --- | --- | --- |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×58 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
-| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×24 | ×28 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×25 | ×29 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
@@ -207,7 +208,7 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs.
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×24 files · ×28 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×25 files · ×29 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }

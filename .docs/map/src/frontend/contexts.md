@@ -32,7 +32,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`SettingsContext.tsx`](contexts/SettingsContext.tsx.md)       | Provides app-wide settings: defaults for new tabs, the OCR model, the Neovim editor choice and host access. |
 | [`StartupReadContext.tsx`](contexts/StartupReadContext.tsx.md) | Limits how long the app's startup reads may take, retries them, and shows failures in one banner. |
 | [`TabContext.tsx`](contexts/TabContext.tsx.md)                 | Defines what a workspace tab is and can show, and hands the current tab to the components inside it. |
-| [`UndoDeleteContext.tsx`](contexts/UndoDeleteContext.tsx.md)   | Lets the user undo a deletion for six seconds before it is carried out, with a notice at the screen's bottom. |
+| [`UndoDeleteContext.tsx`](contexts/UndoDeleteContext.tsx.md)   | Lets the user undo a deletion or dismissal for six seconds before it is carried out, with a notice on screen. |
 | [`tabWorkingDirectory.ts`](contexts/tabWorkingDirectory.ts.md) | Records which folder each tab is working in, as claimed by the surface the tab shows. |
 
 ## Imports from
@@ -69,6 +69,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 - [`src/frontend/features/memory/`](features/memory.md)
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/pi/`](features/pi.md)
+- [`src/frontend/features/pi/findings/`](features/pi/findings.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/threads/`](features/threads.md)
@@ -82,8 +83,8 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×24 | ×25 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×22 | ×37 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
+| [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×13 | ×13 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:108-110` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×11 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
-| [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×10 | ×10 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×9 | ×9 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:33-36` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:77-79` |
@@ -106,7 +107,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`HostScaleContext`](contexts/HostScaleContext.ts.md#interface-HostScaleContext) | constant | ×2 | ×3 | Effective zoom of the canvas an embedded viewport sits in (1 outside a canvas). Renderers deep inside an attachment… | `src/frontend/contexts/HostScaleContext.ts:6` |
 | [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×2 | ×4 |  | `src/frontend/contexts/TabContext.tsx:141` |
 | [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×2 | ×3 |  | `src/frontend/contexts/TabContext.tsx:135-139` |
-| [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×2 | ×4 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:26-96` |
+| [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×2 | ×4 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:34-105` |
 | [`chatProjectOf`](contexts/TabContext.tsx.md#interface-chatProjectOf) | function | ×2 | ×3 | The project of the tab's chat: a saved chat's is the one its file is in. | `src/frontend/contexts/TabContext.tsx:117-119` |
 | [`tabSurface`](contexts/TabContext.tsx.md#interface-tabSurface) | function | ×2 | ×2 | The surface the tab shows: its shown item's, else "chat". | `src/frontend/contexts/TabContext.tsx:95-98` |
 | [`useAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null until a value is known (first visit of a browser, before the load answers). | `src/frontend/contexts/SettingsContext.tsx:87-90` |
@@ -114,6 +115,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useSettings`](contexts/SettingsContext.tsx.md#interface-useSettings) | function | ×2 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:72-74` |
 | [`AppSurface`](contexts/TabContext.tsx.md#interface-AppSurface) | type | ×1 | ×1 | Top-level workspace mode of a tab. | `src/frontend/contexts/TabContext.tsx:18` |
 | [`ChromeTabContext`](contexts/TabContext.tsx.md#interface-ChromeTabContext) | constant | ×1 | ×2 | Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the… | `src/frontend/contexts/TabContext.tsx:145` |
+| [`DISMISSAL_WORDING`](contexts/UndoDeleteContext.tsx.md#interface-DISMISSAL_WORDING) | constant | ×1 | ×1 |  | `src/frontend/contexts/UndoDeleteContext.tsx:15` |
 | [`KeyScope`](contexts/KeyScope.tsx.md#interface-KeyScope) | function | ×1 | ×4 | The box itself; `name` lets a `KeyScopeHandle` refer to it. Without `isBox` its keys belong to what is around it, for… | `src/frontend/contexts/KeyScope.tsx:60-86` |
 | [`KeyScopeHandle`](contexts/KeyScope.tsx.md#interface-KeyScopeHandle) | function | ×1 | ×2 | Part of the box called `name` that lies outside it: pressed or focused, the box is the one used. | `src/frontend/contexts/KeyScope.tsx:48-57` |
 | [`NeovimSetting`](contexts/SettingsContext.tsx.md#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:51-57` |
@@ -150,6 +152,14 @@ export function useTab(): TabContextValue
 
 The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
 
+**`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:108-110` · function · ×13 files · ×13 uses
+
+```tsx
+export function useUndoDelete(): UndoDeleteContextValue
+```
+
+The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
+
 **`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:82-84` · function · ×11 files · ×10 uses
 
 ```tsx
@@ -157,14 +167,6 @@ export function useHostAccess(): boolean
 ```
 
 Whether this login has host access, false outside a `SettingsProvider`.
-
-**`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:99-101` · function · ×11 files · ×11 uses
-
-```tsx
-export function useUndoDelete(): UndoDeleteContextValue
-```
-
-The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
 
 **`useIsOwnKeyTarget`** · `src/frontend/contexts/KeyScope.tsx:42-45` · function · ×10 files · ×10 uses
 
@@ -340,7 +342,7 @@ export const TabContext
 export interface TabContextValue extends TabActions
 ```
 
-**`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:26-96` · function · ×2 files · ×4 uses
+**`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:34-105` · function · ×2 files · ×4 uses
 
 ```tsx
 export function UndoDeleteProvider({ children }: { children: ReactNode })
@@ -401,6 +403,12 @@ export const ChromeTabContext
 ```
 
 Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the tabs would re-render every tab on a switch
+
+**`DISMISSAL_WORDING`** · `src/frontend/contexts/UndoDeleteContext.tsx:15` · constant · ×1 files · ×1 uses
+
+```tsx
+export const DISMISSAL_WORDING: RemovalWording
+```
 
 **`KeyScope`** · `src/frontend/contexts/KeyScope.tsx:60-86` · function · ×1 files · ×4 uses
 

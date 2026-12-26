@@ -87,5 +87,6 @@ export const browserClientPlatform: ClientPlatform = {
   onOnline,
   onOffline,
   onForeground,
+  isHidden: () => document.hidden,
   onStorageChange,
 }

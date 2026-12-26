@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/agents/role-child.ts`
 
-Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) as threads of the agent engine.
+Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine.
 
-These agents read a checkout but must never change it. A run leases a working folder, starts the agent as a thread of the agent engine, collects its events and undoes the changes it made to files git does not ignore.
+These agents (reviewer, orchestrator, architect, scout, explainer, committer) read a checkout but must never change it. A run leases a working folder, starts the agent as a thread of the agent engine, collects its events and undoes the changes it made to files git does not ignore.
 
 Consumes:
 - The pool of reading folders: a bare checkout at a detached commit, nothing installed, never a coder's pi-slot
@@ -30,7 +30,7 @@ Invariants:
 - A new thread's first message is the prompt alone, and no place file applies to it
 - Every thread record written here names the release that launched the run
 - A resumed thread has its pending messages taken back and its running turn interrupted, then gets its run hooks attached, is followed and is measured before the turn is sent
-- Scout, reviewer, architect and committer calls each start their own thread and revoke it afterwards; the orchestrator keeps its thread
+- Scout, explainer, reviewer, architect and committer calls each start their own thread and revoke it afterwards; the orchestrator keeps its thread
 - An engine error during a turn ends the run as failed instead of throwing, so the folder is still compared and put back
 
 State:

@@ -35,6 +35,8 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/agents/explainer-runner.ts`](../agents/explainer-runner.ts.md)
+- [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
@@ -55,14 +57,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`JobKind`](#interface-JobKind) | interface | ×8 | ×8 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:16-31` |
 | [`readJob`](#interface-readJob) | function | ×8 | ×10 |  | `packages/agent-factory/src/base/job.ts:68-73` |
-| [`JobKind`](#interface-JobKind) | interface | ×7 | ×7 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:16-31` |
-| [`runJob`](#interface-runJob) | function | ×7 | ×7 | The runner process's main: `run` writes the kind's end, then the lock is given up and the process exits. | `packages/agent-factory/src/base/job.ts:90-100` |
-| [`startJob`](#interface-startJob) | function | ×7 | ×9 | Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the… | `packages/agent-factory/src/base/job.ts:40-66` |
+| [`runJob`](#interface-runJob) | function | ×8 | ×8 | The runner process's main: `run` writes the kind's end, then the lock is given up and the process exits. | `packages/agent-factory/src/base/job.ts:90-100` |
+| [`startJob`](#interface-startJob) | function | ×8 | ×10 | Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the… | `packages/agent-factory/src/base/job.ts:40-66` |
 | [`Job`](#interface-Job) | interface | ×2 | ×2 |  | `packages/agent-factory/src/base/job.ts:33-37` |
 | [`jobsOf`](#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record does not read is skipped. | `packages/agent-factory/src/base/job.ts:76-79` |
 | [`stopJob`](#interface-stopJob) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/job.ts:81-87` |
 | [`JobState`](#interface-JobState) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/job.ts:13` |
+
+<a id="interface-JobKind"></a>
+
+**`JobKind`** · `packages/agent-factory/src/base/job.ts:16-31` · interface · ×8 files · ×8 uses
+
+```ts
+export interface JobKind<JobRecord>
+```
+
+A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record.
 
 <a id="interface-readJob"></a>
 
@@ -72,19 +84,9 @@ Facts:
 export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>>
 ```
 
-<a id="interface-JobKind"></a>
-
-**`JobKind`** · `packages/agent-factory/src/base/job.ts:16-31` · interface · ×7 files · ×7 uses
-
-```ts
-export interface JobKind<JobRecord>
-```
-
-A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record.
-
 <a id="interface-runJob"></a>
 
-**`runJob`** · `packages/agent-factory/src/base/job.ts:90-100` · function · ×7 files · ×7 uses
+**`runJob`** · `packages/agent-factory/src/base/job.ts:90-100` · function · ×8 files · ×8 uses
 
 ```ts
 export async function runJob<R>(kind: JobKind<R>, id: string, run: () => Promise<void>): Promise<never>
@@ -94,7 +96,7 @@ The runner process's main: `run` writes the kind's end, then the lock is given u
 
 <a id="interface-startJob"></a>
 
-**`startJob`** · `packages/agent-factory/src/base/job.ts:40-66` · function · ×7 files · ×9 uses
+**`startJob`** · `packages/agent-factory/src/base/job.ts:40-66` · function · ×8 files · ×10 uses
 
 ```ts
 export async function startJob<R>(

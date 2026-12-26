@@ -65,6 +65,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../pi/ThreadPreviewPanel.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
+- [`src/frontend/features/pi/findings/Finding.tsx`](../pi/findings/Finding.tsx.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadFactory.tsx`](../pi/useThreadFactory.tsx.md)
 - [`src/frontend/features/pi/useThreadFindings.tsx`](../pi/useThreadFindings.tsx.md)
@@ -84,7 +85,7 @@ Facts:
 | [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:403-434` |
 | [`useFreePanelFront`](#interface-useFreePanelFront) | function | ×6 | ×6 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
 | [`PanelLauncher`](#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:487-493` |
-| [`useOpenFile`](#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
+| [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
 | [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:147-150` |
 | [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×4 |  | `src/frontend/features/editor/FilePanel.tsx:495-500` |
 | [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:166-256` |
@@ -163,7 +164,7 @@ Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on eve
 
 <a id="interface-useOpenFile"></a>
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:127-129` · function · ×3 files · ×3 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:127-129` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useOpenFile(): (path: string, line?: number) => void

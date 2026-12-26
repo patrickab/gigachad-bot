@@ -13,8 +13,9 @@
  * Watching never starts a browser: without a running one the socket stays open and idle (`isRunning` false in
  * `gigachad.status`) until one starts, by the agent's command or by the client's `gigachad.start`.
  * Quiet pause: once the agent has not acted for `quietMs`, the client's `ack` is held back, so agent-browser sends no
- * further frame and the panel keeps the last one; the agent acting, a control change or a resize lets it go on. While
- * a human holds control the stream never pauses.
+ * further frame and the panel keeps the last one; the agent acting, a control change, a resize or the client's
+ * `gigachad.resume` (its viewer is back, the last frame may be outdated) lets it go on. While a human holds control the
+ * stream never pauses.
  * Client messages sent before the upstream opened wait for it. A failed start closes the client with 1011, the
  * upstream closing later (idle shutdown, crash) with 1012.
  */
@@ -228,6 +229,10 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
         }
         if (parsed.type === "gigachad.viewport") {
           resizePage(stream.session, parsed.width, parsed.height);
+          wake(stream);
+          return;
+        }
+        if (parsed.type === "gigachad.resume") {
           wake(stream);
           return;
         }

@@ -66,9 +66,9 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×15 | ×43 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:94-99` |
-| [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×9 | ×10 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
+| [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×10 | ×11 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
+| [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×9 | ×9 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×9 | ×11 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:20-24` |
-| [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×8 | ×8 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:87-90` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×6 | ×6 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:55-63` |
@@ -122,13 +122,21 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
-**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×9 files · ×10 uses
+**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×10 files · ×11 uses
 
 ```ts
 export function usePiRepositories(): PiRepository[]
 ```
 
 The checkouts under `~/git`, empty until read.
+
+**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×9 files · ×9 uses
+
+```ts
+export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined
+```
+
+The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows `~/git/x`).
 
 **`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:20-24` · function · ×9 files · ×11 uses
 
@@ -137,14 +145,6 @@ export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRo
 ```
 
 The rows of `filter`, newest first, kept live.
-
-**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×8 files · ×8 uses
-
-```ts
-export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined
-```
-
-The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows `~/git/x`).
 
 **`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:87-90` · function · ×6 files · ×6 uses
 

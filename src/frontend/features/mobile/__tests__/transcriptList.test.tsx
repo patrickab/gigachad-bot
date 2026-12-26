@@ -144,4 +144,16 @@ describe("items not loaded yet", () => {
     expect(shownItems()).toHaveLength(PAGE_SIZE)
     expect(onLoadEarlier).toHaveBeenCalledOnce()
   })
+
+  it("tells of the reader scrolling up, not of one staying at the bottom", () => {
+    const onScrollUp = vi.fn()
+    render(<TranscriptItems items={transcriptOf(ITEM_COUNT)} streaming={null} isRunning={false} onScrollUp={onScrollUp} />)
+    const scroller = screen.getByRole("list", { name: "Transcript" }).parentElement!
+    const bottom = scroller.scrollHeight - VIEWPORT_HEIGHT_PX
+    scrollTo(scroller, bottom)
+    expect(onScrollUp).not.toHaveBeenCalled()
+
+    scrollTo(scroller, bottom - 1000)
+    expect(onScrollUp).toHaveBeenCalledOnce()
+  })
 })

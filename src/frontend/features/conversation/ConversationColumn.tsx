@@ -73,6 +73,8 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   reveal?: ConversationReveal | null
   /** Loads turns older than `turns`, which come in front of them; unset when there are none. */
   onLoadEarlier?: () => void
+  /** The reader scrolls up, away from the end; called on every such scroll event, e.g. to read earlier turns ahead. */
+  onScrollUp?: () => void
   /** Each new value scrolls to the end and follows it again, e.g. on send. */
   followSeq?: number
   /** Keeps the last turn clear of a floating composer. */
@@ -172,7 +174,7 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
  * - `TurnRail` beside it stands in for the hidden scrollbar
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
-export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
+export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, onScrollUp, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [pageCount, setPageCount] = useState(TURN_PAGE_SIZE)
   /** First mounted turn while the reader is away from the end, null while following the end. */
@@ -200,6 +202,8 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   }, [onColumnChange])
   const earlierRef = useRef<HTMLButtonElement>(null)
   const pinnedRef = useRef(true)
+  /** Tells a reader's scroll up from content growing below the view. */
+  const previousScrollTopRef = useRef(0)
   /** Late layout keeps the view at the end until the reader first interacts or a jump moves it. */
   const settlingRef = useRef(true)
   /** A new turn is gliding into view: the scroll events on its way do not count as the reader leaving the end. */
@@ -348,9 +352,13 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
 
   const onScroll = () => {
     const element = scrollRef.current
-    // A glide that starts at the end would count as following it, and unmount its own target
-    if (!element || cancelJumpRef.current) return
+    if (!element) return
     const pinned = isAtEnd(element)
+    const isScrollingUp = element.scrollTop < previousScrollTopRef.current
+    previousScrollTopRef.current = element.scrollTop
+    if (isScrollingUp && !pinned) onScrollUp?.()
+    // A glide that starts at the end would count as following it, and unmount its own target
+    if (cancelJumpRef.current) return
     if (glidingRef.current) {
       if (!pinned) return
       glidingRef.current = false

@@ -4,7 +4,7 @@ The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, 
 
 Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech themselves through shared hooks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag; menus, selects and disclosure rows keep their own open state, and the open branches of trees given a storage key and the chat column's width stay in browser storage.
 
-Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a floating window for its preview, centered on the browser window instead of the main content. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour.
+Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, which centers them in the app window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a floating window for its preview. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour. `snap-view/` shows any content as a window floating over the app that snaps into the sidebar, the side panel or a tab.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 ## Where to change
 
 - Change how the finders built on the shared picker highlight rows, handle keys or show their preview, and how those search that do not filter their rows themselves: `src/frontend/components/ui/CommandPicker.tsx`
-- Change where dialogs and floating windows are centered when sidebars are open: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change how floating views are dragged and snap into the sidebar, side panel or a tab: `src/frontend/components/ui/snap-view`
 - Change the send, stop or dictation button of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
 - Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
 - Change the top bar, its slots, how its controls collapse, or where pages below it start; the app shell sets a conversation's own offset: `src/frontend/components/ui/top-bar`
@@ -130,6 +130,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
+- [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
 - [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
@@ -141,20 +142,21 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×74 | ×234 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×77 | ×240 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×37 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×25 | ×49 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:59-82` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
+| [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×8 | ×16 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×8 | ×12 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:10-35` |
-| [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×7 | ×14 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×7 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:99-145` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:205-284` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
+| [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×6 | ×22 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:52-91` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-118` |
@@ -163,7 +165,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:134-185` |
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×5 | ×5 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:50-72` |
-| [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:429-438` |
@@ -292,7 +293,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`useSidebarView`](ui/snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×1 | ×1 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:12-14` |
 | [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:189-207` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×74 files · ×234 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×77 files · ×240 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -300,7 +301,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×28 files · ×35 uses
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×30 files · ×37 uses
 
 ```tsx
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
@@ -359,6 +360,14 @@ Modal overlay with a panel centered in the app window. Backdrop click and Escape
 export type StatusTone
 ```
 
+**`Dialog`** · `src/frontend/components/ui/Dialog.tsx:25-60` · function · ×8 files · ×16 uses
+
+```tsx
+export function Dialog({ open, onClose, icon: Icon, title, initialFocusRef, panelClassName = DEFAULT_PANEL_CLASS, widthClassName = "max-w-sm", children }: DialogProps)
+```
+
+Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades and grows in, instantly under reduced motion.
+
 **`InTopBar`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` · function · ×8 files · ×26 uses
 
 ```tsx
@@ -383,14 +392,6 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 ```
 
 A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
-
-**`Dialog`** · `src/frontend/components/ui/Dialog.tsx:25-60` · function · ×7 files · ×14 uses
-
-```tsx
-export function Dialog({ open, onClose, icon: Icon, title, initialFocusRef, panelClassName = DEFAULT_PANEL_CLASS, widthClassName = "max-w-sm", children }: DialogProps)
-```
-
-Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades and grows in, instantly under reduced motion.
 
 **`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:99-145` · function · ×7 files · ×14 uses
 
@@ -436,6 +437,15 @@ export function Collapse({ open, children, ...props }: CollapseProps)
 
 Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
 Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
+
+**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:52-91` · function · ×6 files · ×22 uses
+
+```tsx
+export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, onOpenChange, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps)
+```
+
+A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring.
+The content mounts only while open, so what it loads waits until asked for.
 
 **`ErrorBoundary`** · `src/frontend/components/ui/ErrorBoundary.tsx:16-46` · class · ×6 files · ×14 uses
 
@@ -553,15 +563,6 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
 ```
 
 Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
-
-**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
-
-```tsx
-export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps)
-```
-
-A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring.
-The content mounts only while open, so what it loads waits until asked for.
 
 **`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:24-45` · function · ×4 files · ×14 uses
 

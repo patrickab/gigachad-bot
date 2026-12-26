@@ -321,7 +321,7 @@ describe("LaTeX workbench chat", () => {
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "l1", cwd: folder, kind: "latex", templates: "/app/templates/latex" }))
     render(<Harness chatKey={folder} lead={(cwd) => projectLead(folder, `${folder}/main.tex`, cwd)} />)
     await screen.findByText(/thread l1/)
-    expect(leadShown()).toBe(`${projectLead(folder, `${folder}/main.tex`, folder)}\nTemplates: /app/templates/latex`)
+    await waitFor(() => expect(leadShown()).toBe(`${projectLead(folder, `${folder}/main.tex`, folder)}\nTemplates: /app/templates/latex`))
   })
 })
 
@@ -342,7 +342,7 @@ describe("PDF chat", () => {
 
     await act(async () => ready(openedChat({ id: "p1", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "ready", path: "/docs/Mineru/attention.md" } })))
     expect(await screen.findByText(/thread p1/)).toBeTruthy()
-    expect(leadShown()).toBe(`File: ${PDF}\nText: /docs/Mineru/attention.md`)
+    await waitFor(() => expect(leadShown()).toBe(`File: ${PDF}\nText: /docs/Mineru/attention.md`))
   })
 
   it("tries again without the old failure once a chat that failed is opened again", async () => {
@@ -361,7 +361,7 @@ describe("PDF chat", () => {
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
     expect(await screen.findByText(/thread p3/)).toBeTruthy()
     expect(screen.getByText("The PDF's text could not be extracted")).toBeTruthy()
-    expect(leadShown()).toBe(`File: ${PDF}`)
+    await waitFor(() => expect(leadShown()).toBe(`File: ${PDF}`))
   })
 
   it("shows a thread that already knows the PDF even while its text is extracted again", async () => {

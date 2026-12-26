@@ -266,9 +266,9 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
       ...row("now", slotWait(view.waitingForSlot)),
       ...row("flaky", [...new Set(view.gates.flatMap((gate) => gate.flaky ?? []))].join(", ")),
       ...row("updated", updated(view.updates)),
-      ...(view.feedback ?? []).map((entry) => ({
-        label: `feedback ${entry.kind}`,
-        text: [`${entry.role}, ${entry.task === null ? "the wave" : `task ${short(entry.task)}`}: ${entry.what}`, entry.cost && `cost: ${entry.cost}`, entry.suggestion && `suggestion: ${entry.suggestion}`].filter(Boolean).join(" · "),
+      ...(view.findings ?? []).map((finding) => ({
+        label: `finding ${finding.category}`,
+        text: `${finding.impact}, ${finding.task === null ? "the wave" : `task ${short(finding.task)}`}: ${finding.title} (${finding.id})`,
       })),
       ...row("minors", view.points !== null && view.points.fixed + view.points.left > 0 && `fixed ${view.points.fixed}, left ${view.points.left}`),
       ...row("open points", view.points !== null && `${view.points.open} of this wave, ${view.points.planOpen} in the plan: plans.report lists them`),

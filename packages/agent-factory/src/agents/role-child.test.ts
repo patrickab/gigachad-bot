@@ -15,6 +15,11 @@ import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { factoryHome } from "../base/home.ts";
 import { sessionThreads } from "./agent-runs.ts";
+import { agentEngine } from "../base/engine.ts";
+import { DEFAULT_CATEGORIES, FACTORY_CATEGORIES } from "memory-store/report-finding";
+import { readThreadRecord } from "./tool-server.ts";
+import { loadThreadRole } from "./thread-agent.ts";
+import { startThread } from "./thread-launch.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
@@ -158,6 +163,54 @@ describe("role children in reading folders", () => {
     },
     HOST_TEST_TIMEOUT_MS,
   );
+
+  const commitCategories = () => {
+    writeFileSync(join(repo, "factory.yaml"), "categories_findings:\n  correctness: A result is wrong.\n");
+    git(repo, "commit", "--quiet", "-am", "categories");
+  };
+
+  /** The finding categories in the record of the one thread an orchestrator run started. */
+  const launchedCategories = async () => {
+    await withRoleSlot(slotRequest(), (slot) => runRoleChild("orchestrator", roleLaunch(slot, { agentRole: "orchestrator" })));
+    const [thread] = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
+    return (await readThreadRecord(thread!))?.findingCategories;
+  };
+
+  test("a launched agent's thread record holds the default categories with friction", async () => {
+    expect(await launchedCategories()).toEqual({ ...DEFAULT_CATEGORIES, ...FACTORY_CATEGORIES });
+  });
+
+  test("the repository's categories replace the defaults in the thread record", async () => {
+    commitCategories();
+    expect(await launchedCategories()).toEqual({ correctness: "A result is wrong." });
+  });
+
+  /** A reviewer thread whose role file declares `additional` categories, which none of the factory's does. */
+  const startWithRoleCategories = async (additional: Record<string, string>) =>
+    startThread(await agentEngine(() => {}), {
+      roleFile: { ...(await loadThreadRole("reviewer")), categoriesFindingsAdditional: additional },
+      agentRole: "reviewer",
+      agent: REVIEWER,
+      systemPrompt: "",
+      message: "review it",
+      title: "reviewer:w1",
+      session: { dir: join(caseDir, "reviews"), id: "wave-session" },
+      record: { role: "reviewer", systemPrompt: "", values: {}, startedAt: Date.now(), workspace: repo },
+      hooks: {},
+    });
+
+  test("the thread record holds the repository's categories with its role's", async () => {
+    commitCategories();
+    const run = await startWithRoleCategories({ style: "Code reads badly." });
+    const record = await readThreadRecord(run.session.id);
+    await run.handoff.catch(() => {});
+    expect(record?.findingCategories).toEqual({ correctness: "A result is wrong.", style: "Code reads badly." });
+  });
+
+  test("a category of both the repository and the role fails the launch, naming it", async () => {
+    commitCategories();
+    await expect(startWithRoleCategories({ correctness: "Again." })).rejects.toThrow('"correctness"');
+  });
 
   test("a thread that cannot start is a failed run with the reason", async () => {
     const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { values: { FAKE_PI_EXIT: "1" } })));

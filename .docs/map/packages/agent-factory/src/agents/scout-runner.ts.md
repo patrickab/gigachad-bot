@@ -3,10 +3,10 @@
 Background process that carries out one scout: waits its turn, runs the agent and saves its report.
 Entry: Detached process of one scout: `bun scout-runner.ts <scout dir>`
 
-A scout is a read-only agent that explores a repository for a caller and writes the repository map as it goes. Starting a scout spawns this process detached, so it outlives the caller's turn. It runs the agent on a snapshot of the caller's folder and ends the scout as done, failed or cancelled.
+A scout is a read-only agent that explores a repository for a caller; one of role scout writes the repository map as it goes, one of role explainer does not. Starting a scout spawns this process detached, so it outlives the caller's turn. It runs the agent on a snapshot of the caller's folder and ends the scout as done, failed or cancelled.
 
 Consumes:
-- The scout's declaration in its directory
+- The scout's declaration in its directory, its role among it
 - The git ref holding the snapshot of the caller's folder, uncommitted files included
 - The wave of the caller, itself or through its task, for the scout's run facts
 
@@ -24,6 +24,7 @@ State:
 - `prompt.md`, `report.md` and the session folder inside the scout's directory
 
 Facts:
+- The declaration's role picks the brief's parts from the role table, the agent's tools and the description of its answer
 - A stop signal alone does not end the wait for a free place: the wait ends when the scout's state is final, which a cancel records first
 - The brief is sent as the message itself; `prompt.md` is only the record
 - The map in the brief is read at the declared commit, which holds uncommitted changes but, for a caller other than a task, not the untracked files the folder also holds
@@ -55,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:34` |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:44-52` |
+| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:35` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:47-55` |
 
 <a id="interface-SCOUT_ANSWER"></a>
 
-**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:34` · constant · ×0 files · ×0 uses
+**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:35` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCOUT_ANSWER
@@ -68,12 +69,12 @@ export const SCOUT_ANSWER
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:44-52` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:47-55` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>
 ```
 
-The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of
+The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
 directories and their description views at its declaration's commit), concern, numbered questions and the report
 budget of its length; and the overviews it delivered.

@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/import-feedback.ts`](../../scripts/import-feedback.ts.md)
 - [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
@@ -52,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`memoryStoreRoot`](#interface-memoryStoreRoot) | function | ×11 | ×15 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
+| [`memoryStoreRoot`](#interface-memoryStoreRoot) | function | ×12 | ×17 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`ls`](#interface-ls) | function | ×4 | ×5 | The listing of `dir` (the store's root when omitted): the CLI's text, its subdirectories, its memories then documents,… | `packages/agent-factory/src/base/store.ts:81-90` |
 | [`facts`](#interface-facts) | function | ×3 | ×4 | The facts of the memory `path`, newest first; none when it does not exist. | `packages/agent-factory/src/base/store.ts:67-75` |
 | [`apply`](#interface-apply) | function | ×1 | ×1 | Applies `ops` to `store`; ops that succeed stay applied when others fail. | `packages/agent-factory/src/base/store.ts:33-38` |
@@ -61,7 +62,7 @@ Facts:
 
 <a id="interface-memoryStoreRoot"></a>
 
-**`memoryStoreRoot`** · `packages/agent-factory/src/base/store.ts:19-21` · function · ×11 files · ×15 uses
+**`memoryStoreRoot`** · `packages/agent-factory/src/base/store.ts:19-21` · function · ×12 files · ×17 uses
 
 ```ts
 export function memoryStoreRoot(): string

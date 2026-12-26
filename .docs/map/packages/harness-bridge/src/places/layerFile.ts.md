@@ -26,6 +26,7 @@ Facts:
 - `defaults.thinking` written empty is refused, unlike an empty harness or model in a file with optional defaults
 - A `harness.<id>` block that is not a mapping is kept as opaque extras without checks
 - Unknown fields are errors, except inside a `harness.<id>` block, where they are kept as extras, so a new frontmatter field must be added to the field lists here
+- `categories_findings_additional` is a role-file-only key that bypasses the layers and the merge step: its maps are added up over the chain here, and a name in two files of the chain is a `RoleError`
 - Workspace context files are not checked for existence here
 
 ## Directory
@@ -50,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:130-162` |
-| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `packages/harness-bridge/src/places/layerFile.ts:108-123` |
-| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:168-189` |
-| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/layerFile.ts:95-105` |
+| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:137-171` |
+| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `packages/harness-bridge/src/places/layerFile.ts:115-130` |
+| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:177-201` |
+| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/layerFile.ts:100-112` |
 
 <a id="interface-readRoleChain"></a>
 
-**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:130-162` · function · ×2 files · ×2 uses
+**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:137-171` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readRoleChain(
@@ -72,7 +73,7 @@ an include cycle, a chain that sets no `defaults.harness` or `defaults.model`).
 
 <a id="interface-parsePlaceFile"></a>
 
-**`parsePlaceFile`** · `packages/harness-bridge/src/places/layerFile.ts:108-123` · function · ×1 files · ×2 uses
+**`parsePlaceFile`** · `packages/harness-bridge/src/places/layerFile.ts:115-130` · function · ×1 files · ×2 uses
 
 ```ts
 export async function parsePlaceFile(
@@ -85,7 +86,7 @@ Parse a place file's text; relative paths resolve against the folder of `source.
 
 <a id="interface-roleFromChain"></a>
 
-**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:168-189` · function · ×1 files · ×1 uses
+**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:177-201` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H>
@@ -96,7 +97,7 @@ Name, path and handoff are the chain's; defaults are the nearest of the chain; `
 
 <a id="interface-RoleChain"></a>
 
-**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:95-105` · type · ×0 files · ×0 uses
+**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:100-112` · type · ×0 files · ×0 uses
 
 ```ts
 export type RoleChain

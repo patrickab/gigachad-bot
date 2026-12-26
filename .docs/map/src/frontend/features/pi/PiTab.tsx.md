@@ -2,7 +2,7 @@
 
 The coding-agent tab: shows one agent thread with all its panels, or the start screen that creates a new one
 
-This is where the parts of an agent conversation come together: transcript, composer, factory panel, side questions, browser, preview and workspace controls. Without a thread it is the launcher, where a person picks model and branch and the first message creates the thread. A tab that still names an old Pi session is handed to the legacy view.
+This is where the parts of an agent conversation come together: transcript, composer, factory panel, side questions, browser, preview, findings and workspace controls. Without a thread it is the launcher, where a person picks model and branch and the first message creates the thread. A tab that still names an old Pi session is handed to the legacy view.
 
 Consumes:
 - The engine's catalog of harnesses (the programs that run a model as an agent) and their models
@@ -25,6 +25,7 @@ State:
 - The first message of a thread just created, in the tab
 - The failed launch, so a resend starts on its model
 - The picked launch harness, in the per-user setting shared by all devices
+- The message a Fix in the findings panel made, until the composer took it
 
 Facts:
 - Shown model order in the launcher: the pick, then with a launch (also a failed one) its model, without one the project's own default and then the last used model, and last the backend's default
@@ -33,6 +34,7 @@ Facts:
 - Only image attachments of a launch reach the new thread
 - A stored harness that is no longer offered falls back to Pi without changing the setting
 - The view-change callback to the owner goes through a ref, so the function that opens a thread stays the same across the owner's renders; the launch-settled callback is passed on as it is
+- A message from the findings panel goes before an insertion of the tab's owner, which stays until the composer has taken the first
 
 ## Directory
 
@@ -87,17 +89,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`newThreadSessionKey`](#interface-newThreadSessionKey) | function | ×2 | ×3 | The composer key of the launcher in `repo`. | `src/frontend/features/pi/PiTab.tsx:114-116` |
-| [`CarriedDraft`](#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:62-71` |
-| [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:74-81` |
-| [`PiTab`](#interface-PiTab) | function | ×1 | ×2 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:131-170` |
-| [`ThreadTab`](#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its… | `src/frontend/features/pi/PiTab.tsx:194-235` |
-| [`UPLOAD_RUNNING`](#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:59` |
-| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:92-111` |
+| [`newThreadSessionKey`](#interface-newThreadSessionKey) | function | ×2 | ×3 | The composer key of the launcher in `repo`. | `src/frontend/features/pi/PiTab.tsx:115-117` |
+| [`CarriedDraft`](#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:63-72` |
+| [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:75-82` |
+| [`PiTab`](#interface-PiTab) | function | ×1 | ×2 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:132-171` |
+| [`ThreadTab`](#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its… | `src/frontend/features/pi/PiTab.tsx:195-240` |
+| [`UPLOAD_RUNNING`](#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:60` |
+| [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:93-112` |
 
 <a id="interface-newThreadSessionKey"></a>
 
-**`newThreadSessionKey`** · `src/frontend/features/pi/PiTab.tsx:114-116` · function · ×2 files · ×3 uses
+**`newThreadSessionKey`** · `src/frontend/features/pi/PiTab.tsx:115-117` · function · ×2 files · ×3 uses
 
 ```tsx
 export function newThreadSessionKey(repo: string): string
@@ -107,7 +109,7 @@ The composer key of the launcher in `repo`.
 
 <a id="interface-CarriedDraft"></a>
 
-**`CarriedDraft`** · `src/frontend/features/pi/PiTab.tsx:62-71` · interface · ×1 files · ×2 uses
+**`CarriedDraft`** · `src/frontend/features/pi/PiTab.tsx:63-72` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface CarriedDraft
@@ -117,7 +119,7 @@ What an empty composer's folder pick brings into the launcher; its text and chip
 
 <a id="interface-LaunchHarness"></a>
 
-**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:74-81` · interface · ×1 files · ×1 uses
+**`LaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:75-82` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface LaunchHarness
@@ -127,7 +129,7 @@ The harness an empty chat's first message starts its session on, picked in the c
 
 <a id="interface-PiTab"></a>
 
-**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:131-170` · function · ×1 files · ×2 uses
+**`PiTab`** · `src/frontend/features/pi/PiTab.tsx:132-171` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carried = null, onCarriedTaken, onFolder, onOpenThread }: {
@@ -151,10 +153,10 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
 
 <a id="interface-ThreadTab"></a>
 
-**`ThreadTab`** · `src/frontend/features/pi/PiTab.tsx:194-235` · function · ×1 files · ×1 uses
+**`ThreadTab`** · `src/frontend/features/pi/PiTab.tsx:195-240` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, ...fileChat }: {
+export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, insertion, onInserted, ...fileChat }: {
   threadId: string
   repo: string
   slots: PiTopBarSlots
@@ -170,7 +172,7 @@ left in the composer's row, cost and cache share right; factory, findings, /btw,
 
 <a id="interface-UPLOAD_RUNNING"></a>
 
-**`UPLOAD_RUNNING`** · `src/frontend/features/pi/PiTab.tsx:59` · constant · ×1 files · ×1 uses
+**`UPLOAD_RUNNING`** · `src/frontend/features/pi/PiTab.tsx:60` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const UPLOAD_RUNNING
@@ -180,7 +182,7 @@ Why a folder is not switched yet: the composer that uploads goes with the old on
 
 <a id="interface-useLaunchHarness"></a>
 
-**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:92-111` · function · ×1 files · ×1 uses
+**`useLaunchHarness`** · `src/frontend/features/pi/PiTab.tsx:93-112` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaunchHarness(): LaunchHarness

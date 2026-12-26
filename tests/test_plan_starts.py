@@ -1,4 +1,4 @@
-"""The plan start sweep asks the factory for the due plans of every registered repository; the factory call is fake."""
+"""The background sweep has the factory start due plans and wake its explainers; the factory call is fake."""
 
 import asyncio
 from collections.abc import Callable
@@ -72,3 +72,56 @@ def test_a_repository_failure_is_logged_again_only_after_a_change(
         warning_count_per_sweep.append(len(caplog.records))
 
     assert warning_count_per_sweep == [1, 0, 1, 0, 1]
+
+
+@pytest.mark.parametrize("failing_action", [None, "repos.list", "plans.start", "explainers.wake"])
+def test_a_round_wakes_the_explainers_once_and_no_failing_call_stops_the_others(
+    monkeypatch: pytest.MonkeyPatch, failing_action: str | None
+) -> None:
+    calls: list[tuple[str, dict[str, Any]]] = []
+    answers: dict[str, dict[str, Any]] = {
+        "repos.list": {"repos": REPOSITORIES},
+        "plans.start": {"due": []},
+        "explainers.wake": {"explainers": []},
+    }
+
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        calls.append((action, params))
+        if action == failing_action:
+            raise FactoryCallError("invalid", f"unknown action {action}")
+        return answers[action]
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+
+    asyncio.run(plan_starts.sweep_round())
+
+    listed_repositories = [] if failing_action == "repos.list" else REPOSITORIES
+    assert [params for action, params in calls if action == "plans.start"] == [
+        {"repo": repository} for repository in listed_repositories
+    ]
+    assert [params for action, params in calls if action == "explainers.wake"] == [{}]
+
+
+def test_a_failing_wake_is_logged_again_only_after_a_change(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    failure_per_round = ["unknown action", "unknown action", None, "unknown action"]
+    remaining_failures = iter(failure_per_round)
+
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        if action == "repos.list":
+            return {"repos": []}
+        failure = next(remaining_failures)
+        if failure is not None:
+            raise FactoryCallError("invalid", failure)
+        return {"explainers": []}
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+
+    warning_count_per_round = []
+    for _ in failure_per_round:
+        caplog.clear()
+        asyncio.run(plan_starts.sweep_round())
+        warning_count_per_round.append(len(caplog.records))
+
+    assert warning_count_per_round == [1, 0, 0, 1]

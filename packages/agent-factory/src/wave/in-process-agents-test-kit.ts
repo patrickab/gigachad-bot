@@ -14,7 +14,8 @@
  * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision unless
  *   `FAKE_ORCHESTRATION` names its own
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
- * - `isolated` gives a test a fake Pi engine of its own with its tool server; its turns play what their prompt scripts
+ * - `isolated` gives a test a fake Pi engine of its own with its tool server; its turns play what their prompt scripts.
+ *   Its end stops the runners, then the tool server they start
  * - Trap: a process pins its engine connection, so each test's end closes it
  * - `unreachable` gives a test an engine no process can reach: a detached runner cannot start its agent
  * - `useFakePiModels` puts every tier of a repository on the isolated engine's model
@@ -32,7 +33,7 @@ import { writePlanContract } from "./contracts.ts";
 import { closeEngine } from "../base/engine.ts";
 import * as settings from "../base/settings.ts";
 import { commitSettings, fakePiEngine, noted, type FakePiEngine } from "../base/base-test-kit.ts";
-import { stopToolServer } from "../task/core-test-kit.ts";
+import { stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const GATE_POLL_MS = 10;
@@ -80,6 +81,8 @@ export function useInProcessAgents(): InProcessAgents {
     testEnd.abort();
     await closeEngine();
     if (isolatedEngine === null) return;
+    // A runner still at work would start the tool server again while it stops.
+    await stopAllRunners();
     await stopToolServer();
     await isolatedEngine.stop();
   });

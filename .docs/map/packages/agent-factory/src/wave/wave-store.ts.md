@@ -74,6 +74,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/import-feedback.ts`](../../scripts/import-feedback.ts.md)
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
@@ -141,8 +142,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`readWave`](#interface-readWave) | function | ×27 | ×49 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
 | [`listWaves`](#interface-listWaves) | function | ×26 | ×35 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:339-343` |
-| [`readWave`](#interface-readWave) | function | ×26 | ×48 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
 | [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×17 | ×30 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:284-299` |
 | [`planNameOf`](#interface-planNameOf) | function | ×15 | ×22 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:398-400` |
 | [`findWave`](#interface-findWave) | function | ×14 | ×18 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:584-593` |
@@ -181,6 +182,16 @@ Facts:
 | [`waveHome`](#interface-waveHome) | function | ×0 | ×0 | A new wave's home: `&lt;store>/run/waves/&lt;tag>/&lt;id 8>` when its plan's store exists, else `&lt;factory home>/homes/&lt;tag>/&lt;id… | `packages/agent-factory/src/wave/wave-store.ts:59-63` |
 | [`waveLogPath`](#interface-waveLogPath) | function | ×0 | ×0 | Where the detached runner of a wave writes its stdout and stderr. | `packages/agent-factory/src/wave/wave-store.ts:75-77` |
 
+<a id="interface-readWave"></a>
+
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×27 files · ×49 uses
+
+```ts
+export async function readWave(id: string): Promise<WaveFile>
+```
+
+The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
+
 <a id="interface-listWaves"></a>
 
 **`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:339-343` · function · ×26 files · ×35 uses
@@ -192,16 +203,6 @@ export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]>
 The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not
 their declaration order), never in the varying order the directories are read in. A wave whose link dangles is left out;
 one that cannot be read throws `UnreadableWave`: a caller that decides what is free or gone never misses it.
-
-<a id="interface-readWave"></a>
-
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×26 files · ×48 uses
-
-```ts
-export async function readWave(id: string): Promise<WaveFile>
-```
-
-The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
 
 <a id="interface-appendWaveEvents"></a>
 

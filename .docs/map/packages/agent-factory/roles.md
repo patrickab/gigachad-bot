@@ -2,7 +2,7 @@
 
 Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with.
 
-The factory hands different work to different agents: planning interfaces between parts, splitting work into tasks, coding, reviewing, exploring code and writing commit messages. For an agent that runs as a thread of the shared agent engine, each role's file fixes what it is told, what it may touch and in which form it must answer; for one that runs in a Pi process of its own, the factory takes only the prompt from here and the tools and answer format from its code (`src/agents/agent-roles.ts`, `src/pi/reviewer-tool.ts`). The factory adds the model, the thinking level and the briefing for the job at each run. The coder's file is the exception: its real instructions arrive with the first briefing, and it serves the documentation agent too.
+The factory hands different work to different agents: planning interfaces between parts, splitting work into tasks, coding, reviewing, exploring code, checking and explaining findings, and writing commit messages. For an agent that runs as a thread of the shared agent engine, each role's file fixes what it is told, what it may touch and in which form it must answer; for one that runs in a Pi process of its own, the factory takes only the prompt from here and the tools and answer format from its code (`src/agents/agent-roles.ts`, `src/pi/reviewer-tool.ts`). The factory adds the model, the thinking level and the briefing for the job at each run. The coder's file is the exception: its real instructions arrive with the first briefing, and it serves the documentation agent too.
 
 ## Boundaries
 
@@ -27,6 +27,7 @@ The factory hands different work to different agents: planning interfaces betwee
 | [`architect.role.md`](roles/architect.role.md.md)       | Prompt and built-in tools of the architect, the agent that defines the interfaces between a plan's parts. |
 | [`coder.role.md`](roles/coder.role.md.md)               | Sets up the coding and documentation agents when they run as engine threads: their built-in tools. |
 | [`committer.role.md`](roles/committer.role.md.md)       | Prompt and tools of the agent that writes the commit message for a change someone else made. |
+| [`explainer.role.md`](roles/explainer.role.md.md)       | ? |
 | [`orchestrator.role.md`](roles/orchestrator.role.md.md) | Prompt and built-in tools of the orchestrator, the agent that splits a wave's goal into tasks for coders. |
 | [`read-only-shell.md`](roles/read-only-shell.md.md)     | Shared prompt fragment telling agents that may only read how they are allowed to use their shell. |
 | [`reviewer.role.md`](roles/reviewer.role.md.md)         | Prompt and built-in tools of the reviewer, the agent that judges a change before it may merge. |

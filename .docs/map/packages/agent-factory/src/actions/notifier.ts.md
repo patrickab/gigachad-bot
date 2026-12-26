@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/actions/notifier.ts`
 
-Delivery of notifications into the Pi session that started a task or declared a wave, and into every supervisor session…
+Watches for news of background factory work and delivers it as notices into the session that supervises it.
+
+A supervising session would otherwise have to poll to learn that its task or wave finished, asked a question or died. The Pi plugin and the tool server's thread supervisors start one notifier per session; it watches the factory's files, asks the core which notices are due and hands them to the session.
+
+Consumes:
+- The `notices.pending` and `notices.release` actions through the CLI child (`factoryCall`), which decide and claim the notices
+- The `waves.retry` and `tasks.retry` actions, for interrupted work a look claimed
+- The marker files and locks in the tasks dir and the folders a look names to watch
+- The caller's `send`, which delivers one notice to the session
+
+Provides:
+- Looks triggered by watched files, by the time a look names for a held notice, by a retry after a failure and by a slow safety-net timer, never two at once
+- At most one turn started per look's notices
+- Notices that could not be delivered are given back and due again at the next look
+- A `stop` that waits for a running look for a bounded time
+
+Invariants:
+- A final task or wave is skipped only while its file is unchanged since a stamp taken before the read that found it final
+- Claimed notices not delivered are released, except those of a retry already made, which wait in memory
+
+State:
+- In memory per notifier: watchers, timers, the finished tasks, waves and scouts it skips, unreleased claims and untold retry notices
+
+Facts:
+- The waits are module constants, not options: 500 ms debounce, 60 s slow look, 10 s retry and 5 s wait in `stop`
+- A look costs a child process, which is why a second failure in a row waits for the slow look
+- Timers and watchers are unreferenced, so they do not keep the process alive
 
 ## Directory
 

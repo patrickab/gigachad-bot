@@ -71,6 +71,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TASK_ENTRY`](#interface-TASK_ENTRY) | constant | ×2 | ×3 |  | `packages/agent-factory/src/task/core-test-kit.ts:213` |
+| [`stopAllRunners`](#interface-stopAllRunners) | function | ×2 | ×2 | Stops the runners of every wave and task of the factory home, as a case's cleanup does. | `packages/agent-factory/src/task/core-test-kit.ts:59-63` |
 | [`stopToolServer`](#interface-stopToolServer) | function | ×2 | ×2 | Stops the tool server of the test's home, which outlives the runners that started it. | `packages/agent-factory/src/task/core-test-kit.ts:93-98` |
 | [`TAG`](#interface-TAG) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:230` |
 | [`fakeRecord`](#interface-fakeRecord) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:192-207` |
@@ -80,7 +81,6 @@ Facts:
 | [`setMachine`](#interface-setMachine) | function | ×1 | ×1 | Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots… | `packages/agent-factory/src/task/core-test-kit.ts:53-56` |
 | [`startPlanStore`](#interface-startPlanStore) | function | ×1 | ×1 | A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. | `packages/agent-factory/src/task/core-test-kit.ts:249-251` |
 | [`stateEntry`](#interface-stateEntry) | constant | ×1 | ×2 | The state entry of a written session: `gates` is why a started task is left `blocked`. | `packages/agent-factory/src/task/core-test-kit.ts:170` |
-| [`stopAllRunners`](#interface-stopAllRunners) | function | ×1 | ×1 | Stops the runners of every wave and task of the factory home, as a case's cleanup does. | `packages/agent-factory/src/task/core-test-kit.ts:59-63` |
 | [`writeSession`](#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:215-220` |
 | [`ID_1`](#interface-ID_1) | constant | ×0 | ×0 | Fixed task ids of this run. | `packages/agent-factory/src/task/core-test-kit.ts:189` |
 | [`ID_2`](#interface-ID_2) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:190` |
@@ -113,6 +113,16 @@ Facts:
 ```ts
 export const TASK_ENTRY
 ```
+
+<a id="interface-stopAllRunners"></a>
+
+**`stopAllRunners`** · `packages/agent-factory/src/task/core-test-kit.ts:59-63` · function · ×2 files · ×2 uses
+
+```ts
+export async function stopAllRunners(): Promise<void>
+```
+
+Stops the runners of every wave and task of the factory home, as a case's cleanup does.
 
 <a id="interface-stopToolServer"></a>
 
@@ -197,16 +207,6 @@ export const stateEntry
 ```
 
 The state entry of a written session: `gates` is why a started task is left `blocked`.
-
-<a id="interface-stopAllRunners"></a>
-
-**`stopAllRunners`** · `packages/agent-factory/src/task/core-test-kit.ts:59-63` · function · ×1 files · ×1 uses
-
-```ts
-export async function stopAllRunners(): Promise<void>
-```
-
-Stops the runners of every wave and task of the factory home, as a case's cleanup does.
 
 <a id="interface-writeSession"></a>
 

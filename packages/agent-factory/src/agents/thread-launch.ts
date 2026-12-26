@@ -6,6 +6,9 @@
  *   record (`agent-runs.ts`) and the run facts (`pool/launch-record.ts`); its first answer adds the cache share
  * - `startThread` starts a new thread from a role file with its first turn. The thread record (`tool-server.ts`) is
  *   written as the tool grant is bound, before that turn; `recordSessionThread` adds the thread to the factory session's
+ * - A thread's finding categories are resolved once, as it starts (`findingCategories` of `memory-store/report-finding`):
+ *   from the default branch's `factory.yaml` and the role file. A later write of its record keeps them, so the agent is
+ *   never refused a category it was shown. A name declared in both fails the start
  * - Every new thread is named in `<factoryHome>/agent-threads` as it is created (`recordingEngine`), one id per line,
  *   never removed: gigachad's backend reads it to keep factory agents out of the owner's sessions. Not in the grant's
  *   bind: a role without a factory tool (committer) gets no grant
@@ -17,17 +20,19 @@ import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, runRole, type Engine, type Role, type RoleRun, type RoleRunInput, type RunHooks, type SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import { findingCategories, type FindingCategories } from "memory-store/report-finding";
 import type { AgentLaunch } from "../answers.ts";
+import { committedFindingCategories } from "../base/config.ts";
 import { factoryHome } from "../base/home.ts";
 import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
-import { cacheHitRate, piUsage, writeAtomic } from "../base/util.ts";
+import { cacheHitRate, errorText, FactoryError, piUsage, writeAtomic } from "../base/util.ts";
 import { recordLaunch, type Assignment, type SlotWait } from "../pool/launch-record.ts";
 import { recordContext, type AgentSession, type ContextPartRecord } from "./agent-contexts.ts";
 import type { AgentRole } from "./agent-roles.ts";
 import { recordAgentLaunch, recordSessionThread, type AgentCaller } from "./agent-runs.ts";
 import { factParts } from "./context-launcher.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
-import { threadRecordPath, TOOL_SERVER_NAME, toolServerFor, type ThreadRecord } from "./tool-server.ts";
+import { readThreadRecord, threadRecordPath, TOOL_SERVER_NAME, toolServerFor, type ThreadRecord } from "./tool-server.ts";
 
 /** Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. */
 export const RATE_LIMIT_RETRIES = 5;
@@ -114,7 +119,8 @@ export interface ThreadStart {
 
 /** Starts a new thread with its first turn and adds it to its session's; a failed start leaves no tool grant behind. */
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown>> {
-  const { roleFile, record } = start;
+  const { roleFile } = start;
+  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, roleFile) };
   const tools = await recordingToolServer({ role: roleFile.name, tools: roleFile.serverTools[TOOL_SERVER_NAME] ?? [] }, record);
   let run: RoleRun<unknown>;
   try {
@@ -185,8 +191,20 @@ function recordingEngine(engine: Engine): Engine {
   });
 }
 
+/** The finding categories of a factory agent of `roleFile` working in the checkout `workspace`. */
+export async function launchFindingCategories(workspace: string, roleFile: Role): Promise<FindingCategories> {
+  const repository = await committedFindingCategories(workspace);
+  try {
+    return findingCategories({ repository, additional: roleFile.categoriesFindingsAdditional, isFactoryAgent: true });
+  } catch (error) {
+    throw new FactoryError("invalid", errorText(error));
+  }
+}
+
+/** Writes the thread's record; finding categories the thread already has stay when `record` names none. */
 export async function writeThreadRecord(thread: SessionId, record: ThreadRecord): Promise<void> {
-  await writeAtomic(threadRecordPath(thread), JSON.stringify(record));
+  const categories = record.findingCategories ?? (await readThreadRecord(thread))?.findingCategories;
+  await writeAtomic(threadRecordPath(thread), JSON.stringify({ ...record, findingCategories: categories }));
 }
 
 /** Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. */

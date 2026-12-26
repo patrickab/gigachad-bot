@@ -5,12 +5,13 @@ Gives agent threads access to the agent factory's tools and takes it back when t
 Some agent roles may start and steer factory work through the factory's own tool server. A thread needs a grant for that: a token tied to the thread and to a list of tools. This file obtains grants through the factory's command line and remembers them, so a thread whose setup is refreshed can keep the one it has.
 
 Consumes:
-- The `factory` command (or AGENT_FACTORY_CLI) and its grants.issue, grants.bind and grants.revoke actions, answered as one JSON line
+- The factory's grants.issue, grants.bind and grants.revoke actions, run through the shared command line runner `factoryCli.ts`
 
 Provides:
 - Grants that are issued first, then bound to a thread or revoked
 - The last grant bound to a thread with its connection entry, for the setup refresh
 - Revocation of a deleted thread's grants, tried again at later deletions when it failed
+- The default grants runner, which turns a failed factory action into an engine error whose message names the action and the factory's code
 
 Invariants:
 - genai-host can read an entry, token included, only from this record: neither the factory command nor the engine gives it back
@@ -26,7 +27,6 @@ Facts:
 - A failed revocation is only logged, the thread's deletion stands; it is tried again only when another thread with a recorded grant is deleted, so until then the token stays valid at the factory
 - A deletion revokes its own thread first and stops at the first failure, so a hanging factory command holds it for one timeout only
 - Revoking a single grant by its id does not drop the record of a deleted thread's grant: the factory drops only unbound grants by id
-- A call is stopped after 30 seconds, because it can hold up the start of a thread
 - A refusal with code `invalid` is the caller's fault, every other failure counts as the factory being unavailable
 - A recorded grant without an entry gets replaced at the thread's next config change, while the old one stays valid
 
@@ -36,6 +36,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/factoryCli.ts`](../factoryCli.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 
 ## Imported by
@@ -49,17 +50,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryGrants`](#interface-FactoryGrants) | type | ×3 | ×3 |  | `genai-host/src/engine/factoryGrants.ts:53-66` |
-| [`ThreadGrant`](#interface-ThreadGrant) | type | ×3 | ×5 | A thread's tool grant, bound with `engineSession`, the engine's id of the thread (default `session`). A gigachad… | `genai-host/src/engine/factoryGrants.ts:51` |
-| [`createFactoryGrants`](#interface-createFactoryGrants) | function | ×2 | ×2 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:83-129` |
-| [`FACTORY_GRANTS_FILE`](#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. | `genai-host/src/engine/factoryGrants.ts:39` |
-| [`FACTORY_SERVER`](#interface-FACTORY_SERVER) | constant | ×1 | ×4 | The server name a role lists under `serverTools` for agent-factory's tool server, and its MCP entry's name. | `genai-host/src/engine/factoryGrants.ts:36` |
-| [`callFactoryCli`](#interface-callFactoryCli) | function | ×1 | ×1 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`. | `genai-host/src/engine/factoryGrants.ts:167-192` |
-| [`FactoryCli`](#interface-FactoryCli) | type | ×0 | ×0 | Runs one factory action and answers its `result`; a refusal or broken CLI throws an `EngineError`. | `genai-host/src/engine/factoryGrants.ts:45` |
+| [`FactoryGrants`](#interface-FactoryGrants) | type | ×3 | ×3 |  | `genai-host/src/engine/factoryGrants.ts:49-62` |
+| [`ThreadGrant`](#interface-ThreadGrant) | type | ×3 | ×5 | A thread's tool grant, bound with `engineSession`, the engine's id of the thread (default `session`). A gigachad… | `genai-host/src/engine/factoryGrants.ts:47` |
+| [`createFactoryGrants`](#interface-createFactoryGrants) | function | ×2 | ×2 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:79-125` |
+| [`FACTORY_GRANTS_FILE`](#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. | `genai-host/src/engine/factoryGrants.ts:38` |
+| [`FACTORY_SERVER`](#interface-FACTORY_SERVER) | constant | ×1 | ×4 | The server name a role lists under `serverTools` for agent-factory's tool server, and its MCP entry's name. | `genai-host/src/engine/factoryGrants.ts:35` |
+| [`callFactoryCli`](#interface-callFactoryCli) | function | ×1 | ×1 | Run a factory action and answer its `result`; a failure is an `EngineError`. | `genai-host/src/engine/factoryGrants.ts:163-171` |
+| [`FactoryCli`](#interface-FactoryCli) | type | ×0 | ×0 | Runs one factory action and answers its `result`; a refusal or broken CLI throws an `EngineError`. | `genai-host/src/engine/factoryGrants.ts:41` |
 
 <a id="interface-FactoryGrants"></a>
 
-**`FactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:53-66` · type · ×3 files · ×3 uses
+**`FactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:49-62` · type · ×3 files · ×3 uses
 
 ```ts
 export type FactoryGrants
@@ -67,7 +68,7 @@ export type FactoryGrants
 
 <a id="interface-ThreadGrant"></a>
 
-**`ThreadGrant`** · `genai-host/src/engine/factoryGrants.ts:51` · type · ×3 files · ×5 uses
+**`ThreadGrant`** · `genai-host/src/engine/factoryGrants.ts:47` · type · ×3 files · ×5 uses
 
 ```ts
 export type ThreadGrant
@@ -78,7 +79,7 @@ A thread's tool grant, bound with `engineSession`, the engine's id of the thread
 
 <a id="interface-createFactoryGrants"></a>
 
-**`createFactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:83-129` · function · ×2 files · ×2 uses
+**`createFactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:79-125` · function · ×2 files · ×2 uses
 
 ```ts
 export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePath?: string): FactoryGrants
@@ -88,7 +89,7 @@ Factory grants over `runCli`, recording each bound grant in `statePath` (in memo
 
 <a id="interface-FACTORY_GRANTS_FILE"></a>
 
-**`FACTORY_GRANTS_FILE`** · `genai-host/src/engine/factoryGrants.ts:39` · constant · ×1 files · ×1 uses
+**`FACTORY_GRANTS_FILE`** · `genai-host/src/engine/factoryGrants.ts:38` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FACTORY_GRANTS_FILE
@@ -98,7 +99,7 @@ The file name of genai-host's record of the factory grants it bound, kept in the
 
 <a id="interface-FACTORY_SERVER"></a>
 
-**`FACTORY_SERVER`** · `genai-host/src/engine/factoryGrants.ts:36` · constant · ×1 files · ×4 uses
+**`FACTORY_SERVER`** · `genai-host/src/engine/factoryGrants.ts:35` · constant · ×1 files · ×4 uses
 
 ```ts
 export const FACTORY_SERVER
@@ -108,17 +109,17 @@ The server name a role lists under `serverTools` for agent-factory's tool server
 
 <a id="interface-callFactoryCli"></a>
 
-**`callFactoryCli`** · `genai-host/src/engine/factoryGrants.ts:167-192` · function · ×1 files · ×1 uses
+**`callFactoryCli`** · `genai-host/src/engine/factoryGrants.ts:163-171` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callFactoryCli(action: string, params: Record<string, unknown>): Promise<unknown>
 ```
 
-Run `factory <action> '<params>' --call` and answer its `result`.
+Run a factory action and answer its `result`; a failure is an `EngineError`.
 
 <a id="interface-FactoryCli"></a>
 
-**`FactoryCli`** · `genai-host/src/engine/factoryGrants.ts:45` · type · ×0 files · ×0 uses
+**`FactoryCli`** · `genai-host/src/engine/factoryGrants.ts:41` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryCli

@@ -10,7 +10,8 @@
 - `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.pi_pastes`), the
   composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
 - `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
-- `/findings`, `/findings/overview`: the Findings view's relay to genai-host's exploration routes
+- `/findings/panel`, `details`, `dismiss`, `reopen`, `clean-up`: the Findings panel's relay (contract findings-panel);
+  `repo` is a folder, answered for by its primary checkout, and only refs of that repository's explorations pass
 - `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to genai-host's user memory routes
   (contract user-memory-wiring); genai-host's answers, and its refusal status with its `{code, message}` body, pass
   through unchanged. Memory exists only for the host, hence these routes too sit behind host access
@@ -230,23 +231,74 @@ async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults
     return await _relayed_store(genai_host.memory_edit(list(request.edits)))
 
 
-@http_router.get("/findings", response_model=genai_host.Explorations)
-async def get_explorations(repo: str, session: Annotated[list[str] | None, Query()] = None) -> genai_host.Explorations | JSONResponse:
-    """The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
-
-    With *session* ids only those holding a finding one of these agent sessions recorded.
-    """
+async def _primary_checkout(repo: str) -> Path:
+    """The primary checkout of the repository at folder *repo*, the folder itself outside a work tree."""
     folder = Path(repo)
-    checkout = await asyncio.to_thread(git.main_checkout, folder) or folder
-    return await _relayed_store(genai_host.explorations(checkout.name, session))
+    return await asyncio.to_thread(git.main_checkout, folder) or folder
 
 
-@http_router.get("/findings/overview", response_model=genai_host.FindingsOverview)
-async def get_findings_overview(
-    path: str, session: Annotated[list[str] | None, Query()] = None
-) -> genai_host.FindingsOverview | JSONResponse:
-    """The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded."""
-    return await _relayed_store(genai_host.findings_overview(path, session))
+class FindingsRepoRequest(BaseModel):
+    repo: str
+
+
+class FindingsRequest(FindingsRepoRequest):
+    findings: list[genai_host.FindingRef]
+
+
+class DismissFindingsRequest(FindingsRequest):
+    reason: str
+
+
+def _is_exploration_of(exploration: str, repository: str) -> bool:
+    prefix = f"{repository}/explorations/"
+    name = exploration.removeprefix(prefix)
+    return exploration.startswith(prefix) and name not in ("", ".", "..") and "/" not in name
+
+
+def _refuse_foreign_refs(findings: list[genai_host.FindingRef], repository: str) -> None:
+    foreign = next((ref.exploration for ref in findings if not _is_exploration_of(ref.exploration, repository)), None)
+    if foreign is not None:
+        detail = f"{foreign!r} is not an exploration of the repository {repository!r}: expected {repository}/explorations/<name>"
+        raise HTTPException(status_code=400, detail=detail)
+
+
+@http_router.get("/findings/panel", response_model=genai_host.FindingsPanel)
+async def get_findings_panel(
+    repo: str,
+    session: Annotated[list[str] | None, Query()] = None,
+    exploration: str | None = None,
+    open_sections: Annotated[list[genai_host.PanelSection] | None, Query(alias="open")] = None,
+) -> genai_host.FindingsPanel | JSONResponse:
+    """The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill."""
+    checkout = await _primary_checkout(repo)
+    return await _relayed_store(genai_host.findings_panel(checkout.name, checkout, session, exploration, open_sections))
+
+
+@http_router.post("/findings/details", response_model=genai_host.FindingDetailsList)
+async def post_finding_details(request: FindingsRequest) -> genai_host.FindingDetailsList | JSONResponse:
+    checkout = await _primary_checkout(request.repo)
+    _refuse_foreign_refs(request.findings, checkout.name)
+    return await _relayed_store(genai_host.finding_details(checkout, request.findings))
+
+
+@http_router.post("/findings/dismiss", response_model=genai_host.Acknowledged)
+async def post_dismiss_findings(request: DismissFindingsRequest) -> genai_host.Acknowledged | JSONResponse:
+    checkout = await _primary_checkout(request.repo)
+    _refuse_foreign_refs(request.findings, checkout.name)
+    return await _relayed_store(genai_host.dismiss_findings(request.findings, request.reason))
+
+
+@http_router.post("/findings/reopen", response_model=genai_host.Acknowledged)
+async def post_reopen_findings(request: FindingsRequest) -> genai_host.Acknowledged | JSONResponse:
+    checkout = await _primary_checkout(request.repo)
+    _refuse_foreign_refs(request.findings, checkout.name)
+    return await _relayed_store(genai_host.reopen_findings(request.findings))
+
+
+@http_router.post("/findings/clean-up", response_model=genai_host.Acknowledged)
+async def post_findings_clean_up(request: FindingsRepoRequest) -> genai_host.Acknowledged | JSONResponse:
+    checkout = await _primary_checkout(request.repo)
+    return await _relayed_store(genai_host.start_findings_clean_up(checkout.name, checkout))
 
 
 router.include_router(http_router)

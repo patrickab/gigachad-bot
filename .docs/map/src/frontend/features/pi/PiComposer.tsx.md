@@ -74,7 +74,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×8 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:112-118` |
+| [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×9 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:112-118` |
 | [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:27-33` |
 | [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:206-377` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:52-58` |
@@ -89,7 +89,7 @@ Facts:
 
 <a id="interface-PiInsertion"></a>
 
-**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:112-118` · interface · ×6 files · ×8 uses
+**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:112-118` · interface · ×6 files · ×9 uses
 
 ```tsx
 export interface PiInsertion

@@ -208,6 +208,7 @@ flowchart LR
     - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
     - Shell scripts under test (`tests/test_redeploy.py`): replace the `sleep` of a polling loop, and the command it asks, by exported bash functions (`BASH_FUNC_sleep%%` in the environment)
     - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
+    - Frontend: the test files share workers, and `src/frontend/vitest.runner.ts` undoes what a file changed. A test that fails only after another file: await what it starts, and compare with `node_modules/.bin/vitest run --isolate`
   - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
     PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
@@ -318,6 +319,11 @@ Deeper behavior from here on.
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
     - An approved plan nothing holds back reads as stuck there: the throwaway repository has no `factory.yaml`
     - Limit: an agent of a preview thread runs on the shared engine, so its own shell still finds the real `factory`
+  - sample findings in a preview (`factory/preview_findings.ts`): `factory/preview.sh findings <preview url>` writes made-up
+    findings of `gigachad-bot` into the preview's own memory store, replacing earlier samples; `start` does it for the review
+    preview, a failure is only reported
+    - To see them: open the Findings panel of a thread in a `gigachad-bot` folder
+    - Their files open only in the throwaway repository of fed plans, and only when the findings are fed after the plans
   - app slots (`src/lib/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
     claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
     agent's files out under the running processes and hot reload shows them
@@ -628,7 +634,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
-  - A missed start needs no open client: the backend asks for due plans at its start and every 5 minutes (`src/lib/plan_starts.py`)
+  - A missed start needs no open client: at its start and every 5 minutes the backend asks for due plans and wakes the
+    finding explainers, never in a preview (`src/lib/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
     only the read error stays at the panel top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's

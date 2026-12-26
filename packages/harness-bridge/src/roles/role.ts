@@ -30,6 +30,8 @@ export type Role<H = unknown> = {
   readonly defaults: { harness: HarnessId; model: ModelId; thinking?: ThinkingLevel };
   /** The chain's nearest `worktree`; absent when no file of the chain sets it. */
   readonly worktree?: boolean;
+  /** Category name to sentence, of all files of the chain; absent when none sets any. Read and checked only. */
+  readonly categoriesFindingsAdditional?: { readonly [name: string]: string };
   /** `handoffSchema !== null`. */
   readonly hasHandoff: boolean;
   /** Type-only: never present at runtime. */

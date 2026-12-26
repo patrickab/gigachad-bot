@@ -943,12 +943,12 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ### Exploring the code
 
-`--explore <name>` also searches the code for findings (bugs, security, performance, structure, map errors) and has them judged. The name is the exploration: the same name continues it, another opens another; without the flag no finding is recorded.
+`--explore <name>` also searches the code for findings (bugs, security, performance, structure, map errors) and has them checked, rated and explained. The name is the exploration: the same name continues it, another opens another; without the flag no finding is recorded.
 
 1. **Notes, overviews and their checks** as above; the checking scouts also report what the source showed them about the code
 2. **Workflows**: one scout lists the workflows that matter most, at most 20, then one scout per workflow follows it through all modules
 3. **Decoupling**: scouts examine groups of neighbouring folders, starting from import cycles, imports past a folder's entry file, imports between folders and files that change together in git
-4. **Judges**: fresh scouts try to refute each proposed finding and confirm it, reject it or mark it as a duplicate, up to ten findings each; a duplicate whose original is rejected is judged anew
+4. **Explainers**: fresh scouts of the factory's role `explainer` try to refute each proposed finding and confirm it, reject it, close it or mark it as a duplicate, up to ten findings each; a confirmed one is rated, and a critical or high one also explained in plain words. A duplicate whose original is rejected is checked anew
 5. **Render and report**: stdout ends with the exploration's report, also after a single pass
 
 The finders (checking, workflow and decoupling scouts) are given the known findings of all explorations of the repository, so they are not recorded again. The report shows open findings; `memory-store exploration report <path> --all` shows all.
@@ -958,28 +958,28 @@ The finders (checking, workflow and decoupling scouts) are given the known findi
 | See what would start | `repo-map populate <name> --explore <exploration> --dry-run` (starts no exploration; the workflows are unknown until a scout listed them) |
 | Trial on a few paths | `repo-map populate <name> --explore <exploration> --path src/lib/store.py --path src/lib/workbench` |
 | Full run | `repo-map populate <name> --explore <exploration>` |
-| One pass | the same with `--only check`, `--only workflows`, `--only decoupling` or `--only judge`, each also with `--path` |
+| One pass | the same with `--only check`, `--only workflows`, `--only decoupling` or `--only explain`, each also with `--path` |
 | Print the report again | `memory-store exploration report <repository>/explorations/<exploration>` |
 | Read the duplicates | `memory-store exploration list <repository>/explorations/<exploration> --status duplicate` (the report only counts them; one finding: `list <exploration path> <finding id>`) |
 
 - **Start with the trial**: it shows the kind of findings, the number of scouts and the cost before the full run
   - Use the name of the full run for it: what the trial explored is not done twice, and its findings end in the same report
-  - Size of a full run on gigachad-bot, besides the notes, the overviews and their checks: at most 21 scouts for the workflows, about 42 for the decoupling, and the judges. At most four scouts work at once
+  - Size of a full run on gigachad-bot, besides the notes, the overviews and their checks: at most 21 scouts for the workflows, about 42 for the decoupling, and the explainers. At most four scouts work at once
 - **A page checked before is not read again for findings**, whatever the exploration, as long as its text and source are unchanged: a check without `--explore`, or under another name, leaves this exploration without findings from those pages. The other passes still read their code
 - **With `--path`**: workflows that run through the paths (followed outside them too), folders directly holding files in them, and findings whose file lies in them
-- **An aborted or incomplete run** is continued by the same command: workflows explored, folders examined and findings judged in this exploration stay done, and the kept list of workflows is used again
-  - Each pass first waits for the scouts it left open, also a finder still running after its hour; a full run then judges what that finder found, after a single pass `--only judge` does
+- **An aborted or incomplete run** is continued by the same command: workflows explored, folders examined and findings explained in this exploration stay done, and the kept list of workflows is used again
+  - Each pass first waits for the scouts it left open, also a finder still running after its hour; a full run then explains what that finder found, after a single pass `--only explain` does
   - A check scout's findings go to the exploration it was started for, also when a run of another name collects it
-- **Exit 1** also when no list of workflows came about or a workflow, folder or finding in the scope is left over. Findings left `proposed` because no judges ran do not fail the run
+- **Exit 1** also when no list of workflows came about or a workflow, folder or finding in the scope is left over. Findings left `proposed` because no explainers ran do not fail the run
 - **Stored** in the memory store under `<repository>/explorations/<exploration>` (see Where things are stored); which scout worked on what is in `exploration-scouts.jsonl` and `checks.jsonl`
-- `--explore` is refused with `--only notes` and `--only overviews`, and needed by `--only workflows`, `decoupling` and `judge`; these three need no `repomix`
+- `--explore` is refused with `--only notes` and `--only overviews`, and needed by `--only workflows`, `decoupling` and `explain`; these three need no `repomix`
 
 ## Command line
 
 ```
 repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]
 repo-map guidance [<repo-path>]
-repo-map populate <name or path> [--path <path>]... [--rewrite] [--explore <name>] [--only notes|overviews|check|workflows|decoupling|judge] [--page <file or directory>]... [--target <tokens>] [--overview-target <tokens>] [--dry-run]
+repo-map populate <name or path> [--path <path>]... [--rewrite] [--explore <name>] [--only notes|overviews|check|workflows|decoupling|explain] [--page <file or directory>]... [--target <tokens>] [--overview-target <tokens>] [--dry-run]
 repo-map render <name or path> [--out <dir>]
 repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]
 ```

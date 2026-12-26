@@ -1,26 +1,32 @@
 // The findings of a thread or its whole repository in the Pi tab: the pinned panel and its lasting tab in the file panel.
 // - The Local/Global switch (device setting `findingsScope`) picks the scope; a finding recorded before findings named their
-//   session shows only under Global
-// - The backend renders the overview as Markdown (open findings by priority, then what was closed or settled); this view only shows it
-// - Read again every 10 s while shown in the active tab, so findings an agent settles or closes move without a reload
-// - Read only: findings are settled and closed by telling the agent
+//   session shows only under Global. Local falls back to the repository's when the session has none, and says so
+// - Order and sections are the backend's (contract findings-panel); `findings/` draws them
+// - Read again every 10 s while shown in the active tab, so findings an agent settles or closes move without a reload; a
+//   collapsed section and a finding's details are read only once opened
+// - Findings are fixed, dismissed and reopened here (`findings/FindingActions.tsx`); Fix only hands a message to the composer (`onFix`)
+// - A dismissed finding is hidden while its undo runs and its write is on the way, then read as closed; when it stops being
+//   pending the panel is read at once, so a refusal shows what is really open
 // - `PiTab.tsx` puts the panel into `ThreadView`'s `aside`
 "use client"
 
 import { ListChecks } from "lucide-react"
 import { useMemo, useState, type ReactNode } from "react"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
-import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
+import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { PanelLauncher, PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
+import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { usePolling } from "@/hooks/usePolling"
-import { listExplorations, loadFindingsOverview } from "@/lib/client"
-import { baseName } from "@/lib/paths"
+import { readFindingsPanel, type FindingsPanel, type PanelSection } from "@/lib/client"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { describeError } from "@/lib/utils"
+import { FindingsFolderContext } from "./findings/Finding"
+import { CleanUpButton, FindingActionsContext, findingKey, openFindings, SelectionControls, useFindingActions, withoutFindings } from "./findings/FindingActions"
+import { CategoryOverview, CollapsedFindings, ExploredFindings, ImportantFindings } from "./findings/FindingSections"
 import { useThreadSessionIds } from "./useThreadWork"
 
 /** The file panel's last pinned tab, after the diff and the widgets (4). */
@@ -33,69 +39,106 @@ const FINDINGS_SCOPES = [["local", "Local"], ["global", "Global"]] as const
 
 type FindingsScope = (typeof FINDINGS_SCOPES)[number][0]
 
-interface ReadFindings {
+interface ReadPanel {
   /** The scope it was read for. */
   scope: FindingsScope
-  explorations: string[]
-  /** The exploration shown, null when there is none in the scope. */
-  shown: string | null
-  markdown: string
+  panel: FindingsPanel
 }
 
-/** With `sessions` only the findings these recorded. */
-async function readFindings(repo: string, chosen: string | null, sessions: readonly string[] | undefined): Promise<Omit<ReadFindings, "scope">> {
-  const explorations = await listExplorations(repo, sessions)
-  const shown = chosen !== null && explorations.includes(chosen) ? chosen : explorations[0] ?? null
-  return { explorations, shown, markdown: shown === null ? "" : await loadFindingsOverview(shown, sessions) }
-}
-
-/** The findings of repository `repo`: those recorded by the sessions `ownIds`, or all, as the switch says. */
-export function FindingsView({ repo, ownIds }: { repo: string; ownIds: readonly string[] }) {
+/** The findings of repository `repo`: those seen by the sessions `ownIds`, or all, as the switch says; `onFix` takes the message that asks to fix some. */
+export function FindingsView({ repo, ownIds, onFix }: { repo: string; ownIds: readonly string[]; onFix: (message: string) => void }) {
   const isTabActive = useTabActive()
   const isPanelShown = usePanelTabShown(FINDINGS_TAB_ID)
-  const [chosen, setChosen] = useState<string | null>(null)
-  const [lastRead, setLastRead] = useState<ReadFindings | null>(null)
+  const repositories = usePiRepositories()
+  const [chosenExploration, setChosenExploration] = useState<string>()
+  const [openSections, setOpenSections] = useState<readonly PanelSection[]>([])
+  const [lastRead, setLastRead] = useState<ReadPanel | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Each count reads the panel again at once
+  const [readCount, setReadCount] = useState(0)
+  const readAgain = () => setReadCount((count) => count + 1)
   const [scope, setScope] = useDeviceSetting(DEVICE_SETTINGS.findingsScope)
   // The other scope's findings must not stand under this one's name, also when another view switched it
-  const findings = lastRead?.scope === scope ? lastRead : null
+  const readPanel = lastRead?.scope === scope ? lastRead.panel : null
+  const { pending } = useUndoDelete()
+  const pendingKeys = readPanel === null ? [] : openFindings(readPanel).map(findingKey).filter(pending)
+  const panel = readPanel && withoutFindings(readPanel, new Set(pendingKeys))
+  const changeRead = (change: (panel: FindingsPanel) => FindingsPanel) => setLastRead((read) => read && { ...read, panel: change(read.panel) })
+  const { actions, error: actionError, keepOpenSelected, dialog } = useFindingActions({
+    repo, onFix, readAgain, onDismissed: (keys) => changeRead((read) => withoutFindings(read, keys)),
+  })
+  const folder = useMemo(() => ({ repo, checkout: piSessionRepository({ cwd: repo }, repositories)?.path ?? repo }), [repo, repositories])
   usePolling(async (signal) => {
     try {
-      const read = await readFindings(repo, chosen, scope === "local" ? ownIds : undefined)
+      const read = await readFindingsPanel(repo, { sessions: scope === "local" ? ownIds : undefined, exploration: chosenExploration, open: openSections })
       if (signal.aborted) return
-      setLastRead({ scope, ...read })
+      setLastRead({ scope, panel: read })
+      keepOpenSelected(read)
       setError(null)
     } catch (cause) {
       if (!signal.aborted) setError(describeError(cause))
     }
-  }, { intervalMs: REFRESH_MS, active: isTabActive && isPanelShown, restartKey: [repo, chosen, scope, ...ownIds].join(" ") })
+  }, { intervalMs: REFRESH_MS, active: isTabActive && isPanelShown, restartKey: [repo, chosenExploration, scope, readCount, ...openSections, ...ownIds, ...pendingKeys].join(" ") })
 
-  const isLocal = scope === "local"
+  const onCleanUpAnswered = (isStarted: boolean) => {
+    if (isStarted) changeRead((read) => ({ ...read, isCleanUpRunning: true }))
+    readAgain()
+  }
+
   return (
-    <>
-      <div className="flex shrink-0 items-center gap-2 px-2 pb-2">
-        {findings !== null && findings.shown !== null && findings.explorations.length > 1 && (
-          <StyledSelect
-            ariaLabel="Exploration" quiet value={findings.shown} onChange={setChosen}
-            options={findings.explorations.map((path) => ({ value: path, label: baseName(path) }))}
-          />
-        )}
-        <div className="ml-auto"><ViewSwitch label="Findings of" value={scope} onChange={setScope} options={FINDINGS_SCOPES} {...ROW_SWITCH_CLASSES} /></div>
+    <FindingActionsContext value={actions}>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2">
+        {panel !== null && <SelectionControls open={openFindings(panel)} />}
+        <CleanUpButton repo={repo} isReady={panel !== null} isRunning={panel?.isCleanUpRunning ?? false} onAnswered={onCleanUpAnswered} />
+        <ViewSwitch label="Findings of" value={scope} onChange={setScope} options={FINDINGS_SCOPES} {...ROW_SWITCH_CLASSES} />
+        <ErrorText className="basis-full">{actionError}</ErrorText>
       </div>
       <SidePanelScroll className="px-4 py-3">
         {error !== null && <p role="alert" className="text-danger">{`Could not read the findings: ${error}`}</p>}
-        {findings === null && error === null && <LoadingPlaceholder />}
-        {findings?.shown === null && <p className="text-ink-faint">
-          {isLocal ? "No findings from this session. Global shows the repository's." : "No findings yet. Run /explore to search this repository."}
-        </p>}
-        {findings !== null && findings.shown !== null && <LaTeXMarkdown content={findings.markdown} />}
+        {panel === null && error === null && <LoadingPlaceholder />}
+        {panel !== null && (
+          <FindingsFolderContext value={folder}>
+            <FindingsSections
+              panel={panel} isFallback={scope === "local" && panel.scope === "repository"}
+              openSections={openSections} onOpenSections={setOpenSections} onChooseExploration={setChosenExploration}
+            />
+          </FindingsFolderContext>
+        )}
       </SidePanelScroll>
-    </>
+      {dialog}
+    </FindingActionsContext>
   )
 }
 
-/** The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked. */
-export function useThreadFindings(threadId: string, repo: string): ReactNode {
+/** The panel's sections, reported findings first; `isFallback`: the session has none, so these are the repository's. */
+function FindingsSections({ panel, isFallback, openSections, onOpenSections, onChooseExploration }: {
+  panel: FindingsPanel
+  isFallback: boolean
+  openSections: readonly PanelSection[]
+  onOpenSections: (sections: readonly PanelSection[]) => void
+  onChooseExploration: (exploration: string) => void
+}) {
+  const { important, medium, closedByExplainer, exploration, categories } = panel
+  const hasOpenReported = important.refs.length + medium.refs.length > 0
+  const hasAny = hasOpenReported || closedByExplainer.refs.length > 0 || exploration !== null || categories.length > 0
+  if (!hasAny) return <p className="text-xs text-ink-faint">No findings yet. Run /explore to search this repository.</p>
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {isFallback && <p className="text-xs text-ink-faint">This session has no findings. These are the repository&apos;s.</p>}
+      {!hasOpenReported && <p className="text-xs text-ink-faint">No open reported findings.</p>}
+      <ImportantFindings section={important} />
+      <div className="flex min-w-0 flex-col empty:hidden">
+        <CollapsedFindings label="Medium" name="medium" section={medium} openSections={openSections} onOpenSections={onOpenSections} />
+        <CollapsedFindings label="Closed by the explainer" name="closedByExplainer" section={closedByExplainer} openSections={openSections} onOpenSections={onOpenSections} />
+        <CategoryOverview categories={categories} />
+      </div>
+      <ExploredFindings panel={panel} onChoose={onChooseExploration} />
+    </div>
+  )
+}
+
+/** The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked. Pass a stable `onFix`. */
+export function useThreadFindings(threadId: string, repo: string, onFix: (message: string) => void): ReactNode {
   const ownIds = useThreadSessionIds(threadId)
   const [isOpen, setOpen] = useState(false)
   // Counts the clicks: each one reveals the tab, also while the panel is open behind another
@@ -104,8 +147,8 @@ export function useThreadFindings(threadId: string, repo: string): ReactNode {
     <PanelLauncher id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_LAUNCHER_ORDER} onOpen={() => { setOpen(true); setOpenCount((count) => count + 1) }} />
     {isOpen && (
       <PinnedPanel id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_TAB_ORDER} onClose={() => setOpen(false)} revealKey={String(openCount)}>
-        <FindingsView repo={repo} ownIds={ownIds} />
+        <FindingsView repo={repo} ownIds={ownIds} onFix={onFix} />
       </PinnedPanel>
     )}
-  </>, [isOpen, openCount, repo, ownIds])
+  </>, [isOpen, openCount, repo, ownIds, onFix])
 }

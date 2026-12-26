@@ -4,7 +4,7 @@ Defines the kinds of agent threads the app can start, each with its model, tools
 
 A thread is one agent conversation, and it starts with one role from here: coding, supervising the agent factory, or helping beside an open document. harness-bridge, the package that launches agents, reads the role and combines it with the user's global setup and the setup of the repository the thread works in.
 
-The role `thread` is the base: every other role includes it and adds only its own, and no thread starts with it. It holds the shared model, tools, skill and extensions. The coding role adds the user's long-term memory, the tools to review and merge a workspace and, in repositories registered with the factory, such a workspace of its own. The supervisor role adds the factory's tools and hides the factory's Pi extension from the user's global setup, so these tools come only from the tool server. The document roles add the instructions for their document type from `templates/workbench`. Supervisor and document threads get no workspace of their own.
+The role `thread` is the base: every other role includes it and adds only its own, and no thread starts with it. It holds the shared model, tools, skill and extensions. The coding role adds the user's long-term memory, the tool to report a problem noticed in the repository, the tools to review and merge a workspace and, in repositories registered with the factory, such a workspace of its own. The supervisor role adds the factory's tools and hides the factory's Pi extension from the user's global setup, so these tools come only from the tool server. The document roles add the instructions for their document type from `templates/workbench`. Supervisor and document threads get no workspace of their own.
 
 ## Boundaries
 

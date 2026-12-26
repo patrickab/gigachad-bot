@@ -8,7 +8,7 @@ Provides:
 - Hover actions beside the row, outside the toggle, whose space is always reserved
 
 State:
-- Whether it is open, local; `defaultOpen` sets only the start
+- Whether it is open, local; `defaultOpen` sets only the start, `onOpenChange` tells the owner of a user's toggle
 
 Facts:
 - Only omitted (undefined) children make the row static: null children still give it a toggle
@@ -28,19 +28,21 @@ Facts:
 - [`src/frontend/features/pi/FactoryNotices.tsx`](../../features/pi/FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../../features/pi/FactoryTool.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
+- [`src/frontend/features/pi/findings/Finding.tsx`](../../features/pi/findings/Finding.tsx.md)
+- [`src/frontend/features/pi/findings/FindingSections.tsx`](../../features/pi/findings/FindingSections.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Disclosure`](#interface-Disclosure) | function | ×5 | ×18 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
+| [`Disclosure`](#interface-Disclosure) | function | ×7 | ×24 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:52-91` |
 
 <a id="interface-Disclosure"></a>
 
-**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×5 files · ×18 uses
+**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:52-91` · function · ×7 files · ×24 uses
 
 ```tsx
-export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps)
+export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, onOpenChange, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps)
 ```
 
 A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring.

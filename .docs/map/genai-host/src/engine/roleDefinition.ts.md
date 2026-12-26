@@ -43,14 +43,15 @@ Facts:
 
 - [`genai-host/src/engine/index.ts`](index.ts.md)
 - [`genai-host/src/engine/threadSetup.ts`](threadSetup.ts.md)
+- [`genai-host/src/tools/findings.ts`](../tools/findings.ts.md)
 - [`genai-host/src/tools/host.ts`](../tools/host.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×3 | ×3 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:48` |
 | [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile` (undefined:… | `genai-host/src/engine/roleDefinition.ts:74-78` |
-| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:48` |
 | [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×3 | `value` checked as deviations; absent is none. | `genai-host/src/engine/roleDefinition.ts:101-115` |
 | [`placeSetup`](#interface-placeSetup) | function | ×2 | ×2 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `genai-host/src/engine/roleDefinition.ts:164-174` |
 | [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×3 | The place of a thread in `workspace` with role `roleName` and `deviations`. | `genai-host/src/engine/roleDefinition.ts:84-98` |
@@ -59,6 +60,16 @@ Facts:
 | [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `genai-host/src/engine/roleDefinition.ts:177-189` |
 | [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | A place's agent definition without server grants, and the tools it lists on genai-host's and agent-factory's servers. | `genai-host/src/engine/roleDefinition.ts:81` |
 | [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`) replaced by… | `genai-host/src/engine/roleDefinition.ts:195-208` |
+
+<a id="interface-ROLES_DIRECTORY"></a>
+
+**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:48` · constant · ×3 files · ×3 uses
+
+```ts
+export const ROLES_DIRECTORY
+```
+
+The repository's `roles/` folder.
 
 <a id="interface-PlaceOptions"></a>
 
@@ -71,16 +82,6 @@ export type PlaceOptions
 Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile`
 (undefined: harness-bridge's default `~/.config/agents/place.md`; null: no global layer). `hasPlugins` tells whether
 the workspace's project has a gigachad plugin (undefined: none has).
-
-<a id="interface-ROLES_DIRECTORY"></a>
-
-**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:48` · constant · ×2 files · ×2 uses
-
-```ts
-export const ROLES_DIRECTORY
-```
-
-The repository's `roles/` folder.
 
 <a id="interface-parseDeviations"></a>
 

@@ -179,8 +179,8 @@ function listReport(...workflows: Workflow[]): string {
 }
 
 function findingsReport(title: string): string {
-  const texts = { evidence: "Two calls.", proposed_change: "One call.", expected_gain: "Half the time.", added_complexity: "None." };
-  return blockReport({ findings: [{ title, kind: "performance", area: "server", file: "server/store.ts", line: 1, rank: "high", ...texts }] });
+  const evidence = [{ file: "server/store.ts", line: 1 }];
+  return blockReport({ findings: [{ title, category: "performance", impact: "high", area: "server", problem: "Two calls.", evidence }] });
 }
 
 /** Sorted, since scouts run side by side. */

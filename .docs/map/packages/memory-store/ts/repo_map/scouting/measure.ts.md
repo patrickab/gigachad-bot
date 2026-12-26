@@ -14,7 +14,7 @@ Measure: how many Repomix tokens each of the given files is, and whether a path 
 
 - [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](../checks/check-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](../explore/judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](../explore/explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](../populate/overview-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
@@ -23,14 +23,14 @@ Measure: how many Repomix tokens each of the given files is, and whether a path 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isInScope`](#interface-isInScope) | function | ×6 | ×9 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/scouting/measure.ts:27-29` |
+| [`isInScope`](#interface-isInScope) | function | ×6 | ×8 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/scouting/measure.ts:27-29` |
 | [`measureTokens`](#interface-measureTokens) | function | ×2 | ×2 | Runs Repomix over exactly `candidatePaths`; a candidate absent from the tree is `skipped`. | `packages/memory-store/ts/repo_map/scouting/measure.ts:65-85` |
 | [`MAX_FILE_TOKENS`](#interface-MAX_FILE_TOKENS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/measure.ts:24` |
 | [`parseTokenCountTree`](#interface-parseTokenCountTree) | function | ×0 | ×0 | Pure: the files of Repomix's token count tree with their counts. | `packages/memory-store/ts/repo_map/scouting/measure.ts:37-62` |
 
 <a id="interface-isInScope"></a>
 
-**`isInScope`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:27-29` · function · ×6 files · ×9 uses
+**`isInScope`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:27-29` · function · ×6 files · ×8 uses
 
 ```ts
 export function isInScope(path: string, scope: readonly string[]): boolean

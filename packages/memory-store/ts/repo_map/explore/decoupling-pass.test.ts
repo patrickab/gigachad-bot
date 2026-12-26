@@ -33,9 +33,8 @@ const REPOSITORY_FILES = {
   "alone/file.ts": "export const alone = 1;\n",
 };
 const FINDING = {
-  title: "The page reads the internals of the api", kind: "structure", area: "src", file: "src/web/page.ts", line: 1,
-  evidence: "it imports deep", proposed_change: "import the entry file", expected_gain: "deep can move", added_complexity: "none",
-  rank: "medium", boundary: ["src/web", "src/api"],
+  title: "The page reads the internals of the api", category: "structure", impact: "medium", area: "src",
+  problem: "it imports deep", evidence: [{ file: "src/web/page.ts", line: 1 }], boundary: ["src/web", "src/api"],
 };
 
 interface FakePlan {
@@ -200,7 +199,7 @@ async function examineByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   startedScouts.push({ folders, concern: params.concern });
 
   const isFailing = failingFolder !== undefined && folders.includes(failingFolder);
-  const isFinder = finding !== undefined && folders.includes(dirname(finding.file));
+  const isFinder = finding !== undefined && folders.includes(dirname(finding.evidence[0]!.file));
   const report = blockReport({ findings: isFinder ? [finding] : [] });
   return finishedScoutReply({ state: isFailing ? "failed" : "done", report });
 }

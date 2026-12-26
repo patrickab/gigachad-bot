@@ -26,7 +26,7 @@ import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
 
 const ROLE_LABELS: Record<keyof FactoryRoles, string> = {
-  coder: "Coder tiers, default last", reviewer: "Reviewer", orchestrator: "Orchestrator", scout: "Scout", architect: "Architect",
+  coder: "Coder tiers, default last", reviewer: "Reviewer", orchestrator: "Orchestrator", scout: "Scout", architect: "Architect", explainer: "Explainer",
 }
 const ROLES = Object.keys(ROLE_LABELS) as (keyof FactoryRoles)[]
 

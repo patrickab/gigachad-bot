@@ -50,6 +50,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-stage.ts`](plan-stage.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
+- [`packages/agent-factory/src/plan/report-finding.ts`](report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -62,7 +63,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readPlanState`](#interface-readPlanState) | function | ×16 | ×32 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
+| [`readPlanState`](#interface-readPlanState) | function | ×17 | ×33 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
 | [`LandingIntent`](#interface-LandingIntent) | interface | ×2 | ×5 | What finishing a landing needs once the target moved, for a call after the landing's process died. | `packages/agent-factory/src/plan/plan-state.ts:90-100` |
 | [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×2 | ×6 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`clearLandingIntent`](#interface-clearLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:111-113` |
@@ -74,7 +75,7 @@ Facts:
 
 <a id="interface-readPlanState"></a>
 
-**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×16 files · ×32 uses
+**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×17 files · ×33 uses
 
 ```ts
 export async function readPlanState(store: string): Promise<PlanState | null>

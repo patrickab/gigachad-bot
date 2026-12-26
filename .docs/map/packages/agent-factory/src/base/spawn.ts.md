@@ -16,7 +16,7 @@ Provides:
 - The low CPU weight of `factory.slice`, for whoever places a unit in one of the factory's slices
 - Placement of standing runners (up without work of their own) in a slice inside the agents' slice, by which the machine sampler knows them
 - A command line that runs a browser command in a scope of 2 cores in the browser slice, or the command as it is without a user manager or `systemd-run`
-- A quota of 8 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
+- A quota of 4 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
 
 Invariants:
 - Only Node built-ins and `control-group.ts`, which keeps to them too, are imported, because a task's runner loads this file
@@ -33,6 +33,7 @@ Facts:
 - Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in the arguments, such as text typed into a page
 - A browser stays in the scope of the command that started it and keeps that scope alive
 - Stopping lists the processes again on each pass, so one that appears meanwhile is stopped too
+- A `find` that keeps answering a pid read once, while a successor process took over the lock it tests, signals only the dead pid and ends in the 'does not end' error after 20 seconds
 - Commands a runner starts have groups of their own: a runner ended by SIGKILL leaves them running
 
 ## Directory
@@ -47,6 +48,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
@@ -77,7 +79,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×33 | ×85 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×34 | ×91 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×10 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
 | [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:219-235` |
 | [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:82-85` |
@@ -88,7 +90,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×33 files · ×85 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×34 files · ×91 uses
 
 ```ts
 export type RunnerEnv

@@ -4,8 +4,10 @@
    - Every selector is `pi-` prefixed so nothing collides with app CSS
    - Monochrome chrome: only status, diff lines, code and terminal output carry hue */
 
+/* `pi-tool-call-standalone`: a command and its output shown outside a tool row, e.g. a finding's evidence */
 .pi-process-details,
-.pi-activity-row {
+.pi-activity-row,
+.pi-tool-call-standalone {
   --pi-mono: var(--font-mono), var(--font-symbols), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --pi-panel: var(--surface);
   --pi-subtle: color-mix(in oklab, var(--ink) 4%, transparent);

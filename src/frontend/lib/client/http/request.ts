@@ -159,6 +159,20 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T> {
   return (await settle(call)).data as T
 }
 
+/** genai-host's refusal body, which the backend's relays pass through without FastAPI's `detail`. */
+function isRelayedRefusal(body: unknown): body is { code: string; message: string } {
+  return isRecord(body) && typeof body.code === "string" && typeof body.message === "string"
+}
+
+/** `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. */
+export async function relayedDataOf<T>(call: Promise<ApiResult<T>>): Promise<T> {
+  const result = await call
+  if (!result.response.ok && isRelayedRefusal(result.error)) {
+    throw new ApiError(result.error.message, result.response.status, result.error.code)
+  }
+  return dataOf(Promise.resolve(result))
+}
+
 /** The client without the schema's path and body types, for the routes and URLs it does not type. */
 type UntypedOperation = { requestBody?: { content: { "*/*": BodyInit | null } } }
 type UntypedPaths = Record<string, Record<"get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace", UntypedOperation>>

@@ -1,3 +1,7 @@
+// The app's fold-out row: a chevron line that opens and closes the content below it.
+// - Content mounts only while open: what it loads waits until then, and its state is lost on closing
+// - The open state is the row's own: `defaultOpen` sets only the start, `onOpenChange` reports a user's toggle
+// - Only omitted (undefined) `children` make the row static, null still gives it a toggle
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
@@ -10,6 +14,8 @@ interface DisclosureProps {
   /** Drawn between the chevron and the summary, e.g. what kind of thing the row is. */
   icon?: LucideIcon
   defaultOpen?: boolean
+  /** Called when the user opens or closes the row, e.g. to load the content with something else. */
+  onOpenChange?: (open: boolean) => void
   /** Classes of the row button, e.g. its ink. */
   summaryClassName?: string
   /** Controls at the row's right, outside its toggle, shown on hover or focus: e.g. a view switch. */
@@ -43,9 +49,13 @@ function WithActions({ row, actions }: { row: ReactNode; actions?: ReactNode }) 
  * A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring.
  * The content mounts only while open, so what it loads waits until asked for.
  */
-export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps) {
+export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, onOpenChange, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps) {
   const [open, setOpen] = useState(defaultOpen)
   const contentId = useId()
+  const toggle = () => {
+    setOpen(!open)
+    onOpenChange?.(!open)
+  }
   const icon = Icon && <Icon aria-hidden className="h-3 w-3 shrink-0 self-center" />
   if (children === undefined) {
     const rowContent = <><span aria-hidden className="w-3 shrink-0" />{icon}{summary}</>
@@ -66,7 +76,7 @@ export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, 
           type="button"
           aria-expanded={open}
           aria-controls={open ? contentId : undefined}
-          onClick={() => setOpen((shown) => !shown)}
+          onClick={toggle}
           className={cn(ROW, ROW_BUTTON, summaryClassName)}
         >
           <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 self-center text-ink-faint transition-transform", open && "rotate-90")} />

@@ -317,10 +317,10 @@ const EXAMINING_RULES = [
   "   - one concern spread over several folders",
   "   - state or rules with more than one owner",
   "4. For each candidate name one usual change, of the kind the history shows, and the files it touches today and with the boundary drawn",
-  "   - `expected_gain` says which usual change gets easier and how; without such a change it is no finding",
+  "   - `problem` names that change and the files it has to touch today; without such a change it is no finding",
   "",
   "- A cycle, a deep import or a common history alone is no finding",
-  "- The other side's folder can have a scout of its own: record what your folders show, with `file` the file in your folders that shows it best",
+  "- The other side's folder can have a scout of its own: record what your folders show, with the file in your folders that shows it best first in `evidence`",
   "- Every decoupling finding has a `boundary`. A bug, a security hole or a performance problem you meet on the way is recorded too, without one",
   "",
 ];

@@ -7,6 +7,8 @@
 #   stop   frees what `start` took; exit 0 also when nothing runs
 #   plans  <preview url> shows the owner's present plans in a running preview or claimed app (src/lib/preview_plans.py);
 #          needs no FACTORY_TASK_ID. `start` does it too: a failure is reported and leaves the preview without them
+#   findings <preview url> writes sample findings into such a preview's memory store (factory/preview_findings.ts);
+#          `start` does it too, a failure reported the same way
 #   app    passes its arguments to src/lib/app_slots.py (claim, refresh, release, ...), which names its worktree and
 #          holder in them and needs no FACTORY_TASK_ID
 #
@@ -18,19 +20,23 @@
 #   factory adds itself has none)
 set -euo pipefail
 
-# `start` has this long left once the app serves, before the factory's `ready_timeout_s` ends it.
+# `start` has this long left once the app serves, for both feedings, before the factory's `ready_timeout_s` ends it.
 FEED_TIMEOUT_SECONDS=12
+# Kept of them for the sample findings, which are fed last.
+FINDINGS_FEED_SECONDS=3
 
 if [[ "${1:-}" == app ]]; then
     module=(lib.app_slots "${@:2}")
 elif [[ $# -eq 2 && "$1" == plans ]]; then
     module=(lib.preview_plans "$2")
+elif [[ $# -eq 2 && "$1" == findings ]]; then
+    module=()
 elif [[ $# -eq 1 && "$1" =~ ^(start|stop)$ ]]; then
     : "${FACTORY_TASK_ID:?FACTORY_TASK_ID is required}"
     module=(lib.factory_preview "review-$1")
 else
-    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n       %s plans <preview url>\n       %s app <action> [options]\n' \
-        "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" >&2
+    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n       %s plans <preview url>\n       %s findings <preview url>\n       %s app <action> [options]\n' \
+        "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" >&2
     exit 2
 fi
 
@@ -46,9 +52,17 @@ export GIGACHAD_DATABASE_URL="postgresql://$(whoami)@${pg_host}:${pg_port}/gigac
 cd -- "$worktree_dir"
 export PYTHONPATH="$worktree_dir/src"
 python="$main_dir/.venv/bin/python3"
-if [[ "$1" == start ]]; then
+export PREVIEW_PYTHON="$python"
+if [[ "$1" == findings ]]; then
+    exec bun factory/preview_findings.ts "$2"
+elif [[ "$1" == start ]]; then
     url="$("$python" -m "${module[@]}")"
-    timeout "$FEED_TIMEOUT_SECONDS" "$python" -m lib.preview_plans "$url" >&2 || echo "The review preview shows no plans" >&2
+    # The plans first: they make the throwaway repository the sample findings' files go into.
+    feed_deadline=$((SECONDS + FEED_TIMEOUT_SECONDS))
+    timeout "$((FEED_TIMEOUT_SECONDS - FINDINGS_FEED_SECONDS))" "$python" -m lib.preview_plans "$url" >&2 || echo "The review preview shows no plans" >&2
+    seconds_left=$((feed_deadline - SECONDS))
+    # `timeout 0` would set no limit at all.
+    timeout "$((seconds_left > 0 ? seconds_left : 1))" bun factory/preview_findings.ts "$url" >&2 || echo "The review preview shows no sample findings" >&2
     printf '%s\n' "$url"
 else
     exec "$python" -m "${module[@]}"

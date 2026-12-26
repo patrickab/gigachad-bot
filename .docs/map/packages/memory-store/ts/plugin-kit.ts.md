@@ -27,12 +27,16 @@ Facts:
 
 - [`packages/memory-store/ts/changelog/index.ts`](changelog/index.ts.md)
 - [`packages/memory-store/ts/exploration/cli.ts`](exploration/cli.ts.md)
+- [`packages/memory-store/ts/exploration/explainer.ts`](exploration/explainer.ts.md)
 - [`packages/memory-store/ts/exploration/index.ts`](exploration/index.ts.md)
+- [`packages/memory-store/ts/exploration/panel.ts`](exploration/panel.ts.md)
 - [`packages/memory-store/ts/exploration/records.ts`](exploration/records.ts.md)
+- [`packages/memory-store/ts/exploration/report-tool.ts`](exploration/report-tool.ts.md)
+- [`packages/memory-store/ts/exploration/reported.ts`](exploration/reported.ts.md)
 - [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](repo_map/checks/check-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/checks/records.ts`](repo_map/checks/records.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](repo_map/explore/explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](repo_map/explore/findings.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](repo_map/explore/judge-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](repo_map/explore/recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/records.ts`](repo_map/explore/records.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](repo_map/notes/guidance.ts.md)
@@ -50,27 +54,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryStoreError`](util.ts.md#interface-MemoryStoreError) | re-export | ×10 | ×23 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`MemoryStoreError`](util.ts.md#interface-MemoryStoreError) | re-export | ×14 | ×35 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`Log`](log/records.ts.md#interface-Log) | re-export | ×7 | ×17 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`record`](log/records.ts.md#interface-record) | re-export | ×7 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
-| [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×23 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×32 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`Item`](log/records.ts.md#interface-Item) | re-export | ×5 | ×10 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`ifMissing`](util.ts.md#interface-ifMissing) | re-export | ×5 | ×6 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`text`](log/records.ts.md#interface-text) | re-export | ×5 | ×13 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`Action`](log/records.ts.md#interface-Action) | re-export | ×4 | ×6 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | re-export | ×4 | ×4 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`json`](log/records.ts.md#interface-json) | re-export | ×4 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | re-export | ×4 | ×5 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`splitPath`](store/paths.ts.md#interface-splitPath) | re-export | ×4 | ×4 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
-| [`Action`](log/records.ts.md#interface-Action) | re-export | ×3 | ×5 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`Change`](log/records.ts.md#interface-Change) | re-export | ×3 | ×4 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`Field`](log/records.ts.md#interface-Field) | re-export | ×3 | ×6 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | re-export | ×3 | ×29 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | re-export | ×3 | ×3 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
-| [`json`](log/records.ts.md#interface-json) | re-export | ×3 | ×5 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
-| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | re-export | ×2 | ×15 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`TreeNode`](render/tree.ts.md#interface-TreeNode) | re-export | ×2 | ×3 | from packages/memory-store/ts/render/tree.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`insideRoot`](store/paths.ts.md#interface-insideRoot) | re-export | ×2 | ×2 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`lines`](log/records.ts.md#interface-lines) | re-export | ×2 | ×6 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`renderTree`](render/tree.ts.md#interface-renderTree) | re-export | ×2 | ×2 | from packages/memory-store/ts/render/tree.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
-| [`Change`](log/records.ts.md#interface-Change) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`LOCKS_DIR`](store/paths.ts.md#interface-LOCKS_DIR) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
+| [`LogView`](log/records.ts.md#interface-LogView) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`RecordTool`](log/records.ts.md#interface-RecordTool) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`RecordType`](log/records.ts.md#interface-RecordType) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`RecordWrite`](log/records.ts.md#interface-RecordWrite) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
@@ -79,8 +84,7 @@ Facts:
 | [`choice`](log/records.ts.md#interface-choice) | re-export | ×1 | ×6 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`defaultRoot`](store/paths.ts.md#interface-defaultRoot) | re-export | ×1 | ×2 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`isBusy`](util.ts.md#interface-isBusy) | re-export | ×1 | ×1 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
-| [`number`](log/records.ts.md#interface-number) | re-export | ×1 | ×1 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
-| [`schema`](log/records.ts.md#interface-schema) | re-export | ×1 | ×3 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`schema`](log/records.ts.md#interface-schema) | re-export | ×1 | ×2 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`shown`](store/paths.ts.md#interface-shown) | re-export | ×1 | ×10 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:10` |
 | [`syncPages`](render/sync.ts.md#interface-syncPages) | re-export | ×1 | ×1 | from packages/memory-store/ts/render/sync.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`withLock`](lock.ts.md#interface-withLock) | re-export | ×1 | ×1 | from packages/memory-store/ts/lock.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
@@ -88,7 +92,7 @@ Facts:
 
 <a id="interface-MemoryStoreError"></a>
 
-**`MemoryStoreError`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×10 files · ×23 uses
+**`MemoryStoreError`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×14 files · ×35 uses
 
 Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-MemoryStoreError)
 
@@ -106,7 +110,7 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 <a id="interface-line"></a>
 
-**`line`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×6 files · ×23 uses
+**`line`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×6 files · ×32 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-line)
 
@@ -128,11 +132,23 @@ Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-ifMissing)
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-text)
 
+<a id="interface-Action"></a>
+
+**`Action`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×4 files · ×6 uses
+
+Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Action)
+
 <a id="interface-createMemoryStore"></a>
 
 **`createMemoryStore`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×4 files · ×4 uses
 
 Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interface-createMemoryStore)
+
+<a id="interface-json"></a>
+
+**`json`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×4 files · ×9 uses
+
+Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-json)
 
 <a id="interface-resolveRoot"></a>
 
@@ -146,11 +162,11 @@ Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interfa
 
 Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-splitPath)
 
-<a id="interface-Action"></a>
+<a id="interface-Change"></a>
 
-**`Action`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×3 files · ×5 uses
+**`Change`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×3 files · ×4 uses
 
-Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Action)
+Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Change)
 
 <a id="interface-Field"></a>
 
@@ -158,23 +174,17 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Field)
 
+<a id="interface-StoreOptions"></a>
+
+**`StoreOptions`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×3 files · ×29 uses
+
+Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-StoreOptions)
+
 <a id="interface-isMemoryStore"></a>
 
 **`isMemoryStore`** · `packages/memory-store/ts/plugin-kit.ts:10` · re-export · ×3 files · ×3 uses
 
 Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-isMemoryStore)
-
-<a id="interface-json"></a>
-
-**`json`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×3 files · ×5 uses
-
-Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-json)
-
-<a id="interface-StoreOptions"></a>
-
-**`StoreOptions`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×2 files · ×15 uses
-
-Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-StoreOptions)
 
 <a id="interface-TreeNode"></a>
 
@@ -200,17 +210,17 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 Defined in [`packages/memory-store/ts/render/tree.ts`](render/tree.ts.md#interface-renderTree)
 
-<a id="interface-Change"></a>
-
-**`Change`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Change)
-
 <a id="interface-LOCKS_DIR"></a>
 
 **`LOCKS_DIR`** · `packages/memory-store/ts/plugin-kit.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-LOCKS_DIR)
+
+<a id="interface-LogView"></a>
+
+**`LogView`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-LogView)
 
 <a id="interface-RecordTool"></a>
 
@@ -260,15 +270,9 @@ Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interfa
 
 Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-isBusy)
 
-<a id="interface-number"></a>
-
-**`number`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-number)
-
 <a id="interface-schema"></a>
 
-**`schema`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×1 files · ×3 uses
+**`schema`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-schema)
 

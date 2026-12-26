@@ -16,6 +16,8 @@
  * - The declaration keeps no wave: the runner reads a task caller's wave from its task record for the scout's run facts
  * - A caller joins a queued or running scout of the same map on the same concern instead of starting one, whatever its plan
  * - The scout runs on its role's model: the wave's settings, else the repository's; the supervisor may pick mini or small (`scoutTier`)
+ * - A scout's role (`SCOUT_ROLES`) is its row of the role table: an explainer has other tools and prompts, its own tier,
+ *   and joins explainers only
  * - Imports only Bun, `node:` and plain plugin modules
  */
 import { realpathSync } from "node:fs";
@@ -37,8 +39,13 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { sessionUsage } from "./metrics.ts";
 import { byId, errorText, FactoryError, ifMissing } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import type { AgentRole } from "./agent-roles.ts";
 
 export const SCOUT_LIMIT = 4;
+
+/** The agent roles a scout runs as. */
+export const SCOUT_ROLES = ["scout", "explainer"] as const satisfies readonly AgentRole[];
+export type ScoutRole = (typeof SCOUT_ROLES)[number];
 
 /** `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). */
 export function directoryPath(path: string): string {
@@ -64,6 +71,7 @@ export type ScoutLength = (typeof SCOUT_LENGTHS)[number];
 
 export interface ScoutDeclaration {
   id: string;
+  role: ScoutRole;
   caller: AgentCaller;
   /** The primary checkout of `cwd`. */
   repo: string;
@@ -137,6 +145,7 @@ const nullableLine = { editable: false, nullable: true } as const;
 const scout = record("scout", {
   describe: "A scout: its declaration and state",
   fields: {
+    role: choice(SCOUT_ROLES, { editable: false, initial: "scout" }),
     caller_kind: choice(["task", "wave", "session", "plan", "workspace"] as const, fixed),
     caller_id: line(nullableLine),
     repo: line(fixed),
@@ -174,7 +183,8 @@ async function readScoutItem(dir: string): Promise<Item<typeof scout.fields>> {
   return item;
 }
 
-export async function writeScoutDeclaration(dir: string, declaration: ScoutDeclaration): Promise<void> {
+/** A declaration without a role is a plain scout's. */
+export async function writeScoutDeclaration(dir: string, declaration: Omit<ScoutDeclaration, "role"> & { role?: ScoutRole }): Promise<void> {
   await mkdir(dir, { recursive: true });
   const log = scoutLog(dir);
   if ((await log.state()).length > 0) throw new FactoryError("invalid", `scout ${declaration.id} exists in ${dir}`);
@@ -186,6 +196,8 @@ export async function writeScoutDeclaration(dir: string, declaration: ScoutDecla
 function scoutDeclaration(dir: string, item: Item<typeof scout.fields>): ScoutDeclaration {
   return {
     id: basename(dir),
+    // `initial` fills a field on write only: a scout stored without a role has none to read
+    role: item.role ?? "scout",
     caller: { kind: item.caller_kind, id: item.caller_id },
     repo: item.repo,
     cwd: item.cwd,
@@ -381,19 +393,20 @@ export function realPath(path: string): string {
 /** The tiers the supervisor may pick for its scouts. */
 export const SUPERVISOR_SCOUT_TIERS = ["mini", "small"] as const satisfies readonly Tier[];
 
-// DECISION GATE: Scout tier: the supervisor (a session caller) picks mini or small; a factory agent's scout picks none and runs on the `scout` role's tier
-/** The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's. */
-export function scoutTier(caller: AgentCaller["kind"], tier: unknown): Tier | undefined {
+// DECISION GATE: Scout tier: the supervisor (a session caller) picks mini or small for a plain scout; a factory agent's scout and every explainer pick none and run on their role's tier
+/** The tier `tier` a scout of a `caller` runs on; undefined: its role's. */
+export function scoutTier(caller: AgentCaller["kind"], tier: unknown, role: ScoutRole = "scout"): Tier | undefined {
   if (tier === undefined) return undefined;
+  if (role === "explainer") throw new FactoryError("refused", "an explainer runs on the explainer role's tier: give no tier");
   if (caller !== "session") throw new FactoryError("refused", `a ${caller}'s scout runs on the scout role's tier: only the supervisor picks a scout's tier`);
   if (!SUPERVISOR_SCOUT_TIERS.includes(tier as never)) throw new FactoryError("invalid", `scouts.start: tier must be one of ${SUPERVISOR_SCOUT_TIERS.join(", ")}`);
   return tier as Tier;
 }
 
-async function scoutAgent(repo: string, waveOverrides: WaveOverrides | null, tier: Tier | undefined): Promise<AgentLaunch> {
+async function scoutAgent(repo: string, waveOverrides: WaveOverrides | null, role: ScoutRole, tier: Tier | undefined): Promise<AgentLaunch> {
   const settings = resolveSettings([waveOverrides ?? (await loadSettings(repo))]);
-  // DECISION GATE: Scout model: factory, the supervisor's tier, else the calling wave's overrides, else the repo's `scout` role tier
-  const launchTier = tier ?? roleTier(settings, "scout");
+  // DECISION GATE: Scout model: factory, the supervisor's tier, else the calling wave's overrides, else the repo's tier of the scout's role
+  const launchTier = tier ?? roleTier(settings, role);
   return { tier: launchTier, model: settings.models[launchTier], thinking: null };
 }
 
@@ -411,18 +424,21 @@ export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{
 /** A concern compared as scouts are joined: trimmed, whitespace runs as one space, case ignored. */
 const concernKey = (concern: string) => concern.trim().replace(/\s+/g, " ").toLowerCase();
 
-/** The dir of a queued or running scout of the map `mapStore` on the same concern, null without one. */
-async function runningScoutOn(mapStore: string, concern: string): Promise<string | null> {
+/** The dir of a queued or running scout of `role` and the map `mapStore` on the same concern, null without one. */
+async function runningScoutOn(mapStore: string, role: ScoutRole, concern: string): Promise<string | null> {
   const key = concernKey(concern);
-  const joinable = (await liveScouts()).find(({ scout: { declaration } }) => declaration.mapStore === mapStore && concernKey(declaration.concern) === key);
+  const joinable = (await liveScouts()).find(
+    ({ scout: { declaration } }) => declaration.mapStore === mapStore && declaration.role === role && concernKey(declaration.concern) === key,
+  );
   return joinable?.dir ?? null;
 }
 
 /**
  * `repo`: the primary checkout of `dir`. `waveOverrides`: the settings of the wave whose models it runs on, null: the repository's.
- * `tier`: the supervisor's pick (`scoutTier`); absent: the `scout` role's. `writes`: directories, as given. `length`: default normal.
+ * `role`: default scout. `tier`: the supervisor's pick (`scoutTier`); absent: the role's. `writes`: directories, as given. `length`: default normal.
  */
 export type ScoutRequest = {
+  role?: ScoutRole;
   caller: AgentCaller;
   plan: string | null;
   repo: string;
@@ -447,22 +463,22 @@ async function mapSnapshot(caller: AgentCaller, toplevel: string, folderSnapshot
 
 /** The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the scout's directory. */
 export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean }> {
-  const { repo } = request;
+  const { repo, role = "scout" } = request;
   const mapStore = await repoStoreName(repo);
-  const joinedDir = await runningScoutOn(mapStore, request.concern);
+  const joinedDir = await runningScoutOn(mapStore, role, request.concern);
   if (joinedDir !== null) return { dir: joinedDir, joined: true };
   const writes = request.writes.map(directoryPath);
   await git(runCommand, request.dir, ["rev-parse", "HEAD"]).catch(() => {
     throw new FactoryError("refused", `${request.dir} has no commit to take the scout's snapshot on`);
   });
   const { caller, plan, dir, concern, questions, length = "normal" } = request;
-  const agent = await scoutAgent(repo, request.waveOverrides, request.tier);
+  const agent = await scoutAgent(repo, request.waveOverrides, role, request.tier);
   const id = crypto.randomUUID();
   // The toplevel, not `dir`: snapshotTree stages `.` relative to its root, so a subdir would miss files.
   const toplevel = await git(runCommand, dir, ["rev-parse", "--show-toplevel"]);
   const folderSnapshot = await snapshotCommit(runCommand, toplevel, `chore: the folder of scout ${id}`);
   const commit = await mapSnapshot(caller, toplevel, folderSnapshot);
-  const declaration = { id, caller, repo, cwd: dir, concern, questions, mapStore, plan, writes, length, commit, agent, createdAt: new Date().toISOString() };
+  const declaration = { id, role, caller, repo, cwd: dir, concern, questions, mapStore, plan, writes, length, commit, agent, createdAt: new Date().toISOString() };
   const ref = scoutSnapshotRef(id);
   await git(runCommand, repo, ["update-ref", ref, folderSnapshot]);
   try {

@@ -65,11 +65,11 @@ Resolution starts from a working folder plus the thread's own deviations. The gl
 | [`flattenLayers`](places/merge.ts.md#interface-flattenLayers) | function | ×1 | ×1 | Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of… | `packages/harness-bridge/src/places/merge.ts:102-136` |
 | [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
 | [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `packages/harness-bridge/src/places/projectFile.ts:59-68` |
-| [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:130-162` |
+| [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:137-171` |
 | [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | Merge layers given in precedence order (lowest first) and build the definition for the resolved harness. Layers of… | `packages/harness-bridge/src/places/merge.ts:53-99` |
 | [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | function | ×1 | ×0 |  | `packages/harness-bridge/src/places/resolvePlace.ts:37-51` |
 | [`resolveRoleInPlaces`](places/resolvePlace.ts.md#interface-resolveRoleInPlaces) | function | ×1 | ×1 | `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick… | `packages/harness-bridge/src/places/resolvePlace.ts:54-68` |
-| [`roleFromChain`](places/layerFile.ts.md#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:168-189` |
+| [`roleFromChain`](places/layerFile.ts.md#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:177-201` |
 | [`roleLayer`](places/merge.ts.md#interface-roleLayer) | function | ×1 | ×1 | A `Role` as the one role layer it is (`source`: `{ place: "role", path: role.path, name: role.name }`). | `packages/harness-bridge/src/places/merge.ts:139-159` |
 
 **`PlaceHide`** · `packages/harness-bridge/src/places/types.ts:14-21` · type · ×1 files · ×1 uses
@@ -172,7 +172,7 @@ export async function readCommittedFile(repoRoot: string, commit: string, absolu
 
 The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there.
 
-**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:130-162` · function · ×1 files · ×1 uses
+**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:137-171` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readRoleChain(
@@ -221,7 +221,7 @@ export async function resolveRoleInPlaces(
 
 `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick applies. The definition is ready for the engine but for tool server grants.
 
-**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:168-189` · function · ×1 files · ×1 uses
+**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:177-201` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H>

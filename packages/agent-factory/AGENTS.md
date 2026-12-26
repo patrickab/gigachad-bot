@@ -37,7 +37,7 @@ What the factory is and how it works: `README.md`. Its views: `VIEWS.md`. This f
 ### Determinism over memory
 - What can be known from state is done by the factory, not asked of an agent: which waves list a contract,
   which files a task has read, when a wave may start, which decisions were taken
-- Feedback, questions to the supervisor and notes to it are tools. No agent needs a shell command or a rule it must
+- Findings (`report_finding`), questions to the supervisor and notes to it are tools. No agent needs a shell command or a rule it must
   remember to take part
 
 ### Parallel work
@@ -146,7 +146,7 @@ a model or the network.
   | `src/task/` | One task: its state, record, round pipeline, gates, steps that need no wave, runner. The landing: preparing the branch (`prepare-branch.ts`), the landing commit (`landing-commit.ts`), handing it to the package `merge-queue` (`merge.ts`), the `after_merge` hooks (`after-merge.ts`), push and `after_land` job (`land-hook.ts`) |
   | `src/central/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
-  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, brainstorm, points, feedback |
+  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, brainstorm, points, feedback, where an agent's findings come from (`report-finding.ts`) |
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |

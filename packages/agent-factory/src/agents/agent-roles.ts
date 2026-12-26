@@ -20,6 +20,7 @@ import {
   PROMPT_CODER,
   PROMPT_COMMITTER,
   PROMPT_DOCUMENTER,
+  PROMPT_EXPLAINER,
   PROMPT_FAST_LANE,
   PROMPT_ORCHESTRATOR,
   PROMPT_READ_ONLY_SHELL,
@@ -72,22 +73,24 @@ export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_que
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"] as const,
-  factoryTools: ["factory", "feedback", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
-const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+// No report_finding and no map_write: what it finds is its report
+const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
 // Its actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights"] as const,
-  factoryTools: ["factory", "scout", "feedback", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
+  factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
   otherTools: [...READING_AND_BASH_TOOLS, ...PRUNING_TOOLS],
 } satisfies RoleTools;
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
-const ARCHITECT_TOOLS = { actions: [], factoryTools: ["map_read", "contract_write", "architect_done"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+const ARCHITECT_TOOLS = { actions: [], factoryTools: ["map_read", "contract_write", "report_finding", "architect_done"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
 const REVIEWER_TOOLS = {
   actions: ["waves.table", "insights"] as const,
-  factoryTools: ["factory", "read_diff", "app", "browser", "scout", "feedback", "notify_supervisor", "submit_verdict"],
+  factoryTools: ["factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 
@@ -148,6 +151,20 @@ export const ROLES = {
       ],
     },
     tools: SCOUT_TOOLS,
+    planValue: AGENT_VALUE.scoutPlan,
+  },
+  explainer: {
+    system: [PROMPT_EXPLAINER, PROMPT_READ_ONLY_SHELL, REPOSITORY_RULES],
+    firstMessages: {
+      explainer: [
+        MAP_INDEX,
+        TASK_MAP_VIEWS,
+        MAP_READ_LINE,
+        { input: "concern", heading: "## Concern" },
+        { input: "questions", heading: "## Questions" },
+      ],
+    },
+    tools: EXPLAINER_TOOLS,
     planValue: AGENT_VALUE.scoutPlan,
   },
   orchestrator: {

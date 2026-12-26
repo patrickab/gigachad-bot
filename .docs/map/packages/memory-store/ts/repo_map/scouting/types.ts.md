@@ -11,7 +11,7 @@ Shapes the scouting modules and their callers pass around (types only, no behavi
 - [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](../checks/check-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/checks/types.ts`](../checks/types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](../explore/judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](../explore/explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](../explore/recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](../explore/types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)

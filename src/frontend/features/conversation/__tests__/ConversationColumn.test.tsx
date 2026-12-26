@@ -16,11 +16,12 @@ function turnsOf(count: number, { live = false, streaming = "" } = {}): TestTurn
   }))
 }
 
-function Column({ turns, onLoadEarlier, reveal = null, followSeq, after, readOnly }: { turns: TestTurn[]; onLoadEarlier?: () => void; reveal?: ConversationReveal | null; followSeq?: number; after?: string; readOnly?: boolean }) {
+function Column({ turns, onLoadEarlier, onScrollUp, reveal = null, followSeq, after, readOnly }: { turns: TestTurn[]; onLoadEarlier?: () => void; onScrollUp?: () => void; reveal?: ConversationReveal | null; followSeq?: number; after?: string; readOnly?: boolean }) {
   return (
     <ConversationColumn
       turns={turns}
       onLoadEarlier={onLoadEarlier}
+      onScrollUp={onScrollUp}
       followSeq={followSeq}
       readOnly={readOnly}
       renderAfter={(turn) => (turn.key === after ? <hr aria-label="After" /> : null)}
@@ -92,6 +93,20 @@ describe("ConversationColumn with turns not loaded yet", () => {
     rerender(<Column turns={all} />)
     expect(await screen.findByText(`Prompt ${50 - TURN_PAGE_SIZE}`)).toBeTruthy()
     expect(screen.queryByText(`Prompt ${49 - TURN_PAGE_SIZE}`)).toBeNull()
+  })
+
+  it("tells of the reader scrolling up, not of one staying at the end", () => {
+    const onScrollUp = vi.fn()
+    const { container } = render(<Column turns={turnsOf(10)} onScrollUp={onScrollUp} />)
+    const scroller = container.firstElementChild as HTMLElement
+    const end = scroller.scrollHeight - scroller.clientHeight
+    scroller.scrollTop = end
+    fireEvent.scroll(scroller)
+    expect(onScrollUp).not.toHaveBeenCalled()
+
+    scroller.scrollTop = end - 200
+    fireEvent.scroll(scroller)
+    expect(onScrollUp).toHaveBeenCalledOnce()
   })
 
   it("mounts none above a search hit when the search loaded them, also a hit among them", () => {

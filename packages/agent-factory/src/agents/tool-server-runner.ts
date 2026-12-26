@@ -71,7 +71,7 @@ function kitTool(tool: AgentTool): Tool {
     get inputSchema() {
       return listing(tool).inputSchema;
     },
-    listingFor: listingFor && ((role) => listing(listingFor(role))),
+    listingFor: listingFor && (async (role, session) => listing(await listingFor(role, session))),
     inOrder: tool.inOrder,
     call: (input, context) => callInChild(tool.name, input, context),
   };

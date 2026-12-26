@@ -94,6 +94,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 - [`src/frontend/features/mobile/review/`](mobile/review.md)
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)
 - [`src/frontend/features/pi/`](pi.md)
+- [`src/frontend/features/pi/findings/`](pi/findings.md)
 - [`src/frontend/features/workbench/`](workbench.md)
 
 ## Interfaces
@@ -104,11 +105,11 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`useFreePanelFront`](editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×6 | ×6 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:403-434` |
 | [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:487-493` |
+| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:346-359` |
 | [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` |
 | [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` |
-| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
 | [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:147-150` |
 | [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×3 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
 | [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:22-25` |
@@ -215,6 +216,14 @@ export function PanelLauncher({ id, label, icon, order, onOpen }: Launcher)
 
 Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open; an open one is shown by the row itself.
 
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:127-129` · function · ×4 files · ×4 uses
+
+```tsx
+export function useOpenFile(): (path: string, line?: number) => void
+```
+
+Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
+
 **`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:9-20` · interface · ×3 files · ×5 uses
 
 ```ts
@@ -255,14 +264,6 @@ export function useBranchReview(key: string, files: BranchDiffFile[] | undefined
 ```
 
 The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
-
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:127-129` · function · ×3 files · ×3 uses
-
-```tsx
-export function useOpenFile(): (path: string, line?: number) => void
-```
-
-Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
 **`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:147-150` · function · ×3 files · ×3 uses
 

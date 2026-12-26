@@ -12,7 +12,7 @@ Consumes:
 - GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
 
 Provides:
-- The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
+- The model gateway and usage, agent engine routes and events, memory routes, the Findings panel's routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
 - Renewal of a Pi login and the two steps of signing in to a further Claude subscription, whose login it hands back without storing it
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
@@ -60,15 +60,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:58` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:60-69` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:105-110` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:145-199` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:92-102` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:59` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:61-70` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:106-111` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:146-200` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:93-103` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:58` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:59` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -78,7 +78,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:60-69` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:61-70` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -86,7 +86,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:105-110` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:106-111` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -96,7 +96,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:145-199` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:146-200` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -114,7 +114,7 @@ Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `genai-host/src/server.ts:92-102` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `genai-host/src/server.ts:93-103` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

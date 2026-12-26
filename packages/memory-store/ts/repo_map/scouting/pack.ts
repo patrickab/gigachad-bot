@@ -5,7 +5,7 @@
  *
  * - Consumes `readNotes` of ../notes/read.ts (content hashes, importedBy: one read serves the whole group) and the `repomix` command (child process, cwd = the repository)
  * - Provides the part limits, the pure `splitIntoParts`, `writeParts` for any text a scout reads, and `writeGroupPack`;
- *   used by the notes, overviews and check passes and, for `writeParts`, by the decoupling and judge passes
+ *   used by the notes, overviews and check passes and, for `writeParts`, by the decoupling pass
  * - Invariants:
  *   - Repomix always gets `--output` inside the pack directory: without it, it writes into the repository
  *   - Never `--compress`: the scout must see whole source

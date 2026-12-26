@@ -7,13 +7,13 @@ A coder agent works on a task in its own Pi session, and the factory must act ar
 Consumes:
 - The task's state, rebuilt from the entries of the session branch
 - The task operations shared with thread coders: message routes, round end, resume and merge
-- `factory.yaml` and the role prompts at the task's base commit, never from the tree the coder edits
+- `factory.yaml` and the role prompts at the task's base commit, never from the tree the coder edits; the finding categories alone come from the default branch's tip
 - The task's record, and from the wave area what the task takes from its wave, which can forbid the merge
 - The declarations of the ask and note tools shared with thread coders, to which this host adds that an ask terminates the run
 
 Provides:
 - The hooks the extension runs while the session holds a task
-- The coder's tools: feedback, asking the supervisor, notes and the map
+- The coder's tools: reporting a finding, asking the supervisor, notes and the map
 - The task's change signal after every `factory-*` entry, once it can be read in the session file
 - A message refused because the wave's task is done is kept as a note of the wave to the supervisor, also one typed into the session
 
@@ -28,6 +28,8 @@ State:
 Facts:
 - The merge starts when the run has settled and is not awaited there: Pi holds back every prompt, a cancel included, until that handler returns
 - A question to the supervisor is refused beside other tool calls or with a message queued, because Pi would then not end the turn
+- The finding categories are resolved before `/factory start` runs, since the start's message begins the first turn; categories that cannot be read therefore fail the start
+- A session that already holds a task never fails on unreadable categories: it warns and gets a factory agent's default categories, so its tools are registered and an interrupted task is still recognised
 - The system prompt names the session folder unresolved, never its slot: a slot path would make a resume in another slot rewrite the session file
 - A task found in a state that does not rest at session start was interrupted: it ends blocked, unless its merge had already landed, which is then recorded
 - The model is not set again when it is already current: the switch event could make an extension persist it into the worktree
@@ -44,12 +46,14 @@ Facts:
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
 - [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
+- [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
+- [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pi/feedback-tool.ts`](feedback-tool.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
+- [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/task/coder-tools.ts`](../task/coder-tools.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -69,13 +73,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:155-438` |
-| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:135-152` |
-| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:108-111` |
+| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:163-467` |
+| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:145-160` |
+| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:113-116` |
 
 <a id="interface-createTaskSession"></a>
 
-**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:155-438` · function · ×1 files · ×1 uses
+**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:163-467` · function · ×1 files · ×1 uses
 
 ```ts
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
@@ -85,7 +89,7 @@ The task session of `pi`; `onTask` is told each time `/factory start` leaves the
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:135-152` · interface · ×0 files · ×0 uses
+**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:145-160` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TaskSession
@@ -95,7 +99,7 @@ The task session's part of the extension: `pi/index.ts` runs its hooks while the
 
 <a id="interface-sessionWave"></a>
 
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:108-111` · function · ×0 files · ×0 uses
+**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:113-116` · function · ×0 files · ×0 uses
 
 ```ts
 export async function sessionWave(sessionId: string): ReturnType<typeof taskRunWave>

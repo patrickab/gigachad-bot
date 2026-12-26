@@ -21,6 +21,7 @@ export interface ScoutParams {
   repo: string;
   length: string;
   writes?: string[];
+  role?: string;
 }
 
 export interface FactoryCall {
@@ -134,7 +135,7 @@ export function isCheckScout(params: ScoutParams): boolean {
   return params.concern.startsWith("Check these");
 }
 
-/** The list the concern opens with: pages to check, folders to examine or findings to judge. */
+/** The list the concern opens with: pages to check, or folders to examine. */
 export function listedItemsOf(params: ScoutParams): string[] {
   const [firstParagraph] = params.concern.split("\n\n");
   return firstParagraph!.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice("- ".length));

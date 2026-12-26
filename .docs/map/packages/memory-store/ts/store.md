@@ -50,9 +50,9 @@ A batch of edits first has its store checked, then runs under the one lock of th
 | [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | function | ×5 | ×5 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
 | [`splitPath`](store/paths.ts.md#interface-splitPath) | function | ×5 | ×4 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
 | [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | function | ×4 | ×3 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
+| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | interface | ×3 | ×29 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
 | [`insideRoot`](store/paths.ts.md#interface-insideRoot) | function | ×3 | ×2 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
 | [`LOCKS_DIR`](store/paths.ts.md#interface-LOCKS_DIR) | constant | ×2 | ×1 |  | `packages/memory-store/ts/store/paths.ts:8` |
-| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | interface | ×2 | ×15 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
 | [`shown`](store/paths.ts.md#interface-shown) | function | ×2 | ×10 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:47-49` |
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:9` |
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | type | ×1 | ×1 |  | `packages/memory-store/ts/store/write.ts:41-43` |
@@ -101,6 +101,14 @@ Split a relative `/` path into validated segments; leading-dot segments cannot b
 export async function isMemoryStore(folder: string): Promise<boolean>
 ```
 
+**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×3 files · ×29 uses
+
+```ts
+export interface StoreOptions
+```
+
+Options of every store call.
+
 **`insideRoot`** · `packages/memory-store/ts/store/paths.ts:99-105` · function · ×3 files · ×2 uses
 
 ```ts
@@ -114,14 +122,6 @@ export async function insideRoot(root: string, path: string): Promise<string>
 ```ts
 export const LOCKS_DIR
 ```
-
-**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×2 files · ×15 uses
-
-```ts
-export interface StoreOptions
-```
-
-Options of every store call.
 
 **`shown`** · `packages/memory-store/ts/store/paths.ts:47-49` · function · ×2 files · ×10 uses
 

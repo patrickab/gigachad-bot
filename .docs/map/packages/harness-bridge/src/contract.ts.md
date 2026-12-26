@@ -79,7 +79,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Json`](#interface-Json) | type | ×10 | ×22 |  | `packages/harness-bridge/src/contract.ts:20` |
-| [`SessionId`](#interface-SessionId) | type | ×9 | ×45 |  | `packages/harness-bridge/src/contract.ts:14` |
+| [`SessionId`](#interface-SessionId) | type | ×9 | ×46 |  | `packages/harness-bridge/src/contract.ts:14` |
 | [`EngineError`](#interface-EngineError) | class | ×7 | ×23 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:182-198` |
 | [`McpServer`](#interface-McpServer) | type | ×7 | ×10 |  | `packages/harness-bridge/src/contract.ts:217-220` |
 | [`HarnessId`](#interface-HarnessId) | type | ×6 | ×10 |  | `packages/harness-bridge/src/contract.ts:12` |
@@ -158,7 +158,7 @@ export type Json
 
 <a id="interface-SessionId"></a>
 
-**`SessionId`** · `packages/harness-bridge/src/contract.ts:14` · type · ×9 files · ×45 uses
+**`SessionId`** · `packages/harness-bridge/src/contract.ts:14` · type · ×9 files · ×46 uses
 
 ```ts
 export type SessionId

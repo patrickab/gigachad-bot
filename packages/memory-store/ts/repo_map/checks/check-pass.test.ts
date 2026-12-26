@@ -41,15 +41,11 @@ const OPEN_SCOUT = "open-scout";
 const EVIDENCE = { path: NOTED_FILE, line: 1 };
 const FINDING: Omit<FindingProposal, "boundary"> = {
   title: "The value is kept twice",
-  kind: "structure",
+  category: "structure",
+  impact: "medium",
   area: "a",
-  file: NOTED_FILE,
-  line: 1,
-  evidence: "a/x.ts:1 and a/b/y.ts:1 hold it.",
-  proposed_change: "Keep it in one place.",
-  expected_gain: "One place to change.",
-  added_complexity: "One import.",
-  rank: "medium",
+  problem: "a/x.ts:1 and a/b/y.ts:1 hold it.",
+  evidence: [{ file: NOTED_FILE, line: 1 }],
 };
 const ERROR = { claim: "Wrong text.", correction: "Right text.", kind: "wrong-actor", evidence: [EVIDENCE] };
 

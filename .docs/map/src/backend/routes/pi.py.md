@@ -14,14 +14,17 @@ Consumes:
 Provides:
 - Repositories, the most recently used first; without the engine they keep their discovery order
 - Files for `@` completion, unranked: the browser ranks them
+- The Findings panel's reads, dismiss, reopen and clean-up, relayed to genai-host for the repository a folder belongs to
 - Memory and findings answers and refusals of genai-host, passed on with their status
 
 Invariants:
 - Every route needs host access
 - A request for files or pastes names either a repository or an absolute folder, never both or neither
 - A `cwd` for `@` completion must lie in the file roots or the workbench folder
+- A finding ref reaches genai-host only when it names `<repository>/explorations/<name>` of the request's repository, else 400
 
 Facts:
+- A findings `repo` is a folder path, not a repository name: a worktree answers for its primary checkout, whose folder name is the repository
 - Listing repositories builds the summaries of all the user's threads to order them, so it costs as much server time as the thread list
 - Worktrees under `~/git/worktrees` are left out of the repositories
 - Generated map pages and repomix dumps are left out of file completion
@@ -57,29 +60,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileList`](#interface-FileList) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:66-67` |
-| [`FileMatch`](#interface-FileMatch) | class | ×0 | ×0 | A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks. | `src/backend/routes/pi.py:59-63` |
-| [`GENERATED_FILE`](#interface-GENERATED_FILE) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:47` |
-| [`InstalledPackage`](#interface-InstalledPackage) | class | ×0 | ×0 | A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. | `src/backend/routes/pi.py:84-88` |
-| [`MAX_COMPLETION_FILES`](#interface-MAX_COMPLETION_FILES) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:45` |
-| [`MemoryEditRequest`](#interface-MemoryEditRequest) | class | ×0 | ×0 | The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result. | `src/backend/routes/pi.py:201-204` |
-| [`PastedVideo`](#interface-PastedVideo) | class | ×0 | ×0 | A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`). | `src/backend/routes/pi.py:70-74` |
-| [`RepositoryOut`](#interface-RepositoryOut) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:54-56` |
-| [`get_explorations`](#interface-get_explorations) | function | ×0 | ×0 | The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to. | `src/backend/routes/pi.py:234-241` |
-| [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:158-170` |
-| [`get_findings_overview`](#interface-get_findings_overview) | function | ×0 | ×0 | The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded. | `src/backend/routes/pi.py:245-249` |
-| [`get_memory_topic`](#interface-get_memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/backend/routes/pi.py:222-224` |
-| [`get_memory_tree`](#interface-get_memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/backend/routes/pi.py:216-218` |
-| [`get_packages`](#interface-get_packages) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:109-110` |
-| [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:114-136` |
-| [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:51` |
-| [`post_memory_edit`](#interface-post_memory_edit) | function | ×0 | ×0 | Apply *edits* to the user memory as the user, one result per edit. | `src/backend/routes/pi.py:228-230` |
-| [`post_paste`](#interface-post_paste) | function | ×0 | ×0 | Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as… | `src/backend/routes/pi.py:174-198` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:50` |
+| [`DismissFindingsRequest`](#interface-DismissFindingsRequest) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:248-249` |
+| [`FileList`](#interface-FileList) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:67-68` |
+| [`FileMatch`](#interface-FileMatch) | class | ×0 | ×0 | A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks. | `src/backend/routes/pi.py:60-64` |
+| [`FindingsRepoRequest`](#interface-FindingsRepoRequest) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:240-241` |
+| [`FindingsRequest`](#interface-FindingsRequest) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:244-245` |
+| [`GENERATED_FILE`](#interface-GENERATED_FILE) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:48` |
+| [`InstalledPackage`](#interface-InstalledPackage) | class | ×0 | ×0 | A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. | `src/backend/routes/pi.py:85-89` |
+| [`MAX_COMPLETION_FILES`](#interface-MAX_COMPLETION_FILES) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:46` |
+| [`MemoryEditRequest`](#interface-MemoryEditRequest) | class | ×0 | ×0 | The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result. | `src/backend/routes/pi.py:202-205` |
+| [`PastedVideo`](#interface-PastedVideo) | class | ×0 | ×0 | A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`). | `src/backend/routes/pi.py:71-75` |
+| [`RepositoryOut`](#interface-RepositoryOut) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:55-57` |
+| [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:159-171` |
+| [`get_findings_panel`](#interface-get_findings_panel) | function | ×0 | ×0 | The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill. | `src/backend/routes/pi.py:266-274` |
+| [`get_memory_topic`](#interface-get_memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/backend/routes/pi.py:223-225` |
+| [`get_memory_tree`](#interface-get_memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/backend/routes/pi.py:217-219` |
+| [`get_packages`](#interface-get_packages) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:110-111` |
+| [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:115-137` |
+| [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:52` |
+| [`post_dismiss_findings`](#interface-post_dismiss_findings) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:285-288` |
+| [`post_finding_details`](#interface-post_finding_details) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:278-281` |
+| [`post_findings_clean_up`](#interface-post_findings_clean_up) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:299-301` |
+| [`post_memory_edit`](#interface-post_memory_edit) | function | ×0 | ×0 | Apply *edits* to the user memory as the user, one result per edit. | `src/backend/routes/pi.py:229-231` |
+| [`post_paste`](#interface-post_paste) | function | ×0 | ×0 | Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as… | `src/backend/routes/pi.py:175-199` |
+| [`post_reopen_findings`](#interface-post_reopen_findings) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:292-295` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:51` |
+
+<a id="interface-DismissFindingsRequest"></a>
+
+**`DismissFindingsRequest`** · `src/backend/routes/pi.py:248-249` · class · ×0 files · ×0 uses
+
+```python
+class DismissFindingsRequest(FindingsRequest)
+```
 
 <a id="interface-FileList"></a>
 
-**`FileList`** · `src/backend/routes/pi.py:66-67` · class · ×0 files · ×0 uses
+**`FileList`** · `src/backend/routes/pi.py:67-68` · class · ×0 files · ×0 uses
 
 ```python
 class FileList(BaseModel)
@@ -87,7 +104,7 @@ class FileList(BaseModel)
 
 <a id="interface-FileMatch"></a>
 
-**`FileMatch`** · `src/backend/routes/pi.py:59-63` · class · ×0 files · ×0 uses
+**`FileMatch`** · `src/backend/routes/pi.py:60-64` · class · ×0 files · ×0 uses
 
 ```python
 class FileMatch(BaseModel)
@@ -95,9 +112,25 @@ class FileMatch(BaseModel)
 
 A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks.
 
+<a id="interface-FindingsRepoRequest"></a>
+
+**`FindingsRepoRequest`** · `src/backend/routes/pi.py:240-241` · class · ×0 files · ×0 uses
+
+```python
+class FindingsRepoRequest(BaseModel)
+```
+
+<a id="interface-FindingsRequest"></a>
+
+**`FindingsRequest`** · `src/backend/routes/pi.py:244-245` · class · ×0 files · ×0 uses
+
+```python
+class FindingsRequest(FindingsRepoRequest)
+```
+
 <a id="interface-GENERATED_FILE"></a>
 
-**`GENERATED_FILE`** · `src/backend/routes/pi.py:47` · constant · ×0 files · ×0 uses
+**`GENERATED_FILE`** · `src/backend/routes/pi.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 GENERATED_FILE
@@ -105,7 +138,7 @@ GENERATED_FILE
 
 <a id="interface-InstalledPackage"></a>
 
-**`InstalledPackage`** · `src/backend/routes/pi.py:84-88` · class · ×0 files · ×0 uses
+**`InstalledPackage`** · `src/backend/routes/pi.py:85-89` · class · ×0 files · ×0 uses
 
 ```python
 class InstalledPackage(BaseModel)
@@ -115,7 +148,7 @@ A `packages` entry of Pi's user `settings.json`: its source as written, the npm 
 
 <a id="interface-MAX_COMPLETION_FILES"></a>
 
-**`MAX_COMPLETION_FILES`** · `src/backend/routes/pi.py:45` · constant · ×0 files · ×0 uses
+**`MAX_COMPLETION_FILES`** · `src/backend/routes/pi.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_COMPLETION_FILES
@@ -123,7 +156,7 @@ MAX_COMPLETION_FILES
 
 <a id="interface-MemoryEditRequest"></a>
 
-**`MemoryEditRequest`** · `src/backend/routes/pi.py:201-204` · class · ×0 files · ×0 uses
+**`MemoryEditRequest`** · `src/backend/routes/pi.py:202-205` · class · ×0 files · ×0 uses
 
 ```python
 class MemoryEditRequest(BaseModel)
@@ -133,7 +166,7 @@ The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edi
 
 <a id="interface-PastedVideo"></a>
 
-**`PastedVideo`** · `src/backend/routes/pi.py:70-74` · class · ×0 files · ×0 uses
+**`PastedVideo`** · `src/backend/routes/pi.py:71-75` · class · ×0 files · ×0 uses
 
 ```python
 class PastedVideo(BaseModel)
@@ -143,27 +176,15 @@ A stored paste: `path` absolute, `mention` relative to the session folder (what 
 
 <a id="interface-RepositoryOut"></a>
 
-**`RepositoryOut`** · `src/backend/routes/pi.py:54-56` · class · ×0 files · ×0 uses
+**`RepositoryOut`** · `src/backend/routes/pi.py:55-57` · class · ×0 files · ×0 uses
 
 ```python
 class RepositoryOut(BaseModel)
 ```
 
-<a id="interface-get_explorations"></a>
-
-**`get_explorations`** · `src/backend/routes/pi.py:234-241` · function · ×0 files · ×0 uses
-
-```python
-async def get_explorations(repo: str, session: Annotated[list[str] | None, Query()] = None) -> genai_host.Explorations | JSONResponse
-```
-
-The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
-
-With *session* ids only those holding a finding one of these agent sessions recorded.
-
 <a id="interface-get_files"></a>
 
-**`get_files`** · `src/backend/routes/pi.py:158-170` · function · ×0 files · ×0 uses
+**`get_files`** · `src/backend/routes/pi.py:159-171` · function · ×0 files · ×0 uses
 
 ```python
 async def get_files(
@@ -177,21 +198,24 @@ async def get_files(
 Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI
 ranks it), cut to *limit* when given.
 
-<a id="interface-get_findings_overview"></a>
+<a id="interface-get_findings_panel"></a>
 
-**`get_findings_overview`** · `src/backend/routes/pi.py:245-249` · function · ×0 files · ×0 uses
+**`get_findings_panel`** · `src/backend/routes/pi.py:266-274` · function · ×0 files · ×0 uses
 
 ```python
-async def get_findings_overview(
-    path: str, session: Annotated[list[str] | None, Query()] = None
-) -> genai_host.FindingsOverview | JSONResponse
+async def get_findings_panel(
+    repo: str,
+    session: Annotated[list[str] | None, Query()] = None,
+    exploration: str | None = None,
+    open_sections: Annotated[list[genai_host.PanelSection] | None, Query(alias="open")] = None,
+) -> genai_host.FindingsPanel | JSONResponse
 ```
 
-The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded.
+The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill.
 
 <a id="interface-get_memory_topic"></a>
 
-**`get_memory_topic`** · `src/backend/routes/pi.py:222-224` · function · ×0 files · ×0 uses
+**`get_memory_topic`** · `src/backend/routes/pi.py:223-225` · function · ×0 files · ×0 uses
 
 ```python
 async def get_memory_topic(path: str | None = None) -> genai_host.Topic | JSONResponse
@@ -201,7 +225,7 @@ The user memory's topic *path* with its facts.
 
 <a id="interface-get_memory_tree"></a>
 
-**`get_memory_tree`** · `src/backend/routes/pi.py:216-218` · function · ×0 files · ×0 uses
+**`get_memory_tree`** · `src/backend/routes/pi.py:217-219` · function · ×0 files · ×0 uses
 
 ```python
 async def get_memory_tree(path: str | None = None) -> list[genai_host.TopicNode] | JSONResponse
@@ -211,7 +235,7 @@ The user memory's topics below *path*, the whole tree without it.
 
 <a id="interface-get_packages"></a>
 
-**`get_packages`** · `src/backend/routes/pi.py:109-110` · function · ×0 files · ×0 uses
+**`get_packages`** · `src/backend/routes/pi.py:110-111` · function · ×0 files · ×0 uses
 
 ```python
 async def get_packages() -> list[InstalledPackage]
@@ -219,7 +243,7 @@ async def get_packages() -> list[InstalledPackage]
 
 <a id="interface-get_repositories"></a>
 
-**`get_repositories`** · `src/backend/routes/pi.py:114-136` · function · ×0 files · ×0 uses
+**`get_repositories`** · `src/backend/routes/pi.py:115-137` · function · ×0 files · ×0 uses
 
 ```python
 async def get_repositories(
@@ -235,15 +259,39 @@ Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their 
 
 <a id="interface-http_router"></a>
 
-**`http_router`** · `src/backend/routes/pi.py:51` · constant · ×0 files · ×0 uses
+**`http_router`** · `src/backend/routes/pi.py:52` · constant · ×0 files · ×0 uses
 
 ```python
 http_router
 ```
 
+<a id="interface-post_dismiss_findings"></a>
+
+**`post_dismiss_findings`** · `src/backend/routes/pi.py:285-288` · function · ×0 files · ×0 uses
+
+```python
+async def post_dismiss_findings(request: DismissFindingsRequest) -> genai_host.Acknowledged | JSONResponse
+```
+
+<a id="interface-post_finding_details"></a>
+
+**`post_finding_details`** · `src/backend/routes/pi.py:278-281` · function · ×0 files · ×0 uses
+
+```python
+async def post_finding_details(request: FindingsRequest) -> genai_host.FindingDetailsList | JSONResponse
+```
+
+<a id="interface-post_findings_clean_up"></a>
+
+**`post_findings_clean_up`** · `src/backend/routes/pi.py:299-301` · function · ×0 files · ×0 uses
+
+```python
+async def post_findings_clean_up(request: FindingsRepoRequest) -> genai_host.Acknowledged | JSONResponse
+```
+
 <a id="interface-post_memory_edit"></a>
 
-**`post_memory_edit`** · `src/backend/routes/pi.py:228-230` · function · ×0 files · ×0 uses
+**`post_memory_edit`** · `src/backend/routes/pi.py:229-231` · function · ×0 files · ×0 uses
 
 ```python
 async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults | JSONResponse
@@ -253,7 +301,7 @@ Apply *edits* to the user memory as the user, one result per edit.
 
 <a id="interface-post_paste"></a>
 
-**`post_paste`** · `src/backend/routes/pi.py:174-198` · function · ×0 files · ×0 uses
+**`post_paste`** · `src/backend/routes/pi.py:175-199` · function · ×0 files · ×0 uses
 
 ```python
 async def post_paste(
@@ -267,9 +315,17 @@ async def post_paste(
 Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as
 `.pi/pastes/<YYYYMMDD-HHMMSS>-<name>.<ext>`. Unknown folder 404, no mp4/webm/mov/mkv 400, over 200 MB 413.
 
+<a id="interface-post_reopen_findings"></a>
+
+**`post_reopen_findings`** · `src/backend/routes/pi.py:292-295` · function · ×0 files · ×0 uses
+
+```python
+async def post_reopen_findings(request: FindingsRequest) -> genai_host.Acknowledged | JSONResponse
+```
+
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/pi.py:50` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/pi.py:51` · constant · ×0 files · ×0 uses
 
 ```python
 router

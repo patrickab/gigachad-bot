@@ -9,6 +9,8 @@
 //   files stay relative; `hide.contextFiles` becomes absolute paths or `workspace:<relative path>`
 // - a field left out or written empty takes its default; an empty body sets no system prompt
 // - `worktree` is a top-level boolean of both file kinds, outside `defaults` and not hideable
+// - `categories_findings_additional` is a key of role files only: names to sentences, added up over the chain, a name
+//   in two of its files refused; it is checked here and given no meaning
 // - a role file without `include` must set `defaults.harness` and `defaults.model` (messages as `loadRole` always gave);
 //   with `include` its `defaults` are optional and partial; the chain's base has no `include`, so a chain always sets both
 // - `readText` replaces only the reads of role files; referenced files (`role:` context files, a `handoff` file) are
@@ -65,7 +67,8 @@ const THINKING_LEVELS: Record<ThinkingLevel, true> = {
 };
 
 const SHARED_FIELDS = ["worktree", "tools", "mcpServers", "serverTools", "skills", "contextFiles", "defaults", "harness", "hide"];
-const ROLE_FILE_FIELDS = ["name", "handoff", "include", ...SHARED_FIELDS];
+const CATEGORIES_FIELD = "categories_findings_additional";
+const ROLE_FILE_FIELDS = ["name", "handoff", "include", CATEGORIES_FIELD, ...SHARED_FIELDS];
 const PLACE_FILE_FIELDS = ["role", ...SHARED_FIELDS];
 const DEFAULTS_FIELDS = ["harness", "model", "thinking"];
 const HIDE_FIELDS = ["tools", "mcpServers", "serverTools", "skills", "contextFiles", "harness"];
@@ -80,6 +83,7 @@ type HarnessBlocks = Pick<PlaceLayer, "harnessExtras" | "harnessContextFiles">;
 /** The error a file's issues are thrown as. */
 type InvalidFileError = (issues: string[]) => Error;
 type LayerFields = Omit<PlaceLayer, "source">;
+type FindingCategories = NonNullable<Role["categoriesFindingsAdditional"]>;
 
 /** A role file read on its own, before its chain is followed. */
 type RoleFile = {
@@ -87,6 +91,7 @@ type RoleFile = {
   path: string;
   name: string;
   handoffSchema: JsonSchema | null;
+  categoriesFindingsAdditional?: FindingCategories;
   /** Absolute path of the base role, when the file has `include`. */
   include?: string;
   text: string;
@@ -100,6 +105,8 @@ export type RoleChain = {
   path: string;
   /** The nearest `handoff` of the chain. */
   handoffSchema: JsonSchema | null;
+  /** Those of all files of the chain; absent when none sets any. */
+  categoriesFindingsAdditional?: FindingCategories;
   /** Each file's text as read, in the order of `layers`: the bytes the config version hashes. */
   texts: string[];
 };
@@ -152,7 +159,9 @@ export async function readRoleChain(
   const layers = files.map((file) => file.layer);
   const askedFile = filesChildFirst[0]!;
   const nearestHandoff = filesChildFirst.find((file) => file.handoffSchema !== null);
+  const categories = addUpFindingCategories(files);
   return {
+    ...(categories === undefined ? {} : { categoriesFindingsAdditional: categories }),
     layers,
     name: askedFile.name,
     path: askedPath,
@@ -184,8 +193,11 @@ export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer):
     serverTools: layer.serverTools,
   };
   const worktree = layer.worktree === undefined ? {} : { worktree: layer.worktree };
+  const { categoriesFindingsAdditional } = chain;
+  const categories = categoriesFindingsAdditional === undefined ? {} : { categoriesFindingsAdditional };
   const hidesAnything = Object.keys(layer.hide).length > 0;
-  return hidesAnything ? { ...role, ...worktree, hide: layer.hide } : { ...role, ...worktree };
+  const hide = hidesAnything ? { hide: layer.hide } : {};
+  return { ...role, ...worktree, ...categories, ...hide };
 }
 
 async function readTextFromDisk(absolutePath: string): Promise<string | null> {
@@ -206,6 +218,24 @@ function throwOnIncludeCycle(filesChildFirst: RoleFile[], nextPath: string): voi
   throw new RoleError("invalid", readPaths.at(-1)!, [`include: the include chain forms a cycle: ${cycle}`]);
 }
 
+/** The categories of a chain's files (base first) as one map. Throws `RoleError` at the file that repeats a name. */
+function addUpFindingCategories(files: RoleFile[]): FindingCategories | undefined {
+  const pathByName = new Map<string, string>();
+  const entries: [string, string][] = [];
+  for (const file of files) {
+    for (const [name, sentence] of Object.entries(file.categoriesFindingsAdditional ?? {})) {
+      const earlierPath = pathByName.get(name);
+      if (earlierPath !== undefined) {
+        const issue = `${CATEGORIES_FIELD}.${name}: already set by the included role file ${earlierPath}`;
+        throw new RoleError("invalid", file.path, [issue]);
+      }
+      pathByName.set(name, file.path);
+      entries.push([name, sentence]);
+    }
+  }
+  return entries.length === 0 ? undefined : Object.fromEntries(entries);
+}
+
 async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
   const invalid: InvalidFileError = (issues) => new RoleError("invalid", path, issues);
   const { frontmatter, body } = splitFrontmatter(text, "role", invalid);
@@ -217,11 +247,12 @@ async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
   const hasInclude = frontmatter.include !== undefined && frontmatter.include !== null;
   const include = readFilePath(frontmatter.include, "include", directory, issues);
   const handoffSchema = await readHandoffSchema(frontmatter.handoff, directory, issues);
+  const categories = readFindingCategories(frontmatter[CATEGORIES_FIELD], issues);
   const fields = await readLayerFields(frontmatter, body, directory, !hasInclude, issues);
 
   if (issues.length > 0) throw invalid(issues);
   const layer: PlaceLayer = { source: { place: "role", path, name }, ...fields };
-  const roleFile: RoleFile = { layer, path, name, handoffSchema, text };
+  const roleFile: RoleFile = { layer, path, name, handoffSchema, categoriesFindingsAdditional: categories, text };
   return include === undefined ? roleFile : { ...roleFile, include };
 }
 
@@ -302,6 +333,22 @@ function readName(value: unknown, rolePath: string, issues: string[]): string {
   const stem = fileName.slice(0, -ROLE_FILE_SUFFIX.length);
   if (value !== stem) issues.push(`name: "${value}" differs from the file stem "${stem}"`);
   return value;
+}
+
+function readFindingCategories(value: unknown, issues: string[]): FindingCategories | undefined {
+  if (value === undefined || value === null) return undefined;
+  const isNonEmptyMapping = isPlainObject(value) && Object.keys(value).length > 0;
+  if (!isNonEmptyMapping) {
+    issues.push(`${CATEGORIES_FIELD}: must map at least one category name to a sentence`);
+    return undefined;
+  }
+  for (const [name, sentence] of Object.entries(value)) {
+    if (isBlankText(name)) issues.push(`${CATEGORIES_FIELD}: a category name is blank`);
+    const isSentence = typeof sentence === "string" && !isBlankText(sentence);
+    if (!isSentence) issues.push(`${CATEGORIES_FIELD}.${name}: must be a sentence that is not blank`);
+  }
+  // A bad entry is in `issues`, so the file is refused and this value never used.
+  return value as FindingCategories;
 }
 
 function readWorktree(value: unknown, issues: string[]): Pick<PlaceLayer, "worktree"> {
@@ -618,6 +665,10 @@ function isStringArray(value: unknown): value is string[] {
 
 function isStringRecord(value: unknown): value is Record<string, string> {
   return isPlainObject(value) && Object.values(value).every((item) => typeof item === "string");
+}
+
+function isBlankText(text: string): boolean {
+  return text.trim() === "";
 }
 
 function isNonEmptyString(value: unknown): value is string {
