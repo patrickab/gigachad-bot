@@ -4,7 +4,7 @@
  * The agents are threads of an engine of the case's own, with its tool server.
  *
  * - `scenario(name, script, body)`: a `test` whose body gets a `Case`: its dir, a repo, `act` (= `callAction` with the
- *   repo as cwd and the case's origin), `until` (the notifier looks before each check) and `wait` (`tasks.wait`), both
+ *   repo as cwd and the case's origin), `until` (the notifier also looks once a second) and `wait` (`tasks.wait`), both
  *   until the scenario's deadline (`SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS`), the notices its origin got, the model calls seen. The environment
  *   (`PI_CODING_AGENT_DIR`, `HOME`, `GIGACHAD_MACHINE_FILE`, git identity, `PI_OFFLINE`) is the case's while the body runs, restored after; its
  *   runners, tool server and engine service (which ends its Pi processes) are stopped and the server closed
@@ -74,6 +74,8 @@ const SCENARIO_TIMEOUT_MS = 300_000;
  * deletes the case's dir.
  */
 const CLEANUP_MARGIN_MS = 45_000;
+/** How often a waiting scenario makes the notifier look, for what changed before it watched. */
+const LOOK_INTERVAL_MS = 1000;
 /** The least `timeoutMs` `tasks.wait` takes (`WAIT_TIMEOUT_MS`). */
 const MIN_WAIT_MS = 1000;
 
@@ -248,6 +250,13 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       const origin = crypto.randomUUID();
       const onError = (error: unknown) => console.error("scenario notifier:", error);
       const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), isTaskSession: () => false, onError, lastTurnAt: null });
+      let lastLookAt = 0;
+      /** A look is a process of its own, and the notifier looks by itself once a file it watches changes. */
+      const lookNowAndThen = async (): Promise<void> => {
+        if (Date.now() - lastLookAt < LOOK_INTERVAL_MS) return;
+        await notifier.look();
+        lastLookAt = Date.now();
+      };
       const act = (action: string, params: Record<string, unknown> = {}, cwd = repo) => callAction(action, params, { cwd, origin });
       try {
         await body({
@@ -259,7 +268,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
           act,
           addRepo,
           git: (...args) => git(repo, ...args),
-          until: (check, ms = timeLeftMs()) => until(() => notifier.look().then(check), ms),
+          until: (check, ms = timeLeftMs()) => until(() => lookNowAndThen().then(check), ms),
           wait: (params) => act("tasks.wait", { ...params, timeoutMs: timeLeftMs() }),
         });
       } finally {

@@ -82,7 +82,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:85-86` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×5 | ×24 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/content/architecture_workspace.py:164-258` |
-| [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×4 | ×5 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:49-50` |
+| [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×4 | ×5 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
 | [`ArchitectureError`](lib/content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:50-51` |
@@ -169,6 +169,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ChatList`](lib/threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link and its linked threads the user owns and the engine still has, unarchived, in link order. | `src/lib/threads/workbench_chats.py:86-90` |
 | [`ChatThreadNotFound`](lib/threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:54-55` |
 | [`ChatUploads`](lib/content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/content/attachments.py:131-253` |
+| [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:201-244` |
 | [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:50-52` |
 | [`ClipboardError`](lib/host_programs/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/host_programs/neovim_session.py:126-127` |
 | [`DecidedEntry`](lib/threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:200-207` |
@@ -276,7 +277,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
 | [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:126-129` |
 | [`get_preview`](lib/previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:162-171` |
-| [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
+| [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
 | [`head_cursor`](lib/storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/storage/changes.py:89-92` |
 | [`holds_root_document`](lib/host_files/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/host_files/latex.py:430-432` |
 | [`image_thumbnail`](lib/model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:195-204` |
@@ -287,7 +288,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`list_directories`](lib/host_files/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_files/host_access.py:81-92` |
 | [`load_json`](lib/foundation/json_io.py.md#interface-load_json) | function | ×1 | ×1 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
 | [`machine_settings`](lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×1 | ×1 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:45-54` |
-| [`main_checkout`](lib/foundation/git.py.md#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:111-123` |
+| [`main_checkout`](lib/foundation/git.py.md#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:112-124` |
 | [`may_move_project_folders`](lib/content/project_store.py.md#interface-may_move_project_folders) | function | ×1 | ×1 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:94-100` |
 | [`mime_for`](lib/foundation/mime.py.md#interface-mime_for) | function | ×1 | ×3 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`new_folder`](lib/content/workbench.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/content/workbench.py:64-74` |
@@ -452,7 +453,7 @@ class ArchitectureStore
 
 Reads and commits the workspace rooted at one location of *files*.
 
-**`GitError`** · `src/lib/foundation/git.py:49-50` · class · ×4 files · ×5 uses
+**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×4 files · ×5 uses
 
 ```python
 class GitError(RuntimeError)
@@ -1141,6 +1142,14 @@ class ChatUploads
 ```
 
 The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey.
+
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:201-244` · class · ×1 files · ×2 uses
+
+```python
+class CheckoutWatcher
+```
+
+Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set.
 
 **`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:50-52` · class · ×1 files · ×1 uses
 
@@ -1983,7 +1992,7 @@ The preview of *task_id*, None when none was started or it was stopped.
 without all of them answering, else `starting`. A failed preview keeps its logs and ports until it is stopped
 or started again.
 
-**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×1 files · ×3 uses
+**`git_text`** · `src/lib/foundation/git.py:54-67` · function · ×1 files · ×3 uses
 
 ```python
 def git_text(
@@ -2081,7 +2090,7 @@ def machine_settings() -> MachineSettings
 
 Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails.
 
-**`main_checkout`** · `src/lib/foundation/git.py:111-123` · function · ×1 files · ×1 uses
+**`main_checkout`** · `src/lib/foundation/git.py:112-124` · function · ×1 files · ×1 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None

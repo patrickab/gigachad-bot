@@ -362,7 +362,7 @@ const WAVE_LIST_ROW: Spec<WaveListRow> = {
   fields: {
     id: "string", tag: "string", repo: "string", title: "string", stage: "string", reason: { nullable: "string" }, running: "boolean",
     interrupted: "boolean", attention: "boolean", counts: { fields: { total: "number", done: "number" } },
-    tasks: { array: { fields: { id: "string", state: "string" } } },
+    origin: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
   },
 }
 /** The parts of `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */

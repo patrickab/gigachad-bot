@@ -147,7 +147,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×84 | ×262 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×37 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×28 | ×52 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
-| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×26 | ×33 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
+| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×26 | ×33 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:33-44` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×17 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×10 | ×13 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
@@ -324,7 +324,7 @@ export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled
 
 Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×26 files · ×33 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:33-44` · function · ×26 files · ×33 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
@@ -332,7 +332,7 @@ export function StatusDot({ tone, hollow = false, large = false, icon: Icon, cla
 })
 ```
 
-Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
+Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, two pulses of blue and two of yellow in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
 
 **`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×11 files · ×13 uses
 

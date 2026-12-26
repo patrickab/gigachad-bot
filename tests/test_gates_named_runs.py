@@ -95,15 +95,15 @@ def test_a_case_of_a_file_that_does_not_load_fails_with_its_error(repository_cop
     assert "no such case" not in run.stdout
 
 
-SLOW_BUN = 'import { test } from "bun:test";\ntest("slow", () => Bun.sleep(3000));\n'
-SLOW_VITEST = 'import { test } from "vitest";\ntest("slow", () => new Promise((end) => setTimeout(end, 3000)));\n'
-SLOW_PYTEST = "import time\n\ndef test_slow() -> None: time.sleep(3)\n"
+SLOW_BUN = 'import { test } from "bun:test";\ntest("slow", () => Bun.sleep(1500));\n'
+SLOW_VITEST = 'import { test } from "vitest";\ntest("slow", () => new Promise((end) => setTimeout(end, 1500)));\n'
+SLOW_PYTEST = "import time\n\ndef test_slow() -> None: time.sleep(1.5)\n"
 LIMITED_TESTS = {"packages/sample/a.test.ts": SLOW_BUN, "src/frontend/slow.test.ts": SLOW_VITEST, "tests/test_slow.py": SLOW_PYTEST}
 
 
 @pytest.fixture
 def slow_tests(repository_copy, sample_package) -> Iterator[None]:
-    """A test of 3 s per runner; a preload and vitest's configuration set default limits that let it pass."""
+    """A test of 1.5 s per runner; a preload and vitest's configuration set default limits that let it pass."""
     (sample_package / "bunfig.toml").write_text('[test]\npreload = ["./preload.ts"]\n')
     (sample_package / "preload.ts").write_text('import { setDefaultTimeout } from "bun:test";\nsetDefaultTimeout(30_000);\n')
     config = repository_copy / "src/frontend/vitest.config.ts"

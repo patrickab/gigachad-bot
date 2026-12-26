@@ -6,6 +6,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { SessionCard } from "@/components/ui/SessionCard"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { useSupervisedWork } from "@/features/threads/useSupervisedWork"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useWatchedThreadWorkspace, useWorkspaceJobs } from "@/features/threads/threadWorkspace"
@@ -22,15 +23,16 @@ const INBOX_AGE_MS = 60 * 60_000
 const INBOX_GROUPS = ["Needs you", "Running", "Pinned", "Recent"] as const
 type InboxGroup = typeof INBOX_GROUPS[number]
 
-/** The group of a session; a review or merge runs without the user, so it counts as running. */
-function inboxGroup({ waiting, failed, running, workspaceJob }: SessionStatus, pinned: boolean): InboxGroup {
+/** The group of a session; a review or merge and the session's waves run without the user, so they count as running. */
+function inboxGroup({ waiting, failed, running, workspaceJob, factoryWork }: SessionStatus, pinned: boolean): InboxGroup {
   if (waiting) return "Needs you"
   if (running || workspaceJob) return "Running"
   if (failed) return "Needs you"
+  if (factoryWork) return "Running"
   return pinned ? "Pinned" : "Recent"
 }
 
-/** Lists the sessions pinned, waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
+/** Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void }) {
   const { rows: listed } = useSessionRows()
   const statuses = useSessionStatuses(listed)
@@ -44,13 +46,14 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const [error, setError] = useState("")
   // Of every session, so one whose merge began in its tab is listed too, and watched from then on
   const jobs = useWorkspaceJobs(listed.map((row) => row.key).sort())
-  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), workspaceJob: jobs.get(row.key) })
+  const factoryWorkOf = useSupervisedWork(listed.filter((row) => !row.thread.archived))
+  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), workspaceJob: jobs.get(row.key), factoryWork: factoryWorkOf(row) })
   // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
   const [renaming, setRenaming] = useState<{ key: string; group: InboxGroup } | null>(null)
   const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row), row.pinned)
   const isDue = (row: SessionRow) => {
-    const { waiting, unread, running, workspaceJob } = statusOf(row)
-    return renaming?.key === row.key || row.pinned || waiting || unread || running || workspaceJob !== undefined || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+    const { waiting, unread, running, workspaceJob, factoryWork } = statusOf(row)
+    return renaming?.key === row.key || row.pinned || waiting || unread || running || workspaceJob !== undefined || factoryWork !== undefined || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
   }
   const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
   const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))

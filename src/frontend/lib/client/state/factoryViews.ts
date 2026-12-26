@@ -14,6 +14,8 @@ const RELEASE_REST_MS = 30_000
 const BOARD_WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
 /** The parts of `waves.list` a session's readers show. */
 export const SESSION_WAVE_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const satisfies readonly WavesListPart[]
+/** The part of `waves.list` the inbox shows. */
+const INBOX_WAVE_PARTS = ["waveRows"] as const satisfies readonly WavesListPart[]
 
 declare const IS_DECLARED: unique symbol
 
@@ -46,6 +48,10 @@ export const FACTORY_VIEWS = {
   /** A session's factory work: its top bar, panel and phone view. */
   sessionWork: {
     waves: (sessionId: string) => declareRead("waves.list", { origin: sessionId, parts: SESSION_WAVE_PARTS }),
+  },
+  /** The inbox's supervisor sessions: every session's waves in one read, as rows that name their session. */
+  inbox: {
+    waves: () => declareRead("waves.list", { parts: INBOX_WAVE_PARTS }),
   },
   releaseIndicator: {
     status: (repo: string) => declareRead("release.status", { repo }, RELEASE_REST_MS),

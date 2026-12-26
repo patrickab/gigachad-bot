@@ -64,7 +64,7 @@ change log + SSE                    |-- /v1 completion gateway
 - Where fresh values come from:
   - Lists with change rows: `watchDocumentLists`, mounted once in `AppShell`. The phone has no `AppShell`: its lists subscribe themselves
   - Plugins, project lists with folder entries or architecture sources, and architectures: `revalidateOnActivation`, when a tab comes to the front
-  - Mount trees and worktrees: `revalidateMounts`, while the sidebar is open
+  - Mount trees, worktrees and git marks: `watchCheckouts` over `WS /api/files/watch`, while the sidebar is open. `lib/host_files/checkout_watch.py` reports a checkout when git's answer for it changes. It follows no ignored file, no folder outside a repository and no checkout above its folder limit: `revalidateMounts` reads those when a tab comes to the front or the sidebar opens
   - Threads: `WS /api/threads/ws`. A thread's workspace is polled
   - Open disk files: `WS /api/files/watch`
   - The factory: `WS /api/factory/changes`

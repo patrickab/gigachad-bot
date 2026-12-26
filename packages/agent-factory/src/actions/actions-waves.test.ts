@@ -101,6 +101,13 @@ describe("waves", () => {
     await expectError(list({ parts: "waves" }), "invalid");
   });
 
+  test("a wave's row names the session that declared it, so one listing serves every session", async () => {
+    const repo = await registeredRepo();
+    const id = crypto.randomUUID();
+    await createWave({ id, repo, tag: "factory/w1", plan: null, title: "feat: w", request: "r", branch: "main-factory-w1", target: "main", base: "abc", origin: "session-a", createdAt: new Date().toISOString(), overrides: {} });
+    expect(await callAction("waves.list", { repo, parts: ["waveRows"] })).toMatchObject({ waveRows: [{ id, origin: "session-a" }] });
+  });
+
   test("waves.list's text of an answer in parts names the parts instead of claiming there are no waves", () => {
     const { card } = actionView("waves.list", { parts: ["cost"] }, { version: 1, cost: 2 });
     expect(card).toMatchObject({ title: "waves.list: cost" });

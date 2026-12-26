@@ -40,16 +40,17 @@ Facts:
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../features/factory/panel/useFastLaneTasks.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
+- [`src/frontend/features/threads/useSupervisedWork.ts`](../features/threads/useSupervisedWork.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRead`](#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
+| [`useFactoryRead`](#interface-useFactoryRead) | function | ×7 | ×9 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
 
 <a id="interface-useFactoryRead"></a>
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×6 files · ×8 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×7 files · ×9 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(

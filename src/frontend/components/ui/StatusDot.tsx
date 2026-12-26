@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-export type StatusTone = "idle" | "active" | "attention" | "decision" | "error" | "done" | "ready" | "landing"
+export type StatusTone = "idle" | "active" | "attention" | "decision" | "error" | "done" | "ready" | "landing" | "active-landing"
 
 const TONE_CLASS: Record<StatusTone, string> = {
   idle: "bg-ink-faint",
@@ -14,6 +14,7 @@ const TONE_CLASS: Record<StatusTone, string> = {
   done: "bg-diff-added",
   ready: "bg-ink-subtle",
   landing: "bg-warning animate-pulse",
+  "active-landing": "active-landing-dot",
 }
 
 const TONE_RING: Record<StatusTone, string> = {
@@ -25,9 +26,10 @@ const TONE_RING: Record<StatusTone, string> = {
   done: "ring-diff-added",
   ready: "ring-ink-subtle",
   landing: "ring-warning animate-pulse",
+  "active-landing": "ring-working animate-pulse",
 }
 
-/** Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. */
+/** Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, two pulses of blue and two of yellow in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. */
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
   tone: StatusTone; hollow?: boolean; large?: boolean; icon?: LucideIcon; className?: string
 }) {

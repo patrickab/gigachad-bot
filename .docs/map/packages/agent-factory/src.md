@@ -51,7 +51,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`core.ts`](src/core.ts.md)                       | The factory's public programming interface: the package's main export, for running factory actions from code. |
 | [`detail-text.ts`](src/detail-text.ts.md)         | `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its… |
 | [`release.ts`](src/release.ts.md)                 | Promotes, rolls back and reports releases: which built version of the factory this machine actually runs. |
-| [`test-preload.ts`](src/test-preload.ts.md)       | Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind. |
+| [`test-preload.ts`](src/test-preload.ts.md)       | Test setup loaded before every test file of the factory: keeps tests off the machine's real factory. |
 
 ## Entry points
 

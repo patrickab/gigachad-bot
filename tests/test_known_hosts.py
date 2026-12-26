@@ -49,17 +49,20 @@ def signed_in(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(identity, "resolve_user", resolve_user)
     monkeypatch.setattr(identity, "get_postgres_pool", lambda: None)
-    monkeypatch.setitem(server.app.dependency_overrides, get_file_roots, mounted_roots)
     return logins
 
 
 @pytest.fixture
-def started_app(machine_file, signed_in, sweep_calls):  # noqa: F811
-    """Start the real app, its background work replaced, for a client that sends the forged headers."""
+def started_app(machine_file, signed_in, sweep_calls, monkeypatch):  # noqa: F811
+    """Start the real app, its background work replaced, for a client that sends the forged headers.
+
+    The override comes after the start: with one set, FastAPI analyses every dependency of the app again while it starts.
+    """
 
     @contextmanager
     def start() -> Iterator[TestClient]:
         with TestClient(server.app, headers=FORGED) as client:
+            monkeypatch.setitem(server.app.dependency_overrides, get_file_roots, mounted_roots)
             yield client
 
     return start
