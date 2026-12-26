@@ -2,6 +2,8 @@
 
 - A spare is a whole thread (session, owner, record, workspace) whose process runs, hidden from every list by its row in
   `thread_spares`. `start_thread` claims one that fits, else it starts a thread the slow way
+- A thread started without a spare gets its process started behind the answer, so that the first message need not wait
+  for it. A failure is only logged: the first message starts the process as usual
 - One is kept per place (`StartPlace`) used within `KEPT_FOR`, the most recent places first, at most a tenth of the
   machine's agent slots. A start or a turn (`place_for_turn`) that finds no room for its worktree gives every spare up and
   tries again, so spares never cost a user either
@@ -68,6 +70,8 @@ _FAILURES = (
 )
 
 _claimed = asyncio.Event()
+# The event loop holds only weak references to its tasks
+_process_starts: set[asyncio.Task[None]] = set()
 
 
 @dataclass(frozen=True)
@@ -108,7 +112,9 @@ async def start_thread(
 ) -> engine.ThreadSummary:
     """A new thread of the user in *cwd*: a spare that fits, else one started now (`user_threads.start_in_resolved_place`)."""
     if is_preview():
-        return await _start(pool, user_id, cwd, role, model, agent, title, branch)
+        thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
+        _start_process_behind(thread.thread_id)
+        return thread
     place = StartPlace(user_id, str(cwd), branch or "", role, agent.id if agent else "", model)
     thread = await _claim(pool, place) if title is None else None
     if thread is None:
@@ -118,6 +124,7 @@ async def start_thread(
             if not await _give_up_all(pool):
                 raise
             thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
+        _start_process_behind(thread.thread_id)
     await asyncio.to_thread(_remember_place, pool, place)
     _claimed.set()
     return thread
@@ -153,6 +160,20 @@ async def _start(
         branch=branch,
         register=None if spare is None else partial(_register, owners, spare),
     )
+
+
+def _start_process_behind(thread_id: str) -> None:
+    """Start the thread's agent process without making the caller wait for it."""
+    task = asyncio.create_task(_start_process(thread_id))
+    _process_starts.add(task)
+    task.add_done_callback(_process_starts.discard)
+
+
+async def _start_process(thread_id: str) -> None:
+    try:
+        await engine.commands(thread_id)  # the cheapest call that needs the process
+    except _FAILURES as exc:
+        log.warning("The process of thread %s was not started early: %s", thread_id, exc)
 
 
 async def _claim(pool: ConnectionPool, place: StartPlace) -> engine.ThreadSummary | None:
