@@ -169,8 +169,8 @@ function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: strin
   return { key, events: [event] };
 }
 
-/** A `left <point id>: <why>` line, also as a list item or in bold. */
-const LEFT_LINE = /^[\s*-]*left \[?([0-9a-f]{8})\]?:[ \t]*(.*\S)/gm;
+/** A `left <point id>: <why>` line, also as a list item, with line or id in bold or backticks. The why is group 3. */
+const LEFT_LINE = /^\s*(?:[-*]\s+)?([*`]*)left [[*`]*([0-9a-f]{8})[\]*`]*:[ \t]*(.*?\S)(?:\1)?\s*$/gm;
 
 /** The coder's last report with a handoff and its last message, which are not the commit message it was asked for. */
 async function closingMessages(taskId: string): Promise<string[]> {
@@ -185,7 +185,7 @@ async function leftReasons(view: WaveView, key: string): Promise<Map<string, str
   const notes = view.notes.flatMap((note) => (note.kind === "left" && note.task === key && note.point !== undefined ? [[note.point, note.text] as const] : []));
   const taskId = view.tasks.find((task) => task.key === key)?.taskId ?? null;
   const messages = taskId === null ? [] : await closingMessages(taskId);
-  const lines = messages.flatMap((message) => [...message.matchAll(LEFT_LINE)].map(([, id, why]) => [id, why] as const));
+  const lines = messages.flatMap((message) => [...message.matchAll(LEFT_LINE)].map(([, , id, why]) => [id, why] as const));
   return new Map([...notes, ...lines]);
 }
 

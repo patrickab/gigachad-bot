@@ -118,8 +118,13 @@ async function list(owner: PoolOwner, seats: Seat[], query: string | undefined):
   const pools = await Promise.all(
     seats.map(async (seat) => ({ seat, members: await owner.members(seat.pool.name, seat.address) })),
   );
-  // A caller can have many pools with nobody to contact, which a plain list only counts.
-  const shownPools = query === undefined ? pools.filter(({ seat, members }) => hasOtherListedMember(seat, members)) : pools;
+  // A caller can have many pools with nobody to contact or no match: none of those gets a section.
+  if (query !== undefined) {
+    const matching = pools.filter(({ members }) => members.some((member) => matchesQuery(member, query)));
+    if (matching.length === 0) return `No member matches "${query}"; list without query shows the members`;
+    return matching.map(({ seat, members }) => formatPool(seat, members, query)).join("\n\n");
+  }
+  const shownPools = pools.filter(({ seat, members }) => hasOtherListedMember(seat, members));
   const sections = shownPools.map(({ seat, members }) => formatPool(seat, members, query));
   const hiddenPoolCount = pools.length - shownPools.length;
   if (hiddenPoolCount > 0) {
@@ -142,7 +147,6 @@ function formatPool(seat: Seat, members: PoolMember[], query: string | undefined
     if (hiddenCount > 0) lines.push(`${hiddenCount} more not shown; find them with query`);
   } else {
     const hiddenCount = matches.length - listed.length;
-    if (matches.length === 0) lines.push(`No member matches "${query}"; list without query shows the members`);
     if (hiddenCount > 0) lines.push(`${hiddenCount} more match; narrow the query`);
   }
   return lines.join("\n");

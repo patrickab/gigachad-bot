@@ -247,6 +247,15 @@ test("list only counts a pool where nobody but the caller is listed", async () =
   expect((await call("both", { action: "list", query: "chair" })).text).toContain("post:chair");
 });
 
+test("a query shows only the pools with a match", async () => {
+  const oneMatch = (await call("both", { action: "list", query: "chair" })).text;
+  expect(oneMatch).toContain('Pool "club"');
+  expect(oneMatch).not.toContain('Pool "crew"');
+  const noMatch = (await call("both", { action: "list", query: "nobody" })).text;
+  expect(noMatch).toContain("No member matches");
+  expect(noMatch).not.toContain("Pool ");
+});
+
 test("a member listed on query only is found by a query and can be reached", async () => {
   pools.get("crew")!.push(member("post:archive", "Archive", { isListedOnQueryOnly: true }));
 

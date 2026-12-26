@@ -41,7 +41,7 @@ import { registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { liveRunners, taskInboxPath } from "./launch.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE } from "./output-limits.ts";
 import { runTaskCommand } from "./runner.ts";
-import { lastFactoryState } from "./session-inbox.ts";
+import { lastFactoryState, readInboxOffset } from "./session-inbox.ts";
 import { followUpMessages, rebuild } from "./state.ts";
 import { listTasks, signalTaskChanged, taskChangedPath, tasksDir, type TaskRecord, writeTask } from "./tasks.ts";
 import { MESSAGES_COMMAND } from "./thread-task.ts";
@@ -572,6 +572,50 @@ describe("the messages of the coder's pool", () => {
       expect(await readCount(record, "CONTRACT-NOTE")).toBe(1);
       const written = ["note-read.txt", "after-note.txt", "after-ask.txt"].filter((name) => existsSync(join(sessionFolder(sessionOf(record)), name)));
       expect(written).toEqual(["note-read.txt"]);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a partner's plain message steered in during the asking step delays no pause and is read once, with the answer",
+    async () => {
+      let question: PoolMessage | undefined;
+      const { record, seat } = await runWithPause([askStep, writeFileToolCall("after-ask.txt", "a\n"), reply("asked")], async (task) => {
+        question = await ask(task.seat, null);
+        await tell(task.seat, "PLAIN");
+        await until(async () => (await messagesTaken(task.record)).some((taken) => taken.includes("PLAIN")), STATE_WAIT_MS);
+      });
+      expect([await stateOf(record), await readCount(record, "PLAIN"), await isAllConfirmed(seat)]).toEqual(["waiting_answer", 0, false]);
+
+      await answer(seat, question!.id, "THIS-WAY");
+      await run(record, MESSAGES_COMMAND);
+      expect([await readCount(record, "PLAIN"), await readCount(record, "THIS-WAY"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "an older release's runner argument and inbox line with sender lines are posted into the pool and read once, the line's offset stored after its post",
+    async () => {
+      const { record, seat } = await pausedTask();
+      const inboxPath = taskInboxPath(record.id);
+      appendFileSync(inboxPath, `${JSON.stringify({ text: "From the supervisor:\nOLDER-LINE" })}\n`);
+      const offsetsAtPost: number[] = [];
+      const say = messageClient.say;
+      const posted = spyOn(messageClient, "say").mockImplementation(async (message) => {
+        offsetsAtPost.push(await readInboxOffset(inboxPath));
+        return say(message);
+      });
+      try {
+        await run(record, "From your orchestrator:\nOLDER-ARGUMENT");
+      } finally {
+        posted.mockRestore();
+      }
+
+      expect(offsetsAtPost).toEqual([0, 0]);
+      expect(await readInboxOffset(inboxPath)).toBe(statSync(inboxPath).size);
+      expect(await snapshotOf(record)).toMatchObject({ state: "done", round: 1 });
+      expect([await readCount(record, "OLDER-ARGUMENT"), await readCount(record, "OLDER-LINE"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
     },
     ENGINE_TEST_TIMEOUT_MS,
   );
