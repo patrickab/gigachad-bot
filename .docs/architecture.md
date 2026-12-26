@@ -375,8 +375,8 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
-- A preview's genai-host shares the machine's Pi engine. A live preview sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency. The other kinds rely on their empty database, in which nobody owns a real thread.
-- With `GIGACHAD_ENGINE_DIR` set to an absolute folder, genai-host runs a Pi engine of its own there instead (`sessions/`, `state/`), with the owner's Pi logins and its own gateway. The service ends with genai-host's process group, so whatever ends genai-host must signal the group; the sessions stay in the folder.
+- A live preview's genai-host shares the machine's Pi engine: it sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency.
+- The other kinds set `GIGACHAD_ENGINE_DIR` to a folder in their data directory: genai-host runs a Pi engine of its own there (`sessions/`, `state/`), with the owner's Pi logins and its own gateway. The service ends with genai-host's process group, so whatever ends genai-host must signal the group; the sessions stay in the folder.
 
 ## Neovim and shell
 

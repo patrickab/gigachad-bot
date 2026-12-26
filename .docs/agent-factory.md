@@ -300,10 +300,9 @@ Deeper behavior from here on.
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task worktree
-    - a preview runs the task's genai-host, backend and frontend; genai-host on its own ports and token files, without the OMP
-      gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
-      a preview never restarts or stops; with `GIGACHAD_ENGINE_DIR` set it runs an engine of its own instead
-      (`.docs/architecture.md`)
+    - a preview runs the task's genai-host, backend, frontend and C4 service; genai-host on its own ports and token files,
+      without the OMP gateway, with a Pi engine of its own (`GIGACHAD_ENGINE_DIR`, `.docs/architecture.md`). Only a live
+      preview connects to the machine's shared one, which it never restarts or stops
     - its model calls are pinned to the mini tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave's central branch's
