@@ -11,7 +11,8 @@
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
  *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
- *   `POST /logins/claude/start` and `/finish`, where it signs in to a further Claude subscription, which it stores itself
+ *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
+ *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account)
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
@@ -32,16 +33,19 @@
  */
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
-import type { SessionId } from "harness-bridge";
+import type { OAuthCredential } from "@earendil-works/pi-ai";
+import { SignInRefused, type SessionId } from "harness-bridge";
+import { claudeAccountLogin, providerLogins } from "harness-bridge/pi";
 import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { backendThreadRecords, configVersionStore } from "./engine/threadSetup.ts";
-import { ClaudeLoginRefused, finishClaudeLogin, renewLogin, startClaudeLogin } from "completion-bridge/pi";
+import { renewLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { handleExplorations } from "./explorations.ts";
+import { createLogins, type Logins } from "./logins.ts";
 import { handleMemory } from "./memory/routes.ts";
 import {
   BROWSER_STREAM_PATH,
@@ -51,7 +55,7 @@ import {
 } from "./tools/browserStream.ts";
 import { childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
-import { createBackendRequest } from "./tools/backend.ts";
+import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
 import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
 
@@ -67,6 +71,8 @@ export type ServerOptions = {
   tools?: ToolHost;
   /** Serves `WS /browser/stream`; without it that path answers 404. */
   browserSessions?: BrowserStreamSessions;
+  /** Serves `/logins` and the sign-in below it; without it those paths answer 404. */
+  logins?: Logins;
 };
 
 type SocketData = EngineSocketData | BrowserStreamSocketData;
@@ -77,8 +83,6 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const RENEW_LOGIN_PATH = "/logins/renew";
-const START_CLAUDE_LOGIN_PATH = "/logins/claude/start";
-const FINISH_CLAUDE_LOGIN_PATH = "/logins/claude/finish";
 const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
@@ -121,24 +125,14 @@ async function renewLoginRoute(request: Request): Promise<Response> {
   }
 }
 
-/** Starts a sign-in to a Claude subscription: `{url}` of the page that shows its code. */
-async function startClaudeLoginRoute(): Promise<Response> {
+/** Has the backend keep the login of a further Claude subscription; its refusal becomes the sign-in's. */
+async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void> {
   try {
-    return Response.json({ url: await startClaudeLogin() });
-  } catch {
-    return Response.json({ error: "The sign-in could not be started" }, { status: 502 });
-  }
-}
-
-/** Ends a started sign-in with `{code}`: `{login}`, the only answer that holds one. A refusal says why, without the provider's words. */
-async function finishClaudeLoginRoute(request: Request): Promise<Response> {
-  const { code } = (await request.json()) as { code: string };
-  try {
-    return Response.json({ login: await finishClaudeLogin(code) }, { headers: { "cache-control": "no-store" } });
-  } catch (cause) {
-    const error = cause instanceof ClaudeLoginRefused ? cause.message : "The sign-in failed. Open the link again for a new code";
-    console.warn(`genai-host: Claude sign-in: ${error}`);
-    return Response.json({ error }, { status: 502 });
+    await requestBackend("POST", "/claude-accounts", { body: { login } });
+  } catch (error) {
+    if (!(error instanceof BackendError)) throw error;
+    // The backend's `detail`, without the route `BackendError` names before it
+    throw new SignInRefused(error.message.replace(/^backend POST \S+: /, ""));
   }
 }
 
@@ -151,6 +145,7 @@ export function startServer({
   engine = createEngineBridge(),
   tools,
   browserSessions,
+  logins,
 }: ServerOptions): Server<SocketData> {
   const browser = browserSessions && createBrowserStream(browserSessions);
   return Bun.serve<SocketData>({
@@ -168,14 +163,13 @@ export function startServer({
         return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
       }
       if (url.pathname === RENEW_LOGIN_PATH && request.method === "POST") return renewLoginRoute(request);
-      if (url.pathname === START_CLAUDE_LOGIN_PATH && request.method === "POST") return startClaudeLoginRoute();
-      if (url.pathname === FINISH_CLAUDE_LOGIN_PATH && request.method === "POST") return finishClaudeLoginRoute(request);
       const started = performance.now();
       const response =
         (await handleGateway(request, url)) ??
         (await engine.handle(request, url)) ??
         (await handleMemory(request, url)) ??
         (await handleExplorations(request, url)) ??
+        (await logins?.handle(request, url)) ??
         (await tools?.handle(request, url)) ??
         new Response("not found", { status: 404 });
       // The engine bridge logs its slow calls itself, by method.
@@ -223,7 +217,8 @@ if (import.meta.main) {
     console.error(`genai-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  engine.serveTools(tools.server, { records: backendThreadRecords(createBackendRequest(tokens.full)) });
+  const requestBackend = createBackendRequest(tokens.full);
+  engine.serveTools(tools.server, { records: backendThreadRecords(requestBackend) });
   engine.onSessionDeleted(tools.sessionDeleted);
   /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
@@ -240,6 +235,7 @@ if (import.meta.main) {
     engine,
     tools,
     browserSessions,
+    logins: createLogins([providerLogins(), claudeAccountLogin((login) => storeClaudeAccount(requestBackend, login))]),
   });
   console.log(`genai-host listening on http://${server.hostname}:${server.port}`);
   watchEventLoop();

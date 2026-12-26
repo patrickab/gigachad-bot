@@ -1,9 +1,10 @@
 """The owner's Claude subscriptions, of which Pi uses one at a time.
 
-- Consumes Pi's `auth.json` (`lib.machine_sync.login_sync`), which also names the account of a login, and genai-host's sign-in
-  and renewal
-- Provides `accounts`, `switch`, `start_sign_in`, `finish_sign_in` and `remove` for the routes. They block, and run in FastAPI's
-  threadpool: genai-host's calls go back to the event loop
+- Consumes Pi's `auth.json` (`lib.machine_sync.login_sync`), which also names the account of a login, and genai-host's
+  renewal
+- Provides `accounts`, `switch`, `add_login` and `remove` for the routes. They block, and run in FastAPI's threadpool:
+  genai-host's calls go back to the event loop. The sign-in itself is the shared one (login `claude:account`), at whose
+  end genai-host posts the login to `add_login`'s route
 - The login Pi uses stays at `anthropic`; the others are parked beside it as `anthropic@<name>`, where Pi ignores them and
   `lib.machine_sync.login_sync` shares them with the other hosts. Switching swaps the two, so no login is ever kept twice: a
   renewal may replace the refresh token, which would end a copy
@@ -112,14 +113,9 @@ def switch(pool: ConnectionPool, name: str) -> None:
             raise AccountRefused(f"Pi was signed out during the switch to {name}")
 
 
-def start_sign_in() -> str:
-    """The page on which the user signs in to an account to add."""
-    return from_thread.run(genai_host.start_claude_login)
-
-
-def finish_sign_in(pool: ConnectionPool, code: str) -> None:
-    """Park the login for *code*, or have Pi use it when it has none or an older one of the same account."""
-    login = shared_login(from_thread.run(genai_host.finish_claude_login, code))
+def add_login(pool: ConnectionPool, raw_login: object) -> None:
+    """Park a newly signed in login, or have Pi use it when it has none or an older one of the same account."""
+    login = shared_login(raw_login)
     if not isinstance(login, OAuthLogin):
         raise AccountRefused("Anthropic answered no subscription login")
     name = _name_of_new(login)
@@ -138,7 +134,7 @@ def finish_sign_in(pool: ConnectionPool, code: str) -> None:
 
 
 def _name_of_new(login: OAuthLogin) -> str:
-    """Its name, asked for more than once: the code is used up, so giving up loses the login."""
+    """Its name, asked for more than once: the sign-in is used up, so giving up loses the login."""
     for _ in range(_NAME_TRIES - 1):
         with suppress(ProfileUnavailable):
             return account_name(login)

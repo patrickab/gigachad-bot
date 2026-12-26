@@ -27,15 +27,6 @@ export async function removeClaudeAccount(account: string): Promise<void> {
   await dataOf(apiClient.POST("/api/claude-accounts/remove", { body: { account } }))
 }
 
-/** Start adding a subscription; returns the page that shows the code for `finishClaudeSignIn`. */
-export async function startClaudeSignIn(): Promise<string> {
-  return (await dataOf(apiClient.POST("/api/claude-accounts/sign-in"))).url
-}
-
-export async function finishClaudeSignIn(code: string): Promise<void> {
-  await dataOf(apiClient.POST("/api/claude-accounts/sign-in/finish", { body: { code } }))
-}
-
 export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendConfig> {
   return dataOf(apiClient.GET("/api/config", { signal }))
 }

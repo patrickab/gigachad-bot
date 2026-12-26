@@ -1,6 +1,7 @@
 // Entry `harness-bridge/pi`: the Pi engine, answering the contract's `Engine` on Pi's own session files.
-// Provides `connectPi`, `piAgentHarness` (what the agent layers of contract `agent-definition` must know about Pi), and
-// `TURN_LEFT_WITHOUT_END`: the failed result of a turn whose Pi process is gone, which also
+// Provides `connectPi`, `piAgentHarness` (what the agent layers of contract `agent-definition` must know about Pi),
+// `providerLogins` (the logins of Pi's model providers) and `claudeAccountLogin` (a further Claude subscription), both
+// of `providerLogins.ts`, and `TURN_LEFT_WITHOUT_END`: the failed result of a turn whose Pi process is gone, which also
 // ends the turns of a service that stopped.
 // It connects to the long-lived Pi service of the state dir (`client.ts`). By default the caller's process starts it
 // (detached, in the caller's cgroup) when none runs and replaces an older idle one; with `runningServiceOnly` it does
@@ -18,6 +19,7 @@ import { PI_BARE_HARNESS, PI_BUILTIN_TOOLS } from "./definition";
 import { PiEngine } from "./engine";
 import { defaultStateDir, isInside } from "./wire/paths";
 
+export { claudeAccountLogin, providerLogins } from "./providerLogins";
 export { TURN_LEFT_WITHOUT_END } from "./wire/operations";
 
 const DEFAULT_PI_COMMAND = ["pi"];

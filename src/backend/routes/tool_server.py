@@ -17,8 +17,9 @@
 - The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
   `lib.threads.workspace_follow_ups` once the turn ended
 - A reserved place on a machine for a job (`lib.machine_sync.machines`); a refusal says for every machine why it cannot take it
+- The login of a further Claude subscription genai-host signed in to (`lib.machine_sync.claude_accounts`, contract claude-account)
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
-  error message
+  error message. `POST /claude-accounts` takes its body unchecked, since FastAPI's validation errors quote what they refuse
 """
 
 import asyncio
@@ -28,7 +29,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
@@ -38,6 +39,9 @@ from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissin
 from lib.foundation.git import main_checkout
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
+from lib.machine_sync import claude_accounts
+from lib.machine_sync.claude_accounts import AccountRefused, ProfileUnavailable
+from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
 from lib.model_access import genai_host
 from lib.model_access.genai_host import ContractModel
@@ -427,3 +431,12 @@ async def post_plugin_call(body: PluginCall) -> PluginCallResult:
 async def post_runner(body: RunnerRequest) -> Runner:
     with http_errors(((NoRunner, MachinesFileInvalid), 409, None)):
         return await request_runner(body)
+
+
+@router.post("/claude-accounts", status_code=204)
+def post_claude_account(body: Annotated[object, Body()] = None) -> None:
+    """Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses."""
+    login = body.get("login") if isinstance(body, dict) else None
+    refusals = ((AccountRefused, 409, None), (LoginsUnreadable, 503, None), (ProfileUnavailable, 502, None))
+    with http_errors(*refusals):
+        claude_accounts.add_login(get_postgres_pool(), login)

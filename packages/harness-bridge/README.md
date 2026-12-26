@@ -6,8 +6,9 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - The skill library (`listSkills`, `readSkill`): the skills a user calls by name, read from their folder (`src/skills/skills.ts`); no session loads them, so they cost no context until one is called
 - The agents (`src/agents/`): `ownAgentSource` reads the owner's agent files, `createAgentRegistry` turns an agent of any source into layers for a thread; a further source, layer kind or harness is passed in to the registry. Documented under "Agents" below
 - The library (`openLibrary`, `src/library/`): the agents, skills and connectors the owner installed, itself a source of agents and connectors. Documented under "Library" below
+- The login kinds (`LoginKind`, `loginId`, `SignInRefused`): documented under "Login kinds" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
-- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
+- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`)
 - `harness-bridge/tools`: the tool server kit, documented below
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
@@ -626,6 +627,18 @@ All three are passed to `createAgentRegistry`; nothing else changes. Types and t
 For a kind:
 - Do not set `harness` or `role` in its layer: the harness is settled before the registry is asked, so they have no effect
 - Put prompts into `contextFiles`, not `harnessBlocks`: only then does an edited prompt change the config version
+
+## Login kinds
+
+A login kind makes one sort of thing that needs a login (a model provider, a connector) reachable for a sign-in flow that knows none of them: `src/logins/logins.ts`.
+
+- A kind lists its logins, signs in and signs out; while it signs in it asks questions and shows a page or a device code through the `SignInInteraction` it is given
+- It keeps the login where the harness keeps it, so one made in the harness's own terminal is listed too
+- Its duties:
+  - `list` uses no network and never starts a sign-in
+  - The stored login is replaced only once the new one is complete; after a failure or the signal's abort the old one stays and nothing keeps listening
+  - `SignInRefused` and `note` are shown as they are: never an answer, a key, a token or a service's raw reply
+- `providerLogins()` of `harness-bridge/pi` is the kind `provider`; the flow over the kinds is the consumer's (gigachad-bot: `genai-host/src/logins.ts`)
 
 ## Session setup and injected context
 

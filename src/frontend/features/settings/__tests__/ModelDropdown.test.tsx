@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
+import type { Login } from "@/lib/client"
 import type { ModelsResponse, PiCatalog } from "@/lib/domain/types"
 
-const fetchPiCatalog = vi.hoisted(() => vi.fn())
-vi.mock("@/lib/client/api", () => ({ fetchPiCatalog }))
+const { fetchPiCatalog, fetchLogins, signOut } = vi.hoisted(() => ({ fetchPiCatalog: vi.fn(), fetchLogins: vi.fn(), signOut: vi.fn() }))
+vi.mock("@/lib/client/api", () => ({ fetchPiCatalog, fetchLogins, signOut }))
+const access = vi.hoisted(() => ({ host: false }))
+vi.mock("@/contexts/SettingsContext", () => ({ useHostAccess: () => access.host }))
 
 const models: ModelsResponse = {
   ollama: ["ollama/gemma4:31b-cloud"],
@@ -28,8 +31,57 @@ function openSettings() {
   fireEvent.click(screen.getByRole("button", { name: "Manage models" }))
 }
 
+describe("ModelDropdown sign-ins", () => {
+  const login = (name: string, label: string, state: Login["state"]): Login => ({
+    id: `provider:${name}`, label, state, canSignOut: state === "signed_in", methods: [{ method: "key", label: "API key" }], note: null,
+  })
+  const openHostSettings = () => {
+    render(<ModelDropdown models={models} selectedModel="" onSelect={vi.fn()} onProvidersChange={vi.fn()} onDefaultsChange={vi.fn()} />)
+    openSettings()
+  }
+
+  beforeEach(() => {
+    access.host = true
+    fetchPiCatalog.mockReset().mockResolvedValue(onlineCatalog)
+    fetchLogins.mockReset().mockResolvedValue([
+      login("anthropic", "Anthropic", "signed_in"), login("mistral", "Mistral", "signed_in"), login("groq", "Groq", "signed_out"),
+    ])
+    signOut.mockReset().mockResolvedValue(undefined)
+  })
+
+  it("marks the providers signed in, also one without models for chats, and finds a further one", async () => {
+    openHostSettings()
+    expect(await screen.findByRole("button", { name: /Anthropic.*Signed in/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Mistral.*Signed in/ })).toBeInTheDocument()
+    expect(screen.queryByText("Groq")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to a provider" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Find a provider" }), { target: { value: "gro" } })
+    expect(screen.getByRole("button", { name: "Groq" })).toBeInTheDocument()
+  })
+
+  it("asks before signing out, then reads Pi's models past the server's cache", async () => {
+    openHostSettings()
+    fireEvent.click(await screen.findByRole("button", { name: /Anthropic.*Signed in/ }))
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }))
+    expect(signOut).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }))
+    await waitFor(() => expect(fetchPiCatalog).toHaveBeenCalledWith(true))
+    expect(signOut).toHaveBeenCalledWith("provider:anthropic")
+  })
+
+  it("shows no sign-ins to a login without host access", async () => {
+    access.host = false
+    openHostSettings()
+    expect(await screen.findByText("Anthropic")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Sign in to a provider" })).not.toBeInTheDocument()
+    expect(fetchLogins).not.toHaveBeenCalled()
+  })
+})
+
 describe("ModelDropdown Pi source", () => {
   beforeEach(() => {
+    access.host = false
     fetchPiCatalog.mockReset()
   })
 

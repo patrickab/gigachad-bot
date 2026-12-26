@@ -1,14 +1,12 @@
 // completion-bridge/pi: completions, the model list and the quota over Pi's own runtime and logins.
 // - Provides `createPiBridge`, the `CompletionBridge` over pi-ai; the only entry that imports the Pi SDK.
-// - Provides `renewLogin`, which renews a login of Pi before Pi itself would, and `startClaudeLogin`/`finishClaudeLogin`,
-//   which sign in to a further Claude subscription.
+// - Provides `renewLogin`, which renews a login of Pi before Pi itself would.
 // - Creating the bridge does nothing yet: Pi's runtime starts with the first call that needs it.
 import type { Models } from "@earendil-works/pi-ai";
 import type { CompletionBridge } from "../contract";
 import { runCompletion } from "./completions";
 import { findServedModel, listedModels } from "./models";
 import { reloadingPiRuntime } from "./runtime";
-export { ClaudeLoginRefused, finishClaudeLogin, startClaudeLogin } from "./login";
 export { renewLogin } from "./runtime";
 import { createUsage, type FetchJson } from "./usage";
 

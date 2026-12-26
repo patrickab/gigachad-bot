@@ -801,46 +801,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/claude-accounts/sign-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start Claude Sign In
-         * @description Start adding a subscription: the page that shows the code for `sign-in/finish`.
-         */
-        post: operations["start_claude_sign_in_api_claude_accounts_sign_in_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/claude-accounts/sign-in/finish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Finish Claude Sign In
-         * @description Add the subscription signed in to; Pi keeps the one it uses.
-         */
-        post: operations["finish_claude_sign_in_api_claude_accounts_sign_in_finish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/models/reasoning-levels": {
         parameters: {
             query?: never;
@@ -1540,6 +1500,92 @@ export interface paths {
          * @description Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
          */
         post: operations["post_logins_api_machines_logins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Logins */
+        get: operations["get_logins_api_logins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sign In */
+        post: operations["post_sign_in_api_logins_sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-in/{flow}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sign In */
+        get: operations["get_sign_in_api_logins_sign_in__flow__get"];
+        put?: never;
+        post?: never;
+        /** Delete Sign In */
+        delete: operations["delete_sign_in_api_logins_sign_in__flow__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-in/{flow}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sign In Answer */
+        post: operations["post_sign_in_answer_api_logins_sign_in__flow__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sign Out */
+        post: operations["post_sign_out_api_logins_sign_out_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3838,6 +3884,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/claude-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Claude Account
+         * @description Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses.
+         */
+        post: operations["post_claude_account_api_internal_tools_claude_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/factory/call": {
         parameters: {
             query?: never;
@@ -4697,16 +4763,6 @@ export interface components {
             /** Others */
             others: string[];
         };
-        /** ClaudeSignInCode */
-        ClaudeSignInCode: {
-            /** Code */
-            code: string;
-        };
-        /** ClaudeSignInPage */
-        ClaudeSignInPage: {
-            /** Url */
-            url: string;
-        };
         /** CloneBody */
         CloneBody: {
             /** Url */
@@ -4850,6 +4906,15 @@ export interface components {
             hide?: components["schemas"]["HiddenItems"] | null;
             /** Contextfiles */
             contextFiles?: string[] | null;
+        };
+        /** DeviceCode */
+        DeviceCode: {
+            /** Code */
+            code: string;
+            /** Url */
+            url: string;
+            /** Expiresat */
+            expiresAt?: string | null;
         };
         /** DialogAnswerBody */
         DialogAnswerBody: {
@@ -5600,6 +5665,34 @@ export interface components {
             }[] | null;
             /** Extraction Of */
             extraction_of?: string | null;
+        };
+        /** Login */
+        Login: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "signed_in" | "signed_out" | "expired";
+            /** Methods */
+            methods: components["schemas"]["LoginMethodChoice"][];
+            /** Cansignout */
+            canSignOut: boolean;
+            /** Note */
+            note: string | null;
+        };
+        /** LoginMethodChoice */
+        LoginMethodChoice: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "key" | "browser" | "device_code";
+            /** Label */
+            label: string;
         };
         /**
          * Machine
@@ -6433,6 +6526,15 @@ export interface components {
             /** Resets In Minutes */
             resets_in_minutes: number | null;
         };
+        /** QuestionOption */
+        QuestionOption: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description?: string | null;
+        };
         /** ReasoningLevels */
         ReasoningLevels: {
             /** Levels */
@@ -6753,6 +6855,20 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["SecretRequestView"][];
         };
+        /** SelectQuestion */
+        SelectQuestion: {
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "select";
+            /** Options */
+            options: components["schemas"]["QuestionOption"][];
+        };
         /** SendBody */
         SendBody: {
             /** Text */
@@ -6836,6 +6952,33 @@ export interface components {
             /** Context */
             context: boolean;
         };
+        /** SignInAnswer */
+        SignInAnswer: {
+            /** Question */
+            question: string;
+            /** Value */
+            value: string;
+        };
+        /** SignInFlow */
+        SignInFlow: {
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "cancelled";
+            /** Question */
+            question: (components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"]) | null;
+            page: components["schemas"]["SignInPage"] | null;
+            deviceCode: components["schemas"]["DeviceCode"] | null;
+            /** Progress */
+            progress: string | null;
+            /** Error */
+            error: string | null;
+        };
         /**
          * SignInIssue
          * @description A connector of the agent waits for `login` to be signed in.
@@ -6850,6 +6993,28 @@ export interface components {
             login: string;
             /** Text */
             text: string;
+        };
+        /** SignInPage */
+        SignInPage: {
+            /** Url */
+            url: string;
+            /** Message */
+            message?: string | null;
+        };
+        /** SignInRequest */
+        SignInRequest: {
+            /** Login */
+            login: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "key" | "browser" | "device_code";
+        };
+        /** SignOutRequest */
+        SignOutRequest: {
+            /** Login */
+            login: string;
         };
         /**
          * SkillSummary
@@ -7420,6 +7585,20 @@ export interface components {
             children: components["schemas"]["TopicNode"][];
         } & {
             [key: string]: unknown;
+        };
+        /** TypedQuestion */
+        TypedQuestion: {
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pasted_address" | "secret" | "text";
+            /** Placeholder */
+            placeholder?: string | null;
         };
         /**
          * UiOnlyPartBody
@@ -9463,74 +9642,6 @@ export interface operations {
             };
         };
     };
-    start_claude_sign_in_api_claude_accounts_sign_in_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaudeSignInPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    finish_claude_sign_in_api_claude_accounts_sign_in_finish_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClaudeSignInCode"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_reasoning_levels_api_models_reasoning_levels_get: {
         parameters: {
             query: {
@@ -10916,6 +11027,220 @@ export interface operations {
                         [key: string]: components["schemas"]["NewerLogin"];
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_logins_api_logins_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Login"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sign_in_api_logins_sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sign_in_api_logins_sign_in__flow__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sign_in_api_logins_sign_in__flow__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sign_in_answer_api_logins_sign_in__flow__answer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sign_out_api_logins_sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -15603,6 +15928,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Runner"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claude_account_api_internal_tools_claude_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

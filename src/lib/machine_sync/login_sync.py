@@ -1,8 +1,9 @@
 """Pi's logins, the same on every host of the network: the newest login of a provider wins.
 
 - Consumes Pi's `auth.json`, the table `login_changes`, the hosts of `lib.machine_sync.machines` and genai-host's login renewal;
-  provides `newer_than` for `POST /api/machines/logins`, the background job `sync_forever(pool)`, and the reading and
-  writing of `auth.json` for `lib.machine_sync.claude_accounts`, whose parked logins are shared but never renewed
+  provides `newer_than` for `POST /api/machines/logins`, the background job `sync_forever(pool)`,
+  `signing_out` for `POST /api/logins/sign-out`, and the reading and writing of
+  `auth.json` for `lib.machine_sync.claude_accounts`, whose parked logins are shared but never renewed
 - Claude logins travel and are merged as one unit (`_merged_claude`): the latest switch decides which account is active, and
   of one account the login that ends last wins, wherever each host keeps it. So a host that was away loses nothing it renewed
 - For that the account of the active login is recorded while Anthropic still accepts the login: an ended one has no name
@@ -17,6 +18,9 @@
 - A login removed from `auth.json` is removed everywhere. When all are gone at once the file was lost, not logged out of:
   the other hosts' logins come back, and one logged in here afterwards is new. An unreadable file (Pi writes it in place) is
   looked at again later
+- So a sign-out through gigachad is recorded as it happens (`signing_out`): it also holds for the last login. One of
+  the Claude login Pi uses counts as a switch and names its account, so a host that still has that login drops it
+  instead of parking it
 - Keys that run a command or read a variable (`!`, `$`) belong to one machine and are left alone
 - Limit, from three hosts on: when the first address keeps such a key of its own, nobody renews that provider early and each
   other host renews through its own Pi
@@ -239,6 +243,36 @@ def unchanging_logins(pool: ConnectionPool) -> Iterator[Connection]:
         yield connection
 
 
+@contextmanager
+def signing_out(pool: ConnectionPool, provider: str) -> Iterator[None]:
+    """Record the removal of *provider*'s login by the block as the owner's sign-out, not as part of a lost file."""
+    with unchanging_logins(pool) as connection:
+        with edited_logins() as logins:
+            held = _look(connection, logins).get(provider)
+            login = shared_login(logins.get(provider))
+        # Asked before the sign-out: it may end the login, and then Anthropic no longer says
+        account = _known_account(connection, login) if provider == CLAUDE and isinstance(login, OAuthLogin) else None
+        yield
+        with edited_logins() as logins:
+            is_removed = provider not in logins
+        if held is None or held.digest is None or not is_removed:
+            return
+        now = datetime.now(UTC)
+        # Without the account's name no host could tell the signed-out login from one to park
+        chosen_at = held.chosen_at if account is None else _after(held.chosen_at, now)
+        removal = HeldLogin(digest=None, changed_at=_after(held.changed_at, now), chosen_at=chosen_at, account=account)
+        _remember(connection, provider, removal)
+
+
+def _known_account(connection: Connection, login: OAuthLogin) -> str | None:
+    """`recorded_account`, None when nobody can say."""
+    try:
+        account = recorded_account(connection, login)
+    except ProfileUnavailable:
+        return None
+    return None if account.startswith(UNNAMED) else account
+
+
 def recorded_account(connection: Connection, login: OAuthLogin) -> str:
     """Whose login Pi's is, also once it ended; asks Anthropic when that was never recorded."""
     row = connection.execute(
@@ -453,6 +487,7 @@ def _merged_claude(ours: dict[str, NewerLogin], theirs: dict[str, NewerLogin]) -
 
     - The active account is the one chosen last; of each account the login that ends last is kept
     - A removal counts against logins parked before it, and against an active one chosen before it
+    - A sign-out drops the login of its account that the other host still uses
     """
     if not theirs:
         return ours
@@ -482,7 +517,7 @@ def _merged_claude(ours: dict[str, NewerLogin], theirs: dict[str, NewerLogin]) -
             left_account = left_account or account_name(left)
             if options:
                 account = account or account_name(options[0])
-            is_kept = True
+            is_kept = active.login is not None or left_account != active.account
         else:
             # After a logout the login is meant to go
             is_kept = left_account is not None and account is not None and bool(options)
