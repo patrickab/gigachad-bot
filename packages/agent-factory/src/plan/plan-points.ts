@@ -7,6 +7,8 @@
  * - Open minor points are fixed by minors tasks inside the plan's waves (contract minors-carry): a merged wave's carry
  *   into the next wave of the store, and the closing task of the plan's last wave (`closingMinorsTask`, handed to the
  *   wave's review by the runner); a merged wave settles exactly the points its done minors tasks were given
+ * - A minors task names a point it left in a `left <point id>: <why>` line of its closing message, read from the task's
+ *   session (`task/task-views.ts`); `left` notes of older tasks count too
  */
 import { createHash } from "node:crypto";
 import type { Item } from "memory-store";
@@ -14,6 +16,8 @@ import type { Brainstorm, PointKind } from "./brainstorm.ts";
 import { storePlanRecord } from "./feedback.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { minorFindings } from "../task/state.ts";
+import { sessionSummary } from "../task/task-views.ts";
+import { tasksWithIds } from "../task/tasks.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings } from "../base/settings.ts";
 import type { PointsSummary, WaveStage, WaveView } from "../answers.ts";
@@ -158,16 +162,36 @@ const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
 function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], closing: boolean): { key: string; events: NewWaveEvent[] } | null {
   const key = minorsKey(madeFor);
   if (fold.tasks.some((task) => task.key === key)) return null;
-  const request = `The plan's reviews kept these minor findings. Fix the valid ones. For each one you do not fix, call \`factory_note\` with \`kind: "left"\`, its id (in brackets) as \`point\` and why as \`text\`.\n\n${points.map(pointLine).join("\n")}`;
+  const request = `The plan's reviews kept these minor findings. Fix the valid ones. For each one you do not fix, write a line \`left <point id>: <why>\` (its id without the brackets) in your closing message, and again in every later one.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
   const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...(closing ? { review: true } : {}) }], fold.tasks);
   const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...(closing ? { closing: true as const } : {}) };
   return { key, events: [event] };
 }
 
+/** A `left <point id>: <why>` line, also as a list item or in bold. */
+const LEFT_LINE = /^[\s*-]*left \[?([0-9a-f]{8})\]?:[ \t]*(.*\S)/gm;
+
+/** The coder's last report with a handoff and its last message, which are not the commit message it was asked for. */
+async function closingMessages(taskId: string): Promise<string[]> {
+  const record = (await tasksWithIds([taskId])).get(taskId);
+  if (record === undefined) return [];
+  const { handoff, lastMessage } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
+  return [handoff, lastMessage].filter((message) => message !== null);
+}
+
+/** Why the minors task `key` left points, by point id. */
+async function leftReasons(view: WaveView, key: string): Promise<Map<string, string>> {
+  const notes = view.notes.flatMap((note) => (note.kind === "left" && note.task === key && note.point !== undefined ? [[note.point, note.text] as const] : []));
+  const taskId = view.tasks.find((task) => task.key === key)?.taskId ?? null;
+  const messages = taskId === null ? [] : await closingMessages(taskId);
+  const lines = messages.flatMap((message) => [...message.matchAll(LEFT_LINE)].map(([, id, why]) => [id, why] as const));
+  return new Map([...notes, ...lines]);
+}
+
 /**
- * Each done minors task of the wave settles the points it was given that are still open: one its `left` note names
- * keeps open with the note's why, every other closes. Points no minors task of the wave was given stay as they are.
+ * Each done minors task of the wave settles the points it was given that are still open: one it left (`leftReasons`)
+ * keeps open with its why, every other closes. Points no minors task of the wave was given stay as they are.
  */
 async function settleMinorPoints(store: string, view: WaveView, events: readonly WaveEvent[]): Promise<Pick<PointsSummary, "fixed" | "left">> {
   const settled = { fixed: 0, left: 0 };
@@ -176,7 +200,7 @@ async function settleMinorPoints(store: string, view: WaveView, events: readonly
   if (storeItems === null) return settled;
   const openItems = new Map(storeItems.items.filter((item) => item.state === "open").map((item) => [item.key, item]));
   for (const task of done) {
-    const leftWhy = new Map(view.notes.filter((note) => note.kind === "left" && note.task === task.key).map((note) => [note.point, note.text]));
+    const leftWhy = await leftReasons(view, task.key);
     for (const id of task.points) {
       const item = openItems.get(id);
       if (item === undefined) continue;
