@@ -115,6 +115,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:8-17` |
 | [`useWatchedThreadWorkspace`](threads/threadWorkspace.ts.md#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace read and polled while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:23-32` |
 | [`useWorkspaceJobs`](threads/threadWorkspace.ts.md#interface-useWorkspaceJobs) | function | ×1 | ×1 | The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing… | `src/frontend/features/threads/threadWorkspace.ts:42-48` |
+| [`workspaceJob`](threads/threadWorkspace.ts.md#interface-workspaceJob) | function | ×1 | ×1 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:35-39` |
 
 **`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:107-112` · function · ×16 files · ×45 uses
 
@@ -501,3 +502,11 @@ export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<stri
 ```
 
 The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself.
+
+**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:35-39` · function · ×1 files · ×1 uses
+
+```ts
+export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null
+```
+
+The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn.

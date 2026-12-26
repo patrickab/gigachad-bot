@@ -17,7 +17,8 @@
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
-//   the agent is fixing it. Else it is yellow while the worktree holds uncommitted changes, also during a turn; label and details say so
+//   the agent is fixing it. Else it pulses yellow while a review or merge runs or is due, like the session's dot in the inbox, and is
+//   a still yellow while the worktree holds uncommitted changes, also during a turn; label and details say so
 // - A failed full run names the factory's fix task, which opens in the floating agent window (`features/factory/panel/agentWindow`); without a window host
 //   it is plain text
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
@@ -28,7 +29,7 @@
 import { GitBranch } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
-import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
+import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceJob, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { renameThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
@@ -84,7 +85,9 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
   if (!workspace) return null
 
   const status = workspaceStatus(workspace)
-  const iconColor = status.tone === "error" ? "text-danger" : workspace.has_uncommitted_changes && "text-warning"
+  const iconColor = status.tone === "error" ? "text-danger"
+    : workspaceJob(workspace) ? "text-warning animate-pulse"
+    : workspace.has_uncommitted_changes && "text-warning"
   const shownRefusal = refusal?.state === workspace.state ? refusal : null
   const run = async (action: WorkspaceAction) => {
     setPendingAction(action)

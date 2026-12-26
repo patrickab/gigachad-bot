@@ -55,6 +55,7 @@ Facts:
 | [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the owner must know first, as the bar's short label. | `src/frontend/features/threads/threadWorkspace.ts:83-93` |
 | [`useWatchedThreadWorkspace`](#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace read and polled while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:23-32` |
 | [`useWorkspaceJobs`](#interface-useWorkspaceJobs) | function | ×1 | ×1 | The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing… | `src/frontend/features/threads/threadWorkspace.ts:42-48` |
+| [`workspaceJob`](#interface-workspaceJob) | function | ×1 | ×1 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:35-39` |
 
 <a id="interface-useThreadWorkspaceState"></a>
 
@@ -139,3 +140,13 @@ export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<stri
 ```
 
 The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself.
+
+<a id="interface-workspaceJob"></a>
+
+**`workspaceJob`** · `src/frontend/features/threads/threadWorkspace.ts:35-39` · function · ×1 files · ×1 uses
+
+```ts
+export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): WorkspaceJob | null
+```
+
+The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn.
