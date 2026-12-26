@@ -1,9 +1,9 @@
-"""File roots over fixed mounts, without the database."""
+"""File roots over fixed mounts, without the database (package host_files)."""
 
 from pathlib import Path
 from types import SimpleNamespace
 
-from lib.file_roots import FileRoots
+from lib.host_files.file_roots import FileRoots
 
 
 def mounted_roots(*directories: Path | str, host_access: bool = False) -> FileRoots:

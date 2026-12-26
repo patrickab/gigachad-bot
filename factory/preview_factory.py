@@ -1,6 +1,6 @@
 """The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only the copy.
 
-- Copied into the preview's data folder with `stand_in.json` beside it by `src/lib/preview_plans.py`, which describes the
+- Copied into the preview's data folder with `stand_in.json` beside it by `src/lib/previews/preview_plans.py`, which describes the
   whole arrangement; the preview's backend and genai-host find it first on their PATH
 - Allows by list and refuses everything else, an unknown action included:
   - what the real factory's own catalogue marks `mutates: false` runs with a factory home of links to the real one

@@ -13,12 +13,14 @@ import pytest
 
 from backend.routes import histories, projects
 from backend.routes.deps import get_chat_store, get_project_store
-from lib.chat_store import ChatStore, ParentDiverged
-from lib.data_store import StorageConflictError
-from lib.postgres_data_store import PostgresDataStore
-from lib.project_store import ProjectStore
-from lib.storage_namespace import project_json
+from lib.content.chat_store import ChatStore, ParentDiverged
+from lib.content.project_store import ProjectStore
+from lib.storage.data_store import StorageConflictError
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.storage.storage_namespace import project_json
+from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 SLUG = "proj"
 HISTORY_FILE = f"{SLUG}/chat.json"

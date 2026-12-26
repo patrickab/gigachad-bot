@@ -6,9 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from lib.canvas_store import Entity, MutationKind
-from lib.document_library import document_meta
-from lib.file_walk import build_tree
+from lib.content.canvas_store import Entity, MutationKind
+from lib.content.document_library import document_meta
+from lib.host_files.file_walk import build_tree
 
 
 class StatusResponse(BaseModel):
@@ -100,7 +100,7 @@ class CanvasRevision(BaseModel):
 
 
 class CanvasDocument(BaseModel):
-    """The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them."""
+    """The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them."""
 
     version: Literal[1]
     viewport: dict[str, Any] | None = None

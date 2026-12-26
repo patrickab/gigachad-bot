@@ -15,6 +15,16 @@ updates:
     reviewers:
       - "patrickab"
 
+  # The environment of PDF parsing and deep research, with a lock of its own
+  - package-ecosystem: "uv"
+    directory: "/src/heavy_jobs"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    reviewers:
+      - "patrickab"
+
   - package-ecosystem: "npm"
     directory: "/src/frontend"
     schedule:

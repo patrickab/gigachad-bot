@@ -1,4 +1,4 @@
-"""Fixtures of the LaTeX route tests: a client on one mounted folder and a document in it."""
+"""Fixtures of the LaTeX route tests: a client on one mounted folder and a document in it (the backend, so only for `tests/`)."""
 
 import pytest
 

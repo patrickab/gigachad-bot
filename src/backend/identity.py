@@ -23,8 +23,8 @@ from starlette.requests import HTTPConnection
 
 from backend.websocket_origin import CROSS_SITE_REFUSED, is_loopback_url, is_sent_by_another_site
 from config import is_development
-from lib.identity_store import resolve_user
-from lib.postgres_pool import get_postgres_pool
+from lib.storage.identity_store import resolve_user
+from lib.storage.postgres_pool import get_postgres_pool
 
 # Granted in the tailnet policy file: the holder acts as the host user (Pi sessions, Neovim, every file outside the mounts).
 HOST_CAPABILITY = "gigachad.local/cap/host"

@@ -34,7 +34,7 @@ from backend.routes.deps import get_canvas_store, get_user_scope
 from backend.routes.schemas import CanvasMutationBatchRequest, CanvasRevision, CanvasSnapshot
 from backend.sync import get_change_broker
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib.canvas_store import (
+from lib.content.canvas_store import (
     CanvasMutation,
     CanvasMutationStore,
     CanvasNotFound,
@@ -43,12 +43,12 @@ from lib.canvas_store import (
     normalize_canvas_key,
     with_packed_points,
 )
-from lib.changes import UserScope
+from lib.storage.changes import UserScope
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 
-    from lib.canvas_store import CanvasBatch
+    from lib.content.canvas_store import CanvasBatch
 
 log = logging.getLogger(__name__)
 

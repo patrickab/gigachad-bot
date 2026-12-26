@@ -18,10 +18,11 @@ import pytest
 from backend import websocket_origin
 from backend.routes import file_watch as file_watch_route
 from backend.routes.deps import get_file_roots
-from lib.file_roots import FileRoots
-from lib.file_watch import FileWatcher
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_watch import FileWatcher
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 # Longer than the debounce plus the watcher's polling step and its jitter on a busy host (up to ~0.3 s),
 # so a silence this long means nothing more is coming.

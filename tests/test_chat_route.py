@@ -7,9 +7,11 @@ import pytest
 
 from backend.routes import chat as chat_route
 from config import MODEL_DEFAULT_KEYS, TEST_MODEL
-from lib import completions, toolcalling, tools
-from tests.fakes import streamed, text_chunk, tool_chunk
+from lib.assistant import toolcalling, tools
+from lib.model_access import completions
+from tests.support.completion_chunks import streamed, text_chunk, tool_chunk
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 def _chat_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:

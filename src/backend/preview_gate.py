@@ -1,7 +1,7 @@
 """Identity gate in front of every factory preview: one port for all of them, picked by the URL path.
 
-- Consumes the factory previews on loopback ports `lib.addresses.PREVIEW_PORTS`, provides them to the browser
-  at `lib.preview_runtime.preview_gate_url()` (Tailscale Serve terminates HTTPS in production)
+- Consumes the factory previews on loopback ports `lib.foundation.addresses.PREVIEW_PORTS`, provides them to the browser
+  at `lib.previews.preview_runtime.preview_gate_url()` (Tailscale Serve terminates HTTPS in production)
 - `/preview/<port>/...` reaches the preview's frontend with the path kept, which Next serves under that base path.
   `/preview-api/<port>/...` reaches its backend with the prefix stripped
 - A preview runs the task agent's code as the host user: only the local dev login
@@ -35,8 +35,8 @@ from websockets.exceptions import InvalidHandshake
 from backend.identity import CAPABILITIES_HEADER, has_host_access, host_denied, request_login
 from backend.reverse_proxy import LOGIN_HEADER, METHODS, relay_websocket, streaming_response
 from backend.websocket_origin import KnownHostMiddleware
-from lib.addresses import PREVIEW_PORTS
-from lib.upstream import forwardable_headers
+from lib.foundation.addresses import PREVIEW_PORTS
+from lib.foundation.upstream import forwardable_headers
 
 # `preview` keeps the whole path for the upstream, `preview-api` strips its prefix.
 _ROUTE = re.compile(rb"^/(preview|preview-api)/(\d{1,5})(/.*)?$")

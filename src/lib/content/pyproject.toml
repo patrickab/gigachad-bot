@@ -1,0 +1,16 @@
+[project]
+name = "gigachad-content"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "gigachad-foundation",
+    "gigachad-storage",
+    "gigachad-host-files",
+    "agent-sandbox",
+    "httpx>=0.27",
+    "psycopg[binary,pool]>=3.2",
+    "pydantic>=2",
+]
+
+[tool.uv]
+package = false

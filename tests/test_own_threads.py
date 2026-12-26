@@ -8,12 +8,15 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib import engine, factory_cli, thread_shell, workspace_preview
-from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
-from lib.thread_owners import ThreadOwners
-from lib.workspace_preview import WorkspacePreview
-from tests.conftest import create_user
+from lib.factory_client import factory_cli
+from lib.previews import workspace_preview
+from lib.previews.workspace_preview import WorkspacePreview
+from lib.threads import engine, thread_shell
+from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

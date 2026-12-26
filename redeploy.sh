@@ -23,6 +23,8 @@
 #   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - frontend: builds the UI this host serves at its own tailnet address into ui/<time>-<commit> of the state folder, then switches
 #   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
+# - heavy-jobs: installs src/heavy_jobs/.venv, the environment of the PDF parser and deep research, in production's
+#   worktree. Restarts nothing. A failed install fails the run at its end; those jobs then name the install command.
 # - factory (packages/agent-factory, packages/merge-queue): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
@@ -35,8 +37,8 @@
 # Upstreams: each upstream's factory.yaml `after_land` calls `landed <upstream>`; the factory tested and pushed the
 # landing, so it goes live without further checks.
 #
-# A deploy installs no gigachad dependencies: it takes the frontend's and Python's from the main checkout's snapshot, as
-# agent-worktree does for a worktree (`agent-subvol clone` of src/frontend/node_modules, `agent-venv` overlay for .venv
+# Apart from the heavy jobs' environment a deploy installs no gigachad dependencies: it takes the frontend's and
+# Python's from the main checkout's snapshot, as agent-worktree does for a worktree (`agent-subvol clone` of src/frontend/node_modules, `agent-venv` overlay for .venv
 # plus the main venv's console scripts). The main checkout's after_merge hook installs after a lockfile change; a deploy
 # whose commit has other such lockfiles than the main checkout stops before anything is switched. The bun
 # workspace's packages (genai-host, the Pi engine, the C4 service) are the launchers': each start installs them when bun.lock
@@ -507,7 +509,7 @@ has_area() {
 deploy_gigachad() {
     local old=$1 new=$2 step failed
     if [[ -z $areas ]]; then
-        for step in "production clone" "python deps" backend "preview gate" genai-host frontend; do
+        for step in "production clone" "python deps" backend "preview gate" genai-host frontend "heavy jobs"; do
             report skipped "$step" unchanged
         done
         return
@@ -536,6 +538,22 @@ deploy_gigachad() {
     else
         report skipped frontend unchanged
     fi
+    # Last: the first install downloads for minutes, and nothing above needs it.
+    if has_area heavy-jobs; then
+        failed=${#failures[@]}
+        install_heavy_jobs
+        settle heavy-jobs "$failed"
+    else
+        report skipped "heavy jobs" unchanged
+    fi
+}
+
+install_heavy_jobs() {
+    if ! install_heavy_jobs_deps "$prod" >&2; then
+        report failed "heavy jobs" "the environment of PDF parsing and deep research was not installed: run in $prod: uv sync --locked --project src/heavy_jobs"
+        return
+    fi
+    report ran "heavy jobs" "environment installed in $prod/src/heavy_jobs/.venv"
 }
 
 # Builds the UI at production's commit and switches to it; the last five stay for pages still open on them.
@@ -580,7 +598,7 @@ build_ui() {
 # Asks the network's other hosts to catch up. One that is off or has no gigachad does it later by its own timer.
 tell_other_hosts() {
     local address addresses
-    if ! addresses="$(cd "$prod/src" && ../.venv/bin/python -m lib.machines hosts)"; then
+    if ! addresses="$(cd "$prod/src" && ../.venv/bin/python -m lib.machine_sync.machines hosts)"; then
         report skipped network "the other hosts are unknown, see the log above: they catch up by themselves"
         return
     fi
@@ -657,7 +675,7 @@ deploy_full() {
     rm -f "$catch_up_tries"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
     # A factory change stays owed: the next catch-up promotes it.
-    begin_areas $'backend\nfrontend\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
+    begin_areas $'backend\nfrontend\nheavy-jobs\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
     start_pi_engine
     # Told only of something new: two hosts would else restart each other forever.

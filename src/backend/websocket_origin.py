@@ -3,7 +3,7 @@
 - `KnownHostMiddleware` guards the backend app (`backend.server`) and the preview gate (`backend.preview_gate`): a page whose name
   resolves to loopback (DNS rebinding) counts as same-origin and can forge the identity headers Tailscale Serve sets, so no
   request with an unknown `Host` gets as far as those headers. `is_known_host` is the rule
-- `lib.machine_settings` gives this machine's Tailscale name, read once at start: a changed machine file needs a restart
+- `lib.foundation.machine_settings` gives this machine's Tailscale name, read once at start: a changed machine file needs a restart
 - `ForeignOriginMiddleware` guards the whole app (`backend.server`): no HTTP request with an untrusted `Origin` reaches a route
 - WebSockets pass it unchecked: each socket route asks `is_allowed_websocket` itself
 - Without an `Origin`, host routes also look at `Sec-Fetch-Site` (`is_sent_by_another_site`, used by
@@ -29,7 +29,7 @@ from starlette.datastructures import Headers
 from starlette.websockets import WebSocket
 
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN
-from lib.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
+from lib.foundation.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
 
 if TYPE_CHECKING:
     from starlette.requests import HTTPConnection

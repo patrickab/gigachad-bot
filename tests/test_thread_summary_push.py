@@ -14,10 +14,18 @@ from starlette.requests import HTTPConnection
 from backend import thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib import engine, genai_host
-from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user
-from tests.test_engine_client import SESSION, THREAD_ID, TOKEN, FakeEngine
+from lib.model_access import genai_host
+from lib.threads import engine
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import (
+    SESSION,
+    THREAD_ID,
+    TOKEN,
+    FakeEngine,
+    idle_all_threads_events_fixture,  # noqa: F401
+    repository_store_fixture,  # noqa: F401
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

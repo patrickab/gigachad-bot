@@ -11,9 +11,10 @@ from pydantic import BaseModel
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_file_roots
 from backend.routes.schemas import OkResponse, RootFile
-from lib import git_diff, git_worktree
-from lib.file_roots import FileRoots
-from lib.git import GitError
+from lib.foundation import git_worktree
+from lib.foundation.git import GitError
+from lib.host_files import git_diff
+from lib.host_files.file_roots import FileRoots
 
 router = APIRouter(prefix="/api/fileroots", tags=["fileroots"])
 

@@ -13,7 +13,7 @@
 - `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed, or that a factory
   agent's thread left the lists
   - On every worker: a registered, adopted or hidden thread, an archived read-only import
-    (`lib.thread_owners.thread_changes`) and a change of a thread's secret requests, each announced through Postgres by
+    (`lib.threads.thread_owners.thread_changes`) and a change of a thread's secret requests, each announced through Postgres by
     its own write
   - Only on the sockets of this process: after a route changed a summary in the engine or deleted a thread, and for the
     `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
@@ -41,14 +41,14 @@ from psycopg_pool import ConnectionPool
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from starlette import status
 
-from lib import engine, thread_sends
-from lib.genai_host import ContractModel
-from lib.thread_imports import ThreadImports
-from lib.thread_owners import ThreadNotOwned, ThreadOwners, thread_changes
-from lib.thread_secrets import ThreadSecrets
-from lib.thread_tool_status import NoticeLevel, ThreadToolStatus, ToolNotice
-from lib.thread_ui_parts import ThreadUiParts
-from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.model_access.genai_host import ContractModel
+from lib.threads import engine, thread_sends
+from lib.threads.thread_imports import ThreadImports
+from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners, thread_changes
+from lib.threads.thread_secrets import ThreadSecrets
+from lib.threads.thread_tool_status import NoticeLevel, ThreadToolStatus, ToolNotice
+from lib.threads.thread_ui_parts import ThreadUiParts
 
 log = logging.getLogger(__name__)
 

@@ -2,7 +2,7 @@
 
 - Every JSON route declares a response model mirroring `lib/domain/projects.ts`, so the OpenAPI schema types it
 - The models never change the answer: stored cards and tabs keep unknown keys (`extra="allow"`), and nothing is added
-- Works with `lib.project_store.ProjectStore` (the shapes) and `lib.chat_cleanup.ChatCleanup` (deletions)
+- Works with `lib.content.project_store.ProjectStore` (the shapes) and `lib.assistant.chat_cleanup.ChatCleanup` (deletions)
 """
 
 from typing import Any
@@ -14,12 +14,12 @@ from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import get_chat_cleanup, get_file_roots, get_project_store
 from backend.routes.schemas import ChatSnapshot, StatusResponse
-from lib import plugins
-from lib.chat_cleanup import ChatCleanup
-from lib.data_store import StorageConflictError
-from lib.file_roots import FileRoots
-from lib.postgres_pool import get_postgres_pool
-from lib.project_store import ProjectExists, ProjectStore, may_move_project_folders
+from lib.assistant.chat_cleanup import ChatCleanup
+from lib.content.project_store import ProjectExists, ProjectStore, may_move_project_folders
+from lib.host_files.file_roots import FileRoots
+from lib.host_programs import plugins
+from lib.storage.data_store import StorageConflictError
+from lib.storage.postgres_pool import get_postgres_pool
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -78,7 +78,7 @@ class ProjectListItem(BaseModel):
     slug: str
     archived: bool
     linked_root: str | None
-    # The folder on disk that applies (`lib.project_folder`).
+    # The folder on disk that applies (`lib.host_files.project_folder`).
     folder: str | None
     tabs: list[ProjectTab]
     # Display names the project gives its files, by path.

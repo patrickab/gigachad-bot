@@ -10,7 +10,9 @@
 - Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then only the tests of what you changed. Leave `factory/gates.sh --affected` to the merge, which runs it by itself; the full run comes after it (`.docs/agent-factory.md`, "Checks").
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
 - A change of what `packages/agent-factory` publishes (answer types, sample answers, actions) needs `scripts/sync-factory-answers.sh`: the `openapi` step fails while a copy in `src/frontend/lib/factory-answers/` lags behind.
-- One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/frontend/`, `genai-host/`, `packages/` or `src/c4/`), same hermetic run and throwaway database.
+- Python tests lie in `tests/` and in `src/lib/<name>/tests/` (where which: "Packages").
+- A test that reaches the agent engine (`lib.threads.engine` or `repository_index`, also through the backend or a helper) imports both automatic stubs: `from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401`.
+- One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/lib/<name>/tests/`, `src/frontend/`, `genai-host/`, `packages/` or `src/c4/`), same hermetic run and throwaway database.
   - One case of a bun or vitest file: `'FILE::CASE'`, CASE being its title or `describe title > title`, taken literally.
   - `--timeout SECONDS` before the tests limits each of them.
   - Named tests run once, without a retry. A failed call runs again only after a change of any file, or with `--again`.
@@ -26,6 +28,11 @@
 
 ## Packages
 
+- Python: a package is a folder `src/lib/<name>/` with its own `pyproject.toml` (a uv workspace member), an empty `__init__.py`, its modules (`lib.<name>.<module>`) and its `tests/`.
+  - The packages and the imports allowed between them stand only in `pyproject.toml` under `[tool.importlinter]`: a new module or cross-package import must fit it, or `factory/gates.sh types` fails.
+  - A test goes into the package's `tests/` when all it imports of the app belongs to that package or to packages it may import, else into `tests/`; shared helpers and fixtures lie in `tests/support/`.
+  - A dependency is declared in the manifest of the member that imports it (tests only: the root's `dev` group), checked by `tests/test_package_manifests.py`.
+  - `src/heavy_jobs/` (PDF parsing, deep research) is no member: it has its own `pyproject.toml`, `uv.lock` and environment.
 - The code of the agent factory, harness-bridge, memory-store and repo-map (`packages/memory-store/ts/repo_map`) lives only in `packages/`. Their former repositories are archived: never clone or edit them.
 - `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota, with one adapter for Pi and one for OMP; genai-host keeps only the HTTP routes. Read its README before changing either side.
 - `packages/merge-queue` owns how merges into one branch take turns, share check runs and move it; what the checks are and what lands stay with its caller. Read its README before changing either side.
@@ -53,7 +60,7 @@
 | `.docs/gigachad-network.md` | The user's machines as one network: switching hosts, host access, jobs on other machines; keep it current when these change |
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
-| `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |
+| `.docs/agent-factory.md` | Factory tasks, `src/lib/factory_client/`, `src/frontend/features/factory/`, `factory.yaml` |
 | `packages/merge-queue/README.md` | Merging into a branch: the queue per target, batches, the guarded move, state shared with older releases |
 | `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |

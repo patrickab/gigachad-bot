@@ -41,7 +41,7 @@ export function withReferenceRead(attachment: Attachment, reads: ReferenceReads)
     const url = attachment.mime === "application/pdf" ? fileViewerRawUrl(`PDFs/${attachment.name}`) : attachment.url
     return { ...attachment, url, missing: true }
   }
-  return { ...attachment, content: read.content, parsedMd: read.parsedMd ?? attachment.parsedMd, vaultPath: read.vaultPath, url: read.url, extractionFailed: read.extractionFailed, missing: undefined }
+  return { ...attachment, content: read.content, parsedMd: read.parsedMd ?? attachment.parsedMd, vaultPath: read.vaultPath, url: read.url, extractionFailed: read.extractionFailed, extractionAdvice: read.extractionAdvice, missing: undefined }
 }
 
 /** The text of `attachment` that an edit changes: `parsedMd` wins over `content`. */

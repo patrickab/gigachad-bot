@@ -1,4 +1,7 @@
-"""The real backend app imported anew, for tests of what it reads from `GIGACHAD_CORS_ORIGINS` at import."""
+"""The real backend app imported anew, for tests of what it reads from `GIGACHAD_CORS_ORIGINS` at import.
+
+Imports the backend, so only for `tests/`.
+"""
 
 from collections.abc import Callable
 import importlib

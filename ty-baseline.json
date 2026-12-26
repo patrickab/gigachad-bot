@@ -125,7 +125,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/app_slots.py": [
+    "src/lib/previews/app_slots.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 79,
@@ -133,7 +133,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/architecture_service.py": [
+    "src/lib/content/architecture_service.py": [
       {
         "rule": "invalid-implicit-return",
         "startColumn": 113,
@@ -141,7 +141,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/architecture_workspace.py": [
+    "src/lib/content/architecture_workspace.py": [
       {
         "rule": "invalid-type-form",
         "startColumn": 28,
@@ -191,7 +191,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/asset_store.py": [
+    "src/lib/storage/asset_store.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 102,
@@ -235,7 +235,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/canvas_store.py": [
+    "src/lib/content/canvas_store.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 23,
@@ -249,7 +249,7 @@
         "lineCount": 10
       }
     ],
-    "src/lib/changes.py": [
+    "src/lib/storage/changes.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 15,
@@ -257,7 +257,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/chat_store.py": [
+    "src/lib/content/chat_store.py": [
       {
         "rule": "invalid-assignment",
         "startColumn": 16,
@@ -265,7 +265,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/data_store.py": [
+    "src/lib/storage/data_store.py": [
       {
         "rule": "invalid-type-form",
         "startColumn": 28,
@@ -291,7 +291,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/database_copy.py": [
+    "src/lib/storage/database_copy.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 17,
@@ -329,7 +329,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/db_schema.py": [
+    "src/lib/storage/db_schema.py": [
       {
         "rule": "no-matching-overload",
         "startColumn": 12,
@@ -337,7 +337,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/engine.py": [
+    "src/lib/threads/engine.py": [
       {
         "rule": "missing-attribute",
         "startColumn": 26,
@@ -345,7 +345,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/identity_store.py": [
+    "src/lib/storage/identity_store.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 18,
@@ -353,7 +353,7 @@
         "lineCount": 8
       }
     ],
-    "src/lib/json_docs.py": [
+    "src/lib/storage/json_docs.py": [
       {
         "rule": "invalid-type-form",
         "startColumn": 9,
@@ -367,7 +367,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/jupyter.py": [
+    "src/lib/host_programs/jupyter.py": [
       {
         "rule": "missing-union-attribute",
         "startColumn": 16,
@@ -447,7 +447,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/jupyter_service.py": [
+    "src/lib/host_programs/jupyter_service.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 82,
@@ -503,7 +503,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/latex_references.py": [
+    "src/lib/host_files/latex_references.py": [
       {
         "rule": "missing-union-attribute",
         "startColumn": 30,
@@ -511,7 +511,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/model_provider_store.py": [
+    "src/lib/model_access/model_provider_store.py": [
       {
         "rule": "invalid-explicit-return",
         "startColumn": 19,
@@ -519,7 +519,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/neovim_session.py": [
+    "src/lib/host_programs/neovim_session.py": [
       {
         "rule": "not-iterable",
         "startColumn": 21,
@@ -575,7 +575,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/pi_session_files.py": [
+    "src/lib/model_access/pi_session_files.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 41,
@@ -589,7 +589,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/plugin_runner.py": [
+    "src/lib/host_programs/plugin_runner.py": [
       {
         "rule": "not-callable",
         "startColumn": 23,
@@ -609,7 +609,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/postgres_data_store.py": [
+    "src/lib/storage/postgres_data_store.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 18,
@@ -659,7 +659,7 @@
         "lineCount": 4
       }
     ],
-    "src/lib/project_rename.py": [
+    "src/lib/content/project_rename.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 53,
@@ -697,7 +697,7 @@
         "lineCount": 5
       }
     ],
-    "src/lib/references.py": [
+    "src/lib/content/references.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 54,
@@ -705,7 +705,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/repository_index.py": [
+    "src/lib/threads/repository_index.py": [
       {
         "rule": "not-iterable",
         "startColumn": 30,
@@ -713,7 +713,7 @@
         "lineCount": 8
       }
     ],
-    "src/lib/sandbox_plot.py": [
+    "src/lib/assistant/sandbox_plot.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 102,
@@ -721,7 +721,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/sandbox_service.py": [
+    "src/lib/assistant/sandbox_service.py": [
       {
         "rule": "missing-union-attribute",
         "startColumn": 33,
@@ -729,7 +729,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/share_links.py": [
+    "src/lib/content/share_links.py": [
       {
         "rule": "invalid-explicit-return",
         "startColumn": 11,
@@ -761,7 +761,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/thread_owners.py": [
+    "src/lib/threads/thread_owners.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 11,
@@ -769,7 +769,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/thread_secrets.py": [
+    "src/lib/threads/thread_secrets.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 57,
@@ -777,7 +777,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/thread_tool_status.py": [
+    "src/lib/threads/thread_tool_status.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 22,
@@ -809,7 +809,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/thread_ui_parts.py": [
+    "src/lib/threads/thread_ui_parts.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 57,
@@ -817,7 +817,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/usage_report.py": [
+    "src/lib/model_access/usage_report.py": [
       {
         "rule": "not-subscriptable",
         "startColumn": 15,
@@ -891,7 +891,7 @@
         "lineCount": 1
       }
     ],
-    "src/lib/workspace_preview.py": [
+    "src/lib/previews/workspace_preview.py": [
       {
         "rule": "invalid-argument-type",
         "startColumn": 28,

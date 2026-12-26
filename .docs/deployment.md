@@ -202,12 +202,16 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - **Never use `run.sh` in production**: it installs dev dependencies, starts reload mode and a development frontend.
 - Services do not resync Python on restart.
 - PDFs are parsed locally, the first extraction downloads MinerU's models (about 2 GB) to `~/.mineru`. Leave `MINERU_SERVER_URL` unset unless you intend remote OCR.
+- MinerU (PDF parsing) and GPT-Researcher (deep research) have an environment of their own, `src/heavy_jobs/.venv` (about 1.4 GB), with its own `pyproject.toml` and `uv.lock`, so their pins never hold the app's back.
+  - Install or repair it in the root of the main or production checkout: `uv sync --locked --project src/heavy_jobs`. Both checkouts have their own; task, session and preview worktrees get none.
+  - Every backend start runs this in the background, a deploy when `src/heavy_jobs/` changed (a full deploy always). A failed install is reported and stops neither.
+  - A missing or outdated environment shows where the job is used: deep research, a chat's PDF and the open PDF view report an error that names the install command. After installing, the next attempt works without a restart.
 - Dictation runs `voxtype transcribe` on the backend host and uses that user's voxtype config (`~/.config/voxtype/config.toml`). Without voxtype on `PATH` the mic button answers 503.
 - **Never set `GIGACHAD_BASE_DIR`** in production artifacts: keep the shared default Documents mirror.
 
 ### Dependency supply chain
 
-- Install from `uv.lock` (`uv sync --locked`), `src/frontend/package-lock.json` (`npm ci`) and `bun.lock` (`bun install --frozen-lockfile` in the root: genai-host, `packages/*` and the C4 service).
+- Install from `uv.lock` and `src/heavy_jobs/uv.lock` (`uv sync --locked`), `src/frontend/package-lock.json` (`npm ci`) and `bun.lock` (`bun install --frozen-lockfile` in the root: genai-host, `packages/*` and the C4 service).
 - Development launchers repair a missing/outdated `uv.lock` or frontend lock with `uv lock` (without `--upgrade`) or `npm install --package-lock-only`, then retry installation once; an outdated `bun.lock` stops them. Review and commit regenerated locks with their manifests.
 - Production never regenerates locks; any other installation failure stops startup.
 - `run.sh` syncs Python once and exports `GIGACHAD_DEPS_SYNCED=1`, so `run-backend.sh`/`run-frontend.sh` skip their own sync (it would race on the shared venv).
@@ -220,7 +224,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
   - Bun and npm apply the cooldown when they resolve a version; an install from the lock takes what it names.
   - One exception: `run-genai-host.sh` installs the SDK of the Pi on the machine without the cooldown (`--minimum-release-age=0`), with the dependencies Pi pins; a version range `bun.lock` does not hold yet also takes the newest release. Pi updates itself on release day, and both must read the same credentials and model files. Install scripts stay disabled there too.
   - Review required scripts before running them explicitly.
-- Cooldown and automated lock resolution do not replace security review. Review Dependabot diffs for all three locks.
+- Cooldown and automated lock resolution do not replace security review. Review Dependabot diffs for every lock.
 
 ### Create the shared runtime configuration file
 
@@ -292,8 +296,8 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 
 - Runs `run-backend.sh --prod`: loads credentials/config, starts or reuses production PostgreSQL, serves loopback Uvicorn without reload.
 - Keep restart handling and stop timeout. `run-backend.sh` fails whenever the backend or a helper service ends unasked, also when uvicorn itself exits 0 after a failed startup; systemd then starts it again every 5 s until it stays up.
-- Runs the factory CLI per call (`src/lib/factory_cli.py`), so the unit has genai-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like genai-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
-- Every program it starts for a user (factory CLI and its runners, `!` commands, terminals, Neovim, Jupyter, plugins) gets its environment without its database and service variables (`BACKEND_ONLY_ENV` in `src/lib/process_owner.py`).
+- Runs the factory CLI per call (`src/lib/factory_client/factory_cli.py`), so the unit has genai-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like genai-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
+- Every program it starts for a user (factory CLI and its runners, `!` commands, terminals, Neovim, Jupyter, plugins) gets its environment without its database and service variables (`BACKEND_ONLY_ENV` in `src/lib/foundation/process_owner.py`).
 - A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.
@@ -312,7 +316,7 @@ Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not 
 - Ordered after `gigachad-bot-pi-engine.service` (`Wants`, `After`), so the Pi engine's service answers before genai-host connects.
 - genai-host depends on completion-bridge, harness-bridge and memory-store as `workspace:*` (`packages/`): their changes land and deploy as gigachad's own.
 - Runs whatever `pi` is installed (no pin, mise updates Pi): `run-genai-host.sh` installs the Pi SDK of `pi --version` at start, and `GET /health` answers `{ok, piVersion}`.
-- Development and production genai-hosts share the token file `~/.local/state/gigachad-bot/genai-host.token` (`GENAI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_access.py` hides that path.
+- Development and production genai-hosts share the token file `~/.local/state/gigachad-bot/genai-host.token` (`GENAI_HOST_TOKEN_FILE` overrides) and `~/.pi/agent` (logins, models), like `$ENV` and `~/.secrets`. `src/lib/host_files/host_access.py` hides that path.
 
 Tool server (MCP server `gigachad` inside genai-host, `genai-host/src/tools/`: the tools role files list as `serverTools`):
 
@@ -385,22 +389,22 @@ A moved supervisor thread gets no factory notices:
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
   - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
-  - Areas of a gigachad range, first match per path: nothing, push alone (`.docs/`, `tests/`, `factory/`, `factory.yaml`, top-level `*.md`) · frontend (`src/frontend/`: builds the UI, a failed build keeps the former one) · genai-host (`genai-host/`) · backend (everything else). Factory kind: the factory update below.
-  - Any of backend/genai-host/frontend first updates the production clone (rebase, main checkout's packages on changed lockfiles).
+  - Areas of a gigachad range, first match per path: nothing, push alone (`.docs/`, `tests/`, `src/lib/*/tests/`, `conftest.py`, `factory/`, `factory.yaml`, top-level `*.md`) · frontend (`src/frontend/`: builds the UI, a failed build keeps the former one) · genai-host (`genai-host/`) · heavy-jobs (`src/heavy_jobs/`: installs its environment, restarts nothing) · backend (everything else). Factory kind: the factory update below.
+  - Any of backend/genai-host/frontend/heavy-jobs first updates the production clone (rebase, main checkout's packages on changed lockfiles).
 - The network: every host deploys itself, nothing is copied between hosts.
   - A run that moved production tells the other hosts (`POST /api/deploy/catch-up`, Tailscale identity), each then runs `redeploy.sh catch-up`. A host that was off catches up by `gigachad-bot-catch-up.timer`.
   - A catch-up merges `origin/master` into the main checkout's `master`, deploys the range and tells nobody. Local commits origin lacks are kept: `master` moves to the merge of both once the quick gates passed on it, else the catch-up fails and `master` stays.
   - An area a run did not finish stays in `~/.local/state/gigachad-bot/deploy-owed`: every later run deploys it again, a catch-up also when nothing new landed.
   - Catch-ups that fail on the same commit wait longer each time (15, 45, 105 minutes) and end after five, until a new commit or a full `redeploy.sh`. The count is in `catch-up-tries` beside it.
-  - The owner's selections (settings, model catalog and defaults, system prompts) are exchanged between the hosts by `src/lib/settings_sync.py`: the newest change wins. Pi's logins for Anthropic, Mistral and OpenRouter are shared too ([gigachad-network.md](gigachad-network.md)). Everything else stays on its host, other keys and logins too: a synced model answers only where its login exists.
+  - The owner's selections (settings, model catalog and defaults, system prompts) are exchanged between the hosts by `src/lib/machine_sync/settings_sync.py`: the newest change wins. Pi's logins for Anthropic, Mistral and OpenRouter are shared too ([gigachad-network.md](gigachad-network.md)). Everything else stays on its host, other keys and logins too: a synced model answers only where its login exists.
   - Landings are first come, first served: the later one merges the earlier one in, runs its gates on both together and pushes. A conflict or a failing gate refuses the push and needs a person.
   - The caller's login needs [host access](gigachad-network.md#host-access) on every host.
-- A deploy installs no dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/frontend/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. The bun workspace's packages are installed by the starts of the backend and genai-host, which a changed `bun.lock` both restarts. A commit whose `uv.lock` or frontend lockfile differs from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. The UI build waits up to 5 minutes for a running install there (`.git/packages.lock`), so take that lock for an install by hand: `flock .git/packages.lock npm ...`. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
+- Apart from the heavy jobs' environment a deploy installs no dependencies: it takes the main checkout's (`~/git/gigachad-bot`), as `agent-worktree` does: `agent-subvol clone` of `src/frontend/node_modules`, `agent-venv` overlay for `.venv`. Only when a lockfile changed or the folder is missing. The bun workspace's packages are installed by the starts of the backend and genai-host, which a changed `bun.lock` both restarts. A commit whose `uv.lock` or frontend lockfile differs from the main checkout's stops the deploy (`failed main checkout`) before the switch; the main checkout's `after_merge` hook installs. The UI build waits up to 5 minutes for a running install there (`.git/packages.lock`), so take that lock for an install by hand: `flock .git/packages.lock npm ...`. Override: `GIGACHAD_MAIN_DIR`. The factory release installs its own dependencies. genai-host still installs on start.
   - The `agent-venv` overlay holds no console scripts: the main venv's are added to it, shebang pointed at the overlay's python.
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT` of the caller act on the deploy when set, also on its deferred job. An agent session's private agent folder (`<agent dir>/harness-bridge/launch/<id>/agent`) counts as the user's `<agent dir>`.
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-genai-host`.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, genai-host, pi engine). The deferred job appends its lines.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, genai-host, frontend, heavy jobs, pi engine). The deferred job appends its lines.
 - The factory runs as a promoted release, not from a checkout. The running factory is `~/.pi/agent/factory/releases/current`, moved by `bun run promote` in `packages/agent-factory` (`rollback`, `release-status` beside it; `src/release.ts`). A landing that changes the package promotes it.
   - `~/.local/bin/factory` and `factory-mcp` point into `current`, and the backend runs the factory CLI per call (above), so a promotion reaches the next call without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.

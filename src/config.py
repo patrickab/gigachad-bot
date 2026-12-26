@@ -11,7 +11,7 @@ from pathlib import Path
 # ponytail: one shared workspace for now; user-specific roots can come later.
 REMOTE_ROOT = Path(os.environ.get("GIGACHAD_BASE_DIR", "~/Nextcloud/linux")).expanduser()
 DOCUMENTS = REMOTE_ROOT / "Documents"
-# File-first workbench documents (Markdown, LaTeX) and the Pi session directory of each kind, `lib.workbench`.
+# File-first workbench documents (Markdown, LaTeX) and the Pi session directory of each kind, `lib.content.workbench`.
 WORKBENCH = REMOTE_ROOT / "workbench"
 # Shipped prompt and template sources (`templates/`).
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
@@ -51,7 +51,7 @@ def session_owner_login() -> str | None:
 
 
 # Tells the factory CLI that a preview calls it, and which variables are the preview's own (agent-factory's AGENTS.md,
-# "Calls from a sandbox"). Set by `lib.preview_runtime` for every preview.
+# "Calls from a sandbox"). Set by `lib.previews.preview_runtime` for every preview.
 FACTORY_SANDBOX_VARIABLE = "FACTORY_SANDBOX_ENV"
 
 
@@ -78,9 +78,9 @@ def is_cors_unsafe_for_production() -> bool:
 
 # --- Model configuration ---
 # The user-editable defaults in `model-defaults.yaml` name the helper models (small, vision). Chats, new threads and
-# the sandbox run on the user's most recently used model, the `last_model` user setting (`lib/user_settings.py`).
+# the sandbox run on the user's most recently used model, the `last_model` user setting (`lib/storage/user_settings.py`).
 # Nothing here may name a production model.
-# A model is a stored selector `<provider>/<model>`, answered by genai-host's gateway (`lib/completions.py`).
+# A model is a stored selector `<provider>/<model>`, answered by genai-host's gateway (`lib/model_access/completions.py`).
 MODEL_DEFAULT_KEYS = ("small_model", "vision_model")
 # Every test runs against this model, and it seeds a store that has no defaults yet.
 TEST_MODEL = "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"

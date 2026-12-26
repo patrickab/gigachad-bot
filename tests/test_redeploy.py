@@ -495,8 +495,8 @@ def test_catch_up_stops_before_production_when_the_main_checkout_cannot_follow(d
 
 
 def install_host_list(deployment: Deployment, address: str) -> None:
-    """`python -m lib.machines hosts` of production, which git ignores here."""
-    package = deployment.prod / "src/lib"
+    """`python -m lib.machine_sync.machines hosts` of production, which git ignores here."""
+    package = deployment.prod / "src/lib/machine_sync"
     package.mkdir(parents=True, exist_ok=True)
     (package / "machines.py").write_text(f"print({address!r})\n")
 
@@ -514,7 +514,7 @@ def test_a_landing_tells_the_other_hosts(deployment: Deployment):
 
 def test_a_landing_reports_a_host_list_it_cannot_read(deployment: Deployment):
     install_host_list(deployment, "other.ts.net")
-    (deployment.prod / "src/lib/machines.py").write_text("raise SystemExit('machines.json is invalid')\n")
+    (deployment.prod / "src/lib/machine_sync/machines.py").write_text("raise SystemExit('machines.json is invalid')\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -555,6 +555,26 @@ def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
     assert has_line(lines, "ran backend")
     assert has_line(lines, "skipped genai-host: unchanged")
     assert has_line(lines, "skipped factory release")
+
+
+def test_a_failed_install_of_the_heavy_jobs_is_reported_and_repeated_and_the_deploy_finishes(deployment: Deployment):
+    fake_command(deployment.root / "bin", "uv", "[[ $* != *src/heavy_jobs* ]]\n")
+    commit(deployment.landed, "src/heavy_jobs/uv.lock", "locked\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+
+    failed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    lines = report_lines(failed)
+    fake_command(deployment.root / "bin", "uv", "")
+    later_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+    repeated = deployment.run("landed", "gigachad", str(deployment.landed), "master", later_commit)
+
+    assert failed.returncode == 1
+    assert [line for line in lines if line.startswith("failed")] == [line for line in lines if line.startswith("failed heavy jobs")]
+    assert has_line(lines, "failed heavy jobs")
+    assert has_line(lines, "ran backend")
+    assert has_line(lines, "skipped factory release")
+    assert repeated.returncode == 0, repeated.stdout + repeated.stderr
+    assert has_line(report_lines(repeated), "ran heavy jobs")
 
 
 def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Deployment):

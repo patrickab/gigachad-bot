@@ -8,8 +8,9 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.pi import router
-from lib import genai_host
+from lib.model_access import genai_host
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 TREE = [
     {

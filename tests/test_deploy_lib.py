@@ -53,6 +53,7 @@ AREA_CASES = [
     ("gigachad", ["src/frontend/app/page.tsx"], ["frontend"]),
     ("gigachad", ["scripts/compress_ui.py"], ["frontend"]),
     ("gigachad", [".docs/x.md"], []),
+    ("gigachad", ["tests/test_x.py", "src/lib/storage/tests/test_db_schema.py", "conftest.py"], []),
     ("gigachad", ["packages/memory-store/ts/index.ts"], ["genai-host"]),
     ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["backend", "genai-host"]),
     ("gigachad", ["genai-host/src/server.ts"], ["genai-host"]),

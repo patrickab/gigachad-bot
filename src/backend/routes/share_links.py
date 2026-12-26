@@ -1,4 +1,4 @@
-"""Share links over HTTP (`lib.share_links`).
+"""Share links over HTTP (`lib.content.share_links`).
 
 - `/api/shares`: the owner creates, inspects and revokes the link of one of their resources
 - `/api/shared/{secret}`: whoever holds a secret reaches its one resource as its owner, without a login of their own.
@@ -21,16 +21,16 @@ from backend.http_plumbing import content_policy, http_errors
 from backend.routes.canvases import apply_mutations, canvas_snapshot, follow_canvas, stream_batches
 from backend.routes.deps import get_share_links
 from backend.routes.schemas import CanvasMutationBatchRequest, CanvasRevision, CanvasSnapshot
-from lib.canvas_store import CanvasMutationStore
-from lib.changes import UserScope
-from lib.data_store import InvalidStorageKey, StorageNotFoundError, validate_key
-from lib.postgres_pool import get_postgres_pool
-from lib.share_links import Access, Kind, ShareGrant, ShareLinks, ShareTarget, ShareTargetNotFound, View, find_grant
+from lib.content.canvas_store import CanvasMutationStore
+from lib.content.share_links import Access, Kind, ShareGrant, ShareLinks, ShareTarget, ShareTargetNotFound, View, find_grant
+from lib.storage.changes import UserScope
+from lib.storage.data_store import InvalidStorageKey, StorageNotFoundError, validate_key
+from lib.storage.postgres_pool import get_postgres_pool
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from lib.canvas_store import CanvasBatch
+    from lib.content.canvas_store import CanvasBatch
 
 owner_router = APIRouter(prefix="/api/shares", tags=["shares"])
 guest_router = APIRouter(prefix="/api/shared", tags=["shares"])

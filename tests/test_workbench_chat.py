@@ -1,4 +1,4 @@
-"""Workbench chats as role threads: the `/api/workbench/chat*` routes over a faked `lib.engine` and ownership, and the PDF text."""
+"""Workbench chats as role threads: the `/api/workbench/chat*` routes with engine and ownership faked, and the PDF text."""
 
 import asyncio
 from contextlib import suppress
@@ -21,16 +21,20 @@ from backend.routes.deps import (
     get_thread_owners,
 )
 import config
-from lib import engine, extract_queue, latex_templates, pi_session_files, user_threads
-from lib.git import run_git
-from lib.storage_namespace import WORKBENCH_CHATS
-from lib.thread_configs import Deviations, ThreadConfig
-from lib.thread_imports import ImportedThread
-from lib.thread_owners import ThreadNotOwned
-from lib.workbench_links import SessionLinks
-from tests.fakes import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from lib.content import extract_queue
+from lib.content.workbench_links import SessionLinks
+from lib.foundation.git import run_git
+from lib.host_files import latex_templates
+from lib.model_access import pi_session_files
+from lib.storage.storage_namespace import WORKBENCH_CHATS
+from lib.threads import engine, user_threads
+from lib.threads.thread_configs import Deviations, ThreadConfig
+from lib.threads.thread_imports import ImportedThread
+from lib.threads.thread_owners import ThreadNotOwned
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
+from tests.support.stores import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 class RevisionedDocs(MemoryDataStore):
@@ -82,7 +86,7 @@ class FakeOwners:
 
 
 class FakeEngine:
-    """The `lib.engine` thread calls of the routes: new threads get ids `t1`, `t2`, ...; `down` makes every call fail.
+    """The `lib.threads.engine` thread calls of the routes: new threads get ids `t1`, `t2`, ...; `down` makes every call fail.
 
     `created` records each `create_thread` as (cwd, deviations, role); `other_calls` every other engine method asked.
     """
@@ -493,7 +497,8 @@ def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending_or_failed(cli
     assert queued == ["paper.pdf"]
 
     failed_pdf = ("paper.pdf", hashlib.sha256(b"%PDF-1").hexdigest())
-    monkeypatch.setattr(extract_queue, "has_failed", lambda name, sha256: (name, sha256) == failed_pdf)
+    failures = {failed_pdf: extract_queue.ExtractionFailure()}
+    monkeypatch.setattr(extract_queue, "current_failure", lambda name, sha256: failures.get((name, sha256)))
     failed = client.post("/api/workbench/chat", json={"path": str(pdf)}).json()
     assert failed["pdf_text"] == {"state": "failed", "path": None}
 

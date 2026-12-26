@@ -5,7 +5,7 @@ directory when it is absent or not a directory), one per connection. Binary fram
 terminal bytes both ways, text frames carry JSON control messages:
 
 With `"thread"` it attaches to the tmux session of that agent thread's running `terminal` processes instead, which
-genai-host names (`lib.genai_host.running_terminal`). Only an existing session is attached to, none is ever created. When
+genai-host names (`lib.model_access.genai_host.running_terminal`). Only an existing session is attached to, none is ever created. When
 the login does not own the thread, none of its processes runs or genai-host fails, the socket closes with a reason for the user.
 
 - client -> server: `{"type": "open", "rows", "cols", "cwd"?, "thread"?}` first, then
@@ -37,10 +37,10 @@ from starlette.websockets import WebSocketState
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import get_thread_owners
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import genai_host
-from lib.pty_process import PtyProcess
-from lib.thread_owners import ThreadNotOwned
-from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.host_programs.pty_process import PtyProcess
+from lib.model_access import genai_host
+from lib.threads.thread_owners import ThreadNotOwned
 
 router = APIRouter(prefix="/api/terminal", tags=["terminal"])
 

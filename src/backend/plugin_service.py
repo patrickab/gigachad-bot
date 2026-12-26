@@ -1,8 +1,8 @@
-"""The plugin service: the one process that runs the servers of the project plugins (`lib.plugins.PluginHost`).
+"""The plugin service: the one process that runs the servers of the project plugins (`lib.host_programs.plugins.PluginHost`).
 
-- Every backend worker reaches it through `lib.plugin_service` over a Unix socket (`GIGACHAD_PLUGINS_SOCKET`). Workers check the
-  browser (host access, trusted origin) or genai-host's token, this service trusts its socket: it lives in a folder only the
-  host user can enter
+- Every backend worker reaches it through `lib.host_programs.plugin_service` over a Unix socket (`GIGACHAD_PLUGINS_SOCKET`). Workers
+  check the browser (host access, trusted origin) or genai-host's token, this service trusts its socket: it lives in a folder only
+  the host user can enter
 - `run-backend.sh` starts it before the workers. The plugins end with it, a backend reload or worker restart keeps them
 - An unknown plugin answers 404, the plugin's own failure 422. `WS /live` stays open while a page is and reports its events
 
@@ -24,14 +24,14 @@ from starlette import status
 from starlette.websockets import WebSocketState
 
 from backend.http_plumbing import http_errors
-from lib import plugins
-from lib.plugins import Plugin, PluginFailed, PluginHost, PluginNotFound
-from lib.process_owner import reap_orphans, stop_owned
+from lib.foundation.process_owner import reap_orphans, stop_owned
+from lib.host_programs import plugins
+from lib.host_programs.plugins import Plugin, PluginFailed, PluginHost, PluginNotFound
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from lib.plugin_service import RemotePluginHost
+    from lib.host_programs.plugin_service import RemotePluginHost
 
 log = logging.getLogger(__name__)
 

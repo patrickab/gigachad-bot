@@ -2,7 +2,7 @@
 
 - Every JSON route declares a response model mirroring `lib/domain/histories.ts`, so the OpenAPI schema types it
 - The models never change the answer: stored dicts keep unknown keys (`extra="allow"`), and nothing is added
-- Works with `lib.chat_store.ChatStore` (the shapes) and `lib.chat_cleanup.ChatCleanup` (deletions)
+- Works with `lib.content.chat_store.ChatStore` (the shapes) and `lib.assistant.chat_cleanup.ChatCleanup` (deletions)
 """
 
 from typing import Any, Literal
@@ -13,9 +13,9 @@ from pydantic import BaseModel, ConfigDict
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_chat_cleanup, get_chat_store
 from backend.routes.schemas import ChatSnapshot, StatusResponse
-from lib.chat_cleanup import ChatCleanup
-from lib.chat_store import ChatStore, ParentDiverged
-from lib.data_store import StorageConflictError
+from lib.assistant.chat_cleanup import ChatCleanup
+from lib.content.chat_store import ChatStore, ParentDiverged
+from lib.storage.data_store import StorageConflictError
 
 router = APIRouter(prefix="/api/chat-histories", tags=["histories"])
 

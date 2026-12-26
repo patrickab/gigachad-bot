@@ -1,7 +1,7 @@
-"""Workbench files on disk (`lib.workbench`) and the chat sessions of each, for logins with host access.
+"""Workbench files on disk (`lib.content.workbench`) and the chat sessions of each, for logins with host access.
 
 - Files: open a stored or mounted one, create one, turn a LaTeX file into a project folder, store a pasted image
-- `/chat*`: the agent threads of a file, all rules in `lib.workbench_chats`; its refusals become 400, 403 and 404 here
+- `/chat*`: the agent threads of a file, all rules in `lib.threads.workbench_chats`; its refusals become 400, 403 and 404 here
   (`_CHAT_REFUSALS`)
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down)
 """
@@ -28,20 +28,22 @@ from backend.routes.deps import (
     resolve_allowed,
 )
 import config
-from lib import document_service, engine, latex, latex_templates
-from lib.asset_store import AssetStore
-from lib.attachment_materialize import sync_library_pdf
-from lib.data_store import DataStore, InvalidStorageKey, StorageConflictError, StorageNotFoundError, validate_key
-from lib.disk_files import DiskFiles
-from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
-from lib.file_roots import FileRoots
-from lib.project_store import ProjectStore
-from lib.references import is_project_document
-from lib.storage_namespace import NOTE, PDFS, library_pdf
-from lib.thread_imports import ThreadImports
-from lib.thread_owners import ThreadOwners
-from lib.workbench import Kind, UnsupportedPath, document_folder, new_folder, require_kind, suffix_of
-from lib.workbench_chats import (
+from lib.content import document_service
+from lib.content.attachment_materialize import sync_library_pdf
+from lib.content.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
+from lib.content.project_store import ProjectStore
+from lib.content.references import is_project_document
+from lib.content.workbench import Kind, UnsupportedPath, document_folder, new_folder, require_kind, suffix_of
+from lib.host_files import latex, latex_templates
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots
+from lib.storage.asset_store import AssetStore
+from lib.storage.data_store import DataStore, InvalidStorageKey, StorageConflictError, StorageNotFoundError, validate_key
+from lib.storage.storage_namespace import NOTE, PDFS, library_pdf
+from lib.threads import engine
+from lib.threads.thread_imports import ThreadImports
+from lib.threads.thread_owners import ThreadOwners
+from lib.threads.workbench_chats import (
     ChatFileNotFound,
     ChatList,
     ChatThreadNotFound,

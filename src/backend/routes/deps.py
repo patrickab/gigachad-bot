@@ -1,7 +1,7 @@
 """FastAPI dependencies shared by the routes: per-request user stores, services and access checks.
 
 - Each store is built per request from the request identity's user (`backend.identity`)
-- `owned_thread` guards every agent-thread route: host access (403), then ownership via `lib.thread_owners` (404)
+- `owned_thread` guards every agent-thread route: host access (403), then ownership via `lib.threads.thread_owners` (404)
 - `changes_thread` guards every route that changes a thread or its workspace (contract own-threads): in a preview a
   foreign thread, one the preview did not create, answers 409 before any effect. genai-host refuses too, but only once
   the route has already reached the real factory workspace. A new changing route must list it
@@ -20,36 +20,37 @@ from psycopg_pool import ConnectionPool
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
-from lib import document_service, pi_models
-from lib.agent_sandbox_adapter import AgentSandboxRunnerAdapter, SandboxRunner
-from lib.architecture_workspace import ArchitectureStore
-from lib.asset_store import AssetStore
-from lib.canvas_store import CanvasMutationStore
-from lib.changes import UserScope
-from lib.chat_cleanup import ChatCleanup
-from lib.chat_store import ChatStore
-from lib.data_store import DataStore
-from lib.disk_files import DiskFiles
-from lib.document_service import Relocate
-from lib.file_roots import FileRoots
-from lib.file_roots_repository import PostgresFileRootRepository
-from lib.model_provider_store import ModelProviderStore
-from lib.own_threads import is_foreign_thread
-from lib.postgres_data_store import PostgresDataStore
-from lib.postgres_pool import get_postgres_pool
-from lib.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
-from lib.project_store import ProjectStore
-from lib.prompt_store import PromptStore, seed_prompts
-from lib.references import References
-from lib.sandbox_service import SandboxRuntimeState, SandboxService
-from lib.share_links import ShareLinks
-from lib.thread_configs import ThreadConfigs
-from lib.thread_imports import ThreadImports
-from lib.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.thread_secrets import ThreadSecrets
-from lib.thread_tool_status import ThreadToolStatus
-from lib.thread_ui_parts import ThreadUiParts
-from lib.user_settings import UserSettingsStore
+from lib.assistant.agent_sandbox_adapter import AgentSandboxRunnerAdapter, SandboxRunner
+from lib.assistant.chat_cleanup import ChatCleanup
+from lib.assistant.sandbox_service import SandboxRuntimeState, SandboxService
+from lib.content import document_service
+from lib.content.architecture_workspace import ArchitectureStore
+from lib.content.canvas_store import CanvasMutationStore
+from lib.content.chat_store import ChatStore
+from lib.content.document_service import Relocate
+from lib.content.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
+from lib.content.project_store import ProjectStore
+from lib.content.references import References
+from lib.content.share_links import ShareLinks
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_roots_repository import PostgresFileRootRepository
+from lib.model_access import pi_models
+from lib.model_access.model_provider_store import ModelProviderStore
+from lib.model_access.prompt_store import PromptStore, seed_prompts
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope
+from lib.storage.data_store import DataStore
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.storage.postgres_pool import get_postgres_pool
+from lib.storage.user_settings import UserSettingsStore
+from lib.threads.own_threads import is_foreign_thread
+from lib.threads.thread_configs import ThreadConfigs
+from lib.threads.thread_imports import ThreadImports
+from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.threads.thread_secrets import ThreadSecrets
+from lib.threads.thread_tool_status import ThreadToolStatus
+from lib.threads.thread_ui_parts import ThreadUiParts
 
 ExtractionPublisher = Callable[[str, str, str], None]
 
@@ -60,7 +61,7 @@ FOREIGN_THREAD = (
 
 
 def get_pool() -> ConnectionPool:
-    """The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`)."""
+    """The backend's Postgres pool, for libraries that take it per call (`lib.threads.thread_workspaces`)."""
     return get_postgres_pool()
 
 

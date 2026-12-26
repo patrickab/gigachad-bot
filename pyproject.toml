@@ -8,32 +8,27 @@ license = "LicenseRef-AGPL-3.0-only-WITH-MinerU-exception"
 license-files = ["LICENSE", "LICENSE-EXCEPTION"]
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "agent-sandbox",
+    "gigachad-foundation",
+    "gigachad-storage",
+    "gigachad-host-files",
+    "gigachad-content",
+    "gigachad-model-access",
+    "gigachad-assistant",
+    "gigachad-machine-sync",
+    "gigachad-factory-client",
+    "gigachad-previews",
+    "gigachad-threads",
+    "gigachad-host-programs",
     "brotli>=1.2",
     "fastapi>=0.139.0",
-    "filetype>=1.2.0",
     "httpx>=0.27",
-    "gpt-researcher>=0.15.1",
-    # GPT-Researcher's DuckDuckGo retriever imports `ddgs` but declares only its old name `duckduckgo-search`.
-    "ddgs>=9.0",
-    # Parses on the GPU through ONNX (WebGPU) and llama.cpp (Vulkan): no torch or vLLM extra needed.
-    "mineru>=4.4.6,<5",
     "nodeenv>=1.10.0",
-    "numpy>=2.0.0",
-    "openai>=2.43.0",
-    "orjson>=3.13.0",
-    "pathspec>=1.0",
-    "pillow>=12.2.0",
-    "plotly>=6.0.0",
     "psycopg[binary,pool]>=3.2",
+    "pydantic>=2",
     "python-multipart>=0.0.32",
-    "pyyaml>=6.0",
     "sse-starlette>=3.4.5",
+    "starlette>=1.0",
     "uvicorn[standard]>=0.49.0",
-    "msgpack>=1.0",
-    "watchfiles>=1.2.0",
-    "jupyter-server>=2.14",
-    "ipykernel>=6.29",
     "websockets>=17",
 ]
 
@@ -49,11 +44,12 @@ dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
     "pytest-xdist>=3.6",
+    "pyyaml>=6.0",
     "ruff>=0.14",
     "ty==1.5.0",
     "import-linter==2.18",
 ]
-# Packages the sandbox plot tool offers its scripts (`lib/sandbox_plot.py` lists them in its prompt). A default group,
+# Packages the sandbox plot tool offers its scripts (`lib/assistant/sandbox_plot.py` lists them in its prompt). A default group,
 # so every `uv sync` and `uv run` keeps polars.
 sandbox-plot = [
     "numpy>=2.0.0",
@@ -68,7 +64,35 @@ default-groups = ["dev", "sandbox-plot"]
 # Supply-chain cooldown: resolve only releases at least 7 days old
 exclude-newer = "7 days"
 
+# The packages of src/lib, one by one: a glob would also match a leftover folder without a manifest. Each is a dependency
+# above and a source below too, so that a plain `uv sync` installs what it needs.
+[tool.uv.workspace]
+members = [
+    "src/lib/foundation",
+    "src/lib/storage",
+    "src/lib/host_files",
+    "src/lib/content",
+    "src/lib/model_access",
+    "src/lib/assistant",
+    "src/lib/machine_sync",
+    "src/lib/factory_client",
+    "src/lib/previews",
+    "src/lib/threads",
+    "src/lib/host_programs",
+]
+
 [tool.uv.sources]
+gigachad-foundation = { workspace = true }
+gigachad-storage = { workspace = true }
+gigachad-host-files = { workspace = true }
+gigachad-content = { workspace = true }
+gigachad-model-access = { workspace = true }
+gigachad-assistant = { workspace = true }
+gigachad-machine-sync = { workspace = true }
+gigachad-factory-client = { workspace = true }
+gigachad-previews = { workspace = true }
+gigachad-threads = { workspace = true }
+gigachad-host-programs = { workspace = true }
 agent-sandbox = { git = "https://github.com/patrickab/Agents-in-a-box", branch = "main" }
 
 [tool.hatch.metadata]
@@ -118,13 +142,14 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 # full type hints and parametrized cases often intentionally leave args unused.
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["ANN", "ARG", "S101", "PLR2004"]
+"src/lib/*/tests/**/*.py" = ["ANN", "ARG", "S101", "PLR2004"]
 
 # Enables Ruff formatter with default options (Black-compatible)
 [tool.ruff.format]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["tests"]
+testpaths = ["tests", "src/lib/*/tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
 # `langsmith` comes in with a dependency and registers a pytest plugin no test uses; loading it costs every process CPU time.
@@ -170,9 +195,11 @@ type = "packages"
 # Small helpers without knowledge of the app.
 [tool.importlinter.contracts.packages.foundation]
 interface = [
-  "lib.addresses", "lib.async_utils", "lib.atomic_write", "lib.background", "lib.clock", "lib.file_lock", "lib.git",
-  "lib.git_worktree", "lib.json_io", "lib.llm_json", "lib.machine_settings", "lib.mime", "lib.naming", "lib.process_owner",
-  "lib.text_merge", "lib.ttl_cache", "lib.upstream",
+  "lib.foundation.addresses", "lib.foundation.async_utils", "lib.foundation.atomic_write", "lib.foundation.background",
+  "lib.foundation.clock", "lib.foundation.file_lock", "lib.foundation.git", "lib.foundation.git_worktree",
+  "lib.foundation.heavy_jobs", "lib.foundation.json_io", "lib.foundation.llm_json", "lib.foundation.machine_settings", "lib.foundation.mime",
+  "lib.foundation.naming", "lib.foundation.process_owner", "lib.foundation.text_merge", "lib.foundation.ttl_cache",
+  "lib.foundation.upstream",
 ]
 may_import = []
 uses_config = true
@@ -180,8 +207,9 @@ uses_config = true
 # The user's data in PostgreSQL and its assets.
 [tool.importlinter.contracts.packages.storage]
 interface = [
-  "lib.asset_store", "lib.changes", "lib.data_store", "lib.database_copy", "lib.db_schema", "lib.identity_store",
-  "lib.json_docs", "lib.postgres_data_store", "lib.postgres_pool", "lib.storage_namespace", "lib.user_settings",
+  "lib.storage.asset_store", "lib.storage.changes", "lib.storage.data_store", "lib.storage.database_copy", "lib.storage.db_schema",
+  "lib.storage.identity_store", "lib.storage.json_docs", "lib.storage.postgres_data_store", "lib.storage.postgres_pool",
+  "lib.storage.storage_namespace", "lib.storage.user_settings",
 ]
 may_import = ["foundation"]
 uses_config = true
@@ -189,21 +217,23 @@ uses_config = true
 # Files and folders on the host's disk, LaTeX projects included; imports storage only for UserScope, which writes the change log.
 [tool.importlinter.contracts.packages.host_files]
 interface = [
-  "lib.disk_files", "lib.file_roots", "lib.file_roots_repository", "lib.file_search", "lib.file_walk", "lib.file_watch",
-  "lib.git_diff", "lib.host_access", "lib.latex", "lib.latex_references", "lib.latex_templates", "lib.os_theme",
-  "lib.project_folder", "lib.synctex", "lib.tex_source",
+  "lib.host_files.disk_files", "lib.host_files.file_roots", "lib.host_files.file_roots_repository",
+  "lib.host_files.file_search", "lib.host_files.file_walk", "lib.host_files.file_watch", "lib.host_files.git_diff",
+  "lib.host_files.host_access", "lib.host_files.latex", "lib.host_files.latex_references", "lib.host_files.latex_templates",
+  "lib.host_files.os_theme", "lib.host_files.project_folder", "lib.host_files.synctex", "lib.host_files.tex_source",
 ]
-internal = ["lib.wiki_links"]
+internal = ["lib.host_files.wiki_links"]
 may_import = ["foundation", "storage"]
 uses_config = true
 
 # What users create in the app: projects, chats, documents, canvases, diagrams, attachments, share links.
 [tool.importlinter.contracts.packages.content]
 interface = [
-  "lib.architecture_service", "lib.architecture_workspace", "lib.attachment_materialize", "lib.attachments", "lib.c4_service",
-  "lib.canvas_store", "lib.chat_store", "lib.document_library", "lib.document_service", "lib.extract_queue", "lib.mineru",
-  "lib.project_rename", "lib.project_store", "lib.references", "lib.sandbox_store", "lib.share_links", "lib.workbench",
-  "lib.workbench_links",
+  "lib.content.architecture_service", "lib.content.architecture_workspace", "lib.content.attachment_materialize",
+  "lib.content.attachments", "lib.content.c4_service", "lib.content.canvas_store", "lib.content.chat_store",
+  "lib.content.document_library", "lib.content.document_service", "lib.content.extract_queue", "lib.content.mineru",
+  "lib.content.project_rename", "lib.content.project_store", "lib.content.references", "lib.content.sandbox_store",
+  "lib.content.share_links", "lib.content.workbench", "lib.content.workbench_links",
 ]
 may_import = ["foundation", "storage", "host_files"]
 uses_config = true
@@ -211,34 +241,40 @@ uses_config = true
 # Model calls through genai-host, the model catalogue, prompts and usage.
 [tool.importlinter.contracts.packages.model_access]
 interface = [
-  "lib.completions", "lib.genai_host", "lib.model_provider_store", "lib.ollama_models", "lib.pi_models",
-  "lib.pi_session_files", "lib.prompt_store", "lib.provider_usage", "lib.reasoning_levels", "lib.usage_report",
+  "lib.model_access.completions", "lib.model_access.genai_host", "lib.model_access.model_provider_store",
+  "lib.model_access.ollama_models", "lib.model_access.pi_models", "lib.model_access.pi_session_files",
+  "lib.model_access.prompt_store", "lib.model_access.provider_usage", "lib.model_access.reasoning_levels",
+  "lib.model_access.usage_report",
 ]
-internal = ["lib.pi_models_json"]
+internal = ["lib.model_access.pi_models_json"]
 may_import = ["foundation", "storage"]
 uses_config = true
 
 # The plain chat's tools and their sandbox.
 [tool.importlinter.contracts.packages.assistant]
 interface = [
-  "lib.agent_sandbox_adapter", "lib.chat_cleanup", "lib.image_paths", "lib.non_user_prompts", "lib.sandbox_service",
-  "lib.tool_context", "lib.tools",
+  "lib.assistant.agent_sandbox_adapter", "lib.assistant.chat_cleanup", "lib.assistant.image_paths", "lib.assistant.non_user_prompts",
+  "lib.assistant.sandbox_service", "lib.assistant.tool_context", "lib.assistant.tools",
 ]
-internal = ["lib.research", "lib.sandbox_plot", "lib.toolcalling", "lib.web_search"]
+internal = ["lib.assistant.research", "lib.assistant.sandbox_plot", "lib.assistant.toolcalling", "lib.assistant.web_search"]
 may_import = ["foundation", "storage", "content", "model_access"]
 uses_config = true
 
 # The user's machines and what is kept the same on all of them.
 [tool.importlinter.contracts.packages.machine_sync]
-interface = ["lib.claude_accounts", "lib.login_sync", "lib.machines", "lib.settings_sync", "lib.usage_sync"]
+interface = [
+  "lib.machine_sync.claude_accounts", "lib.machine_sync.login_sync", "lib.machine_sync.machines", "lib.machine_sync.settings_sync",
+  "lib.machine_sync.usage_sync",
+]
 may_import = ["foundation", "storage", "model_access"]
 uses_config = true
 
 # Client of the agent factory.
 [tool.importlinter.contracts.packages.factory_client]
 interface = [
-  "lib.factory_changes", "lib.factory_cli", "lib.factory_images", "lib.factory_revert", "lib.factory_supervisors",
-  "lib.factory_task_code", "lib.factory_workspaces", "lib.plan_starts",
+  "lib.factory_client.factory_changes", "lib.factory_client.factory_cli", "lib.factory_client.factory_images",
+  "lib.factory_client.factory_revert", "lib.factory_client.factory_supervisors", "lib.factory_client.factory_task_code",
+  "lib.factory_client.factory_workspaces", "lib.factory_client.plan_starts",
 ]
 may_import = ["foundation"]
 uses_config = true
@@ -246,8 +282,8 @@ uses_config = true
 # Running copies of the app.
 [tool.importlinter.contracts.packages.previews]
 interface = [
-  "lib.app_slots", "lib.factory_preview", "lib.preview_cleanup", "lib.preview_plans", "lib.preview_runtime",
-  "lib.workspace_preview",
+  "lib.previews.app_slots", "lib.previews.factory_preview", "lib.previews.preview_cleanup", "lib.previews.preview_plans",
+  "lib.previews.preview_runtime", "lib.previews.workspace_preview",
 ]
 may_import = ["foundation", "storage", "factory_client"]
 uses_config = true
@@ -255,17 +291,26 @@ uses_config = true
 # Agent threads, their workspaces and the chats beside a document.
 [tool.importlinter.contracts.packages.threads]
 interface = [
-  "lib.decision_asks", "lib.engine", "lib.factory_sessions", "lib.own_threads", "lib.pi_pastes", "lib.repository_index",
-  "lib.secret_allow_list", "lib.thread_configs", "lib.thread_imports", "lib.thread_owners", "lib.thread_secrets",
-  "lib.thread_sends", "lib.thread_shell", "lib.thread_tool_status", "lib.thread_ui_parts", "lib.thread_workspaces",
-  "lib.user_threads", "lib.workspace_follow_up_store", "lib.workspace_follow_ups", "lib.workbench_chats",
+  "lib.threads.decision_asks", "lib.threads.engine", "lib.threads.factory_sessions", "lib.threads.own_threads",
+  "lib.threads.pi_pastes", "lib.threads.repository_index", "lib.threads.secret_allow_list", "lib.threads.thread_configs",
+  "lib.threads.thread_imports", "lib.threads.thread_owners", "lib.threads.thread_secrets", "lib.threads.thread_sends",
+  "lib.threads.thread_shell", "lib.threads.thread_tool_status", "lib.threads.thread_ui_parts", "lib.threads.thread_workspaces",
+  "lib.threads.user_threads", "lib.threads.workspace_follow_up_store", "lib.threads.workspace_follow_ups",
+  "lib.threads.workbench_chats",
 ]
-internal = ["lib.workbench_prompts"]
+internal = ["lib.threads.workbench_prompts"]
 may_import = ["foundation", "storage", "host_files", "content", "model_access", "factory_client", "previews"]
 uses_config = true
 
 # Programs run for the browser: terminal, Neovim, Jupyter, project plugins.
 [tool.importlinter.contracts.packages.host_programs]
-interface = ["lib.jupyter", "lib.jupyter_service", "lib.neovim_session", "lib.plugin_service", "lib.plugins", "lib.pty_process"]
-internal = ["lib.neovim_rpc", "lib.plugin_runner"]
+interface = [
+    "lib.host_programs.jupyter",
+    "lib.host_programs.jupyter_service",
+    "lib.host_programs.neovim_session",
+    "lib.host_programs.plugin_service",
+    "lib.host_programs.plugins",
+    "lib.host_programs.pty_process",
+]
+internal = ["lib.host_programs.neovim_rpc", "lib.host_programs.plugin_runner"]
 may_import = ["foundation", "host_files"]

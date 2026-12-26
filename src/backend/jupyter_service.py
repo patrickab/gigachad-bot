@@ -1,11 +1,11 @@
 """The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel.
 
-- Every backend worker reaches it through `lib.jupyter_service` over a Unix socket (`GIGACHAD_JUPYTER_SOCKET`), so all workers
-  share one server and one kernel map. Workers check the browser (host access, trusted origin, file roots), this service trusts its
-  socket: it lives in a folder only the host user can enter, like the server's token in this process's memory
+- Every backend worker reaches it through `lib.host_programs.jupyter_service` over a Unix socket (`GIGACHAD_JUPYTER_SOCKET`), so all
+  workers share one server and one kernel map. Workers check the browser (host access, trusted origin, file roots), this service
+  trusts its socket: it lives in a folder only the host user can enter, like the server's token in this process's memory
 - `run-backend.sh` starts it before the workers, one process. Kernels end with it, a backend reload or worker restart keeps them
-- Routes mirror `lib.jupyter.JupyterHost`, failures answer as `UPSTREAM_ERRORS` maps them: unreachable 503, unknown shape 502,
-  refusal passed through
+- Routes mirror `lib.host_programs.jupyter.JupyterHost`, failures answer as `UPSTREAM_ERRORS` maps them: unreachable 503, unknown shape
+  502, refusal passed through
 
 Run: `uvicorn backend.jupyter_service:app --app-dir src --uds "$GIGACHAD_JUPYTER_SOCKET"`
 """
@@ -23,10 +23,10 @@ from starlette import status
 
 from backend.reverse_proxy import PROXIED_METHODS, has_body, relay_websocket, streaming_response
 from backend.routes.upstream import UPSTREAM_ERRORS
-from lib import jupyter
-from lib.jupyter import KernelRef, KernelSpecList
-from lib.process_owner import stop_owned
-from lib.upstream import UpstreamUnavailable
+from lib.foundation.process_owner import stop_owned
+from lib.foundation.upstream import UpstreamUnavailable
+from lib.host_programs import jupyter
+from lib.host_programs.jupyter import KernelRef, KernelSpecList
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

@@ -18,24 +18,18 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
-from lib import (
-    engine,
-    factory_cli,
-    genai_host,
-    thread_sends,
-    thread_shell,
-    thread_workspaces,
-    workspace_follow_up_store,
-    workspace_follow_ups,
-    workspace_preview,
-)
-from lib.background import BackgroundJobs
-from lib.factory_cli import FactoryCallError
-from lib.git import run_git
-from lib.thread_owners import ThreadOwners, owner_of
-from lib.thread_ui_parts import ThreadUiParts
-from tests.conftest import create_user
+from lib.factory_client import factory_cli
+from lib.factory_client.factory_cli import FactoryCallError
+from lib.foundation.background import BackgroundJobs
+from lib.foundation.git import run_git
+from lib.model_access import genai_host
+from lib.previews import workspace_preview
+from lib.threads import engine, thread_sends, thread_shell, thread_workspaces, workspace_follow_up_store, workspace_follow_ups
+from lib.threads.thread_owners import ThreadOwners, owner_of
+from lib.threads.thread_ui_parts import ThreadUiParts
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

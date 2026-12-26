@@ -1,6 +1,6 @@
 // The sidebar's settings popover: system prompt, Deep Research tuning, web search guidance, display switches, the
 // desktop app's server address, and the host-access actions (Pi packages, machines, redeploy).
-// - The domain filter and system instructions are read by the web search tool alone (`_web_search` in src/lib/tools.py)
+// - The domain filter and system instructions are read by the web search tool alone (`_web_search` in src/lib/assistant/tools.py)
 // - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
 // - The server-address and dev-mode rows show only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
 "use client"

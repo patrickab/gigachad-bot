@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this one.
+# Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machine_sync/machines.py`, on another machine or on this one.
 # - Run it in the project. Agents run it in their `terminal` tool, which shows the log and wakes them with the exit status
 # - `run`: copies what git does not ignore into a fresh folder, starts the command, then follows it
 # - `follow`: prints the log and exits with the job's status. The job does not depend on it: a lost connection is retried,
@@ -26,7 +26,7 @@ fail() {
     exit 1
 }
 
-# Finds the sessions as `_SESSIONS` in `src/lib/machines.py` does, which reserves them.
+# Finds the sessions as `_SESSIONS` in `src/lib/machine_sync/machines.py` does, which reserves them.
 read -r -d '' session_functions <<'SCRIPT' || true
 own_tmux() { env -u TMUX_TMPDIR tmux -L gigachad -f /dev/null "$@"; }
 in_tmux() { command -v tmux >/dev/null && own_tmux has-session -t "=$1" 2>/dev/null; }

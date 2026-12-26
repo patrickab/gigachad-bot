@@ -29,8 +29,9 @@ from backend.routes.share_links import get_grant
 from backend.routes.tool_server import require_genai_host_token
 from backend.server import app
 from backend.websocket_origin import CROSS_SITE_REFUSED, POLICY_VIOLATION
-from lib import postgres_pool
+from lib.storage import postgres_pool
 from tests.support.file_roots import mounted_roots
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 OPEN_ROUTES = {
     "/healthz": "the start scripts ask it whether the backend serves, it tells nothing else",

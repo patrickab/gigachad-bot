@@ -1,4 +1,4 @@
-"""Each thread's config record (contract thread-config) through the routes, over a faked `lib.engine` and genai-host resolve."""
+"""Each thread's config record (contract thread-config) through the routes, with engine and resolve faked."""
 
 from pathlib import Path
 from typing import Any
@@ -8,11 +8,12 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads, tool_server
-from lib import engine
-from lib.thread_configs import Deviations, ThreadConfig, ThreadConfigs
-from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user
+from lib.threads import engine
+from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

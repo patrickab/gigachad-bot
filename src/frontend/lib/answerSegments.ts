@@ -1,6 +1,6 @@
 /**
  * Splits a chat answer into its reasoning and its text, in the order the model wrote them.
- * - The backend writes one `<thought>` block per model round (`src/lib/toolcalling.py`); one without its end is still being thought
+ * - The backend writes one `<thought>` block per model round (`src/lib/assistant/toolcalling.py`); one without its end is still being thought
  * - Order matters: the chat search counts hits in the raw answer, `ChatContainer` looks them up in document order
  * - Segments are only appended to or grown while an answer streams, so their index is a stable key
  */

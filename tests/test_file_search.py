@@ -6,9 +6,10 @@ import pytest
 
 from backend.routes import file_roots as file_roots_route
 from backend.routes.deps import get_file_roots
-from lib import file_search
+from lib.host_files import file_search
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 @pytest.fixture(autouse=True)

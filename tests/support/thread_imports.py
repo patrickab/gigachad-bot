@@ -1,8 +1,8 @@
-"""Rows of threads imported from terminal sessions."""
+"""Rows of threads imported from terminal sessions (package threads)."""
 
 from psycopg_pool import ConnectionPool
 
-from lib.thread_imports import ImportedThread
+from lib.threads.thread_imports import ImportedThread
 
 
 def record_import(pool: ConnectionPool, imported: ImportedThread) -> None:

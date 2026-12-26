@@ -4,10 +4,17 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
-from lib.sandbox_service import PLOTLY_MEDIA_TYPE
-from tests.conftest import make_asset_store
+from lib.assistant.sandbox_service import PLOTLY_MEDIA_TYPE
+from tests.support.database import (  # noqa: F401
+    asset_store_fixture,
+    clean_database_fixture,
+    database_url_fixture,
+    make_asset_store,
+    postgres_pool_fixture,
+)
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

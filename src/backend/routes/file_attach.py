@@ -22,8 +22,7 @@ from backend.routes.deps import (
     get_project_store,
 )
 from backend.routes.schemas import FileListResponse, FileMeta, file_meta, folder_meta
-from lib.asset_store import AssetStore
-from lib.attachments import (
+from lib.content.attachments import (
     AttachResult,
     attach_host_file,
     attach_library_pdf,
@@ -32,11 +31,12 @@ from lib.attachments import (
     read_text_or_none,
     sync_pdf,
 )
-from lib.data_store import DataStore, InvalidStorageKey, StorageNotFoundError
-from lib.file_roots import FileRoots
-from lib.latex import holds_root_document
-from lib.project_store import ProjectStore
-from lib.references import is_project_document
+from lib.content.project_store import ProjectStore
+from lib.content.references import is_project_document
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.latex import holds_root_document
+from lib.storage.asset_store import AssetStore
+from lib.storage.data_store import DataStore, InvalidStorageKey, StorageNotFoundError
 
 router = APIRouter(prefix="/api/fileroots", tags=["fileroots"])
 

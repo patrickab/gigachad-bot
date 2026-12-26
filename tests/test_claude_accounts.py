@@ -14,8 +14,11 @@ import pytest
 
 from backend.identity import HOST_CAPABILITY
 from backend.server import app
-from lib import claude_accounts, genai_host, login_sync
-from lib.login_sync import holdings, newer_than, take_over
+from lib.machine_sync import claude_accounts, login_sync
+from lib.machine_sync.login_sync import holdings, newer_than, take_over
+from lib.model_access import genai_host
+from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from pathlib import Path

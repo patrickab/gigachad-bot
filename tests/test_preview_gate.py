@@ -11,8 +11,8 @@ from websockets.asyncio.server import ServerConnection, serve
 
 from backend import preview_gate
 from backend.identity import HOST_CAPABILITY
-from lib import preview_runtime
-from lib.addresses import address, tailnet_port
+from lib.foundation.addresses import address, tailnet_port
+from lib.previews import preview_runtime
 
 OWNER = "owner@example.com"
 GRANTED = f'{{"{HOST_CAPABILITY}":[{{}}]}}'

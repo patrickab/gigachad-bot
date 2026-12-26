@@ -15,24 +15,19 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib import (
-    engine,
-    factory_cli,
-    factory_workspaces,
-    thread_sends,
-    thread_workspaces,
-    workspace_follow_up_store,
-    workspace_follow_ups,
-    workspace_preview,
-)
-from lib.factory_cli import FactoryCallError
-from lib.preview_runtime import PreviewError
-from lib.thread_configs import ThreadConfigs
-from lib.thread_ui_parts import ThreadUiParts
-from lib.upstream import UpstreamContractError
-from lib.workspace_preview import WorkspacePreview
-from tests.conftest import create_user, git
+from lib.factory_client import factory_cli, factory_workspaces
+from lib.factory_client.factory_cli import FactoryCallError
+from lib.foundation.upstream import UpstreamContractError
+from lib.previews import workspace_preview
+from lib.previews.preview_runtime import PreviewError
+from lib.previews.workspace_preview import WorkspacePreview
+from lib.threads import engine, thread_sends, thread_workspaces, workspace_follow_up_store, workspace_follow_ups
+from lib.threads.thread_configs import ThreadConfigs
+from lib.threads.thread_ui_parts import ThreadUiParts
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.git import git
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from collections.abc import Callable

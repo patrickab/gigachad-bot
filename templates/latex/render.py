@@ -9,7 +9,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from lib import latex_templates  # noqa: E402 - needs `src` on the path
+from lib.host_files import latex_templates  # noqa: E402 - needs `src` on the path
 
 PREVIEW_WIDTH = 480
 PREVIEW_COLORS = 128
@@ -30,7 +30,10 @@ SUBSECTIONS = {
 
 
 def render_tex(template: latex_templates.TemplateSet) -> tuple[str, dict[Path, int]]:
-    r"""Return example.tex, the skeleton's example sections replaced by one section per primitive group, and each primitive's 1-based `\end{frame}` line in it."""
+    r"""Return example.tex and each primitive's 1-based `\end{frame}` line in it.
+
+    The skeleton's example sections are replaced by one section per primitive group.
+    """
     skeleton = (template.path / "skeleton.tex").read_text()
     start = skeleton.index("\n\\section{") + 1
     end = skeleton.rindex("\\begin{frame}")

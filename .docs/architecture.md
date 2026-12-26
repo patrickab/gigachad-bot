@@ -31,7 +31,8 @@ change log + SSE                    |-- /v1 completion gateway
 | Pi engine | One per machine, shared by both | Same | `gigachad-bot-pi-engine.service`; runs the agent threads |
 | Preview gate | `127.0.0.1:30185` | Same, behind Tailscale Serve | `src/backend/preview_gate.py`; the only browser path to previews |
 
-- **`deploy/addresses.json` is the home of every port and loopback address**, also of the preview ports and the HTTPS ports in the tailnet; the table above is a copy for reading. Shell reads it with `address` (`deploy/lib.sh`), Python with `lib.addresses`, TypeScript by importing the file. Environment variables such as `GIGACHAD_BACKEND_URL` override single addresses.
+- **`src/lib` is split into packages**, one per concern, each with its own modules, tests and dependencies. Which package may import which, and which of its modules others may use, is declared in `[tool.importlinter]` of `pyproject.toml` and enforced by the types check, so lower layers stay free of the higher ones.
+- **`deploy/addresses.json` is the home of every port and loopback address**, also of the preview ports and the HTTPS ports in the tailnet; the table above is a copy for reading. Shell reads it with `address` (`deploy/lib.sh`), Python with `lib.foundation.addresses`, TypeScript by importing the file. Environment variables such as `GIGACHAD_BACKEND_URL` override single addresses.
   - Packages under `packages/` never import it: genai-host passes them what they need. Browser code gets its value from `next.config.mjs` at build time.
   - systemd units keep literals, compared with the file by a test.
 - What differs per machine (its name, its tailnet, its capacity) comes from the optional machine file, read only through `packages/machine-settings`. Tailnet addresses are derived from it; without a `tailnet` the loopback address or nothing takes their place.
@@ -42,14 +43,14 @@ change log + SSE                    |-- /v1 completion gateway
 - The Jupyter service, the plugin service or PostgreSQL failing its health check fails the launch too. Once running, one of the backend's services ending ends the others.
 - PostgreSQL runs in Docker, one container per profile: development `127.0.0.1:5432`, production `127.0.0.2:5433`. Previews and app slots of both keep their databases on the development server.
 - In development genai-host restarts itself only after a commit that touches `genai-host/`, `packages/` or `bun.lock`. Uncommitted edits need a restart by hand.
-- `openai` and GPT-Researcher are imported on first use: a module-level import moves their cost into startup.
+- `openai` is imported on first use: a module-level import moves its cost into startup.
 - Upstream failures escape the routes and are mapped once, in `UPSTREAM_ERRORS` (`routes/upstream.py`): unavailable 503, unexpected answer 502, a refusal keeps its status. A preview that cannot be set up (`PreviewError`) answers 503 there too. LikeC4 failures are mapped in `server.py`.
 - `TransferMiddleware` (`backend/http_plumbing.py`) adds weak `ETag`s and brotli or gzip to whole `200` JSON and text bodies. Streams, files, ranges and routes with their own strong validator pass through; a route's weak `ETag` is kept and its body still compressed.
 
 ### Child processes
 
-- The backend's long-lived children end with it, also when it is killed: the Jupyter Server watches its parent, kernels get the parent-death signal, Neovim gets the PTY hangup, a plugin's server ends when its stdin closes. A MinerU parse relies on the safety net: after a killed backend it runs until it finishes or the next start reaps it.
-- Safety net `lib/process_owner.py`: children carry `GIGACHAD_PROCESS_OWNER`. Startup kills what a dead backend left, shutdown kills what still carries its own mark. Linux only.
+- The backend's long-lived children end with it, also when it is killed: the Jupyter Server watches its parent, kernels get the parent-death signal, Neovim gets the PTY hangup, a plugin's server ends when its stdin closes. A MinerU parse and a deep research run rely on the safety net: after a killed backend they run until they finish or the next start reaps them.
+- Safety net `lib/foundation/process_owner.py`: children carry `GIGACHAD_PROCESS_OWNER`. Startup kills what a dead backend left, shutdown kills what still carries its own mark. Linux only.
 - Shell terminals are deliberately not marked: programs the user detached survive.
 - Factory runners and app slots run in systemd units of their own and outlive the backend. A preview outlives only a backend reload: restarting the backend service ends it.
 
@@ -100,7 +101,7 @@ A new setting goes into exactly one registry:
 
 | Follows | Registry | Stored in |
 | --- | --- | --- |
-| The user, to every device | `lib/settings/userSettings.ts` (defaults), `lib/user_settings.py` (schema) | `users.settings`, only what the user changed; cached in `localStorage` for the first paint; the owner's follow to the other hosts (`lib/settings_sync.py`) |
+| The user, to every device | `lib/settings/userSettings.ts` (defaults), `lib/storage/user_settings.py` (schema) | `users.settings`, only what the user changed; cached in `localStorage` for the first paint; the owner's follow to the other hosts (`lib/machine_sync/settings_sync.py`) |
 | The device | `lib/settings/deviceSettings.ts` | `localStorage` only |
 
 ## Identity and access
@@ -110,7 +111,7 @@ A new setting goes into exactly one registry:
 - `Tailscale-User-Login` names the user. Development uses `GIGACHAD_ENV=development` with `GIGACHAD_DEV_USER`, which has host access. A request gets it only without a Tailscale login and with a `Host` that names localhost, any other known host answers 401 (`request_login` in `backend/identity.py`).
 - **Host access** is the capability `gigachad.local/cap/host`. It guards everything that runs code or reaches the host: agent threads, factory, decisions, plugins, Neovim, shell, notebooks, workbench, LaTeX builds, mounting, redeploy.
 - `X-Device-Id` attributes writes and suppresses echoes. It is never authorization.
-- Agent threads need host access (403) and ownership (`lib/thread_owners.py`). Unknown and foreign threads answer the same 404, so existence never leaks.
+- Agent threads need host access (403) and ownership (`lib/threads/thread_owners.py`). Unknown and foreign threads answer the same 404, so existence never leaks.
 - The app refuses every HTTP request, reads included, whose `Origin` is present and untrusted: 403 before its route runs, a new route is covered by itself (`ForeignOriginMiddleware`). CORS alone only keeps a foreign page from reading the answer.
 - Every host route also refuses a request without `Origin` whose `Sec-Fetch-Site` names another site (`host_access_only`). Without both headers it is a script or service and passes. The app's images, frames and links carry no `Origin` and may be cross-site, so their few GET addresses are exempt (`_EMBEDDED_PATHS` in `backend/websocket_origin.py`); a new one belongs there.
 - Every route demands a right or stands in the written-out list of `tests/test_route_access.py`.
@@ -119,8 +120,8 @@ A new setting goes into exactly one registry:
 
 | File access | Policy |
 | --- | --- |
-| Everyone | The user's mounted roots and the worktrees of a mounted clone, always through `lib/file_roots.py` |
-| Host access | Also the service user's home, except credential stores, env files and the app's own secret files (`lib/host_access.py`) |
+| Everyone | The user's mounted roots and the worktrees of a mounted clone, always through `lib/host_files/file_roots.py` |
+| Host access | Also the service user's home, except credential stores, env files and the app's own secret files (`lib/host_files/host_access.py`) |
 | Mounted root | Readable in full, credentials included. That is why mounting is a host action |
 | Listings | Honor layered `.gitignore`, hide LaTeX build output, never follow directory symlinks |
 | Text | Non-UTF-8 is refused (415) instead of overwritten with loss |
@@ -130,8 +131,8 @@ A new setting goes into exactly one registry:
 
 | Data | Authority |
 | --- | --- |
-| Chats, projects, notes, canvases, prompts, model configuration | PostgreSQL `documents`, through the domain stores on `lib/data_store.py` |
-| Uploads, PDF library, extracted Markdown and images | PostgreSQL assets (`lib/asset_store.py`). Only library PDFs and MinerU output are copied to the Nextcloud mirror. It is read back to restore a missing MinerU image, and PDF chats read the extracted text there |
+| Chats, projects, notes, canvases, prompts, model configuration | PostgreSQL `documents`, through the domain stores on `lib/storage/data_store.py` |
+| Uploads, PDF library, extracted Markdown and images | PostgreSQL assets (`lib/storage/asset_store.py`). Only library PDFs and MinerU output are copied to the Nextcloud mirror. It is read back to restore a missing MinerU image, and PDF chats read the extracted text there |
 | Mounted files | The disk file. Projects store its path, chats also the text last read. An attached PDF is copied into the PDF library |
 | Workbench documents | Disk, under `GIGACHAD_BASE_DIR/workbench` |
 | Architecture | `docs/architecture/` of the linked clone when present, else PostgreSQL `graph/<slug>/` |
@@ -139,7 +140,7 @@ A new setting goes into exactly one registry:
 | Agent threads | The Pi engine; moved and frozen threads in genai-host's threads store. The backend holds ownership, configuration, workspace and UI-only parts |
 | Factory state | The factory core (`~/.pi/agent/factory`). The backend keeps none |
 | User memory | memory-store files under `~/.pi/memory_store`, written only by genai-host. Its Pi extension `genai-host/extensions/user-memory.ts` reads them into a session's prompt |
-| Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/usage_report.py`, with a copy of the other hosts' records kept by `lib/usage_sync.py` |
+| Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/model_access/usage_report.py`, with a copy of the other hosts' records kept by `lib/machine_sync/usage_sync.py` |
 | Project plugins | Disk, `~/.config/gigachad/plugins/<project>/<plugin>/`: one set per host, no user |
 | Decision asks | PostgreSQL, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |
@@ -156,8 +157,8 @@ Three folders in the home directory are shared by several programs. Each can be 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`).
-- A write of a mounted file, note, project document or architecture source that names its `base`, the text it was made from, follows `text_over` (`lib/text_merge.py`): changes made since are merged in; changes to the same lines, and any change of a `.canvas` or `.ipynb` file (JSON a text merge would break), are refused (409). Without `base` it is unguarded.
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/foundation/atomic_write.py`).
+- A write of a mounted file, note, project document or architecture source that names its `base`, the text it was made from, follows `text_over` (`lib/foundation/text_merge.py`): changes made since are merged in; changes to the same lines, and any change of a `.canvas` or `.ipynb` file (JSON a text merge would break), are refused (409). Without `base` it is unguarded.
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch, that of a delete included.
 - A moved chat carries its version on (`continued`). Started again at 1, it would reach the revision an open tab read before the move, and that tab's stale save would pass.
 - `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
@@ -178,11 +179,11 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - Readers wait for the stream's cursor (`syncCursorReady`) before their first read, so a write racing the read still arrives as an event.
 - Superseded rows are deleted on write, so the log keeps about one row per resource.
 - A device does not see its own changes unless it asks to.
-- Disk files written through the app record a change keyed by their absolute path (`lib/disk_files.py`). Writes by other programs reach the browser through `WS /api/files/watch`.
+- Disk files written through the app record a change keyed by their absolute path (`lib/host_files/disk_files.py`). Writes by other programs reach the browser through `WS /api/files/watch`.
 
 ### Canvases
 
-- `canvas_mutations` is the ordered, idempotent log, `documents` holds the materialized snapshot. Both change in one transaction under the document's row lock (`lib/canvas_store.py`).
+- `canvas_mutations` is the ordered, idempotent log, `documents` holds the materialized snapshot. Both change in one transaction under the document's row lock (`lib/content/canvas_store.py`).
 - Clients send batches with mutation ids, so a retried batch applies once, as long as its log rows exist.
 - A batch removes its canvas's log rows older than 30 days, never the newest revision's or rows older than the retention itself. A client asking to follow from below a gap gets `resync` and loads the snapshot again.
 - Accepted batches reach a signed-in page over one `WS /api/canvases/ws` for all its canvases, since one SSE connection per canvas used up the browser's six per host. A share link's guest follows its one canvas by SSE, with its secret checked per update.
@@ -190,40 +191,40 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Renames and moves
 
-- `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
+- `lib/content/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
 - What a rename changes in a stored canvas is also logged as that canvas's next revision. Without it an open canvas keeps the old path and writes it back.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
-- Workbench and plugins folders are one per host: a rename moves them only for a login with host access, and only while no other user owns a project of the old slug (`may_move_project_folders` in `lib/project_store.py`). Workbench folders also stay while another user's document names a path into them (`lib/project_rename.py`). Otherwise they stay, as do the stored paths into them.
-- Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/latex_references.py`). A failure there is logged and keeps the rename.
+- Workbench and plugins folders are one per host: a rename moves them only for a login with host access, and only while no other user owns a project of the old slug (`may_move_project_folders` in `lib/content/project_store.py`). Workbench folders also stay while another user's document names a path into them (`lib/content/project_rename.py`). Otherwise they stay, as do the stored paths into them.
+- Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/host_files/latex_references.py`). A failure there is logged and keeps the rename.
 - Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list in the same commit, guarded and retried the same way (`ChatStore`).
 - A name in use is refused, never overwritten.
 
 ### Deletion
 
-- `lib/references.py` is the one model of what references what. A delete commits first and then releases derived data nobody else references, so a failed delete never loses shared data. It sees only references of the same user in the same database, while workbench folders are shared more widely.
+- `lib/content/references.py` is the one model of what references what. A delete commits first and then releases derived data nobody else references, so a failed delete never loses shared data. It sees only references of the same user in the same database, while workbench folders are shared more widely.
 - A chat can show uploads stored under another chat's ID, as branches copy messages and merges move them: an upload stays while any stored chat shows it. Sandbox files stay likewise, and while a sandbox record names them.
 - Released: uploads, stored project documents, library PDFs, annotation canvases, sandbox state, workbench folders. Never deleted: MinerU output, mounted files, the mirror.
 - A workbench document's whole folder goes from disk. That is final once the deferred delete has fired.
-- Nothing purges orphans automatically: `python -m lib.references --dry-run` (from `src/`) lists them.
+- Nothing purges orphans automatically: `python -m lib.content.references --dry-run` (from `src/`) lists them.
 - Deletions in the UI are deferred with one undo. Scheduling the next one or hiding the page commits the pending one.
 
 ### Share links
 
 - Only the secret's SHA-256 is stored, one link per resource. Creating again rotates, revoking deletes.
 - The row references its resource by foreign key: it follows renames and dies with it.
-- Canvases are edited together with the owner, everything else is view-only. A new kind is an entry in `lib/share_links.py` plus its referencing column.
+- Canvases are edited together with the owner, everything else is view-only. A new kind is an entry in `lib/content/share_links.py` plus its referencing column.
 
 ## Models and chat
 
-- The backend's completions go through `lib/completions.py` to genai-host's gateway, Ollama models included. Two callers reach the gateway themselves: deep research (GPT-Researcher, its embeddings directly on Ollama) and the sandbox's Pi. Provider logins and keys live in Pi, not in the backend.
+- The backend's completions go through `lib/model_access/completions.py` to genai-host's gateway, Ollama models included. Two callers reach the gateway themselves: deep research (GPT-Researcher, its embeddings directly on Ollama) and the sandbox's Pi. Provider logins and keys live in Pi, not in the backend.
 - Stored model selectors keep their historical spelling and are translated by `pi_models.gateway_model_id` and its frontend mirror `gatewayModelId` (`lib/models.ts`): change both together. A model the gateway does not serve fails with its name; nothing falls back silently.
-- The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/pi_models_json.py`).
+- The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/model_access/pi_models_json.py`).
 - Anthropic completions run through OMP when it is installed: genai-host starts or reuses its `omp auth-broker` and `omp auth-gateway` (`packages/completion-bridge/src/omp/services.ts`).
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
 - A stopped chat or OCR stream closes its gateway request, which stops the model, and cancels the running tool. This holds only while every generator on the way is read inside `aclosing`.
-- Tools of the local chat live in `lib/tools.py`. Unknown tool names from old clients are dropped, not refused.
+- Tools of the local chat live in `lib/assistant/tools.py`. Unknown tool names from old clients are dropped, not refused.
 - Editing a question removes it and all later turns, saves, then sends. A failed save keeps the turns.
-- Deep research runs one at a time per worker: GPT-Researcher takes its configuration from the process environment.
+- Each deep research run is a process of its own: GPT-Researcher takes its configuration from the process environment. It and MinerU run in the heavy jobs' environment (`src/lib/foundation/heavy_jobs.py`); without a current one they fail with the install command.
 - The local chat has no memory. User memory belongs to agent threads.
 
 ### Attachments and extraction
@@ -231,9 +232,10 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - A mounted file is a live reference (`Attachment.vaultPath`), read again on send and on open. A missing one keeps its last text, read-only. Pasted images and drawings are snapshots.
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction. Attaching a mounted or project PDF, and opening a project PDF's agent chat, brings the library to that PDF first, so switching between two namesakes extracts again.
-- Extraction runs in the backend, one MinerU process per PDF (`lib/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
+- Extraction runs in the backend, one MinerU process per PDF (`lib/content/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
 - A request for a PDF already waiting or being extracted joins that extraction: one parse, stored for every request.
-- A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
+- A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/content/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
+- A missing or outdated heavy jobs environment is no failure of the PDF and is not remembered: every request tries again, and while it lasts the attach answer also carries `extractionAdvice` with the install command.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
 - `MINERU_SERVER_URL` selects a remote parser: [remote inference](remote-inference.md).
 
@@ -250,14 +252,14 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 A thread is an agent session in the Pi engine, the only engine. Decision: [ADR 0003](adr/0003-pi-as-agent-runtime.md); gateway and Pi extensions: [Pi in gigachad](pi-migration.md).
 
 ```text
-browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
+browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
   -> genai-host /engine/* -> harness-bridge Pi engine -> Pi process per running thread
                                                        '-> MCP: gigachad tools, factory tools
 ```
 
 ### genai-host
 
-- Only `lib/genai_host.py` knows its URL and token, only `lib/engine.py` speaks its engine routes. Engine errors are mapped by their code, never by status.
+- Only `lib/model_access/genai_host.py` knows its URL and token, only `lib/threads/engine.py` speaks its engine routes. Engine errors are mapped by their code, never by status.
 - Two tokens: the full one opens every route, the gateway one only `/v1/*`. Sandboxes and containers only ever get the gateway token.
 - The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. genai-host picks its adapters (Pi, OMP) when it creates the bridge and knows nothing else of them. It imports nothing of harness-bridge, which runs the threads.
 - genai-host holds no runs: they continue across restarts of genai-host and the backend, and without any client.
@@ -267,7 +269,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 
 ### Roles and places
 
-- A thread stores only its role and what the user changed (`lib/thread_configs.py`). Its harness, model, tools, extensions and context files are resolved from these layers, the later one winning:
+- A thread stores only its role and what the user changed (`lib/threads/thread_configs.py`). Its harness, model, tools, extensions and context files are resolved from these layers, the later one winning:
   1. Global place file `~/.config/agents/place.md`
   2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`. Each includes `thread.role.md`, the base with what every thread gets, and lists only what it adds: a tool added to `coding` reaches no other role
   3. The repository's `.agents/place.md`, as committed on the default branch: an edit counts once it is merged
@@ -290,7 +292,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 ### Ownership and adoption
 
 - Every thread is registered to its creator before its id reaches a browser.
-- Terminal Pi sessions become the owner's threads (`lib/factory_sessions.py`): a sweep adopts what no user owns once it is a minute old.
+- Terminal Pi sessions become the owner's threads (`lib/threads/factory_sessions.py`): a sweep adopts what no user owns once it is a minute old.
 - Development and production share one engine, so each backend records the threads it creates in a shared file and adoption skips them. Without that record one instance would adopt the other's threads.
 - Side questions (`/btw`) are hidden forks: owned, but in no list.
 
@@ -299,12 +301,12 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
 - A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
-- What the backend still has to do for a workspace (pending review or merge, worktree request, review rounds) is stored only by `lib/workspace_follow_up_store.py`, which also has the locks and decides nothing.
-- `lib/thread_workspaces.py` is the only writer of that link and reaches the factory only through `lib/factory_workspaces.py`, the typed client of its `workspaces.*` actions, which knows no threads. Only the opening thread releases the workspace.
+- What the backend still has to do for a workspace (pending review or merge, worktree request, review rounds) is stored only by `lib/threads/workspace_follow_up_store.py`, which also has the locks and decides nothing.
+- `lib/threads/thread_workspaces.py` is the only writer of that link and reaches the factory only through `lib/factory_client/factory_workspaces.py`, the typed client of its `workspaces.*` actions, which knows no threads. Only the opening thread releases the workspace.
 - Landing, review and sync with the target branch are the factory's. A conflict is told once: by the factory's Pi extension within a running turn, else by the backend.
 - A worktree follows its target branch: the factory merges new commits whose gates passed, into a resting workspace from outside, into a running one between two steps of its turn.
 - A landing waits only for the blocking checks, Merge now for none. The full run follows on the landed commit; a failure there starts a repair task and never undoes the landing.
-- Review and merge are asked for by the agent's tools `review_fix_merge` and `merge_now` or by a click, held by its tool `hold_merge` (`resume_merge` lifts that during a review), and carry on by themselves (`lib/workspace_follow_ups.py`), with no browser open and across restarts: findings and failed landings go back to the agent. Each step is claimed on the thread's row before it runs, so it happens at most once. A review result or conflict is injected again only when the engine provably did not take it (`_is_undelivered`).
+- Review and merge are asked for by the agent's tools `review_fix_merge` and `merge_now` or by a click, held by its tool `hold_merge` (`resume_merge` lifts that during a review), and carry on by themselves (`lib/threads/workspace_follow_ups.py`), with no browser open and across restarts: findings and failed landings go back to the agent. Each step is claimed on the thread's row before it runs, so it happens at most once. A review result or conflict is injected again only when the engine provably did not take it (`_is_undelivered`).
 - **A central worktree is never merged or deleted while an agent works in it** (terms: `CONTEXT.md`), because both take the folder away. Sessions of other workspaces never matter.
   - A merge waits until every session that works in the worktree is idle, the opener, its forks and side questions alike, and then starts by itself. A reading session does not work there: it holds up neither a landing nor a release and is not named in `waits_for`. A session the engine no longer knows counts as idle; an engine that does not answer keeps the merge waiting.
   - The idle check, the claim of the step and the landing happen under one hold of the workspace's `folder_lock`, which a message or harness command takes too: it either comes first, and the merge waits for its turn, or it runs as a reading turn beside the merge.
@@ -332,7 +334,7 @@ A session with a workspace is either in its worktree or **reading**: in the repo
 | A worktree request is pending, no merge under way | Into the worktree the request asks for, led by the request's task; the request is then done |
 
 - Harness commands and `!` commands also read the main checkout while the merge runs and after the landing. After a release both are refused (409): the work is on the branch, not in the checkout.
-- `place_for_turn` (`lib/thread_workspaces.py`) decides this and holds the thread there until the turn started.
+- `place_for_turn` (`lib/threads/thread_workspaces.py`) decides this and holds the thread there until the turn started.
 - **One place for the fact**: the engine's session file holds the read-only mark beside `cwd`, both written at once, so a crash leaves neither without the other. The backend stores no copy and reads it from the summary (`is_read_only`, `isReadOnly` in JSON). Forks and side questions of a reading session read too.
 - **Every move into the main checkout is read-only** (`engine.move_thread(..., read_only=True)`), also after a release and for the report after a merge. A session found there writable is moved again.
 - **Enforced by a mount, not by the prompt**: the engine starts the session's Pi process through `bwrap` with the checkout, its `.git` included, mounted read-only. Tools, shell, extensions and subagents all get the system's read-only error; every other path stays as it is. `!` commands run with the same mount.
@@ -349,24 +351,24 @@ A session with a workspace is either in its worktree or **reading**: in the repo
 
 The factory is `packages/agent-factory`, installed as a release and run through its CLI. Behaviour, states and checks: [agent factory](agent-factory.md). The backend keeps only this:
 
-- **CLI**: `lib/factory_cli.py` runs `factory <action>` once per call and passes the core's JSON through. Equal list reads at one time share a run. The command is resolved per call, so a newly promoted release serves the next call without a restart.
+- **CLI**: `lib/factory_client/factory_cli.py` runs `factory <action>` once per call and passes the core's JSON through. Equal list reads at one time share a run. The command is resolved per call, so a newly promoted release serves the next call without a restart.
 - **Refusals** keep the core's code: `invalid` 400, `not_found` 404, `busy` and `refused` 409, `failed` 500. No CLI: 503 `factory_plugin_missing`.
 - **Own behaviour**: deleting a merged task reverts its commit in the checkout, after a dry run that refuses another checked-out branch, an open revert, merge or rebase, and conflicts with later commits or uncommitted changes. The revert comes last because it rewrites files a dev server watches.
-- **Task diffs** are computed in the backend (`lib/factory_task_code.py`). The task's folder counts only while git shows it on the task's branch, because the factory reuses folders; else the branch or the merged commit does. The base of an unmerged task comes from the factory (`base` of `tasks.diff`), which leaves out the predecessors a task is stacked on; a release without that field gets the merge base with the target.
+- **Task diffs** are computed in the backend (`lib/factory_client/factory_task_code.py`). The task's folder counts only while git shows it on the task's branch, because the factory reuses folders; else the branch or the merged commit does. The base of an unmerged task comes from the factory (`base` of `tasks.diff`), which leaves out the predecessors a task is stacked on; a release without that field gets the merge base with the target.
 - **Answer types** in `src/frontend/lib/factory-answers/` are committed copies of what `packages/agent-factory` of the same checkout publishes, so builds need no installed release. `scripts/sync-factory-answers.sh` writes them and the `openapi` check fails while one is stale; never edit them.
-- **Decisions** (`lib/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave, else the thread of its session. A session that is no thread of the app stays pending, and nothing sends it later. A failed delivery keeps the answer.
+- **Decisions** (`lib/threads/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave, else the thread of its session. A session that is no thread of the app stays pending, and nothing sends it later. A failed delivery keeps the answer.
 
 ### Previews
 
-| | Task preview (`lib/factory_preview.py`) | Live preview (`lib/workspace_preview.py`) |
+| | Task preview (`lib/previews/factory_preview.py`) | Live preview (`lib/previews/workspace_preview.py`) |
 | --- | --- | --- |
 | Shows | A plain export of a task's code | The workspace's folder, with hot reload |
 | Starts | From the task view | When the user opens it, or the agent opens its address with the `browser` tool. Reading its status restarts one that crashed |
 | Database | Empty | Empty, or a fresh copy of the development database (`database: copy`) |
 | Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
-- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones.
-- All four are defined by the `preview` section of `factory.yaml` and run on `lib/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
+- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones.
+- All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
 - A preview's genai-host shares the machine's Pi engine. A live preview sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency. The other kinds rely on their empty database, in which nobody owns a real thread.
@@ -375,15 +377,15 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 
 - One `nvim` PTY per `WS /api/neovim/session`, drawn by xterm.js. Needs host access, `nvim` on the backend's `PATH` and the user's Neovim configuration. It is host code execution.
 - Each document is a private temporary copy; a notebook's text never touches the disk. `:w` goes through the browser to the document's normal save path, validation included; a failed save leaves the buffer modified. Disconnecting loses unsaved text.
-- Incoming changes merge into a modified buffer without conflict markers, and overlapping lines take the incoming text (`lib/text_merge.py`). `:w` merges first, so it never overwrites an edit the user has not seen.
+- Incoming changes merge into a modified buffer without conflict markers, and overlapping lines take the incoming text (`lib/foundation/text_merge.py`). `:w` merges first, so it never overwrites an edit the user has not seen.
 - The clipboard is the browser's, never the server's.
-- Keymaps that notify the browser: `neovim_session._KEYMAPS`; running a cell and leaving are set in `lib/neovim_setup.lua`. The frame protocol is the docstring of `routes/neovim.py`.
+- Keymaps that notify the browser: `neovim_session._KEYMAPS`; running a cell and leaving are set in `lib/host_programs/neovim_setup.lua`. The frame protocol is the docstring of `routes/neovim.py`.
 - A hit-enter prompt would block Neovim's RPC, so the session turns `more` off after loading the user's configuration.
 - The shell terminal is one login shell per tab. It ends with the tab, a disconnect or a backend restart.
 
 ## Jupyter notebooks
 
-- **One server**: only `lib/jupyter.py`, inside the Jupyter service, knows the Jupyter Server. Workers go through `lib/jupyter_service.py` and never hold a `JupyterHost`: each would get its own server and kernels. Kernels survive a backend reload.
+- **One server**: only `lib/host_programs/jupyter.py`, inside the Jupyter service, knows the Jupyter Server. Workers go through `lib/host_programs/jupyter_service.py` and never hold a `JupyterHost`: each would get its own server and kernels. Kernels survive a backend reload.
 - **One place in the frontend**: `@datalayer/*`, `@jupyterlab/*`, `@jupyter/*` and `@lumino/*` are imported only in `features/notebook/` (ESLint enforces it).
 - **Proxy** `/api/jupyter/server/`: an allowlist of kernel, session and status paths. The server's token is added there and reaches neither the browser nor a kernel. Contents and terminals of the Jupyter Server are closed on purpose.
 - **Kernels** start only through `POST /api/jupyter/kernel` and are keyed by the notebook's resolved path. A rename moves the kernel, a delete or closing the browser window's last tab of it ends it, also when another device shows it. Two idle hours cull it once no browser is connected.
@@ -421,20 +423,20 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 
 - Agents edit files on disk, so a stored Markdown or LaTeX document moves to disk on its first open and stays there. Stored PDFs and canvases stay stored. Notes are never moved and never open in the workbench.
 - Prompts are `templates/workbench/<kind>.md`, carried by the role. The backend never renders them.
-- Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/workbench_links.py`; renames rewrite it in SQL (`lib/project_rename.py`). After a move the next message tells the agent the new path.
+- Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/content/workbench_links.py`; renames rewrite it in SQL (`lib/content/project_rename.py`). After a move the next message tells the agent the new path.
 - A document attached to a chat that began elsewhere keeps that chat's role and folder; its next message names the document's path once (`moved` in the link), also when typed in the chat's own tab (`owedLeads`).
 - A rename keeps the workbench and its Neovim session mounted, so unsaved text survives.
 - The document can leave the tab for a window, the side panel or the sidebar while the chat fills the tab. The tab goes on rendering it, so Neovim and a build are not restarted (`components/ui/snap-view/README.md`). Notebooks stay in their tab.
-- `lib/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename. Each folder's watch runs on while the followed set changes; a path that joins one is reported once, since a write before it would go unseen.
+- `lib/host_files/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename. Each folder's watch runs on while the followed set changes; a path that joins one is reported once, since a write before it would go unseen.
 - Users who share a project slug share its workbench folder.
 - Moving hosts needs the same absolute `GIGACHAD_BASE_DIR`, plus `~/.pi/agent/sessions`, `~/.pi/agent/harness-bridge` (archived and pinned marks, thread setups), `~/.pi/agent/factory/sessions` and `~/.local/state/gigachad-bot/threads`.
 
 ### LaTeX
 
 - `latex.project_of` finds the root document: a `% !TEX root` line in the first 5 lines, the file itself, `main.tex`, then the only root document of the folder. Other files (`.bib`, `.sty`) take the root of their folder or the two above. It never reads above the mount, or the home folder outside every mount.
-- Builds of one root document run one after the other, whichever view or backend worker they come from (`lib/file_lock.py`). They publish the last good PDF atomically under a new name, so a viewer never reads a half-written file. Output lives in `.latex-build/`, hidden from file lists and watches; the diff view shows it unless git ignores it.
+- Builds of one root document run one after the other, whichever view or backend worker they come from (`lib/foundation/file_lock.py`). They publish the last good PDF atomically under a new name, so a viewer never reads a half-written file. Output lives in `.latex-build/`, hidden from file lists and watches; the diff view shows it unless git ignores it.
 - The browser queues a build on any change in the folder. Agents therefore never compile.
-- SyncTeX maps both ways (`lib/synctex.py`). Beamer reports only the end of a frame, so a clicked word refines the line.
+- SyncTeX maps both ways (`lib/host_files/synctex.py`). Beamer reports only the end of a frame, so a clicked word refines the line.
 - A pasted image is stored in `imgs/`, beside a Markdown document or in the LaTeX project's folder, and inserted as a reference.
 
 ### Presentations
@@ -447,7 +449,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 
 ## Project plugins
 
-- A plugin is a folder of the host (`lib/plugins.py`), outside the repository and the database: a page, a `server.py` with actions, or both. How to write one: [skill](../skills/gigachad-plugin/SKILL.md).
+- A plugin is a folder of the host (`lib/host_programs/plugins.py`), outside the repository and the database: a page, a `server.py` with actions, or both. How to write one: [skill](../skills/gigachad-plugin/SKILL.md).
 - Page and agents run the same actions: the page with host access, agents through genai-host and `/api/internal/tools/plugins`.
 - `page.tsx` runs inside the app with its full rights and `server.py` with the backend user's. Only `page.html` is sandboxed.
 - Written plugins import the module `gigachad` (`features/plugins/hostApi.ts`): add exports, never rename them.
@@ -457,7 +459,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 ## Architecture workspaces
 
 - All `.c4` files of a workspace merge into one LikeC4 model. The text is the only model: diagram edits are syntax-tree edits of the sources (`src/c4`).
-- An edit reads the workspace, applies it in the LikeC4 service, parses again and commits only what changed, retrying on a lost race (`lib/architecture_service.py`).
+- An edit reads the workspace, applies it in the LikeC4 service, parses again and commits only what changed, retrying on a lost race (`lib/content/architecture_service.py`).
 - Only changed files that already existed are revision-checked. Two devices creating or deleting the same file can overwrite each other; accepted, as one user edits one workspace.
 - On disk, files are replaced one by one: a batch is not atomic there.
 - Layouts are LikeC4's own files in `.likec4/`. An invalid one falls back to automatic layout.

@@ -16,15 +16,17 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.identity import CAPABILITIES_HEADER, HOST_CAPABILITY
-from lib.storage_namespace import pdf_annotations
-from tests.conftest import SRC
+from lib.storage.storage_namespace import pdf_annotations
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
+from tests.support.processes import SRC
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 @pytest.fixture
 def client(database_url, clean_database, monkeypatch):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
-    from lib import postgres_pool
+    from lib.storage import postgres_pool
 
     monkeypatch.setattr(postgres_pool, "_postgres_pool", None)
     from backend.server import app
@@ -263,7 +265,7 @@ def test_writes_append_a_replayable_change_log(client):
     for name in ("a.md", "b.md"):
         client.post("/api/documents/write", json={"slug": slug, "name": name, "content": name}, headers=alice)
 
-    from lib.postgres_pool import get_postgres_pool
+    from lib.storage.postgres_pool import get_postgres_pool
 
     with get_postgres_pool().connection() as connection:
         rows = connection.execute(
@@ -288,7 +290,7 @@ def test_document_editors_read_the_stored_copy_not_the_filesystem(client, tmp_pa
     editor the last on-disk write, and the autosave then persisted that stale copy
     over the current one.
     """
-    import lib.document_library as lib_docs
+    import lib.content.document_library as lib_docs
 
     monkeypatch.setattr(lib_docs, "DOCUMENTS", tmp_path)
 
@@ -338,7 +340,7 @@ def test_embedded_canvas_images_come_from_storage(client, tmp_path, monkeypatch)
     Nothing is written to disk here, so a filesystem read could only fail or serve
     an unrelated leftover.
     """
-    import lib.document_library as lib_docs
+    import lib.content.document_library as lib_docs
 
     monkeypatch.setattr(lib_docs, "DOCUMENTS", tmp_path)
 
@@ -403,8 +405,8 @@ def _library_pdf(client, alice, tmp_path, monkeypatch, content: bytes) -> str:
 
     The mounted file and its copy in the Nextcloud mirror are deleted, so only the assets table can serve it.
     """
-    import lib.attachment_materialize as attachment_materialize
-    import lib.document_library as lib_docs
+    import lib.content.attachment_materialize as attachment_materialize
+    import lib.content.document_library as lib_docs
 
     mirror, mount = tmp_path / "mirror", tmp_path / "mount"
     mount.mkdir()

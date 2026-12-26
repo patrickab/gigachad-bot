@@ -15,6 +15,7 @@ from backend.routes import terminal
 from backend.routes.deps import get_file_roots
 from tests.support.file_roots import mounted_roots
 from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 from tests.test_server_lifespan import sweep_calls  # noqa: F401
 
 LOGIN = "owner@example.test"

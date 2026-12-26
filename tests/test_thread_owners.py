@@ -12,9 +12,10 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import owned_thread
-from lib.thread_owners import CHANGES_CHANNEL, ThreadNotOwned, ThreadOwners
-from tests.conftest import create_user
+from lib.threads.thread_owners import CHANGES_CHANNEL, ThreadNotOwned, ThreadOwners
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

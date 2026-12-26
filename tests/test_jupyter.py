@@ -39,23 +39,25 @@ from backend.routes.deps import (
     get_relocate,
 )
 import config
-from lib import jupyter, jupyter_service
-from lib.asset_store import AssetStore
-from lib.changes import UserScope
-from lib.chat_store import ChatStore
-from lib.disk_files import DiskFiles
-from lib.jupyter import JupyterHost
-from lib.jupyter_service import RemoteJupyterHost
-from lib.postgres_data_store import PostgresDataStore
-from lib.process_owner import reap_orphans
-from lib.project_rename import PostgresProjectRenamer
-from lib.project_store import ProjectStore
-from lib.references import References
-from tests.conftest import SRC, create_user_and_device, requires_proc, still_running
-from tests.fakes import MemoryAssetStore, MemoryDataStore
+from lib.content.chat_store import ChatStore
+from lib.content.project_rename import PostgresProjectRenamer
+from lib.content.project_store import ProjectStore
+from lib.content.references import References
+from lib.foundation.process_owner import reap_orphans
+from lib.host_files.disk_files import DiskFiles
+from lib.host_programs import jupyter, jupyter_service
+from lib.host_programs.jupyter import JupyterHost
+from lib.host_programs.jupyter_service import RemoteJupyterHost
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope
+from lib.storage.postgres_data_store import PostgresDataStore
+from tests.support.database import clean_database_fixture, create_user_and_device, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
+from tests.support.processes import SRC, reaper_lock_fixture, requires_proc, still_running  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
+from tests.support.stores import MemoryAssetStore, MemoryDataStore
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 ORIGIN = "http://localhost:2999"
 SERVER = "/api/jupyter/server"

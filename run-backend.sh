@@ -2,6 +2,7 @@
 # Starts the backend (development or --prod) with its PostgreSQL container, C4 service, Jupyter service and plugin service; any one
 # ending stops the rest, except development's PostgreSQL container, which keeps running, and fails the script. Only a stop by
 # signal exits 0. Used by run.sh and gigachad-bot.service.
+# Also installs the environment of src/heavy_jobs, in the background: a failure is a warning.
 # Sources deploy/lib.sh and deploy/load-env.sh.
 set -euo pipefail
 
@@ -146,7 +147,7 @@ fi
 # Production sits behind Tailscale Serve, which injects the requesting login.
 # Development binds loopback only, so headerless requests are trusted as the
 # local user. Set explicitly so an inherited value can never relax production.
-# The session sweep (src/lib/factory_sessions.py) runs in both profiles and adopts settled terminal sessions.
+# The session sweep (src/lib/threads/factory_sessions.py) runs in both profiles and adopts settled terminal sessions.
 # GIGACHAD_SESSION_OWNER_LOGIN is whose threads adopted sessions become. Development defaults it to the dev user;
 # production passes through what its environment file sets and never defaults it: without it nothing is adopted there.
 if [[ "$profile" == production ]]; then
@@ -173,9 +174,12 @@ if [[ "$profile" == development ]]; then
     sync_python_deps
 fi
 # A user unit started at boot has systemd's bare PATH, without the mise shims node lives behind. The backend runs the
-# factory CLI (src/lib/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
+# factory CLI (src/lib/factory_client/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
 # and pi (mise), as genai-host's unit gives them.
 export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
+# The environment of PDF parsing and deep research. In the background and never stopped here: its first install downloads
+# for minutes, and without it only those jobs fail.
+install_heavy_jobs_deps "$root_dir" || printf 'warning: the environment of PDF parsing and deep research was not installed: run in %s: uv sync --locked --project src/heavy_jobs\n' "$root_dir" >&2 &
 # The host serves the UI at its own tailnet address (src/backend/ui.py): that page is as trusted as the listed ones.
 if [[ "$profile" == production && -n "${GIGACHAD_CORS_ORIGINS:-}" ]]; then
     tailnet_origin="$(machine_origin)"

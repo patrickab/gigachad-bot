@@ -1,4 +1,4 @@
-// Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/usage_report.py`).
+// Usage dashboard report, the shape `GET /api/threads/usage/report` returns (`src/lib/model_access/usage_report.py`).
 // Adapted from ompweb's `lib/usage-types.ts` (https://github.com/ompweb-dev/ompweb, MIT, Copyright (c) 2026 agegr).
 
 export type UsageTimeRange = "today" | "7d" | "30d" | "90d" | "month" | "all"

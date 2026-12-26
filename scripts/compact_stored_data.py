@@ -23,20 +23,20 @@ from psycopg_pool import ConnectionPool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from lib.asset_store import AssetStore
-from lib.canvas_store import InvalidCanvasSnapshot, canonical_snapshot, is_canvas_key
-from lib.changes import UserScope
-from lib.chat_store import _is_chat_key, _tree_meta
-from lib.db_schema import database_url
-from lib.json_io import dump_json, load_json
-from lib.references import canvas_meta
-from lib.sandbox_service import PLOTLY_MEDIA_TYPE
-from lib.storage_namespace import sandbox_asset
+from lib.assistant.sandbox_service import PLOTLY_MEDIA_TYPE
+from lib.content.canvas_store import InvalidCanvasSnapshot, canonical_snapshot, is_canvas_key
+from lib.content.chat_store import _is_chat_key, _tree_meta
+from lib.content.references import canvas_meta
+from lib.foundation.json_io import dump_json, load_json
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope
+from lib.storage.db_schema import database_url
+from lib.storage.storage_namespace import sandbox_asset
 
 if TYPE_CHECKING:
     from uuid import UUID
 
-    from lib.data_store import Meta
+    from lib.storage.data_store import Meta
 
 _MAX_BACKUP_AGE_SECONDS = 3600
 # x and y, then pressure, as `inkPoint` rounds them

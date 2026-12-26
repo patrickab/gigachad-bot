@@ -17,21 +17,22 @@ import pytest
 
 from backend.routes import documents as route
 import config
-from lib import attachment_materialize
-from lib.asset_store import AssetStore
-from lib.changes import UserScope, latest_changes
-from lib.chat_store import ChatStore
-from lib.data_store import StorageConflictError, StorageNotFoundError
-from lib.disk_files import DiskFiles
-from lib.json_docs import JsonDocs
-from lib.postgres_data_store import PostgresDataStore
-from lib.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
-from lib.project_store import ProjectStore
-from lib.references import References
-from lib.storage_namespace import WORKBENCH_CHATS
-from tests.conftest import create_user_and_device
+from lib.content import attachment_materialize
+from lib.content.chat_store import ChatStore
+from lib.content.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
+from lib.content.project_store import ProjectStore
+from lib.content.references import References
+from lib.host_files.disk_files import DiskFiles
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope, latest_changes
+from lib.storage.data_store import StorageConflictError, StorageNotFoundError
+from lib.storage.json_docs import JsonDocs
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.storage.storage_namespace import WORKBENCH_CHATS
+from tests.support.database import clean_database_fixture, create_user_and_device, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

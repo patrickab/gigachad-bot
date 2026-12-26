@@ -1,7 +1,7 @@
 // The `review_fix_merge`, `merge_now`, `hold_merge`, `resume_merge` and `request_worktree` tools of gigachad's MCP tool server:
 // the agent of an interactive thread has its own workspace reviewed and merged by the factory, as the workspace menu's buttons
 // do, and asks for a worktree when it only reads the main checkout.
-// - All only ask the backend (`lib.thread_workspaces`), which owns the limits and carries on after the call: a review's
+// - All only ask the backend (`lib.threads.thread_workspaces`), which owns the limits and carries on after the call: a review's
 //   result comes back as injected context, a merge starts once the agent's turn ended, since it deletes its folder.
 //   `hold_merge` stops a merge that did not start yet, for a user who objects; `resume_merge` lifts that during a review.
 //   `request_worktree` opens the worktree after the turn too and wakes the agent there with its task

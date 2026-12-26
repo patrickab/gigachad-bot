@@ -174,6 +174,11 @@ describe("withParsedAttachments", () => {
     await expect(withParsedAttachments([reference], "c1", null, neverParse)).rejects.toThrow("Text extraction failed: paper.pdf")
   })
 
+  it("says what to do about a failed extraction when the backend knows", async () => {
+    const advised = { ...reference, extractionAdvice: "Run uv sync" }
+    await expect(withParsedAttachments([advised], "c1", null, neverParse)).rejects.toThrow("Text extraction failed: paper.pdf. Run uv sync")
+  })
+
   it.each<{ name: string; exemption: Partial<Attachment> }>([
     { name: "that carries text", exemption: { parsedMd: "# paper" } },
     { name: "switched off", exemption: { active: false } },

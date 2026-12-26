@@ -16,7 +16,7 @@ import subprocess
 
 import pytest
 
-from lib.addresses import address
+from lib.foundation.addresses import address
 from tests.shell import REPOSITORY, bash_output, environment_with, fake_address_reader, fake_command, run_script
 
 DEPLOY = REPOSITORY / "deploy"

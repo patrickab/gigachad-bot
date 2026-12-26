@@ -1,8 +1,8 @@
 """The non-Pi chat's completion route: one SSE turn, plain or through the built-in tool loop.
 
 - Tool names the catalog does not know (such as the retired `memory` toggle old clients still send) are never
-  offered and never an error; `lib.tools` drops them
-- Works with `lib.tools` (tool loop), `lib.image_paths` (uploads) and `backend.http_plumbing` (SSE)
+  offered and never an error; `lib.assistant.tools` drops them
+- Works with `lib.assistant.tools` (tool loop), `lib.assistant.image_paths` (uploads) and `backend.http_plumbing` (SSE)
 """
 
 import asyncio
@@ -13,12 +13,12 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import sse_tool_event_stream, stream_completion
-from lib import completions, reasoning_levels
-from lib.asset_store import AssetStore
-from lib.image_paths import resolve_chat_image_paths, resolve_sandbox_prompt_images
-from lib.sandbox_service import SandboxService
-from lib.tool_context import ToolContext, ToolOptions
-from lib.tools import stream_chat_with_tools
+from lib.assistant.image_paths import resolve_chat_image_paths, resolve_sandbox_prompt_images
+from lib.assistant.sandbox_service import SandboxService
+from lib.assistant.tool_context import ToolContext, ToolOptions
+from lib.assistant.tools import stream_chat_with_tools
+from lib.model_access import completions, reasoning_levels
+from lib.storage.asset_store import AssetStore
 
 from .deps import (
     get_asset_store,

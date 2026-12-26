@@ -3,7 +3,7 @@
 - Every route needs host access and the thread's ownership (`owned_thread`: another user's or unknown answers 404)
 - In a preview (contract own-threads) a thread it did not create answers 409 on `review`, `land` and `rename`; the
   `preview/...` routes answer its state like `GET` and change nothing
-- Answers the workspace (`lib.thread_workspaces`) with its preview (`lib.workspace_preview`); an ended workspace
+- Answers the workspace (`lib.threads.thread_workspaces`) with its preview (`lib.previews.workspace_preview`); an ended workspace
   (landed, released) has no preview
 - Of these routes only `POST .../preview/select` (the user opens it) starts the open workspace's preview, `preview/keep`
   counts a running one as used (its panel is in view), `preview/stop` ends it (the user closes it). `select` answers 503
@@ -36,14 +36,15 @@ from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import changes_thread, get_pool, owned_thread
 from backend.routes.factory import factory_result
-from lib import thread_workspaces, workspace_preview
-from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
-from lib.git import GitError
-from lib.own_threads import is_foreign_thread
-from lib.preview_runtime import PreviewError
-from lib.thread_workspaces import NoThreadWorkspace, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
-from lib.workspace_follow_up_store import FollowUpPending
-from lib.workspace_preview import WorkspacePreview
+from lib.factory_client.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
+from lib.foundation.git import GitError
+from lib.previews import workspace_preview
+from lib.previews.preview_runtime import PreviewError
+from lib.previews.workspace_preview import WorkspacePreview
+from lib.threads import thread_workspaces
+from lib.threads.own_threads import is_foreign_thread
+from lib.threads.thread_workspaces import NoThreadWorkspace, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
+from lib.threads.workspace_follow_up_store import FollowUpPending
 
 NO_WORKSPACE = "The thread works in no workspace"
 

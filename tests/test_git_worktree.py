@@ -9,12 +9,13 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import file_git as file_git_route
 from backend.routes import file_roots as file_roots_route
-from lib import git_worktree
-from lib.file_roots import FileRoots
-from lib.git import GitError
-from tests.conftest import git
+from lib.foundation import git_worktree
+from lib.foundation.git import GitError
+from lib.host_files.file_roots import FileRoots
 from tests.support.file_roots import mounted_roots
+from tests.support.git import git
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 def _commit(directory, name, content):

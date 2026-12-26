@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from lib import latex_templates
+from lib.host_files import latex_templates
 from tests.support.latex import scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
 from tests.support.latex_templates import PRESENTATION_SOURCE, PREVIEW_PNG, PRIMITIVE_FRAME, template_sets_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 from tests.test_latex import ROOT_SOURCE, write_files
 
 

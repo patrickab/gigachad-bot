@@ -1,4 +1,4 @@
-"""`/api/threads`: the browser's agent-thread routes and socket over `lib.engine` (contract threads-http-api).
+"""`/api/threads`: the browser's agent-thread routes and socket over `lib.threads.engine` (contract threads-http-api).
 
 - Every HTTP route needs host access; a thread id in the path passes `owned_thread` (another user's or unknown: 404)
 - Routes that change a thread also list `changes_thread`: a preview answers 409 for a thread it did not create, before
@@ -7,7 +7,7 @@
 - `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
   as a file root with a linked project, once per repository, so the file tree shows where threads work; a repository the
   user unmounted stays unmounted
-- How a thread is started, forked, asked a side question, archived, deleted and listed is owned by `lib.user_threads`: the
+- How a thread is started, forked, asked a side question, archived, deleted and listed is owned by `lib.threads.user_threads`: the
   routes check access, map its errors and announce the changes. `PUT /{id}/model` pins the record's model and thinking
   once the engine took the switch
 - `GET /{id}/configuration` (the 'why' answer) and `GET /defaults` (a new thread's harness, model and thinking) ask
@@ -16,9 +16,9 @@
   announces, as no list shows it; `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
   `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
   old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
-- Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
+- Workspace threads (`lib.threads.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
-  that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); while the merge
+  that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.threads.thread_sends`); while the merge
   runs and after the landing send, `!` and commands read the repository's main checkout (contract reading-session), after
   a release `!` and commands answer 409; forks and side questions are bound to the parent's workspace and read with it;
   archive and delete of the opener release it, 409 naming the other
@@ -26,33 +26,33 @@
   without a workspace make no factory call
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
-- Engine JSON (items, events, context usage) passes through; summaries are `lib.engine`'s camelCase models
+- Engine JSON (items, events, context usage) passes through; summaries are `lib.threads.engine`'s camelCase models
 - Long tool outputs reach the browser shortened (`engine.OutputShortener`), in `GET /{id}/items` and in events alike;
   `GET /{id}/tool-outputs/{callId}` answers a whole one when its row is opened
 - `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, under
   `content_policy`, so SVG among an agent's bytes runs no script on this origin (the legacy image route too);
   `imageId` is a path parameter: a Pi image id holds a `/` (its item id), which the URL decodes before routing
-- `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); a refused reference answers
+- `/{id}/secrets` lists and settles the thread's secret requests (`lib.threads.thread_secrets`); a refused reference answers
   422 with the CLI's reason. A `value` answer goes only to genai-host (`genai_host.put_secret_value`) before the request
   settles; genai-host down answers 503 and the request stays open
-- `/legacy/{sessionId}/...` reads Pi/OMP session files that are not threads (`lib.pi_session_files`, contract
+- `/legacy/{sessionId}/...` reads Pi/OMP session files that are not threads (`lib.model_access.pi_session_files`, contract
   legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
   `session_roots` dependency so tests point it at a temp dir
-- Imported threads (`lib.thread_imports`, contract imported-threads): every summary carries `imported`; a read-only
+- Imported threads (`lib.threads.thread_imports`, contract imported-threads): every summary carries `imported`; a read-only
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers a read-only import's
   items from its original file and none for a continuable one, whose engine transcript is whole
 - Lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`);
-  sessions the sweep adopted (`lib.factory_sessions`) are listed like any owned thread
+  sessions the sweep adopted (`lib.threads.factory_sessions`) are listed like any owned thread
 - `WS /ws`: one socket per page. Origin and identity are checked here, `backend.thread_feed` serves it; a route that
   changed a summary in the engine or deleted a thread announces it there
-- `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); genai-host adds them through
+- `/{id}/ui-parts` lists the thread's UI-only parts (`lib.threads.thread_ui_parts`); genai-host adds them through
   `backend.routes.tool_server`
-- `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); genai-host sets them
+- `/{id}/tool-status` lists the tool-server status lines set now (`lib.threads.thread_tool_status`); genai-host sets them
   through `backend.routes.tool_server`
 - `/{id}/remove-turn` drops a turn and every later one; only a real removal (not `dryRun`) announces the thread
-- `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.thread_shell`) runs a command in the thread's cwd and records it as a
-  UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text (`lib.thread_sends`)
+- `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.threads.thread_shell`) runs a command in the thread's cwd and records it as a
+  UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text (`lib.threads.thread_sends`)
 - `WS /{id}/browser` (contract session-browser) relays text frames, close codes and reasons unchanged between the
   Browser panel and genai-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
   login's closes with 4404 before genai-host is contacted, genai-host unreachable closes with 1011. Close codes no peer may
@@ -100,35 +100,24 @@ from backend.routes.deps import (
 from backend.routes.factory import factory_result
 from backend.thread_feed import THREAD_NOT_FOUND
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import (
-    engine,
-    genai_host,
-    machines,
-    pi_session_files,
-    repository_index,
-    thread_imports,
-    thread_sends,
-    thread_shell,
-    thread_workspaces,
-    usage_report,
-    usage_sync,
-    user_threads,
-)
-from lib.completions import THUMBNAIL_MIME, image_thumbnail
-from lib.factory_workspaces import WorkspaceTargets
-from lib.file_roots import FileRoots
-from lib.genai_host import ContractModel
-from lib.own_threads import is_foreign_thread
-from lib.postgres_pool import get_postgres_pool
-from lib.project_store import ProjectStore
-from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig
-from lib.thread_imports import ThreadImports
-from lib.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
-from lib.thread_tool_status import StatusLine
-from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import SessionsAtWork, WorkspaceEnded
-from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.content.project_store import ProjectStore
+from lib.factory_client.factory_workspaces import WorkspaceTargets
+from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.host_files.file_roots import FileRoots
+from lib.machine_sync import machines, usage_sync
+from lib.model_access import genai_host, pi_session_files, usage_report
+from lib.model_access.completions import THUMBNAIL_MIME, image_thumbnail
+from lib.model_access.genai_host import ContractModel
+from lib.storage.postgres_pool import get_postgres_pool
+from lib.threads import engine, repository_index, thread_imports, thread_sends, thread_shell, thread_workspaces, user_threads
+from lib.threads.own_threads import is_foreign_thread
+from lib.threads.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig
+from lib.threads.thread_imports import ThreadImports
+from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
+from lib.threads.thread_tool_status import StatusLine
+from lib.threads.thread_ui_parts import UiPart
+from lib.threads.thread_workspaces import SessionsAtWork, WorkspaceEnded
 
 READ_ONLY_THREAD = "read-only imported thread"
 NOT_IMPORTED = "Thread was not imported"
@@ -506,7 +495,7 @@ async def get_usage_report(
     granularity: usage_report.Granularity = "daily",
     refresh: bool = False,
 ) -> dict[str, Any]:
-    """Tokens and cost of every harness's sessions on every host of the network, for the usage dashboard (`lib.usage_report`).
+    """Tokens and cost of all harness sessions on every host of the network, for the usage dashboard (`lib.model_access.usage_report`).
 
     The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
     """
@@ -518,7 +507,7 @@ async def get_usage_report(
 
 @http_router.get("/usage/changes")
 def get_usage_changes(after: Annotated[int, Query(ge=0)] = 0, feed: UUID | None = None) -> usage_sync.UsageChanges:
-    """This host's usage records that another host of the user does not hold yet (`lib.usage_sync`)."""
+    """This host's usage records that another host of the user does not hold yet (`lib.machine_sync.usage_sync`)."""
     return usage_sync.changes_after(get_postgres_pool(), feed, after)
 
 

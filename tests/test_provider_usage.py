@@ -9,9 +9,10 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import models
-import lib.provider_usage as usage
-from lib.provider_usage import UsageUnavailable, parse_usage
+import lib.model_access.provider_usage as usage
+from lib.model_access.provider_usage import UsageUnavailable, parse_usage
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 NOW = 1_000_000_000.0
 

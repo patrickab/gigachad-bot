@@ -7,11 +7,12 @@ import pytest
 
 from backend.routes import histories
 from backend.routes.deps import get_user_scope
-from lib.changes import UserScope
-from lib.chat_store import SEARCH_MATCH_CAP, ChatStore
-from lib.postgres_data_store import PostgresDataStore
-from tests.conftest import create_user
+from lib.content.chat_store import SEARCH_MATCH_CAP, ChatStore
+from lib.storage.changes import UserScope
+from lib.storage.postgres_data_store import PostgresDataStore
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

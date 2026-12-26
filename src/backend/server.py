@@ -3,7 +3,7 @@
 # exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. ForeignOriginMiddleware refuses HTTP
 # requests of untrusted origins for every route, KnownHostMiddleware requests and WebSockets of unknown host names; both sit
 # inside CORS, which answers preflights first. `start_background_jobs` is the one list of the periodic jobs
-# (lib.background) and of where each runs. The malloc limits must be set before the worker's threads start.
+# (lib.foundation.background) and of where each runs. The malloc limits must be set before the worker's threads start.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -64,30 +64,21 @@ from backend.sync import get_change_broker
 from backend.ui import UiFiles
 from backend.websocket_origin import ForeignOriginMiddleware, KnownHostMiddleware
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production, is_development, is_preview, is_production
-from lib import (
-    engine,
-    factory_sessions,
-    jupyter_service,
-    login_sync,
-    ollama_models,
-    plan_starts,
-    plugin_service,
-    preview_cleanup,
-    repository_index,
-    settings_sync,
-    upstream,
-    usage_report,
-    usage_sync,
-    workspace_follow_ups,
-)
-from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
-from lib.background import BackgroundJobs
-from lib.c4_service import C4ServiceUnavailable
-from lib.data_store import StorageConflictError
-from lib.db_schema import database_url, upgrade
-from lib.mineru import cancel_parses, reset_cancel
-from lib.postgres_pool import close_postgres_pool, get_postgres_pool
-from lib.process_owner import reap_orphans, stop_owned
+from lib.content.architecture_workspace import ArchitectureError, ArchitectureNotFound
+from lib.content.c4_service import C4ServiceUnavailable
+from lib.factory_client import plan_starts
+from lib.foundation import upstream
+from lib.foundation.background import BackgroundJobs
+from lib.foundation.heavy_jobs import cancel_jobs, reset_cancel
+from lib.foundation.process_owner import reap_orphans, stop_owned
+from lib.host_programs import jupyter_service, plugin_service
+from lib.machine_sync import login_sync, settings_sync, usage_sync
+from lib.model_access import ollama_models, usage_report
+from lib.previews import preview_cleanup
+from lib.storage.data_store import StorageConflictError
+from lib.storage.db_schema import database_url, upgrade
+from lib.storage.postgres_pool import close_postgres_pool, get_postgres_pool
+from lib.threads import engine, factory_sessions, repository_index, workspace_follow_ups
 
 log = logging.getLogger(__name__)
 
@@ -163,7 +154,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Pi's start folders: requests serve the stored list at once, this rescan of `~` brings it up to date.
     asyncio.get_running_loop().run_in_executor(None, repository_index.sweep_quietly)
     reset_cancel()
-    from lib import extract_queue
+    from lib.content import extract_queue
 
     await extract_queue.start()
     await get_change_broker().start(database_url())
@@ -173,7 +164,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await plugin_service.aclose()
     await background_jobs.stop()
     await engine.stop_directory()
-    cancel_parses()
+    cancel_jobs()
     await jupyter_service.aclose()
     await upstream.close_clients()
     if stopped := stop_owned():  # what Neovim sessions left running: language servers, programs they ran

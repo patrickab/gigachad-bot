@@ -11,6 +11,7 @@ from psycopg import sql
 import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command, run_script
+from tests.support.database import database_url_fixture  # noqa: F401
 
 SCRIPT = REPOSITORY / "scripts" / "dev-db-from-prod.sh"
 # Statements hold line breaks at will, so a NUL ends each.

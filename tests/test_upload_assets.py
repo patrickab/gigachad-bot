@@ -12,13 +12,20 @@ from starlette.datastructures import Headers, UploadFile
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
 from backend.routes import files
-from lib import attachments
-from lib.attachments import ChatUploads
-from lib.postgres_data_store import PostgresDataStore
-from lib.references import References, Released
-from tests.conftest import make_asset_store
+from lib.content import attachments
+from lib.content.attachments import ChatUploads
+from lib.content.references import References, Released
+from lib.storage.postgres_data_store import PostgresDataStore
+from tests.support.database import (  # noqa: F401
+    asset_store_fixture,
+    clean_database_fixture,
+    database_url_fixture,
+    make_asset_store,
+    postgres_pool_fixture,
+)
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

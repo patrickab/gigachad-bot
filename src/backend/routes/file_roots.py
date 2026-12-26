@@ -18,13 +18,14 @@ from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import get_disk_files, get_file_roots
 from backend.routes.schemas import FileContent, OkResponse, RootFile, RootFileWrite, RootFileWritten
-from lib import git_worktree, repository_index
-from lib.disk_files import DiskFiles
-from lib.file_roots import FileRoots, folders_shown
-from lib.file_search import prepare_search, search_files
-from lib.git import GitError
-from lib.host_access import list_directories
-from lib.text_merge import TextMergeConflict, TextMergeError
+from lib.foundation import git_worktree
+from lib.foundation.git import GitError
+from lib.foundation.text_merge import TextMergeConflict, TextMergeError
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots, folders_shown
+from lib.host_files.file_search import prepare_search, search_files
+from lib.host_files.host_access import list_directories
+from lib.threads import repository_index
 
 router = APIRouter(prefix="/api/fileroots", tags=["fileroots"])
 

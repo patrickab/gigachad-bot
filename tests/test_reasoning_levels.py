@@ -3,8 +3,9 @@ import asyncio
 import pytest
 
 from backend.routes.models import get_reasoning_levels
-from lib import reasoning_levels
-from lib.reasoning_levels import effort_kwargs
+from lib.model_access import reasoning_levels
+from lib.model_access.reasoning_levels import effort_kwargs
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 def _stub_gateway(monkeypatch: pytest.MonkeyPatch, ladders: dict[str, list[str]]) -> list[str]:
@@ -22,8 +23,18 @@ def _stub_gateway(monkeypatch: pytest.MonkeyPatch, ladders: dict[str, list[str]]
 @pytest.mark.parametrize(
     ("selector", "gateway_id", "ladder", "expected"),
     [
-        ("litellm_proxy/anthropic/claude-opus-4-5", "anthropic/claude-opus-4-5", ["off", "minimal", "low", "medium", "high"], ["none", "minimal", "low", "medium", "high"]),
-        ("openai/gpt-5.6", "openai/gpt-5.6", ["minimal", "low", "medium", "high", "xhigh"], ["minimal", "low", "medium", "high", "xhigh"]),
+        (
+            "litellm_proxy/anthropic/claude-opus-4-5",
+            "anthropic/claude-opus-4-5",
+            ["off", "minimal", "low", "medium", "high"],
+            ["none", "minimal", "low", "medium", "high"],
+        ),
+        (
+            "openai/gpt-5.6",
+            "openai/gpt-5.6",
+            ["minimal", "low", "medium", "high", "xhigh"],
+            ["minimal", "low", "medium", "high", "xhigh"],
+        ),
         ("gemini/gemini-3.1-pro", "google/gemini-3.1-pro", ["off", "low", "high"], ["none", "low", "high"]),
         ("ollama/qwen3:8b", "ollama/qwen3:8b", [], []),
     ],

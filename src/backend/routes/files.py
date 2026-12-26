@@ -1,6 +1,6 @@
 """`/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it.
 
-- Upload storage and naming are `lib.attachments.ChatUploads`; deletion releases references through `lib.references`
+- Upload storage and naming are `lib.content.attachments.ChatUploads`; deletion releases references through `lib.content.references`
 """
 
 from typing import Annotated
@@ -10,10 +10,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_asset_store, get_references
 from backend.routes.schemas import StatusResponse
-from lib.asset_store import AssetStore
-from lib.attachments import AttachResult, ChatUploads
-from lib.data_store import InvalidStorageKey
-from lib.references import References, Released
+from lib.content.attachments import AttachResult, ChatUploads
+from lib.content.references import References, Released
+from lib.storage.asset_store import AssetStore
+from lib.storage.data_store import InvalidStorageKey
 
 router = APIRouter(prefix="/api/files", tags=["files"])
 

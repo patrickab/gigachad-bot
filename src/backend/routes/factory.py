@@ -1,25 +1,25 @@
 """`/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`).
 
-- Consumes `lib.factory_cli.factory_call`/`factory_read`/`factory_actions`: the backend runs the factory CLI, whose core owns repos,
-  settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
+- Consumes `lib.factory_client.factory_cli.factory_call`/`factory_read`/`factory_actions`: the backend runs the factory CLI,
+  whose core owns repos, settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
 - Provides `POST /api/factory/call {action, params, origin?}` (the core's result as it is; `origin`, the calling Pi
   session, becomes the CLI run's `PI_SESSION_ID`, never a param) and `GET /api/factory/actions` (`{actions}`)
 - Provides `GET /api/factory/tasks/{task_id}/diff`: the task's `TaskDiff` computed here from the repo's refs
-  (`lib.factory_task_code`), uncommitted work included; an unmerged task's base is the core's (`tasks.diff`). Code gone
+  (`lib.factory_client.factory_task_code`), uncommitted work included; an unmerged task's base is the core's (`tasks.diff`). Code gone
   or no target yet 409, a git failure 500
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
   user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
 - `tasks.remove` of a `done` task with a `merged` commit: a dry run first refuses with 409 `refused` when
   the task's target is not checked out or lacks the commit (a task of a wave), when a revert, merge or rebase is open,
   and when the revert conflicts with later commits or uncommitted changes; then, after the
-  core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_revert`). Reverting last
+  core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_client.factory_revert`). Reverting last
   matters: it rewrites the checkout, which reloads a dev server mid-request
 - Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
-  (`lib.preview_runtime`, keyed by the result's `removed`), so a refused removal keeps the preview
+  (`lib.previews.preview_runtime`, keyed by the result's `removed`), so a refused removal keeps the preview
 - `WS /api/factory/changes`: `{"type": "factory_changed"}` at most once per 500 ms while the factory's state changes
-  on disk (`lib.factory_changes`, one watch shared by every socket); the board and the Pi tab's factory panel re-read
+  on disk (`lib.factory_client.factory_changes`, one watch shared by every socket); the board and the Pi tab's factory panel re-read
   on it. The client sends nothing; a login without host access is refused by the router before the handshake
-- `POST /api/factory/images` stores an image for a task's request or message (`lib.factory_images`) and answers its
+- `POST /api/factory/images` stores an image for a task's request or message (`lib.factory_client.factory_images`) and answers its
   absolute `{path}`, which the frontend appends to the text: the core takes text only. No png/jpg/gif/webp 400, over 20 MB 413
 - A core refusal answers `{"detail": {"code", "message", "detail"?}}` (`detail` the core's hint, e.g. `{"force": true}`)
   with 400 `invalid`, 404 `not_found`, 409 `busy`/`refused`, 500 `failed`; 503 `factory_plugin_missing`; a preview that
@@ -41,10 +41,11 @@ from pydantic import BaseModel, ConfigDict
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib import factory_cli, factory_images, factory_revert, preview_runtime
-from lib.factory_changes import FactoryChanges
-from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, require_diffable, task_diff
-from lib.git import GitError
+from lib.factory_client import factory_cli, factory_images, factory_revert
+from lib.factory_client.factory_changes import FactoryChanges
+from lib.factory_client.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, require_diffable, task_diff
+from lib.foundation.git import GitError
+from lib.previews import preview_runtime
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
 

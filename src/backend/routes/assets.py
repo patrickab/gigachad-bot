@@ -10,10 +10,10 @@ from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import get_asset_store
 from backend.routes.fileviewer import StoredAsset
-from lib.asset_store import Asset, AssetStore
-from lib.attachment_materialize import restore_library_image
-from lib.data_store import InvalidStorageKey, StorageNotFoundError
-from lib.sandbox_service import PLOTLY_MEDIA_TYPE
+from lib.assistant.sandbox_service import PLOTLY_MEDIA_TYPE
+from lib.content.attachment_materialize import restore_library_image
+from lib.storage.asset_store import Asset, AssetStore
+from lib.storage.data_store import InvalidStorageKey, StorageNotFoundError
 
 router = APIRouter(prefix="/api/assets", tags=["assets"])
 

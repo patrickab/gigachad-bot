@@ -1,7 +1,8 @@
 """The factory routes pass core actions through a fake factory core and stop a preview before `tasks.remove`.
 
-- The core stands in for `lib.factory_cli`'s `factory_call`/`factory_actions`; it keeps tasks like the core, and refuses
-  as `lib.factory_cli` does (`FactoryCallError`, `FactoryPluginMissing`). The CLI run itself: `test_factory_cli.py`
+- The core stands in for `lib.factory_client.factory_cli`'s `factory_call`/`factory_actions`; it keeps tasks like the core,
+  and refuses as `lib.factory_client.factory_cli` does (`FactoryCallError`, `FactoryPluginMissing`). The CLI run itself:
+  `src/lib/factory_client/tests/test_factory_cli.py`
 """
 
 from dataclasses import dataclass, field, replace
@@ -14,7 +15,8 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.factory import router
-from lib import factory_cli, preview_runtime
+from lib.factory_client import factory_cli
+from lib.previews import preview_runtime
 from tests.support.routes import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
@@ -92,7 +94,7 @@ def host(monkeypatch) -> FakeCore:
 
 @pytest.fixture
 def stopped_previews(monkeypatch) -> list[str]:
-    """The ids of the tasks whose preview was stopped, in place of `lib.preview_runtime`'s processes."""
+    """The ids of the tasks whose preview was stopped, in place of `lib.previews.preview_runtime`'s processes."""
     stopped: list[str] = []
     monkeypatch.setattr(preview_runtime, "stop_preview", stopped.append)
     return stopped

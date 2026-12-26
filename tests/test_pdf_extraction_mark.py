@@ -14,23 +14,24 @@ from backend.routes.deps import (
     get_project_store,
 )
 import config
-from lib import document_service
-from lib.architecture_workspace import ArchitectureStore
-from lib.asset_store import AssetStore
-from lib.attachment_materialize import sync_library_pdf
-from lib.changes import UserScope
-from lib.chat_store import ChatStore
-from lib.data_store import write_text
-from lib.document_service import DocumentScope, add_extraction
-from lib.file_roots import FileRoots
-from lib.file_roots_repository import PostgresFileRootRepository
-from lib.postgres_data_store import PostgresDataStore
-from lib.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
-from lib.project_store import ProjectStore
-from lib.storage_namespace import library_markdown
-from tests.conftest import create_user
+from lib.content import document_service
+from lib.content.architecture_workspace import ArchitectureStore
+from lib.content.attachment_materialize import sync_library_pdf
+from lib.content.chat_store import ChatStore
+from lib.content.document_service import DocumentScope, add_extraction
+from lib.content.project_rename import PostgresKeyRelocator, PostgresProjectRenamer
+from lib.content.project_store import ProjectStore
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_roots_repository import PostgresFileRootRepository
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope
+from lib.storage.data_store import write_text
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.storage.storage_namespace import library_markdown
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

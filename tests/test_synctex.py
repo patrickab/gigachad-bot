@@ -14,11 +14,12 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import latex as latex_route
 from backend.routes.deps import get_file_roots, get_user_scope
-from lib import synctex
+from lib.host_files import synctex
 from tests.support.file_roots import mounted_roots
 from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 from tests.test_latex import write_files
 
 SYNCTEX_DOCUMENT = (

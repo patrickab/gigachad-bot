@@ -8,7 +8,7 @@ systems (``backend/backend.c4``: one C4 system and its view) holding modules
 (``backend/api.c4``: ``extend backend { api = container }``), plus saved views
 in ``views/<id>.c4``. Saved positions are LikeC4 manual layouts under ``.likec4/``.
 
-Writes go through ``lib/architecture_service.apply``: read -> C4 service -> commit,
+Writes go through ``lib/content/architecture_service.apply``: read -> C4 service -> commit,
 retried when another edit committed first.
 """
 
@@ -21,12 +21,12 @@ from pydantic import BaseModel, Field
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_architecture_store, get_project_store
-from lib import architecture_service, c4_service
-from lib.architecture_service import Change, require_project
-from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound, ArchitectureStore, Snapshot
-from lib.c4_service import C4Model
-from lib.project_store import ProjectStore
-from lib.text_merge import TextMergeConflict, TextMergeError, text_over
+from lib.content import architecture_service, c4_service
+from lib.content.architecture_service import Change, require_project
+from lib.content.architecture_workspace import ArchitectureError, ArchitectureNotFound, ArchitectureStore, Snapshot
+from lib.content.c4_service import C4Model
+from lib.content.project_store import ProjectStore
+from lib.foundation.text_merge import TextMergeConflict, TextMergeError, text_over
 
 router = APIRouter(prefix="/api/architecture", tags=["architecture"])
 

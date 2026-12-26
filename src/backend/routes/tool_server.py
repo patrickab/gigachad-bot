@@ -1,22 +1,22 @@
 """`/api/internal/tools`: what genai-host's MCP tool server asks the backend for (contract gigachad-tool-server).
 
-- Authenticated only by genai-host's full bearer token (`lib.genai_host.token()`), checked before anything else; never by
+- Authenticated only by genai-host's full bearer token (`lib.model_access.genai_host.token()`), checked before anything else; never by
   Tailnet identity, so these routes carry no identity dependency and answer 401 to anything else
-- Secret requests of a thread (`lib.thread_secrets`): open one and wait until it is answered, declined or timed out
-- Secrets by name come from the owner's allow list (`lib.secret_allow_list`), by handle from an answered request
-- UI-only parts of a thread (`lib.thread_ui_parts`): stored as genai-host sends them, already masked
-- Thread items of tool servers (`lib.thread_tool_status`): a `status` item sets or clears its line, a `notice` is
+- Secret requests of a thread (`lib.threads.thread_secrets`): open one and wait until it is answered, declined or timed out
+- Secrets by name come from the owner's allow list (`lib.threads.secret_allow_list`), by handle from an answered request
+- UI-only parts of a thread (`lib.threads.thread_ui_parts`): stored as genai-host sends them, already masked
+- Thread items of tool servers (`lib.threads.thread_tool_status`): a `status` item sets or clears its line, a `notice` is
   relayed live to the thread's sockets under a fresh id and never stored
-- A thread's config record (`lib.thread_configs`, contract thread-config): genai-host reads it before every turn and
+- A thread's config record (`lib.threads.thread_configs`, contract thread-config): genai-host reads it before every turn and
   creates it only to adopt a thread that has none; a create never overwrites (409)
-- The plugins of the project a thread works in (`lib.plugins`), found by the thread's workspace: genai-host asks for them
+- The plugins of the project a thread works in (`lib.host_programs.plugins`), found by the thread's workspace: genai-host asks for them
   before every turn, since only threads of a project with plugins get the plugin tools
-- The review and merge of the workspace a thread works in (`lib.thread_workspaces`), asked for by its agent; every refusal
+- The review and merge of the workspace a thread works in (`lib.threads.thread_workspaces`), asked for by its agent; every refusal
   is a text the agent can act on
 - An address of this machine the agent's browser opens: the workspace's preview starts when it is that preview's
 - The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
-  `lib.workspace_follow_ups` once the turn ended
-- A reserved place on a machine for a job (`lib.machines`); a refusal says for every machine why it cannot take it
+  `lib.threads.workspace_follow_ups` once the turn ended
+- A reserved place on a machine for a job (`lib.machine_sync.machines`); a refusal says for every machine why it cannot take it
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -33,27 +33,30 @@ from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
-from lib import genai_host, plugin_service, plugins, secret_allow_list, thread_workspaces, workspace_preview
-from lib.factory_cli import FactoryCallError, FactoryPluginMissing
-from lib.genai_host import ContractModel
-from lib.git import main_checkout
-from lib.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
-from lib.plugins import Plugin, PluginFailed, PluginNotFound
-from lib.postgres_pool import get_postgres_pool
-from lib.project_store import project_states
-from lib.secret_allow_list import AllowListRefused, SecretNameUnknown
-from lib.thread_configs import ThreadConfig
-from lib.thread_owners import ThreadNotOwned
-from lib.thread_secrets import (
+from lib.content.project_store import project_states
+from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.foundation.git import main_checkout
+from lib.host_programs import plugin_service, plugins
+from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
+from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
+from lib.model_access import genai_host
+from lib.model_access.genai_host import ContractModel
+from lib.previews import workspace_preview
+from lib.storage.postgres_pool import get_postgres_pool
+from lib.threads import secret_allow_list, thread_workspaces
+from lib.threads.secret_allow_list import AllowListRefused, SecretNameUnknown
+from lib.threads.thread_configs import ThreadConfig
+from lib.threads.thread_owners import ThreadNotOwned
+from lib.threads.thread_secrets import (
     MAX_REQUEST_TIMEOUT_SECONDS,
     OutcomeState,
     SecretHandleUnusable,
     SecretReferenceRefused,
     SecretRequestNotFound,
 )
-from lib.thread_tool_status import NoticeLevel, ToolNotice
-from lib.thread_ui_parts import UiPart
-from lib.thread_workspaces import (
+from lib.threads.thread_tool_status import NoticeLevel, ToolNotice
+from lib.threads.thread_ui_parts import UiPart
+from lib.threads.thread_workspaces import (
     NoHeldMerge,
     NoMergePending,
     NoThreadWorkspace,
@@ -62,7 +65,7 @@ from lib.thread_workspaces import (
     WorkspaceBusy,
     WorkspaceEnded,
 )
-from lib.workspace_follow_up_store import FollowUpPending
+from lib.threads.workspace_follow_up_store import FollowUpPending
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 UNAUTHORIZED = "genai-host's bearer token is required"
@@ -236,7 +239,7 @@ class StartedReview(ContractModel):
 
 @router.post("/threads/{thread_id}/workspace/review")
 async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview:
-    """Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`)."""
+    """Start the review; its result reaches the agent and the merge follows by themselves (`lib.threads.workspace_follow_ups`)."""
     with http_errors(*WORKSPACE_REFUSALS):
         number = await thread_workspaces.start_review(
             get_postgres_pool(), thread_id, body.brief, body.after_merge, new_worktree=body.new_worktree

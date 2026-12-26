@@ -54,6 +54,16 @@ it("stops polling once the extraction failed and says so while the chat is close
   expect(screen.getByText("pages")).toBeTruthy()
 })
 
+it("says what to do about a failed extraction when the backend knows", async () => {
+  vi.useFakeTimers()
+  attach.mockResolvedValue({ extractionFailed: true, extractionAdvice: "Run uv sync" })
+  mount("PDFs/Paper.pdf")
+  await passSeveralPolls()
+  const notice = screen.getByRole("status")
+  expect(notice.textContent).toBe("Text could not be extracted")
+  expect(notice.title).toBe("Run uv sync")
+})
+
 it("stops polling once an extraction found no text", async () => {
   vi.useFakeTimers()
   attach.mockResolvedValue({ parsedMd: "", extractionFailed: false })

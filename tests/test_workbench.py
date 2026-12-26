@@ -16,18 +16,20 @@ from backend.routes.deps import (
     get_relocate,
 )
 import config
-from lib import attachment_materialize, latex, latex_templates
-from lib.chat_store import ChatStore
-from lib.data_store import StorageConflictError
-from lib.disk_files import DiskFiles
-from lib.project_store import ProjectStore
-from lib.storage_namespace import WORKBENCH_CHATS
-from lib.workbench_links import Link, SessionLinks
-from tests.fakes import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from lib.content import attachment_materialize
+from lib.content.chat_store import ChatStore
+from lib.content.project_store import ProjectStore
+from lib.content.workbench_links import Link, SessionLinks
+from lib.host_files import latex, latex_templates
+from lib.host_files.disk_files import DiskFiles
+from lib.storage.data_store import StorageConflictError
+from lib.storage.storage_namespace import WORKBENCH_CHATS
 from tests.support.file_roots import mounted_roots
 from tests.support.latex_templates import PRESENTATION_SOURCE, template_sets_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
+from tests.support.stores import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 @pytest.fixture

@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 import psycopg
 import pytest
 
-from lib import postgres_pool
-from lib.preview_runtime import PreviewConfig, process_environment
+from lib.previews.preview_runtime import PreviewConfig, process_environment
+from lib.storage import postgres_pool
+from tests.support.database import database_url_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from pathlib import Path

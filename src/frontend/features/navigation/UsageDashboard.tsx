@@ -1,9 +1,9 @@
-"use client"
-
 // Usage dashboard of the navigation chrome: tokens and cost of every harness's sessions on every host of the network.
-// - The backend sums and sorts everything (`src/lib/usage_report.py`); this only shows it
+// - The backend sums and sorts everything (`src/lib/model_access/usage_report.py`); this only shows it
 // - A failed load keeps the last report on screen below the error
 // - The figures follow ompweb's dashboard (MIT, Copyright (c) 2026 agegr)
+"use client"
+
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 import { BarChart3, Loader2, RefreshCw } from "lucide-react"

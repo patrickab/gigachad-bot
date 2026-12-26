@@ -1,5 +1,5 @@
 // The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for
-// a job on one of the user's machines (backend `src/lib/machines.py`, which chooses and reserves).
+// a job on one of the user's machines (backend `src/lib/machine_sync/machines.py`, which chooses and reserves).
 // - The answer tells the agent the commands of `scripts/machine-job.sh` for the session it got. The agent runs them
 //   in its `terminal` tool, which shows the log and wakes it with the job's exit status
 // - Nothing is released by a tool: the session ends with its job, and an idle one ends by itself
@@ -10,7 +10,7 @@ import { isRecord } from "../json.ts";
 import { BackendError } from "./backend.ts";
 import type { ToolDeps, ToolFactory } from "./deps.ts";
 
-/** What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best. */
+/** What a job needs, as the backend's `lib/machine_sync/machines.py` reads it; `machine` names one instead of the best. */
 export type RunnerRequest = { task: "ci" | "cpu" | "gpu"; cores?: number; memory_gb?: number; vram_gb?: number; machine?: string };
 
 /** The reserved session on a machine; `ssh` is null for the machine gigachad runs on. */

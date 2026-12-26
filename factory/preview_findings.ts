@@ -5,8 +5,8 @@
  * - Run as `factory/preview.sh findings <preview url>`, which names the interpreter in `PREVIEW_PYTHON`;
  *   `factory/preview.sh start` feeds the review preview the same way
  * - The files the samples name are copied into the throwaway repository a thread of the preview works in, so that they
- *   open. `lib.preview_plans` makes it anew with each feeding of plans: feed the findings after it
- * - Invariant: writes below the data folder of the preview the URL names, nowhere else. `lib.preview_plans` finds that
+ *   open. `lib.previews.preview_plans` makes it anew with each feeding of plans: feed the findings after it
+ * - Invariant: writes below the data folder of the preview the URL names, nowhere else. `lib.previews.preview_plans` finds that
  *   preview and the store its genai-host reads; any other target is refused before anything is written
  * - Running it again replaces the reported log and the sample exploration, changes made to them in the preview included
  * - Only the outdated sample names a commit: a thread of a fed preview works in a throwaway repository, where git has no
@@ -35,8 +35,8 @@ const CHECKOUT = join(import.meta.dir, "..");
 const PREVIEW_FOLDERS_PROGRAM = `
 import json, sys
 from pathlib import Path
-from lib.preview_plans import FedFolders, _environment_of, _preview_at
-from lib.preview_runtime import PreviewError
+from lib.previews.preview_plans import FedFolders, _environment_of, _preview_at
+from lib.previews.preview_runtime import PreviewError
 
 url, repository = sys.argv[1:]
 try:
@@ -200,9 +200,9 @@ const REPORTED_SAMPLES: ReportedSample[] = [
   sample("security", "medium", "Error messages of the file routes include absolute paths", "Someone with a share link learns the user name and folder layout of the machine from a missing file.", [at("src/backend/routes/pi.py", 95)]),
   sample("friction", "medium", "The redeploy log does not say which services it restarted", "After a deploy one has to compare start times of the units to know whether the backend runs the new code.", [ran("./redeploy.sh", "Deployed 4a1c9e2. Done.")]),
   sample("performance", "medium", "PDF pages outside the view are drawn again on every zoom step", "Zooming a long document stutters for about a second per step.", [at("src/frontend/components/content/pdf/PdfPages.tsx", 30)]),
-  sample("data-loss", "medium", "A renamed workbench document loses the list of its chats", "The chats still exist but are no longer offered beside the file.", [at("src/lib/workbench.py", 8)]),
+  sample("data-loss", "medium", "A renamed workbench document loses the list of its chats", "The chats still exist but are no longer offered beside the file.", [at("src/lib/content/workbench.py", 8)]),
   {
-    ...sample("performance", "high", "Every backend start scans all preview folders one after the other", "A machine with many old previews answers its first request late.", [at("src/lib/preview_runtime.py", 505)]),
+    ...sample("performance", "high", "Every backend start scans all preview folders one after the other", "A machine with many old previews answers its first request late.", [at("src/lib/previews/preview_runtime.py", 505)]),
     outcome: { resolution: "fixed", reason: "The scan now runs after the server is up" },
   },
   {
@@ -253,7 +253,7 @@ const EXPLORED_SAMPLES: ExploredSample[] = [
     area: "chat display", assessment: { gain: "small", complexity: "small" },
   },
   {
-    ...sample("structure", "medium", "Preview URLs are parsed in two places with different rules", "A change of the URL's shape has to be found twice.", [at("src/lib/preview_plans.py", 63), at("src/lib/preview_runtime.py", 40)]),
+    ...sample("structure", "medium", "Preview URLs are parsed in two places with different rules", "A change of the URL's shape has to be found twice.", [at("src/lib/previews/preview_plans.py", 63), at("src/lib/previews/preview_runtime.py", 40)]),
     area: "previews", boundary: ["src/lib", "src/backend"], assessment: { gain: "small", complexity: "medium" },
   },
   {

@@ -4,19 +4,20 @@ import pytest
 
 from backend.routes import architecture, documents
 from backend.routes.deps import get_architecture_store, get_asset_store, get_document_store, get_project_store
-from lib import c4_service
-from lib.architecture_workspace import ArchitectureStore
-from lib.asset_store import AssetStore
-from lib.c4_service import ApplyResult, C4Model
-from lib.changes import UserScope
-from lib.chat_store import ChatStore
-from lib.data_store import read_text, write_text
-from lib.postgres_data_store import PostgresDataStore
-from lib.project_rename import PostgresProjectRenamer
-from lib.project_store import ProjectStore
-from tests.conftest import create_user
+from lib.content import c4_service
+from lib.content.architecture_workspace import ArchitectureStore
+from lib.content.c4_service import ApplyResult, C4Model
+from lib.content.chat_store import ChatStore
+from lib.content.project_rename import PostgresProjectRenamer
+from lib.content.project_store import ProjectStore
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope
+from lib.storage.data_store import read_text, write_text
+from lib.storage.postgres_data_store import PostgresDataStore
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 

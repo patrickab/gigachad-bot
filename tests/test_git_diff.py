@@ -5,11 +5,12 @@ import os
 import pytest
 
 from backend.routes import file_git as file_git_route
-from lib.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, head_commit, line_counts
-from lib.git_worktree import status as worktree_status
-from tests.conftest import git
+from lib.foundation.git_worktree import status as worktree_status
+from lib.host_files.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, head_commit, line_counts
 from tests.support.file_roots import mounted_roots
+from tests.support.git import git
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 @pytest.fixture

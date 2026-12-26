@@ -1,6 +1,6 @@
 // The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
 // - Every version is a UI-only part of the thread (tool `show_widget`), the newest one is shown; the backend finds it by
-//   that tool name (`lib.thread_ui_parts` `WIDGET_TOOL`)
+//   that tool name (`lib.threads.thread_ui_parts` `WIDGET_TOOL`)
 // - An edit replaces exact text of the newest version, so the agent never sends an unchanged page again
 // - The page is untrusted: the frontend frames it and the backend serves it without access to the app (`HtmlFrame.tsx`,
 //   `routes/threads.py` `get_widget_page`)
