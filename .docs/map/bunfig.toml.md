@@ -3,7 +3,7 @@
 Rules for bun installs of the workspace, and the test preload of a bun test run started at the root.
 
 Consumes:
-- scripts/test-run-folder.ts, preloaded by `bun test` started at the root
+- The test-run-folder preload of packages/machine-settings, loaded by `bun test` started at the root
 
 Provides:
 - One hoisted node_modules shared by genai-host, packages/* and src/c4
@@ -15,6 +15,7 @@ Facts:
 - Other files count on that layout: run-genai-host.sh reads the installed Pi SDK's version from the root node_modules, and factory.yaml copies the root node_modules as a whole into worktrees and previews
 - The release age is checked when a version is resolved: `bun install --frozen-lockfile` installs a younger one that bun.lock names
 - Each folder with bun tests has a bunfig.toml with its own `[test]` preload: a run there does not take this one
+- A factory release holds this file, so its preload must lie inside the release's paths (checked by packages/agent-factory/src/release.test.ts)
 
 ## Directory
 

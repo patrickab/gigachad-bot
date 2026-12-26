@@ -8,6 +8,7 @@
  *   there the folder stays for the watcher (`isSharedWorker`)
  * - The watcher knows the run's processes by `TEST_RUN_FOLDER`, so no process of a test may start without it
  *   (`withCurrentEnv`)
+ * - It lives in a workspace member: a factory release holds those and the root's files, never `scripts/`
  */
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
