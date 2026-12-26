@@ -13,6 +13,7 @@ Provides:
 - Delivery of a validated injection, answering whether it went into a running turn, started one or was added idle
 - A second delivery of what a run left unread when its turn ended
 - Word to turn control that Pi holds an unread injection, during which the user's steers stay held
+- For an injection with a key: an answer only once the session file holds it, and nothing added when the file already does
 
 Invariants:
 - An injection is steered only after Pi's run of that turn began; earlier it would land before the turn's user message
@@ -20,18 +21,24 @@ Invariants:
 - A steered injection counts as unread until Pi's message end carries the same details
 - An injection an interrupt overtook is kept in the conversation and never starts a turn, whatever it asked for
 - A redelivered injection keeps its stored details, so its transcript item keeps its turn
+- A redelivery moves to the next unread injection once the current one is handed over (steered or its turn start recorded), not once read, so an interrupt still finds the later ones
+- A keyed call rejects only when its injection is under way no more, since a repeated call starts anew
+- The keys the session file holds are read on every branch, and again right before each write, in case a Pi of a killed service wrote meanwhile
 
 State:
-- Unread injections, begun runs and waiters per session, in memory; a service restart forgets unread injections
+- Unread injections, begun runs and waiters per session, and the keyed calls under way, in memory; a service restart forgets unread injections, and a repeated keyed call gives its injection again
 
 Facts:
 - Pi can be idle again before the service took its settled event; the inject command then starts a new run inside the stopped turn
 - The running turn is read on arrival, before any await: the reads before delivery can outlast a whole interrupt
 - Injections with equal details are interchangeable when matching what Pi read
 - After a turn that ended without an interrupt, Pi's queue may still hold an unread injection: a turn already running again reads it, else the queue is emptied before redelivery
-- A redelivery that fails is only logged to stderr, so that injection and those of the same turn still to be redelivered after it are lost
 - An idle append is refused while a Pi outside the service holds the session, as a turn start is
-- The summary must be one line; empty text or summary is rejected
+- The summary must be one line; empty text, summary or key is rejected
+- A redelivery that fails is logged to stderr, and rejects the call when it has a key; the others of the same turn are still tried, unless emptying Pi's queue failed
+- A keyed injection that opened a turn which ended without storing it, not interrupted, rejects unavailable instead of starting another turn
+- A keyed call into a running turn answers where the injection ended up, which differs from that turn when the turn ended before reading it
+- Pi holds an idle append back while a run it started by itself goes on, so a keyed one asks the file until Pi streams no more
 
 ## Directory
 
@@ -46,6 +53,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
+- [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
@@ -58,8 +66,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/injectedContext.ts:67` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/injectedContext.ts:94` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:67` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:94` · unknown · ×1 files · ×1 uses

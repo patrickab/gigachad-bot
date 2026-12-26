@@ -173,8 +173,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
 │   │       ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
 │   │       ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
-│   │       ├── index.ts                          The list of all agent tool modules genai-host's tool server offers.
-│   │       ├── intercom.ts                       The agent tool by which agent sessions message each other: list, send, ask, reply, read.
+│   │       ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
+│   │       ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
 │   │       ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
 │   │       ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
 │   │       ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
@@ -525,7 +525,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── docs/                                 Background reading on harness-bridge's Pi engine: why it is built as it is and which Pi behaviour it depends on.
 │   │   │   └── pi-engine-audit.md                Audit of the Pi engine against Pi 1.11.0: why it runs Pi as child processes and which Pi behaviour it relies on.
-│   │   ├── package.json                          Package manifest of harness-bridge: its six public entries, check scripts and dependencies.
+│   │   ├── package.json                          Package manifest of harness-bridge: its seven public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 │   │   │   ├── agents/                           Defines who an agent thread is: reads agents and their optional settings and turns them into settings for a thread.
 │   │   │   │   ├── layerKinds.ts                 The built-in kinds of agent layer (contract `agent-definition`): model, thinking, prompts, tools and skills, and…
@@ -583,6 +583,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── types.ts                      Public types of contract `agent-library`: what the owner installed (agents, skills, connectors), the operations on it…
 │   │   │   ├── logins/                           Defines what anything needing a login must offer, so that one sign-in flow serves model providers, connectors and more.
 │   │   │   │   └── logins.ts                     Login kinds (contract `sign-in`): how one sign-in flow reaches everything that needs a login, whichever service it is…
+│   │   │   ├── messagePools/                     Lets agents that work together message each other: stores the messages, delivers them and gives agents the tool.
+│   │   │   │   ├── agentText.ts                  What an agent reads of a message of its pools, and the one line people see of it.
+│   │   │   │   ├── delivery.ts                   Moves the stored messages of the message pools: to sessions, back to their senders, and to the owner's reaction.
+│   │   │   │   ├── index.ts                      Package entry `harness-bridge/message-pools`: agents that share a pool message each other.
+│   │   │   │   ├── sessionDelivery.ts            The seam between the message pools and the tool server (`src/tools`), over which messages reach sessions. Consumes:…
+│   │   │   │   ├── store.ts                      The message store of the message pools: one SQLite file with one inbox per address, in the order stored.
+│   │   │   │   ├── tool.ts                       The one tool through which agents use their pools: list, send, ask, reply, read.
+│   │   │   │   └── types.ts                      Public types of the message pools: agents that share a pool message each other through one tool. Consumes: the engine…
 │   │   │   ├── pi/                               The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent.
 │   │   │   │   ├── agentDir.ts                   Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
 │   │   │   │   ├── catalogue.ts                  Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state.
@@ -894,7 +902,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── pi-extensions/                                Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
 │   ├── README.md                                 Guide to the repository's Pi extensions, mainly how to connect terminal Pi to gigachad's tool server.
 │   ├── files.ts                                  Pi extension adding `/files`: pick a file the agent changed in this session and open it.
-│   ├── tool-server-wake.ts                       Pi extension that wakes terminal Pi when gigachad's tool server reports something, such as a finished process.
+│   ├── tool-server-wake.ts                       Pi extension that brings terminal Pi what gigachad's tool server has for it: process news and other agents' messages.
 │   └── tsconfig.json                             TypeScript settings for checking the Pi extensions, based on those of genai-host.
 ├── pyproject.toml                                The Python project definition: backend dependencies, tool settings, and the list of src/lib packages and their borders.
 ├── redeploy.sh                                   The one way to deploy production: updates its checkout, takes dependencies and restarts the services.

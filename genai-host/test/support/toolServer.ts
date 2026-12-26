@@ -3,10 +3,11 @@
 // `ToolDeps` (src/tools/deps.ts). Tool tests drive their tools only through it.
 // - The MCP client is hand-written (no SDK import) after the kit contract's "What a client can rely on": one POST
 //   to `/mcp` per message, stateless, answers read as `application/json` or a `message` event of `text/event-stream`
-// - The fake engine implements only `send` (the kit's wake of a bound session); any other method throws
+// - The fake engine of `startToolServer` implements only `send` (the kit's wake of a bound session); any other method
+//   throws. `FakeSessionEngine` is one that knows sessions and takes injected context
 // - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
-import type { Engine, InjectedContext, Json, SessionId, TurnId } from "harness-bridge";
-import { createToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
+import { EngineError, type Engine, type InjectedContext, type Json, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
+import { createToolServer, type RunningToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
 import type { BackendRequest } from "../../src/tools/backend";
 import type { ToolHostOptions } from "../../src/tools/host";
 import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
@@ -27,12 +28,16 @@ export const NO_SESSION_PROCESSES: Pick<ToolHostOptions, "browsers" | "terminals
 export type ListedTool = { name: string; description?: string; inputSchema?: Json };
 export type CalledToolResult = { text: string; isError: boolean };
 
-export type TestToolServer = {
-  server: ToolServer;
+/** An MCP client that calls as one session. */
+export type ToolClient = {
   /** `tools/list` with the session's token. */
   listTools(): Promise<ListedTool[]>;
   /** `tools/call`; a JSON-RPC error answers as a failed result holding its message. */
   callTool(name: string, args?: { [key: string]: Json }): Promise<CalledToolResult>;
+};
+
+export type TestToolServer = ToolClient & {
+  server: ToolServer;
   close(): Promise<void>;
 };
 
@@ -47,22 +52,93 @@ export async function startToolServer(options: {
     engine: sendingEngine(),
     tools: options.tools,
   });
-  const grant = server.issue({ role: options.role ?? TEST_ROLE, tools: options.tools.map((tool) => tool.name) });
-  await grant.bind(options.session ?? TEST_SESSION);
-  if (!("url" in grant.mcpServer)) throw new Error("The kit's grant is expected to be an HTTP MCP entry");
-  const endpoint: McpEndpoint = { url: grant.mcpServer.url, headers: grant.mcpServer.headers ?? {} };
   try {
-    await initialize(endpoint);
+    const client = await connectSession(server, options.session ?? TEST_SESSION, options.role);
+    return { ...client, server, close: () => server.close() };
   } catch (error) {
     await server.close();
     throw error;
   }
+}
+
+/** A client of `server` with a grant for all its tools, bound to `session`. */
+export async function connectSession(server: RunningToolServer, session: SessionId, role = TEST_ROLE): Promise<ToolClient> {
+  const grant = server.issue({ role, tools: [...server.toolNames] });
+  await grant.bind(session);
+  if (!("url" in grant.mcpServer)) throw new Error("The kit's grant is expected to be an HTTP MCP entry");
+  return connect({ url: grant.mcpServer.url, headers: grant.mcpServer.headers ?? {} });
+}
+
+/** A client of `server` with its fixed token, which names its session itself, as a terminal Pi does. */
+export function connectTerminal(server: RunningToolServer, fixedToken: string, session: SessionId): Promise<ToolClient> {
+  const headers = { Authorization: `Bearer ${fixedToken}`, "Harness-Bridge-Session": session };
+  return connect({ url: `${server.url}/mcp`, headers });
+}
+
+async function connect(endpoint: McpEndpoint): Promise<ToolClient> {
+  await initialize(endpoint);
   return {
-    server,
     listTools: () => listTools(endpoint),
     callTool: (name, args = {}) => callTool(endpoint, name, args),
-    close: () => server.close(),
   };
+}
+
+type FakeSession = Pick<SessionSummary, "id" | "title" | "workspace" | "status" | "updatedAt" | "archived">;
+
+/** An idle session that just changed, but for `details`. */
+export function fakeSession(id: string, details: Partial<Omit<FakeSession, "id">> = {}): FakeSession {
+  const session = { title: "", workspace: `/work/${id}`, status: "idle", updatedAt: new Date().toISOString(), archived: false } as const;
+  return { ...session, ...details, id: id as SessionId };
+}
+
+/** An engine over `sessions`, which a test may change at any time. It lists, looks up and injects; nothing else. */
+export class FakeSessionEngine {
+  readonly sessions = new Map<SessionId, FakeSession>();
+  readonly injections: { session: SessionId; context: InjectedContext }[] = [];
+  /** Sessions whose injections are refused, as while another process holds them. */
+  readonly unreachable = new Set<SessionId>();
+  /** Every call rejects, as while the engine restarts. */
+  isDown = false;
+  failedCallCount = 0;
+
+  constructor(...sessions: FakeSession[]) {
+    for (const session of sessions) this.sessions.set(session.id, session);
+  }
+
+  /** What the agent of `session` was given, oldest first. */
+  textsTo(session: SessionId): string[] {
+    return this.injections.filter((injection) => injection.session === session).map(({ context }) => context.text);
+  }
+
+  asEngine(): Engine {
+    const engine: Pick<Engine, "getSession" | "list" | "injectContext"> = {
+      getSession: async (id) => this.find(id) as SessionSummary,
+      list: async () => this.listed(),
+      injectContext: async (id, context) => {
+        this.find(id);
+        if (this.unreachable.has(id)) this.fail("conflict");
+        this.injections.push({ session: id, context });
+        return { into: "started", turn: "turn-1" as TurnId };
+      },
+    };
+    return engine as Engine;
+  }
+
+  private listed(): Awaited<ReturnType<Engine["list"]>> {
+    if (this.isDown) this.fail("unavailable");
+    const items = [...this.sessions.values()].filter((session) => !session.archived);
+    return { items: items as SessionSummary[], nextCursor: null };
+  }
+
+  private find(id: SessionId): FakeSession {
+    if (this.isDown) this.fail("unavailable");
+    return this.sessions.get(id) ?? this.fail("not_found");
+  }
+
+  private fail(code: "conflict" | "unavailable" | "not_found"): never {
+    if (code !== "not_found") this.failedCallCount += 1;
+    throw new EngineError(code, `the fake engine answers ${code}`);
+  }
 }
 
 export type FakeToolDeps = ToolDeps & {
@@ -90,7 +166,7 @@ export function fakeBackendRequest(routes: BackendRoutes): BackendRequest {
 /**
  * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
  * test passes replaces the default.
- * Defaults: no known session (`sessionWorkspace` undefined, not read-only, `listSessions` empty), secrets reject as not faked.
+ * Defaults: no known session (`sessionWorkspace` undefined, not read-only), secrets reject as not faked.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
@@ -107,7 +183,6 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     statuses,
     sessionWorkspace: async () => undefined,
     isReadOnlySession: async () => false,
-    listSessions: async () => [],
     wake: async (session, line) => {
       wakes.push({ session, line });
     },

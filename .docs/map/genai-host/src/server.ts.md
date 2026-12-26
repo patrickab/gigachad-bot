@@ -28,6 +28,7 @@ Invariants:
 - Factory grants and thread config versions lie beside the tool server's token state; development and production keep them apart because production's unit sets a GIGACHAD_TOOLS_STATE_DIR of its own
 - The connectors' layer kind and login kind come from one `connectorKinds` call, so they share what was learned about servers that need no login
 - The store's routes, the connector logins and the agents a thread can choose use the one library instance of `engine/agents.ts`
+- The tool server is handed to the engine bridge with nothing awaited after the tool host started: stored messages between sessions can start turns at once, and those need the bridge's thread setup
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
@@ -35,7 +36,7 @@ State:
 Facts:
 - A backend refusal to store a Claude login fails the sign-in with the backend's text, cut out of `BackendError`'s message by removing its `backend POST <path>: ` prefix; other failures show the flow's general text
 - The websocket handler sets no backpressure limit and forwards Bun's drain callback to engine sockets only: a browser stream socket never gets it
-- It exits with an error at start when pi cannot be run or the tool server cannot open
+- It exits with an error at start when pi cannot be run or the tool server cannot open, also when the stored messages between sessions cannot be opened
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - It hands the machine's real browsers and terminals to the tool host and tells it of each deleted session; the tool host decides when they end
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method

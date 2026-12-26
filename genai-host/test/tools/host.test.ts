@@ -4,6 +4,7 @@
  * the token of its definition, and loses them on `deleteSession`. UI-only parts and status lines reach a fake backend; a secret value
  * pushed through `PUT /tools/secret-values/{id}` resolves by its handle. A deleted session and, without a user scope, closing
  * the host end browsers (a fake agent-browser) and real terminals. Publishes refused by a closed backend port arrive once it listens.
+ * Intercom messages nobody received yet arrive through a second host on the same state; unreadable state fails the start.
  */
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Server } from "bun";
@@ -17,7 +18,7 @@ import type { ToolDeps } from "../../src/tools/deps.ts";
 import { createBrowserSessions, type BrowserCommandRunner } from "../../src/tools/browserSessions.ts";
 import { startToolHost, type ToolHost, type ToolHostOptions } from "../../src/tools/host.ts";
 import { endTerminals, runningTerminal } from "../../src/tools/process.ts";
-import { NO_SESSION_PROCESSES, TEST_SESSION } from "../support/toolServer.ts";
+import { connectSession, connectTerminal, fakeSession, FakeSessionEngine, NO_SESSION_PROCESSES, TEST_SESSION } from "../support/toolServer.ts";
 import { callTerminal, cleanUpTerminals, startTerminal, waitFor } from "./terminalHarness.ts";
 
 const BACKEND_TOKEN = "full-token";
@@ -292,6 +293,92 @@ test("a tool reaches no secret route through requestBackend, however the path is
     await expect(deps.requestBackend("POST", path, { body: { name: "A_KEY" } })).rejects.toThrow("ToolDeps.secrets");
   }
   expect(requests).toEqual([]);
+});
+
+describe("the intercom's state", () => {
+  const SENDER = "sender" as SessionId;
+  const RECIPIENT = "recipient" as SessionId;
+  const TERMINAL = "terminal-pi" as SessionId;
+  const FIXED_TOKEN = "terminal-token";
+
+  async function startHostIn(folder: string, engine: FakeSessionEngine): Promise<ToolHost> {
+    const host = await startToolHost({
+      engine: engine.asEngine(),
+      backendToken: BACKEND_TOKEN,
+      backendUrl: "http://127.0.0.1:9",
+      factories: [],
+      port: 0,
+      statePath: join(folder, "tool-server.json"),
+      fixedToken: FIXED_TOKEN,
+      rolesDirectory: folder,
+      ...NO_SESSION_PROCESSES,
+    });
+    cleanups.push(() => host.close());
+    return host;
+  }
+
+  type OfferedMessage = { id: string; text: string };
+
+  /** The first pool message on a new event stream of `TERMINAL`. */
+  async function offeredMessage(host: ToolHost): Promise<OfferedMessage> {
+    const response = await fetch(`${host.server.url}/sessions/${TERMINAL}/events`, { headers: { Authorization: `Bearer ${FIXED_TOKEN}` } });
+    let received = "";
+    for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
+      received += chunk;
+      const event = /event: message\ndata: (.*)\n\n/.exec(received);
+      if (event) return JSON.parse(event[1]!) as OfferedMessage;
+    }
+    throw new Error("the event stream ended without a message");
+  }
+
+  async function confirm(host: ToolHost, { id }: OfferedMessage): Promise<number> {
+    const url = `${host.server.url}/sessions/${TERMINAL}/messages/${id}/confirm`;
+    return (await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${FIXED_TOKEN}` } })).status;
+  }
+
+  test("brings an engine session its message after a restart", async () => {
+    const folder = temporaryFolder();
+    const engine = new FakeSessionEngine(fakeSession(SENDER), fakeSession(RECIPIENT));
+    const firstHost = await startHostIn(folder, engine);
+    const sender = await connectSession(firstHost.server, SENDER);
+    await connectSession(firstHost.server, RECIPIENT);
+    engine.unreachable.add(RECIPIENT);
+    await sender.callTool("intercom", { action: "send", to: RECIPIENT, message: "Rebase first" });
+    await firstHost.close();
+    expect(engine.textsTo(RECIPIENT)).toEqual([]);
+
+    engine.unreachable.clear();
+    await startHostIn(folder, engine);
+
+    const text = await waitFor("the message", () => engine.textsTo(RECIPIENT)[0]);
+    expect(text).toContain("Rebase first");
+  });
+
+  test("brings a terminal caller its message after a restart, again until confirmed", async () => {
+    const folder = temporaryFolder();
+    const engine = new FakeSessionEngine(fakeSession(SENDER));
+    const firstHost = await startHostIn(folder, engine);
+    const terminal = await connectTerminal(firstHost.server, FIXED_TOKEN, TERMINAL);
+    await terminal.callTool("intercom", { action: "list" });
+    const sender = await connectSession(firstHost.server, SENDER);
+    await sender.callTool("intercom", { action: "send", to: TERMINAL, message: "Rebase first" });
+    await sender.callTool("intercom", { action: "send", to: TERMINAL, message: "Then push" });
+    await firstHost.close();
+
+    const host = await startHostIn(folder, engine);
+    const message = await offeredMessage(host);
+    expect(message.text).toContain("Rebase first");
+    expect(await offeredMessage(host)).toEqual(message);
+    expect(await confirm(host, message)).toBe(204);
+    expect((await offeredMessage(host)).text).toContain("Then push");
+    expect(engine.textsTo(SENDER)).toEqual([]);
+  });
+
+  test.each(["intercom-messages.sqlite", "intercom-callers.json"])("fails the start when %s cannot be read", async (file) => {
+    const folder = temporaryFolder();
+    writeFileSync(join(folder, file), "[no state of the intercom]");
+    await expect(startHostIn(folder, new FakeSessionEngine())).rejects.toThrow();
+  });
 });
 
 /** Browser sessions over an agent-browser that only keeps the names of its running browsers. */

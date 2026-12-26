@@ -1,15 +1,18 @@
 # `genai-host/src/tools/index.ts`
 
-The list of all agent tool modules genai-host's tool server offers.
+The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
 
 Consumes:
 - One factory per tool module
 
 Provides:
-- The set of tools the tool host serves by default
+- The set of tools the tool host serves by default, to which the host adds `intercom`
 
 Invariants:
-- A tool that a role names under the server `gigachad` must come from a module listed here, otherwise the tool server refuses the grant and a new thread of that role does not start
+- A tool that a role names under the server `gigachad` must come from a module listed here or be `intercom`, otherwise the tool server refuses the grant and a new thread of that role does not start
+
+Facts:
+- `intercom` is not listed because its message pool has to be opened and closed, which the tool host does
 
 ## Directory
 
@@ -20,7 +23,6 @@ Invariants:
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 - [`genai-host/src/tools/findings.ts`](findings.ts.md)
-- [`genai-host/src/tools/intercom.ts`](intercom.ts.md)
 - [`genai-host/src/tools/memory.ts`](memory.ts.md)
 - [`genai-host/src/tools/plugins.ts`](plugins.ts.md)
 - [`genai-host/src/tools/preview.ts`](preview.ts.md)

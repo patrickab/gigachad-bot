@@ -288,6 +288,10 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI. Other threads have them from agent-factory's Pi extension, hidden until `/skill:factory` or `/skill:brainstorm`.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
 - **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host, which starts no browser, and can take control; while it does, the agent's actions are refused.
+- **Intercom**: all sessions share one message pool of harness-bridge (`harness-bridge/message-pools`), which stores a message before the tool answers and delivers it until the recipient's conversation holds it, also after a restart. `tools/intercom.ts` only says who is in the pool.
+  - Messages lie in genai-host's tool state directory. One genai-host holds them open; one that cannot open them does not start.
+  - A message to a deleted session goes back to its sender. An engine that does not answer never counts as a deleted session.
+  - Terminal sessions the engine does not know are remembered for 30 days after their last call.
 - **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host and its Pi extension use it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
