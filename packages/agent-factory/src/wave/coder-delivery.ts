@@ -5,6 +5,7 @@
  *   them takes up (`takesUp`) gets a runner with `MESSAGES_COMMAND`, under the task lock, so several callers start one
  * - The tool server usually sees a message before `tasks.message` goes on, and holds the lock then. Whoever said it waits
  *   for the outcome (`sayToTask`) and starts the runner itself when none came up, so it learns why none starts
+ * - A user's Pi that works the task holds its lock and fetches as a runner does: it is signalled, and none is started
  * - A task whose wave has left building is started for nothing but the answer to its question, as `tasks.message` is
  *   refused (`refusal`)
  * - A runner of an older release fetches none: it is handed them (`older-coders.ts`), which takes until it has read
@@ -24,14 +25,12 @@ import { errorText, FactoryError, isBusy, short } from "../base/util.ts";
 import { takesUp } from "../task/coder-messages.ts";
 import { liveRunners, RUNNER_START_WAIT_MS, sendCommand } from "../task/launch.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
-import { lockTask, readStoredTask, signalTaskChanged, taskLockPath, type TaskRecord } from "../task/tasks.ts";
+import { isHeldByPi, lockTask, readStoredTask, signalTaskChanged, taskLockPath, type TaskRecord } from "../task/tasks.ts";
+import { MESSAGES_COMMAND } from "../task/thread-task.ts";
 import { coderSeat, type CoderSeat } from "./coder-seat.ts";
 import { handOverToOlderCoder, hasOlderRunner } from "./older-coders.ts";
 import { readWave } from "./wave-store.ts";
 import { taskView } from "./wave-views.ts";
-
-/** Has a runner do what the waiting messages ask for. */
-const MESSAGES_COMMAND = "/factory messages";
 
 const LOCK_POLL_MS = 50;
 
@@ -46,12 +45,18 @@ type CoderPost = Extract<PostRef, { role: "coder" }>;
  * longer than `RUNNER_START_WAIT_MS` leaves the message to the tool server's look.
  */
 export async function sayToTask(record: TaskRecord, text: string, speaker: Speaker, env: RunnerEnv | undefined): Promise<void> {
+  const { post } = await sayToStartedCoder(record, text, speaker);
+  if (await hasOlderRunner(record)) return handOver(record, post, env);
+  const deadline = Date.now() + RUNNER_START_WAIT_MS;
+  while (!(await wakeCoder(record, post, env)) && Date.now() < deadline) await Bun.sleep(LOCK_POLL_MS);
+}
+
+/** Says `text` to the coder of a started task, the answer to the question it waits with if any; its pool has it then. */
+export async function sayToStartedCoder(record: TaskRecord, text: string, speaker: Speaker): Promise<CoderSeat> {
   const seat = await coderSeat(record);
   if (seat === null) throw new FactoryError("refused", `the wave of task ${short(record.id)} was removed: its coder takes no more messages`);
   await sayToCoder(seat, text, speaker, await questionToAnswer(record, seat));
-  if (await hasOlderRunner(record)) return handOver(record, seat.post, env);
-  const deadline = Date.now() + RUNNER_START_WAIT_MS;
-  while (!(await wakeCoder(record, seat.post, env)) && Date.now() < deadline) await Bun.sleep(LOCK_POLL_MS);
+  return seat;
 }
 
 /**
@@ -124,8 +129,8 @@ const handOver = (record: TaskRecord, post: PostAddress, env: RunnerEnv | undefi
   handOverToOlderCoder(record, post, (waiting) => startingMessage(record, waiting), env);
 
 /**
- * Has the task take what waits at `post`: its live runner is signalled, a task at rest is started if a message takes it
- * up. False: another process holds the task lock without being its runner yet, so whether one starts is open.
+ * Has the task take what waits at `post`: its live runner, or the Pi that works it, is signalled, a task at rest is
+ * started if a message takes it up. False: another process holds the task lock, so whether a runner starts is open.
  */
 async function wakeCoder(record: TaskRecord, post: PostAddress, env: RunnerEnv | undefined): Promise<boolean> {
   if ((await liveRunners(record)).length > 0) {
@@ -136,7 +141,9 @@ async function wakeCoder(record: TaskRecord, post: PostAddress, env: RunnerEnv |
     await lockTask(record.id);
   } catch (error) {
     if (!isBusy(error)) throw error;
-    return false;
+    const isWorkedInPi = await isHeldByPi(record.id);
+    if (isWorkedInPi) signalTaskChanged(record.id);
+    return isWorkedInPi;
   }
   try {
     const starting = await startingMessage(record, await pendingMessages(post));

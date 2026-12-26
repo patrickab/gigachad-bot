@@ -13,8 +13,21 @@
  * - Every `factory-*` entry signals the task's change (`signalTaskChanged`) once it can be read in the session file: at
  *   once for `pi.appendEntry`, at the next `agent_start` or `agent_settled` for the entries `agent_before_settle` returns,
  *   as Pi writes those only after the handler
- * - `factory_note` and `factory_ask_supervisor` are declared in `task/coder-tools.ts` and check a call through
- *   `decideNote`/`decideAsk` (`task/tool-outbox.ts`), both shared with thread coders
+ * - The task's lock: a run starts only while this Pi holds it (`holdTask`), through running, merging and a pause; any other
+ *   rest and the session's end release it. So no runner works the task beside it, and whoever has a message for the coder
+ *   signals it. A Pi with an assignment is its runner's, which holds the lock. A task without a record has no lock. A
+ *   session whose task went on in another process since it was opened takes no lock: its state is old
+ * - Pi may refuse a message after its `input` handlers ran and tells nobody: a run that does not start within
+ *   `RUN_START_LIMIT_MS` gives the task back (`giveUpMissingRun`)
+ * - The coder's pool (`task/coder-inbox.ts`, shared with thread coders) is used only while the task is held. Its messages
+ *   are entries this session adds at a step's end, at the run's end or as the start of a run, never Pi's queue, which
+ *   gives nothing back when a question pauses the task
+ * - A question that pauses the task (`factory_message`, no default) ends the run by the tool's `terminate`. Pi goes on
+ *   when the same answer called other tools too: the next step's calls are refused then while the question is open. The
+ *   run's end records the pause, or goes on with the answer that is there by then
+ * - An answer typed here goes into the pool as the owner's, so the question is closed, and starts the run in the pool's words
+ * - A task without a record is in no pool: its ask pauses it all the same, and a typed message answers it
+ * - What a changed contract left on the task's record is told at a run's start and when a run's end goes on
  * - `report_finding`'s categories are resolved as a launch does, when the session's tools are registered. Where they
  *   cannot be read, `/factory start` fails; a session that already holds a task warns and gets a factory agent's defaults
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
@@ -48,11 +61,16 @@ import type {
   TurnEndEvent,
   TurnEndEventResult,
 } from "@earendil-works/pi-coding-agent";
-import type { Static } from "harness-bridge/schema";
+import { callPoolTool } from "../agents/message-client.ts";
+import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
+import { messageData } from "../agents/messages.ts";
+import { isMessageAsk } from "../agents/session-figures.ts";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
-import type { State } from "../answers.ts";
+import type { DecisionAsk, State } from "../answers.ts";
+import { unlockFile } from "../base/lock.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "../task/worktree-sync.ts";
+import { type CoderHost, type CoderInbox, openCoderInbox, recordAnswerWait } from "../task/coder-inbox.ts";
 import { DONE_REFUSAL } from "../task/launch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL } from "../task/output-limits.ts";
 import {
@@ -76,18 +94,23 @@ import {
   type MessageRoute,
   type OpsDeps,
 } from "../task/ops.ts";
+import { messageRoundDrafts } from "../task/pipeline.ts";
+import { readFactoryStates } from "../task/session-inbox.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
-import { applyEntry, isResting, messageText, rebuild, type EntryData, type EntryType } from "../task/state.ts";
-import { readTask, sessionTask, signalTaskChanged, type TaskRecord } from "../task/tasks.ts";
-import { errorText, isRecord } from "../base/util.ts";
-import { askRecordedAnswer, askSupervisorTool, handedOverAnswer, NOTE_TOOL, notedAnswer, type AskTurnEnd } from "../task/coder-tools.ts";
-import { askTurnRefusal, decideAsk, decideNote } from "../task/tool-outbox.ts";
-import { handOver, noteUndelivered, retitleTask, taskRunWave } from "../wave/wave-update.ts";
+import { applyEntry, isResting, messageText, rebuild, stateDraft, type EntryData, type EntryType, type Snapshot } from "../task/state.ts";
+import { lockTaskInPi, readTask, sessionTask, signalTaskChanged, taskChangedPath, taskLockPath, type TaskRecord } from "../task/tasks.ts";
+import { engineReason, FETCH_INTERVAL_MS, NEWS_POLL_MS } from "../task/thread-task.ts";
+import { errorText, fileStamp, isBusy, isRecord } from "../base/util.ts";
+import { sayToStartedCoder } from "../wave/coder-delivery.ts";
+import { coderSeat } from "../wave/coder-seat.ts";
+import { contractCheck } from "../wave/contracts.ts";
+import { noteUndelivered, retitleTask, taskRunWave } from "../wave/wave-update.ts";
 import { reportAgentFinding, reportFindingTool, taskWork } from "../plan/report-finding.ts";
 import { loadThreadRole } from "../agents/thread-agent.ts";
 import { launchFindingCategories } from "../agents/thread-launch.ts";
 import { taskMapContext } from "../actions/map-tools.ts";
 import { registerMapTools } from "./map-tools.ts";
+import { type PoolToolAnswer, registerPoolTool } from "./pool-tool.ts";
 import { createScoutTracker, type ScoutTracker } from "../actions/scout-tool.ts";
 import { toolError, toolText } from "../actions/factory-call.ts";
 import { AGENT_VALUE, agentValue } from "../base/agent-values.ts";
@@ -96,12 +119,24 @@ import { AGENT_VALUE, agentValue } from "../base/agent-values.ts";
 const ROLE_SECTION = "factory_role";
 /** Tag of the system prompt section that names the task worktree and the repository's main checkout. */
 const WORKTREE_SECTION = "factory_worktree";
-/** A Pi ask terminates the run. */
-const ASK_TURN_END: AskTurnEnd = {
-  rule: "Your turn ends with the call",
-  snippet: "; the turn ends and the answer comes as the next message",
-  instruction: "Stop now",
-};
+/** The type of the entry that brings the coder what its pool or a changed contract tells it. */
+const CODER_MESSAGE_TYPE = "factory-coder-message";
+/** How long a run may take to start once this Pi took the task for it; Pi may look its login up first. */
+const RUN_START_LIMIT_MS = 30_000;
+const PAUSE_REFUSAL = "your open question pauses the task: this call did not run, call it again once you have the answer";
+const HELD_ELSEWHERE = "another process works this task: try again once it has ended";
+const MOVED_ON = "the task went on outside this session: open the session again";
+
+/** The task this Pi works: it holds the task's lock, itself or through the runner that started it. */
+interface HeldTask {
+  record: TaskRecord;
+  inbox: CoderInbox;
+  isLockOwn: boolean;
+  newsTimer: ReturnType<typeof setInterval>;
+}
+
+/** A question that pauses the task; `id` absent: of a task in no pool. */
+type PausingQuestion = { text: string; ask?: DecisionAsk; id?: string };
 
 /** The record of the task in this Pi's session `sessionId`; undefined when the factory has none. */
 async function ownTask(sessionId: string): Promise<TaskRecord | undefined> {
@@ -130,16 +165,18 @@ function lastAssistantText(entries: Iterable<{ type: string }>): string {
   return text;
 }
 
-/** The tool calls of the session's last assistant message: Pi records the message before it runs any of its calls. */
-function lastAssistantToolCalls(entries: Iterable<{ type: string }>): number {
-  let calls = 0;
+/** The text of every message to the coder the session holds, typed or added by an extension. */
+function conversationText(entries: Iterable<{ type: string }>): string {
+  const texts: string[] = [];
   for (const entry of entries) {
-    const { message } = entry as { message?: { role?: unknown; content?: unknown } };
-    if (entry.type !== "message" || message?.role !== "assistant") continue;
-    calls = Array.isArray(message.content) ? message.content.filter((part) => isRecord(part) && part.type === "toolCall").length : 0;
+    const { message, content } = entry as { message?: { role?: unknown; content?: unknown }; content?: unknown };
+    if (entry.type === "message" && message?.role === "user") texts.push(messageText(message));
+    if (entry.type === "custom_message") texts.push(messageText({ content }));
   }
-  return calls;
+  return texts.join("\n");
 }
+
+const coderMessage = (content: string): CustomMessageEntryDraft => ({ type: "custom_message", customType: CODER_MESSAGE_TYPE, content, display: true });
 
 /** The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. */
 export interface TaskSession {
@@ -149,11 +186,13 @@ export interface TaskSession {
   command(args: string, ctx: ExtensionContext): Promise<void>;
   sessionStart(ctx: ExtensionContext): Promise<void>;
   sessionTree(ctx: ExtensionContext): void;
-  shutdown(): void;
+  shutdown(): Promise<void>;
   input(event: InputEvent, ctx: ExtensionContext): Promise<InputEventResult | undefined>;
   beforeAgentStart(event: BeforeAgentStartEvent, ctx: ExtensionContext): Promise<BeforeAgentStartEventResult | undefined>;
   agentStart(ctx: ExtensionContext): void;
   turnEnd(event: TurnEndEvent, ctx: ExtensionContext): Promise<TurnEndEventResult | undefined>;
+  /** Refuses a tool call while an open question is about to pause the task; asked before `toolCall`. */
+  refuseBeforePause(): Promise<ToolCallEventResult | undefined>;
   toolCall(event: ToolCallEvent, ctx: ExtensionContext): ToolCallEventResult | undefined;
   beforeSettle(event: AgentBeforeSettleEvent, ctx: ExtensionContext): Promise<AgentBeforeSettleEventResult | undefined>;
   settled(event: AgentSettledEvent, ctx: ExtensionContext): Promise<void>;
@@ -192,6 +231,20 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   let routed: MessageRoute | undefined;
   /** The commit message ask of a passed round awaiting the coder's answer. */
   let commitAsk: CommitAsk | undefined;
+  let held: HeldTask | null = null;
+  /** The pool messages taken for the coder and not yet in the session. */
+  let outgoing: string[] = [];
+  let isFetchDue = false;
+  /** The pool tool was called since the last step's end. */
+  let hasMessaged = false;
+  /** A question was open at the last step's end: the run is to end without another tool call. */
+  let isPauseDue = false;
+  /** A call of the running step told Pi to end the run for an open question. */
+  let isRunEnding = false;
+  /** The open question of a task in no pool. */
+  let ownQuestion: PausingQuestion | null = null;
+  /** The last failure to reach the pools the user was told of. */
+  let toldFailure: string | undefined;
   let taskTools = false;
   /** The factory's record of this session's task, looked up once. */
   let taskRecord: Promise<TaskRecord | undefined> | undefined;
@@ -218,7 +271,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (ctx.model?.provider === model.provider && ctx.model.id === model.id) return ctx.modelRegistry.hasConfiguredAuth(model);
       return pi.setModel(model);
     },
-    hasPendingMessages: () => ctx.hasPendingMessages(),
+    hasPendingMessages: () => outgoing.length > 0 || ctx.hasPendingMessages(),
     sessionId: () => ctx.sessionManager.getSessionId(),
     contextSession: () => {
       const sessionFile = ctx.sessionManager.getSessionFile();
@@ -241,8 +294,198 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     return content === null ? undefined : syncDraft(content);
   };
 
+  /** Makes this Pi the one process that works the task; why it cannot, else null. */
+  const holdTask = async (ctx: ExtensionContext): Promise<string | null> => {
+    if (held !== null) return null;
+    const task = await sessionRecord(ctx);
+    if (task === undefined) return null;
+    const isLockOwn = agentValue(AGENT_VALUE.taskId) === undefined;
+    if (isLockOwn) {
+      try {
+        await lockTaskInPi(task.id);
+      } catch (error) {
+        if (!isBusy(error)) throw error;
+        return HELD_ELSEWHERE;
+      }
+      if (await hasMovedOn(task, ctx)) {
+        await unlockFile(taskLockPath(task.id));
+        return MOVED_ON;
+      }
+    }
+    isFetchDue = true;
+    held = { record: task, inbox: openCoderInbox(coderHost(task, ctx)), isLockOwn, newsTimer: watchNews(task.id, ctx) };
+    return null;
+  };
+
+  /** Whether another process wrote states of the task this session has not read. */
+  const hasMovedOn = async (task: TaskRecord, ctx: ExtensionContext): Promise<boolean> => {
+    const isState = (entry: { type: string; customType?: string }) => entry.type === "custom" && entry.customType === "factory-state";
+    const knownCount = ctx.sessionManager.getEntries().filter(isState).length;
+    return (await readFactoryStates(task.sessionDir, task.sessionId)).count > knownCount;
+  };
+
+  const releaseTask = async (): Promise<void> => {
+    if (held === null) return;
+    const { record: task, isLockOwn, newsTimer } = held;
+    held = null;
+    clearInterval(newsTimer);
+    if (isLockOwn) await unlockFile(taskLockPath(task.id));
+  };
+
+  /** Leaves the task to whoever works it next, unless it runs here or waits here for an answer. */
+  const releaseAtRest = async (): Promise<void> => {
+    const state = session.snapshot?.state;
+    const isWorkedHere = state !== undefined && (!isResting(state) || state === "waiting_answer");
+    if (!isWorkedHere) await releaseTask();
+  };
+
+  const coderHost = (task: TaskRecord, ctx: ExtensionContext): CoderHost => ({
+    task,
+    seat: () => coderSeat(task),
+    snapshot: () => session.snapshot,
+    takeUp: () => takeUp(ctx),
+    record: (entry) => record(deps(ctx), "factory-message", entry),
+    deliver: (text) => void outgoing.push(text),
+    conversation: async () => conversationText(ctx.sessionManager.getBranch()),
+  });
+
+  /** Looks for the task's signal; a paused task takes its answer at once, a running one at its next step's end. */
+  const watchNews = (taskId: string, ctx: ExtensionContext): HeldTask["newsTimer"] => {
+    let seenNews = fileStamp(taskChangedPath(taskId));
+    let nextFetchAt = Date.now() + FETCH_INTERVAL_MS;
+    let idleSince: number | null = null;
+    const timer = setInterval(() => {
+      const state = session.snapshot?.state;
+      const isRunMissing = ctx.isIdle() && state !== "waiting_answer" && state !== "merging";
+      idleSince = isRunMissing ? (idleSince ?? Date.now()) : null;
+      if (idleSince !== null && Date.now() - idleSince > RUN_START_LIMIT_MS) return void giveUpMissingRun(ctx);
+      const news = fileStamp(taskChangedPath(taskId));
+      if (news === seenNews && Date.now() < nextFetchAt) return;
+      seenNews = news;
+      nextFetchAt = Date.now() + FETCH_INTERVAL_MS;
+      isFetchDue = true;
+      if (state === "waiting_answer") void startOnMessages(ctx);
+    }, NEWS_POLL_MS);
+    timer.unref();
+    return timer;
+  };
+
+  /** Pi refused the message whose run the task was taken for, for want of a model or a login, and tells no extension. */
+  const giveUpMissingRun = async (ctx: ExtensionContext): Promise<void> => {
+    if (session.snapshot?.state === "running") settleRun(deps(ctx), session.snapshot, undefined, false);
+    routed = undefined;
+    await releaseTask();
+  };
+
+  /** Fetches the coder's messages into `outgoing`; pools that cannot be reached are asked again later. */
+  const fetchMessages = async (ctx: ExtensionContext, mayTakeUp: () => boolean): Promise<void> => {
+    if (held === null) return;
+    isFetchDue = false;
+    try {
+      await held.inbox.fetch(mayTakeUp);
+      toldFailure = undefined;
+    } catch (error) {
+      isFetchDue = true;
+      const failure = errorText(error);
+      if (failure !== toldFailure) ctx.ui.notify(`factory: ${failure}`, "warning");
+      toldFailure = failure;
+    }
+  };
+
+  const takeOutgoing = (): CustomMessageEntryDraft[] => outgoing.splice(0).map(coderMessage);
+
+  /** Starts a run on the messages that take the task at rest up. */
+  const startOnMessages = async (ctx: ExtensionContext): Promise<void> => {
+    const isAtRest = () => !session.disposed && session.snapshot !== undefined && isResting(session.snapshot.state) && ctx.isIdle();
+    if (!isAtRest()) return;
+    await fetchMessages(ctx, isAtRest);
+    if (session.disposed || outgoing.length === 0) return;
+    const { customType, content, display } = coderMessage(outgoing.splice(0).join("\n\n"));
+    pi.sendMessage({ customType, content, display }, { triggerTurn: true });
+  };
+
+  /** Resumes the paused round or opens a run on the task at rest; false: neither. */
+  const takeUp = async (ctx: ExtensionContext): Promise<boolean> => {
+    const ops = deps(ctx);
+    const atRest = session.snapshot!;
+    try {
+      const route = await routeMessage(ops, atRest, async () => held?.record.wave ?? null);
+      if (route.kind === "answer") await resumeOnAnswer(ctx, atRest);
+      if (route.kind === "opens") {
+        startRun(ops, atRest, "message", route.opening);
+        if (route.opening.conflict !== undefined) ops.sendMessage(conflictMessage(atRest.round, route.opening.conflict), { triggerTurn: false });
+      }
+      if (route.kind === "blocked") ctx.ui.notify(`factory: the message starts no run: ${route.reason}`, "error");
+      return route.kind === "answer" || route.kind === "opens";
+    } catch (error) {
+      ctx.ui.notify(`factory: the message starts no run: ${errorText(error)}`, "error");
+      return false;
+    }
+  };
+
+  const resumeOnAnswer = async (ctx: ExtensionContext, atRest: Snapshot): Promise<void> => {
+    resumeAnswered(deps(ctx), atRest);
+    const task = await sessionRecord(ctx);
+    if (task !== undefined && atRest.at !== null) await recordAnswerWait(task, atRest.at);
+  };
+
+  /** The coder's open question that pauses the task; throws when the pools cannot be reached. */
+  const pausingQuestion = async (): Promise<PausingQuestion | null> => {
+    if (held === null) return ownQuestion;
+    const question = await held.inbox.pausingQuestion();
+    return question && { text: question.text, ask: messageData(question).ask, id: question.id };
+  };
+
+  /** `pausingQuestion` within a run: without the pools the coder goes on, the run's end asks them again. */
+  const isQuestionOpen = (): Promise<boolean> => pausingQuestion().then((question) => question !== null, () => false);
+
+  const callMessageTool = async (ctx: ExtensionContext, params: unknown, signal: AbortSignal | undefined): Promise<PoolToolAnswer> => {
+    hasMessaged = true;
+    const isAsk = isMessageAsk({ name: MESSAGE_TOOL_NAME, arguments: params });
+    const isInNoPool = (await sessionRecord(ctx)) === undefined;
+    const answer = isInNoPool ? askTheUser(isAsk, params as Record<string, unknown>) : await callPoolTool(ctx.sessionManager.getSessionId(), params, signal);
+    const endsRun = isAsk && !answer.isError && session.snapshot?.state === "running" && (await isQuestionOpen());
+    isRunEnding ||= endsRun;
+    return { ...answer, endsRun };
+  };
+
+  /** The pool tool of a task the factory has no record of: only an ask reaches anybody, the user of this session. */
+  const askTheUser = (isAsk: boolean, { message, default: fallback }: Record<string, unknown>): PoolToolAnswer => {
+    if (!isAsk) return { text: "this task is in no message pool: only an `ask` reaches somebody, the user of this session", isError: true };
+    if (typeof message !== "string" || message.trim() === "") return { text: "ask needs `message`, a non-empty string", isError: true };
+    if (typeof fallback === "string") return { text: "Nobody answers while you work: go on with your default.", isError: false };
+    ownQuestion = { text: message };
+    return { text: "Question recorded: the task waits for the answer, which comes as the next message.", isError: false };
+  };
+
+  /** The answer typed into the paused session, said in the coder's pool: what the run starts with instead of it. */
+  const answerInPool = async (task: TaskRecord, text: string, ctx: ExtensionContext): Promise<InputEventResult> => {
+    await sayToStartedCoder(task, text, "owner");
+    await fetchMessages(ctx, () => true);
+    // A look at the task's signal may have started the run with it already.
+    if (outgoing.length === 0) return { action: "handled" };
+    return { action: "transform", text: outgoing.splice(0).join("\n\n") };
+  };
+
+  /** What changed contracts left on the task's record for the coder, null when nothing. */
+  const contractNotes = async (ctx: ExtensionContext): Promise<string | null> => {
+    if (held === null) return null;
+    try {
+      return await contractCheck(held.record.id);
+    } catch (error) {
+      ctx.ui.notify(`factory: looking at the task's contracts: ${errorText(error)}`, "warning");
+      return null;
+    }
+  };
+
+  /** Everything that waits for the coder as its run goes on. */
+  const waitingDrafts = async (ctx: ExtensionContext): Promise<CustomMessageEntryDraft[]> => {
+    const notes = await contractNotes(ctx);
+    return [...takeOutgoing(), ...(notes === null ? [] : [coderMessage(notes)])];
+  };
+
   /**
-   * `report_finding`, `factory_ask_supervisor`, `factory_note`, `map_read` and `map_write` exist in task sessions only:
+   * `report_finding`, `factory_message` as a coder's, `map_read` and `map_write` exist in task sessions only:
    * registered once the session holds a task.
    */
   const registerTools = (categories: FindingCategories) => {
@@ -272,47 +515,15 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (record === undefined) throw new Error("the map tools run only in a task's session");
       return taskMapContext(record, ctx.cwd, ctx.sessionManager.getSessionId());
     });
-    // A terminating call, so the turn ends with the question. Pi ends a turn early only when every call of the batch
-    // terminates, and runs a queued message anyway: the call is refused next to another tool call or while a message
-    // is queued, so an accepted question always ends the turn.
-    const askTool = askSupervisorTool(ASK_TURN_END);
-    pi.registerTool({
-      ...askTool,
-      async execute(_toolCallId, params: Static<typeof askTool.parameters>, _signal, _onUpdate, ctx) {
-        const fail = (text: string) => toolError(`factory_ask_supervisor: ${text}`);
-        const current = session.snapshot;
-        const outcome = decideAsk(params, current);
-        if ("refusal" in outcome) return fail(outcome.refusal);
-        const { question, ask } = outcome;
-        const turnRefusal = askTurnRefusal(lastAssistantToolCalls(ctx.sessionManager.getBranch()), ctx.hasPendingMessages());
-        if (turnRefusal !== null) return fail(turnRefusal);
-        // decideAsk accepts only a running task's snapshot.
-        askSupervisor(deps(ctx), current!, question, ask ?? undefined);
-        return { ...toolText(askRecordedAnswer(ASK_TURN_END), { question }), terminate: true };
-      },
-    });
-    pi.registerTool({
-      ...NOTE_TOOL,
-      async execute(_toolCallId, { kind, text, task, point }: Static<typeof NOTE_TOOL.parameters>, _signal, _onUpdate, ctx) {
-        const fail = (text: string) => toolError(`factory_note: ${text}`);
-        const outcome = decideNote({ kind, text, task, point }, session.snapshot, await sessionRecord(ctx));
-        if ("refusal" in outcome) return fail(outcome.refusal);
-        if ("note" in outcome) {
-          record(deps(ctx), "factory-note", outcome.note);
-          return toolText(notedAnswer(outcome.note.point), outcome.note);
-        }
-        const { wave, from, receiver, text: handed } = outcome.handover;
-        try {
-          return toolText(handedOverAnswer(await handOver(wave, from, receiver, handed)), { kind, text, task });
-        } catch (error) {
-          return fail(errorText(error));
-        }
-      },
-    });
+    registerPoolTool(pi, { promptSnippet: "Ask your partner in this task a question or tell it something", call: callMessageTool });
   };
 
-  const runVerb = async (args: string, ops: OpsDeps): Promise<OpResult> => {
-    const isStart = args.trim().split(/\s+/, 1)[0] === "start";
+  const runVerb = async (args: string, ctx: ExtensionContext): Promise<OpResult> => {
+    const ops = deps(ctx);
+    const [verb] = args.trim().split(/\s+/, 1);
+    const isStart = verb === "start";
+    const heldElsewhere = verb === "init" ? null : await holdTask(ctx);
+    if (heldElsewhere !== null) return { ok: false, error: heldElsewhere };
     // Before the start, whose message begins the first turn.
     const categories = isStart ? await sessionFindingCategories(ops.cwd) : undefined;
     const result = await runTaskVerb(ops, args);
@@ -327,12 +538,17 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     scouts,
 
     async command(args, ctx) {
-      const result = await runVerb(args, deps(ctx)).catch((error): OpResult => ({ ok: false, error: errorText(error) }));
+      const result = await runVerb(args, ctx).catch((error): OpResult => ({ ok: false, error: errorText(error) }));
+      await releaseAtRest();
       if (!result.ok) ctx.ui.notify(`factory: ${result.error}`, "error");
       else if (result.message) ctx.ui.notify(`factory: ${result.message}`, "info");
     },
 
     async sessionStart(ctx) {
+      await releaseTask();
+      outgoing = [];
+      ownQuestion = null;
+      hasMessaged = isPauseDue = isRunEnding = false;
       session.snapshot = rebuild(ctx.sessionManager.getBranch());
       session.files = undefined;
       taskRecord = undefined;
@@ -347,7 +563,11 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         registerTools(categories);
       }
       // A run is active only inside the process that started it: a task loaded in a state that does not rest was interrupted.
-      if (session.snapshot && !isResting(session.snapshot.state)) await resumeTask(deps(ctx), session.snapshot);
+      if (session.snapshot === undefined || isResting(session.snapshot.state)) return;
+      const heldElsewhere = await holdTask(ctx);
+      if (heldElsewhere !== null) return ctx.ui.notify(`factory: ${heldElsewhere}`, "info");
+      await resumeTask(deps(ctx), session.snapshot);
+      await releaseAtRest();
     },
 
     sessionTree(ctx) {
@@ -355,9 +575,10 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       session.files = undefined;
     },
 
-    shutdown() {
+    async shutdown() {
       session.disposed = true;
       session.runner.cancel();
+      await releaseTask();
     },
 
     async input(event, ctx) {
@@ -365,9 +586,18 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (!atRest) return;
       let route: MessageRoute;
       try {
+        const heldElsewhere = await holdTask(ctx);
+        if (heldElsewhere !== null) {
+          ctx.ui.notify(`factory: the message starts no run: ${heldElsewhere}`, "error");
+          return { action: "handled" };
+        }
+        const isPoolQuestion = atRest.state === "waiting_answer" && atRest.questionMessage !== undefined;
+        if (held !== null && isPoolQuestion) return await answerInPool(held.record, event.text, ctx);
+        ownQuestion = null;
         route = await routeMessage(deps(ctx), atRest, async () => (await sessionRecord(ctx))?.wave ?? null);
       } catch (error) {
         ctx.ui.notify(`factory: the message starts no run: ${errorText(error)}`, "error");
+        await releaseAtRest();
         return { action: "handled" };
       }
       if (route.kind === "merging") {
@@ -379,10 +609,12 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         // Only a wave's task refuses a done message, so its record names the wave.
         const { wave, id } = (await sessionRecord(ctx))!;
         await noteUndelivered(wave!, id, event.text);
+        await releaseAtRest();
         return { action: "handled" };
       }
       if (route.kind === "blocked") {
         ctx.ui.notify(`factory: the message starts no run: ${route.reason}`, "error");
+        await releaseAtRest();
         return { action: "handled" };
       }
       routed = route;
@@ -395,16 +627,19 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       routed = undefined;
       const ops = deps(ctx);
       const opening = route?.kind === "opens" ? route.opening : undefined;
-      if (route?.kind === "answer") resumeAnswered(ops, atRest);
+      if (route?.kind === "answer") await resumeOnAnswer(ctx, atRest);
       if (opening !== undefined) startRun(ops, atRest, "message", opening);
       // A `factory.yaml` that does not parse is reported by the round, not here.
       const taskFilesNow = await taskFiles(ops, atRest.task).catch(() => undefined);
       if (taskFilesNow?.prompts.coder) event.systemPromptOptions.sections[ROLE_SECTION] = taskFilesNow.prompts.coder;
       event.systemPromptOptions.sections[WORKTREE_SECTION] = await worktreeSection(ctx.cwd);
       // The user's message and the conflict both reach the coder in this run.
-      if (opening?.conflict !== undefined) return { message: conflictMessage(atRest.round, opening.conflict) };
-      const synced = await syncedMessage(ctx);
-      if (synced !== undefined) return { message: { customType: synced.customType, content: synced.content, display: synced.display } };
+      const told = opening?.conflict === undefined ? await syncedMessage(ctx) : conflictMessage(atRest.round, opening.conflict);
+      const notes = await contractNotes(ctx);
+      if (notes === null) return told && { message: { customType: told.customType, content: told.content, display: told.display, details: told.details } };
+      // Pi takes one message here.
+      const content = told === undefined ? notes : `${told.content}\n\n${notes}`;
+      return { message: { customType: told?.customType ?? CODER_MESSAGE_TYPE, content, display: true, details: told?.details } };
     },
 
     agentStart(ctx) {
@@ -415,9 +650,28 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     async turnEnd(event, ctx) {
       const current = session.snapshot;
       if (current?.state !== "running" || event.outcome !== "completed") return;
-      const drafts = await boundaryDrafts(ctx.sessionManager.getBranch(), current.task.settings, event.toolResults.length > 0, () => syncedMessage(ctx));
-      if (drafts.length === 0) return;
-      return { entries: [...event.entries, ...drafts], continue: true };
+      const wasEnding = isRunEnding;
+      isRunEnding = false;
+      if (hasMessaged || isPauseDue) isPauseDue = await isQuestionOpen();
+      hasMessaged = false;
+      if (isPauseDue) return;
+      const branch = ctx.sessionManager.getBranch();
+      const goesOn = event.toolResults.length > 0;
+      const drafts = await boundaryDrafts(branch, current.task.settings, goesOn, () => syncedMessage(ctx));
+      // What waits at the run's last step is the run's end's.
+      if (goesOn && (isFetchDue || wasEnding) && !isOutputStopped(branch)) await fetchMessages(ctx, () => false);
+      const entries = [...drafts, ...takeOutgoing()];
+      // The question the run was to end for is closed meanwhile.
+      if (entries.length === 0 && !wasEnding) return;
+      return { entries: [...event.entries, ...entries], continue: true };
+    },
+
+    async refuseBeforePause() {
+      if (!isPauseDue) return;
+      isPauseDue = await isQuestionOpen();
+      if (!isPauseDue) return;
+      isRunEnding = true;
+      return { block: true, reason: PAUSE_REFUSAL, terminate: true };
     },
 
     toolCall(event, ctx) {
@@ -435,6 +689,30 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       // An aborted run is classified in `agent_settled`, which is also reached when this boundary is skipped.
       if (event.outcome === "aborted") return;
       const isStopped = isOutputStopped(ctx.sessionManager.getBranch());
+      const wasPauseDue = isPauseDue;
+      isPauseDue = false;
+      try {
+        const question = await pausingQuestion();
+        if (session.runner.cancelled) return;
+        if (question !== null) {
+          // What the user typed meanwhile cannot be taken back from Pi's queue: the coder reads it in one more run.
+          isPauseDue = ctx.hasPendingMessages();
+          if (isPauseDue) return;
+          ownQuestion = null;
+          askSupervisor(deps(ctx), current, question.text, question.ask, question.id);
+          return;
+        }
+        const given = (await held?.inbox.fetch(() => false)) ?? [];
+        const isAnswered = wasPauseDue || given.some(({ kind }) => kind === "answer" || kind === "returned");
+        const goesOnWithAnswer = isAnswered && outgoing.length > 0 && event.outcome === "completed" && !isStopped;
+        if (goesOnWithAnswer) return { entries: [...event.entries, ...(await waitingDrafts(ctx))], continue: true };
+      } catch (error) {
+        const blocked = stateDraft("blocked", current.round, engineReason(errorText(error)));
+        isSignalDue = true;
+        session.snapshot = applyEntry(session.snapshot, blocked.customType, blocked.data);
+        roundEnd = "blocked";
+        return { entries: [...event.entries, blocked] };
+      }
       // Held until the coder's scouts reported: their reports carry the run on, the round's steps wait for its next end.
       if (event.outcome !== "error" && commitAsk === undefined && !isStopped) {
         const reports = await scouts.held(() => session.disposed || session.runner.cancelled);
@@ -443,25 +721,35 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       const asked = commitAsk;
       const stopReason = isStopped ? OUTPUT_LIMIT_REASON : event.outcome === "error" ? "agent_error" : null;
       const answer = lastAssistantText(ctx.sessionManager.getBranch());
-      const { result, commitAsk: nextAsk } = await endRound(deps(ctx), current, { stopReason, answer }, asked);
+      let { result, commitAsk: nextAsk } = await endRound(deps(ctx), current, { stopReason, answer }, asked);
       commitAsk = nextAsk;
+      if (!result.continue) {
+        // Came while the round's steps ran: it gets a round of its own before a merge.
+        await fetchMessages(ctx, () => false);
+        const isRoundDue = outgoing.length > 0 && !session.runner.cancelled;
+        if (isRoundDue) result = { entries: [...result.entries, ...messageRoundDrafts(current.round)], continue: true };
+      }
       // Pi commits the returned entries: the snapshot follows them without `appendEntry`, their signal once they are written.
       isSignalDue = result.entries.length > 0;
       for (const draft of result.entries) if (draft.type === "custom") session.snapshot = applyEntry(session.snapshot, draft.customType, draft.data);
       roundEnd = session.snapshot?.state;
       const entries = [...event.entries, ...result.entries];
-      return result.continue ? { entries, continue: true } : { entries };
+      return result.continue ? { entries: [...entries, ...(await waitingDrafts(ctx))], continue: true } : { entries };
     },
 
     async settled(event, ctx) {
       signalReturnedEntries();
+      hasMessaged = isPauseDue = isRunEnding = false;
       const current = session.snapshot;
       if (!current) return;
       const ops = deps(ctx);
       const ended = roundEnd === current.state ? roundEnd : undefined;
       roundEnd = undefined;
       // Not awaited: Pi holds back every prompt until this handler returns, `/factory cancel` too.
-      if (settleRun(ops, current, ended, event.aborted)) void finishMerge(ops, current).catch(() => undefined);
+      const merged = settleRun(ops, current, ended, event.aborted) ? finishMerge(ops, current).catch(() => undefined) : Promise.resolve();
+      void merged.then(() => startOnMessages(ctx)).then(releaseAtRest).catch((error: unknown) => {
+        if (!session.disposed) ctx.ui.notify(`factory: ${errorText(error)}`, "error");
+      });
     },
   };
 }

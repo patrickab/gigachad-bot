@@ -29,7 +29,7 @@ import { isFinal, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
-import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
+import { isHeldByPi, lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -380,11 +380,15 @@ export async function messageTask(record: TaskRecord, text: string, env?: Runner
     const locked = await lockTask(record.id).then(
       () => true,
       (error: unknown) => {
-        // Another sender's runner may be starting with the line: look again.
         if (end === 0 || !isBusy(error)) throw error;
         return false;
       },
     );
+    // A Pi reads no inbox. Any other holder may be another sender's runner starting with the line: look again.
+    if (!locked && (await isHeldByPi(record.id))) {
+      await withdrawInboxLine(inbox, line);
+      throw new FactoryError("busy", `task ${short(record.id)} is worked by a Pi that has it open: send it a message with tasks.message`);
+    }
     if (locked) {
       try {
         // The caller checked `refusal(view, "tasks.message")` before the lock; the state may have moved since.
@@ -416,10 +420,10 @@ async function waitsForAgent(record: TaskRecord): Promise<boolean> {
   return (await lookPiSlots()).waiting.some((owner) => owner.kind === "task" && owner.id === record.id);
 }
 
-/** The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id; as a list. */
+/** The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a list. */
 export async function liveRunners(record: Pick<TaskRecord, "id" | "sessionId">): Promise<number[]> {
   const pid = await lockRunner(taskLockPath(record.id), record.sessionId);
-  return pid === null ? [] : [pid];
+  return pid === null || (await isHeldByPi(record.id)) ? [] : [pid];
 }
 
 /** Ends the task's runners (SIGTERM: the runner aborts its run and frees its pi-slot). */

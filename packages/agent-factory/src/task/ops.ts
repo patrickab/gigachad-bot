@@ -154,7 +154,7 @@ export function startRun(deps: OpsDeps, current: Snapshot, trigger: Trigger, { c
 
 /**
  * The coder's question to its partner: the task rests in `waiting_answer` until it is answered. `message`: its id in the
- * coder's pool, absent for a question of `factory_ask_supervisor`.
+ * coder's pool, absent for a task the factory has no record of, whose coder has no pool.
  */
 export function askSupervisor(deps: OpsDeps, current: Snapshot, text: string, ask?: DecisionAsk, message?: string): void {
   record(deps, "factory-question", { text, ...(ask && { ask }), ...(message !== undefined && { message }) });

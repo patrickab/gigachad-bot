@@ -118,11 +118,11 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
 
 /** How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. */
-const NEWS_POLL_MS = 250;
+export const NEWS_POLL_MS = 250;
 /** How often a runner reads the task's state without any news: the safety net for a missed signal. */
 const CHECK_INTERVAL_MS = 2000;
 /** How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of a failed fetch. */
-const FETCH_INTERVAL_MS = 30_000;
+export const FETCH_INTERVAL_MS = 30_000;
 
 /** Starts the reason of a task blocked because it lost the engine. */
 export const ENGINE_REASON_PREFIX = "engine: ";
@@ -140,7 +140,8 @@ function isEngineLoss(failure: unknown): boolean {
   return result?.status === "failed" && result.message === (TURN_LEFT_WITHOUT_END as { message: string }).message;
 }
 
-const engineReason = (message: string): string => `${ENGINE_REASON_PREFIX}${oneLine(message)}`;
+/** The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. */
+export const engineReason = (message: string): string => `${ENGINE_REASON_PREFIX}${oneLine(message)}`;
 
 const FACTORY_COMMAND = "/factory ";
 /** Asks a runner to do what the coder's waiting messages ask for, which it does after every command. */

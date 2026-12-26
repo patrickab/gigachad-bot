@@ -17,9 +17,9 @@ import { runCommand } from "../base/run.ts";
 import type { StoredSettings } from "../answers.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
+import { type OlderMessage, olderMessage } from "../task/tool-outbox.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
 import { waveCoderSeat } from "./coder-seat.ts";
-import { parseSenderLine } from "./older-coders.ts";
 import { appendWaveEvent, readWave, waveDir } from "./wave-store.ts";
 import { passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
 import { waveTaskViews } from "./wave-views.ts";
@@ -130,8 +130,7 @@ async function postQueuedMessages(waveId: string, key: string): Promise<number> 
   const queued = fold.tasks.find((task) => task.key === key)?.messages ?? [];
   const { pool, partner, post } = waveCoderSeat(fold, key);
   for (const [index, line] of queued.entries()) {
-    const { sender, text } = parseSenderLine(line);
-    const author = sender === "supervisor" ? sender : undefined;
+    const { text, author }: OlderMessage = olderMessage(line) ?? { text: line };
     await say({ pool, from: partner, to: post, text, author, id: derivedMessageId("queued-task-message", waveId, key, String(index)) });
   }
   return queued.length;

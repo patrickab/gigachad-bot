@@ -21,8 +21,8 @@
  *   table for every call and never needs them
  * - A coder thread (coder or documenter) finds its task by the thread record's `AGENT_VALUE.taskId`; its tools never write
  *   the task log, whose one writer is the task runner: the retired ask and note tools append to the
- *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to its task at once. Their checks are the Pi tools'
- *   (`decideNote`, `decideAsk` of `task/tool-outbox.ts`); the ask cannot end the run itself, so it tells the coder to
+ *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to the coder's partner as a pool message at once. Their checks are
+ *   `task/tool-outbox.ts`'s (`decideNote`, `decideAsk`); the ask cannot end the run itself, so it tells the coder to
  *   end its turn
  * - `app` claims a warm app of the repository for the agent's folder (`pool/app-claims.ts`)
  * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
@@ -45,13 +45,14 @@ import { AGENT_ROLES, ROLES, roleTools, type ToolRole } from "../agents/agent-ro
 import { readThreadRecord } from "../agents/tool-server.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
+import type { NoteData } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { appLines, appSlotsOf, inFolderTurn, releaseApps, serveApp, visitedApp } from "../pool/app-claims.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
-import { appendOutbox, decideAsk, decideNote } from "../task/tool-outbox.ts";
-import { handOver } from "../wave/wave-update.ts";
-import { askRecordedAnswer, askSupervisorTool, handedOverAnswer, NOTE_TOOL, notedAnswer, type AskTurnEnd } from "../task/coder-tools.ts";
+import { appendOutbox, decideAsk, decideNote, postNote } from "../task/tool-outbox.ts";
+import { coderSeat } from "../wave/coder-seat.ts";
+import { ASK_RECORDED_ANSWER, CODER_ASK_SPEC, handedOverAnswer, NOTE_TOOL, notedAnswer } from "../task/coder-tools.ts";
 import { brainstormOf, brainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { BRAINSTORM_TOOL, supervisorBrainstormTool, threadSupervisorDigest } from "./brainstorm-session.ts";
 import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/decision-ask.ts";
@@ -410,23 +411,15 @@ const CONTRACT_WRITE_TOOL: AgentTool = {
   },
 };
 
-/** A thread's ask cannot terminate the run: its coder is told to end the turn. */
-const ASK_TURN_END: AskTurnEnd = {
-  rule: "End your turn right after the call",
-  snippet: ", then end the turn; the answer comes as the next message",
-  instruction: "End your turn now, with no further tool call",
-};
-
-const askTool = askSupervisorTool(ASK_TURN_END);
 const CODER_ASK_TOOL: AgentTool = {
-  ...askTool,
-  async execute(params: Static<typeof askTool.parameters>) {
+  ...CODER_ASK_SPEC,
+  async execute(params: Static<typeof CODER_ASK_SPEC.parameters>) {
     const task = await threadTask();
     const outcome = decideAsk(params, task === null ? undefined : await taskSnapshot(task));
     if ("refusal" in outcome) return { text: `factory_ask_supervisor: ${outcome.refusal}`, isError: true };
     // An ask is accepted only with a running task's snapshot, so the task is known.
     await appendOutbox(taskSession(task!), { kind: "ask", ...outcome });
-    return { text: askRecordedAnswer(ASK_TURN_END), isError: false };
+    return { text: ASK_RECORDED_ANSWER, isError: false };
   },
 };
 
@@ -436,15 +429,21 @@ const CODER_NOTE_TOOL: AgentTool = {
     const task = await threadTask();
     const outcome = decideNote(params, task === null ? undefined : await taskSnapshot(task), task ?? undefined);
     if ("refusal" in outcome) return { text: `factory_note: ${outcome.refusal}`, isError: true };
-    if ("handover" in outcome) {
-      const { wave, from, receiver, text } = outcome.handover;
-      return { text: handedOverAnswer(await handOver(wave, from, receiver, text)), isError: false };
-    }
+    const { note } = outcome;
     // A note is accepted only with the task's snapshot, so the task is known.
-    await appendOutbox(taskSession(task!), { kind: "note", note: outcome.note });
-    return { text: notedAnswer(outcome.note.point), isError: false };
+    if (note.kind === "handover") return handOverToPartner(task!, note);
+    await appendOutbox(taskSession(task!), { kind: "note", note });
+    return { text: notedAnswer(note.point), isError: false };
   },
 };
+
+async function handOverToPartner(task: TaskRecord, note: NoteData): Promise<AgentToolResult> {
+  const seat = await coderSeat(task);
+  if (seat === null) return { text: "factory_note: this task's wave was removed: name the point in your last message", isError: true };
+  await postNote(note, seat);
+  // decideNote accepts no handover without its receiver.
+  return { text: handedOverAnswer(note.task!), isError: false };
+}
 
 const FEEDBACK_TOOL: AgentTool = {
   ...FEEDBACK_SPEC,

@@ -2,6 +2,8 @@
  * The factory's own list of tasks, kept outside any Pi session: one JSON file per task, `<factoryHome>/tasks/<id>.json`.
  * - The task lock `<id>.lock` (`lock.ts`): whoever checks a task's state and then acts on it holds it, and a spawned
  *   runner holds it until it exits
+ * - The mark `<id>.pi` (`lockTaskInPi`): a user's Pi writes it before it takes the lock to work the task itself, so nobody
+ *   takes it for a runner. It counts only while the process it names holds the lock (`isHeldByPi`)
  * - The marker `<id>.changed` (`signalTaskChanged`, contract task-records): whoever records news in a task's log rewrites
  *   it after the entry, so a watch of `tasksDir()` hears of it without watching session files
  * - A task's start command lies in `<id>.start` (`writeTaskStart`, before the record), so listings never parse it; an
@@ -15,7 +17,7 @@ import { writeFileSync } from "node:fs";
 import { appendFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
-import { lockFile } from "../base/lock.ts";
+import { lockFile, lockHeld, lockHolderPid, procStart } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
 import { byId, errorText, FactoryError, ifMissing, nonEmpty, readJsonl, writeAtomic } from "../base/util.ts";
 
@@ -106,6 +108,11 @@ export function taskLogPath(id: string): string {
 
 export function taskLockPath(id: string): string {
   return join(tasksDir(), `${id}.lock`);
+}
+
+/** Names the Pi session's process that works the task itself (`lockTaskInPi`): `<pid> <start time>`. */
+function taskPiPath(id: string): string {
+  return join(tasksDir(), `${id}.pi`);
 }
 
 /** Rewritten empty after every entry of the task's log that tells its news (`signalTaskChanged`). */
@@ -217,16 +224,38 @@ export async function sessionTask(sessionId: string): Promise<TaskRecord | undef
   return (await listTasks()).find((task) => task.sessionId === sessionId);
 }
 
-/** Removes the record, its start command, its runner log, its lock and its marker. The branch and session file stay. */
+/** Removes the record, its start command, its runner log, its lock and its markers. The branch and session file stay. */
 export async function removeTask(id: string): Promise<void> {
   await rm(taskPath(id), { force: true });
   await rm(taskStartPath(id), { force: true });
   await rm(taskLogPath(id), { force: true });
   await rm(taskLockPath(id), { force: true });
   await rm(taskChangedPath(id), { force: true });
+  await rm(taskPiPath(id), { force: true });
 }
 
 /** Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. */
 export async function lockTask(id: string): Promise<void> {
-  await lockFile(taskLockPath(id), `task ${id.slice(0, 8)} is busy: another factory action or its runner holds it, try again once it has ended`);
+  await lockFile(taskLockPath(id), `task ${id.slice(0, 8)} is busy: another factory action, its runner or a Pi that has the task open holds it, try again once it has ended`);
+}
+
+/**
+ * `lockTask` for a user's Pi session that works the task itself. Its process may name the session in its arguments, as
+ * a runner does, so it says who it is before it holds the lock.
+ */
+export async function lockTaskInPi(id: string): Promise<void> {
+  const isHeld = await lockHeld(taskLockPath(id));
+  if (!isHeld) await writeAtomic(taskPiPath(id), `${process.pid} ${await procStart(process.pid)}`);
+  await lockTask(id);
+}
+
+/**
+ * Whether a user's Pi session holds the task's lock (`lockTaskInPi`): it works the task, and there is no runner. The mark
+ * a crashed Pi left is of a process that does not hold the lock.
+ */
+export async function isHeldByPi(id: string): Promise<boolean> {
+  const holder = await lockHolderPid(taskLockPath(id));
+  if (holder === null) return false;
+  const [pid, startTime] = (await ifMissing(readFile(taskPiPath(id), "utf8"), "")).split(" ");
+  return Number(pid) === holder && startTime === (await procStart(holder));
 }

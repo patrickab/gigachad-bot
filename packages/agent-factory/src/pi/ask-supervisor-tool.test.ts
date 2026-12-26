@@ -1,170 +1,251 @@
-/** The `factory_ask_supervisor` tool as `index.ts` registers and gates it, against a fake `pi`/`ctx` on a throwaway repo. */
-import { afterAll, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+/**
+ * A coder in a Pi of its own and its message pool: `index.ts` against a fake `pi`/`ctx` that keeps what Pi would store,
+ * on a throwaway repo, the pools with the factory's own kinds in this process.
+ */
+import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import factory from "./index.ts";
-import { restoreEnv } from "../base/base-test-kit.ts";
-import { TASK_AGENTS } from "../task/core-test-kit.ts";
+import { openQuestions, pendingMessages, postMessage, say } from "../agents/message-client.ts";
+import { git, until } from "../base/base-test-kit.ts";
+import * as lock from "../base/lock.ts";
+import { callAction } from "../core.ts";
+import { caseDir, fakeRecord, makeRepo, runnerHolding, TASK_ENTRY, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
+import { liveRunners } from "../task/launch.ts";
+import { lockTaskInPi, signalTaskChanged, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { NEWS_POLL_MS } from "../task/thread-task.ts";
+import { coderSeat, type CoderSeat } from "../wave/coder-seat.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
+import factory from "./index.ts";
 
-const savedEnv = { ...process.env };
-afterAll(() => restoreEnv(savedEnv));
+useInProcessPools();
+useCoreFixture();
 useKeptCliSpecs();
-process.env.GIT_CONFIG_GLOBAL = "/dev/null";
-process.env.GIT_CONFIG_SYSTEM = "/dev/null";
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-ask-tool-test-")));
-process.env.PI_CODING_AGENT_DIR = join(scratch, "agent");
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-function gitIn(repo: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
+const endings: (() => unknown)[] = [];
+afterEach(async () => {
+  for (const end of endings.splice(0)) await end();
+});
 
-let counter = 0;
-function repoWithTask(): string {
-  counter += 1;
-  const repo = join(scratch, `repo-${counter}`);
-  mkdirSync(repo);
-  gitIn(repo, "init", "--quiet", "--initial-branch", "main");
-  gitIn(repo, "config", "user.name", "Factory Test");
-  gitIn(repo, "config", "user.email", "factory@test.invalid");
-  writeFileSync(join(repo, "factory.yaml"), "gates: []\n");
-  gitIn(repo, "add", "-A");
-  gitIn(repo, "commit", "--quiet", "-m", "base");
-  const worktree = join(scratch, `wt-${counter}`);
-  gitIn(repo, "worktree", "add", "--quiet", "-b", "task", worktree);
-  writeFileSync(join(worktree, "a.txt"), "a\n");
-  gitIn(worktree, "add", "a.txt");
-  gitIn(worktree, "commit", "--quiet", "-m", "feat: add a");
-  return worktree;
-}
+type Entry = { type: string; customType?: string; data?: any; content?: string; message?: unknown };
+type ToolResult = { isError?: boolean; content: { text: string }[]; terminate?: boolean };
+type Boundary = { entries: Entry[]; continue?: boolean } | undefined;
 
-interface Tool {
-  name: string;
-  execute: (
-    id: string,
-    params: unknown,
-    signal: undefined,
-    onUpdate: undefined,
-    ctx: unknown,
-  ) => Promise<{ isError?: boolean; content: { text: string }[]; details?: unknown; terminate?: boolean }>;
-}
+/** A Pi session on the worktree of a task that rests `blocked` after its first round; `isRecorded`: the factory knows the task. */
+async function coderInPi(isRecorded = true) {
+  const repo = makeRepo();
+  const record = fakeRecord(crypto.randomUUID(), repo);
+  const worktree = `${caseDir}/worktree`;
+  git(repo, "worktree", "add", "--quiet", "-b", record.branch, worktree);
+  if (isRecorded) await writeTask(record);
 
-function session(cwd: string, branch: { customType: string; data: unknown }[]) {
-  const handlers = new Map<string, (event: any, ctx: any) => unknown>();
-  const tools = new Map<string, Tool>();
-  const entries: { customType: string; data: any }[] = [];
-  /** Message entries after `branch`, as Pi records them before it runs their tool calls. */
-  const messages: { type: "message"; message: unknown }[] = [];
-  const flags = { pending: false };
+  const entries: Entry[] = [
+    { ...TASK_ENTRY, data: { ...TASK_ENTRY.data, branch: record.branch, mainBranch: "main", baseSha: git(repo, "rev-parse", "main") } },
+    { type: "custom", customType: "factory-round", data: { round: 1, trigger: "start" } },
+    { type: "custom", customType: "factory-state", data: { state: "blocked", round: 1, reason: "max_rounds: gates" } },
+  ];
+  const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
+  const tools = new Map<string, { execute: (...args: unknown[]) => Promise<ToolResult> }>();
+  const runs: string[] = [];
   const pi = {
     registerCommand: () => undefined,
     registerMessageRenderer: () => undefined,
     registerEntryRenderer: () => undefined,
     registerShortcut: () => undefined,
-    registerTool: (tool: Tool) => tools.set(tool.name, tool),
-    on: (name: string, handler: (event: any, ctx: any) => unknown) => handlers.set(name, handler),
-    appendEntry: (customType: string, data: unknown) => entries.push({ customType, data }),
-    sendUserMessage: () => undefined,
-    sendMessage: () => undefined,
-    setModel: async () => true,
+    registerTool: (tool: { name: string; execute: (...args: unknown[]) => Promise<ToolResult> }) => tools.set(tool.name, tool),
+    on: (name: string, handler: (event: unknown, ctx: unknown) => unknown) => handlers.set(name, handler),
+    appendEntry: (customType: string, data: unknown) => entries.push({ type: "custom", customType, data }),
+    sendMessage: ({ customType, content }: { customType: string; content: string }) => {
+      entries.push({ type: "custom_message", customType, content });
+      runs.push(content);
+    },
   };
   const ctx = {
-    cwd,
+    cwd: worktree,
     isIdle: () => true,
-    abort: () => undefined,
-    hasPendingMessages: () => flags.pending,
+    hasPendingMessages: () => false,
     ui: { setStatus: () => undefined, notify: () => undefined },
-    model: undefined,
-    modelRegistry: { find: () => undefined },
-    sessionManager: { getSessionId: () => "tool-session", getBranch: () => [...branch.map((entry) => ({ type: "custom", ...entry })), ...messages] },
+    sessionManager: { getSessionId: () => record.sessionId, getBranch: () => entries, getEntries: () => entries },
   };
   factory(pi as unknown as ExtensionAPI);
   const emit = (name: string, event: unknown = {}) => handlers.get(name)?.(event, ctx);
-  const sections: Record<string, string> = {};
+  const boundary = async (name: string, event: object) => {
+    const result = (await emit(name, { outcome: "completed", entries: [], ...event })) as Boundary;
+    entries.push(...(result?.entries ?? []));
+    return result;
+  };
+  endings.push(() => emit("session_shutdown"));
+  await emit("session_start");
   return {
-    tools,
-    entries,
-    messages,
-    flags,
-    sections,
-    emit,
-    /** A user message that opens a run, as Pi sends it: `input`, then `before_agent_start`. */
-    message: async () => {
-      await emit("input", { text: "also do x", source: "rpc" });
-      await emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections } });
+    record,
+    /** The texts of the runs the extension started itself. */
+    runs,
+    states: () => entries.filter(({ customType }) => customType === "factory-state").map(({ data }) => `${data.state} ${data.round}`),
+    of: (customType: string) => entries.filter((entry) => entry.customType === customType).map(({ data }) => data),
+    /** A typed message as Pi takes it; answers what the `input` handler made of it. */
+    type: async (text: string, isRefusedByPi = false) => {
+      const input = (await emit("input", { text, source: "interactive" })) as { action: string; text?: string } | undefined;
+      if (input?.action === "handled") return input;
+      if (isRefusedByPi) return input;
+      entries.push({ type: "message", message: { role: "user", content: input?.text ?? text } });
+      await emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections: {} } });
+      return input;
     },
-    ask: (params: unknown) => tools.get("factory_ask_supervisor")!.execute("call", params, undefined, undefined, ctx),
+    message: (params: object) => tools.get("factory_message")!.execute("call", params, undefined, undefined, ctx),
+    callTool: () => emit("tool_call", { toolName: "read", input: { path: "a.txt" } }) as Promise<{ block: boolean; terminate: boolean } | undefined>,
+    stepEnd: () => boundary("turn_end", { toolResults: [{}] }),
+    runEnd: async () => {
+      const result = await boundary("agent_before_settle", {});
+      if (result?.continue !== true) await emit("agent_settled", { aborted: false });
+      return result;
+    },
   };
 }
 
-const custom = (customType: string, data: unknown) => ({ customType, data });
-const taskEntry = () =>
-  custom("factory-task", { title: "Add a", request: "add a", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS, branch: "task", mainBranch: "main", baseSha: "x" });
-describe("factory_ask_supervisor", () => {
-  test("records the question and waiting_answer and ends the turn; refused outside a running coder turn or without a question", async () => {
-    const worktree = repoWithTask();
-    const pi = session(worktree, [taskEntry(), custom("factory-round", { round: 1, trigger: "start" }), custom("factory-state", { state: "blocked", round: 1, reason: "max_rounds: gates" })]);
-    await pi.emit("session_start");
-    expect(pi.tools.has("factory_ask_supervisor")).toBe(true);
-    expect((await pi.ask({ question: "Which table?" })).isError).toBe(true);
+const seatOf = async (record: TaskRecord): Promise<CoderSeat> => (await coderSeat(record))!;
+const ASK = { action: "ask", to: "supervisor", message: "Which table?" };
 
-    await pi.message();
-    expect((await pi.ask({ question: " " })).isError).toBe(true);
-    const asked = await pi.ask({ question: "Which table?" });
-    expect(asked).toMatchObject({ terminate: true, details: { question: "Which table?" } });
-    expect(asked.isError).toBeUndefined();
-    expect(pi.entries.slice(-2)).toEqual([
-      { customType: "factory-question", data: { text: "Which table?" } },
-      { customType: "factory-state", data: { state: "waiting_answer", round: 2, reason: "question" } },
-    ]);
-    expect((await pi.ask({ question: "And another?" })).isError).toBe(true);
-  });
+/** The supervisor's answer to the coder's newest question, without a signal. */
+async function answer(record: TaskRecord, text: string): Promise<void> {
+  const { pool, partner, post } = await seatOf(record);
+  await say({ pool, from: partner, to: post, text, author: "supervisor" });
+}
 
-  test("refused next to another tool call in the same message or while a message is queued: the turn could not end with it (m6)", async () => {
-    const worktree = repoWithTask();
-    const pi = session(worktree, [taskEntry(), custom("factory-round", { round: 1, trigger: "start" }), custom("factory-state", { state: "blocked", round: 1, reason: "max_rounds: gates" })]);
-    await pi.emit("session_start");
-    await pi.message();
-    const toolCall = (name: string) => ({ type: "toolCall", id: name, name, arguments: {} });
-    pi.messages.push({ type: "message", message: { role: "assistant", content: [{ type: "text", text: "I ask" }, toolCall("factory_ask_supervisor"), toolCall("read")] } });
-    expect((await pi.ask({ question: "Which table?" })).isError).toBe(true);
+test("an ask without a default pauses the task and its answer resumes the same round", async () => {
+  const pi = await coderInPi();
+  await pi.type("go on");
+  expect(await pi.message(ASK)).toMatchObject({ terminate: true });
+  expect(await pi.stepEnd()).toBeUndefined();
+  await pi.runEnd();
+  const { partner } = await seatOf(pi.record);
+  const [question] = await openQuestions(partner);
+  expect(pi.of("factory-question")).toEqual([{ text: "Which table?", message: question!.id }]);
+  expect(pi.states()).toEqual(["blocked 1", "running 2", "waiting_answer 2"]);
 
-    pi.messages.push({ type: "message", message: { role: "assistant", content: [toolCall("factory_ask_supervisor")] } });
-    pi.flags.pending = true;
-    expect((await pi.ask({ question: "Which table?" })).isError).toBe(true);
-    expect(pi.entries.filter((entry) => entry.customType === "factory-question")).toEqual([]);
-
-    pi.flags.pending = false;
-    expect(await pi.ask({ question: "Which table?" })).toMatchObject({ terminate: true });
-    expect(pi.entries.at(-1)).toEqual({ customType: "factory-state", data: { state: "waiting_answer", round: 2, reason: "question" } });
-  });
+  await answer(pi.record, "ACCOUNTS");
+  signalTaskChanged(pi.record.id);
+  await until(() => pi.runs.length > 0);
+  expect(pi.runs).toEqual([expect.stringContaining("ACCOUNTS")]);
+  expect(pi.states().at(-1)).toBe("running 2");
+  expect(pi.of("factory-message")).toHaveLength(1);
 });
 
-describe("factory_ask_supervisor options", () => {
-  const asking = async (params: object) => {
-    const pi = session(repoWithTask(), [taskEntry(), custom("factory-round", { round: 1, trigger: "start" }), custom("factory-state", { state: "blocked", round: 1, reason: "max_rounds: gates" })]);
-    await pi.emit("session_start");
-    await pi.message();
-    await pi.ask(params);
-    return pi;
-  };
-  const question = (pi: Awaited<ReturnType<typeof asking>>) => pi.entries.find((entry) => entry.customType === "factory-question")?.data;
+test("a question answered before the run ended pauses nothing: the round goes on with the answer", async () => {
+  const pi = await coderInPi();
+  await pi.type("go on");
+  await pi.message(ASK);
+  await answer(pi.record, "BEFORE-STEP-END");
+  expect(await pi.stepEnd()).toMatchObject({ continue: true, entries: [{ content: expect.stringContaining("BEFORE-STEP-END") }] });
 
-  test("a structured ask is stored with its fields and its rendered text; a broken one is refused and stores nothing", async () => {
-    const ask = {
-      question: "Which table?",
-      problem: "Two tables hold users.",
-      implications: "The migration touches one of them.",
-      options: [{ label: "users", implications: "Keeps the old name", recommended: true }, { label: "accounts", implications: "Renames it" }],
-    };
-    const pi = await asking(ask);
-    expect(question(pi)).toEqual({ text: expect.stringContaining("accounts"), ask });
+  await pi.message(ASK);
+  await pi.stepEnd();
+  await answer(pi.record, "BEFORE-RUN-END");
+  expect(await pi.runEnd()).toMatchObject({ continue: true, entries: [{ content: expect.stringContaining("BEFORE-RUN-END") }] });
+  expect(pi.of("factory-question")).toEqual([]);
+  expect(pi.states()).toEqual(["blocked 1", "running 2"]);
+});
 
-    const broken = await asking({ ...ask, options: ask.options.map((option) => ({ ...option, recommended: true })) });
-    expect(question(broken)).toBeUndefined();
-  });
+test("after an ask beside other tool calls the next step's calls are refused, only while the question is open", async () => {
+  const pi = await coderInPi();
+  await pi.type("go on");
+  await pi.message(ASK);
+  expect(await pi.callTool()).toBeUndefined();
+  await pi.stepEnd();
+  expect(await pi.callTool()).toMatchObject({ block: true, terminate: true });
+  await answer(pi.record, "ACCOUNTS");
+  expect(await pi.callTool()).toBeUndefined();
+  expect(await pi.stepEnd()).toMatchObject({ continue: true });
+});
+
+test("a question with a default pauses nothing, and a message reaches the running coder at its step's end", async () => {
+  const pi = await coderInPi();
+  await pi.type("go on");
+  expect((await pi.message({ ...ASK, default: "users" })).terminate).toBeUndefined();
+  const { pool, partner, post } = await seatOf(pi.record);
+  await postMessage({ kind: "message", pool, from: partner, to: post, text: "USE-TABS" });
+  expect(await pi.stepEnd()).toMatchObject({ continue: true, entries: [{ content: expect.stringContaining("USE-TABS") }] });
+  expect(pi.states().at(-1)).toBe("running 2");
+});
+
+test("an answer typed into the paused session closes the question and reaches the coder once", async () => {
+  const pi = await coderInPi();
+  await pi.type("go on");
+  await pi.message(ASK);
+  await pi.stepEnd();
+  await pi.runEnd();
+  expect(await pi.type("ACCOUNTS")).toMatchObject({ action: "transform", text: expect.stringContaining("ACCOUNTS") });
+  const { partner, post } = await seatOf(pi.record);
+  expect(await openQuestions(partner)).toEqual([]);
+  expect(pi.states().at(-1)).toBe("running 2");
+
+  signalTaskChanged(pi.record.id);
+  await until(async () => (await pendingMessages(post)).length === 0 || (await pi.stepEnd(), false));
+  expect([pi.of("factory-message").length, pi.runs]).toEqual([1, []]);
+});
+
+test("a task the factory has no record of asks the user of its session, whose next message answers it", async () => {
+  const pi = await coderInPi(false);
+  await pi.type("go on");
+  expect(await pi.message(ASK)).toMatchObject({ terminate: true });
+  await pi.stepEnd();
+  await pi.runEnd();
+  expect(pi.of("factory-question")).toEqual([{ text: "Which table?" }]);
+  expect(await pi.type("ACCOUNTS")).toBeUndefined();
+  expect(pi.states()).toEqual(["blocked 1", "running 2", "waiting_answer 2", "running 2"]);
+});
+
+test("a message to a task a Pi works starts no runner and returns at once; the Pi's run ends without the lock", async () => {
+  const record = await writeRestingTask(makeRepo());
+  const startRunner = spyOn(lock, "startRunner");
+  endings.push(() => startRunner.mockRestore());
+  await lockTaskInPi(record.id);
+  const startedAt = Date.now();
+  await callAction("tasks.message", { id: record.id, text: "go on" });
+  expect(Date.now() - startedAt).toBeLessThan(5_000);
+  expect(startRunner).not.toHaveBeenCalled();
+  expect(await pendingMessages((await seatOf(record)).post)).toHaveLength(1);
+  await lock.unlockFile(taskLockPath(record.id));
+
+  const pi = await coderInPi();
+  await pi.type("go on");
+  expect(await lock.lockHeld(taskLockPath(pi.record.id))).toBe(true);
+  await pi.runEnd();
+  await until(async () => !(await lock.lockHeld(taskLockPath(pi.record.id))));
+});
+
+test("a typed message Pi refuses for want of a model leaves the task to others, an answered one blocked", async () => {
+  const pi = await coderInPi();
+  const isHeld = () => lock.lockHeld(taskLockPath(pi.record.id));
+  endings.push(() => setSystemTime());
+  await pi.type("go on", true);
+  expect(await isHeld()).toBe(true);
+  // The Pi's look must see the run missing before the limit passes.
+  await Bun.sleep(2 * NEWS_POLL_MS);
+  setSystemTime(Date.now() + 60_000);
+  await until(async () => !(await isHeld()));
+  expect(pi.states()).toEqual(["blocked 1"]);
+
+  await pi.type("go on");
+  await pi.message(ASK);
+  await pi.stepEnd();
+  await pi.runEnd();
+  await pi.type("ACCOUNTS", true);
+  await Bun.sleep(2 * NEWS_POLL_MS);
+  setSystemTime(Date.now() + 60_000);
+  await until(async () => !(await isHeld()));
+  expect(pi.states().at(-1)).toBe("blocked 2");
+});
+
+test("a Pi that holds the task's lock is no live runner although its arguments name the session; a runner after a crashed one is", async () => {
+  const ownArgument = readFileSync("/proc/self/cmdline", "utf8").split("\0")[1]!;
+  const record = await writeRestingTask(makeRepo(), "blocked", { sessionId: ownArgument });
+  await lockTaskInPi(record.id);
+  expect(await lock.lockRunner(taskLockPath(record.id), record.sessionId)).toBe(process.pid);
+  expect(await liveRunners(record)).toEqual([]);
+
+  // The mark of the Pi stays, as after a crash.
+  await lock.unlockFile(taskLockPath(record.id));
+  const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: `${caseDir}/runner-end` });
+  endings.push(() => runner.kill());
+  await until(async () => (await liveRunners(record)).includes(runner.pid));
 });

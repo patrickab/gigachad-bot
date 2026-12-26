@@ -151,7 +151,7 @@ export interface StateData {
   round: number;
   reason: string;
 }
-/** What the coder asked the supervisor with `factory_ask_supervisor`. */
+/** What the coder asked its partner, the wave's orchestrator or its supervisor, with `factory_message`. */
 export interface QuestionData {
   /** The free text, or the structured ask rendered (`renderDecisionAsk`). */
   text: string;
@@ -255,7 +255,7 @@ export interface TaskView {
   reason: string | null;
   /** The timestamp of the last `factory-state` entry. */
   at: string | null;
-  /** The coder's open question (`factory_ask_supervisor`) while the state is `waiting_answer`, else null. */
+  /** The coder's open question (`factory_message`) while the state is `waiting_answer`, else null. */
   question: string | null;
   running: boolean;
   /** No runner lives and the state does not rest: `running` or `merging` (it crashed, the host rebooted), or none yet (its runner died before its first state). */

@@ -8,12 +8,12 @@
  *   line) into the coder's pool under ids derived from the line, so a repeated takeover stores nothing twice.
  *   Delete `takeOverMessage` with `olderMessage` once no process of a release without `src/task/coder-messages.ts` lives on
  *   any machine; the outbox with `takeOverOutbox` once no unfinished task has a thread granted `factory_ask_supervisor`
- * - `decideNote` and `decideAsk` are the one check of a coder's `factory_note` and `factory_ask_supervisor` call, for
- *   both hosts (Pi's `pi/task-session.ts`, the thread's `actions/agent-tools.ts`): they hold every shared refusal text in
- *   the Pi tool's order; each host keeps where its inputs come from and how it records the outcome (the tools' declarations
- *   and answer texts: `coder-tools.ts`)
- * - An accepted ask ends the coder's turn. `askTurnRefusal` is why it could not: the Pi tool checks it itself, a
- *   thread's before the call runs (`thread-task.ts`), which ends the turn at the step that left an ask here
+ * - A handover never comes here: the task's runner may be of a release whose reader knows none, so the tool posts it
+ *   itself (`postNote`)
+ * - `decideNote` and `decideAsk` are the check of a coder's `factory_note` and `factory_ask_supervisor` call, which
+ *   `actions/agent-tools.ts` runs (the tools' declarations and answer texts: `coder-tools.ts`)
+ * - An accepted ask ends the coder's turn. `askTurnRefusal` is why it could not: `thread-task.ts` checks it before the
+ *   call runs, and ends the turn at the step that left an ask here
  */
 import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -28,11 +28,11 @@ import type { Snapshot } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
 import { errorText, FactoryError, jsonLines } from "../base/util.ts";
 
-/** `question`: the rendered text, as Pi's `factory_ask_supervisor` records it; `ask`: the structured ask, if any. */
+/** `question`: the rendered text; `ask`: the structured ask, if any. */
 export type OutboxLine = { kind: "ask"; question: string; ask: DecisionAsk | null } | { kind: "note"; note: NoteData };
 
-/** What a `factory_note` call amounts to: its refusal, the note to record, or the handover to make. */
-export type NoteOutcome = { refusal: string } | { note: NoteData } | { handover: { wave: string; from: string; receiver: string; text: string } };
+/** What a `factory_note` call amounts to: its refusal or the note. */
+export type NoteOutcome = { refusal: string } | { note: NoteData };
 
 /** What a `factory_ask_supervisor` call amounts to: its refusal, or the question text to ask with its structured ask. */
 export type AskOutcome = { refusal: string } | { question: string; ask: DecisionAsk | null };
@@ -40,14 +40,14 @@ export type AskOutcome = { refusal: string } | { question: string; ask: Decision
 const isBlank = (value: string) => value.trim() === "";
 
 /** Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only). */
-export function decideNote({ kind, text, task: receiver, point }: NoteData, snapshot: Snapshot | undefined, task: Pick<TaskRecord, "id" | "wave"> | undefined): NoteOutcome {
+export function decideNote({ kind, text, task: receiver, point }: NoteData, snapshot: Snapshot | undefined, task: Pick<TaskRecord, "wave"> | undefined): NoteOutcome {
   if (snapshot === undefined) return { refusal: "only the coder of a task may note" };
   if (isBlank(text)) return { refusal: "text must not be empty" };
   if (point !== undefined && kind !== "left") return { refusal: "point names a listed point of a left note only: leave it out" };
   if (kind === "handover") {
     if (receiver === undefined || isBlank(receiver)) return { refusal: "a handover needs task: the key of the wave's task it goes to" };
     if (task?.wave == null) return { refusal: "this task belongs to no wave: name the point in your last message" };
-    return { handover: { wave: task.wave, from: task.id, receiver: receiver.trim(), text } };
+    return { note: { kind, text, task: receiver.trim() } };
   }
   if (receiver !== undefined) return { refusal: "task names the receiver of a handover only: leave it out" };
   if (kind !== "left") return { note: { kind, text } };
@@ -130,14 +130,19 @@ export async function takeOverOutbox(session: AgentSession, taskId: string, seat
       await postMessage({ ...address, kind: "question", text: line.question, default: null, ...data });
       return;
     }
-    const { kind, text, task: receiver } = line.note;
-    const heading = NOTE_HEADINGS[kind as keyof typeof NOTE_HEADINGS];
-    await postMessage({ ...address, kind: "message", text: `${heading}${receiver === undefined ? "" : ` for task ${receiver}`}: ${text}` });
+    await postNote(line.note, seat, address.id);
   });
 }
 
-/** The lines by which older releases name a message's sender, with the author they stand for. */
-const SENDER_LINES: Record<string, { author?: "supervisor" }> = { "From the supervisor:": { author: "supervisor" }, "From your orchestrator:": {} };
+/** Posts a note of the old tool to the coder's partner; a `left` note is the task's own. */
+export async function postNote({ kind, text, task: receiver }: NoteData, { pool, post, partner }: CoderAddresses, id?: MessageId): Promise<void> {
+  if (kind === "left") throw new Error("a left note goes to the task's log, not to its partner");
+  const heading = receiver === undefined ? NOTE_HEADINGS[kind] : `${NOTE_HEADINGS[kind]} for task ${receiver}`;
+  await postMessage({ kind: "message", pool, from: post, to: partner, text: `${heading}: ${text}`, ...(id && { id }) });
+}
+
+/** The lines by which older releases name a message's sender, above its text. */
+export const SENDER_LINES = { supervisor: "From the supervisor:", orchestrator: "From your orchestrator:" };
 
 /** A message to a coder in the form of older releases. */
 export interface OlderMessage {
@@ -150,8 +155,9 @@ export interface OlderMessage {
 /** The message in `text` when it opens with a sender line, else null: the factory's own words. */
 export function olderMessage(text: string): Omit<OlderMessage, "offset"> | null {
   const [firstLine = "", ...rest] = text.trimStart().split("\n");
-  const sender = SENDER_LINES[firstLine.trimEnd()];
-  return sender === undefined ? null : { ...sender, text: rest.join("\n") };
+  const senderLine = firstLine.trimEnd();
+  if (senderLine === SENDER_LINES.supervisor) return { author: "supervisor", text: rest.join("\n") };
+  return senderLine === SENDER_LINES.orchestrator ? { text: rest.join("\n") } : null;
 }
 
 /** Says `message` in the coder's pool; it answers the question the task waits on. */

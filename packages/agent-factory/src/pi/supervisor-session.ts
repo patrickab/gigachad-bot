@@ -104,7 +104,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
   // A later task session's map tools replace this one by name. The supervisor's `map_read` and `factory_message` wait
   // hidden until the user asks for the factory, like the `factory` tool.
   registerSupervisorMapRead(pi, "hidden");
-  registerPoolTool(pi, "hidden");
+  registerPoolTool(pi, { exposure: "hidden" });
   recordToolFailures(pi, async () => ({ role: "supervisor", plan: null }));
   pi.registerCommand("factory-defaults", {
     description: "The repository's model tiers and the tier of each role, and where each comes from",

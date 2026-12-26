@@ -4,7 +4,7 @@
  * its sender's line, through its inbox or as the argument of a new runner (`launch.ts`' `messageTask`).
  * - One caller at a time hands over (`handoverLockPath`), so callers that see the same message send it once. A crash
  *   between the sending and its confirmation repeats that one message
- * - Also reads such a text back (`parseSenderLine`), for messages an older release queued on a pending task
+ * - The senders' lines, and the reader of such a text, are `task/tool-outbox.ts`'s
  * - `coder-delivery.ts` calls it and decides which message starts a run
  *
  * Delete it, with `isOlderTaskRunner` (`base/release-roots.ts`), the take-over of queued messages in
@@ -23,19 +23,7 @@ import { short } from "../base/util.ts";
 import { liveRunners, messageTask } from "../task/launch.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { tasksDir, type TaskRecord } from "../task/tasks.ts";
-
-type LineSender = "supervisor" | "orchestrator";
-
-const SENDER_LINES: Record<LineSender, string> = { supervisor: "From the supervisor:", orchestrator: "From your orchestrator:" };
-
-/** `text` without its sender line, and who that names; null: it has none. */
-export function parseSenderLine(text: string): { sender: LineSender | null; text: string } {
-  for (const sender of ["supervisor", "orchestrator"] as const) {
-    const opening = `${SENDER_LINES[sender]}\n`;
-    if (text.startsWith(opening)) return { sender, text: text.slice(opening.length) };
-  }
-  return { sender: null, text };
-}
+import { SENDER_LINES } from "../task/tool-outbox.ts";
 
 const handoverLockPath = (task: string): string => join(tasksDir(), `${task}.handover.lock`);
 

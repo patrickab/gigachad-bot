@@ -10,12 +10,18 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { State } from "../answers.ts";
+import { pendingMessages } from "../agents/message-client.ts";
+import { postAddress } from "../agents/messages.ts";
 import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { drainOutbox, type OutboxLine } from "../task/tool-outbox.ts";
 import { AGENT_TOOLS, type AgentToolResult } from "../actions/agent-tools.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+
+useInProcessPools();
 
 const AGENT_CALL = join(import.meta.dirname, "..", "agent-call.ts");
 const scratch = await mkdtemp(join(tmpdir(), "coder-thread-tools-test-"));
@@ -78,8 +84,7 @@ test("an ask on a resting task is refused and appends nothing", async () => {
   expect(await outbox(task)).toEqual([]);
 });
 
-// The refusals of Pi's `factory_note` (`task-session.ts`) for the same calls; the fixture's request lists only [p1]
-// and its task is in no wave.
+// The fixture's request lists only [p1] and its task is in no wave.
 const NOTE_REFUSALS: [string, Record<string, string>, string][] = [
   ["empty text", { kind: "risk", text: "  " }, "text must not be empty"],
   ["point on a note that is not left", { kind: "risk", text: "r", point: "p1" }, "point names a listed point of a left note only: leave it out"],
@@ -90,9 +95,23 @@ const NOTE_REFUSALS: [string, Record<string, string>, string][] = [
   ["a handover for a task in no wave", { kind: "handover", text: "h", task: "b" }, "this task belongs to no wave: name the point in your last message"],
 ];
 
-test.each(NOTE_REFUSALS)("a note refuses %s as the Pi session's tool does", async (_case, params, refusal) => {
+test.each(NOTE_REFUSALS)("a note refuses %s", async (_case, params, refusal) => {
   const { session, task } = await coderThread("running");
   expect(await callInProcess("factory_note", session, task, params)).toEqual({ text: `factory_note: ${refusal}`, isError: true });
+  expect(await outbox(task)).toEqual([]);
+});
+
+test("a handover reaches the wave's orchestrator in the coder's pool, naming its task, and never the outbox", async () => {
+  const { session, task } = await coderThread("running");
+  const wave = randomUUID();
+  await createWave({ id: wave, repo: task.repo, tag: "t/handover", plan: null, title: "feat: wave", request: "r", goal: "g", branch: "wave", target: "main", base: "abc", origin: null, createdAt: task.createdAt, overrides: {} });
+  await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "from", id: task.id, title: task.title, request: "r", after: [], review: false }] });
+  await writeTask({ ...task, wave });
+
+  const answer = await callInProcess("factory_note", session, task, { kind: "handover", text: "KEEP-THE-NAME", task: "other" });
+  expect(answer.isError).toBe(false);
+  const waiting = await pendingMessages(postAddress({ role: "orchestrator", wave }));
+  expect(waiting.map(({ message }) => message)).toEqual([expect.objectContaining({ kind: "message", from: postAddress({ role: "coder", wave, key: "from" }), text: "Handover for task other: KEEP-THE-NAME" })]);
   expect(await outbox(task)).toEqual([]);
 });
 
