@@ -10,9 +10,11 @@
  * - Pages are asked to hold their animations (`prefers-reduced-motion`): Chrome draws on the CPU here, and a page
  *   that animates nonstop costs several cores for the whole review
  * - Every run goes through `browserScope`: whichever command comes first starts the browser, which stays in its scope
+ * - A command that failed on an element answers with the page as it is now (`withPageAfterFailure`)
  * - The tool (`src/actions/agent-tools.ts`) reads the values at each call; the factory sets them per review
  */
 import { readdirSync } from "node:fs";
+import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/failed-browser-command";
 import { join } from "node:path";
 import type { Exec } from "../base/run.ts";
 import { browserScope } from "../base/spawn.ts";
@@ -96,8 +98,13 @@ function nextScreenshotPath(directory: string): string {
 
 /** Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. */
 export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, exec: Exec, cwd: string): Promise<{ text: string; isError: boolean }> {
+<<<<<<< 43ddbd96e3de0b702bbbd75d5633d9ca032d552a
   const previewUrlText = value(AGENT_VALUE.reviewPreviewUrl);
   if (!previewUrlText) throw refused("no preview runs for this review");
+=======
+  const previewUrlText = value(REVIEW_PREVIEW_URL_VALUE);
+  if (!previewUrlText) throw refused("no app is claimed and no preview runs: claim an app with the `app` tool first; where `app` lists none, record the check as not checked");
+>>>>>>> 2d705afd1e9410aac48ccc916b0de776ff781341
   const previewUrl = new URL(previewUrlText);
   const session = requiredReviewValue(value, AGENT_VALUE.reviewBrowserSession);
   const { command } = call;
@@ -122,19 +129,23 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     commandArgs = [...args, screenshotPath];
   }
 
-  const argv = [
+  const run = (...browserCommand: string[]) => exec(browserScope([
     AGENT_BROWSER,
     "--session", session,
     "--allowed-domains", previewUrl.hostname,
     "--args", CHROME_ARGS,
-    "--max-output", String(MAX_OUTPUT_CHARS),
     "--screenshot-format", "jpeg",
-    command,
-    ...commandArgs,
-  ];
-  const result = await exec(browserScope(argv), { cwd, timeoutMs: COMMAND_TIMEOUT_MS });
+    ...browserCommand,
+  ]), { cwd, timeoutMs: COMMAND_TIMEOUT_MS });
+  const result = await run("--max-output", String(MAX_OUTPUT_CHARS), command, ...commandArgs);
   const isError = result.exitCode !== 0;
   const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
   const text = screenshotPath !== undefined && !isError ? `Screenshot: ${screenshotPath}` : output;
-  return { text: text || (isError ? `agent-browser ${command} failed` : "done"), isError };
+  if (!isError) return { text: text || "done", isError };
+  const readPage = async () => {
+    // Without --max-output, which would cut off the page's end; the helper caps it
+    const page = await run(...FAILURE_SNAPSHOT_ARGS);
+    return page.exitCode === 0 ? page.output : "";
+  };
+  return { text: await withPageAfterFailure(command, text || `agent-browser ${command} failed`, readPage), isError };
 }

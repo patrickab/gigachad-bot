@@ -2,18 +2,24 @@
  * The machine's core budget: who may start as a table over the pure decision, the bookings in a factory home of each
  * test's own. The test of the enforced limit is skipped without a systemd user manager.
  */
-import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CoreBooking } from "../answers.ts";
+import type { CommandFact, CoreBooking } from "../answers.ts";
 import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-group.ts";
 import { procStart } from "../base/lock.ts";
+<<<<<<< 43ddbd96e3de0b702bbbd75d5633d9ca032d552a
 import { readRunFacts } from "../base/run-facts.ts";
 import { until } from "../base/base-test-kit.ts";
 import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked } from "./core-budget.ts";
+=======
+import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
+import { until } from "../task/core-test-kit.ts";
+import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked, runBookedAttached } from "./core-budget.ts";
+>>>>>>> 2d705afd1e9410aac48ccc916b0de776ff781341
 
 /** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
 const REAL_PATH = (process.env.PATH ?? "").replace(`${join(process.env.FACTORY_TEST_RUN ?? "", "bin")}:`, "");
@@ -529,6 +535,66 @@ describe("the bookings of a factory home", () => {
     await bookProbe(["true"], { env: { FACTORY_SLOT_HELD: "" }, onBooked: (got) => (booking = got) });
     expect(booking).toMatchObject({ cores: 4 });
     expect((await readRunFacts("all")).commands).toMatchObject([{ booking }]);
+  });
+
+  describe("named tests of an attached command", () => {
+    const SESSION = "stuck session";
+
+    /** A slow failure of test `a` by task `t1`, `minutesAgo`. */
+    const recordSlowFailure = (minutesAgo: number) =>
+      recordRunFact({
+        ...{ fact: "command", wave: null, plan: null, task: "t1", agent: "coder:t1", use: "probe", command: "run a", booking: null },
+        startedAt: new Date(Date.now() - minutesAgo * 60_000 - 61_000).toISOString(),
+        endedAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+        ...{ exit: 1, limited: true, usage: { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null } },
+        tests: [{ name: "a", outcome: "failed" }],
+      });
+
+    beforeEach(async () => {
+      process.env.PI_SESSION_ID = SESSION;
+      await recordRunFact({
+        ...{ fact: "launch", at: new Date().toISOString(), agent: "coder:t1", role: "coder", wave: null, plan: null, session: SESSION },
+        ...{ model: null, provider: null, tier: null, thinking: null, release: null, parts: [] },
+      });
+    });
+
+    /** Runs `script` as a command that takes 61 s by the clock, and answers its exit code and the hints. */
+    async function runSlowly(script: string): Promise<{ exitCode: number; hints: string[] }> {
+      const hints = spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const run = runBookedAttached(["sh", "-c", `${script}\n: > begun; until [ -e go ]; do sleep 0.01; done; exit 1`], REQUEST, agentDir);
+        await until(() => existsSync(join(agentDir, "begun")));
+        setSystemTime(Date.now() + 61_000);
+        writeFileSync(join(agentDir, "go"), "");
+        const exitCode = await run;
+        return { exitCode, hints: hints.mock.calls.map(String).filter((hint) => hint.includes("factory_ask_supervisor")) };
+      } finally {
+        hints.mockRestore();
+      }
+    }
+
+    const report = (lines: string) => `printf '${lines}' > "$FACTORY_TEST_REPORT"`;
+
+    test.each<[string, number, string, number]>([
+      ["the third slow failure in a row prints the hint", 2, report("failed\\ta\\n"), 1],
+      ["the second prints none", 1, report("failed\\ta\\n"), 0],
+      ["a pass prints none", 2, report("passed\\ta\\n"), 0],
+    ])("%s", async (_name, failuresBefore, script, hintCount) => {
+      for (let minutesAgo = failuresBefore; minutesAgo > 0; minutesAgo--) await recordSlowFailure(minutesAgo);
+      const { exitCode, hints } = await runSlowly(script);
+      expect(exitCode).toBe(1);
+      expect(hints).toHaveLength(hintCount);
+    });
+
+    test.each<[string, string, CommandFact["tests"]]>([
+      ["a written report", report("passed\\tb c\\nnoise\\nfailed\\ta::d\\n"), [{ name: "b c", outcome: "passed" }, { name: "a::d", outcome: "failed" }]],
+      ["no report", "true", undefined],
+      ["a report that cannot be read", 'mkdir "$FACTORY_TEST_REPORT"', undefined],
+    ])("%s gives the fact its tests", async (_name, script, tests) => {
+      expect((await runSlowly(script)).exitCode).toBe(1);
+      const { commands } = await readRunFacts("all");
+      expect(commands.map((command) => command.tests)).toEqual([tests]);
+    });
   });
 
   describe("attached", () => {

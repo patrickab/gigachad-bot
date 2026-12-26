@@ -11,7 +11,7 @@ import { callAction } from "../core.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { readRunFacts } from "../base/run-facts.ts";
+import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
@@ -25,7 +25,7 @@ import { relayReason } from "./wave-build.ts";
 import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import * as planStage from "../plan/plan-stage.ts";
-import type { UntoldItems } from "./orchestrator.ts";
+import { untoldItems, type UntoldItems } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
@@ -75,7 +75,7 @@ describe("relayReason", () => {
   const NOW = Date.parse("2026-01-01T01:00:00.000Z");
   const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
   const handoff = (key: string, minutes = 1) => ({ key, title: key, handoff: "h", at: minutesAgo(minutes) });
-  const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], isEmpty: true };
+  const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
   const untold = (items: Partial<UntoldItems>): UntoldItems => ({ ...NOTHING, isEmpty: false, ...items });
   const sync = untold({ syncMessages: [{ at: minutesAgo(50), message: "s" }] });
   const contract = { at: minutesAgo(1), kind: "contract" as const, name: "api", paths: [], changes: [], done: [] };
@@ -143,6 +143,71 @@ describe("a coder's handoff", () => {
       expect((await toldHandoffs()).toSorted()).toEqual(taskKeys.toSorted());
     }, 30_000);
   }
+});
+
+describe("a test a coder of an orchestrated wave repeats", () => {
+  const SLOW_MS = 4 * 60_000;
+  const FAST_MS = 10_000;
+  const TEST = "tests/slow.test.ts::hangs";
+
+  let runCount = 0;
+  /** Records the next run of `test` by the coder of task `id`, as `factory slot` does. */
+  const recordRun = async (id: string, durationMs = SLOW_MS, outcome: "passed" | "failed" = "failed", test = TEST) => {
+    const startedMs = Date.UTC(2026, 0, 1, runCount++);
+    await recordRunFact({
+      ...{ fact: "command", wave: WAVE(), plan: null, task: id, agent: null, use: "check", command: "tests", booking: null, exit: 1, limited: true },
+      startedAt: new Date(startedMs).toISOString(),
+      endedAt: new Date(startedMs + durationMs).toISOString(),
+      usage: { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null },
+      tests: [{ name: test, outcome }],
+    });
+  };
+  const relayPrompts = () => noted<{ prompt: string }>("reviewed").map((turn) => turn.prompt).filter((prompt) => prompt.includes("you are woken because"));
+  const toldCount = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "told").length;
+  /** Two pokes, each taken by a look: the second look follows a whole one. */
+  const lookTwice = async () => {
+    for (let look = 0; look < 2; look++) {
+      await pokeWave(WAVE());
+      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
+    }
+  };
+
+  test("wakes the orchestrator once per report: at the third slow failure and the sixth, not before nor for an ended streak", async () => {
+    const repo = await waveRepo(undefined, "running", {}, "plan-store", "deliver b and c");
+    const a = taskRecord(repo, "a", 1);
+    for (let run = 0; run < 3; run++) await recordRun(a.id, FAST_MS, "failed", "tests/fast.test.ts");
+    for (let run = 0; run < 3; run++) await recordRun(a.id, SLOW_MS, "failed", "tests/cured.test.ts");
+    await recordRun(a.id, SLOW_MS, "passed", "tests/cured.test.ts");
+    for (let run = 0; run < 2; run++) await recordRun(a.id);
+    await lookTwice();
+    expect([relayPrompts(), await toldCount()]).toEqual([[], 0]);
+
+    await recordRun(a.id);
+    await pokeWave(WAVE());
+    await until(async () => (await toldCount()) === 1, 30_000);
+    expect(relayPrompts()[0]).toContain(`The coder of a ran ${TEST} 3 times in a row without a pass, 12 min in all`);
+    expect(relayPrompts()[0]).not.toContain("tests/cured.test.ts");
+
+    for (let run = 0; run < 2; run++) await recordRun(a.id);
+    await lookTwice();
+    expect([relayPrompts().length, await toldCount()]).toEqual([1, 1]);
+
+    await recordRun(a.id);
+    await pokeWave(WAVE());
+    await until(async () => (await toldCount()) === 2, 30_000);
+    expect(relayPrompts()[1]).toContain(`${TEST} 6 times in a row without a pass, 24 min in all`);
+  }, 90_000);
+
+  test("of a task that is not at work wakes nobody", async () => {
+    const repo = await waveRepo(undefined, "running", {}, "plan-store", "deliver b and c");
+    const a = taskRecord(repo, "a", 1);
+    for (let run = 0; run < 3; run++) await recordRun(a.id);
+    setState("a", "reviewing");
+    const { fold, events } = await readWave(WAVE());
+    expect((await untoldItems(fold, events)).stuckTests).toEqual([]);
+    setState("a", "running");
+    expect((await untoldItems(fold, events)).stuckTests).toHaveLength(1);
+  });
 });
 
 describe("a coder's question in an orchestrated wave", () => {

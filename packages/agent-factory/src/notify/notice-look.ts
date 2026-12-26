@@ -12,7 +12,8 @@
  * - Blocks of one cause are grouped among the notices not delivered yet (`groupBlockedTasks`); a held group comes in a
  *   later look, at `lookAgainAt` at the latest: the end of its window changes no file
  * - `watch` names where the writer of every other notice leaves a change. A source read here whose writer changes nothing
- *   in those folders needs a marker there: no look comes along by chance
+ *   in those folders needs a marker there: no look comes along by chance. The command facts behind a repeated test
+ *   (`dueStuckTests`) have none: like an agent gone silent it is heard at the notifier's next regular look
  * - The folders all sessions share are named only for a session with work of its own (`hasOwnWork`): any other would look
  *   at every change of work that is not its own
  * - The tree's input is built only for a session that draws it (`hasTree`): it takes much of a look's CPU
@@ -27,7 +28,7 @@ import { card } from "../base/card.ts";
 import { proofsDir, proofsOf } from "../central/central.ts";
 import { landHooksDir, landHooksOf } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
-import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { architectsDir } from "../plan/architect.ts";
 import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
@@ -35,6 +36,8 @@ import { architectNoticePlans, sessionPlanViews } from "../plan/plan-views.ts";
 import { scoutDirs, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
 import { isFinal } from "../task/state.ts";
 import { memoryStoreRoot } from "../base/store.ts";
+import { readCommands } from "../base/run-facts.ts";
+import { stuckTests, type StuckTest } from "../pool/test-streaks.ts";
 import type { TaskView } from "../answers.ts";
 import { tasksDir } from "../task/tasks.ts";
 import { short } from "../base/util.ts";
@@ -101,6 +104,14 @@ async function landedPlansOf(waves: readonly NoticeWave[]): Promise<string[]> {
   const stores = [...new Set(failed.flatMap(({ view }) => (view.plan === null ? [] : [view.plan])))];
   const landed = await Promise.all(stores.map((store) => isKnownLanded(store)));
   return stores.filter((_store, index) => landed[index]);
+}
+
+/** The due reports of tests repeated by the tasks whose supervisor hears of them; the facts of each wave are read once. */
+async function dueStuckTests(tasks: readonly TaskView[], waves: readonly NoticeWave[]): Promise<StuckTest[]> {
+  const orchestrated = new Set<string | null>(waves.filter(({ view }) => view.goal !== undefined).map(({ view }) => view.id));
+  const reporting = tasks.filter((task) => reportsStuckTests(task, orchestrated.has(task.wave)));
+  const commands = await Promise.all([...new Set(reporting.map((task) => task.wave))].map((wave) => readCommands(wave)));
+  return stuckTests(commands.flat());
 }
 
 /** When a notice of each wave was last sent (epoch ms), by wave id: its keys are `wave:<id>:...`. */
@@ -197,7 +208,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const architectPlans = tree?.plans ?? (await sessionPlanViews(origin));
   const open = openWork(tasks, waves);
   const landHooks = await landHooksOf(origin);
-  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans };
+  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves) };
   const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans];
   const hasOwnWork = ownWork.some((items) => items.length > 0) || landHooks.isRunning || hasBrainstorm(origin) || (await hasEndedWave(origin));
   // First: a look's last message starts its turn, a peer note never does.

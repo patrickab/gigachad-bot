@@ -212,7 +212,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×97 | ×324 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×74 | ×171 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×39 | ×186 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`short`](#interface-short) | function | ×39 | ×187 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×31 | ×38 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×29 | ×58 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×20 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
@@ -264,7 +264,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×39 files · ×186 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×39 files · ×187 uses
 
 ```ts
 export function short(id: string | null | undefined): string

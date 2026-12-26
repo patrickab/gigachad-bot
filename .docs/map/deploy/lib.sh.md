@@ -15,6 +15,7 @@ Provides:
 - The shell's one resolver of gigachad's state folder and of Pi's agent folder, each following its environment variable
 - Stopping a process tree gracefully, then by force, without hanging on a stuck process
 - One install of the root bun workspace at a time, only when node_modules is missing or older than the root manifest, genai-host's manifest or the lockfile
+- A frontend install under the packages.lock of the checkout's git folder, which a deploy waits for before it copies the packages
 - The gateway address and gateway-only token in the environment of the Pi engine
 - The mapping from changed paths to the areas to redeploy: backend, genai-host, factory, frontend
 
@@ -26,10 +27,12 @@ Invariants:
 
 Facts:
 - The address file is found relative to the path this file was sourced by: a script that sources it by a relative path and then changes directory breaks the lookup
+- Each address lookup starts a Python of its own
 - GIGACHAD_ENV_FILE being set is what marks a process as a production unit: the gateway address then defaults to production's genai-host instead of development's
 - A replaced gateway token needs an engine restart, since the engine's children inherit it
 - packages/agent-factory and packages/merge-queue are matched before the other packages: they redeploy the factory, the others genai-host
 - Freeing a port spares any process with a `run*.sh` launcher among its ancestors, so renaming launchers away from that pattern would make a live stack look orphaned
+- scripts/compress_ui.py redeploys the frontend, like a file under src/frontend/
 - A changed deploy/addresses.json redeploys backend, genai-host and frontend
 - Production and development PostgreSQL each have their own password variable; no environment variable overrides address or port
 

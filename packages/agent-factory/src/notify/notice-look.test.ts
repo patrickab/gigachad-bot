@@ -10,6 +10,7 @@ import { proofsDir } from "../central/central.ts";
 import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { landHooksDir } from "../task/land-hook.ts";
+import { recordRunFact } from "../base/run-facts.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, waveLockPath, wavesDir } from "../wave/wave-store.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
@@ -62,6 +63,28 @@ test("a held group of blocked tasks is answered with the time its window ends, a
 
     const later = await lookAt(WINDOW_END + 1);
     expect([later.notices, later.lookAgainAt]).toEqual([[], null]);
+  } finally {
+    runner.kill();
+    await runner.exited;
+  }
+});
+
+test("a test the coder of a task outside waves repeats is told once, from the recorded commands", async () => {
+  const working = await taskWith(1, [entry("factory-state", { state: "running", round: 1, reason: "start" }, BLOCKED_AT)]);
+  for (let run = 1; run <= 3; run++) {
+    await recordRunFact({
+      ...{ fact: "command", wave: null, plan: null, task: working.id, agent: null, use: "check", command: "tests", booking: null, exit: 1, limited: true },
+      startedAt: new Date(BLOCKED_AT + run * 120_000).toISOString(),
+      endedAt: new Date(BLOCKED_AT + run * 120_000 + 90_000).toISOString(),
+      usage: { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null },
+      tests: [{ name: "tests/slow.test.ts", outcome: "failed" }],
+    });
+  }
+  const runner = await runnerHolding(taskLockPath(working.id), working.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+  try {
+    const { notices } = await lookAt(BLOCKED_AT + 480_000);
+    expect(notices.map(({ card, needsAnswer }) => [card.title.includes("tests/slow.test.ts 3 times"), needsAnswer])).toEqual([[true, true]]);
+    expect((await lookAt(BLOCKED_AT + 490_000)).notices).toEqual([]);
   } finally {
     runner.kill();
     await runner.exited;

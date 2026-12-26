@@ -46,10 +46,10 @@ protected: [factory.yaml, ".factory/**"]
 gates:
   - [bash, factory/gates.sh, --changed, --reuse, --fix, lint, types]
 # Once before a wave (or a task outside a wave) merges, and in the background after a session landed: every step in full,
-# the only stage that runs the whole suites.
+# the only stage that runs the whole suites. --reuse skips a whole step that passed on the same files.
 # The desktop app (a ~4 min build) only when the change reaches it.
 merge_gates:
-  - [bash, factory/gates.sh]
+  - [bash, factory/gates.sh, --reuse]
   - [bash, factory/gates.sh, --changed, --reuse, desktop]
 # Up to this many merges waiting for the same branch, with the same gates, share one gate run; when it fails, each runs its
 # own. Analytics counts the failed ones ("merge batch"): lower the number when more than about half of the batches fail.

@@ -203,6 +203,19 @@ export default defineConfig([
     },
   },
   {
+    // A button needs a name: screen readers and the agents' browser tool find it by nothing else. The rule sees only part
+    // of it: a component or an expression as the child passes, so an icon-only button without `aria-label` is not caught.
+    files: ["{app,components,contexts,features,hooks}/**/*.tsx"],
+    ignores: ["**/__tests__/**"],
+    rules: {
+      "jsx-a11y/control-has-associated-label": ["error", {
+        labelAttributes: ["aria-label", "title", "label"],
+        ignoreElements: ["a", "audio", "canvas", "div", "embed", "input", "li", "option", "select", "span", "td", "textarea", "th", "tr", "video"],
+        depth: 5,
+      }],
+    },
+  },
+  {
     // A reader of the tab goes through `useTabValue`/`useTab`/`useTabId`: a raw read of the tab's context gets null in the app's chrome.
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     ignores: ["contexts/TabContext.tsx"],

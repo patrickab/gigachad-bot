@@ -104,6 +104,13 @@ def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
     return run.stdout
 
 
+def run_own_tests(repository: Path, changed_tests: list[str], **variables: str) -> subprocess.CompletedProcess[str]:
+    """A finished run as at the merge of a wave's task that changed *changed_tests*: it repeats what fails."""
+    changed_list = repository.parent / "changed"
+    changed_list.write_text("".join(f"{path}\n" for path in changed_tests))
+    return gates_result(repository, "--affected", FACTORY_OWN_TESTS="1", FACTORY_CHANGED=str(changed_list), **variables)
+
+
 def change_files(repository: Path, *paths: str) -> None:
     for path in paths:
         with (repository / path).open("a") as changed_file:
@@ -443,12 +450,112 @@ def passed_run(repository_copy: Path) -> str:
 
 @pytest.mark.parametrize(
     ("fixed_path", "is_reused"),
-    [("src/frontend/lib/domain/edgeRouting.ts", True), ("src/lib/text_merge.py", False), ("factory/gates.sh", False)],
+    [
+        ("src/desktop/build.rs", True),
+        ("src/lib/text_merge.py", False),
+        ("factory/gates.sh", False),
+        # Read by the Python tests that run the factory's CLI or select from the whole tree.
+        ("packages/agent-factory/src/cli.ts", False),
+        ("src/frontend/lib/domain/edgeRouting.ts", False),
+    ],
 )
 def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, passed_run, fixed_path, is_reused) -> None:
     after_fix = selected_steps(fixed_path, "--reuse", PYTEST_SAMPLE)["python"]
 
     assert ("passed on these files before" in after_fix) == is_reused
+
+
+def test_a_pass_does_not_count_for_other_installed_python_packages(repository_copy, passed_run, tmp_path) -> None:
+    """The main checkout's packages follow uv.lock only after the landing."""
+    package = tmp_path / "newer-1.0.dist-info"
+    package.mkdir()
+    (package / "METADATA").write_text("Metadata-Version: 2.1\nName: newer\nVersion: 1.0\n")
+    environment = repository_copy / ".venv"
+    installed = environment.readlink()
+    environment.unlink()
+    (environment / "bin").mkdir(parents=True)
+    python = environment / "bin/python3"
+    python.write_text(f'#!/bin/sh\nPYTHONPATH="{tmp_path}:$PYTHONPATH" exec {installed}/bin/python3 "$@"\n')
+    python.chmod(0o755)
+    try:
+        output = run_gates(repository_copy, "--dry-run", "--reuse", PYTEST_SAMPLE)
+    finally:
+        shutil.rmtree(environment)
+        environment.symlink_to(installed)
+
+    assert "passed on these files before" not in output
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests",
+        "the packages of the C4 service (src/c4/node_modules) are missing",
+    ],
+)
+def test_a_pass_without_a_service_its_tests_need_is_not_reused(repository_copy, reason) -> None:
+    sample = "tests/test_needs_service.py"
+    (repository_copy / sample).write_text(f'import pytest\n\ndef test_service() -> None: pytest.skip("{reason}")\n')
+    try:
+        run_gates(repository_copy, "--reuse", sample)
+        output = run_gates(repository_copy, "--dry-run", "--reuse", sample)
+    finally:
+        undo_changes(repository_copy)
+
+    assert "passed on these files before" not in output
+
+
+def test_a_pass_does_not_count_for_another_node_version(repository_copy, passed_run) -> None:
+    home = repository_copy.parent / "home"
+    fake_command(home, "node", "echo v0.0.1")
+    try:
+        output = run_gates(repository_copy, "--dry-run", "--reuse", PYTEST_SAMPLE)
+    finally:
+        (home / "node").unlink()
+
+    assert "passed on these files before" not in output
+
+
+def test_a_pass_is_not_recorded_when_a_file_changed_during_the_run(repository_copy) -> None:
+    sample, changed = "tests/test_changes_a_file.py", repository_copy / "db/added_by_test.sql"
+    (repository_copy / sample).write_text(f"def test_adds() -> None: open({str(changed)!r}, 'w').close()\n")
+    try:
+        run_gates(repository_copy, "--reuse", sample)
+        changed.unlink()
+        output = run_gates(repository_copy, "--dry-run", "--reuse", sample)
+    finally:
+        undo_changes(repository_copy)
+
+    assert "passed on these files before" not in output
+
+
+def test_a_reused_pass_keeps_its_age(repository_copy, passed_run) -> None:
+    """Else a pass that is reused every day would never expire."""
+    passes = list((repository_copy / ".git/check-passed").glob("*-python"))
+    yesterday = time.time() - 86400
+    for recorded in passes:
+        os.utime(recorded, (yesterday, yesterday))
+
+    output = run_gates(repository_copy, "--reuse", PYTEST_SAMPLE)
+
+    assert "passed before on these files" in output
+    assert passes
+    assert all(recorded.stat().st_mtime < yesterday + 60 for recorded in passes)
+
+
+def test_the_answer_copies_are_compared_again_after_a_change_of_a_package_the_factory_imports(repository_copy) -> None:
+    """The openapi step runs the factory's CLI. Its key alone is computed: the real step costs seconds."""
+    changed = ["packages/harness-bridge/src/schema/index.ts", "src/frontend/lib/x.ts", "explorations/a/findings.jsonl"]
+    inputs = subprocess.run(
+        ["bash", "-c", """
+            eval "$(sed -n '/^set_reached_steps() {/,/^}/p;/^step_inputs() {/,/^}/p;/^SHARED_INPUTS=/p' factory/gates.sh)"
+            all_steps=(openapi)
+            step_inputs openapi
+        """],
+        cwd=repository_copy, input="".join(f"1\t{path}\n" for path in changed), text=True, capture_output=True, check=True,
+    ).stdout
+
+    assert inputs == f"1\t{changed[0]}\n"
 
 
 def test_a_pass_of_one_test_does_not_count_for_the_whole_step(repository_copy, passed_run) -> None:
@@ -570,7 +677,7 @@ def genai_host_samples(repository_copy: Path) -> Iterator[Path]:
 
 
 def test_a_genai_host_test_file_that_passes_alone_is_flaky(repository_copy, genai_host_samples) -> None:
-    output = run_gates(repository_copy, "genai-host/samples/a.test.ts")
+    output = run_own_tests(repository_copy, ["genai-host/samples/a.test.ts"]).stdout
 
     assert re.search(r"^flaky: .*genai-host/samples/a\.test\.ts$", output, re.M)
 
@@ -582,7 +689,7 @@ def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repo
     (genai_host_samples / "c.test.ts").write_text(failing_test)
     samples = [f"genai-host/samples/{name}.test.ts" for name in "abc"]
 
-    run = gates_result(repository_copy, *samples)
+    run = run_own_tests(repository_copy, samples)
 
     assert run.returncode == 1
     assert run.stderr.splitlines()[-2] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
@@ -652,6 +759,177 @@ def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step
         "packages": ["1 test: packages/memory-store/skipping.test.ts > group > off"],
         "c4": ["1 test (no layout): off (really)", "1 test: silent"],
     }
+
+
+CASES_SOURCE = """
+import {{ describe, test }} from "{module}";
+import {{ appendFileSync }} from "node:fs";
+const record = (name) => () => appendFileSync(`${{process.env.HOME}}/events`, `${{name}}\\n`);
+test("adds", record("top"));
+test("never adds", record("longer"));
+test("adds (a|b).* [1] $", record("pattern"));
+describe("group", () => {{
+  test("adds", record("in group"));
+  test("fails", () => {{ record("fails")(); throw new Error("always"); }});
+  test.skip("off", () => {{}});
+}});
+"""
+BUN_CASES, VITEST_CASES = "genai-host/cases.test.ts", "src/frontend/cases.test.ts"
+BUN_AND_VITEST = pytest.mark.parametrize("path", [BUN_CASES, VITEST_CASES], ids=["bun", "vitest"])
+
+
+@pytest.fixture
+def case_files(repository_copy: Path) -> Iterator[None]:
+    """The same cases for bun and for vitest, each recording that it ran."""
+    samples = {BUN_CASES: CASES_SOURCE.format(module="bun:test"), VITEST_CASES: CASES_SOURCE.format(module="vitest")}
+    (repository_copy.parent / "home/events").unlink(missing_ok=True)
+    with sample_tests(repository_copy, samples):
+        yield
+    (repository_copy.parent / "home/events").unlink(missing_ok=True)
+
+
+@BUN_AND_VITEST
+@pytest.mark.parametrize(
+    ("case", "ran"),
+    [("group > adds", ["in group"]), ("adds", ["top", "in group"]), ("adds (a|b).* [1] $", ["pattern"]), ("group > off", [])],
+)
+def test_a_named_case_runs_alone_its_name_taken_literally(repository_copy, case_files, path, case, ran) -> None:
+    output = run_gates(repository_copy, f"{path}::{case}")
+
+    assert run_events(repository_copy) == ran
+    skipped = re.findall(r"^skipped: .*$", output, re.M)
+    assert skipped == ([f"skipped: 1 test: {path} > group > off"] if case.endswith("off") else [])
+
+
+@BUN_AND_VITEST
+def test_a_failed_case_is_all_the_rerun_line_names(repository_copy, case_files, path) -> None:
+    run = gates_result(repository_copy, f"{path}::adds", f"{path}::group > fails")
+
+    assert run.returncode == 1
+    assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {path}::group\\ \\>\\ fails"
+    assert run_events(repository_copy) == ["top", "in group", "fails"]
+
+
+@BUN_AND_VITEST
+@pytest.mark.parametrize("case", ["add", "adds.*", "group adds"])
+def test_a_name_that_matches_no_case_fails_and_names_file_and_case(repository_copy, case_files, tmp_path, path, case) -> None:
+    report = tmp_path / "report"
+
+    run = gates_result(repository_copy, f"{path}::{case}", FACTORY_TEST_REPORT=str(report))
+
+    assert run.returncode == 1
+    assert f'no such case: {path} has no case named "{case}"' in run.stdout
+    assert run_events(repository_copy) == []
+    assert not report.exists()
+
+
+@BUN_AND_VITEST
+def test_a_case_of_a_file_that_does_not_load_fails_with_its_error(repository_copy, case_files, path) -> None:
+    (repository_copy / path).write_text('import "./missing";\n')
+
+    run = gates_result(repository_copy, f"{path}::adds")
+
+    assert run.returncode == 1
+    assert "./missing" in run.stdout
+    assert "no such case" not in run.stdout
+
+
+SLOW_BUN = 'import { test } from "bun:test";\ntest("slow", () => Bun.sleep(3000));\n'
+SLOW_VITEST = 'import { test } from "vitest";\ntest("slow", () => new Promise((end) => setTimeout(end, 3000)));\n'
+SLOW_PYTEST = "import time\n\ndef test_slow() -> None: time.sleep(3)\n"
+LIMITED_TESTS = {"packages/sample/a.test.ts": SLOW_BUN, "src/frontend/slow.test.ts": SLOW_VITEST, "tests/test_slow.py": SLOW_PYTEST}
+
+
+@pytest.fixture
+def slow_tests(repository_copy, sample_package) -> Iterator[None]:
+    """A test of 3 s per runner; a preload and vitest's configuration set default limits that let it pass."""
+    (sample_package / "bunfig.toml").write_text('[test]\npreload = ["./preload.ts"]\n')
+    (sample_package / "preload.ts").write_text('import { setDefaultTimeout } from "bun:test";\nsetDefaultTimeout(30_000);\n')
+    config = repository_copy / "src/frontend/vitest.config.ts"
+    emptied_config = config.read_text()
+    config.write_text("export default { test: { testTimeout: 15_000 } };\n")
+    bun_test = sample_package / "a.test.ts"
+    bun_test.write_text(SLOW_BUN)
+    with sample_tests(repository_copy, {path: source for path, source in LIMITED_TESTS.items() if "sample" not in path}):
+        yield
+    config.write_text(emptied_config)
+
+
+@pytest.mark.parametrize("path", LIMITED_TESTS, ids=["bun", "vitest", "pytest"])
+def test_a_named_runs_limit_beats_the_default_ones(repository_copy, slow_tests, path) -> None:
+    limited = gates_result(repository_copy, "--timeout", "1", path)
+
+    assert limited.returncode == 1
+    assert "timed out" in limited.stdout
+    run_gates(repository_copy, "--timeout", "20", path)
+
+
+def test_the_limit_reaches_every_pytest_worker(repository_copy, slow_tests) -> None:
+    run = gates_result(repository_copy, "--timeout", "1", "tests/test_slow.py", PYTEST_SAMPLE)
+
+    assert run.returncode == 1
+    assert "timed out after 1 s" in run.stdout
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--again", "python"],
+        ["--timeout", "5", "--affected"],
+        ["--again", "--changed", PYTEST_SAMPLE],
+        ["--timeout", "0", PYTEST_SAMPLE],
+    ],
+    ids=" ".join,
+)
+def test_options_of_a_named_run_are_refused_without_one(repository_copy, arguments) -> None:
+    run = gates_result(repository_copy, *arguments)
+
+    assert run.returncode == 2
+    assert arguments[0] in run.stderr
+
+
+def test_the_report_holds_every_named_test_with_its_outcome(repository_copy, case_files, tmp_path) -> None:
+    report = tmp_path / "report"
+    failing_function = "tests/test_reported.py::test_fails"
+    outcomes = {
+        PYTEST_SAMPLE: "passed",
+        failing_function: "failed",
+        f"{BUN_CASES}::adds": "passed",
+        f"{BUN_CASES}::group > fails": "failed",
+        VITEST_CASES: "failed",
+    }
+    (repository_copy / "tests/test_reported.py").write_text("def test_fails() -> None: assert False\n")
+
+    first = gates_result(repository_copy, *outcomes, FACTORY_TEST_REPORT=str(report))
+    written = report.read_text()
+    report.unlink()
+    second = gates_result(repository_copy, *outcomes, FACTORY_TEST_REPORT=str(report))
+    (repository_copy / "tests/test_reported.py").unlink()
+
+    assert written == "".join(f"{outcome}\t{name}\n" for name, outcome in outcomes.items())
+    assert (first.returncode, second.returncode) == (1, 1)
+    assert "--again" in second.stderr
+    assert not report.exists()
+
+
+@BUN_AND_VITEST
+def test_a_test_named_twice_runs_and_is_reported_once(repository_copy, case_files, tmp_path, path) -> None:
+    report = tmp_path / "report"
+    named = [f"{path}::group > fails", PYTEST_SAMPLE]
+
+    gates_result(repository_copy, *named, *named, FACTORY_TEST_REPORT=str(report))
+
+    assert run_events(repository_copy) == ["fails"]
+    assert report.read_text() == f"failed\t{named[0]}\npassed\t{named[1]}\n"
+
+
+def test_a_run_nobody_named_tests_for_writes_no_report(repository_copy, genai_host_samples, tmp_path) -> None:
+    report = tmp_path / "report"
+
+    run_own_tests(repository_copy, ["genai-host/samples/a.test.ts"], FACTORY_TEST_REPORT=str(report))
+    run_gates(repository_copy, "packages/machine-settings:types", FACTORY_TEST_REPORT=str(report))
+
+    assert not report.exists()
 
 
 def test_a_reused_pass_still_names_its_skipped_tests(repository_copy, passed_run) -> None:
@@ -745,12 +1023,14 @@ def test_a_record_that_cannot_be_written_keeps_the_suites_exit_code(tmp_path, ex
 
 def test_runs_of_single_tests_push_no_test_times_out_of_the_kept_logs(repository_copy, sample_package) -> None:
     check_logs = repository_copy / ".git/check-logs"
+    shutil.rmtree(check_logs, ignore_errors=True)  # the runs of the tests before are newer than the planted ones
     timed, *narrow = [check_logs / f"20200101-0000{number:02}-1" for number in range(26)]
     for age, run in enumerate([*reversed(narrow), timed], start=1):
         run.mkdir(parents=True)
         (run / ("times-python.json" if run == timed else "python")).touch()
         os.utime(run, (time.time() - age * 60,) * 2)
 
+    (sample_package / "a.test.ts").write_text(PASSING_BUN)
     run_gates(repository_copy, "packages/sample/a.test.ts")
 
     assert timed.exists()
@@ -1019,3 +1299,38 @@ def test_without_factory_slot_the_workers_come_from_the_machine_file(
 
     [started, _] = run_events(repository_copy)
     assert "--parallel=3 " in started
+
+
+SEES_NO_CALLER_TEST = """
+import { expect, test } from "bun:test";
+test("sees no caller", () => {
+  expect(process.env.PI_SESSION_ID).toBeUndefined();
+  expect(process.env.FACTORY_TEST_REPORT).toBeUndefined();
+});
+test("fails", () => { throw new Error("always"); });
+"""
+# As `factory slot` does: records whose run it is, and gives the command a report file of its own.
+REPORTING_SLOT = """
+[[ $1 == slot ]] || { echo "factory slot"; exit; }
+echo "slot of $PI_SESSION_ID" >>"$HOME/events"
+shift 4
+code=0
+FACTORY_TEST_JOBS=1 FACTORY_SLOT_HELD=1 FACTORY_TEST_REPORT="$HOME/report" "$@" || code=$?
+cat "$HOME/report" >>"$HOME/events"; rm "$HOME/report"
+exit "$code"
+"""
+
+
+def test_a_booked_run_reports_to_its_slot_and_a_stored_answer_books_nothing(
+    repository_copy, genai_host_samples, install_factory
+) -> None:
+    path = "genai-host/samples/a.test.ts"
+    (genai_host_samples / "a.test.ts").write_text(SEES_NO_CALLER_TEST)
+    install_factory(REPORTING_SLOT)
+    arguments = [f"{path}::sees no caller", f"{path}::fails"]
+
+    runs = [gates_result(repository_copy, *arguments, FACTORY_SLOT_HELD="", PI_SESSION_ID="session-1") for _ in range(2)]
+
+    assert [run.returncode for run in runs] == [1, 1]
+    assert "--again" in runs[1].stderr
+    assert run_events(repository_copy) == ["slot of session-1", f"passed\t{arguments[0]}", f"failed\t{arguments[1]}"]
