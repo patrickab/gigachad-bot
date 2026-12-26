@@ -1,6 +1,18 @@
 # `src/lib/storage/postgres_data_store.py`
 
-PostgreSQL implementation of the application DataStore contract.
+Keeps a user's documents as rows in PostgreSQL, behind the app's storage interface.
+
+Consumes:
+- A connection scoped to one user
+
+Provides:
+- Reading one or many documents, byte ranges, listings, stored metadata, hashes and guarded writes and deletes
+
+Invariants:
+- Every statement is limited to the scope's user
+
+Facts:
+- A recursive listing matches keys by prefix and reads no content bytes beyond their length
 
 ## Directory
 

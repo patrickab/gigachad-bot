@@ -83,7 +83,10 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (path === "/api/settings") return jsonResponse({ last_model: "openai/gpt" })
   if (path === "/api/chat") {
     chatRequests.push(await request.json())
-    const stream = new FakeChatStream(request.signal)
+    // Not `request.signal`: Node links it to this one only weakly, so once `request` is collected no abort arrives, and the
+    // turn that never ends keeps every later test from opening the chat
+    if (!init?.signal) throw new Error("A chat request needs the signal that aborts it")
+    const stream = new FakeChatStream(init.signal)
     chatStreams.push(stream)
     return new Response(stream.body, { status: 200, headers: { "Content-Type": "text/event-stream" } })
   }
@@ -183,7 +186,7 @@ afterEach(() => {
 describe("the phone's chat session", () => {
   it("has the user's default model selected when opened without cached settings", async () => {
     render(<PhoneChat />)
-    expect(await screen.findByRole("button", { name: "Model: gpt" })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
   })
 
   it("streams the reply into the view and saves the chat with both messages", async () => {

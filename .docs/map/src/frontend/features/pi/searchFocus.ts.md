@@ -18,17 +18,16 @@ Invariants:
 - Turn keys computed here must equal the transcript's: the prompt's item id, or `before-<first item id>` for items before the first prompt
 - Matches are looked for case-insensitive, non-overlapping, and in user and assistant text only
 - A hit's ordinal counts the skill file a prompt opens with; the ordinal within a turn leaves those matches out, as the transcript folds the file away
-- `seq` rises on every jump, so the transcript scrolls once per jump and not on every render
 
 State:
 - One module-wide focus (thread, query, known hits, current index): only one thread shows a search at a time, and it is lost on reload
 
 Facts:
-- A match in a skill file is neither counted nor stepped to; picked, it has no position in the bar and stepping goes on from its place in the thread
+- While a search is set and the thread has earlier items not loaded, they are loaded, as the hits are counted over the whole transcript
+- A match in a skill file is neither counted nor stepped to
 - Matches in link targets and math source are counted although they are not rendered, which can shift the later ordinals of their turn
-- A skill fold the user opened adds its matches to the rendered text and shifts the painted hit of that turn
-- The keys act only from the page body or the transcript, never from a field, button or editable element, so typing is not hijacked
-- Before the thread's items are loaded there is no reveal and the bar counts the hits the search listed; the jump happens once the items arrive
+- The keys act only from the page body or the transcript, never from a field, button or editable element
+- Every change of the items recounts all matches over all loaded items
 
 ## Directory
 

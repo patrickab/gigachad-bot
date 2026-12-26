@@ -19,7 +19,7 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`attachments.py`](content/attachments.py.md)                       | Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references. |
 | [`c4_service.py`](content/c4_service.py.md)                         | Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits). |
 | [`canvas_store.py`](content/canvas_store.py.md)                     | Transactional authority for collaborative ``.canvas`` mutation batches. |
-| [`chat_store.py`](content/chat_store.py.md)                         | Single seam for all chat-file I/O, validation, indexing, and cleanup. |
+| [`chat_store.py`](content/chat_store.py.md)                         | Stores a user's saved chats and does every read, save, listing, search, branch, merge and delete of them. |
 | [`document_library.py`](content/document_library.py.md)             | Helpers for document metadata and storage keys. |
 | [`document_service.py`](content/document_service.py.md)             | Where a stored document lives (the notes collection or one project's documents). |
 | [`extract_queue.py`](content/extract_queue.py.md)                   | Background MinerU extraction queue. |

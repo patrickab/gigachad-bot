@@ -3,14 +3,18 @@
 The phone's files screens: mounted folders and projects, one folder's entries, one project's documents, and search.
 
 Consumes:
-- The mounts' tree with only the needed folders listed, the flat list of all mounted files, and projects with their documents
+- The mounts' tree with only the opened folders listed, and projects with their documents
+- The backend's file search, which ranks the files of all mounts or of one folder
 
 Provides:
-- Folder browsing with breadcrumbs and a fuzzy file search, ranked in the browser and capped at 60 hits
+- Folder browsing with breadcrumbs, also for a folder in a worktree of a mount
+- File search whose hits come ranked from the host
 
 Facts:
 - The folder screen asks the tree with its own path expanded, so other folders arrive without children; a folder is told apart by its node type
-- The flat file list is read only once a search is typed, also for a search inside one folder
+- Focusing the search field sends a blank query, which only makes the host prepare its file listing
+- The hits of the previous query stay on screen until those of the current one arrive
+- Typing is debounced by `useDebouncedSearch`; an aborted request is dropped in the browser
 
 ## Directory
 

@@ -2,30 +2,30 @@
 
 The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
 
-The navigation sidebar, the file panel and the document editor's edit chat use this card, so they share one shape and motion; the file lists beside diffs and architecture diagrams draw cards of their own. A diagram's details use the same card and turn it into a bottom sheet where there is no room beside the diagram. The scroll area replaces the native scrollbar with edge fades and a thin overlay thumb.
+The navigation sidebar, the file panel and other side cards use this, so they share one shape and motion. A diagram's details turn it into a bottom sheet where there is no room beside the diagram. Its scroll area replaces the native scrollbar with a top line and a thin overlay thumb.
 
 Consumes:
 - The width and open state kept by the owner, for a sheet its height
-- Pointer capture, which keeps a drag alive while the pointer crosses an embedded preview
+- Pointer capture, which keeps a drag alive over embedded previews
 
 Provides:
-- A closed panel stays mounted but inert, so its state, scroll position and any embedded editor survive
+- A closed panel stays mounted but inert, so its state and scroll position survive
 - A switch between side card and bottom sheet keeps the content mounted
-- A report once the closing animation ended, so an owner can stop costly content without it vanishing on screen
-- The final width once per drag, not on every move
-- A sheet pulled down far or fast enough asks its owner to close it, a shorter pull springs back
-- The scrolling element itself, for owners that save and restore the scroll position
+- A report once the closing animation ended
+- The final width once per drag
+- A sheet pulled down far or fast enough asks its owner to close it
+- The scrolling element itself, for owners that save the scroll position
 - The sidebar card look for other floating cards
 
 Invariants:
-- Scrolling must not re-render the content: fades and thumb are written to the DOM directly
+- Scrolling must not re-render the content: the thumb is written to the DOM directly
 
 Facts:
-- Side card and sheet must both name height, width and gutter margin: motion leaves a style property that goes missing at its last value
-- A sheet's grip lies over its top 44 px; what is to be pressed there needs a higher z-index
-- The content keeps its open width while the card eases, so it slides instead of reflowing
-- A drag cut short by unmounting is ended on cleanup, else the page would stay unselectable
-- The drag's lower limit is fixed; the upper limit can be set by the owner
+- Opening and closing ease over 0.2 s, instantly under reduced motion
+- Side card and sheet must both name height, width and gutter margin: motion leaves a missing property at its last value
+- A sheet's grip lies over its top 44 px; what is pressed there needs a higher z-index
+- The content keeps its open width while the card eases
+- A drag cut short by unmounting is ended on cleanup
 
 ## Directory
 

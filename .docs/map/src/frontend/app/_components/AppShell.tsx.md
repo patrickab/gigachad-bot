@@ -2,35 +2,34 @@
 
 The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers.
 
-The sidebar, the chat and session pickers, links and notifications ask to open something; the shell, through the tab manager, turns each request into a tab switch, a new tab or a change of the current tab. Navigation and memory live here so they are shared, and so do the terminals, one per tab, while each tab keeps its own workspace.
+The sidebar, the pickers, links and notifications ask to open something; the shell turns each request into a tab switch, a new tab, a change of the current tab or, for a stored canvas, a floating view. Navigation, memory, snapped views and terminals live here so they are shared while each tab keeps its own workspace.
 
 Consumes:
 - The tab manager's handle for opening, switching and relocating tabs
-- The `?open=` link parameter, parsed by `deepLink.ts`
+- The `?open=` link parameter
 - A composer draft handed over by another host, taken once at startup
 - File moves and document list changes from the data layer
 - The user's default settings for new tabs
 
 Provides:
 - Opening a project returns to its last used tab, else its last tab, else starts a new chat
-- Tabs follow projects renamed and chats moved in this window, and files moved on this or another device
-- Pi run notifications, the click hints and the project dashboard for the whole app
-- A clicked run notification goes to the tab holding the thread, else opens it in a new tab
-- A handed-over draft goes to a new session in the same repository, or to a new chat where this host lacks it
+- A stored canvas is shown where it is open already, else in a new floating window
+- Tabs, snapped views and passage comments follow renamed projects and moved files
+- Pi run notifications, click hints and the Alt+D project dashboard for the whole app
 - A Pi thread is marked read when its tab becomes the frontmost one while the page is visible
 
 Invariants:
-- The callbacks passed to the chrome and the tabs change only with the user's defaults for new tabs, because the sidebar and the tab content are memoized on them
+- The callbacks passed to the tabs stay stable across renders unless the tab defaults change, because tab content and sidebar are memoized on them
 
 State:
 - The last chat reveal, the dashboard's project, the active tab and the open tab ids, in component state
-- The last used tab of each project, in a ref that a reload clears
+- The last used tab of each project, in a ref
 
 Facts:
-- The run notifications start once per mount and keep the list of all threads live for as long as the app is open
-- The open link is handled once, after the first commit, because the tab manager's handle does not exist earlier
-- Closing a tab also deletes the draft of its unsent new chat
-- One document-list subscription for the whole app is started here
+- The chrome is an inline render function, so every render of the tab manager renders the chrome component again
+- The dashboard is mounted only while open and its code loads on first use
+- The open link is handled once, after the first commit
+- Closing a tab deletes the draft of its unsent new chat and closes its views
 
 ## Directory
 

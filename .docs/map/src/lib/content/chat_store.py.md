@@ -1,6 +1,21 @@
 # `src/lib/content/chat_store.py`
 
-Single seam for all chat-file I/O, validation, indexing, and cleanup.
+Stores a user's saved chats and does every read, save, listing, search, branch, merge and delete of them.
+
+Consumes:
+- The per-user document store and its JSON reader and writer
+
+Provides:
+- Chat listings, newest first, from stored metadata without reading bodies
+- Case-insensitive content search over questions and answers
+- Revision-guarded saves, branching and merging
+
+Invariants:
+- Writes and deletes of a chat that was read are guarded by the revision read
+
+Facts:
+- Search has no index: it reads chat bodies from the database in batches of 50, newest first, parses each and runs a regular expression, until enough chats matched, so a query with few hits reads every chat
+- Chats in hidden folders or with names starting `_` are not listed or searched
 
 ## Directory
 

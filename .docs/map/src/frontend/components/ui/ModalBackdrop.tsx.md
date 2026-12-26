@@ -1,15 +1,19 @@
 # `src/frontend/components/ui/ModalBackdrop.tsx`
 
-The dimmed full-screen layer behind dialogs and floating windows, centering them over the main content.
+The fading, dimmed full-window layer behind dialogs, floating windows and picker previews.
 
 Consumes:
-- The insets of the visible content area, so sidebars do not push the overlay off-center
+- The reduced-motion preference
 
 Provides:
-- A click anywhere on it asks the owner to close when the owner gave a close handler; stacking order comes from the caller's class
+- A click reaching it asks the owner to close when a close handler is given
+- Fades in over 0.18 s and out over 0.12 s, instantly under reduced motion; stacking order comes from the caller's class
 
 Invariants:
-- Content that must survive a click has to stop the click's propagation: the backdrop does not check the target
+- Content that must survive a click has to stop its propagation: the backdrop does not check the target
+
+Facts:
+- It blurs what lies behind it; a caller's class can raise the blur, which is then recomputed while anything behind it animates
 
 ## Directory
 

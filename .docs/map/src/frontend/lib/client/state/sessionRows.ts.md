@@ -11,29 +11,26 @@ Consumes:
 - The platform's storage, for read marks
 
 Provides:
-- Lists per filter that stay live while watched, and pin, rename, archive and delete that refresh them
-- The result of an archive, restore or delete in the list of every session before its re-read answers
-- A thread's whole transcript, without a request when the thread is held live and loaded
-- A thread found by its Pi session id, also when it was imported from that session's file
+- Lists per filter that stay live while watched; a change re-reads only the changed threads where that is enough
+- Archive, restore, delete and pin show in the list of every session before its re-read answers
+- A thread's newest transcript page, without a request when the thread is held live and loaded
+- A thread found by its Pi session id, also when imported from that session's file
 - A content search that answers no hits, without a request, for a query under 2 characters
 
 Invariants:
-- A thread seen for the first time counts as read, so old threads do not all show as unread
+- A thread seen for the first time counts as read
 - A running thread is never unread
 
 State:
 - Read marks (thread id to last read change time) in the platform's storage, synchronised between browser tabs
-- One list per filter and the watcher count, in module memory
+- One list per filter with its changed and outdated marks, and the watcher count, in module memory
 
 Facts:
-- Pin and rename, and lists with a filter, show a change only once the re-read answers
-- A finished change is written into the list before the lists are invalidated: a list without subscribers is then dropped, not left with a value nobody re-reads
+- The whole list is read after a resync, a foreground, a lost watcher, more than 20 changed threads, or a change touching an unknown or imported thread
+- The thread list is not paged
 - Read marks belong to the installation, not the account
-- The storage is read on first use, because the platform is installed after this module loads
 - The warm prompt-cache time is an estimate: 5 minutes after the last change
-- A thread can be marked read only after a list has shown it
-- Side-question forks never appear, the backend leaves them out
-- The engine's thread search refuses a query under 2 characters
+- Side-question forks never appear
 
 ## Directory
 

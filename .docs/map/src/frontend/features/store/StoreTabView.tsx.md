@@ -1,6 +1,16 @@
 # `src/frontend/features/store/StoreTabView.tsx`
 
-One tab of the store window: search row, list of entries and the selected entry's `Detail`.
+One tab of the store window: a search row, the list of entries and the selected entry's details.
+
+Consumes:
+- The tab's search, sorts, filters and detail view
+- The paged catalogue loader
+
+Provides:
+- The tab's view
+
+Facts:
+- Text and filter are debounced together by 250 ms; sorting reorders only the loaded entries in the browser
 
 ## Directory
 

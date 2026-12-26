@@ -17,12 +17,12 @@ These modules are how the app works with real files on the host's disk: the fold
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](host_files/__init__.py.md)                           | ? |
-| [`checkout_watch.py`](host_files/checkout_watch.py.md)               | Live reports of git checkouts whose state changed: files changed, added or removed against HEAD, a commit, a branch… |
+| [`checkout_watch.py`](host_files/checkout_watch.py.md)               | Watches git checkouts and reports one when what git says about it changed. |
 | [`disk_files.py`](host_files/disk_files.py.md)                       | Writes of file-root files that tell the user's other devices. |
-| [`file_roots.py`](host_files/file_roots.py.md)                       | Access seam for file roots: directories of Attachment-compatible files. |
+| [`file_roots.py`](host_files/file_roots.py.md)                       | The mounted host folders of a user: which they are, what lies in them and which paths may be read or written. |
 | [`file_roots_repository.py`](host_files/file_roots_repository.py.md) | Stores which folders a user has mounted and which they unmounted, as database rows per user. |
-| [`file_search.py`](host_files/file_search.py.md)                     | Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list. |
-| [`file_walk.py`](host_files/file_walk.py.md)                         | Ignore-aware listing of a directory, as the file tree and the flat file lists show it. |
+| [`file_search.py`](host_files/file_search.py.md)                     | Fuzzy search over the names and paths of all mounted files, run on the host for clients that cannot rank them all. |
+| [`file_walk.py`](host_files/file_walk.py.md)                         | Lists a folder's files the way git would ignore them, for the file tree, file lists and search. |
 | [`file_watch.py`](host_files/file_watch.py.md)                       | Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`. |
 | [`git_diff.py`](host_files/git_diff.py.md)                           | Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions. |
 | [`host_access.py`](host_files/host_access.py.md)                     | Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets. |

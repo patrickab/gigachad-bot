@@ -1,6 +1,15 @@
 # `src/lib/storage/json_docs.py`
 
-JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format.
+Reads and writes JSON documents by storage key, with metadata kept beside them.
+
+Consumes:
+- The storage interface and the stored JSON format
+
+Provides:
+- Reading one or many parsed documents with a fallback, listing metadata, and writing
+
+Facts:
+- Metadata that is missing or lacks a required field is derived from the content on read and stored back
 
 ## Directory
 

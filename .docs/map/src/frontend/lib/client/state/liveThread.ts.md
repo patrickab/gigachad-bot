@@ -5,40 +5,31 @@ Keeps one agent thread's transcript, status, notices and connection current for 
 Opening a thread view attaches to its shared state. That subscribes the thread on the page's socket, reads the transcript over HTTP once the socket asks for a reload and applies the events that arrive. When the last view lets go, it unsubscribes and empties the state.
 
 Consumes:
-- The thread socket's events, reload requests (made once the subscription stands) and change signals
+- The thread socket's events, reload requests and change signals
 - The thread HTTP reads: summary, items, checkpoints, pending messages, context usage, history, UI parts and tool status
 - The pure mapping of `transcript.ts`
 
 Provides:
-- One observable state per thread, shared by all its views
-- A re-read on request, which a caller needs after a rewind because the engine announces no removed items; it resolves after its first attempt, also when that failed
-- A revision that counts loads and ended turns, on which derived reads such as the context breakdown are read again
-- The thread's usage sums are told of each ended turn, each later load and each reconnect
-- Only the newest page of a transcript is read on opening; older pages come in front on request, one at a time or all that are left
+- One observable state per thread, shared by all its views; it counts as loaded only after summary, items, checkpoints, pending messages and context usage were all read
+- A re-read on request, which a caller needs after a rewind
+- A revision that counts loads and ended turns
+- Only the newest page of a transcript is read on opening; older pages come on request, one read ahead once the reader scrolls up
 
 Invariants:
 - Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it
 - Each kind of read has a generation counter, and an outdated answer is dropped
-- An ended turn is counted into the usage sums when it arrives, not with its batch, so it is never added to sums read after it
-- A waiting retry ends with a newer reload and with the last release, so no timer outlives the holders
+- A waiting retry ends with a newer reload and with the last release
 
 State:
 - A module-level registry of threads; entries stay registered after release, with their state reset
 
 Facts:
-- A thread whose subscription is refused or never stands gets no first reload: it stays unloaded with the socket's error
-- Events the socket never delivered are not detected: the transcript is read again only on a reload
-- An open dialog is neither read nor kept by a reload: only a dialog event sets it again
-- A reload that failed with a 5xx or without a connection is tried again after 0.5 s, doubled per failure up to 15 s; after a 4xx the thread stays unloaded until another reload succeeds
-- A failed read of UI parts or tool status does not fail the reload: it only sets `error` and is not retried by itself
-- A summary read clears `error` only after a socket error; the error of another failed read stays until a reload succeeds, except an older-page error that a later page read clears
-- Events are applied in one batch per display frame, so a burst of deltas renders once
-- 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
-- Notices show for a fixed duration and come only from live events and tool notices, so a reload never repeats them
-- An imported thread's history is read again on every summary change and shown once every transcript page is loaded
-- A new or forked thread is seeded with its summary, so its first view is not empty while the subscription reads
-- UI parts and tool status are kept across reloads and placed again, so they do not wait for their re-read
-- The agent's activity is cleared while the connection is not open; the next subscription brings the current one
+- A thread whose subscription is refused or never stands gets no first reload
+- An open dialog is neither read nor kept by a reload
+- A reload that failed with a 5xx or without a connection is tried again after 0.5 s, doubled per failure up to 15 s
+- Events are applied in one batch per display frame
+- A new or forked thread is seeded with its summary, so its first view is not empty
+- An imported thread's history shows once every transcript page is loaded
 
 ## Directory
 

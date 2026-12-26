@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - One shared resource per value, or a family of them by project, mount or model
-- Re-reads after a change, when a tab comes to the front and for mounts
+- Re-reads after a change, when a tab comes to the front, when a checkout changes and for mounts
 - The rule by which an answer equal as JSON keeps the held value, also used by the factory reads
 
 Invariants:
@@ -23,11 +23,12 @@ Facts:
 - A mount added or removed (`vault_root` change) also reads the projects again, whose `folder` the backend resolves over the mounts
 - A write of a chat the histories already hold does not read them again, since every answer autosaves its chat; `files` holds only chats outside projects, `branchMeta` also project chats
 - Chats the histories leave out (hidden folders, `_` files inside projects) read them again on every write
-- Agents, projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a re-read that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read
-- The mount tree resource holds every listed file of all mounts, whatever is shown: git-ignored files, `node_modules` and LaTeX build output are left out, and a mount shown as one of its worktrees holds that worktree's files
-- Worktrees, mount trees, plugins, folder entries and architecture sources on disk change without an event: they are read again on activation or on demand
-- The mount tree is keyed by the shown worktree paths joined with newlines; a mount's worktrees by the key `worktreesKey` builds from the mount and its selected checkout
-- This device's own architecture changes do not read the workspace again: the architecture editors set the write's answer directly, while a source edited as a chat attachment leaves the held workspace outdated until a tab next comes to the front
+- Agents, projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON; loose notes and the list of all documents re-render their readers on every read
+- The mount tree is read shallow: its key is the JSON of the shown worktrees, the expanded folders (sorted) and the whole-listed ones, and a folder without `children` is not listed yet
+- A mount's worktrees are keyed by mount and selected checkout joined with a newline
+- A changed checkout re-reads every loaded mount tree and the worktrees of that mount only, since each worktree list costs a git status
+- Worktrees, mount trees, plugins, folder entries and architecture sources on disk can change without a change event: they are read again on activation or on demand
+- This device's own architecture changes do not read the workspace again: the architecture editors set the write's answer directly
 - A failed usage read keeps the last reports and sets a flag instead of rejecting
 - A project that answers 404 has an empty document list
 - New chat histories also read the projects again, whose entries show chat labels, except on the first histories read

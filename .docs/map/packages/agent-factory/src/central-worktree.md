@@ -12,7 +12,7 @@
 | ---------------------------------------------------------------- | --- |
 | [`central-test-kit.ts`](central-worktree/central-test-kit.ts.md) | Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three… |
 | [`central.ts`](central-worktree/central.ts.md)                   | Central branches (contract central-branch): the one home of the concept, its terms and the rules its kinds differ in. |
-| [`fork.ts`](central-worktree/fork.ts.md)                         | Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind. |
+| [`fork.ts`](central-worktree/fork.ts.md)                         | Creates and cleans up a central branch with its worktree, as plans, waves and workspaces need it. |
 | [`land.ts`](central-worktree/land.ts.md)                         | Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on… |
 | [`proof.ts`](central-worktree/proof.ts.md)                       | Runs a branch's blocking checks on its tip in the background and records whether work may build on it. |
 | [`sync.ts`](central-worktree/sync.ts.md)                         | Brings the factory's long-lived branches up to date with the branches they build on, without a model. |

@@ -1,6 +1,15 @@
 # `src/lib/previews/workspace_preview.py`
 
-Live previews of factory workspaces (contract thread-workspaces), on `lib.previews.preview_runtime`.
+Runs live previews of the app out of factory workspaces, so a user or agent can see the changes there.
+
+Consumes:
+- The `preview` section of the workspace's `factory.yaml` and the preview runtime
+
+Provides:
+- A preview address per workspace from the start, with processes started only on selection or by the agent's browser
+
+Facts:
+- Preparing a workspace's preview starts no process but holds its ports until the preview is forgotten
 
 ## Directory
 
