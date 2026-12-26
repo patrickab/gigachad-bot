@@ -41,7 +41,7 @@ describe("rebuild", () => {
       custom("factory-merge", { ok: true, commit: "def", error: null, depsSynced: false }),
       custom("factory-state", { state: "done", round: 1, reason: "merged" }),
     ]);
-    expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, spent: expect.any(Object) });
+    expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, handledMessages: [], spent: expect.any(Object) });
   });
 
   test("message and retry open a run with a fresh round budget", () => {
@@ -95,6 +95,32 @@ describe("rebuild", () => {
     const answered = rebuild([...entries, custom("factory-state", { state: "running", round: 1, reason: "answer" })]);
     expect(answered).toMatchObject({ state: "running", round: 1, runFirstRound: 1 });
     expect(answered?.question).toBeUndefined();
+  });
+
+  test("the open question's message id is held until the task leaves waiting_answer, every handled id stays", () => {
+    const entries = [
+      custom("factory-task", task),
+      custom("factory-message", { text: "use tabs", message: "m1" }),
+      custom("factory-question", { text: "Which table?", message: "q1" }),
+      custom("factory-state", { state: "waiting_answer", round: 1, reason: "question" }),
+    ];
+    expect(rebuild(entries)).toMatchObject({ questionMessage: "q1", handledMessages: ["m1"] });
+
+    entries.push(custom("factory-message", { text: "the first", message: "a1" }), custom("factory-state", { state: "running", round: 1, reason: "answer" }));
+    const answered = rebuild(entries);
+    expect(answered?.questionMessage).toBeUndefined();
+    expect(answered?.handledMessages).toEqual(["m1", "a1"]);
+  });
+
+  test("a log from before the pools rebuilds with an open question and no message ids", () => {
+    const snapshot = rebuild([
+      custom("factory-task", task),
+      custom("factory-message", { text: "use tabs" }),
+      custom("factory-question", { text: "Which table?" }),
+      custom("factory-state", { state: "waiting_answer", round: 1, reason: "question" }),
+    ]);
+    expect(snapshot).toMatchObject({ state: "waiting_answer", question: "Which table?", handledMessages: [] });
+    expect(snapshot?.questionMessage).toBeUndefined();
   });
 
   test("the time between states sums by state, a gate's time moves to gates; a final state counts until it was entered", () => {

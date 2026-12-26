@@ -77,7 +77,7 @@ export function spentUntil(snapshot: Snapshot, interrupted: boolean, now: string
 }
 
 /** The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary. */
-export const SNAPSHOT_VERSION = 15;
+export const SNAPSHOT_VERSION = 16;
 
 /** What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. */
 export interface Snapshot {
@@ -126,6 +126,10 @@ export interface Snapshot {
   question?: string;
   /** The structured fields of that question, absent for a free-text one; cleared with `question`. */
   ask?: DecisionAsk;
+  /** Pool id of the open question while `waiting_answer`; cleared with `question`. */
+  questionMessage?: string;
+  /** Pool ids of every `factory-message` entry. */
+  handledMessages: string[];
   /** The wall time spent so far (`Spent`). */
   spent: Spent<State | "gates">;
   /** The coder's notes (`factory_note`), oldest first; absent before the first. */
@@ -158,7 +162,7 @@ export interface EntryData {
   "factory-timeout": Timeout;
   "factory-note": NoteData;
   /** A message sent to a thread coder; a Pi coder's is a user `message` entry of its session. */
-  "factory-message": { text: string };
+  "factory-message": { text: string; /** Id of the pool message it was. */ message?: string };
   /** A lone task's landing: what the push of its target did (`land-hook.ts` `PushOutcome.line`). */
   "factory-push": { line: string };
 }
@@ -203,7 +207,7 @@ function failedGateText(gate: GateData): string | null {
 }
 
 const REDUCERS: { [K in EntryType]: Reducer<K> } = {
-  "factory-task": (_snapshot, task, at) => ({ task, state: "running", round: 0, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "", at: null, mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: null, commitMessage: null, spent: { since: at, ms: {} } }),
+  "factory-task": (_snapshot, task, at) => ({ task, state: "running", round: 0, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "", at: null, mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: null, commitMessage: null, handledMessages: [], spent: { since: at, ms: {} } }),
   "factory-round": (snapshot, { round, trigger }) => {
     if (!snapshot) return undefined;
     const isConflict = trigger === "conflict";
@@ -236,13 +240,17 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
       commitMessage: ok ? null : snapshot.commitMessage,
       ...(ok ? { mergedFiles: files, mergedConfig: config } : {}),
     },
-  "factory-state": (snapshot, { state, round, reason }, at) =>
-    snapshot && { ...snapshot, state, round, reason, at, mergeIntent: null, question: state === "waiting_answer" ? snapshot.question : undefined, ask: state === "waiting_answer" ? snapshot.ask : undefined, spent: closeSpan(snapshot.spent, snapshot.state, at) },
+  "factory-state": (snapshot, { state, round, reason }, at) => {
+    if (!snapshot) return undefined;
+    const openQuestion = state === "waiting_answer" ? {} : { question: undefined, ask: undefined, questionMessage: undefined };
+    return { ...snapshot, state, round, reason, at, mergeIntent: null, ...openQuestion, spent: closeSpan(snapshot.spent, snapshot.state, at) };
+  },
   "factory-commit-message": (snapshot, commitMessage) => snapshot && { ...snapshot, commitMessage },
-  "factory-question": (snapshot, { text, ask }) => snapshot && { ...snapshot, question: text, ask },
+  "factory-question": (snapshot, { text, ask, message }) => snapshot && { ...snapshot, question: text, ask, questionMessage: message },
   "factory-note": (snapshot, note) => snapshot && { ...snapshot, notes: [...(snapshot.notes ?? []), note] },
-  // Kept for `followUpMessages`, which reads the entries: the task's state does not depend on it.
-  "factory-message": (snapshot) => snapshot,
+  // Its text is for `followUpMessages`, which reads the entries.
+  "factory-message": (snapshot, { message }) =>
+    snapshot && message !== undefined ? { ...snapshot, handledMessages: [...snapshot.handledMessages, message] } : snapshot,
   "factory-push": (snapshot, { line }) => snapshot && { ...snapshot, push: line },
   "factory-timeout": (snapshot, timeout) => snapshot && { ...snapshot, timeouts: [...(snapshot.timeouts ?? []), timeout] },
 };

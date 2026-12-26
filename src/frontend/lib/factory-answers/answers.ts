@@ -157,6 +157,8 @@ export interface QuestionData {
   text: string;
   /** The structured ask; absent for a free-text one. */
   ask?: DecisionAsk;
+  /** Id of its pool message; absent: asked before the pools. */
+  message?: string;
 }
 /** `coder` and `user`: the text of a message; the others carry the `factory-*` entry's data unchanged. */
 export interface TimelineData {
