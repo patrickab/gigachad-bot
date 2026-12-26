@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The reads and commands of a thread, and the URL of an image in its transcript
+- What a new thread in a folder, with or without a picked agent, starts on, and what an existing thread runs on now
 - The usage dashboard's report and the user's skill library, which belong to no single thread
 
 Invariants:
@@ -19,6 +20,7 @@ Facts:
 - The archived filter is left out when false, so such a list holds archived and active threads alike
 - 409 has several causes, among them a capability the thread's harness lacks (checkpoints, pending messages, context breakdown), a turn that still runs (turn removal), a waiting message the agent is just taking, a read-only import and an ended workspace
 - 404 on a waiting message means it is gone from the queue
+- A thread's configuration read fails with 404 or 400 once its agent was deleted or became invalid
 - Images of legacy and imported histories come as bare `/api/...` paths and are put on the API base, since the desktop app's origin differs from the backend's
 - A secret answer starting with `bw://` or `op://` is sent as a reference the backend resolves, never as the value itself
 - Turn removal restores workspace files unless told otherwise

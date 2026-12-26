@@ -2,7 +2,7 @@
 
 The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog.
 
-The tab manager renders it for each tab, from the first time the tab is in front or previewed. It runs the tab's chat and passes it to the workspace surface, which decides what is visible. In an empty chat a user with host access can pick a folder; the first message then starts an agent session there instead of a chat turn.
+The tab manager renders it for each tab. It runs the tab's chat and passes it to the workspace surface, which decides what is visible. In an empty chat a user with host access can pick a folder, which opens the launcher for an agent session there with the chat's draft.
 
 Consumes:
 - The chat's finished props from `useTabChat.ts`, plus the values only the tab uses: pickers, turns, save dialog
@@ -10,24 +10,24 @@ Consumes:
 - The harness (the agent program a session runs on) picked for a new session
 
 Provides:
-- The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
-- Tab activity marks when the composer sends a message and when its chat turn ends; an edited question sent again sets none
-- One notice at the composer: a refused first message, else a failed turn, else a canvas or architecture that could not be attached
+- The draft, images, model and thinking level handed to the Pi tab when a folder is picked, and the draft and images back when the folder is dropped
+- Tab activity marks when the composer sends a message and when its chat turn ends
+- A notice at the composer for a refused folder pick or first message, before the chat's own notice
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
-- While a reply streams into a tab that is neither in front nor previewed, the chat keeps the messages it had; the reply's end and showing the tab bring the current ones
+- While a reply streams into a tab that is not shown, the chat keeps the messages it had; the reply's end and showing the tab bring the current ones
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
-- The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
 
 State:
-- The picked folder, the launch waiting for the Pi tab and the notice of a refused first message, in component state
+- The draft on its way to the launcher, the images on their way back and the notice of a refused pick, in the component
 
 Facts:
 - The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
-- The active tab registers a fallback anchor for the background scene: while no lifted composer anchors it, the scene measures the main area on every drawn frame
+- The active tab registers a fallback anchor for the background scene, measured from the main area
 - In an empty chat a harness other than Pi needs a folder: sending without one is refused with a notice
-- The memo sits on a wrapper without hooks; the React reason its comment refers to is a fault of React 19.2 (see `AppSidebar.tsx`), the app runs React 19.3.1
+- The empty chat offers folder and host but no agent and no branch: without a folder a message starts a plain chat, which has neither
+- A folder pick is refused while a file uploads or while a file other than an image is attached
 - Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi
 
 ## Directory

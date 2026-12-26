@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/state/resources.ts`
 
-Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current.
+Holds the app-wide backend values (models, agents, projects, documents, mounts, chats) and keeps them current.
 
 Every tab reads the same module-level values, so a change made in one tab shows in all. One subscription to change and file events decides which lists have to be read again.
 
@@ -19,10 +19,11 @@ Invariants:
 - Reads call the client at load time, never at import, so tests that mock part of the client can still import this module
 
 Facts:
+- The list of agents has no change event and the owner's files are edited outside the app: a picker has to read it on every mount
 - A mount added or removed (`vault_root` change) also reads the projects again, whose `folder` the backend resolves over the mounts
 - A write of a chat the histories already hold does not read them again, since every answer autosaves its chat; `files` holds only chats outside projects, `branchMeta` also project chats
 - Chats the histories leave out (hidden folders, `_` files inside projects) read them again on every write
-- Projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a tab switch that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read
+- Agents, projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a re-read that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read
 - The mount tree resource holds every listed file of all mounts, whatever is shown: git-ignored files, `node_modules` and LaTeX build output are left out, and a mount shown as one of its worktrees holds that worktree's files
 - Worktrees, mount trees, plugins, folder entries and architecture sources on disk change without an event: they are read again on activation or on demand
 - The mount tree is keyed by the shown worktree paths joined with newlines; a mount's worktrees by the key `worktreesKey` builds from the mount and its selected checkout

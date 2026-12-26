@@ -37,7 +37,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`fileEvents.ts`](state/fileEvents.ts.md)             | Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device. |
 | [`liveThread.ts`](state/liveThread.ts.md)             | Keeps one agent thread's transcript, status, notices and connection current for every view showing it. |
 | [`resource.ts`](state/resource.ts.md)                 | The shared cache for a value read from the backend, so many views share one copy and one request. |
-| [`resources.ts`](state/resources.ts.md)               | Holds the app-wide backend values (models, prompts, projects, documents, mounts, chats) and keeps them current. |
+| [`resources.ts`](state/resources.ts.md)               | Holds the app-wide backend values (models, agents, projects, documents, mounts, chats) and keeps them current. |
 | [`sessionRows.ts`](state/sessionRows.ts.md)           | Provides the rows of every agent session list, with status dots, unread marks, forks and search. |
 | [`threadLists.ts`](state/threadLists.ts.md)           | Shares the catalogue of agent engines and their models with all views, and starts or forks agent threads. |
 | [`threadTypes.ts`](state/threadTypes.ts.md)           | Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread. |

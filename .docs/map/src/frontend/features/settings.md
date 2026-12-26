@@ -24,7 +24,7 @@ Holds the controls with which the user decides which model answers, how much it 
 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
-| [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the prompt editor, model settings and Pi package gallery on demand, outside the start page's bundle. |
+| [`LazySettings.ts`](settings/LazySettings.ts.md)               | Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle. |
 | [`MachinesWindow.tsx`](settings/MachinesWindow.tsx.md)         | The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one. |
 | [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
 | [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models. |
