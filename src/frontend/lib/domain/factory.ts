@@ -14,7 +14,7 @@
 
 import type {
   AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  GatePhase, ListedTask, Promotion, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, Settings, StoredSettings, TaskActionName,
+  GatePhase, ListedTask, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, Settings, StoredSettings, TaskActionName,
   TaskView, TimelineData, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
@@ -114,12 +114,8 @@ export type FactoryTask = ListedTask
 /** `tasks.get`: the task with what a listed one lacks. */
 export type FactoryTaskDetail = TaskView
 
-/** The part of a `tasks.list` task the Plans tab reads, all `parseFactoryAnswer("tasks.list")` checks, so an older factory passes. */
-export type FactoryListedTask = Pick<
-  FactoryTask,
-  | "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "reason" | "at" | "running" | "interrupted" | "usage" | "merged"
-  | "origin" | "role" | "agents"
-> & { contextHandles: Pick<FactoryTask["contextHandles"], "coder"> }
+/** A listed task's row fields, all `parseFactoryAnswer("tasks.list")` checks, so a full answer of an older factory passes too. */
+export type FactoryListedTask = TaskListRow
 
 /** `tasks.list`. */
 export interface FactoryTaskList {

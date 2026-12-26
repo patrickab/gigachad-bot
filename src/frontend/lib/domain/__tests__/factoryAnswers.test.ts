@@ -149,7 +149,6 @@ const CASES: Case[] = [
   ["a promotion without its log", "release.status", releaseWithoutLog, "lastPromotion.log is missing"],
   ["the captured tasks.list", "tasks.list", CAPTURED_TASKS_LIST, null],
   ["a task's state a number", "tasks.list", { tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], state: 3 }] }, "tasks[0].state is number"],
-  ["a task without its coder handle", "tasks.list", { tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], contextHandles: {} }] }, "tasks[0].contextHandles.coder is missing"],
   ["tasks not an array", "tasks.list", { tasks: "none" }, "tasks is string"],
   ["behind as text", "release.status", { ...CAPTURED_RELEASE_STATUS, behind: "yes" }, "behind is string"],
   ["the captured map.agentView", "map.agentView", CAPTURED_MAP_AGENT_VIEW, null],

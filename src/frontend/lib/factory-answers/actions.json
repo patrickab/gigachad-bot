@@ -290,7 +290,7 @@
   },
   "tasks.list": {
     "summary": "List the current tasks, of every repository or one",
-    "help": "- Default: the unfinished tasks, those of the waves waves.list shows by default (open, or ended within 24 hours) and those outside waves that ended within 7 days; `all: true` the whole history\n- repo: only that repository's tasks; tag: only tasks under that tag\n- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those",
+    "help": "- Default: the unfinished tasks, those of the waves waves.list shows by default (open, or ended within 24 hours) and those outside waves that ended within 7 days; `all: true` the whole history\n- repo: only that repository's tasks; tag: only tasks under that tag\n- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those\n- rows: true: the same tasks, each only with the fields a list shows (TaskListRow)",
     "params": {
       "type": "object",
       "properties": {
@@ -305,6 +305,10 @@
         "all": {
           "type": "boolean",
           "description": "The whole history, not only the current tasks"
+        },
+        "rows": {
+          "type": "boolean",
+          "description": "true: only the fields a list shows of each task"
         }
       },
       "additionalProperties": false

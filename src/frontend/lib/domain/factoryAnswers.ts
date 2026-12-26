@@ -9,7 +9,7 @@
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
 //   AgentWindow), the Factory sidebar's Analytics and Docs tabs and its release indicator (features/factory/panel/FactoryRelease.tsx)
-// - `release.status` and `tasks.list` are typed by ./factory.ts's aliases; `tasks.list` checks only the fields the Plans tab reads
+// - `release.status` and `tasks.list` are typed by ./factory.ts's aliases; `tasks.list` checks only the fields of a listed task's row
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
@@ -383,7 +383,8 @@ const WAVE_LIST_ROW: Spec<WaveListRow> = {
   fields: {
     id: "string", tag: "string", repo: "string", title: "string", stage: "string", reason: { nullable: "string" }, running: "boolean",
     interrupted: "boolean", attention: "boolean", counts: { fields: { total: "number", done: "number" } },
-    origin: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
+    origin: { optional: { nullable: "string" } }, createdAt: { optional: "string" }, usage: { optional: { nullable: USAGE } },
+    endedAt: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
   },
 }
 /** The parts of `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
@@ -735,10 +736,10 @@ const RELEASE_STATUS: Spec<FactoryReleaseStatus> = {
 
 const LISTED_TASK: Spec<FactoryTaskList["tasks"][number]> = {
   fields: {
-    id: "string", origin: { nullable: "string" }, title: "string", plan: { nullable: "string" }, wave: { nullable: "string" }, question: { nullable: "string" },
-    createdAt: "string", state: { nullable: "string" }, reason: { nullable: "string" }, at: { nullable: "string" }, running: "boolean", interrupted: "boolean",
-    usage: { nullable: USAGE }, merged: { nullable: "string" }, role: "string", contextHandles: { fields: { coder: "string" } },
-    agents: { nullable: { fields: { coder: AGENT_LAUNCH } } },
+    id: "string", repo: "string", origin: { nullable: "string" }, title: "string", wave: { nullable: "string" }, question: { nullable: "string" },
+    createdAt: "string", state: { nullable: "string" }, round: { nullable: "number" }, reason: { nullable: "string" }, at: { nullable: "string" },
+    running: "boolean", interrupted: "boolean", usage: { nullable: USAGE }, merged: { nullable: "string" }, role: "string", actions: STRINGS,
+    agents: { nullable: { fields: { coder: { fields: { tier: "string", model: "string" } } } } },
   },
 }
 

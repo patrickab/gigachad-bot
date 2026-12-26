@@ -49,7 +49,7 @@ describe("fastLaneSections", () => {
 
   it("takes title, cost, tier and coder handle from the task", () => {
     const { landed } = fastLaneSections([done], NOW_MS - 14 * DAY_MS, NONE)
-    expect(landed[0]).toMatchObject({ title: done.title, cost: done.usage?.cost, agent: { handle: done.contextHandles.coder, tier: "big", name: "claude-opus-5-5" } })
+    expect(landed[0]).toMatchObject({ title: done.title, cost: done.usage?.cost, agent: { handle: `coder:${done.id}`, tier: "big", name: "claude-opus-5-5" } })
   })
 
   it("leaves out tasks of a wave", () => {

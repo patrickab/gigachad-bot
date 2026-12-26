@@ -308,6 +308,11 @@ export interface TaskView {
 }
 /** A row of `tasks.list`: the view without the texts and histories that grow with its rounds; `tasks.get` answers those. */
 export type ListedTask = Omit<TaskView, "lastMessage" | "review" | "minors" | "notes" | "rounds">;
+/** A task as a row of `tasks.list` with `rows`: the fields a list shows, each equal to the same field of `ListedTask`. */
+export type TaskListRow = Pick<
+  TaskView,
+  "id" | "repo" | "title" | "role" | "createdAt" | "wave" | "origin" | "state" | "round" | "reason" | "at" | "question" | "running" | "interrupted" | "usage" | "merged" | "actions"
+> & { agents: { coder: Pick<TaskAgents["coder"], "tier" | "model"> } | null };
 
 // The factory's release
 
@@ -1205,8 +1210,13 @@ export type BrainstormDetails = {
  * - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
  */
 export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
-/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. `origin`: absent in the answer of a release before it. */
-export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> & Partial<Pick<WaveView, "origin">> & { tasks: Pick<WaveView["tasks"][number], "id" | "state">[] };
+/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. The optional ones are absent in the answer of a release before them. */
+export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> &
+  Partial<Pick<WaveView, "origin" | "createdAt" | "usage">> & {
+    /** When it merged, else its last review's time; null before both. */
+    endedAt?: string | null;
+    tasks: Pick<WaveView["tasks"][number], "id" | "state">[];
+  };
 /**
  * Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
  * - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`

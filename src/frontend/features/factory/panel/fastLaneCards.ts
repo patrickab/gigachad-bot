@@ -75,7 +75,7 @@ function cardOf(task: FactoryListedTask): FastLaneCard {
   const { usage } = task
   const dot = dotOf(task)
   const agent: AgentEntry = {
-    handle: task.contextHandles.coder,
+    handle: `${task.role}:${task.id}`,
     role: task.role,
     name: launch?.model.slice(launch.model.lastIndexOf("/") + 1) ?? task.role,
     tier: tierOf(launch?.tier ?? null),
