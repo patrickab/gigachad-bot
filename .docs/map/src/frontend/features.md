@@ -172,7 +172,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`PdfFileView`](features/mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`PhoneOffer`](features/mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
 | [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:112-118` |
-| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:179-327` |
+| [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:180-336` |
 | [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:137-176` |
 | [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:72-75` |
 | [`PiWorkspacePicker`](features/pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` |
@@ -837,7 +837,7 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 - `files` are attached like pasted files, images go to Pi as image blocks, videos are mentioned like pasted ones
 - `attachments` are stored already and become chips as they are
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:179-327` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:180-336` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })

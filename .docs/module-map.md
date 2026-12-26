@@ -1696,6 +1696,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useThreadTurnActions.ts       Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again.
 │   │   │   │   ├── useThreadWork.ts              The factory work of an agent thread, for the Pi tab's factory part (./useThreadFactory) and the phone's thread screen.
 │   │   │   │   ├── useThreadWorkspace.tsx        Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes.
+│   │   │   │   ├── useUnmergedConfirmation.tsx   Asks before a session with unmerged work is archived or deleted, for every desktop list that does so; the phone asks in…
 │   │   │   │   └── useWorkspacePreview.ts        Starts, stops and keeps alive the preview of a thread's workspace, for the desktop's agent tab and the phone.
 │   │   │   ├── plugins/                          Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app.
 │   │   │   │   ├── HtmlPage.tsx                  Shows a plugin's HTML page in a sandboxed frame and lets it call that plugin's actions.

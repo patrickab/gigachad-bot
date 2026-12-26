@@ -118,7 +118,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×19 | ×67 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
-| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×56 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
+| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×57 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×18 | ×63 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:266-268` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
@@ -449,7 +449,7 @@ export interface Attachment
 export interface Point
 ```
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:236` · type · ×19 files · ×56 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:236` · type · ×19 files · ×57 uses
 
 ```ts
 export type ThreadSummary

@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   fetchWorkbenchChats: vi.fn<(path: string) => Promise<{ link: WorkbenchChatLink; threads: ThreadSummary[] }>>(),
   markWorkbenchChatInformed: vi.fn<(path: string, threadId: string) => Promise<WorkbenchChatLink>>(),
   archiveThread: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
+  readUnmergedThreads: vi.fn(async (): Promise<string[]> => []),
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
   fetchThread: vi.fn<(threadId: string) => Promise<ThreadSummary>>(),
   fetchThreadItems: vi.fn<(threadId: string) => Promise<{ items: TranscriptItem[]; earlier: { before: string; toolNames: string[] } | null }>>(),
@@ -262,6 +263,25 @@ describe("Markdown workbench chat", () => {
     expect(await screen.findByText(/thread t2/)).toBeTruthy()
     expect(api.archiveThread).toHaveBeenCalledWith("t1", true)
     expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, new: true, model: SHOWN_MODEL })
+  })
+
+  it("asks before it archives a thread with unmerged work", async () => {
+    api.fetchWorkbenchChats.mockResolvedValue({
+      link: { active: "t1", sessionIds: ["t1"], moved: [] },
+      threads: [threadSummary({ id: "t1", cwd: MARKDOWN_CWD, title: "Fix the intro" })],
+    })
+    api.readUnmergedThreads.mockResolvedValueOnce(["t1"])
+    api.archiveThread.mockClear()
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
+    await screen.findByText(/thread t1/)
+    fireEvent.click(screen.getByRole("button", { name: "Sessions of this file" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Archive Fix the intro" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
+    await act(async () => {})
+    expect(api.archiveThread).not.toHaveBeenCalled()
+    expect(screen.queryByRole("button", { name: "Archive Fix the intro" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Sessions of this file" }))
+    expect(await screen.findByRole("button", { name: "Archive Fix the intro" })).toBeTruthy()
   })
 })
 

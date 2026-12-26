@@ -26,6 +26,15 @@ export const unmergedThreadsResource = createResource<string[]>(
   { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
 )
 
+/** How long an archive waits for a fresh answer before it goes by the last one. */
+const UNMERGED_CHECK_MS = 3_000
+
+/** Whether the thread's workspace holds work not merged yet, read anew; a failed or slow read answers from the last one, false without one. */
+export async function holdsUnmergedWork(threadId: string): Promise<boolean> {
+  const threadIds = await unmergedThreadsResource.load(AbortSignal.timeout(UNMERGED_CHECK_MS)).catch(() => unmergedThreadsResource.get())
+  return threadIds?.includes(threadId) ?? false
+}
+
 /** The wait before the next read of `state` (undefined: not read yet), null when nothing can change without the user acting. */
 function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {
   if (!state) return SLOW_POLL_MS

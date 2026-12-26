@@ -7,7 +7,7 @@ import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib
 import { SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -17,7 +17,11 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   },
   fetchPiRepositories: async () => [],
   readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => ({ workspace: api.workspaces[threadId] ?? null, preview: null }),
-  readUnmergedThreads: async () => api.unmerged,
+  readUnmergedThreads: async (signal?: AbortSignal) => {
+    if (api.unmergedHangs) return new Promise<string[]>((_, reject) => { signal?.addEventListener("abort", () => reject(signal.reason)) })
+    if (api.unmergedFailure) throw api.unmergedFailure
+    return api.unmerged
+  },
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
@@ -53,6 +57,8 @@ afterEach(() => {
   api.workspaces = {}
   api.waves = []
   api.unmerged = []
+  api.unmergedFailure = null
+  api.unmergedHangs = false
   api.factory.mockReset()
   api.archive.mockReset()
   api.rename.mockReset()
@@ -213,4 +219,57 @@ it("asks the factory for nothing while no listed session started a wave", async 
   api.threads = [thread("plain", MINUTE), { ...supervisor("shelved"), archived: true }]
   await renderInbox(["plain"])
   expect(api.factory).not.toHaveBeenCalled()
+})
+
+it("asks before it archives a session with unmerged work, and archives it only once confirmed", async () => {
+  api.threads = [thread("parked", 3000 * MINUTE)]
+  api.unmerged = ["parked"]
+  api.archive.mockImplementation(async () => { api.threads = [thread("parked", 3000 * MINUTE, true)] })
+  await renderInbox(["parked"])
+  await archiveCard("parked")
+  await screen.findByText(/has unmerged changes/)
+  expect(cards()).toEqual(["parked"])
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Cancel" })) })
+  expect(api.archive).not.toHaveBeenCalled()
+  expect(cards()).toEqual(["parked"])
+
+  await archiveCard("parked")
+  await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Archive" })) })
+  await waitFor(() => expect(api.archive).toHaveBeenCalledWith("parked", true))
+  await waitFor(() => expect(cards()).toEqual([]))
+})
+
+it("asks about work that became unmerged after the list was read, and brings the row back on Cancel", async () => {
+  api.threads = [thread("fresh", MINUTE)]
+  await renderInbox(["fresh"])
+  api.unmerged = ["fresh"]
+  await archiveCard("fresh")
+  await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Cancel" })) })
+  await waitFor(() => expect(cards()).toEqual(["fresh"]))
+  expect(api.archive).not.toHaveBeenCalled()
+})
+
+it("archives without a question when the check for unmerged work fails", async () => {
+  api.threads = [thread("plain", MINUTE)]
+  await renderInbox(["plain"])
+  api.unmergedFailure = new Error("Engine unavailable")
+  await archiveCard("plain")
+  await waitFor(() => expect(api.archive).toHaveBeenCalledWith("plain", true))
+  expect(screen.queryByText(/has unmerged changes/)).toBeNull()
+})
+
+it.each(["fails", "hangs"])("goes by the last known answer when the check for unmerged work %s", async (problem) => {
+  api.threads = [thread("parked", 3000 * MINUTE)]
+  api.unmerged = ["parked"]
+  await renderInbox(["parked"])
+  if (problem === "fails") api.unmergedFailure = new Error("Engine unavailable")
+  else {
+    api.unmergedHangs = true
+    const limit = new AbortController()
+    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(limit.signal)
+    setTimeout(() => limit.abort(new Error("Too slow")), 20)
+  }
+  await archiveCard("parked")
+  await screen.findByText(/has unmerged changes/)
+  expect(api.archive).not.toHaveBeenCalled()
 })

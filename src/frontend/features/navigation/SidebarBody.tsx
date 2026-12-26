@@ -168,6 +168,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
         <ErrorText className="px-2 py-1">{code.sessions.error}</ErrorText>
       </SidePanelScroll>
     </nav>
+    {code.sessions.dialog}
     <ConnectionStatus className="mx-2 shrink-0 truncate border-t border-divider/50 px-2 py-2" />
     <ProviderUsage />
     {renderSettings && <div className="shrink-0 p-2">{renderSettings()}</div>}

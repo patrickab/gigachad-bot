@@ -10,6 +10,7 @@ import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/T
 import { useSupervisedWork } from "@/features/threads/useSupervisedWork"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { useUnmergedThreads, useWatchedThreadWorkspace, useWorkspaceJobs } from "@/features/threads/threadWorkspace"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
@@ -58,11 +59,16 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
     return renaming?.key === row.key || row.pinned || waiting || unread || running || workspaceJob !== undefined || factoryWork !== undefined || unmerged.has(row.key) || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
   }
   const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
+  const { confirmRemoval, dialog } = useUnmergedConfirmation()
   const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))
   const archive = async (row: SessionRow) => {
     setError("")
-    setArchiving((current) => new Set(current).add(row.key))
+    const hide = () => setArchiving((current) => new Set(current).add(row.key))
+    // A row the user is likely asked about stays in sight until the answer
+    if (!unmerged.has(row.key)) hide()
     try {
+      if (!await confirmRemoval(row.key, row.title, "archive")) return release(row.key)
+      hide()
       const thread = await archiveSessionRow(row, true)
       // The front tab showing the archived thread falls back to the start page
       if (piThreadOf(tab) === thread.threadId) dropItem()
@@ -82,10 +88,10 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
       return false
     }
   }
-  if (rows.length === 0 && !error) return null
+  if (rows.length === 0 && !error) return dialog
 
   const groups = Map.groupBy(rows, groupOf)
-  return <section aria-label="Inbox" className="max-h-[40%] shrink-0 space-y-2 overflow-y-auto px-2 pb-2">
+  return <>{dialog}<section aria-label="Inbox" className="max-h-[40%] shrink-0 space-y-2 overflow-y-auto px-2 pb-2">
     <ErrorText className="px-2 py-1">{error}</ErrorText>
     {INBOX_GROUPS.map((group) => {
       const members = groups.get(group)
@@ -100,7 +106,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
         </ul>
       </section>
     })}
-  </section>
+  </section></>
 }
 
 interface InboxRowProps {
