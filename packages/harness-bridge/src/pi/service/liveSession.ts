@@ -60,6 +60,9 @@
 // - Outside entries (`takeOutsideEntries`): entries appended to the file since the last look that this Pi does not
 //   hold (Pi's `get_entries`), so another writer's. Only the bytes appended since are read, up to their last complete
 //   line; a file that shrank or had outside entries leaves the session `isBehindFile`: its Pi must be restarted
+// - Performance records (`perf`): each model request of a turn, and once per turn the wait from the taken prompt to the
+//   first model output (`takeFirstOutput`; `endTurn` for a turn that got none). Pi's events are taken under the trace of the
+//   turn they belong to, since the process, whose output they are, was started by some earlier call
 // Created and held by `sessions.ts`, which owns the writer lock, the running-turn bookkeeping and `session.updated`;
 // `lifecycle.ts` closes idle processes and handles crashes through `onExit`.
 import { stat } from "node:fs/promises";
@@ -79,6 +82,7 @@ import type {
   TurnId,
   TurnResult,
 } from "harness-bridge";
+import { currentTrace, record, runWithTrace, type Outcome } from "perf";
 
 import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE, readBytes } from "../files";
@@ -130,6 +134,8 @@ export function piPromptCommand(prompt: TurnPrompt): PiRecord {
 
 /** What the owner of a running turn hears of it. */
 export type TurnListener = {
+  /** Pi took the turn's prompt; never called for a run Pi started by itself. */
+  promptTaken(): void;
   /** The turn's marker is in the file and `turn.started` is announced. */
   started(): Promise<void>;
   /** The turn is over, `turn.ended` not announced yet; called once, and the end waits for it. */
@@ -144,6 +150,10 @@ type ActiveTurn = {
   ended: ReturnType<typeof Promise.withResolvers<TurnResult>>;
   isPromptAccepted: boolean;
   isAbortRequested: boolean;
+  /** The performance trace of the call that started the turn. */
+  trace?: string;
+  /** Set while the turn waits for its first model output: when Pi took its prompt, by `performance.now()`. */
+  awaitsOutputSince?: number;
   /** Set by the first stop: ends the Pi process unless the turn ends before. */
   stopDeadline?: ReturnType<typeof setTimeout>;
   isEndedByStop?: boolean;
@@ -219,8 +229,9 @@ export class LiveSession {
     /** Takes over the turn of a run Pi started by itself; `null` when the session's owner already runs a turn. */
     private readonly takeOwnTurn: (live: LiveSession, key: string) => TurnListener | null,
   ) {
-    piProcess.onEvent((event) => this.queueEvent(() => this.takeEvent(event)));
-    void piProcess.exited.then(() => this.queueEvent(() => this.takeExit()));
+    const underTurnTrace = (take: () => Promise<void>) => runWithTrace(this.activeTurn?.trace, take);
+    piProcess.onEvent((event) => this.queueEvent(() => underTurnTrace(() => this.takeEvent(event))));
+    void piProcess.exited.then(() => this.queueEvent(() => underTurnTrace(() => this.takeExit())));
   }
 
   /** Reads the session's conversation and starts its Pi process; rejects what `buildPiLaunch` rejects. */
@@ -250,7 +261,7 @@ export class LiveSession {
       connectSignedInServer: connectors.connect,
       ...selectionPiWouldDrop(branch),
     });
-    const piProcess = PiProcess.start(launch);
+    const piProcess = PiProcess.start(launch, session.id);
     const conversation = readConversation(session.id, branch);
     const newestEntryId = entries.at(-1)?.id ?? null;
     return new LiveSession(
@@ -366,12 +377,15 @@ export class LiveSession {
       ended: Promise.withResolvers<TurnResult>(),
       isPromptAccepted: false,
       isAbortRequested: false,
+      trace: currentTrace(),
     };
     this.activeTurn = turn;
     try {
       await this.request({ type: "prompt", message: `/${TURN_MARKER_COMMAND} ${key}` });
       const { disposition } = await this.request<{ disposition: PromptDisposition }>(piPromptCommand(prompt));
       turn.isPromptAccepted = true;
+      listener.promptTaken();
+      if (disposition !== "handled") turn.awaitsOutputSince = performance.now();
       if (disposition === "handled") await this.endHandledTurn(key);
       else if (turn.isAbortRequested) await this.request({ type: "abort" });
     } catch (error) {
@@ -476,6 +490,7 @@ export class LiveSession {
       case "message_end":
         return this.takeMessage(event.message as PiMessage);
       case "message_update":
+        if (hasOutput(event.assistantMessageEvent as PiAssistantMessageEvent)) this.takeFirstOutput("ok");
         return this.takeMessageDelta(event.assistantMessageEvent as PiAssistantMessageEvent);
       case "compaction_end":
         return this.takeCompaction(event.result !== undefined);
@@ -519,6 +534,15 @@ export class LiveSession {
     this.streamingArguments.clear();
   }
 
+  /** Records the turn's wait for its first model output, ended by `outcome`; does nothing once it is recorded. */
+  private takeFirstOutput(outcome: Outcome): void {
+    const turn = this.activeTurn;
+    if (turn?.awaitsOutputSince === undefined) return;
+    const ms = performance.now() - turn.awaitsOutputSince;
+    turn.awaitsOutputSince = undefined;
+    record({ area: "model.session", name: "first_output", ms, outcome, trace: turn.trace, detail: { thread: this.id } });
+  }
+
   private async takeMessage(message: PiMessage): Promise<void> {
     this.streamingMessage = null;
     this.dropHeldPreview();
@@ -534,7 +558,9 @@ export class LiveSession {
       entry.type === "message" && entry.message.role === "assistant" && entry.message.timestamp === message.timestamp;
     const entry = await this.nextStoredEntry(isItsEntry, "assistant message");
     const request = this.conversation.addModelRequest(message, entry.timestamp);
-    if (request !== undefined) this.appendEvent({ type: "model.request", request });
+    if (request === undefined) return;
+    this.appendEvent({ type: "model.request", request });
+    recordModelRequest(request);
   }
 
   /** Feeds a message that ended to the conversation; answers its items. */
@@ -668,6 +694,7 @@ export class LiveSession {
     if (turn === null) return;
     await turn.listener.ending();
     clearTimeout(turn.stopDeadline);
+    if (result.status !== "completed") this.takeFirstOutput(result.status === "interrupted" ? "cancelled" : "error");
     this.activeTurn = null;
     // No await from here to `ended`: whoever sees `turn.ended` can send at once.
     this.appendEvent({ type: "turn.ended", turn: encodeTurnId(this.id, turn.key), result });
@@ -718,6 +745,26 @@ function markedTurnOf(entry: PiEntry): string | undefined {
   if (entry.type !== "custom" || entry.customType !== TURN_MARKER_TYPE) return undefined;
   const turn = (entry.data as { turn?: unknown } | undefined)?.turn;
   return typeof turn === "string" ? turn : undefined;
+}
+
+/** Whether `event` brings model output: a text or thinking block opens empty, and one cut off early also ends so. */
+function hasOutput(event: PiAssistantMessageEvent): boolean {
+  switch (event.type) {
+    case "text_start":
+    case "thinking_start":
+      return false;
+    case "text_end":
+    case "thinking_end":
+      return event.content !== "";
+    default:
+      return true;
+  }
+}
+
+function recordModelRequest({ model, startedAt, endedAt, outcome }: ModelRequest): void {
+  const outcomes: Partial<Record<ModelRequest["outcome"], Outcome>> = { failed: "error", interrupted: "cancelled" };
+  const at = new Date(endedAt);
+  record({ area: "model.request", name: model, ms: at.getTime() - Date.parse(startedAt), outcome: outcomes[outcome], at });
 }
 
 function isRewindRecord(entry: PiEntry): boolean {

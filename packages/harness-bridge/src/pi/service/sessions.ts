@@ -40,6 +40,8 @@
 //   `turn.ended` and before it stops running, entries another writer appended while it ran give a `warning` notice
 //   (`addNotice`); a look that fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever
 //   rewritten, so no entry of either writer is lost
+// - Performance records (`perf`): each turn sent gives one `prompt_sent`, from `runTurn` until Pi took the prompt or the
+//   turn ended without; a process started for it is part of that time
 // - A session's `LiveSession` (Pi process, kept conversation, active turn) is held only while its process lives; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
 //   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
@@ -77,6 +79,7 @@ import {
   type TurnId,
   type TurnResult,
 } from "harness-bridge";
+import { record, type Outcome } from "perf";
 
 import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
 import { piConnectorLogins } from "../connectorLogins";
@@ -124,6 +127,8 @@ type RunningTurnState = RunningTurn & {
   /** Resolves once the turn's Pi process runs and holds the whole file; stays pending when the turn ends without one. */
   processStarted: ReturnType<typeof Promise.withResolvers<void>>;
   isCancelled: boolean;
+  /** Records the way of the prompt to Pi (`prompt_sent`), ended by `outcome`; later calls do nothing. */
+  recordPromptSent(outcome: Outcome): void;
 };
 
 export class Sessions {
@@ -245,8 +250,14 @@ export class Sessions {
       accepted.reject(error);
     });
     return accepted.promise.then(
-      () => turn.id,
+      () => {
+        // Without effect when Pi took the prompt: only a turn cancelled or stopped before is still unrecorded
+        turn.recordPromptSent("cancelled");
+        return turn.id;
+      },
       (error: unknown) => {
+        const isRefused = error instanceof EngineError && error.code !== "unavailable";
+        turn.recordPromptSent(isRefused ? "refused" : "error");
         if (error instanceof EngineError) throw error;
         const reason = error instanceof Error ? error.message : String(error);
         throw new EngineError("unavailable", `The turn of session ${id} could not start: ${reason}`);
@@ -295,6 +306,7 @@ export class Sessions {
 
   private listenerOf(live: LiveSession, turn: RunningTurnState): TurnListener {
     return {
+      promptTaken: () => turn.recordPromptSent("ok"),
       started: async () => void (await this.announceSession(live.id)),
       // Neither of the two rejects: the live session resolves the turn's end, which frees the writer lock, only after both.
       ending: () =>
@@ -585,6 +597,8 @@ export class Sessions {
   private recordRunningTurn(id: SessionId, key: string): RunningTurnState {
     const ended = Promise.withResolvers<TurnResult>();
     let ending: Promise<void> | undefined;
+    const startedAt = performance.now();
+    let isPromptSentRecorded = false;
     const turn: RunningTurnState = {
       key,
       id: encodeTurnId(id, key),
@@ -593,6 +607,12 @@ export class Sessions {
       hasReachedPi: false,
       processStarted: Promise.withResolvers<void>(),
       isCancelled: false,
+      recordPromptSent: (outcome) => {
+        if (isPromptSentRecorded) return;
+        isPromptSentRecorded = true;
+        const ms = performance.now() - startedAt;
+        record({ area: "session", name: "prompt_sent", ms, outcome, detail: { thread: id } });
+      },
       end: (result) => (ending ??= this.endRunningTurn(id, turn, () => ended.resolve(result))),
     };
     this.runningTurns.set(id, turn);

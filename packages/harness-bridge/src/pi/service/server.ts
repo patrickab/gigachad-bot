@@ -14,6 +14,8 @@
 // - Frames arriving before every module is registered wait for them, so a client never sees a partial method set
 // - A frame that is no JSON closes only the connection that sent it
 // - A method's `EngineError` reaches the client whole; any other failure is logged and answered `unavailable`
+// - Each call runs under its caller's trace and gives one performance record, except the methods that only wait for a
+//   turn (`TURN_WAITING_METHODS`). It names the method alone, never its input
 // - Closing a connection ends its event subscriptions; the service keeps running until `service.stop`,
 //   a successful `service.replace` or SIGTERM
 // Works with `../wire/` (frames, core methods, paths, the method types) and `eventLog.ts`; started by `main.ts`.
@@ -22,7 +24,9 @@ import { chmodSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 
 import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
+import { record, runWithTrace, type Outcome } from "perf";
 
+import { BTW_METHODS, RUN_USAGE_METHODS, STEP_HOOK_METHODS, TOOL_HOOK_METHODS, TURN_CONTROL_METHODS } from "../wire/operations";
 import { defaultSessionsDir, servicePaths, type ServicePaths } from "../wire/paths";
 import {
   CORE_METHODS,
@@ -78,6 +82,15 @@ export type RunningService = {
 const CONNECTION_CLOSE_GRACE_MS = 1000;
 const PRIVATE_DIRECTORY_MODE = 0o700;
 const PRIVATE_SOCKET_MODE = 0o600;
+/** Methods that last as long as a turn does, or until something happens in it: their time says nothing. */
+const TURN_WAITING_METHODS: ReadonlySet<string> = new Set([
+  TURN_CONTROL_METHODS.awaitTurn,
+  RUN_USAGE_METHODS.next,
+  TOOL_HOOK_METHODS.nextCall,
+  STEP_HOOK_METHODS.nextStep,
+]);
+/** Methods that answer what a model says: recorded as model time. */
+const MODEL_METHODS: ReadonlySet<string> = new Set([BTW_METHODS.btw]);
 
 /**
  * Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. It reports
@@ -217,7 +230,7 @@ class PiService {
 
   private async handle(socket: Socket, subscriptions: Map<number, () => void>, frame: ClientFrame): Promise<void> {
     await this.ready;
-    if (frame.kind === "call") return this.call(socket, frame);
+    if (frame.kind === "call") return runWithTrace(frame.trace, () => this.call(socket, frame));
     if (frame.kind === "unsubscribe") {
       subscriptions.get(frame.id)?.();
       subscriptions.delete(frame.id);
@@ -232,14 +245,23 @@ class PiService {
   }
 
   private async call(socket: Socket, frame: Extract<ClientFrame, { kind: "call" }>): Promise<void> {
+    const startedAt = performance.now();
+    const handler = this.methods.get(frame.method);
+    let outcome: Outcome = "ok";
     try {
-      const handler = this.methods.get(frame.method);
       if (handler === undefined) throw new EngineError("unavailable", `The Pi service has no method ${frame.method}`);
       const output = await handler(frame.input as never);
       send(socket, { kind: "result", id: frame.id, output });
     } catch (error) {
-      send(socket, { kind: "failure", id: frame.id, error: encodeEngineError(asEngineError(error, frame.method)) });
+      const engineError = asEngineError(error, frame.method);
+      outcome = engineError.code === "unavailable" ? "error" : "refused";
+      send(socket, { kind: "failure", id: frame.id, error: encodeEngineError(engineError) });
     }
+    const isRecorded = handler !== undefined && !TURN_WAITING_METHODS.has(frame.method);
+    if (!isRecorded) return;
+    const area = MODEL_METHODS.has(frame.method) ? "model.call" : "pi.call";
+    const isCallerGone = socket.destroyed;
+    record({ area, name: frame.method, ms: performance.now() - startedAt, outcome: isCallerGone ? "cancelled" : outcome });
   }
 
   /** Gives up the state dir last: until then no other service opens its files or listens on its socket. */
