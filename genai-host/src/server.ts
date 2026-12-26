@@ -6,7 +6,7 @@
  * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
  *   `/usage` (`gateway/index.ts`, over package completion-bridge wired in `gateway/completionBridge.ts`);
  *   the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
- *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
+ *   the tool server's `PUT /tools/secret-values/*` and `POST /tools/chat`, the chats' tools (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
  *   user-memory-wiring); the zettelkasten's `/zettelkasten/*` (`zettelkasten/routes.ts`); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when

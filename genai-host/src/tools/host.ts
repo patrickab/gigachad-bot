@@ -4,9 +4,10 @@
  *
  * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
  *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default: the development tools port of `deploy/addresses.json`),
- *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool but the zettelkasten's), role secret sidecars `roles/<role>.secrets`
+ *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool but the zettelkasten's), the chats' fixed
+ *   token of this process (`chatTools.ts`), role secret sidecars `roles/<role>.secrets`
  * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on and whose `handle` serves
- *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets; the life of the sessions'
+ *   `PUT /tools/secret-values/{requestId}` and the chats' `POST /tools/chat`; the `ToolDeps` (`deps.ts`) every tool module gets; the life of the sessions'
  *   browsers (`browserSessions.ts`) and terminals (`process.ts`); the message pool behind `intercom`, open as long as the host
  *
  * Invariants:
@@ -41,6 +42,7 @@ import { askCheapModel } from "../gateway/cheapModel.ts";
 import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import type { AgentBrowser } from "./browserSessions.ts";
+import { chatToken, handleChatTools } from "./chatTools.ts";
 import { canUseUserScope } from "./childEnv.ts";
 import type { PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
@@ -98,7 +100,7 @@ export type ToolHostOptions = {
 
 export type ToolHost = {
   server: RunningToolServer;
-  /** Answer `PUT /tools/secret-values/{requestId}`, undefined for any other path. */
+  /** Answer `PUT /tools/secret-values/{requestId}` and the chats' `POST /tools/chat`, undefined for any other path. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
   /** End the browser and terminals of a deleted session and send its unreceived messages back, in the background. */
   sessionDeleted(session: SessionId): void;
@@ -157,7 +159,12 @@ export async function startToolHost({
   const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool({ name: INTERCOM_TOOL_NAME })];
   // The zettelkasten belongs to threads started in the app's composer (role `coding`), never to a terminal session.
   const terminalTools = tools.map(({ name }) => name).filter((name) => !name.startsWith("zettelkasten_"));
-  const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: terminalTools }] : [];
+  const chat = chatToken();
+  const offered = new Set(tools.map(({ name }) => name));
+  const fixedTokens = [
+    { ...chat, tools: chat.tools.filter((name) => offered.has(name)) },
+    ...(fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: terminalTools }] : []),
+  ];
   server = await createToolServer({
     name: TOOL_SERVER_NAME,
     engine,
@@ -174,7 +181,8 @@ export async function startToolHost({
   }, BROWSER_IDLE_CHECK_INTERVAL_MS);
   return {
     server: started,
-    handle: (request, url) => secretValues.handle(request, url),
+    handle: async (request, url) =>
+      (await secretValues.handle(request, url)) ?? (await handleChatTools(request, url, `${started.url}/mcp`, chat)),
     sessionDeleted: (session) => {
       browsers.close(session).catch(logFailure(`closing the browser of deleted thread ${session}`));
       terminals.endSession(session).catch(logFailure(`ending the terminals of deleted thread ${session}`));

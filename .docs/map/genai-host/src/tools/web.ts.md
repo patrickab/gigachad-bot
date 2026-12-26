@@ -33,7 +33,9 @@ Facts:
 ## Imports
 
 - [`genai-host/src/json.ts`](../json.ts.md)
+- [`genai-host/src/tools/chatTools.ts`](chatTools.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
+- [`genai-host/src/tools/publicFetch.ts`](publicFetch.ts.md)
 
 ## Imported by
 
@@ -43,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:610-639` |
+| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:619-648` |
 
 <a id="interface-webTools"></a>
 
-**`webTools`** · `genai-host/src/tools/web.ts:610-639` · constant · ×1 files · ×1 uses
+**`webTools`** · `genai-host/src/tools/web.ts:619-648` · constant · ×1 files · ×1 uses
 
 ```ts
 export const webTools: ToolFactory

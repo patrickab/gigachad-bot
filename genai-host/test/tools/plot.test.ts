@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ToolContext } from "harness-bridge/tools";
 import { BackendError } from "../../src/tools/backend";
 import type { PublishedUiPart, ToolDeps } from "../../src/tools/deps";
 import { plotTools } from "../../src/tools/plot";
@@ -115,4 +116,34 @@ test("a draft whose image cannot be drawn says so instead of failing", async () 
 test("a call that does not say whether it shows the plot is refused", async () => {
   expect((await server.callTool("show_plot", { title: "Sine", script: "print(1)" })).isError).toBe(true);
   expect(shown).toEqual([]);
+});
+
+test("a chat gets the shown figure as the result, publishes no part and passes no file", async () => {
+  const [tool] = plotTools(fakeToolDeps({
+    publishUiPart: async (part: PublishedUiPart) => void shown.push(part),
+    requestBackend: (async (_method, path) => (path === "/plots/image" ? image() : FIGURE)) as ToolDeps["requestBackend"],
+  }));
+  const context = { session: "chat-7", role: "chat", signal: new AbortController().signal } as unknown as ToolContext;
+  const plot = { title: "Sine", script: "print(1)" };
+
+  const file = await tool!.call({ title: "Run", show: false, file: "run.plot.json" }, context);
+  await tool!.call({ ...plot, show: false }, context);
+  const result = await tool!.call({ ...plot, show: true }, context);
+
+  expect(file.isError).toBe(true);
+  expect(result.structured).toEqual({ ...plot, figure: FIGURE });
+  expect(shown).toEqual([]);
+});
+
+test("a chat is offered show_plot without files of a working directory, which it does not have", async () => {
+  const [plot] = plotTools(fakeToolDeps({}));
+
+  const chat = await plot!.listingFor!("chat", undefined);
+  const thread = await plot!.listingFor!("coding", undefined);
+
+  expect(chat.inputSchema).toMatchObject({ required: ["title", "script", "show"] });
+  expect(JSON.stringify(chat.inputSchema)).not.toContain('"file"');
+  expect(chat.description).not.toContain("working directory");
+  expect(JSON.stringify(thread.inputSchema)).toContain('"file"');
+  expect(thread.description).toContain("working directory");
 });

@@ -50,17 +50,17 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Tool`](#interface-Tool) | type | ×3 | ×6 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
-| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:126-133` |
-| [`ToolResult`](#interface-ToolResult) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:67-73` |
-| [`ToolServer`](#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:94-109` |
+| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:128-135` |
+| [`ToolResult`](#interface-ToolResult) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:67-75` |
+| [`ToolServer`](#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:96-111` |
 | [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:33` |
-| [`RunningToolServer`](#interface-RunningToolServer) | interface | ×1 | ×1 | Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for… | `packages/harness-bridge/src/tools/types.ts:112-117` |
-| [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:81-86` |
+| [`RunningToolServer`](#interface-RunningToolServer) | interface | ×1 | ×1 | Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for… | `packages/harness-bridge/src/tools/types.ts:114-119` |
+| [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:83-88` |
 | [`ToolContext`](#interface-ToolContext) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:53-65` |
 | [`ToolServerOptions`](#interface-ToolServerOptions) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:12-31` |
-| [`WakeContext`](#interface-WakeContext) | type | ×1 | ×1 | A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts no… | `packages/harness-bridge/src/tools/types.ts:92` |
-| [`BoundGrant`](#interface-BoundGrant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:119-124` |
-| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:75-79` |
+| [`WakeContext`](#interface-WakeContext) | type | ×1 | ×1 | A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts no… | `packages/harness-bridge/src/tools/types.ts:94` |
+| [`BoundGrant`](#interface-BoundGrant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:121-126` |
+| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:77-81` |
 | [`ToolListing`](#interface-ToolListing) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:51` |
 
 <a id="interface-Tool"></a>
@@ -73,7 +73,7 @@ export type Tool
 
 <a id="interface-ToolGrant"></a>
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:126-133` · type · ×2 files · ×3 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:128-135` · type · ×2 files · ×3 uses
 
 ```ts
 export type ToolGrant
@@ -81,7 +81,7 @@ export type ToolGrant
 
 <a id="interface-ToolResult"></a>
 
-**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:67-73` · type · ×2 files · ×3 uses
+**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:67-75` · type · ×2 files · ×3 uses
 
 ```ts
 export type ToolResult
@@ -89,7 +89,7 @@ export type ToolResult
 
 <a id="interface-ToolServer"></a>
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:94-109` · interface · ×2 files · ×2 uses
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:96-111` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolServer
@@ -105,7 +105,7 @@ export type FixedToken
 
 <a id="interface-RunningToolServer"></a>
 
-**`RunningToolServer`** · `packages/harness-bridge/src/tools/types.ts:112-117` · interface · ×1 files · ×1 uses
+**`RunningToolServer`** · `packages/harness-bridge/src/tools/types.ts:114-119` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface RunningToolServer extends ToolServer
@@ -115,7 +115,7 @@ Apart from `ToolServer`, which may be a handle on another process: only the proc
 
 <a id="interface-ThreadItemPart"></a>
 
-**`ThreadItemPart`** · `packages/harness-bridge/src/tools/types.ts:81-86` · type · ×1 files · ×2 uses
+**`ThreadItemPart`** · `packages/harness-bridge/src/tools/types.ts:83-88` · type · ×1 files · ×2 uses
 
 ```ts
 export type ThreadItemPart
@@ -139,7 +139,7 @@ export type ToolServerOptions
 
 <a id="interface-WakeContext"></a>
 
-**`WakeContext`** · `packages/harness-bridge/src/tools/types.ts:92` · type · ×1 files · ×1 uses
+**`WakeContext`** · `packages/harness-bridge/src/tools/types.ts:94` · type · ×1 files · ×1 uses
 
 ```ts
 export type WakeContext
@@ -150,7 +150,7 @@ no turn on an idle session, unless its harness cannot take context while idle.
 
 <a id="interface-BoundGrant"></a>
 
-**`BoundGrant`** · `packages/harness-bridge/src/tools/types.ts:119-124` · type · ×0 files · ×0 uses
+**`BoundGrant`** · `packages/harness-bridge/src/tools/types.ts:121-126` · type · ×0 files · ×0 uses
 
 ```ts
 export type BoundGrant
@@ -158,7 +158,7 @@ export type BoundGrant
 
 <a id="interface-ToolImage"></a>
 
-**`ToolImage`** · `packages/harness-bridge/src/tools/types.ts:75-79` · type · ×0 files · ×0 uses
+**`ToolImage`** · `packages/harness-bridge/src/tools/types.ts:77-81` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolImage

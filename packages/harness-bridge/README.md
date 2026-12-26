@@ -967,7 +967,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 **What a tool shows people**
 - A `tool_result` item's optional `card` is what the tool offers people to show in place of `output`: opaque JSON the agent never reads, its shape agreed between the tool and the consumer
 - On Pi: the `card` of an extension tool's result `details`, when it is not `null`; the other details, `patch` (the item's `diff`) aside, are dropped
-- A tool of a tool server gives no `card`: its result reaches the agent's harness as text and images only
+- A tool of a tool server gives no `card`: its result reaches the agent's harness as text, images and structured content only
 - A service started before the field existed sends none: show `output` whenever `card` is absent
 
 **Codemode (`extras.codemode`)**
@@ -1046,7 +1046,9 @@ What a tool gets and returns:
 | `context.role` | The role the token was issued or configured for |
 | `context.signal` | Aborts when the caller cancels the call (Pi's Stop), when its HTTP request ends before the result, and on `server.close()` |
 | `context.wake(line)` | `server.wake(context.session, line)`; usable after `call` returned |
-| `ToolResult.text` | All the model gets |
+| `ToolResult.text` | What the model gets |
+| `ToolResult.images` | Images the model gets after `text` |
+| `ToolResult.structured` | Data for the calling program, as MCP `structuredContent`. Some harnesses give it to their model instead of `text`: set it only for callers known to read it |
 | `ToolResult.isError` | Marks the result as failed; `false` when left out |
 
 - A `call` that throws answers `isError: true` with the error's message as text

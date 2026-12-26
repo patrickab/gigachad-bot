@@ -112,7 +112,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EngineError`](#interface-EngineError) | class | ×21 | ×60 | The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation the… | `packages/harness-bridge/src/contract.ts:184-200` |
-| [`Json`](#interface-Json) | type | ×17 | ×40 |  | `packages/harness-bridge/src/contract.ts:22` |
+| [`Json`](#interface-Json) | type | ×17 | ×41 |  | `packages/harness-bridge/src/contract.ts:22` |
 | [`SessionId`](#interface-SessionId) | type | ×13 | ×57 |  | `packages/harness-bridge/src/contract.ts:16` |
 | [`HarnessId`](#interface-HarnessId) | type | ×10 | ×19 |  | `packages/harness-bridge/src/contract.ts:14` |
 | [`ModelId`](#interface-ModelId) | type | ×9 | ×12 |  | `packages/harness-bridge/src/contract.ts:15` |
@@ -195,7 +195,7 @@ one may carry `conflict`, where the operation names a reason.
 
 <a id="interface-Json"></a>
 
-**`Json`** · `packages/harness-bridge/src/contract.ts:22` · type · ×17 files · ×40 uses
+**`Json`** · `packages/harness-bridge/src/contract.ts:22` · type · ×17 files · ×41 uses
 
 ```ts
 export type Json

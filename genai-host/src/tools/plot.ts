@@ -5,15 +5,17 @@
 // - `show: false` publishes nothing and answers the plot as an image (`POST /plots/image`), by which its agent improves it
 // - `show: true` publishes the figure its session drew as a draft from the same script or file, without running it again: with
 //   random numbers or the time in it, a second run would draw a plot its agent has not seen
+// - A chat (role `chat`) passes only a script and gets the shown plot as the result's structured content
 // - A failed script answers its error, so the agent repairs it itself; nothing is shown then
 // - The description holds the owner's rules for a plot's style: change their wording only on the owner's word
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import type { Json } from "harness-bridge";
-import type { Tool, ToolResult } from "harness-bridge/tools";
+import type { Tool, ToolListing, ToolResult } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { BackendError } from "./backend.ts";
 import type { ToolFactory } from "./deps.ts";
+import { CHAT_ROLE } from "./chatTools.ts";
 import { workspaceFile } from "./preview.ts";
 
 const TOOL_NAME = "show_plot";
@@ -23,6 +25,9 @@ const MAX_FIGURE_BYTES = 8 * 1024 * 1024;
 const HTTP_UNPROCESSABLE = 422;
 /** Figures of drafts kept over all sessions; an older one has to be drawn again. */
 const MAX_DRAFT_BYTES = 64 * 1024 * 1024;
+
+/** Left out for chats, which have no working directory. */
+const PROJECT_DATA_HINT = ` For the project's own data, write the figure with fig.write_json("<name>.plot.json") in your working directory and pass \`file\`.`;
 
 const DESCRIPTION = `Show the user an interactive Plotly figure in the chat, under a name they can save it by.
 
@@ -34,7 +39,7 @@ The user is a visual learner and wants to understand a new concept. Optimize for
 - Optimize the plot for visual understanding and visual appeal.
 
 # Available dependencies
-numpy, plotly, polars. No pandas: plotly.express takes a polars DataFrame, never bare arrays. The script runs in a sandbox without your files, network or secrets. For the project's own data, write the figure with fig.write_json("<name>.plot.json") in your working directory and pass \`file\`.
+numpy, plotly, polars. No pandas: plotly.express takes a polars DataFrame, never bare arrays. The script runs in a sandbox without your files, network or secrets.${PROJECT_DATA_HINT}
 
 # Figure design
 - Use color schemes consistently across related panels.
@@ -106,25 +111,41 @@ export const plotTools: ToolFactory = (deps) => {
     }
   }
 
-  const tool: Tool = {
-    name: TOOL_NAME,
+  const title = { type: "string", description: "Short name that says what the plot shows" };
+  const show = { type: "boolean", description: "false: a draft only you see, as an image. true: the finished plot, shown to the user" };
+  const listing: ToolListing = {
     description: DESCRIPTION,
     inputSchema: {
       type: "object",
       properties: {
-        title: { type: "string", description: "Short name that says what the plot shows" },
+        title,
         script: { type: "string", description: "The Python script; pass either this or `file`" },
         file: { type: "string", description: "A figure as Plotly JSON, relative to the working directory or absolute inside it" },
-        show: { type: "boolean", description: "false: a draft only you see, as an image. true: the finished plot, shown to the user" },
+        show,
       },
       required: ["title", "show"],
       additionalProperties: false,
     },
+  };
+  const chatListing: ToolListing = {
+    description: DESCRIPTION.replace(PROJECT_DATA_HINT, ""),
+    inputSchema: {
+      type: "object",
+      properties: { title, script: { type: "string", description: "The Python script" }, show },
+      required: ["title", "script", "show"],
+      additionalProperties: false,
+    },
+  };
+  const tool: Tool = {
+    name: TOOL_NAME,
+    ...listing,
+    listingFor: (role) => (role === CHAT_ROLE ? chatListing : listing),
     async call(input, { session, role, signal }): Promise<ToolResult> {
       const title = typeof input.title === "string" ? input.title.trim().slice(0, MAX_TITLE_LENGTH) : "";
       const script = typeof input.script === "string" && input.script.trim() ? input.script : null;
       const file = typeof input.file === "string" && input.file ? input.file : null;
       if (!title) return refusal("Pass a non-empty `title`.");
+      if (role === CHAT_ROLE && file !== null) return refusal("A chat has no working directory: pass `script`.");
       if (typeof input.show !== "boolean") return refusal("Pass `show`: false for a draft only you see, true for the finished plot.");
 
       let source: string;
@@ -143,6 +164,8 @@ export const plotTools: ToolFactory = (deps) => {
       if (input.show) {
         const seen = drafts.get(draftKey);
         if (!seen) return refusal("Not shown: you have not seen this version yet. Call with `show: false` first, look at it, then show exactly that version.");
+        // A chat is no thread that could hold a part: its caller draws the figure from the result
+        if (role === CHAT_ROLE) return { text: `Shown to the user as "${title}".`, structured: { title, script, figure: seen.figure } };
         await deps.publishUiPart({ session, role, tool: TOOL_NAME, at: new Date().toISOString(), content: { title, script, figure: seen.figure } }, { isThreadRequired: true });
         return { text: `Shown to the user as "${title}".` };
       }

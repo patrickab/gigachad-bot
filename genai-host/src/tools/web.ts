@@ -11,7 +11,8 @@
 // - Fetch turns HTML into Markdown (Readability, then Turndown); output longer than `maxInlineContentChars`
 //   (default 30000) is cut like pi-web-access cuts it, and `offset` reads the next slice by fetching again
 // - Not ported: Pi-login auth for OpenAI, Exa's keyless MCP endpoint, PDF and image extraction, fetch fallbacks,
-//   SSRF protection (any http or https URL is fetched, loopback included)
+//   SSRF protection for agents, who have the host anyway: they fetch any http or https URL, loopback included
+// - A chat's fetch reaches public addresses only (`publicFetch.ts`): chats are open to logins without host access
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import { join } from "node:path";
@@ -19,7 +20,9 @@ import TurndownService from "turndown";
 import { type Json, piAgentDir } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { readIfPresent } from "../json.ts";
+import { CHAT_ROLE } from "./chatTools.ts";
 import type { ToolFactory } from "./deps";
+import { fetchPublic } from "./publicFetch.ts";
 
 type Provider = "openai" | "exa" | "brave";
 type RecencyFilter = "day" | "week" | "month" | "year";
@@ -456,7 +459,9 @@ async function webSearch(input: { [key: string]: Json }, signal: AbortSignal): P
     }
   });
   const text = boundToLimit(formatSearchOutcomes(outcomes), config.maxInlineContentChars, "\n\n---\n[Output truncated.]");
-  return { text, isError: outcomes.every((outcome) => outcome.error !== undefined) };
+  const sources = outcomes.flatMap(({ response }) => response?.results ?? []).map(({ title, url }) => ({ title, url }));
+  const uniqueSources = [...new Map(sources.map((source) => [source.url, source])).values()];
+  return { text, structured: { sources: uniqueSources }, isError: outcomes.every((outcome) => outcome.error !== undefined) };
 }
 
 function formatSearchOutcomes(outcomes: QueryOutcome[]): string {
@@ -499,14 +504,14 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, run: (item: T
 
 type Page = { title: string; content: string };
 
-async function webFetch(input: { [key: string]: Json }, signal: AbortSignal): Promise<ToolResult> {
+async function webFetch(input: { [key: string]: Json }, signal: AbortSignal, isChat: boolean): Promise<ToolResult> {
   const url = typeof input.url === "string" ? input.url.trim() : "";
   if (!url) return { text: "Error: No URL provided. Use the 'url' parameter.", isError: true };
   const offset = typeof input.offset === "number" && input.offset > 0 ? Math.floor(input.offset) : 0;
   const maxChars = inlineContentLimit(await readConfigFile());
   let page: Page;
   try {
-    page = await readPage(url, signal);
+    page = await readPage(url, signal, isChat);
   } catch (error) {
     return { text: `Error: ${errorMessage(error)}`, isError: true };
   }
@@ -526,11 +531,12 @@ function pageSlice(content: string, offset: number, maxChars: number): string {
   return `${slice}\n\n---\nShowing chars ${offset}-${endOffset} of ${content.length}. Call web_fetch with offset: ${endOffset} for the next slice.`;
 }
 
-async function readPage(url: string, signal: AbortSignal): Promise<Page> {
+async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean): Promise<Page> {
   const parsed = URL.parse(url);
   if (parsed === null || !["http:", "https:"].includes(parsed.protocol)) throw new Error(`Not an http(s) URL: ${url}`);
   const headers = { "User-Agent": FETCH_USER_AGENT, Accept: MARKDOWN_FIRST_ACCEPT, "Accept-Language": "en-US,en;q=0.9" };
-  const response = await fetch(parsed, { headers, signal: AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]) });
+  const limited = AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]);
+  const response = await (isPublicOnly ? fetchPublic(parsed, headers, limited) : fetch(parsed, { headers, signal: limited }));
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
   const binaryType = BINARY_CONTENT_TYPES.find((type) => contentType.includes(type));
@@ -596,10 +602,13 @@ function errorMessage(error: unknown): string {
 }
 
 /** A tool's input error or failure as a tool error, never a thrown call. */
-function asToolResult(run: (input: { [key: string]: Json }, signal: AbortSignal) => Promise<ToolResult>): Tool["call"] {
+function asToolResult(run: (input: { [key: string]: Json }, signal: AbortSignal, isChat: boolean) => Promise<ToolResult>): Tool["call"] {
   return async (input, context) => {
+    const isChat = context.role === CHAT_ROLE;
     try {
-      return await run(input, context.signal);
+      const { structured, ...result } = await run(input, context.signal, isChat);
+      // Some harnesses give their model the structured content instead of the text, which would lose a thread the answer
+      return isChat ? { ...result, structured } : result;
     } catch (error) {
       if (context.signal.aborted) throw error;
       return { text: `Error: ${errorMessage(error)}`, isError: true };
