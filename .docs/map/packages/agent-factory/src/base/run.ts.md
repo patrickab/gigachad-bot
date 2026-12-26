@@ -120,7 +120,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`runCommand`](#interface-runCommand) | constant | ×54 | ×273 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
-| [`Exec`](#interface-Exec) | type | ×20 | ×100 |  | `packages/agent-factory/src/base/run.ts:87` |
+| [`Exec`](#interface-Exec) | type | ×20 | ×101 |  | `packages/agent-factory/src/base/run.ts:87` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:101-104` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×12 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×4 | ×5 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
@@ -147,7 +147,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×20 files · ×100 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×20 files · ×101 uses
 
 ```ts
 export type Exec

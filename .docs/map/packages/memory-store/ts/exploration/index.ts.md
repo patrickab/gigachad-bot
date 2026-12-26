@@ -3,7 +3,7 @@
 Library through which many agents record, check and resolve problems found in one repository, and get a report of them.
 Entry: Library `memory-store/exploration`
 
-An exploration is one such search, with a goal and a yardstick for what counts. Agents write single findings through the finder's tool; programs that hold whole agent reports load them in bulk, and a caller marks findings resolved or opens them again. What agents notice while working on something else is kept in one more exploration per repository, named `reported`. An explainer, an agent that checks findings and explains them to a person, gets its request here and its answer is applied here. The library stores and renders, and starts no agent itself.
+An exploration is one such search, with a goal and a yardstick for what counts. Agents write single findings through the finder's tool; programs that hold whole agent reports load them in bulk, and a caller marks findings resolved or opens them again. What agents notice while working on something else is kept in one more exploration per repository, named `reported`. An explainer, an agent that checks findings and explains them to a person, gets its request here and its answer is applied here (`explainer.ts`); what the app's Findings panel reads and dismisses (`panel.ts`) is published from here too. The library stores and renders, and starts no agent itself.
 
 Consumes:
 - The memory-store core for logs, role schemas and path checks, reached through the plugin kit
@@ -15,13 +15,15 @@ Provides:
 - Bulk adding in one append, all or nothing: repeated proposals are skipped, so the same report can be loaded twice
 - A proposal that repeats a finding resolved as fixed or obsolete, itself or through its original, is added again as a new one; one repeating an open, rejected or dropped finding is skipped
 - Applying an explainer's answer in one append, with the given findings it missed and the outcomes it refused
-- Marking a finding resolved (replacing an earlier resolution), and reopening one that is rejected or has a resolution of its own; a rejected one becomes proposed again
+- Marking findings resolved as the user's (replacing an earlier resolution), leaving out those the caller's `isIncluded` refuses; an unknown id is refused
+- Reopening a finding that is rejected or has a resolution of its own; a rejected one becomes proposed again
 - One clean-up request per repository at a time, kept until it is finished
 - A `not_found` error for an exploration that was not started; reading the reported findings then answers an empty list, and a clean-up counts as not requested
 - `isCleanUpRunning` answers false for a repository name that cannot be a memory store
 - Reporting one finding: the first report, non-empty import or clean-up request of a repository creates its log, parallel ones included
 - Reporting, importing and requesting a clean-up for a repository folder name that cannot be a memory store throw `invalid_path` with the naming rule
 - Importing findings from another source, each once by the id of its source record
+- The Findings panel's reading, details and dismissal, re-exported from `panel.ts`
 
 Invariants:
 - A proposal sets no verdict and no resolution field
@@ -42,6 +44,7 @@ Facts:
 - Starting an exploration that already exists is refused; the first report takes that refusal for a parallel first report and goes on
 - An import is one append per role, because an append carries one author: a faulty entry refuses its role's entries, those of roles written before stay
 - The reader schema leaves the clean-up field out, because old explorations lack it and would show it as undefined
+- `index.ts` and `panel.ts` import each other
 
 ## Directory
 

@@ -1,11 +1,13 @@
-/** `removeWorktree` on a real temporary repository: folder and git's note of the worktree are gone afterwards. */
+/** The git facts of `git.ts` on a real temporary repository: removed worktrees, reads of missing commits, a task's stack. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { commitTitlesIfPresent, diffFileCountsIfPresent, removeWorktree } from "./git.ts";
+import { commitTitlesIfPresent, diffFileCountsIfPresent, removeWorktree, stackInHistory } from "./git.ts";
 import { runCommand } from "./run.ts";
+
+const IDENTITY = ["-c", "user.name=t", "-c", "user.email=t@t"];
 
 let root: string;
 let repo: string;
@@ -34,7 +36,7 @@ beforeEach(() => {
   git(root, "init", "--quiet", "-b", "main", repo);
   writeFileSync(join(repo, "file.txt"), "v1");
   git(repo, "add", "-A");
-  git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "v1");
+  git(repo, ...IDENTITY, "commit", "--quiet", "-m", "v1");
 });
 
 afterEach(() => {
@@ -84,4 +86,35 @@ test("the reads of records answer nothing for a repository that no longer exists
 
   expect(await commitTitlesIfPresent(runCommand, repo, [commit])).toEqual(new Map());
   expect(await diffFileCountsIfPresent(runCommand, repo, commit, commit)).toBeNull();
+});
+
+/** Leaves `main` for a new branch with one commit; answers that commit. */
+function commitStack(): string {
+  git(repo, "checkout", "--quiet", "-b", "stacked");
+  git(repo, ...IDENTITY, "commit", "--quiet", "--allow-empty", "-m", "the predecessor's change");
+  return git(repo, "rev-parse", "HEAD");
+}
+
+test("stackInHistory answers the stack commit in the branch's history, null once it is on the target", async () => {
+  const stack = commitStack();
+  expect(await stackInHistory(runCommand, repo, { mainBranch: "main", baseSha: stack })).toBe(stack);
+
+  git(repo, "branch", "--force", "main", stack);
+  expect(await stackInHistory(runCommand, repo, { mainBranch: "main", baseSha: stack })).toBeNull();
+});
+
+test("stackInHistory answers null for a stack commit that was pruned", async () => {
+  const stack = commitStack();
+  git(repo, "reset", "--quiet", "--hard", "main");
+  git(repo, "reflog", "expire", "--expire=now", "--all");
+  git(repo, "prune", "--expire=now");
+  expect(() => git(repo, "cat-file", "-e", stack)).toThrow();
+
+  expect(await stackInHistory(runCommand, repo, { mainBranch: "main", baseSha: stack })).toBeNull();
+});
+
+test("stackInHistory throws for a target branch that does not exist", async () => {
+  const stack = commitStack();
+
+  await expect(stackInHistory(runCommand, repo, { mainBranch: "gone", baseSha: stack })).rejects.toThrow("refs/heads/gone");
 });

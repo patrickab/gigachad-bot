@@ -17,8 +17,10 @@ import { proofsDir, proofView } from "../central/central.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
 import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
-import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 describe("plans.finish on a landing stop", () => {
@@ -242,9 +244,10 @@ describe("plans.finish on a landing stop", () => {
   });
 
   // The process that lands is the parent of an after_merge hook, and the parent of the git that runs a pre-push hook.
+  // That git outlives it: the hook refuses the push, which would else go through behind the killed landing.
   const interruptions = [
     { at: "in its after_merge hook, before it is recorded", afterMerge: [["bash", "-c", "kill -9 $PPID"]], prePush: null },
-    { at: "at its push, after it is recorded", afterMerge: [], prePush: '#!/bin/bash\nrm "$0"\nkill -9 $(ps -o ppid= -p $PPID)\n' },
+    { at: "at its push, after it is recorded", afterMerge: [], prePush: '#!/bin/bash\nrm "$0"\nkill -9 $(ps -o ppid= -p $PPID)\nexit 1\n' },
   ];
   test.each(interruptions)("a landing killed $at is finished by the next plans.finish, each step once", async ({ afterMerge, prePush }) => {
     const repo = await registeredRepo();
@@ -327,7 +330,8 @@ describe("plans.finish on a landing stop", () => {
     expect(await finish(plan)).toHaveProperty("proof");
     const proofs = async () => Promise.all(readdirSync(proofsDir()).filter((name) => name.endsWith(".jsonl")).map((name) => proofView(name.slice(0, -".jsonl".length))));
     // The first proof's poke lands once (fails, a re-proof starts); the re-proof's poke finds the end handled.
-    await until(async () => (await proofs()).length === 2 && (await proofs()).every((proof) => proof.state === "failing") && (await liveWaveRunners(mergedWave)).length === 0, 60_000);
+    await until(async () => (await proofs()).length === 2 && (await proofs()).every((proof) => proof.state === "failing"), 60_000);
+    await runners.ended();
     expect((await readPlanState(plan.plan))!.stage).toBe("landing_failed");
     expect(await fixWavesOf(plan)).toEqual([]);
     expect((await readWave(mergedWave)).events.filter((event) => event.kind === "note")).toHaveLength(1);

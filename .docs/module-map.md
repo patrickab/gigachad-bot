@@ -656,7 +656,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │   │   │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │   │   │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
-│   │   │   ├── exploration/                      Lets many agents record, check and explain problems they find in a repository, and renders them as a Markdown report.
+│   │   │   ├── exploration/                      Lets many agents record, check and explain problems they find in a repository, and shows them as a report or a panel.
 │   │   │   │   ├── cli.ts                        The `memory-store exploration` command: record problems found in a repository, judge, settle and report them.
 │   │   │   │   ├── index.ts                      Library through which many agents record, check and resolve problems found in one repository, and get a report of them.
 │   │   │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
@@ -1858,8 +1858,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── public/                               Static files served as they are: the app's icons and the manifest that installs the phone UI.
 │   │   │   └── manifest.webmanifest              Web app manifest that lets a phone install the phone UI to its home screen.
 │   │   ├── tsconfig.json                         TypeScript settings of the web frontend, including the import aliases for in-repo packages.
-│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, setup file, time limit, compile cache and import aliases.
-│   │   ├── vitest.runner.ts                      Runs many test files in one worker, each as if it had the worker for itself: every file gets fresh modules of the app,…
+│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, workers shared between test files, compile cache, aliases.
+│   │   ├── vitest.runner.ts                      Test runner that lets frontend test files share a worker by undoing what each file changed before the next.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 │       ├── addresses.py                          The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.

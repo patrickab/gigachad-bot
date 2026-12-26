@@ -62,6 +62,10 @@ export interface NotifierOptions {
   skipScout?: (id: string) => boolean;
   /** The time of the session's last assistant message before this start; null: none, nothing is folded. */
   lastTurnAt: string | null;
+  /** From a heard change to its look; a change meanwhile starts it anew. Only tests set it. */
+  debounceMs?: number;
+  /** How long `stop` waits for a running look. Only tests set it. */
+  stopWaitMs?: number;
 }
 
 export interface Notifier {
@@ -69,7 +73,7 @@ export interface Notifier {
   look(): Promise<void>;
   /**
    * Sends nothing from now on; resolves when a running look has ended and given back what it claimed, after
-   * `STOP_WAIT_MS` at the latest: a stuck look must not keep its process from ending.
+   * `stopWaitMs` at the latest: a stuck look must not keep its process from ending.
    */
   stop(): Promise<void>;
 }
@@ -90,7 +94,7 @@ function relevant(name: string | Buffer | null): boolean {
 type NoticeLook = ActionResult<"notices.pending">;
 
 export function startNotifier(options: NotifierOptions): Notifier {
-  const { origin, repo, send, onError, lastTurnAt } = options;
+  const { origin, repo, send, onError, lastTurnAt, debounceMs = DEBOUNCE_MS, stopWaitMs = STOP_WAIT_MS } = options;
   let stopped = false;
   let running: Promise<void> | undefined;
   let again = false;
@@ -300,7 +304,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
   function schedule() {
     if (stopped) return;
     clearTimeout(timer);
-    timer = setTimeout(() => void look(), DEBOUNCE_MS);
+    timer = setTimeout(() => void look(), debounceMs);
     timer.unref?.();
   }
 
@@ -324,7 +328,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
       watchers.clear();
       if (running === undefined) return;
       const waitEnd = Promise.withResolvers<void>();
-      const waitTimer = setTimeout(waitEnd.resolve, STOP_WAIT_MS);
+      const waitTimer = setTimeout(waitEnd.resolve, stopWaitMs);
       await Promise.race([running, waitEnd.promise]);
       clearTimeout(waitTimer);
     },

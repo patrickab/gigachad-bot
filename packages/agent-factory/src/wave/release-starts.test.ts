@@ -215,5 +215,7 @@ describe("a start from an older release", () => {
     agents.isolated();
     await callAction("tasks.retry", { id: record.id, message: "try the other way" }, { sender: "orchestrator" });
     await until(async () => (await messagesTaken(record)).includes("From your orchestrator:\ntry the other way"));
+    // The cleanup ends the tool server before the runners: one still at work would start another.
+    await stopRunners(record);
   }, 60_000);
 });

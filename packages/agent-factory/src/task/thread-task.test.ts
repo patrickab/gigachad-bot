@@ -226,14 +226,16 @@ test(
       const heldGate = `if [ -f b.txt ]; then touch '${gateStarted}'; while [ ! -f '${gateReleased}' ]; do sleep 0.1; done; fi`;
       const repo = await makeThreadRepo(pi, Bun.YAML.stringify({ task_gates: [["bash", "-c", heldGate]] }));
       // The stream holds the first step's successor open while the target moves.
-      const pause = streamedText(["one ", "two ", "three ", "four"], { pauseMs: 1500 });
-      const request = fakePiPrompt(writeFileToolCall("start.txt", "s\n"), pause, writeFileToolCall("b.txt", "b\n"), readFileToolCall("moved.txt"), reply("added b"));
+      const heldBy = join(caseDir, "stream-released");
+      const heldStream = streamedText(["one ", "two"], { pauseMs: 0, heldBy });
+      const request = fakePiPrompt(writeFileToolCall("start.txt", "s\n"), heldStream, writeFileToolCall("b.txt", "b\n"), readFileToolCall("moved.txt"), reply("added b"));
       const wave = await startWave(repo, [{ key: "a", title: "feat: add b", request, review: false }]);
       await until(async () => (await listTasks()).some((task) => task.wave === wave.id), STATE_WAIT_MS);
       const record = (await listTasks()).find((task) => task.wave === wave.id)!;
       const session = { dir: record.sessionDir, id: record.sessionId };
-      await until(() => existsSync(join(sessionFolder(session), "start.txt")), STATE_WAIT_MS);
+      await until(() => existsSync(`${heldBy}.asked`), STATE_WAIT_MS);
       commitOnBranch(repo, wave.branch, "moved.txt", "MOVED-CONTENT\n");
+      writeFileSync(heldBy, "");
       await until(() => existsSync(gateStarted), STATE_WAIT_MS);
 
       // The coder's read of the file: nothing else puts its content into the conversation.
@@ -287,13 +289,20 @@ test(
     try {
       // The first step is told the output stop; the second ends the turn, the message steered in before it.
       const repo = await makeThreadRepo(pi, "task_gates: []\n", { outputStopTokens: 1 });
-      const pause = streamedText(["one ", "two ", "three ", "four"], { pauseMs: 1500 });
-      const request = fakePiPrompt(readFileToolCall("factory.yaml"), pause, readFileToolCall("factory.yaml"), reply("never"));
+      const heldBy = join(caseDir, "stream-released");
+      const heldStream = streamedText(["one ", "two"], { pauseMs: 0, heldBy });
+      const request = fakePiPrompt(readFileToolCall("factory.yaml"), heldStream, readFileToolCall("factory.yaml"), reply("never"));
       const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
       const session = { dir: record.sessionDir, id: record.sessionId };
       const isStopTold = async () => (await sessionEntries(await sessionFile(session))).some((entry) => entry.customType === OUTPUT_STOP_TYPE);
       await until(isStopTold, STATE_WAIT_MS);
       await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall("after.txt", "a\n"), reply("added after")) });
+      // Released earlier, the second step could end before the message is there to be pending.
+      await withThread(pi, session, async (engine, thread) => {
+        const isMessagePending = async () => JSON.stringify(await engine.pendingMessages(thread)).includes("after.txt");
+        await until(isMessagePending, STATE_WAIT_MS);
+      });
+      writeFileSync(heldBy, "");
       await until(() => existsSync(join(sessionFolder(session), "after.txt")), STATE_WAIT_MS);
       await settles(record, "blocked");
 

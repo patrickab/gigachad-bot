@@ -16,7 +16,7 @@ import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { commit as commitFile, declaration } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
-useInProcessRunners();
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const ORIGIN = "session-of-the-supervisor";
@@ -71,6 +71,8 @@ function expectWorktreeGone(repo: string, proof: ProofView): void {
 
 describe("gates.prove", () => {
   test("passed: after_create runs in a fresh worktree of the tip, every merge gate passes, without FACTORY_BASE or FACTORY_CHANGED", async () => {
+    // The one proof here in a runner process of its own, as in production.
+    runners.isolated();
     const repo = repoWith(
       [
         "hooks:",
@@ -119,11 +121,14 @@ describe("gates.prove", () => {
 });
 
 test("waves.start on an unproven tip builds at once: a failing proof blocks it before any task starts, waves.retry proves the fixed tip", async () => {
-  const repo = repoWith(['merge_gates:', '  - [test, -f, fixed]', ""].join("\n"));
+  // The proof runs until the started wave was seen: a failing one blocks it within milliseconds.
+  const released = join(caseDir, "proof-released");
+  const repo = repoWith(`merge_gates:\n  - [sh, -c, "until test -e ${released}; do sleep 0.05; done; test -f fixed"]\n`);
   await callAction("repos.add", {}, { cwd: repo });
   const params = { tag: "proof/w1", title: "feat: wave", request: "r", tasks: [{ key: "a", title: "feat: a", request: "do a" }] };
   const { wave } = (await callAction("waves.start", params, { cwd: repo, origin: ORIGIN })) as { wave: WaveView };
   expect(wave.stage).toBe("building");
+  writeFileSync(released, "");
   await callAction("tasks.wait", { wave: wave.id, timeoutMs: 60_000 });
   const { wave: blocked } = (await callAction("waves.get", { id: wave.id })) as { wave: WaveView };
   expect([blocked.stage, blocked.reason, blocked.tasks[0]?.taskId]).toEqual(["blocked", "gates", null]);

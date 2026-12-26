@@ -50,8 +50,8 @@ A page in `app/` gives an address its screen; before the first request the page 
 | [`package.json`](frontend/package.json.md)             | Package manifest of the web frontend: its dependencies and the dev, build, lint, test and API type commands. |
 | [`postcss.config.mjs`](frontend/postcss.config.mjs.md) | Turns on Tailwind CSS for the frontend's stylesheets, as the only PostCSS plugin. |
 | [`tsconfig.json`](frontend/tsconfig.json.md)           | TypeScript settings of the web frontend, including the import aliases for in-repo packages. |
-| [`vitest.config.ts`](frontend/vitest.config.ts.md)     | Configures the frontend's unit tests: simulated browser, setup file, time limit, compile cache and import aliases. |
-| [`vitest.runner.ts`](frontend/vitest.runner.ts.md)     | Runs many test files in one worker, each as if it had the worker for itself: every file gets fresh modules of the app,… |
+| [`vitest.config.ts`](frontend/vitest.config.ts.md)     | Configures the frontend's unit tests: simulated browser, workers shared between test files, compile cache, aliases. |
+| [`vitest.runner.ts`](frontend/vitest.runner.ts.md)     | Test runner that lets frontend test files share a worker by undoing what each file changed before the next. |
 | [`vitest.setup.ts`](frontend/vitest.setup.ts.md)       | Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps. |
 
 ## Entry points

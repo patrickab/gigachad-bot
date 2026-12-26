@@ -4,7 +4,7 @@ The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, 
 
 Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech themselves through shared hooks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag; menus, selects and disclosure rows keep their own open state, and the open branches of trees given a storage key and the chat column's width stay in browser storage.
 
-Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a floating window for its preview, centered on the browser window instead of the main content. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour.
+Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, which centers them in the app window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a floating window for its preview. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour. `snap-view/` shows any content as a window floating over the app that snaps into the sidebar, the side panel or a tab.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 ## Where to change
 
 - Change how the finders built on the shared picker highlight rows, handle keys or show their preview, and how those search that do not filter their rows themselves: `src/frontend/components/ui/CommandPicker.tsx`
-- Change where dialogs and floating windows are centered when sidebars are open: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change how floating views are dragged and snap into the sidebar, side panel or a tab: `src/frontend/components/ui/snap-view`
 - Change the send, stop or dictation button of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
 - Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
 - Change the top bar, its slots, how its controls collapse, or where pages below it start; the app shell sets a conversation's own offset: `src/frontend/components/ui/top-bar`
