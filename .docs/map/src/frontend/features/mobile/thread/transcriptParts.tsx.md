@@ -33,7 +33,9 @@ Facts:
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/thread/shown.tsx`](shown.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptRows.ts`](transcriptRows.ts.md)
+- [`src/frontend/features/pi/FactoryNoticeRows.tsx`](../../pi/FactoryNoticeRows.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/factoryNotices.ts`](../../../lib/domain/factoryNotices.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -47,19 +49,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:68-74` |
-| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:237` |
-| [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:107-113` |
-| [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 | Consecutive tool calls and thoughts as one row; a single one shows as itself. | `src/frontend/features/mobile/thread/transcriptParts.tsx:299-316` |
-| [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:174-191` |
-| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 | One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. | `src/frontend/features/mobile/thread/transcriptParts.tsx:240-284` |
-| [`UserMessage`](#interface-UserMessage) | function | ×1 | ×2 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:49-65` |
-| [`ToolCallRowProps`](#interface-ToolCallRowProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:115-129` |
-| [`argumentPreview`](#interface-argumentPreview) | function | ×0 | ×0 | What a tool call's arguments are about, in one line: its command or path, else its first text argument. | `src/frontend/features/mobile/thread/transcriptParts.tsx:132-138` |
+| [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:71-77` |
+| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:253` |
+| [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:110-116` |
+| [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 | Consecutive tool calls and thoughts as one row; a single one shows as itself. | `src/frontend/features/mobile/thread/transcriptParts.tsx:315-332` |
+| [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:177-194` |
+| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 | One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. | `src/frontend/features/mobile/thread/transcriptParts.tsx:256-300` |
+| [`UserMessage`](#interface-UserMessage) | function | ×1 | ×2 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:52-68` |
+| [`ToolCallRowProps`](#interface-ToolCallRowProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:118-132` |
+| [`argumentPreview`](#interface-argumentPreview) | function | ×0 | ×0 | What a tool call's arguments are about, in one line: its command or path, else its first text argument. | `src/frontend/features/mobile/thread/transcriptParts.tsx:135-141` |
 
 <a id="interface-AssistantMessage"></a>
 
-**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:68-74` · function · ×1 files · ×2 uses
+**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:71-77` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AssistantMessage({ text, streaming = false }: { text: string; streaming?: boolean })
@@ -69,7 +71,7 @@ The agent's reply as markdown; `streaming` while it is still being written.
 
 <a id="interface-NOTICE_TONE"></a>
 
-**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:237` · constant · ×1 files · ×1 uses
+**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:253` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const NOTICE_TONE
@@ -77,7 +79,7 @@ export const NOTICE_TONE
 
 <a id="interface-ReasoningBlock"></a>
 
-**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:107-113` · function · ×1 files · ×1 uses
+**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:110-116` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ReasoningBlock({ text }: { text: string })
@@ -87,7 +89,7 @@ Reasoning, folded to one "Thinking" row.
 
 <a id="interface-StepGroup"></a>
 
-**`StepGroup`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:299-316` · constant · ×1 files · ×1 uses
+**`StepGroup`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:315-332` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const StepGroup
@@ -97,7 +99,7 @@ Consecutive tool calls and thoughts as one row; a single one shows as itself.
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:174-191` · function · ×1 files · ×1 uses
+**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:177-194` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps)
@@ -107,7 +109,7 @@ One tool call as a single row; a tap opens its input (a codemode call's script),
 
 <a id="interface-TranscriptItemView"></a>
 
-**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:240-284` · constant · ×1 files · ×2 uses
+**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:256-300` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TranscriptItemView
@@ -117,7 +119,7 @@ One thread item at phone width; `isThreadRunning` marks a tool call without answ
 
 <a id="interface-UserMessage"></a>
 
-**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:49-65` · function · ×1 files · ×2 uses
+**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:52-68` · function · ×1 files · ×2 uses
 
 ```tsx
 export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] })
@@ -127,7 +129,7 @@ The user's message: a right-aligned bubble with its markdown, attached images an
 
 <a id="interface-ToolCallRowProps"></a>
 
-**`ToolCallRowProps`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:115-129` · interface · ×0 files · ×0 uses
+**`ToolCallRowProps`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:118-132` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ToolCallRowProps
@@ -135,7 +137,7 @@ export interface ToolCallRowProps
 
 <a id="interface-argumentPreview"></a>
 
-**`argumentPreview`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:132-138` · function · ×0 files · ×0 uses
+**`argumentPreview`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:135-141` · function · ×0 files · ×0 uses
 
 ```tsx
 export function argumentPreview(input: Json): string
