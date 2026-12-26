@@ -153,7 +153,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
 | [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:19-25` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:46-53` |
-| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:844-849` |
+| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:843-848` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×6 | ×8 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
 | [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×6 | ×10 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`ArchitectureOperation`](domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:97-118` |
@@ -705,7 +705,7 @@ Everything that differs between attachment kinds, in one place.
 export function fileContentOf(path: string, text: string): FileContent
 ```
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:844-849` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:843-848` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>

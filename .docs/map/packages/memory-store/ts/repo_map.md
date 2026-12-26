@@ -33,7 +33,7 @@ A read of the whole map takes the files from git, analyses their source and atta
 | [`checks/`](repo_map/checks.md)                      | Has agents check the map's notes and overviews against the source, and remembers what they checked and corrected. |
 | [`cli/`](repo_map/cli.md)                            | The subcommands of the `repo-map` command line tool: view, render and populate a map, or list affected tests. |
 | [`deploy/`](repo_map/deploy.md)                      | Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale. |
-| [`explore/`](repo_map/explore.md)                    | Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts. |
+| [`explore/`](repo_map/explore.md)                    | Runs agents that explore a repository for problems and check what was found, and remembers their jobs across aborts. |
 | [`module-map/`](repo_map/module-map.md)              | Decides which files belong to a repository's map and reads the comment line at the top of each. |
 | [`notes/`](repo_map/notes.md)                        | Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid. |
 | [`pages/`](repo_map/pages.md)                        | Checks and stores the overview of each directory, and decides which version is shown and when it is out of date. |

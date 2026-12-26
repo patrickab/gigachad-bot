@@ -88,6 +88,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
+- [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
 - [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
@@ -171,6 +172,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`uploadFile`](client/api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
 | [`uploadFile`](client/api/uploads.ts.md#interface-uploadFile) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`CheckpointId`](domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
+| [`FindingsPanel`](client/api/findings.ts.md#interface-FindingsPanel) | type | ×3 | ×11 |  | `src/frontend/lib/client/api/findings.ts:8` |
+| [`FindingsPanel`](client/api/findings.ts.md#interface-FindingsPanel) | re-export | ×3 | ×11 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | re-export | ×3 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`archiveSessionRow`](client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
@@ -215,6 +218,14 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`BrowserStatus`](client/streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:20-30` |
 | [`CanvasEndpoint`](client/api/canvases.ts.md#interface-CanvasEndpoint) | type | ×2 | ×5 | API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`). | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`CanvasEndpoint`](client/api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
+| [`Explanation`](client/api/findings.ts.md#interface-Explanation) | type | ×2 | ×2 |  | `src/frontend/lib/client/api/findings.ts:13` |
+| [`Explanation`](client/api/findings.ts.md#interface-Explanation) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`FindingDetails`](client/api/findings.ts.md#interface-FindingDetails) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/findings.ts:12` |
+| [`FindingDetails`](client/api/findings.ts.md#interface-FindingDetails) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`FindingHead`](client/api/findings.ts.md#interface-FindingHead) | type | ×2 | ×9 |  | `src/frontend/lib/client/api/findings.ts:11` |
+| [`FindingHead`](client/api/findings.ts.md#interface-FindingHead) | re-export | ×2 | ×9 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`FindingRef`](client/api/findings.ts.md#interface-FindingRef) | type | ×2 | ×23 |  | `src/frontend/lib/client/api/findings.ts:10` |
+| [`FindingRef`](client/api/findings.ts.md#interface-FindingRef) | re-export | ×2 | ×23 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`HostChoice`](client/api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:96` |
 | [`HostChoice`](client/api/system.ts.md#interface-HostChoice) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`IDLE_SESSION_STATUS`](client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
@@ -223,6 +234,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`MachineStatus`](client/api/system.ts.md#interface-MachineStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`OpenedWorkbenchChat`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×9 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
 | [`OpenedWorkbenchChat`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×2 | ×9 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
+| [`PanelSection`](client/api/findings.ts.md#interface-PanelSection) | type | ×2 | ×6 | A collapsed section, filled only when asked for. | `src/frontend/lib/client/api/findings.ts:17` |
+| [`PanelSection`](client/api/findings.ts.md#interface-PanelSection) | re-export | ×2 | ×6 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`PendingMessage`](domain/threads.ts.md#interface-PendingMessage) | re-export | ×2 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`PiFileScope`](client/api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`PiFileScope`](client/api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
@@ -289,6 +302,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`parseFiles`](client/api/uploads.ts.md#interface-parseFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`postSideQuestion`](client/api/threads.ts.md#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:259-262` |
 | [`postSideQuestion`](client/api/threads.ts.md#interface-postSideQuestion) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`readFindingDetails`](client/api/findings.ts.md#interface-readFindingDetails) | function | ×2 | ×2 | The details of `findings` in the order asked. | `src/frontend/lib/client/api/findings.ts:30-34` |
+| [`readFindingDetails`](client/api/findings.ts.md#interface-readFindingDetails) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readThreadWorkspaceDiff`](client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
 | [`readThreadWorkspaceDiff`](client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`refreshProviderUsage`](client/state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
@@ -338,10 +353,14 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`FactoryViewRead`](client/state/factoryViews.ts.md#interface-FactoryViewRead) | interface | ×1 | ×1 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:21-26` |
 | [`FileMove`](client/state/fileEvents.ts.md#interface-FileMove) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
 | [`FileMove`](client/state/fileEvents.ts.md#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/client/state/fileEvents.ts:6-9` |
+| [`FindingSection`](client/api/findings.ts.md#interface-FindingSection) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/findings.ts:9` |
+| [`FindingSection`](client/api/findings.ts.md#interface-FindingSection) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`KEEP_EQUAL`](client/state/resources.ts.md#interface-KEEP_EQUAL) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`KEEP_EQUAL`](client/state/resources.ts.md#interface-KEEP_EQUAL) | constant | ×1 | ×1 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:27` |
 | [`LegacySessionItems`](client/api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:105-109` |
 | [`LegacySessionItems`](client/api/threads.ts.md#interface-LegacySessionItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`Level`](client/api/findings.ts.md#interface-Level) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:15` |
+| [`Level`](client/api/findings.ts.md#interface-Level) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveNotice`](client/state/liveThread.ts.md#interface-LiveNotice) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
 | [`LiveNotice`](client/state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:54-59` |
 | [`LiveThread`](client/state/liveThread.ts.md#interface-LiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
@@ -463,7 +482,9 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`deleteWorktreeBranch`](client/api/git.ts.md#interface-deleteWorktreeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deviceHeaders`](client/http/deviceId.ts.md#interface-deviceHeaders) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
 | [`deviceHeaders`](client/http/deviceId.ts.md#interface-deviceHeaders) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/deviceId.ts | `src/frontend/lib/client/index.ts:8` |
-| [`editTopics`](client/api/memory.ts.md#interface-editTopics) | function | ×1 | ×1 | Apply `edits` as the user; edits on one topic are all-or-nothing, each reports its result in order. | `src/frontend/lib/client/api/memory.ts:35-38` |
+| [`dismissFindings`](client/api/findings.ts.md#interface-dismissFindings) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:36-38` |
+| [`dismissFindings`](client/api/findings.ts.md#interface-dismissFindings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`editTopics`](client/api/memory.ts.md#interface-editTopics) | function | ×1 | ×1 | Apply `edits` as the user; edits on one topic are all-or-nothing, each reports its result in order. | `src/frontend/lib/client/api/memory.ts:17-20` |
 | [`editTopics`](client/api/memory.ts.md#interface-editTopics) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchHosts`](client/api/system.ts.md#interface-fetchHosts) | function | ×1 | ×1 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:102-104` |
 | [`fetchHosts`](client/api/system.ts.md#interface-fetchHosts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
@@ -545,12 +566,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:63-65` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
-| [`listExplorations`](client/api/findings.ts.md#interface-listExplorations) | function | ×1 | ×1 | The paths of the explorations kept for the repository at folder `repo`, the last changed first; with `sessions` only… | `src/frontend/lib/client/api/findings.ts:5-8` |
-| [`listExplorations`](client/api/findings.ts.md#interface-listExplorations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listOpenAsks`](client/api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:9-12` |
 | [`listOpenAsks`](client/api/decisions.ts.md#interface-listOpenAsks) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
-| [`loadFindingsOverview`](client/api/findings.ts.md#interface-loadFindingsOverview) | function | ×1 | ×1 | The findings of the exploration at `path` as Markdown, with `sessions` only those these recorded. | `src/frontend/lib/client/api/findings.ts:11-14` |
-| [`loadFindingsOverview`](client/api/findings.ts.md#interface-loadFindingsOverview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadLatexTemplates`](client/api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadLatexTemplates`](client/api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadPluginPage`](client/api/plugins.ts.md#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
@@ -615,13 +632,15 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`readArchitecture`](client/api/architecture.ts.md#interface-readArchitecture) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readFileRootRendered`](client/api/fileroots.ts.md#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:65-68` |
 | [`readFileRootRendered`](client/api/fileroots.ts.md#interface-readFileRootRendered) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`readFindingsPanel`](client/api/findings.ts.md#interface-readFindingsPanel) | function | ×1 | ×1 | With `sessions` narrowed to the findings these agent sessions saw; `open` names the collapsed sections to fill. | `src/frontend/lib/client/api/findings.ts:20-27` |
+| [`readFindingsPanel`](client/api/findings.ts.md#interface-readFindingsPanel) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readSessionTranscript`](client/state/sessionRows.ts.md#interface-readSessionTranscript) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`readSessionTranscript`](client/state/sessionRows.ts.md#interface-readSessionTranscript) | function | ×1 | ×1 | The newest page of `row`'s thread, an imported one's history before it when the page reaches the thread's start. | `src/frontend/lib/client/state/sessionRows.ts:386-396` |
 | [`readShareAccess`](client/api/shareLinks.ts.md#interface-readShareAccess) | function | ×1 | ×1 | What the target's live link allows, null without one. | `src/frontend/lib/client/api/shareLinks.ts:23-26` |
 | [`readShareAccess`](client/api/shareLinks.ts.md#interface-readShareAccess) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readSharedResource`](client/api/shareLinks.ts.md#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:38-40` |
 | [`readSharedResource`](client/api/shareLinks.ts.md#interface-readSharedResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
-| [`readTopic`](client/api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:30-32` |
+| [`readTopic`](client/api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:12-14` |
 | [`readTopic`](client/api/memory.ts.md#interface-readTopic) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`reasoningLevelsResource`](client/state/resources.ts.md#interface-reasoningLevelsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`reasoningLevelsResource`](client/state/resources.ts.md#interface-reasoningLevelsResource) | constant | ×1 | ×1 | Reasoning levels a model accepts, `[]` when it cannot reason. | `src/frontend/lib/client/state/resources.ts:41` |
@@ -647,6 +666,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`renameSessionRow`](client/state/sessionRows.ts.md#interface-renameSessionRow) | function | ×1 | ×1 | Names the session, also in Pi's terminal. | `src/frontend/lib/client/state/sessionRows.ts:354-357` |
 | [`renameThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
 | [`renameThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
+| [`reopenFindings`](client/api/findings.ts.md#interface-reopenFindings) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:40-42` |
+| [`reopenFindings`](client/api/findings.ts.md#interface-reopenFindings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`repoMapExplorerUrl`](client/urls.ts.md#interface-repoMapExplorerUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`repoMapExplorerUrl`](client/urls.ts.md#interface-repoMapExplorerUrl) | function | ×1 | ×2 | The repo-map explorer's page on `repository`, by its name in the repo map. | `src/frontend/lib/client/urls.ts:68-70` |
 | [`resetResources`](client/state/resource.ts.md#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:235-238` |
@@ -702,6 +723,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`startClaudeSignIn`](client/api/system.ts.md#interface-startClaudeSignIn) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`startFactoryPreview`](client/api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:37-39` |
 | [`startFactoryPreview`](client/api/factory.ts.md#interface-startFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
+| [`startFindingsCleanUp`](client/api/findings.ts.md#interface-startFindingsCleanUp) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:44-46` |
+| [`startFindingsCleanUp`](client/api/findings.ts.md#interface-startFindingsCleanUp) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`startKernel`](client/api/jupyter.ts.md#interface-startKernel) | function | ×1 | ×2 | Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one. | `src/frontend/lib/client/api/jupyter.ts:11-13` |
 | [`startKernel`](client/api/jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/jupyter.ts | `src/frontend/lib/client/index.ts:11` |
 | [`startRedeploy`](client/api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:90-92` |
@@ -734,7 +757,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`threadOfSession`](client/state/sessionRows.ts.md#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:326-330` |
 | [`threadUsageResource`](client/state/threadUsage.ts.md#interface-threadUsageResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadUsage.ts | `src/frontend/lib/client/index.ts:31` |
 | [`threadUsageResource`](client/state/threadUsage.ts.md#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:25-27` |
-| [`topicTree`](client/api/memory.ts.md#interface-topicTree) | function | ×1 | ×2 | The topics below `path` with all levels under them, the whole tree without it. | `src/frontend/lib/client/api/memory.ts:25-27` |
+| [`topicTree`](client/api/memory.ts.md#interface-topicTree) | function | ×1 | ×2 | The topics below `path` with all levels under them, the whole tree without it. | `src/frontend/lib/client/api/memory.ts:7-9` |
 | [`topicTree`](client/api/memory.ts.md#interface-topicTree) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`transcribeDictation`](client/api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:83-87` |
 | [`transcribeDictation`](client/api/system.ts.md#interface-transcribeDictation) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1159,6 +1182,16 @@ Defined in [`src/frontend/lib/client/api/uploads.ts`](client/api/uploads.ts.md#i
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-CheckpointId)
 
+**`FindingsPanel`** · `src/frontend/lib/client/api/findings.ts:8` · type · ×3 files · ×11 uses
+
+```ts
+export type FindingsPanel
+```
+
+**`FindingsPanel`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×11 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-FindingsPanel)
+
 **`Harness`** · `src/frontend/lib/client/index.ts:30` · re-export · ×3 files · ×5 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-Harness)
@@ -1423,6 +1456,46 @@ API path of one canvas's snapshot and `/mutations` routes: the owner's by key, o
 
 Defined in [`src/frontend/lib/client/api/canvases.ts`](client/api/canvases.ts.md#interface-CanvasEndpoint)
 
+**`Explanation`** · `src/frontend/lib/client/api/findings.ts:13` · type · ×2 files · ×2 uses
+
+```ts
+export type Explanation
+```
+
+**`Explanation`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-Explanation)
+
+**`FindingDetails`** · `src/frontend/lib/client/api/findings.ts:12` · type · ×2 files · ×4 uses
+
+```ts
+export type FindingDetails
+```
+
+**`FindingDetails`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×4 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-FindingDetails)
+
+**`FindingHead`** · `src/frontend/lib/client/api/findings.ts:11` · type · ×2 files · ×9 uses
+
+```ts
+export type FindingHead
+```
+
+**`FindingHead`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×9 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-FindingHead)
+
+**`FindingRef`** · `src/frontend/lib/client/api/findings.ts:10` · type · ×2 files · ×23 uses
+
+```ts
+export type FindingRef
+```
+
+**`FindingRef`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×23 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-FindingRef)
+
 **`HostChoice`** · `src/frontend/lib/client/api/system.ts:96` · type · ×2 files · ×3 uses
 
 ```ts
@@ -1464,6 +1537,18 @@ An opened workbench chat: its thread, the file's link, its kind, folder, for a P
 **`OpenedWorkbenchChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×9 uses
 
 Defined in [`src/frontend/lib/client/api/workbench.ts`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat)
+
+**`PanelSection`** · `src/frontend/lib/client/api/findings.ts:17` · type · ×2 files · ×6 uses
+
+```ts
+export type PanelSection
+```
+
+A collapsed section, filled only when asked for.
+
+**`PanelSection`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×6 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-PanelSection)
 
 **`PendingMessage`** · `src/frontend/lib/client/index.ts:30` · re-export · ×2 files · ×4 uses
 
@@ -1846,6 +1931,18 @@ A hidden fork of the thread at its latest checkpoint, for a `/btw` side question
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-postSideQuestion)
 
+**`readFindingDetails`** · `src/frontend/lib/client/api/findings.ts:30-34` · function · ×2 files · ×2 uses
+
+```ts
+export async function readFindingDetails(repo: string, findings: readonly FindingRef[]): Promise<FindingDetails[]>
+```
+
+The details of `findings` in the order asked.
+
+**`readFindingDetails`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-readFindingDetails)
+
 **`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:44-46` · function · ×2 files · ×2 uses
 
 ```ts
@@ -2138,6 +2235,16 @@ export interface FileMove
 
 A file that changed its path: `from` and `to` are absolute paths.
 
+**`FindingSection`** · `src/frontend/lib/client/api/findings.ts:9` · type · ×1 files · ×2 uses
+
+```ts
+export type FindingSection
+```
+
+**`FindingSection`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-FindingSection)
+
 **`KEEP_EQUAL`** · `src/frontend/lib/client/index.ts:27` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](client/state/resources.ts.md#interface-KEEP_EQUAL)
@@ -2159,6 +2266,16 @@ export interface LegacySessionItems
 **`LegacySessionItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-LegacySessionItems)
+
+**`Level`** · `src/frontend/lib/client/api/findings.ts:15` · type · ×1 files · ×1 uses
+
+```ts
+export type Level
+```
+
+**`Level`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-Level)
 
 **`LiveNotice`** · `src/frontend/lib/client/index.ts:25` · re-export · ×1 files · ×1 uses
 
@@ -2831,7 +2948,17 @@ export function deviceHeaders(): Record<string, string>
 
 Defined in [`src/frontend/lib/client/http/deviceId.ts`](client/http/deviceId.ts.md#interface-deviceHeaders)
 
-**`editTopics`** · `src/frontend/lib/client/api/memory.ts:35-38` · function · ×1 files · ×1 uses
+**`dismissFindings`** · `src/frontend/lib/client/api/findings.ts:36-38` · function · ×1 files · ×1 uses
+
+```ts
+export async function dismissFindings(repo: string, findings: readonly FindingRef[], reason: string): Promise<void>
+```
+
+**`dismissFindings`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-dismissFindings)
+
+**`editTopics`** · `src/frontend/lib/client/api/memory.ts:17-20` · function · ×1 files · ×1 uses
 
 ```ts
 export async function editTopics(edits: TopicEdit[]): Promise<EditResult[]>
@@ -3308,18 +3435,6 @@ Recorded entries, plus the factory's decisions of the Pi session `origin` when g
 
 Defined in [`src/frontend/lib/client/api/decisions.ts`](client/api/decisions.ts.md#interface-listDecided)
 
-**`listExplorations`** · `src/frontend/lib/client/api/findings.ts:5-8` · function · ×1 files · ×1 uses
-
-```ts
-export async function listExplorations(repo: string, sessions: readonly string[] = []): Promise<string[]>
-```
-
-The paths of the explorations kept for the repository at folder `repo`, the last changed first; with `sessions` only those holding a finding these agent sessions recorded.
-
-**`listExplorations`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-listExplorations)
-
 **`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:9-12` · function · ×1 files · ×1 uses
 
 ```ts
@@ -3331,18 +3446,6 @@ The open asks, oldest first.
 **`listOpenAsks`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/decisions.ts`](client/api/decisions.ts.md#interface-listOpenAsks)
-
-**`loadFindingsOverview`** · `src/frontend/lib/client/api/findings.ts:11-14` · function · ×1 files · ×1 uses
-
-```ts
-export async function loadFindingsOverview(path: string, sessions: readonly string[] = []): Promise<string>
-```
-
-The findings of the exploration at `path` as Markdown, with `sessions` only those these recorded.
-
-**`loadFindingsOverview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-loadFindingsOverview)
 
 **`loadLatexTemplates`** · `src/frontend/lib/client/api/latex.ts:52-54` · function · ×1 files · ×1 uses
 
@@ -3713,6 +3816,21 @@ export async function readFileRootRendered(path: string): Promise<string>
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](client/api/fileroots.ts.md#interface-readFileRootRendered)
 
+**`readFindingsPanel`** · `src/frontend/lib/client/api/findings.ts:20-27` · function · ×1 files · ×1 uses
+
+```ts
+export async function readFindingsPanel(
+  repo: string,
+  request: { sessions?: readonly string[]; exploration?: string; open?: readonly PanelSection[] },
+): Promise<FindingsPanel>
+```
+
+With `sessions` narrowed to the findings these agent sessions saw; `open` names the collapsed sections to fill.
+
+**`readFindingsPanel`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-readFindingsPanel)
+
 **`readSessionTranscript`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/sessionRows.ts.md#interface-readSessionTranscript)
@@ -3749,7 +3867,7 @@ export async function readSharedResource(secret: string): Promise<SharedResource
 
 Defined in [`src/frontend/lib/client/api/shareLinks.ts`](client/api/shareLinks.ts.md#interface-readSharedResource)
 
-**`readTopic`** · `src/frontend/lib/client/api/memory.ts:30-32` · function · ×1 files · ×1 uses
+**`readTopic`** · `src/frontend/lib/client/api/memory.ts:12-14` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readTopic(path: string): Promise<Topic>
@@ -3901,6 +4019,16 @@ Rename the branch of the thread's workspace; the factory refuses a taken or inva
 **`renameThreadWorkspace`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace)
+
+**`reopenFindings`** · `src/frontend/lib/client/api/findings.ts:40-42` · function · ×1 files · ×1 uses
+
+```ts
+export async function reopenFindings(repo: string, findings: readonly FindingRef[]): Promise<void>
+```
+
+**`reopenFindings`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-reopenFindings)
 
 **`repoMapExplorerUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×2 uses
 
@@ -4219,6 +4347,16 @@ export function startFactoryPreview(id: string): Promise<FactoryPreview>
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](client/api/factory.ts.md#interface-startFactoryPreview)
 
+**`startFindingsCleanUp`** · `src/frontend/lib/client/api/findings.ts:44-46` · function · ×1 files · ×1 uses
+
+```ts
+export async function startFindingsCleanUp(repo: string): Promise<void>
+```
+
+**`startFindingsCleanUp`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-startFindingsCleanUp)
+
 **`startKernel`** · `src/frontend/lib/client/api/jupyter.ts:11-13` · function · ×1 files · ×2 uses
 
 ```ts
@@ -4408,7 +4546,7 @@ Defined in [`src/frontend/lib/client/state/threadUsage.ts`](client/state/threadU
 export function threadUsageResource(threadId: string): Resource<ThreadUsage>
 ```
 
-**`topicTree`** · `src/frontend/lib/client/api/memory.ts:25-27` · function · ×1 files · ×2 uses
+**`topicTree`** · `src/frontend/lib/client/api/memory.ts:7-9` · function · ×1 files · ×2 uses
 
 ```ts
 export async function topicTree(path?: string): Promise<TopicNode[]>

@@ -36,13 +36,14 @@ Facts:
 - [`src/frontend/features/pi/RepoWiki.tsx`](../pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/pi/useThreadFindings.tsx`](../pi/useThreadFindings.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePiRepositories`](#interface-usePiRepositories) | function | ×9 | ×10 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
-| [`piSessionRepository`](#interface-piSessionRepository) | function | ×8 | ×8 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
+| [`usePiRepositories`](#interface-usePiRepositories) | function | ×10 | ×11 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
+| [`piSessionRepository`](#interface-piSessionRepository) | function | ×9 | ×9 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
 | [`piSessionFolder`](#interface-piSessionFolder) | function | ×2 | ×3 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:56-59` |
 | [`piSessionPlace`](#interface-piSessionPlace) | function | ×2 | ×2 | Where a session ran, as a list names it: its checkout and named worktree, else its folder. | `src/frontend/features/threads/sessionCheckouts.ts:62-67` |
 | [`usePiRepositoriesRead`](#interface-usePiRepositoriesRead) | function | ×2 | ×2 | The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed. | `src/frontend/features/threads/sessionCheckouts.ts:15-18` |
@@ -52,7 +53,7 @@ Facts:
 
 <a id="interface-usePiRepositories"></a>
 
-**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×9 files · ×10 uses
+**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×10 files · ×11 uses
 
 ```ts
 export function usePiRepositories(): PiRepository[]
@@ -62,7 +63,7 @@ The checkouts under `~/git`, empty until read.
 
 <a id="interface-piSessionRepository"></a>
 
-**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×8 files · ×8 uses
+**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×9 files · ×9 uses
 
 ```ts
 export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined

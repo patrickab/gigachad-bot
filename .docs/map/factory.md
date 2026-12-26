@@ -20,14 +20,19 @@ The check script runs its steps in a clean environment: with `--changed` or `--a
 
 ## Contents
 
-| Name                                                  | Description |
-| ----------------------------------------------------- | --- |
-| [`gates.sh`](factory/gates.sh.md)                     | The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory. |
-| [`preview.sh`](factory/preview.sh.md)                 | Starts and stops the copy of the app the factory's final review checks, and shows the owner's plans in a preview. |
-| [`preview_factory.py`](factory/preview_factory.py.md) | The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only… |
-| [`suite_times.py`](factory/suite_times.py.md)         | Measures how long each test suite of a check run takes and prints a report of the slowest tests and files. |
+| Name                                                    | Description |
+| ------------------------------------------------------- | --- |
+| [`gates.sh`](factory/gates.sh.md)                       | The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory. |
+| [`preview.sh`](factory/preview.sh.md)                   | Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings. |
+| [`preview_factory.py`](factory/preview_factory.py.md)   | The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only… |
+| [`preview_findings.ts`](factory/preview_findings.ts.md) | Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged… |
+| [`suite_times.py`](factory/suite_times.py.md)           | Measures how long each test suite of a check run takes and prints a report of the slowest tests and files. |
 
 ## Entry points
 
 - [`factory/gates.sh`](factory/gates.sh.md) — Checks and tests, run by hand and by the factory
 - [`factory/preview.sh`](factory/preview.sh.md) — Review preview of a wave, called by the factory
+
+## Imports from
+
+- [`packages/memory-store/ts/exploration/`](packages/memory-store/ts/exploration.md)

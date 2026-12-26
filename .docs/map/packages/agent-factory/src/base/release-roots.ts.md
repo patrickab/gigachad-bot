@@ -19,6 +19,7 @@ Which release of the factory runs: the release links, the factory roots runners 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
@@ -39,7 +40,7 @@ Which release of the factory runs: the release links, the factory roots runners 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×8 | ×11 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
+| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×9 | ×13 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
 | [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×7 | ×11 | The factory root of the running code. | `packages/agent-factory/src/base/release-roots.ts:55` |
 | [`releaseOfPath`](#interface-releaseOfPath) | function | ×3 | ×3 | The commit of the release that holds `path`, null for a path outside every release. | `packages/agent-factory/src/base/release-roots.ts:27-29` |
 | [`commitsBehindRelease`](#interface-commitsBehindRelease) | function | ×2 | ×2 | The commits of `head` that the release `current` lacks and that touch what the factory in `packageDir` runs on, newest… | `packages/agent-factory/src/base/release-roots.ts:43-52` |
@@ -51,7 +52,7 @@ Which release of the factory runs: the release links, the factory roots runners 
 
 <a id="interface-currentFactoryRoot"></a>
 
-**`currentFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:58-63` · function · ×8 files · ×11 uses
+**`currentFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:58-63` · function · ×9 files · ×13 uses
 
 ```ts
 export async function currentFactoryRoot(): Promise<string>

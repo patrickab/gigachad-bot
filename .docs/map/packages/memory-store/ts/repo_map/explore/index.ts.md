@@ -9,7 +9,7 @@ The exploring passes of `repo-map populate`: the one list a new pass is added to
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](decoupling-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](workflow-pass.ts.md)
 

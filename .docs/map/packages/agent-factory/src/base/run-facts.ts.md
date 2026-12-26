@@ -60,6 +60,7 @@ Facts:
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
+- [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
@@ -91,8 +92,8 @@ Facts:
 | [`RunFacts`](#interface-RunFacts) | type | ×9 | ×16 |  | `packages/agent-factory/src/base/run-facts.ts:86-101` |
 | [`LaunchFact`](#interface-LaunchFact) | type | ×4 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:37-46` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×4 | ×7 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
+| [`appendToolFailure`](#interface-appendToolFailure) | function | ×4 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:164-168` |
 | [`GateFact`](#interface-GateFact) | type | ×3 | ×14 |  | `packages/agent-factory/src/base/run-facts.ts:60-72` |
-| [`appendToolFailure`](#interface-appendToolFailure) | function | ×3 | ×3 |  | `packages/agent-factory/src/base/run-facts.ts:164-168` |
 | [`readCommands`](#interface-readCommands) | function | ×3 | ×3 | The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. | `packages/agent-factory/src/base/run-facts.ts:348-350` |
 | [`AgentReading`](#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.… | `packages/agent-factory/src/base/run-facts.ts:52` |
 | [`PromptPartInput`](#interface-PromptPartInput) | type | ×2 | ×2 | A part of an agent's first context as its writer has it; the store keeps its text once by hash. | `packages/agent-factory/src/base/run-facts.ts:107` |
@@ -148,20 +149,20 @@ export type LaunchFact
 export type RuntimeSpan
 ```
 
+<a id="interface-appendToolFailure"></a>
+
+**`appendToolFailure`** · `packages/agent-factory/src/base/run-facts.ts:164-168` · function · ×4 files · ×4 uses
+
+```ts
+export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
+```
+
 <a id="interface-GateFact"></a>
 
 **`GateFact`** · `packages/agent-factory/src/base/run-facts.ts:60-72` · type · ×3 files · ×14 uses
 
 ```ts
 export type GateFact
-```
-
-<a id="interface-appendToolFailure"></a>
-
-**`appendToolFailure`** · `packages/agent-factory/src/base/run-facts.ts:164-168` · function · ×3 files · ×3 uses
-
-```ts
-export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
 ```
 
 <a id="interface-readCommands"></a>

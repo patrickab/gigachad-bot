@@ -30,9 +30,11 @@ Facts:
 - [`genai-host/src/engine/roleDefinition.ts`](engine/roleDefinition.ts.md)
 - [`genai-host/src/engine/threadSetup.ts`](engine/threadSetup.ts.md)
 - [`genai-host/src/engine/threadsStore.ts`](engine/threadsStore.ts.md)
+- [`genai-host/src/factoryCli.ts`](factoryCli.ts.md)
 - [`genai-host/src/memory/routes.ts`](memory/routes.ts.md)
 - [`genai-host/src/tools/backend.ts`](tools/backend.ts.md)
 - [`genai-host/src/tools/browserStream.ts`](tools/browserStream.ts.md)
+- [`genai-host/src/tools/findings.ts`](tools/findings.ts.md)
 - [`genai-host/src/tools/host.ts`](tools/host.ts.md)
 - [`genai-host/src/tools/plugins.ts`](tools/plugins.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
@@ -44,17 +46,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×10 | ×28 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
+| [`isRecord`](#interface-isRecord) | function | ×11 | ×28 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×5 | ×13 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `genai-host/src/json.ts:33` |
-| [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×2 | ×2 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `genai-host/src/json.ts:69-85` |
+| [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×3 | ×3 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `genai-host/src/json.ts:69-85` |
+| [`asRecord`](#interface-asRecord) | function | ×2 | ×2 | `value` when it is a plain JSON object, else an empty one. | `genai-host/src/json.ts:28-30` |
 | [`writeAtomically`](#interface-writeAtomically) | function | ×2 | ×5 | Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given. | `genai-host/src/json.ts:45-50` |
+| [`JsonFileFormat`](#interface-JsonFileFormat) | type | ×1 | ×1 | How a `jsonFileRecord` holds its value in memory and in its file. | `genai-host/src/json.ts:53-59` |
 | [`JsonFileRecord`](#interface-JsonFileRecord) | type | ×1 | ×1 |  | `genai-host/src/json.ts:61-66` |
-| [`asRecord`](#interface-asRecord) | function | ×1 | ×1 | `value` when it is a plain JSON object, else an empty one. | `genai-host/src/json.ts:28-30` |
-| [`JsonFileFormat`](#interface-JsonFileFormat) | type | ×0 | ×0 | How a `jsonFileRecord` holds its value in memory and in its file. | `genai-host/src/json.ts:53-59` |
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `genai-host/src/json.ts:23-25` · function · ×10 files · ×28 uses
+**`isRecord`** · `genai-host/src/json.ts:23-25` · function · ×11 files · ×28 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>
@@ -74,13 +76,23 @@ The file's text (or its bytes with `"bytes"`), undefined when it does not exist;
 
 <a id="interface-jsonFileRecord"></a>
 
-**`jsonFileRecord`** · `genai-host/src/json.ts:69-85` · function · ×2 files · ×2 uses
+**`jsonFileRecord`** · `genai-host/src/json.ts:69-85` · function · ×3 files · ×3 uses
 
 ```ts
 export function jsonFileRecord<T>(path: string | undefined, format: JsonFileFormat<T>): JsonFileRecord<T>
 ```
 
 A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`.
+
+<a id="interface-asRecord"></a>
+
+**`asRecord`** · `genai-host/src/json.ts:28-30` · function · ×2 files · ×2 uses
+
+```ts
+export function asRecord(value: unknown): Record<string, unknown>
+```
+
+`value` when it is a plain JSON object, else an empty one.
 
 <a id="interface-writeAtomically"></a>
 
@@ -92,6 +104,16 @@ export async function writeAtomically(path: string, content: string | Uint8Array
 
 Write `content` to `path` whole (directory created, temporary file, then rename), with `mode` when given.
 
+<a id="interface-JsonFileFormat"></a>
+
+**`JsonFileFormat`** · `genai-host/src/json.ts:53-59` · type · ×1 files · ×1 uses
+
+```ts
+export type JsonFileFormat<T>
+```
+
+How a `jsonFileRecord` holds its value in memory and in its file.
+
 <a id="interface-JsonFileRecord"></a>
 
 **`JsonFileRecord`** · `genai-host/src/json.ts:61-66` · type · ×1 files · ×1 uses
@@ -99,23 +121,3 @@ Write `content` to `path` whole (directory created, temporary file, then rename)
 ```ts
 export type JsonFileRecord<T>
 ```
-
-<a id="interface-asRecord"></a>
-
-**`asRecord`** · `genai-host/src/json.ts:28-30` · function · ×1 files · ×1 uses
-
-```ts
-export function asRecord(value: unknown): Record<string, unknown>
-```
-
-`value` when it is a plain JSON object, else an empty one.
-
-<a id="interface-JsonFileFormat"></a>
-
-**`JsonFileFormat`** · `genai-host/src/json.ts:53-59` · type · ×0 files · ×0 uses
-
-```ts
-export type JsonFileFormat<T>
-```
-
-How a `jsonFileRecord` holds its value in memory and in its file.

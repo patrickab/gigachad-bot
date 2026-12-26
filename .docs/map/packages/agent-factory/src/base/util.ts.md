@@ -33,6 +33,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
+- [`packages/agent-factory/scripts/import-feedback.ts`](../../scripts/import-feedback.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](../actions/actions-brainstorm.ts.md)
@@ -60,6 +61,8 @@ Facts:
 - [`packages/agent-factory/src/agents/agent-contexts.ts`](../agents/agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/context-map.ts`](../agents/context-map.ts.md)
+- [`packages/agent-factory/src/agents/explainer-queue.ts`](../agents/explainer-queue.ts.md)
+- [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
 - [`packages/agent-factory/src/agents/metrics.ts`](../agents/metrics.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
@@ -118,6 +121,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
+- [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
@@ -213,17 +217,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×94 | ×318 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×74 | ×171 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`FactoryError`](#interface-FactoryError) | class | ×98 | ×326 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×77 | ×179 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×39 | ×179 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×30 | ×37 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×29 | ×58 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×32 | ×39 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×31 | ×62 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×39 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isRecord`](#interface-isRecord) | function | ×20 | ×58 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`plural`](#interface-plural) | function | ×13 | ×50 |  | `packages/agent-factory/src/base/util.ts:109-111` |
-| [`isBusy`](#interface-isBusy) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`isBusy`](#interface-isBusy) | re-export | ×12 | ×13 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
 | [`dollars`](#interface-dollars) | function | ×8 | ×30 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:133-135` |
@@ -249,7 +253,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×94 files · ×318 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×98 files · ×326 uses
 
 ```ts
 export class FactoryError extends Error
@@ -259,7 +263,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×74 files · ×171 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×77 files · ×179 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -277,11 +281,11 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×30 files · ×37 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×32 files · ×39 uses
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×29 files · ×58 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×31 files · ×62 uses
 
 <a id="interface-oneLine"></a>
 
@@ -329,7 +333,7 @@ export function plural(count: number, word: string): string
 
 <a id="interface-isBusy"></a>
 
-**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×11 files · ×12 uses
+**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×12 files · ×13 uses
 
 <a id="interface-NO_USAGE"></a>
 

@@ -9,6 +9,7 @@ Where the record of an engine thread lies (contract factory-thread-agents) and t
 ## Imported by
 
 - [`packages/agent-factory/src/agent-call.ts`](../agent-call.ts.md)
+- [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/thread-shell.ts`](../pi/thread-shell.ts.md)
@@ -17,12 +18,12 @@ Where the record of an engine thread lies (contract factory-thread-agents) and t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ASSIGNMENT_ENV`](#interface-ASSIGNMENT_ENV) | constant | ×3 | ×4 | Set only in the environment of a factory agent's commands: the absolute path of the assignment file. | `packages/agent-factory/src/base/thread-record.ts:9` |
+| [`ASSIGNMENT_ENV`](#interface-ASSIGNMENT_ENV) | constant | ×4 | ×5 | Set only in the environment of a factory agent's commands: the absolute path of the assignment file. | `packages/agent-factory/src/base/thread-record.ts:9` |
 | [`threadRecordIn`](#interface-threadRecordIn) | constant | ×2 | ×2 |  | `packages/agent-factory/src/base/thread-record.ts:11` |
 
 <a id="interface-ASSIGNMENT_ENV"></a>
 
-**`ASSIGNMENT_ENV`** · `packages/agent-factory/src/base/thread-record.ts:9` · constant · ×3 files · ×4 uses
+**`ASSIGNMENT_ENV`** · `packages/agent-factory/src/base/thread-record.ts:9` · constant · ×4 files · ×5 uses
 
 ```ts
 export const ASSIGNMENT_ENV

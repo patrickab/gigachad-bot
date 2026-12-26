@@ -53,6 +53,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](actions-contexts.ts.md)
 - [`packages/agent-factory/src/actions/actions-contracts.ts`](actions-contracts.ts.md)
 - [`packages/agent-factory/src/actions/actions-decisions.ts`](actions-decisions.ts.md)
+- [`packages/agent-factory/src/actions/actions-explainers.ts`](actions-explainers.ts.md)
 - [`packages/agent-factory/src/actions/actions-gates.ts`](actions-gates.ts.md)
 - [`packages/agent-factory/src/actions/actions-grants.ts`](actions-grants.ts.md)
 - [`packages/agent-factory/src/actions/actions-help.ts`](actions-help.ts.md)
@@ -77,9 +78,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×17 | ×69 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:81-93` |
-| [`namespace`](#interface-namespace) | function | ×17 | ×17 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:105-107` |
-| [`primaryOf`](#interface-primaryOf) | function | ×11 | ×23 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:180-187` |
+| [`action`](#interface-action) | function | ×18 | ×72 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:81-93` |
+| [`namespace`](#interface-namespace) | function | ×18 | ×18 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:105-107` |
+| [`primaryOf`](#interface-primaryOf) | function | ×12 | ×26 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:180-187` |
 | [`REPO`](#interface-REPO) | constant | ×9 | ×20 |  | `packages/agent-factory/src/actions/action.ts:143` |
 | [`ActionSpec`](#interface-ActionSpec) | interface | ×3 | ×2 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
 | [`ActionContext`](#interface-ActionContext) | interface | ×2 | ×2 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:34-40` |
@@ -101,7 +102,7 @@ Facts:
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:81-93` · function · ×17 files · ×69 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:81-93` · function · ×18 files · ×72 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -111,7 +112,7 @@ An action; its JSON keeps the key order clients print: summary, help, params, mu
 
 <a id="interface-namespace"></a>
 
-**`namespace`** · `packages/agent-factory/src/actions/action.ts:105-107` · function · ×17 files · ×17 uses
+**`namespace`** · `packages/agent-factory/src/actions/action.ts:105-107` · function · ×18 files · ×18 uses
 
 ```ts
 export function namespace<const Actions extends Record<string, AnyAction>>(declared: Namespace<Actions>): Namespace<Actions>
@@ -121,7 +122,7 @@ export function namespace<const Actions extends Record<string, AnyAction>>(decla
 
 <a id="interface-primaryOf"></a>
 
-**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:180-187` · function · ×11 files · ×23 uses
+**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:180-187` · function · ×12 files · ×26 uses
 
 ```ts
 export async function primaryOf(repo: string, cwd: string | undefined): Promise<string>

@@ -4,22 +4,7 @@ Prepares, runs and records the factory's agents: their prompts, tools and scouts
 
 Tasks, waves, plans and workspaces all need agents; this directory gives them one table of the agent roles and one way to find out later what an agent was told, did and cost. Every agent runs as a thread of an agent engine; `thread-agent.ts` gives a thread the system prompt, extensions and tools of its role, and a thread's results are translated into Pi's session format (Pi is the coding agent program), so cost sums and most views and statistics read them like the session files of earlier releases (the cache of session summaries tells them apart).
 
-A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` puts the caller's inputs and parts of the repository map into the order declared there, and the launch is logged under its caller in append-only files. Read-only roles run through `role-child.ts`, which leases a checkout, reruns after rate limits and puts back changes the agent made to files git does not ignore; coders and documenters are started by the task runner. A scout, a read-only agent that explores code for a caller, gets its own detached process (`scout-runner.ts`), which waits for a free place, saves the report and ends the scout as done or failed; a cancel is recorded by the one who cancels, before the process is stopped, and by the process itself only when it is stopped without one. Engine threads reach the factory's tools through one tool server per machine, which accepts only the tools each thread was granted; it is replaced by one of the current release when a process of that release needs it, and runs a thread's calls from the release its record names. Afterwards readers find an agent's sessions through its launch records, a task's own session also through its task record, and `thread-transcript.ts` merges session file and threads into the entries from which costs and figures are derived; the reviews in a task's cost and a workspace's costs are taken from the runs themselves instead.
-
-## Boundaries
-
-- Must not import the factory's views or plans, and of the tasks and waves only the runner entry `scout-runner.ts` reads records, for a scout caller's wave: detached runners and the coder's Pi load modules from here, so these stay light; the tool server process is the exception, it loads them through the agents' tools
-- Cost sums across agent runs, tasks, waves and plans belong in `metrics.ts`; the usage of a single agent is also added up where its session or run is read (task and wave views, reviewer), and workspaces and the statistics add up their own figures
-- Read what an agent did through `thread-transcript.ts`: the session file alone misses everything done in engine threads and serves only for the factory's own entries
-
-## Where to change
-
-- Give a role another tool, factory action or context part: `packages/agent-factory/src/agents/agent-roles.ts`
-- Change what an agent's thread starts with: `packages/agent-factory/src/agents/thread-agent.ts`
-- Reword the coder's, documenter's or fast-lane rules (read-only roles' texts live in the package's `roles/` folder): `packages/agent-factory/src/agents/prompts.ts`
-- Change rate-limit reruns, handoff corrections or how a read-only agent's edits are undone: `packages/agent-factory/src/agents/role-child.ts`
-- Change how many scouts run at once, or when a new request joins a running scout: `packages/agent-factory/src/agents/scout-runner.ts`, `packages/agent-factory/src/agents/scouts.ts`
-- Change which failed tool calls are recorded, or what counts as waiting time: `packages/agent-factory/src/agents/session-figures.ts`, `packages/agent-factory/src/agents/tool-failures.ts`
+A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` puts the caller's inputs and parts of the repository map into the order declared there, and the launch is logged under its caller in append-only files. Read-only roles run through `role-child.ts`, which leases a checkout, reruns after rate limits and puts back changes the agent made to files git does not ignore; coders and documenters are started by the task runner. A scout, a read-only agent that explores code for a caller (as role scout, or as explainer, which writes no map), gets its own detached process (`scout-runner.ts`), which waits for a free place, saves the report and ends the scout as done or failed; a cancel is recorded by the one who cancels, before the process is stopped, and by the process itself only when it is stopped without one. For findings that agents reported about a repository, one detached job per repository (`explainers.ts`, `explainer-runner.ts`) sends explainers by itself, one at a time: `explainer-queue.ts` reads from the findings' log what waits, picks the next run and writes the agent's answer back; a job that died in a run takes over that run's agent when it is started again. Engine threads reach the factory's tools through one tool server per machine, which accepts only the tools each thread was granted; it is replaced by one of the current release when a process of that release needs it, and runs a thread's calls from the release its record names. Afterwards readers find an agent's sessions through its launch records, a task's own session also through its task record, and `thread-transcript.ts` merges session file and threads into the entries from which costs and figures are derived; the reviews in a task's cost and a workspace's costs are taken from the runs themselves instead.
 
 ## Parent
 
@@ -34,10 +19,13 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`agent-runs.ts`](agents/agent-runs.ts.md)                 | Logs every agent launch and finds an agent's session files and engine threads from those records. |
 | [`context-launcher.ts`](agents/context-launcher.ts.md)     | Builds every agent's system prompt and first message from its role's declared parts. |
 | [`context-map.ts`](agents/context-map.ts.md)               | Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files. |
+| [`explainer-queue.ts`](agents/explainer-queue.ts.md)       | The queue of one repository's explainer (contract finding-explainer): which findings the next run gets, when it starts,… |
+| [`explainer-runner.ts`](agents/explainer-runner.ts.md)     | `bun explainer-runner.ts &lt;explainer dir>`: the detached job of one repository's explainer (`explainers.ts` starts it… |
+| [`explainers.ts`](agents/explainers.ts.md)                 | The explainer of each repository (contract finding-explainer): the detached job that runs its queue… |
 | [`map-use.ts`](agents/map-use.ts.md)                       | Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report. |
 | [`metrics.ts`](agents/metrics.ts.md)                       | Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans. |
 | [`prompts.ts`](agents/prompts.ts.md)                       | Holds the factory's own prompt texts: the rules for each agent role and the scout's report format. |
-| [`role-child.ts`](agents/role-child.ts.md)                 | Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) as threads of the agent engine. |
+| [`role-child.ts`](agents/role-child.ts.md)                 | Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine. |
 | [`scout-runner.ts`](agents/scout-runner.ts.md)             | Background process that carries out one scout: waits its turn, runs the agent and saves its report. |
 | [`scout-test-kit.ts`](agents/scout-test-kit.ts.md)         | Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent |
 | [`scouts.ts`](agents/scouts.ts.md)                         | Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map. |
@@ -86,11 +74,11 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×10 | ×27 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`AgentSession`](agents/agent-contexts.ts.md#interface-AgentSession) | type | ×9 | ×17 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`sessionEntries`](agents/agent-runs.ts.md#interface-sessionEntries) | function | ×8 | ×11 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/agents/agent-runs.ts:91-96` |
-| [`ScoutView`](agents/scouts.ts.md#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:91-106` |
+| [`ScoutView`](agents/scouts.ts.md#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:99-114` |
 | [`compose`](agents/context-launcher.ts.md#interface-compose) | function | ×7 | ×7 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:129-139` |
+| [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×6 | ×8 |  | `packages/agent-factory/src/agents/agent-roles.ts:215` |
 | [`cost`](agents/metrics.ts.md#interface-cost) | function | ×6 | ×16 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
 | [`AgentCaller`](agents/agent-runs.ts.md#interface-AgentCaller) | type | ×5 | ×8 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:24` |
-| [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×5 | ×7 |  | `packages/agent-factory/src/agents/agent-roles.ts:198` |
 | [`ToolFailure`](agents/tool-failures.ts.md#interface-ToolFailure) | type | ×5 | ×14 |  | `packages/agent-factory/src/agents/tool-failures.ts:22` |
 | [`agentSessionEntries`](agents/thread-transcript.ts.md#interface-agentSessionEntries) | function | ×5 | ×8 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:289-308` |
 | [`composedPrompt`](agents/role-child.ts.md#interface-composedPrompt) | constant | ×5 | ×5 |  | `packages/agent-factory/src/agents/role-child.ts:224` |
@@ -99,7 +87,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`recordMapUse`](agents/map-use.ts.md#interface-recordMapUse) | function | ×5 | ×8 | Append `uses` to `plan`'s log, one append per role; nothing without a plan or its store folder. | `packages/agent-factory/src/agents/map-use.ts:50-59` |
 | [`withRoleSlot`](agents/role-child.ts.md#interface-withRoleSlot) | function | ×5 | ×5 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:167-182` |
 | [`MapReport`](agents/map-use.ts.md#interface-MapReport) | type | ×4 | ×8 | The plan's use of the repository map (contract plans-report). | `packages/agent-factory/src/agents/map-use.ts:76-84` |
-| [`ToolRole`](agents/agent-roles.ts.md#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:205` |
+| [`ToolRole`](agents/agent-roles.ts.md#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:222` |
 | [`agentSessions`](agents/agent-runs.ts.md#interface-agentSessions) | function | ×4 | ×4 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:58-60` |
 | [`callUsage`](agents/metrics.ts.md#interface-callUsage) | function | ×4 | ×4 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
 | [`deliveredUses`](agents/context-map.ts.md#interface-deliveredUses) | function | ×4 | ×4 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:46-48` |
@@ -110,38 +98,42 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`CHARS_PER_TOKEN`](agents/agent-contexts.ts.md#interface-CHARS_PER_TOKEN) | constant | ×3 | ×3 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`ComposedPrompt`](agents/role-child.ts.md#interface-ComposedPrompt) | type | ×3 | ×5 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:222` |
 | [`agentSessionIds`](agents/agent-runs.ts.md#interface-agentSessionIds) | function | ×3 | ×3 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:63-65` |
-| [`cancelScouts`](agents/scouts.ts.md#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:332-334` |
+| [`cancelScouts`](agents/scouts.ts.md#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:344-346` |
 | [`fiveNumbers`](agents/metrics.ts.md#interface-fiveNumbers) | function | ×3 | ×12 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
 | [`isProbe`](agents/session-figures.ts.md#interface-isProbe) | function | ×3 | ×3 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:44-51` |
-| [`readDeliveryRecord`](agents/tool-server.ts.md#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:136-138` |
-| [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×5 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:131-133` |
+| [`readDeliveryRecord`](agents/tool-server.ts.md#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:138-140` |
+| [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×5 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:133-135` |
+| [`readThreadRecord`](agents/tool-server.ts.md#interface-readThreadRecord) | function | ×3 | ×4 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:128-130` |
 | [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:99-103` |
-| [`AGENT_ROLES`](agents/agent-roles.ts.md#interface-AGENT_ROLES) | constant | ×2 | ×3 |  | `packages/agent-factory/src/agents/agent-roles.ts:199` |
+| [`AGENT_ROLES`](agents/agent-roles.ts.md#interface-AGENT_ROLES) | constant | ×2 | ×3 |  | `packages/agent-factory/src/agents/agent-roles.ts:216` |
 | [`FlowTask`](agents/wave-flow.ts.md#interface-FlowTask) | interface | ×2 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`Kept`](agents/metrics.ts.md#interface-Kept) | interface | ×2 | ×4 | A final wave's kept record: its runs and task facts, not sums, and its table. `began`: its start event, else its… | `packages/agent-factory/src/agents/metrics.ts:50-56` |
-| [`ROLES`](agents/agent-roles.ts.md#interface-ROLES) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/agent-roles.ts:94-196` |
+| [`ROLES`](agents/agent-roles.ts.md#interface-ROLES) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/agent-roles.ts:97-213` |
 | [`RoleLaunch`](agents/role-child.ts.md#interface-RoleLaunch) | interface | ×2 | ×2 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:87-123` |
 | [`RoleRun`](agents/role-child.ts.md#interface-RoleRun) | interface | ×2 | ×2 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:131-139` |
 | [`SERVER_TOOL_PREFIX`](agents/thread-transcript.ts.md#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×3 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:39` |
+| [`ThreadRecord`](agents/tool-server.ts.md#interface-ThreadRecord) | type | ×2 | ×3 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:81` |
 | [`askThread`](agents/thread-transcript.ts.md#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:316-329` |
 | [`bareToolName`](agents/thread-transcript.ts.md#interface-bareToolName) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/thread-transcript.ts:99` |
-| [`dropDeliveryRecord`](agents/tool-server.ts.md#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:159-161` |
+| [`dropDeliveryRecord`](agents/tool-server.ts.md#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:161-163` |
 | [`goalMap`](agents/context-map.ts.md#interface-goalMap) | function | ×2 | ×2 | The map of a goal: the index with files and the `full` views of the directories the goal names (`goalDirectories`). | `packages/agent-factory/src/agents/context-map.ts:185-192` |
-| [`readThreadRecord`](agents/tool-server.ts.md#interface-readThreadRecord) | function | ×2 | ×2 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:126-128` |
+| [`loadThreadRole`](agents/thread-agent.ts.md#interface-loadThreadRole) | function | ×2 | ×2 | The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. | `packages/agent-factory/src/agents/thread-agent.ts:71-76` |
+| [`readScout`](agents/scouts.ts.md#interface-readScout) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:250-254` |
 | [`readToolFailures`](agents/tool-failures.ts.md#interface-readToolFailures) | function | ×2 | ×4 | The failures of `store`'s log, or with null of the factory home's, oldest first. | `packages/agent-factory/src/agents/tool-failures.ts:51-56` |
-| [`realPath`](agents/scouts.ts.md#interface-realPath) | function | ×2 | ×2 | `path` with its symlinks resolved; as given (absolute) when it does not exist. | `packages/agent-factory/src/agents/scouts.ts:373-379` |
-| [`recordDelivery`](agents/tool-server.ts.md#interface-recordDelivery) | function | ×2 | ×3 | Records this process as the one delivering the session's notices, and starts the tool server that follows it when none… | `packages/agent-factory/src/agents/tool-server.ts:146-156` |
-| [`roleTools`](agents/agent-roles.ts.md#interface-roleTools) | function | ×2 | ×2 | The tools and `factory` actions a role may use. | `packages/agent-factory/src/agents/agent-roles.ts:271-276` |
-| [`scoutDirs`](agents/scouts.ts.md#interface-scoutDirs) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:125-132` |
-| [`scoutView`](agents/scouts.ts.md#interface-scoutView) | function | ×2 | ×3 | The scout's view; `usage.cost` in dollars, unrounded. | `packages/agent-factory/src/agents/scouts.ts:301-304` |
+| [`realPath`](agents/scouts.ts.md#interface-realPath) | function | ×2 | ×2 | `path` with its symlinks resolved; as given (absolute) when it does not exist. | `packages/agent-factory/src/agents/scouts.ts:385-391` |
+| [`recordDelivery`](agents/tool-server.ts.md#interface-recordDelivery) | function | ×2 | ×3 | Records this process as the one delivering the session's notices, and starts the tool server that follows it when none… | `packages/agent-factory/src/agents/tool-server.ts:148-158` |
+| [`roleTools`](agents/agent-roles.ts.md#interface-roleTools) | function | ×2 | ×2 | The tools and `factory` actions a role may use. | `packages/agent-factory/src/agents/agent-roles.ts:288-293` |
+| [`scoutDirs`](agents/scouts.ts.md#interface-scoutDirs) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:133-140` |
+| [`scoutView`](agents/scouts.ts.md#interface-scoutView) | function | ×2 | ×3 | The scout's view; `usage.cost` in dollars, unrounded. | `packages/agent-factory/src/agents/scouts.ts:313-316` |
 | [`sessionRecords`](agents/agent-runs.ts.md#interface-sessionRecords) | function | ×2 | ×2 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:48-55` |
 | [`sessionThread`](agents/agent-runs.ts.md#interface-sessionThread) | function | ×2 | ×2 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:111-113` |
 | [`sumAll`](agents/metrics.ts.md#interface-sumAll) | function | ×2 | ×5 | The sum, null as soon as one value is unknown: a mean over it must not leave a member out. | `packages/agent-factory/src/agents/metrics.ts:68-70` |
 | [`sumFigures`](agents/session-figures.ts.md#interface-sumFigures) | function | ×2 | ×2 | Several agents' figures as one, `peakContext` the largest; null for none. | `packages/agent-factory/src/agents/session-figures.ts:240-259` |
 | [`taskCost`](agents/metrics.ts.md#interface-taskCost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/metrics.ts:108-110` |
 | [`taskCount`](agents/metrics.ts.md#interface-taskCount) | function | ×2 | ×3 | Done tasks, and every task but the cancelled ones: the one rule for a look and a kept record alike. | `packages/agent-factory/src/agents/metrics.ts:99-101` |
+| [`wakeExplainers`](agents/explainers.ts.md#interface-wakeExplainers) | function | ×2 | ×2 | Starts the explainer of `repo` (a primary checkout) where it has work and does not run; without `repo` that of every… | `packages/agent-factory/src/agents/explainers.ts:116-123` |
 | [`AgentContext`](agents/agent-contexts.ts.md#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
-| [`CACHE_RETENTION`](agents/agent-roles.ts.md#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:279` |
+| [`CACHE_RETENTION`](agents/agent-roles.ts.md#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:296` |
 | [`ContextInputs`](agents/context-launcher.ts.md#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:56` |
 | [`ContextPartRecord`](agents/agent-contexts.ts.md#interface-ContextPartRecord) | type | ×1 | ×1 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`DeliveredOverview`](agents/context-map.ts.md#interface-DeliveredOverview) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-map.ts:39` |
@@ -152,84 +144,85 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`MapUse`](agents/map-use.ts.md#interface-MapUse) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:28-31` |
 | [`MapUseEntry`](agents/map-use.ts.md#interface-MapUseEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:32` |
 | [`NoteOutcome`](agents/map-use.ts.md#interface-NoteOutcome) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:26` |
-| [`PROMPT_CODER_TIERS`](agents/prompts.ts.md#interface-PROMPT_CODER_TIERS) | constant | ×1 | ×1 | Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task. It… | `packages/agent-factory/src/agents/prompts.ts:101-102` |
-| [`PlanScout`](agents/scouts.ts.md#interface-PlanScout) | type | ×1 | ×1 | A scout started for a plan, whoever started it. | `packages/agent-factory/src/agents/scouts.ts:349` |
+| [`PROMPT_CODER_TIERS`](agents/prompts.ts.md#interface-PROMPT_CODER_TIERS) | constant | ×1 | ×1 | Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task. It… | `packages/agent-factory/src/agents/prompts.ts:100-101` |
+| [`PlanScout`](agents/scouts.ts.md#interface-PlanScout) | type | ×1 | ×1 | A scout started for a plan, whoever started it. | `packages/agent-factory/src/agents/scouts.ts:361` |
 | [`PlanTasks`](agents/metrics.ts.md#interface-PlanTasks) | type | ×1 | ×1 | A plan as `perTask` reads it: its done tasks, its whole cost (dollars) and its duration (ms). | `packages/agent-factory/src/agents/metrics.ts:127` |
-| [`RATE_LIMIT_RETRIES`](agents/thread-launch.ts.md#interface-RATE_LIMIT_RETRIES) | constant | ×1 | ×2 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/thread-launch.ts:33` |
-| [`SCOUT_LENGTHS`](agents/scouts.ts.md#interface-SCOUT_LENGTHS) | constant | ×1 | ×1 | How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). | `packages/agent-factory/src/agents/scouts.ts:62` |
-| [`SCOUT_MEMORY_SECTION`](agents/prompts.ts.md#interface-SCOUT_MEMORY_SECTION) | constant | ×1 | ×1 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:147` |
-| [`SCOUT_REPORT_HEAD_COUNT`](agents/prompts.ts.md#interface-SCOUT_REPORT_HEAD_COUNT) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/prompts.ts:145` |
-| [`SCOUT_REPORT_SECTIONS`](agents/prompts.ts.md#interface-SCOUT_REPORT_SECTIONS) | constant | ×1 | ×2 | The scout report's sections in order, as `PROMPT_SCOUT` asks for them. The first `SCOUT_REPORT_HEAD_COUNT` form its… | `packages/agent-factory/src/agents/prompts.ts:142` |
-| [`SCOUT_SNAPSHOT_REFS`](agents/scouts.ts.md#interface-SCOUT_SNAPSHOT_REFS) | constant | ×1 | ×1 | Where the refs of the scouts' snapshots are: each is deleted when its scout ends. | `packages/agent-factory/src/agents/scouts.ts:53` |
-| [`SUPERVISOR_SCOUT_TIERS`](agents/scouts.ts.md#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:382` |
-| [`SUPERVISOR_TOOLS`](agents/agent-roles.ts.md#interface-SUPERVISOR_TOOLS) | constant | ×1 | ×1 | The user's own pi: it loads the plugin directly, without the visibility filter. The rest is reached by `help {about}`… | `packages/agent-factory/src/agents/agent-roles.ts:212-260` |
+| [`RATE_LIMIT_RETRIES`](agents/thread-launch.ts.md#interface-RATE_LIMIT_RETRIES) | constant | ×1 | ×2 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/thread-launch.ts:38` |
+| [`SCOUT_LENGTHS`](agents/scouts.ts.md#interface-SCOUT_LENGTHS) | constant | ×1 | ×1 | How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). | `packages/agent-factory/src/agents/scouts.ts:69` |
+| [`SCOUT_MEMORY_SECTION`](agents/prompts.ts.md#interface-SCOUT_MEMORY_SECTION) | constant | ×1 | ×1 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:149` |
+| [`SCOUT_REPORT_HEAD_COUNT`](agents/prompts.ts.md#interface-SCOUT_REPORT_HEAD_COUNT) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/prompts.ts:147` |
+| [`SCOUT_REPORT_SECTIONS`](agents/prompts.ts.md#interface-SCOUT_REPORT_SECTIONS) | constant | ×1 | ×2 | The scout report's sections in order, as `PROMPT_SCOUT` asks for them. The first `SCOUT_REPORT_HEAD_COUNT` form its… | `packages/agent-factory/src/agents/prompts.ts:144` |
+| [`SCOUT_ROLES`](agents/scouts.ts.md#interface-SCOUT_ROLES) | constant | ×1 | ×1 | The agent roles a scout runs as. | `packages/agent-factory/src/agents/scouts.ts:47` |
+| [`SCOUT_SNAPSHOT_REFS`](agents/scouts.ts.md#interface-SCOUT_SNAPSHOT_REFS) | constant | ×1 | ×1 | Where the refs of the scouts' snapshots are: each is deleted when its scout ends. | `packages/agent-factory/src/agents/scouts.ts:60` |
+| [`SUPERVISOR_SCOUT_TIERS`](agents/scouts.ts.md#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:394` |
+| [`SUPERVISOR_TOOLS`](agents/agent-roles.ts.md#interface-SUPERVISOR_TOOLS) | constant | ×1 | ×1 | The user's own pi: it loads the plugin directly, without the visibility filter. The rest is reached by `help {about}`… | `packages/agent-factory/src/agents/agent-roles.ts:229-277` |
 | [`Span`](agents/wave-flow.ts.md#interface-Span) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/wave-flow.ts:12` |
-| [`TOOL_SERVER_NAME`](agents/tool-server.ts.md#interface-TOOL_SERVER_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:39` |
+| [`TOOL_SERVER_NAME`](agents/tool-server.ts.md#interface-TOOL_SERVER_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:40` |
 | [`TaskFact`](agents/metrics.ts.md#interface-TaskFact) | interface | ×1 | ×1 | A task's fact: `time` from its first state to done (or to its last state), all states, ms; `pending`: never started. | `packages/agent-factory/src/agents/metrics.ts:41-47` |
 | [`ThreadFollower`](agents/thread-transcript.ts.md#interface-ThreadFollower) | class | ×1 | ×3 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:473-617` |
-| [`ThreadRecord`](agents/tool-server.ts.md#interface-ThreadRecord) | type | ×1 | ×1 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:79` |
 | [`addDoneTasks`](agents/metrics.ts.md#interface-addDoneTasks) | function | ×1 | ×1 | Several waves' done tasks as one. | `packages/agent-factory/src/agents/metrics.ts:122-124` |
 | [`agentMapView`](agents/context-map.ts.md#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: goalMap's index with files, or… | `packages/agent-factory/src/agents/context-map.ts:135-161` |
-| [`attachAsCreated`](agents/thread-launch.ts.md#interface-attachAsCreated) | function | ×1 | ×1 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:216-224` |
-| [`bindGrant`](agents/tool-server.ts.md#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:214-216` |
+| [`attachAsCreated`](agents/thread-launch.ts.md#interface-attachAsCreated) | function | ×1 | ×1 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:234-242` |
+| [`bindGrant`](agents/tool-server.ts.md#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:216-218` |
 | [`byType`](agents/metrics.ts.md#interface-byType) | function | ×1 | ×1 | The runs by type, in the order of each type's first run. | `packages/agent-factory/src/agents/metrics.ts:88-96` |
 | [`callerKey`](agents/agent-runs.ts.md#interface-callerKey) | function | ×1 | ×1 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:29-31` |
+| [`cleanUpFindings`](agents/explainers.ts.md#interface-cleanUpFindings) | function | ×1 | ×1 | Requests a clean-up of all findings of `repo` (a primary checkout) and starts its explainer; `refused` while one is… | `packages/agent-factory/src/agents/explainers.ts:148-164` |
 | [`contextPart`](agents/agent-contexts.ts.md#interface-contextPart) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
-| [`deliveryRecordsDir`](agents/tool-server.ts.md#interface-deliveryRecordsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:108-110` |
+| [`deliveryRecordsDir`](agents/tool-server.ts.md#interface-deliveryRecordsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:110-112` |
 | [`directoryOverviewState`](agents/map-use.ts.md#interface-directoryOverviewState) | function | ×1 | ×1 | A map view's `DirectoryState` as this log records it. | `packages/agent-factory/src/agents/map-use.ts:22-24` |
-| [`directoryPath`](agents/scouts.ts.md#interface-directoryPath) | function | ×1 | ×2 | `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). | `packages/agent-factory/src/agents/scouts.ts:44-47` |
+| [`directoryPath`](agents/scouts.ts.md#interface-directoryPath) | function | ×1 | ×2 | `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). | `packages/agent-factory/src/agents/scouts.ts:51-54` |
 | [`doneTasks`](agents/metrics.ts.md#interface-doneTasks) | function | ×1 | ×2 | The done ones of `tasks`, summed. | `packages/agent-factory/src/agents/metrics.ts:116-119` |
-| [`endLeftRun`](agents/thread-launch.ts.md#interface-endLeftRun) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:193-197` |
+| [`endLeftRun`](agents/thread-launch.ts.md#interface-endLeftRun) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:211-215` |
+| [`explainerState`](agents/explainers.ts.md#interface-explainerState) | function | ×1 | ×1 | The state of the explainer of the repository with the primary checkout `repo`. | `packages/agent-factory/src/agents/explainers.ts:89-107` |
 | [`factParts`](agents/context-launcher.ts.md#interface-factParts) | function | ×1 | ×1 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:124-126` |
 | [`goalNamesMapDirectory`](agents/context-map.ts.md#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so `goalMap` gives it views to start from; false when the map… | `packages/agent-factory/src/agents/context-map.ts:198-205` |
 | [`handleRecords`](agents/agent-runs.ts.md#interface-handleRecords) | function | ×1 | ×1 | Every record of the agent `&lt;type>:&lt;id>`, `id` its own or a unique prefix of it, over every caller's log; none without a… | `packages/agent-factory/src/agents/agent-runs.ts:71-78` |
-| [`issueGrant`](agents/tool-server.ts.md#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:205-208` |
-| [`loadThreadRole`](agents/thread-agent.ts.md#interface-loadThreadRole) | function | ×1 | ×1 | The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. | `packages/agent-factory/src/agents/thread-agent.ts:71-76` |
+| [`issueGrant`](agents/tool-server.ts.md#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:207-210` |
+| [`launchFindingCategories`](agents/thread-launch.ts.md#interface-launchFindingCategories) | function | ×1 | ×1 | The finding categories of a factory agent of `roleFile` working in the checkout `workspace`. | `packages/agent-factory/src/agents/thread-launch.ts:195-202` |
 | [`modelCall`](agents/metrics.ts.md#interface-modelCall) | function | ×1 | ×2 | The record of the model call `entry` holds (its `usage`, `provider`, `model`): the message's or the `usage` entry's;… | `packages/agent-factory/src/agents/metrics.ts:23-28` |
 | [`modelRequests`](agents/thread-transcript.ts.md#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:178-186` |
 | [`outputBeforeFirstFileChange`](agents/session-figures.ts.md#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:227-237` |
 | [`perTask`](agents/metrics.ts.md#interface-perTask) | function | ×1 | ×1 | `plans`: newest first. | `packages/agent-factory/src/agents/metrics.ts:130-143` |
-| [`planScouts`](agents/scouts.ts.md#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:352-366` |
+| [`planScouts`](agents/scouts.ts.md#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:364-378` |
 | [`rangedReadDecision`](agents/thread-agent.ts.md#interface-rangedReadDecision) | function | ×1 | ×1 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:65-68` |
-| [`rateLimitWaitMs`](agents/thread-launch.ts.md#interface-rateLimitWaitMs) | constant | ×1 | ×1 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/thread-launch.ts:39` |
+| [`rateLimitWaitMs`](agents/thread-launch.ts.md#interface-rateLimitWaitMs) | constant | ×1 | ×1 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/thread-launch.ts:44` |
 | [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`readMapReport`](agents/map-use.ts.md#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:89-92` |
 | [`readMapUse`](agents/map-use.ts.md#interface-readMapUse) | function | ×1 | ×1 | The uses of `plan`, oldest first. | `packages/agent-factory/src/agents/map-use.ts:62-73` |
-| [`readScout`](agents/scouts.ts.md#interface-readScout) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:238-242` |
 | [`recordAgentLaunch`](agents/agent-runs.ts.md#interface-recordAgentLaunch) | function | ×1 | ×1 | Appends the record with one write, so launches from different processes never tear a line. | `packages/agent-factory/src/agents/agent-runs.ts:37-40` |
 | [`recordContext`](agents/agent-contexts.ts.md#interface-recordContext) | function | ×1 | ×1 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
-| [`recordScoutState`](agents/scouts.ts.md#interface-recordScoutState) | function | ×1 | ×2 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:205-225` |
+| [`recordScoutState`](agents/scouts.ts.md#interface-recordScoutState) | function | ×1 | ×2 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:217-237` |
 | [`recordSessionThread`](agents/agent-runs.ts.md#interface-recordSessionThread) | function | ×1 | ×1 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:116-124` |
-| [`recordThreadLaunch`](agents/thread-launch.ts.md#interface-recordThreadLaunch) | function | ×1 | ×1 | Writes the records of `launch`; call it before the agent's first turn. | `packages/agent-factory/src/agents/thread-launch.ts:74-96` |
+| [`recordThreadLaunch`](agents/thread-launch.ts.md#interface-recordThreadLaunch) | function | ×1 | ×1 | Writes the records of `launch`; call it before the agent's first turn. | `packages/agent-factory/src/agents/thread-launch.ts:79-101` |
 | [`recordToolFailure`](agents/tool-failures.ts.md#interface-recordToolFailure) | function | ×1 | ×1 | Records the call if it failed, attributed to the role and plan `attribute` names (null: nothing is recorded). | `packages/agent-factory/src/agents/tool-failures.ts:30-48` |
-| [`revokeGrant`](agents/tool-server.ts.md#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:219-221` |
-| [`revokeSession`](agents/tool-server.ts.md#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:224-226` |
-| [`scoutDir`](agents/scouts.ts.md#interface-scoutDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:112-114` |
-| [`scoutDirOf`](agents/scouts.ts.md#interface-scoutDirOf) | function | ×1 | ×1 | The folder of the scout whose id is `id` or starts with it. | `packages/agent-factory/src/agents/scouts.ts:477-479` |
-| [`scoutFacts`](agents/scouts.ts.md#interface-scoutFacts) | function | ×1 | ×1 | The scout's view without its usage: reads the scout's own files, never its session. | `packages/agent-factory/src/agents/scouts.ts:279-298` |
-| [`scoutTier`](agents/scouts.ts.md#interface-scoutTier) | function | ×1 | ×1 | The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's. | `packages/agent-factory/src/agents/scouts.ts:386-391` |
-| [`scoutsDir`](agents/scouts.ts.md#interface-scoutsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:108-110` |
-| [`sendScout`](agents/scouts.ts.md#interface-sendScout) | function | ×1 | ×1 | The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the… | `packages/agent-factory/src/agents/scouts.ts:449-474` |
+| [`revokeGrant`](agents/tool-server.ts.md#interface-revokeGrant) | function | ×1 | ×1 | Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). | `packages/agent-factory/src/agents/tool-server.ts:221-223` |
+| [`revokeSession`](agents/tool-server.ts.md#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:226-228` |
+| [`scoutDir`](agents/scouts.ts.md#interface-scoutDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:120-122` |
+| [`scoutDirOf`](agents/scouts.ts.md#interface-scoutDirOf) | function | ×1 | ×1 | The folder of the scout whose id is `id` or starts with it. | `packages/agent-factory/src/agents/scouts.ts:493-495` |
+| [`scoutFacts`](agents/scouts.ts.md#interface-scoutFacts) | function | ×1 | ×1 | The scout's view without its usage: reads the scout's own files, never its session. | `packages/agent-factory/src/agents/scouts.ts:291-310` |
+| [`scoutTier`](agents/scouts.ts.md#interface-scoutTier) | function | ×1 | ×1 | The tier `tier` a scout of a `caller` runs on; undefined: its role's. | `packages/agent-factory/src/agents/scouts.ts:398-404` |
+| [`scoutsDir`](agents/scouts.ts.md#interface-scoutsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:116-118` |
+| [`sendScout`](agents/scouts.ts.md#interface-sendScout) | function | ×1 | ×1 | The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the… | `packages/agent-factory/src/agents/scouts.ts:465-490` |
 | [`sessionFigures`](agents/session-figures.ts.md#interface-sessionFigures) | function | ×1 | ×1 | The figures of one or several sessions' entries, concatenated. | `packages/agent-factory/src/agents/session-figures.ts:78-92` |
 | [`sessionRounds`](agents/session-figures.ts.md#interface-sessionRounds) | function | ×1 | ×1 | The rounds of a task's session with their times and the cost of their model calls. | `packages/agent-factory/src/agents/session-figures.ts:158-179` |
 | [`sessionThreads`](agents/agent-runs.ts.md#interface-sessionThreads) | function | ×1 | ×3 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:106-108` |
 | [`sessionTime`](agents/session-figures.ts.md#interface-sessionTime) | function | ×1 | ×1 | The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a… | `packages/agent-factory/src/agents/session-figures.ts:125-149` |
-| [`startThread`](agents/thread-launch.ts.md#interface-startThread) | function | ×1 | ×1 | Starts a new thread with its first turn and adds it to its session's; a failed start leaves no tool grant behind. | `packages/agent-factory/src/agents/thread-launch.ts:116-137` |
-| [`supervisorBindingPath`](agents/tool-server.ts.md#interface-supervisorBindingPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:104-106` |
-| [`supervisorBindingsDir`](agents/tool-server.ts.md#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:100-102` |
-| [`takeBackPending`](agents/thread-launch.ts.md#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:200-213` |
+| [`startThread`](agents/thread-launch.ts.md#interface-startThread) | function | ×1 | ×1 | Starts a new thread with its first turn and adds it to its session's; a failed start leaves no tool grant behind. | `packages/agent-factory/src/agents/thread-launch.ts:121-143` |
+| [`supervisorBindingPath`](agents/tool-server.ts.md#interface-supervisorBindingPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:106-108` |
+| [`supervisorBindingsDir`](agents/tool-server.ts.md#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:102-104` |
+| [`takeBackPending`](agents/thread-launch.ts.md#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:218-231` |
 | [`taskUsage`](agents/metrics.ts.md#interface-taskUsage) | function | ×1 | ×1 | A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records). | `packages/agent-factory/src/agents/metrics.ts:104-106` |
-| [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:96-98` |
-| [`toolServerPaths`](agents/tool-server.ts.md#interface-toolServerPaths) | function | ×1 | ×1 | The tool server's files: control socket, kit state, kept port, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:82-94` |
+| [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:98-100` |
+| [`toolServerPaths`](agents/tool-server.ts.md#interface-toolServerPaths) | function | ×1 | ×1 | The tool server's files: control socket, kit state, kept port, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:84-96` |
 | [`transcriptItems`](agents/thread-transcript.ts.md#interface-transcriptItems) | function | ×1 | ×1 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:44-52` |
-| [`waitForScout`](agents/scouts.ts.md#interface-waitForScout) | function | ×1 | ×2 | Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest. | `packages/agent-factory/src/agents/scouts.ts:401-409` |
-| [`waitUnlessCancelled`](agents/thread-launch.ts.md#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/thread-launch.ts:42-49` |
+| [`waitForScout`](agents/scouts.ts.md#interface-waitForScout) | function | ×1 | ×2 | Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest. | `packages/agent-factory/src/agents/scouts.ts:414-422` |
+| [`waitUnlessCancelled`](agents/thread-launch.ts.md#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/thread-launch.ts:47-54` |
 | [`waveFlow`](agents/wave-flow.ts.md#interface-waveFlow) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/wave-flow.ts:30-39` |
 | [`waveTime`](agents/metrics.ts.md#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:152-167` |
 | [`writeMapReport`](agents/map-use.ts.md#interface-writeMapReport) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:94-96` |
-| [`writeScoutDeclaration`](agents/scouts.ts.md#interface-writeScoutDeclaration) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:177-184` |
-| [`writeThreadRecord`](agents/thread-launch.ts.md#interface-writeThreadRecord) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/thread-launch.ts:188-190` |
-| [`writtenLog`](agents/scouts.ts.md#interface-writtenLog) | function | ×1 | ×2 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:261-263` |
+| [`writeScoutDeclaration`](agents/scouts.ts.md#interface-writeScoutDeclaration) | function | ×1 | ×1 | A declaration without a role is a plain scout's. | `packages/agent-factory/src/agents/scouts.ts:187-194` |
+| [`writeThreadRecord`](agents/thread-launch.ts.md#interface-writeThreadRecord) | function | ×1 | ×1 | Writes the thread's record; finding categories the thread already has stay when `record` names none. | `packages/agent-factory/src/agents/thread-launch.ts:205-208` |
+| [`writtenLog`](agents/scouts.ts.md#interface-writtenLog) | function | ×1 | ×2 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:273-275` |
 
 **`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:81-84` · function · ×10 files · ×18 uses
 
@@ -265,7 +258,7 @@ The entries of the session file at `path` (none: none), only the `custom` ones o
 is skipped. With `customType` a line is parsed only if it holds the type's name: most of a session is tool output, and
 every state read would parse all of it.
 
-**`ScoutView`** · `packages/agent-factory/src/agents/scouts.ts:91-106` · interface · ×7 files · ×21 uses
+**`ScoutView`** · `packages/agent-factory/src/agents/scouts.ts:99-114` · interface · ×7 files · ×21 uses
 
 ```ts
 export interface ScoutView extends Omit<ScoutDeclaration, "cwd">
@@ -280,6 +273,12 @@ export async function compose(role: ContextRole, inputs: ContextInputs): Promise
 ```
 
 The `role`'s system prompt and first message from `inputs`, and their parts.
+
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:215` · type · ×6 files · ×8 uses
+
+```ts
+export type AgentRole
+```
 
 **`cost`** · `packages/agent-factory/src/agents/metrics.ts:78-80` · function · ×6 files · ×16 uses
 
@@ -296,12 +295,6 @@ export type AgentCaller
 ```
 
 `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the CLI).
-
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:198` · type · ×5 files · ×7 uses
-
-```ts
-export type AgentRole
-```
 
 **`ToolFailure`** · `packages/agent-factory/src/agents/tool-failures.ts:22` · type · ×5 files · ×14 uses
 
@@ -363,7 +356,7 @@ export type MapReport
 
 The plan's use of the repository map (contract plans-report).
 
-**`ToolRole`** · `packages/agent-factory/src/agents/agent-roles.ts:205` · type · ×4 files · ×10 uses
+**`ToolRole`** · `packages/agent-factory/src/agents/agent-roles.ts:222` · type · ×4 files · ×10 uses
 
 ```ts
 export type ToolRole
@@ -454,7 +447,7 @@ export function agentSessionIds(records: readonly AgentRecord[], handle: string)
 
 The Pi session ids of the distinct sessions of `handle`, oldest first.
 
-**`cancelScouts`** · `packages/agent-factory/src/agents/scouts.ts:332-334` · function · ×3 files · ×4 uses
+**`cancelScouts`** · `packages/agent-factory/src/agents/scouts.ts:344-346` · function · ×3 files · ×4 uses
 
 ```ts
 export async function cancelScouts(caller: AgentCaller): Promise<void>
@@ -479,7 +472,7 @@ export function isProbe(toolName: string, text: string): boolean
 Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`),
 an `ls`/`cat` of a missing path, or a read of a missing file. Its error text must hold the bash exit status line.
 
-**`readDeliveryRecord`** · `packages/agent-factory/src/agents/tool-server.ts:136-138` · function · ×3 files · ×3 uses
+**`readDeliveryRecord`** · `packages/agent-factory/src/agents/tool-server.ts:138-140` · function · ×3 files · ×3 uses
 
 ```ts
 export function readDeliveryRecord(session: string): Promise<DeliveryRecord | null>
@@ -487,13 +480,21 @@ export function readDeliveryRecord(session: string): Promise<DeliveryRecord | nu
 
 The delivery record of the engine session; null when it has none.
 
-**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:131-133` · function · ×3 files · ×5 uses
+**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:133-135` · function · ×3 files · ×5 uses
 
 ```ts
 export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null>
 ```
 
 The supervisor binding of the engine session; null when it has none.
+
+**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:128-130` · function · ×3 files · ×4 uses
+
+```ts
+export function readThreadRecord(session: string): Promise<ThreadRecord | null>
+```
+
+The thread record of the engine session; null when it has none.
 
 **`taskMap`** · `packages/agent-factory/src/agents/context-map.ts:99-103` · function · ×3 files · ×3 uses
 
@@ -506,7 +507,7 @@ and the `description` views of the task's directories; and the writer instructio
 - A path's directory: itself when it ends in `/` or is a directory, else its dirname; then its nearest ancestor that
   is a directory of the map, so a folder the task creates counts as its existing parent
 
-**`AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:199` · constant · ×2 files · ×3 uses
+**`AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:216` · constant · ×2 files · ×3 uses
 
 ```ts
 export const AGENT_ROLES
@@ -526,7 +527,7 @@ export interface Kept
 
 A final wave's kept record: its runs and task facts, not sums, and its table. `began`: its start event, else its declaration; `ended`: its final stage.
 
-**`ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:94-196` · constant · ×2 files · ×2 uses
+**`ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:97-213` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ROLES
@@ -559,6 +560,16 @@ export const SERVER_TOOL_PREFIX
 
 How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi.
 
+**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:81` · type · ×2 files · ×3 uses
+
+```ts
+export type ThreadRecord
+```
+
+The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
+`factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
+`findingCategories`: what the agent may report a finding as; absent on a thread of an older release.
+
 **`askThread`** · `packages/agent-factory/src/agents/thread-transcript.ts:316-329` · function · ×2 files · ×2 uses
 
 ```ts
@@ -574,7 +585,7 @@ thread or gives no answer: the caller then asks in a turn.
 export const bareToolName
 ```
 
-**`dropDeliveryRecord`** · `packages/agent-factory/src/agents/tool-server.ts:159-161` · function · ×2 files · ×5 uses
+**`dropDeliveryRecord`** · `packages/agent-factory/src/agents/tool-server.ts:161-163` · function · ×2 files · ×5 uses
 
 ```ts
 export async function dropDeliveryRecord(session: string): Promise<void>
@@ -590,13 +601,19 @@ export async function goalMap(dir: string, goal: string, commit?: string): Promi
 
 The map of a goal: the index with files and the `full` views of the directories the goal names (`goalDirectories`).
 
-**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:126-128` · function · ×2 files · ×2 uses
+**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:71-76` · function · ×2 files · ×2 uses
 
 ```ts
-export function readThreadRecord(session: string): Promise<ThreadRecord | null>
+export async function loadThreadRole(role: AgentRole): Promise<Role>
 ```
 
-The thread record of the engine session; null when it has none.
+The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools.
+
+**`readScout`** · `packages/agent-factory/src/agents/scouts.ts:250-254` · function · ×2 files · ×2 uses
+
+```ts
+export async function readScout(dir: string): Promise<Scout>
+```
 
 **`readToolFailures`** · `packages/agent-factory/src/agents/tool-failures.ts:51-56` · function · ×2 files · ×4 uses
 
@@ -606,7 +623,7 @@ export async function readToolFailures(store: string | null): Promise<ToolFailur
 
 The failures of `store`'s log, or with null of the factory home's, oldest first.
 
-**`realPath`** · `packages/agent-factory/src/agents/scouts.ts:373-379` · function · ×2 files · ×2 uses
+**`realPath`** · `packages/agent-factory/src/agents/scouts.ts:385-391` · function · ×2 files · ×2 uses
 
 ```ts
 export function realPath(path: string): string
@@ -614,7 +631,7 @@ export function realPath(path: string): string
 
 `path` with its symlinks resolved; as given (absolute) when it does not exist.
 
-**`recordDelivery`** · `packages/agent-factory/src/agents/tool-server.ts:146-156` · function · ×2 files · ×3 uses
+**`recordDelivery`** · `packages/agent-factory/src/agents/tool-server.ts:148-158` · function · ×2 files · ×3 uses
 
 ```ts
 export async function recordDelivery(session: string): Promise<void>
@@ -623,7 +640,7 @@ export async function recordDelivery(session: string): Promise<void>
 Records this process as the one delivering the session's notices, and starts the tool server that follows it when
 none runs. Called at every look: a server that cannot start is tried again only after `DELIVERY_START_INTERVAL_MS`.
 
-**`roleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:271-276` · function · ×2 files · ×2 uses
+**`roleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:288-293` · function · ×2 files · ×2 uses
 
 ```ts
 export function roleTools(role: ToolRole): RoleTools
@@ -631,13 +648,13 @@ export function roleTools(role: ToolRole): RoleTools
 
 The tools and `factory` actions a role may use.
 
-**`scoutDirs`** · `packages/agent-factory/src/agents/scouts.ts:125-132` · function · ×2 files · ×2 uses
+**`scoutDirs`** · `packages/agent-factory/src/agents/scouts.ts:133-140` · function · ×2 files · ×2 uses
 
 ```ts
 export async function scoutDirs(caller?: AgentCaller): Promise<string[]>
 ```
 
-**`scoutView`** · `packages/agent-factory/src/agents/scouts.ts:301-304` · function · ×2 files · ×3 uses
+**`scoutView`** · `packages/agent-factory/src/agents/scouts.ts:313-316` · function · ×2 files · ×3 uses
 
 ```ts
 export async function scoutView(dir: string): Promise<ScoutView>
@@ -691,6 +708,14 @@ export function taskCount(tasks: readonly { state: State | "pending" }[]): { don
 
 Done tasks, and every task but the cancelled ones: the one rule for a look and a kept record alike.
 
+**`wakeExplainers`** · `packages/agent-factory/src/agents/explainers.ts:116-123` · function · ×2 files · ×2 uses
+
+```ts
+export async function wakeExplainers(repo?: string, env: RunnerEnv = process.env): Promise<WokenExplainers>
+```
+
+Starts the explainer of `repo` (a primary checkout) where it has work and does not run; without `repo` that of every repository woken before.
+
 **`AgentContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:29` · type · ×1 files · ×3 uses
 
 ```ts
@@ -699,7 +724,7 @@ export type AgentContext
 
 One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens.
 
-**`CACHE_RETENTION`** · `packages/agent-factory/src/agents/agent-roles.ts:279` · constant · ×1 files · ×2 uses
+**`CACHE_RETENTION`** · `packages/agent-factory/src/agents/agent-roles.ts:296` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CACHE_RETENTION: "short" | "long"
@@ -775,7 +800,7 @@ export type MapUseEntry
 export type NoteOutcome
 ```
 
-**`PROMPT_CODER_TIERS`** · `packages/agent-factory/src/agents/prompts.ts:101-102` · constant · ×1 files · ×1 uses
+**`PROMPT_CODER_TIERS`** · `packages/agent-factory/src/agents/prompts.ts:100-101` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PROMPT_CODER_TIERS
@@ -784,7 +809,7 @@ export const PROMPT_CODER_TIERS
 Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task.
 It names the tiers `roles.coder` allows (a repository's `factory.yaml`): change both together.
 
-**`PlanScout`** · `packages/agent-factory/src/agents/scouts.ts:349` · type · ×1 files · ×1 uses
+**`PlanScout`** · `packages/agent-factory/src/agents/scouts.ts:361` · type · ×1 files · ×1 uses
 
 ```ts
 export type PlanScout
@@ -800,7 +825,7 @@ export type PlanTasks
 
 A plan as `perTask` reads it: its done tasks, its whole cost (dollars) and its duration (ms).
 
-**`RATE_LIMIT_RETRIES`** · `packages/agent-factory/src/agents/thread-launch.ts:33` · constant · ×1 files · ×2 uses
+**`RATE_LIMIT_RETRIES`** · `packages/agent-factory/src/agents/thread-launch.ts:38` · constant · ×1 files · ×2 uses
 
 ```ts
 export const RATE_LIMIT_RETRIES
@@ -808,7 +833,7 @@ export const RATE_LIMIT_RETRIES
 
 Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all.
 
-**`SCOUT_LENGTHS`** · `packages/agent-factory/src/agents/scouts.ts:62` · constant · ×1 files · ×1 uses
+**`SCOUT_LENGTHS`** · `packages/agent-factory/src/agents/scouts.ts:69` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_LENGTHS
@@ -816,7 +841,7 @@ export const SCOUT_LENGTHS
 
 How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`).
 
-**`SCOUT_MEMORY_SECTION`** · `packages/agent-factory/src/agents/prompts.ts:147` · constant · ×1 files · ×1 uses
+**`SCOUT_MEMORY_SECTION`** · `packages/agent-factory/src/agents/prompts.ts:149` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_MEMORY_SECTION
@@ -824,13 +849,13 @@ export const SCOUT_MEMORY_SECTION
 
 The report's last section, appended by the scout runner from its written log, never asked of the model.
 
-**`SCOUT_REPORT_HEAD_COUNT`** · `packages/agent-factory/src/agents/prompts.ts:145` · constant · ×1 files · ×2 uses
+**`SCOUT_REPORT_HEAD_COUNT`** · `packages/agent-factory/src/agents/prompts.ts:147` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SCOUT_REPORT_HEAD_COUNT
 ```
 
-**`SCOUT_REPORT_SECTIONS`** · `packages/agent-factory/src/agents/prompts.ts:142` · constant · ×1 files · ×2 uses
+**`SCOUT_REPORT_SECTIONS`** · `packages/agent-factory/src/agents/prompts.ts:144` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SCOUT_REPORT_SECTIONS
@@ -839,7 +864,15 @@ export const SCOUT_REPORT_SECTIONS
 The scout report's sections in order, as `PROMPT_SCOUT` asks for them. The first `SCOUT_REPORT_HEAD_COUNT` form its
 head (RESULT, ANSWERS): the supervisor's notice carries only the head, the later ones stay in the report file.
 
-**`SCOUT_SNAPSHOT_REFS`** · `packages/agent-factory/src/agents/scouts.ts:53` · constant · ×1 files · ×1 uses
+**`SCOUT_ROLES`** · `packages/agent-factory/src/agents/scouts.ts:47` · constant · ×1 files · ×1 uses
+
+```ts
+export const SCOUT_ROLES
+```
+
+The agent roles a scout runs as.
+
+**`SCOUT_SNAPSHOT_REFS`** · `packages/agent-factory/src/agents/scouts.ts:60` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_SNAPSHOT_REFS
@@ -847,7 +880,7 @@ export const SCOUT_SNAPSHOT_REFS
 
 Where the refs of the scouts' snapshots are: each is deleted when its scout ends.
 
-**`SUPERVISOR_SCOUT_TIERS`** · `packages/agent-factory/src/agents/scouts.ts:382` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_SCOUT_TIERS`** · `packages/agent-factory/src/agents/scouts.ts:394` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_SCOUT_TIERS
@@ -855,7 +888,7 @@ export const SUPERVISOR_SCOUT_TIERS
 
 The tiers the supervisor may pick for its scouts.
 
-**`SUPERVISOR_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:212-260` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:229-277` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_TOOLS
@@ -871,7 +904,7 @@ The `factory` tool leaves out the repair-marked ones (`offeredActions`); they st
 export type Span
 ```
 
-**`TOOL_SERVER_NAME`** · `packages/agent-factory/src/agents/tool-server.ts:39` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_NAME`** · `packages/agent-factory/src/agents/tool-server.ts:40` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_NAME
@@ -893,15 +926,6 @@ export class ThreadFollower
 
 Follows a thread's runs, delivering their Pi events while they go on.
 
-**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:79` · type · ×1 files · ×1 uses
-
-```ts
-export type ThreadRecord
-```
-
-The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
-`factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
-
 **`addDoneTasks`** · `packages/agent-factory/src/agents/metrics.ts:122-124` · function · ×1 files · ×1 uses
 
 ```ts
@@ -921,7 +945,7 @@ or taskMap's index of directories and writer instructions) and one part per dire
 (`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
 - A map that cannot be read answers no parts and a `note` naming the error
 
-**`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:216-224` · function · ×1 files · ×1 uses
+**`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:234-242` · function · ×1 files · ×1 uses
 
 ```ts
 export async function attachAsCreated(engine: Engine, thread: SessionId, hooks: RunHooks): Promise<void>
@@ -929,7 +953,7 @@ export async function attachAsCreated(engine: Engine, thread: SessionId, hooks: 
 
 Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good.
 
-**`bindGrant`** · `packages/agent-factory/src/agents/tool-server.ts:214-216` · function · ×1 files · ×1 uses
+**`bindGrant`** · `packages/agent-factory/src/agents/tool-server.ts:216-218` · function · ×1 files · ×1 uses
 
 ```ts
 export async function bindGrant(grant: string, session: string, engineSession?: string): Promise<void>
@@ -954,13 +978,21 @@ export function callerKey(caller: AgentCaller): string
 
 The caller's file and directory name: `<kind>-<id URI-encoded>` (`none` for a caller without id).
 
+**`cleanUpFindings`** · `packages/agent-factory/src/agents/explainers.ts:148-164` · function · ×1 files · ×1 uses
+
+```ts
+export async function cleanUpFindings(repo: string, env: RunnerEnv = process.env): Promise<ExplainerState>
+```
+
+Requests a clean-up of all findings of `repo` (a primary checkout) and starts its explainer; `refused` while one is unfinished.
+
 **`contextPart`** · `packages/agent-factory/src/agents/agent-contexts.ts:18-20` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextPart(name: string, source: string, stable: boolean, text: string): ContextPartRecord
 ```
 
-**`deliveryRecordsDir`** · `packages/agent-factory/src/agents/tool-server.ts:108-110` · function · ×1 files · ×1 uses
+**`deliveryRecordsDir`** · `packages/agent-factory/src/agents/tool-server.ts:110-112` · function · ×1 files · ×1 uses
 
 ```ts
 export function deliveryRecordsDir(): string
@@ -974,7 +1006,7 @@ export function directoryOverviewState(state: DirectoryState): OverviewState
 
 A map view's `DirectoryState` as this log records it.
 
-**`directoryPath`** · `packages/agent-factory/src/agents/scouts.ts:44-47` · function · ×1 files · ×2 uses
+**`directoryPath`** · `packages/agent-factory/src/agents/scouts.ts:51-54` · function · ×1 files · ×2 uses
 
 ```ts
 export function directoryPath(path: string): string
@@ -990,13 +1022,21 @@ export function doneTasks(tasks: readonly { state: State | "pending"; cost: numb
 
 The done ones of `tasks`, summed.
 
-**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:193-197` · function · ×1 files · ×1 uses
+**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:211-215` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>
 ```
 
 Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts.
+
+**`explainerState`** · `packages/agent-factory/src/agents/explainers.ts:89-107` · function · ×1 files · ×1 uses
+
+```ts
+export async function explainerState(repo: string): Promise<ExplainerState>
+```
+
+The state of the explainer of the repository with the primary checkout `repo`.
 
 **`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:124-126` · function · ×1 files · ×1 uses
 
@@ -1024,7 +1064,7 @@ export async function handleRecords(handle: string): Promise<AgentRecord[]>
 Every record of the agent `<type>:<id>`, `id` its own or a unique prefix of it, over every caller's log; none without
 a match. A prefix that matches more than one handle is `invalid`.
 
-**`issueGrant`** · `packages/agent-factory/src/agents/tool-server.ts:205-208` · function · ×1 files · ×1 uses
+**`issueGrant`** · `packages/agent-factory/src/agents/tool-server.ts:207-210` · function · ×1 files · ×1 uses
 
 ```ts
 export async function issueGrant(grant: Grant): Promise<{ grant: string; mcpServer: McpServer }>
@@ -1032,13 +1072,13 @@ export async function issueGrant(grant: Grant): Promise<{ grant: string; mcpServ
 
 A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks.
 
-**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:71-76` · function · ×1 files · ×1 uses
+**`launchFindingCategories`** · `packages/agent-factory/src/agents/thread-launch.ts:195-202` · function · ×1 files · ×1 uses
 
 ```ts
-export async function loadThreadRole(role: AgentRole): Promise<Role>
+export async function launchFindingCategories(workspace: string, roleFile: Role): Promise<FindingCategories>
 ```
 
-The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools.
+The finding categories of a factory agent of `roleFile` working in the checkout `workspace`.
 
 **`modelCall`** · `packages/agent-factory/src/agents/metrics.ts:23-28` · function · ×1 files · ×2 uses
 
@@ -1072,7 +1112,7 @@ export function perTask(plans: readonly PlanTasks[], window: Window): PerTask
 
 `plans`: newest first.
 
-**`planScouts`** · `packages/agent-factory/src/agents/scouts.ts:352-366` · function · ×1 files · ×1 uses
+**`planScouts`** · `packages/agent-factory/src/agents/scouts.ts:364-378` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planScouts(plan: string): Promise<PlanScout[]>
@@ -1088,7 +1128,7 @@ export function rangedReadDecision(call: ToolCallRequest): ToolDecision
 
 Allows a call, an unranged `read` ranged from the file start.
 
-**`rateLimitWaitMs`** · `packages/agent-factory/src/agents/thread-launch.ts:39` · constant · ×1 files · ×1 uses
+**`rateLimitWaitMs`** · `packages/agent-factory/src/agents/thread-launch.ts:44` · constant · ×1 files · ×1 uses
 
 ```ts
 export const rateLimitWaitMs
@@ -1120,12 +1160,6 @@ export async function readMapUse(plan: string): Promise<MapUseEntry[]>
 
 The uses of `plan`, oldest first.
 
-**`readScout`** · `packages/agent-factory/src/agents/scouts.ts:238-242` · function · ×1 files · ×1 uses
-
-```ts
-export async function readScout(dir: string): Promise<Scout>
-```
-
 **`recordAgentLaunch`** · `packages/agent-factory/src/agents/agent-runs.ts:37-40` · function · ×1 files · ×1 uses
 
 ```ts
@@ -1142,7 +1176,7 @@ export async function recordContext(session: AgentSession, entry: ContextEntry):
 
 Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes.
 
-**`recordScoutState`** · `packages/agent-factory/src/agents/scouts.ts:205-225` · function · ×1 files · ×2 uses
+**`recordScoutState`** · `packages/agent-factory/src/agents/scouts.ts:217-237` · function · ×1 files · ×2 uses
 
 ```ts
 export async function recordScoutState(dir: string, state: ScoutState, error?: string): Promise<void>
@@ -1158,7 +1192,7 @@ export async function recordSessionThread(session: AgentSession, thread: Session
 
 Appends `thread` to the session's threads unless it is already the last; null drops its entry.
 
-**`recordThreadLaunch`** · `packages/agent-factory/src/agents/thread-launch.ts:74-96` · function · ×1 files · ×1 uses
+**`recordThreadLaunch`** · `packages/agent-factory/src/agents/thread-launch.ts:79-101` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordThreadLaunch(launch: ThreadLaunch): Promise<RecordedLaunch>
@@ -1177,7 +1211,7 @@ export async function recordToolFailure(
 
 Records the call if it failed, attributed to the role and plan `attribute` names (null: nothing is recorded).
 
-**`revokeGrant`** · `packages/agent-factory/src/agents/tool-server.ts:219-221` · function · ×1 files · ×1 uses
+**`revokeGrant`** · `packages/agent-factory/src/agents/tool-server.ts:221-223` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeGrant(grant: string): Promise<void>
@@ -1185,7 +1219,7 @@ export async function revokeGrant(grant: string): Promise<void>
 
 Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one).
 
-**`revokeSession`** · `packages/agent-factory/src/agents/tool-server.ts:224-226` · function · ×1 files · ×1 uses
+**`revokeSession`** · `packages/agent-factory/src/agents/tool-server.ts:226-228` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeSession(session: string): Promise<void>
@@ -1193,13 +1227,13 @@ export async function revokeSession(session: string): Promise<void>
 
 Drops every token bound to the session, on both servers, and its supervisor binding.
 
-**`scoutDir`** · `packages/agent-factory/src/agents/scouts.ts:112-114` · function · ×1 files · ×1 uses
+**`scoutDir`** · `packages/agent-factory/src/agents/scouts.ts:120-122` · function · ×1 files · ×1 uses
 
 ```ts
 export function scoutDir(caller: AgentCaller, id: string): string
 ```
 
-**`scoutDirOf`** · `packages/agent-factory/src/agents/scouts.ts:477-479` · function · ×1 files · ×1 uses
+**`scoutDirOf`** · `packages/agent-factory/src/agents/scouts.ts:493-495` · function · ×1 files · ×1 uses
 
 ```ts
 export async function scoutDirOf(id: string): Promise<string>
@@ -1207,7 +1241,7 @@ export async function scoutDirOf(id: string): Promise<string>
 
 The folder of the scout whose id is `id` or starts with it.
 
-**`scoutFacts`** · `packages/agent-factory/src/agents/scouts.ts:279-298` · function · ×1 files · ×1 uses
+**`scoutFacts`** · `packages/agent-factory/src/agents/scouts.ts:291-310` · function · ×1 files · ×1 uses
 
 ```ts
 export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">>
@@ -1215,21 +1249,21 @@ export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">>
 
 The scout's view without its usage: reads the scout's own files, never its session.
 
-**`scoutTier`** · `packages/agent-factory/src/agents/scouts.ts:386-391` · function · ×1 files · ×1 uses
+**`scoutTier`** · `packages/agent-factory/src/agents/scouts.ts:398-404` · function · ×1 files · ×1 uses
 
 ```ts
-export function scoutTier(caller: AgentCaller["kind"], tier: unknown): Tier | undefined
+export function scoutTier(caller: AgentCaller["kind"], tier: unknown, role: ScoutRole = "scout"): Tier | undefined
 ```
 
-The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's.
+The tier `tier` a scout of a `caller` runs on; undefined: its role's.
 
-**`scoutsDir`** · `packages/agent-factory/src/agents/scouts.ts:108-110` · function · ×1 files · ×1 uses
+**`scoutsDir`** · `packages/agent-factory/src/agents/scouts.ts:116-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function scoutsDir(): string
 ```
 
-**`sendScout`** · `packages/agent-factory/src/agents/scouts.ts:449-474` · function · ×1 files · ×1 uses
+**`sendScout`** · `packages/agent-factory/src/agents/scouts.ts:465-490` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean }>
@@ -1269,7 +1303,7 @@ export function sessionTime(entries: readonly Entry[]): Pick<CoderTime, "modelMs
 
 The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a model call.
 
-**`startThread`** · `packages/agent-factory/src/agents/thread-launch.ts:116-137` · function · ×1 files · ×1 uses
+**`startThread`** · `packages/agent-factory/src/agents/thread-launch.ts:121-143` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown>>
@@ -1277,19 +1311,19 @@ export async function startThread(engine: Engine, start: ThreadStart): Promise<R
 
 Starts a new thread with its first turn and adds it to its session's; a failed start leaves no tool grant behind.
 
-**`supervisorBindingPath`** · `packages/agent-factory/src/agents/tool-server.ts:104-106` · function · ×1 files · ×1 uses
+**`supervisorBindingPath`** · `packages/agent-factory/src/agents/tool-server.ts:106-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function supervisorBindingPath(session: string): string
 ```
 
-**`supervisorBindingsDir`** · `packages/agent-factory/src/agents/tool-server.ts:100-102` · function · ×1 files · ×1 uses
+**`supervisorBindingsDir`** · `packages/agent-factory/src/agents/tool-server.ts:102-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function supervisorBindingsDir(): string
 ```
 
-**`takeBackPending`** · `packages/agent-factory/src/agents/thread-launch.ts:200-213` · function · ×1 files · ×1 uses
+**`takeBackPending`** · `packages/agent-factory/src/agents/thread-launch.ts:218-231` · function · ×1 files · ×1 uses
 
 ```ts
 export async function takeBackPending(engine: Engine, thread: SessionId): Promise<string[]>
@@ -1305,13 +1339,13 @@ export function taskUsage(runs: readonly Pick<AgentRun, "task" | "usage">[], rev
 
 A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records).
 
-**`threadRecordPath`** · `packages/agent-factory/src/agents/tool-server.ts:96-98` · function · ×1 files · ×1 uses
+**`threadRecordPath`** · `packages/agent-factory/src/agents/tool-server.ts:98-100` · function · ×1 files · ×1 uses
 
 ```ts
 export function threadRecordPath(session: string): string
 ```
 
-**`toolServerPaths`** · `packages/agent-factory/src/agents/tool-server.ts:82-94` · function · ×1 files · ×1 uses
+**`toolServerPaths`** · `packages/agent-factory/src/agents/tool-server.ts:84-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function toolServerPaths()
@@ -1327,7 +1361,7 @@ export async function transcriptItems(engine: Engine, thread: SessionId, skip = 
 
 The thread's transcript items after the first `skip`, oldest first, over all their pages.
 
-**`waitForScout`** · `packages/agent-factory/src/agents/scouts.ts:401-409` · function · ×1 files · ×2 uses
+**`waitForScout`** · `packages/agent-factory/src/agents/scouts.ts:414-422` · function · ×1 files · ×2 uses
 
 ```ts
 export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{ scout: ScoutView; timedOut: boolean }>
@@ -1335,7 +1369,7 @@ export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{
 
 Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest.
 
-**`waitUnlessCancelled`** · `packages/agent-factory/src/agents/thread-launch.ts:42-49` · function · ×1 files · ×1 uses
+**`waitUnlessCancelled`** · `packages/agent-factory/src/agents/thread-launch.ts:47-54` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waitUnlessCancelled(ms: number, cancelled: () => boolean): Promise<boolean>
@@ -1364,19 +1398,23 @@ Where the wave's wall time went. `tasks`: each started task's time by state (`sp
 export async function writeMapReport(store: string, report: MapReport): Promise<void>
 ```
 
-**`writeScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:177-184` · function · ×1 files · ×1 uses
+**`writeScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:187-194` · function · ×1 files · ×1 uses
 
 ```ts
-export async function writeScoutDeclaration(dir: string, declaration: ScoutDeclaration): Promise<void>
+export async function writeScoutDeclaration(dir: string, declaration: Omit<ScoutDeclaration, "role"> & { role?: ScoutRole }): Promise<void>
 ```
 
-**`writeThreadRecord`** · `packages/agent-factory/src/agents/thread-launch.ts:188-190` · function · ×1 files · ×1 uses
+A declaration without a role is a plain scout's.
+
+**`writeThreadRecord`** · `packages/agent-factory/src/agents/thread-launch.ts:205-208` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeThreadRecord(thread: SessionId, record: ThreadRecord): Promise<void>
 ```
 
-**`writtenLog`** · `packages/agent-factory/src/agents/scouts.ts:261-263` · function · ×1 files · ×2 uses
+Writes the thread's record; finding categories the thread already has stay when `record` names none.
+
+**`writtenLog`** · `packages/agent-factory/src/agents/scouts.ts:273-275` · function · ×1 files · ×2 uses
 
 ```ts
 export function writtenLog(dir: string): Log<typeof written.fields>

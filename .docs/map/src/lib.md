@@ -112,7 +112,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`pi_models_json.py`](lib/pi_models_json.py.md)                 | Safely edits the provider list in Pi's model configuration file, `models.json` |
 | [`pi_pastes.py`](lib/pi_pastes.py.md)                           | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
 | [`pi_session_files.py`](lib/pi_session_files.py.md)             | Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app. |
-| [`plan_starts.py`](lib/plan_starts.py.md)                       | Background job that has the agent factory start approved plans whose start was missed. |
+| [`plan_starts.py`](lib/plan_starts.py.md)                       | Background job that has the agent factory resume missed work: approved plans and the explaining of findings. |
 | [`plugin_runner.py`](lib/plugin_runner.py.md)                   | Runs a plugin's server code in its project's own Python if it has one, and checks a plugin from the command line |
 | [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
@@ -210,7 +210,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:50-51` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:274-361` |
 | [`ChatCleanup`](lib/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-39` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×3 | ×54 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:87-90` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×3 | ×54 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:88-91` |
 | [`PluginNotFound`](lib/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/plugins.py:56-57` |
 | [`PreviewError`](lib/preview_runtime.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/preview_runtime.py:99-100` |
 | [`References`](lib/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:299-510` |
@@ -614,7 +614,7 @@ class ChatCleanup
 
 Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state.
 
-**`ContractModel`** · `src/lib/genai_host.py:87-90` · class · ×3 files · ×54 uses
+**`ContractModel`** · `src/lib/genai_host.py:88-91` · class · ×3 files · ×54 uses
 
 ```python
 class ContractModel(BaseModel)

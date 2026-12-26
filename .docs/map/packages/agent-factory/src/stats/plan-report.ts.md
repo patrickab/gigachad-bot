@@ -6,7 +6,8 @@ The same numbers serve the read-only report action and the report document in th
 
 Consumes:
 - Wave files, task records and kept runs of the plan; the costs of agents' runs come from agents/metrics.ts, the extra cost of cold resumes from their log
-- The plan's logs of map use, cold resumes and tool failures, its points, feedback and contract decisions
+- The plan's logs of map use, cold resumes and tool failures, its points and contract decisions
+- The findings reported for each wave, read through views/wave-answers.ts from the log of the wave's repository
 - The session that declared the plan and those that declared its waves, which tell the plan's supervisor failures from foreign ones
 - The recorded run facts of all waves, and the statistics answer's pure core, which computes the machine section and where each task's time went
 - Git history of the wave's merge, to find added `scripts/migrate-*.ts` files
@@ -58,7 +59,6 @@ Facts:
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
-- [`packages/agent-factory/src/plan/feedback.ts`](../plan/feedback.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
@@ -71,6 +71,7 @@ Facts:
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
+- [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -88,12 +89,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writePlanReport`](#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:571-582` |
+| [`writePlanReport`](#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:572-583` |
 | [`coldResumeText`](#interface-coldResumeText) | function | ×1 | ×1 | Each role's cold resumes and their extra cost. | `packages/agent-factory/src/stats/plan-report.ts:245-247` |
-| [`orchestratorClosing`](#interface-orchestratorClosing) | function | ×1 | ×1 | The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is []. | `packages/agent-factory/src/stats/plan-report.ts:587-591` |
-| [`planReport`](#interface-planReport) | function | ×1 | ×1 | Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. | `packages/agent-factory/src/stats/plan-report.ts:356-398` |
+| [`orchestratorClosing`](#interface-orchestratorClosing) | function | ×1 | ×1 | The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is []. | `packages/agent-factory/src/stats/plan-report.ts:588-592` |
+| [`planReport`](#interface-planReport) | function | ×1 | ×1 | Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. | `packages/agent-factory/src/stats/plan-report.ts:358-399` |
 | [`toolFailureText`](#interface-toolFailureText) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/plan-report.ts:214-217` |
-| [`waveDecisions`](#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:645-648` |
+| [`waveDecisions`](#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:647-650` |
 | [`waveReport`](#interface-waveReport) | function | ×1 | ×1 | The numbers of `wave`, its agents' runs (a final wave's kept ones) and the look they come from; `all`: a listing's… | `packages/agent-factory/src/stats/plan-report.ts:131-178` |
 | [`ColdResumeSummary`](#interface-ColdResumeSummary) | type | ×0 | ×0 |  | `packages/agent-factory/src/stats/plan-report.ts:234` |
 | [`PlanMachine`](#interface-PlanMachine) | type | ×0 | ×0 | What the plan cost the machine within `from` and `to`, and where the time of its started tasks went. | `packages/agent-factory/src/stats/plan-report.ts:290` |
@@ -104,7 +105,7 @@ Facts:
 
 <a id="interface-writePlanReport"></a>
 
-**`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:571-582` · function · ×2 files · ×2 uses
+**`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:572-583` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writePlanReport(store: string): Promise<void>
@@ -124,7 +125,7 @@ Each role's cold resumes and their extra cost.
 
 <a id="interface-orchestratorClosing"></a>
 
-**`orchestratorClosing`** · `packages/agent-factory/src/stats/plan-report.ts:587-591` · function · ×1 files · ×1 uses
+**`orchestratorClosing`** · `packages/agent-factory/src/stats/plan-report.ts:588-592` · function · ×1 files · ×1 uses
 
 ```ts
 export function orchestratorClosing(wave: WaveFile): OrchestratorClosing
@@ -134,7 +135,7 @@ The wave's closing: its last `orchestrated` event restates it whole; a field it 
 
 <a id="interface-planReport"></a>
 
-**`planReport`** · `packages/agent-factory/src/stats/plan-report.ts:356-398` · function · ×1 files · ×1 uses
+**`planReport`** · `packages/agent-factory/src/stats/plan-report.ts:358-399` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planReport(store: string)
@@ -152,7 +153,7 @@ export function toolFailureText(summary: ToolFailureSummary): string
 
 <a id="interface-waveDecisions"></a>
 
-**`waveDecisions`** · `packages/agent-factory/src/stats/plan-report.ts:645-648` · function · ×1 files · ×1 uses
+**`waveDecisions`** · `packages/agent-factory/src/stats/plan-report.ts:647-650` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveDecisions(store: string, wave: WaveFile): Promise<string[]>

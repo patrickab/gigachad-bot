@@ -67,6 +67,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
@@ -114,7 +115,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`git`](#interface-git) | function | ×46 | ×195 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:31-38` |
 | [`isAncestor`](#interface-isAncestor) | function | ×12 | ×19 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:267-271` |
-| [`primaryCheckout`](#interface-primaryCheckout) | function | ×11 | ×18 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:184-187` |
+| [`primaryCheckout`](#interface-primaryCheckout) | function | ×12 | ×19 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:184-187` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×13 |  | `packages/agent-factory/src/base/git.ts:57-59` |
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×8 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:234-238` |
 | [`taskBase`](#interface-taskBase) | function | ×7 | ×11 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:317-319` |
@@ -179,7 +180,7 @@ Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails oth
 
 <a id="interface-primaryCheckout"></a>
 
-**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:184-187` · function · ×11 files · ×18 uses
+**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:184-187` · function · ×12 files · ×19 uses
 
 ```ts
 export async function primaryCheckout(exec: Exec, cwd: string): Promise<{ primary: string; gitDir: string }>

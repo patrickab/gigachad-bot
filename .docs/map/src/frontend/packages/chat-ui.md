@@ -33,6 +33,7 @@ Chats, agent threads, the editor and the factory views all show model output and
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
+- [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 - [`src/frontend/lib/`](../lib.md)
 
@@ -40,8 +41,8 @@ Chats, agent threads, the editor and the factory views all show model output and
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fenceCode`](chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×5 | ×5 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/fenceCode.ts:5-9` |
-| [`fenceCode`](chat-ui/src/fenceCode.ts.md#interface-fenceCode) | re-export | ×5 | ×5 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`fenceCode`](chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×6 | ×8 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/fenceCode.ts:5-9` |
+| [`fenceCode`](chat-ui/src/fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×8 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-60` |
 | [`CodeBlock`](chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`handleListKey`](chat-ui/src/listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
@@ -90,7 +91,7 @@ Chats, agent threads, the editor and the factory views all show model output and
 | [`usePreviewInteraction`](chat-ui/src/previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`usePreviewInteraction`](chat-ui/src/previewHead.ts.md#interface-usePreviewInteraction) | function | ×1 | ×1 | Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on. `attach`… | `src/frontend/packages/chat-ui/src/previewHead.ts:33-47` |
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:5-9` · function · ×5 files · ×5 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:5-9` · function · ×6 files · ×8 uses
 
 ```ts
 export function fenceCode(language: string, code: string): string
@@ -98,7 +99,7 @@ export function fenceCode(language: string, code: string): string
 
 Fence `code` with a backtick run longer than any run inside it.
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×5 files · ×5 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×6 files · ×8 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](chat-ui/src/fenceCode.ts.md#interface-fenceCode)
 

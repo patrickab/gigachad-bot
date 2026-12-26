@@ -1,26 +1,27 @@
 # `src/frontend/contexts/UndoDeleteContext.tsx`
 
-Lets the user undo a deletion for six seconds before it is carried out, with a notice at the screen's bottom.
+Lets the user undo a deletion or dismissal for six seconds before it is carried out, with a notice on screen.
 
-Features hand their deletion here instead of running it at once. When the window closes the deletion is committed; if the backend refuses, the item is put back and the notice shows the reason.
+Features hand their removal here instead of running it at once. When the window closes it is committed; if the backend refuses, the item is put back and the notice shows the reason.
 
 Consumes:
-- From the caller: the deletion to run, a label and optionally how to restore the item
+- From the caller: the removal to run, its key or keys, a label and optionally how to restore the item and how the notice words it
 
 Provides:
-- A delayed, undoable deletion
-- Whether a key is still being deleted, so its row can stay hidden
+- A delayed, undoable removal of one or several keys together
+- Whether a key is still being removed, so its row can stay hidden
 
 Invariants:
-- Only one deletion is undoable at a time: scheduling another commits the current one immediately
+- Only one removal is undoable at a time: scheduling another commits the current one immediately
 - The restore callback runs on Undo and also when the commit fails
 
 State:
-- The undoable deletion in a ref, read synchronously; the notice and the commits in flight in React state
+- The undoable removal in a ref, read synchronously; the notice and the commits in flight in React state
 
 Facts:
-- Hiding or leaving the page commits the pending deletion rather than dropping it
+- Hiding or leaving the page commits the pending removal rather than dropping it
 - A caller either hides its row while the key is pending or removes it optimistically and passes a restore
+- A removal outlives the view that scheduled it, so its commit must not rely on that view being mounted
 
 ## Directory
 
@@ -44,6 +45,8 @@ Facts:
 - [`src/frontend/features/navigation/useDeleteChat.ts`](../features/navigation/useDeleteChat.ts.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](../features/navigation/useProjectActions.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../features/navigation/useWorkspaceDocuments.ts.md)
+- [`src/frontend/features/pi/findings/FindingActions.tsx`](../features/pi/findings/FindingActions.tsx.md)
+- [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 
@@ -51,12 +54,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUndoDelete`](#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
-| [`UndoDeleteProvider`](#interface-UndoDeleteProvider) | function | ×2 | ×4 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:26-96` |
+| [`useUndoDelete`](#interface-useUndoDelete) | function | ×13 | ×13 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:108-110` |
+| [`UndoDeleteProvider`](#interface-UndoDeleteProvider) | function | ×2 | ×4 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:34-105` |
+| [`DISMISSAL_WORDING`](#interface-DISMISSAL_WORDING) | constant | ×1 | ×1 |  | `src/frontend/contexts/UndoDeleteContext.tsx:15` |
 
 <a id="interface-useUndoDelete"></a>
 
-**`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:99-101` · function · ×11 files · ×11 uses
+**`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:108-110` · function · ×13 files · ×13 uses
 
 ```tsx
 export function useUndoDelete(): UndoDeleteContextValue
@@ -66,10 +70,18 @@ The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
 
 <a id="interface-UndoDeleteProvider"></a>
 
-**`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:26-96` · function · ×2 files · ×4 uses
+**`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:34-105` · function · ×2 files · ×4 uses
 
 ```tsx
 export function UndoDeleteProvider({ children }: { children: ReactNode })
 ```
 
 Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal).
+
+<a id="interface-DISMISSAL_WORDING"></a>
+
+**`DISMISSAL_WORDING`** · `src/frontend/contexts/UndoDeleteContext.tsx:15` · constant · ×1 files · ×1 uses
+
+```tsx
+export const DISMISSAL_WORDING: RemovalWording
+```

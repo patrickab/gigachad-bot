@@ -53,6 +53,7 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 
 - [`src/frontend/features/chat/`](../chat.md)
 - [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/pi/findings/`](../pi/findings.md)
 
 ## Interfaces
 
@@ -63,12 +64,13 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
 | [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
+| [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
 | [`RowFigures`](tools/RowFigures.tsx.md#interface-RowFigures) | function | ×2 | ×2 | Both cells stand in every row, also empty, so the figures of all rows align. | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
 | [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` |
 | [`ToolRowFrame`](tools/ToolRowFrame.tsx.md#interface-ToolRowFrame) | function | ×2 | ×4 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:42-106` |
-| [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
 | [`ProcessDetails`](tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded, `folded` below the… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-52` |
 | [`ProcessSummary`](tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
+| [`ShellCommand`](tools/DiffView.tsx.md#interface-ShellCommand) | function | ×1 | ×1 | A shell command behind its prompt, in full. | `src/frontend/features/conversation/tools/DiffView.tsx:137-145` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`runResultText`](tools/ToolRowFrame.tsx.md#interface-runResultText) | function | ×1 | ×3 | The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
 
@@ -110,6 +112,14 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 export interface ImageContent
 ```
 
+**`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:170-182` · function · ×2 files · ×3 uses
+
+```tsx
+export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: string; isEmpty: boolean; isError: boolean; keep?: "start" | "end" })
+```
+
+A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first.
+
 **`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -132,14 +142,6 @@ One collapsible activity row for a Pi tool call: status, tool, preview, outcome,
 export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
 ```
 
-**`PairedResult`** · `src/frontend/features/conversation/tools/DiffView.tsx:170-182` · function · ×1 files · ×1 uses
-
-```tsx
-export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: string; isEmpty: boolean; isError: boolean; keep?: "start" | "end" })
-```
-
-A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first.
-
 **`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-52` · function · ×1 files · ×2 uses
 
 ```tsx
@@ -155,6 +157,14 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
 ```
 
 One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn.
+
+**`ShellCommand`** · `src/frontend/features/conversation/tools/DiffView.tsx:137-145` · function · ×1 files · ×1 uses
+
+```tsx
+export function ShellCommand({ command }: { command: string })
+```
+
+A shell command behind its prompt, in full.
 
 **`TextContent`** · `src/frontend/features/conversation/tools/types.ts:4` · interface · ×1 files · ×1 uses
 

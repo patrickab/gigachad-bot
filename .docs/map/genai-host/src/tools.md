@@ -6,7 +6,7 @@ Agent threads of every harness, and a Pi running in a terminal, get the app's ow
 
 At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`, which the host fulfils through the engine connection it is given; what a tool asks of the backend it asks itself, naming the route, over the one request function in `backend.ts`. The host also ends browsers and terminal processes: idle browsers after a while, both when their thread is deleted. Both outlive genai-host where it can reach systemd's user manager and are ended at its shutdown elsewhere. Terminal records, browser logins, bound tokens and the finding categories each thread was shown lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
 
-A finding is a problem an agent noticed in a repository while working on something else. `findings.ts` stores it in that repository's log in the memory store, without the backend, through the same library the factory's agents report with.
+A finding is a problem an agent noticed in a repository while working on something else. `findings.ts` stores it in that repository's log in the memory store, without the backend, through the same library the factory's agents report with. Unless the report repeats a finding that was dismissed or found not real, it then has the agent factory look for findings waiting to be explained, without waiting for that; a failure there is only logged.
 
 ## Boundaries
 
@@ -39,6 +39,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
 | [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
+| [`findings.ts`](tools/findings.ts.md)               | The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals. |
 | [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
 | [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask, reply, read. |

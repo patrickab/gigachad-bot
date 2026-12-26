@@ -2,7 +2,7 @@
 
 Actions to send a read-only scout that answers a question about the code, and to read its report
 
-A scout is a small agent that explores a repository so its caller does not have to read much source. The file works out who is calling and for which plan or wave, hands the question to the scout domain, and notifies the supervisor when a scout ends, unless a waiting call already answered it the report.
+A scout is a small agent that explores a repository so its caller does not have to read much source; with the role explainer it checks and explains what its concern gives it. The file works out who is calling and for which plan or wave, hands the question to the scout domain, and notifies the supervisor when a scout ends, unless a waiting call already answered it the report.
 
 Consumes:
 - The caller, plan and wave settings found from the working directory and session
@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - A scout's state and report, at once or after waiting for it
+- A scout or explainer started by `role`, default scout
 - A notice carrying only the head of the report: the result and the answers
 
 Invariants:
@@ -19,7 +20,8 @@ Invariants:
 - A waited call claims the scout's notice only when it answers an ended or interrupted scout to the session that started it; a timed out or aborted wait, another session or a call without a session leaves the notice due
 
 Facts:
-- A question a running scout already works on is joined: the new caller's own questions are then not asked
+- A question a running scout of the same role already works on is joined: the new caller's own questions are then not asked
+- A `tier` given for an explainer is refused
 - Waiting ends after 15 minutes at the latest and answers what was written so far
 - A read without `wait` claims nothing, even when it answers the report
 - The notifier can still claim the notice while a call waits; the waiting call then answers the report as well
@@ -51,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:63-130` |
+| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:63-133` |
 
 <a id="interface-SCOUTS"></a>
 
-**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:63-130` · constant · ×1 files · ×1 uses
+**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:63-133` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUTS

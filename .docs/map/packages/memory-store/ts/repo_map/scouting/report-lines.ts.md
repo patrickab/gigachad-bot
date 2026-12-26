@@ -13,7 +13,7 @@ The lines every scouting pass words alike in the listing of a dry run and in the
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](../explore/judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](../explore/explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/report.ts`](../populate/report.ts.md)
 
@@ -22,7 +22,7 @@ The lines every scouting pass words alike in the listing of a dry run and in the
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`effortLines`](#interface-effortLines) | function | ×4 | ×4 | Scouts, wall time and cost of a pass that also collects the scouts an aborted run left open. | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:35-41` |
-| [`pathListLines`](#interface-pathListLines) | function | ×4 | ×23 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:15-18` |
+| [`pathListLines`](#interface-pathListLines) | function | ×4 | ×24 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:15-18` |
 | [`scoutFailureLines`](#interface-scoutFailureLines) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:47-49` |
 | [`findingCountLine`](#interface-findingCountLine) | function | ×3 | ×3 | Without those an earlier run or an earlier load of the same report had added. | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:30-32` |
 | [`leftOverText`](#interface-leftOverText) | function | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:25-27` |
@@ -43,7 +43,7 @@ Scouts, wall time and cost of a pass that also collects the scouts an aborted ru
 
 <a id="interface-pathListLines"></a>
 
-**`pathListLines`** · `packages/memory-store/ts/repo_map/scouting/report-lines.ts:15-18` · function · ×4 files · ×23 uses
+**`pathListLines`** · `packages/memory-store/ts/repo_map/scouting/report-lines.ts:15-18` · function · ×4 files · ×24 uses
 
 ```ts
 export function pathListLines(title: string, paths: readonly string[]): string[]

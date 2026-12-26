@@ -34,6 +34,7 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
+- [`genai-host/src/tools/findings.ts`](findings.ts.md)
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/index.ts`](index.ts.md)
 - [`genai-host/src/tools/intercom.ts`](intercom.ts.md)
@@ -51,15 +52,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×13 | ×13 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `genai-host/src/tools/deps.ts:62` |
-| [`ToolDeps`](#interface-ToolDeps) | type | ×6 | ×14 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:15-38` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×14 | ×14 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `genai-host/src/tools/deps.ts:62` |
+| [`ToolDeps`](#interface-ToolDeps) | type | ×7 | ×15 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:15-38` |
 | [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `genai-host/src/tools/deps.ts:43-50` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result (so without a call id). | `genai-host/src/tools/deps.ts:41` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:52-59` |
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `genai-host/src/tools/deps.ts:62` · type · ×13 files · ×13 uses
+**`ToolFactory`** · `genai-host/src/tools/deps.ts:62` · type · ×14 files · ×14 uses
 
 ```ts
 export type ToolFactory
@@ -69,7 +70,7 @@ Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `sec
 
 <a id="interface-ToolDeps"></a>
 
-**`ToolDeps`** · `genai-host/src/tools/deps.ts:15-38` · type · ×6 files · ×14 uses
+**`ToolDeps`** · `genai-host/src/tools/deps.ts:15-38` · type · ×7 files · ×15 uses
 
 ```ts
 export type ToolDeps

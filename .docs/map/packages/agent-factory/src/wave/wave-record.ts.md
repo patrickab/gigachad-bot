@@ -119,7 +119,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`waveFinal`](#interface-waveFinal) | constant | ×29 | ×53 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×76 |  | `packages/agent-factory/src/wave/wave-record.ts:218-222` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×75 |  | `packages/agent-factory/src/wave/wave-record.ts:218-222` |
 | [`WaveFold`](#interface-WaveFold) | interface | ×23 | ×146 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:251-297` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×35 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:216` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×12 | ×37 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:114-182` |
@@ -176,7 +176,7 @@ export const waveFinal
 
 <a id="interface-WaveFile"></a>
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:218-222` · interface · ×27 files · ×76 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:218-222` · interface · ×27 files · ×75 uses
 
 ```ts
 export interface WaveFile

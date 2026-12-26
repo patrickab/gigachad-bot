@@ -45,90 +45,76 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/exploration/report-tool.ts`](report-tool.ts.md)
 - [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 
 ## Imported by
 
+- [`packages/memory-store/ts/exploration/explainer.ts`](explainer.ts.md)
 - [`packages/memory-store/ts/exploration/index.ts`](index.ts.md)
+- [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md)
 - [`packages/memory-store/ts/exploration/report.ts`](report.ts.md)
+- [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Exploration`](#interface-Exploration) | type | ×2 | ×4 |  | `packages/memory-store/ts/exploration/records.ts:193` |
-| [`FINDING_KINDS`](#interface-FINDING_KINDS) | constant | ×2 | ×2 |  | `packages/memory-store/ts/exploration/records.ts:20` |
-| [`Finding`](#interface-Finding) | type | ×2 | ×38 |  | `packages/memory-store/ts/exploration/records.ts:194` |
-| [`LEVELS`](#interface-LEVELS) | constant | ×2 | ×3 | How much a change gains and how much complexity it adds, from the most to the least. | `packages/memory-store/ts/exploration/records.ts:26` |
-| [`RANKS`](#interface-RANKS) | constant | ×2 | ×4 | From the highest impact to the lowest, the order of the report. | `packages/memory-store/ts/exploration/records.ts:22` |
-| [`STATUSES`](#interface-STATUSES) | constant | ×2 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:23` |
-| [`isJudgementDue`](#interface-isJudgementDue) | function | ×2 | ×2 | Whether `finding` needs a verdict: it is open, and proposed or a duplicate whose original among `findings` is rejected. | `packages/memory-store/ts/exploration/records.ts:197-202` |
-| [`isResolved`](#interface-isResolved) | function | ×2 | ×4 |  | `packages/memory-store/ts/exploration/records.ts:143-145` |
-| [`COMPLEXITY_SCALE`](#interface-COMPLEXITY_SCALE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/exploration/records.ts:30` |
-| [`EXPLORATION_RECORD`](#interface-EXPLORATION_RECORD) | constant | ×1 | ×5 |  | `packages/memory-store/ts/exploration/records.ts:181-185` |
-| [`FINDING_RECORD`](#interface-FINDING_RECORD) | constant | ×1 | ×6 |  | `packages/memory-store/ts/exploration/records.ts:187-191` |
-| [`GAIN_SCALE`](#interface-GAIN_SCALE) | constant | ×1 | ×0 | What the levels of a judge's assessment mean: judges never see each other's work, and the overview sorts by them. | `packages/memory-store/ts/exploration/records.ts:29` |
-| [`OPEN_RESOLUTION`](#interface-OPEN_RESOLUTION) | constant | ×1 | ×3 | The resolution fields of a finding that has none. | `packages/memory-store/ts/exploration/records.ts:36` |
-| [`RESOLUTIONS`](#interface-RESOLUTIONS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/exploration/records.ts:24` |
-| [`UNASSESSED`](#interface-UNASSESSED) | constant | ×1 | ×1 | The judge's assessment of a finding that has none. | `packages/memory-store/ts/exploration/records.ts:33` |
-| [`isResolvedAsGone`](#interface-isResolvedAsGone) | function | ×1 | ×1 | Whether `finding` is resolved because its problem is gone from the source, not dropped on purpose. | `packages/memory-store/ts/exploration/records.ts:148-151` |
-| [`resolvingFinding`](#interface-resolvingFinding) | function | ×1 | ×1 | The finding whose resolution resolves `finding`: itself, or for a duplicate the one it repeats, through a chain of… | `packages/memory-store/ts/exploration/records.ts:136-141` |
-
-<a id="interface-Exploration"></a>
-
-**`Exploration`** · `packages/memory-store/ts/exploration/records.ts:193` · type · ×2 files · ×4 uses
-
-```ts
-export type Exploration
-```
-
-<a id="interface-FINDING_KINDS"></a>
-
-**`FINDING_KINDS`** · `packages/memory-store/ts/exploration/records.ts:20` · constant · ×2 files · ×2 uses
-
-```ts
-export const FINDING_KINDS
-```
+| [`Finding`](#interface-Finding) | type | ×5 | ×115 |  | `packages/memory-store/ts/exploration/records.ts:390` |
+| [`Explanation`](#interface-Explanation) | interface | ×4 | ×5 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:63-73` |
+| [`isJudgementDue`](#interface-isJudgementDue) | function | ×4 | ×3 | Whether `finding` needs a verdict: it is open, and proposed or a duplicate whose original among `findings` is rejected. | `packages/memory-store/ts/exploration/records.ts:414-419` |
+| [`LEVELS`](#interface-LEVELS) | constant | ×3 | ×7 | How much a change gains and how much complexity it adds, from the most to the least. | `packages/memory-store/ts/exploration/records.ts:36` |
+| [`Level`](#interface-Level) | type | ×3 | ×6 |  | `packages/memory-store/ts/exploration/records.ts:38` |
+| [`evidencePlace`](#interface-evidencePlace) | function | ×3 | ×4 | Where one entry of evidence points: `file:line` or the command. | `packages/memory-store/ts/exploration/records.ts:393-395` |
+| [`isSeenBy`](#interface-isSeenBy) | function | ×3 | ×3 | Whether one of `sessions`, agent sessions or chats, recorded `finding` or saw it again. | `packages/memory-store/ts/exploration/records.ts:409-411` |
+| [`COMPLEXITY_SCALE`](#interface-COMPLEXITY_SCALE) | constant | ×2 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:45` |
+| [`EXPLORATION_CATEGORIES`](#interface-EXPLORATION_CATEGORIES) | constant | ×2 | ×1 | The categories an exploration's finders are asked for, in the order of the report. | `packages/memory-store/ts/exploration/records.ts:32` |
+| [`Exploration`](#interface-Exploration) | type | ×2 | ×4 |  | `packages/memory-store/ts/exploration/records.ts:389` |
+| [`FINDING_RECORD`](#interface-FINDING_RECORD) | constant | ×2 | ×7 |  | `packages/memory-store/ts/exploration/records.ts:383-387` |
+| [`GAIN_SCALE`](#interface-GAIN_SCALE) | constant | ×2 | ×1 | What the levels of an explainer's assessment mean: explainers never see each other's work, and the overview sorts by… | `packages/memory-store/ts/exploration/records.ts:44` |
+| [`STATUSES`](#interface-STATUSES) | constant | ×2 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:33` |
+| [`Sighting`](#interface-Sighting) | interface | ×2 | ×1 | One time the finding was reported; `date` is ISO 8601. | `packages/memory-store/ts/exploration/records.ts:48-53` |
+| [`isResolved`](#interface-isResolved) | function | ×2 | ×4 |  | `packages/memory-store/ts/exploration/records.ts:301-303` |
+| [`placesLine`](#interface-placesLine) | function | ×2 | ×2 | The places of a finding's evidence on one line. | `packages/memory-store/ts/exploration/records.ts:398-400` |
+| [`repetitionKey`](#interface-repetitionKey) | function | ×2 | ×4 | Equal for two reports of one finding: same category, title and set of evidence places. | `packages/memory-store/ts/exploration/records.ts:403-406` |
+| [`EXPLORATION_RECORD`](#interface-EXPLORATION_RECORD) | constant | ×1 | ×6 |  | `packages/memory-store/ts/exploration/records.ts:374-381` |
+| [`ExplainFailure`](#interface-ExplainFailure) | interface | ×1 | ×0 | A run that left the finding without a usable outcome; `date` is ISO 8601. | `packages/memory-store/ts/exploration/records.ts:76-79` |
+| [`MAX_SOLUTIONS`](#interface-MAX_SOLUTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:41` |
+| [`OPEN_RESOLUTION`](#interface-OPEN_RESOLUTION) | constant | ×1 | ×1 | The resolution fields of a finding that has none. | `packages/memory-store/ts/exploration/records.ts:82` |
+| [`RESOLUTIONS`](#interface-RESOLUTIONS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/exploration/records.ts:34` |
+| [`Solution`](#interface-Solution) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/records.ts:55-60` |
+| [`choiceAt`](#interface-choiceAt) | function | ×1 | ×4 |  | `packages/memory-store/ts/exploration/records.ts:187-189` |
+| [`currentFinding`](#interface-currentFinding) | function | ×1 | ×2 | A finding as the log holds it in the shape every reader gets; a field it was stored without has its default. | `packages/memory-store/ts/exploration/records.ts:328-333` |
+| [`explanationAt`](#interface-explanationAt) | function | ×1 | ×1 | The explanation in `value`, without unknown fields. | `packages/memory-store/ts/exploration/records.ts:197-211` |
+| [`isResolvedAsGone`](#interface-isResolvedAsGone) | function | ×1 | ×1 | Whether `finding` is resolved because its problem is gone from the source, not dropped on purpose. | `packages/memory-store/ts/exploration/records.ts:306-309` |
+| [`isTooCostly`](#interface-isTooCostly) | function | ×1 | ×1 | Whether solving a finding adds more complexity than it gains. | `packages/memory-store/ts/exploration/records.ts:286-288` |
+| [`listAt`](#interface-listAt) | function | ×1 | ×1 |  | `packages/memory-store/ts/exploration/records.ts:191-194` |
+| [`objectAt`](#interface-objectAt) | function | ×1 | ×2 |  | `packages/memory-store/ts/exploration/records.ts:179-181` |
+| [`resolvingFinding`](#interface-resolvingFinding) | function | ×1 | ×1 | The finding whose resolution resolves `finding`: itself, or for a duplicate the one it repeats, through a chain of… | `packages/memory-store/ts/exploration/records.ts:294-299` |
+| [`textAt`](#interface-textAt) | function | ×1 | ×3 |  | `packages/memory-store/ts/exploration/records.ts:183-185` |
+| [`CLOSERS`](#interface-CLOSERS) | constant | ×0 | ×0 | Who closed a finding, by a resolution or as not real. | `packages/memory-store/ts/exploration/records.ts:40` |
 
 <a id="interface-Finding"></a>
 
-**`Finding`** · `packages/memory-store/ts/exploration/records.ts:194` · type · ×2 files · ×38 uses
+**`Finding`** · `packages/memory-store/ts/exploration/records.ts:390` · type · ×5 files · ×115 uses
 
 ```ts
 export type Finding
 ```
 
-<a id="interface-LEVELS"></a>
+<a id="interface-Explanation"></a>
 
-**`LEVELS`** · `packages/memory-store/ts/exploration/records.ts:26` · constant · ×2 files · ×3 uses
-
-```ts
-export const LEVELS
-```
-
-How much a change gains and how much complexity it adds, from the most to the least.
-
-<a id="interface-RANKS"></a>
-
-**`RANKS`** · `packages/memory-store/ts/exploration/records.ts:22` · constant · ×2 files · ×4 uses
+**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:63-73` · interface · ×4 files · ×5 uses
 
 ```ts
-export const RANKS
+export interface Explanation
 ```
 
-From the highest impact to the lowest, the order of the report.
-
-<a id="interface-STATUSES"></a>
-
-**`STATUSES`** · `packages/memory-store/ts/exploration/records.ts:23` · constant · ×2 files · ×1 uses
-
-```ts
-export const STATUSES
-```
+A finding in plain words, for a person who does not know the code.
 
 <a id="interface-isJudgementDue"></a>
 
-**`isJudgementDue`** · `packages/memory-store/ts/exploration/records.ts:197-202` · function · ×2 files · ×2 uses
+**`isJudgementDue`** · `packages/memory-store/ts/exploration/records.ts:414-419` · function · ×4 files · ×3 uses
 
 ```ts
 export function isJudgementDue(finding: Finding, findings: readonly Finding[]): boolean
@@ -136,33 +122,73 @@ export function isJudgementDue(finding: Finding, findings: readonly Finding[]): 
 
 Whether `finding` needs a verdict: it is open, and proposed or a duplicate whose original among `findings` is rejected.
 
-<a id="interface-isResolved"></a>
+<a id="interface-LEVELS"></a>
 
-**`isResolved`** · `packages/memory-store/ts/exploration/records.ts:143-145` · function · ×2 files · ×4 uses
+**`LEVELS`** · `packages/memory-store/ts/exploration/records.ts:36` · constant · ×3 files · ×7 uses
 
 ```ts
-export function isResolved(finding: Finding, findings: readonly Finding[]): boolean
+export const LEVELS
 ```
+
+How much a change gains and how much complexity it adds, from the most to the least.
+
+<a id="interface-Level"></a>
+
+**`Level`** · `packages/memory-store/ts/exploration/records.ts:38` · type · ×3 files · ×6 uses
+
+```ts
+export type Level
+```
+
+<a id="interface-evidencePlace"></a>
+
+**`evidencePlace`** · `packages/memory-store/ts/exploration/records.ts:393-395` · function · ×3 files · ×4 uses
+
+```ts
+export function evidencePlace(entry: Evidence): string
+```
+
+Where one entry of evidence points: `file:line` or the command.
+
+<a id="interface-isSeenBy"></a>
+
+**`isSeenBy`** · `packages/memory-store/ts/exploration/records.ts:409-411` · function · ×3 files · ×3 uses
+
+```ts
+export function isSeenBy(finding: Finding, sessions: readonly string[]): boolean
+```
+
+Whether one of `sessions`, agent sessions or chats, recorded `finding` or saw it again.
 
 <a id="interface-COMPLEXITY_SCALE"></a>
 
-**`COMPLEXITY_SCALE`** · `packages/memory-store/ts/exploration/records.ts:30` · constant · ×1 files · ×0 uses
+**`COMPLEXITY_SCALE`** · `packages/memory-store/ts/exploration/records.ts:45` · constant · ×2 files · ×1 uses
 
 ```ts
 export const COMPLEXITY_SCALE
 ```
 
-<a id="interface-EXPLORATION_RECORD"></a>
+<a id="interface-EXPLORATION_CATEGORIES"></a>
 
-**`EXPLORATION_RECORD`** · `packages/memory-store/ts/exploration/records.ts:181-185` · constant · ×1 files · ×5 uses
+**`EXPLORATION_CATEGORIES`** · `packages/memory-store/ts/exploration/records.ts:32` · constant · ×2 files · ×1 uses
 
 ```ts
-export const EXPLORATION_RECORD
+export const EXPLORATION_CATEGORIES
+```
+
+The categories an exploration's finders are asked for, in the order of the report.
+
+<a id="interface-Exploration"></a>
+
+**`Exploration`** · `packages/memory-store/ts/exploration/records.ts:389` · type · ×2 files · ×4 uses
+
+```ts
+export type Exploration
 ```
 
 <a id="interface-FINDING_RECORD"></a>
 
-**`FINDING_RECORD`** · `packages/memory-store/ts/exploration/records.ts:187-191` · constant · ×1 files · ×6 uses
+**`FINDING_RECORD`** · `packages/memory-store/ts/exploration/records.ts:383-387` · constant · ×2 files · ×7 uses
 
 ```ts
 export const FINDING_RECORD
@@ -170,17 +196,89 @@ export const FINDING_RECORD
 
 <a id="interface-GAIN_SCALE"></a>
 
-**`GAIN_SCALE`** · `packages/memory-store/ts/exploration/records.ts:29` · constant · ×1 files · ×0 uses
+**`GAIN_SCALE`** · `packages/memory-store/ts/exploration/records.ts:44` · constant · ×2 files · ×1 uses
 
 ```ts
 export const GAIN_SCALE
 ```
 
-What the levels of a judge's assessment mean: judges never see each other's work, and the overview sorts by them.
+What the levels of an explainer's assessment mean: explainers never see each other's work, and the overview sorts by them.
+
+<a id="interface-STATUSES"></a>
+
+**`STATUSES`** · `packages/memory-store/ts/exploration/records.ts:33` · constant · ×2 files · ×1 uses
+
+```ts
+export const STATUSES
+```
+
+<a id="interface-Sighting"></a>
+
+**`Sighting`** · `packages/memory-store/ts/exploration/records.ts:48-53` · interface · ×2 files · ×1 uses
+
+```ts
+export interface Sighting
+```
+
+One time the finding was reported; `date` is ISO 8601.
+
+<a id="interface-isResolved"></a>
+
+**`isResolved`** · `packages/memory-store/ts/exploration/records.ts:301-303` · function · ×2 files · ×4 uses
+
+```ts
+export function isResolved(finding: Finding, findings: readonly Finding[]): boolean
+```
+
+<a id="interface-placesLine"></a>
+
+**`placesLine`** · `packages/memory-store/ts/exploration/records.ts:398-400` · function · ×2 files · ×2 uses
+
+```ts
+export function placesLine({ evidence }: Pick<Finding, "evidence">): string
+```
+
+The places of a finding's evidence on one line.
+
+<a id="interface-repetitionKey"></a>
+
+**`repetitionKey`** · `packages/memory-store/ts/exploration/records.ts:403-406` · function · ×2 files · ×4 uses
+
+```ts
+export function repetitionKey({ title, category, evidence }: Pick<Finding, "title" | "category" | "evidence">): string
+```
+
+Equal for two reports of one finding: same category, title and set of evidence places.
+
+<a id="interface-EXPLORATION_RECORD"></a>
+
+**`EXPLORATION_RECORD`** · `packages/memory-store/ts/exploration/records.ts:374-381` · constant · ×1 files · ×6 uses
+
+```ts
+export const EXPLORATION_RECORD
+```
+
+<a id="interface-ExplainFailure"></a>
+
+**`ExplainFailure`** · `packages/memory-store/ts/exploration/records.ts:76-79` · interface · ×1 files · ×0 uses
+
+```ts
+export interface ExplainFailure
+```
+
+A run that left the finding without a usable outcome; `date` is ISO 8601.
+
+<a id="interface-MAX_SOLUTIONS"></a>
+
+**`MAX_SOLUTIONS`** · `packages/memory-store/ts/exploration/records.ts:41` · constant · ×1 files · ×1 uses
+
+```ts
+export const MAX_SOLUTIONS
+```
 
 <a id="interface-OPEN_RESOLUTION"></a>
 
-**`OPEN_RESOLUTION`** · `packages/memory-store/ts/exploration/records.ts:36` · constant · ×1 files · ×3 uses
+**`OPEN_RESOLUTION`** · `packages/memory-store/ts/exploration/records.ts:82` · constant · ×1 files · ×1 uses
 
 ```ts
 export const OPEN_RESOLUTION
@@ -190,25 +288,51 @@ The resolution fields of a finding that has none.
 
 <a id="interface-RESOLUTIONS"></a>
 
-**`RESOLUTIONS`** · `packages/memory-store/ts/exploration/records.ts:24` · constant · ×1 files · ×0 uses
+**`RESOLUTIONS`** · `packages/memory-store/ts/exploration/records.ts:34` · constant · ×1 files · ×0 uses
 
 ```ts
 export const RESOLUTIONS
 ```
 
-<a id="interface-UNASSESSED"></a>
+<a id="interface-Solution"></a>
 
-**`UNASSESSED`** · `packages/memory-store/ts/exploration/records.ts:33` · constant · ×1 files · ×1 uses
+**`Solution`** · `packages/memory-store/ts/exploration/records.ts:55-60` · interface · ×1 files · ×0 uses
 
 ```ts
-export const UNASSESSED
+export interface Solution
 ```
 
-The judge's assessment of a finding that has none.
+<a id="interface-choiceAt"></a>
+
+**`choiceAt`** · `packages/memory-store/ts/exploration/records.ts:187-189` · function · ×1 files · ×4 uses
+
+```ts
+export function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice
+```
+
+<a id="interface-currentFinding"></a>
+
+**`currentFinding`** · `packages/memory-store/ts/exploration/records.ts:328-333` · function · ×1 files · ×2 uses
+
+```ts
+export function currentFinding(stored: Finding): Finding
+```
+
+A finding as the log holds it in the shape every reader gets; a field it was stored without has its default.
+
+<a id="interface-explanationAt"></a>
+
+**`explanationAt`** · `packages/memory-store/ts/exploration/records.ts:197-211` · function · ×1 files · ×1 uses
+
+```ts
+export function explanationAt(value: unknown, place: string): Explanation
+```
+
+The explanation in `value`, without unknown fields.
 
 <a id="interface-isResolvedAsGone"></a>
 
-**`isResolvedAsGone`** · `packages/memory-store/ts/exploration/records.ts:148-151` · function · ×1 files · ×1 uses
+**`isResolvedAsGone`** · `packages/memory-store/ts/exploration/records.ts:306-309` · function · ×1 files · ×1 uses
 
 ```ts
 export function isResolvedAsGone(finding: Finding, findings: readonly Finding[]): boolean
@@ -216,9 +340,35 @@ export function isResolvedAsGone(finding: Finding, findings: readonly Finding[])
 
 Whether `finding` is resolved because its problem is gone from the source, not dropped on purpose.
 
+<a id="interface-isTooCostly"></a>
+
+**`isTooCostly`** · `packages/memory-store/ts/exploration/records.ts:286-288` · function · ×1 files · ×1 uses
+
+```ts
+export function isTooCostly(gain: Level, complexity: Level): boolean
+```
+
+Whether solving a finding adds more complexity than it gains.
+
+<a id="interface-listAt"></a>
+
+**`listAt`** · `packages/memory-store/ts/exploration/records.ts:191-194` · function · ×1 files · ×1 uses
+
+```ts
+export function listAt<Entry>(value: unknown, place: string, entryAt: (entry: unknown, place: string) => Entry): Entry[]
+```
+
+<a id="interface-objectAt"></a>
+
+**`objectAt`** · `packages/memory-store/ts/exploration/records.ts:179-181` · function · ×1 files · ×2 uses
+
+```ts
+export function objectAt(value: unknown, place: string): Record<string, unknown>
+```
+
 <a id="interface-resolvingFinding"></a>
 
-**`resolvingFinding`** · `packages/memory-store/ts/exploration/records.ts:136-141` · function · ×1 files · ×1 uses
+**`resolvingFinding`** · `packages/memory-store/ts/exploration/records.ts:294-299` · function · ×1 files · ×1 uses
 
 ```ts
 export function resolvingFinding(finding: Finding, findings: readonly Finding[]): Finding | undefined
@@ -226,3 +376,21 @@ export function resolvingFinding(finding: Finding, findings: readonly Finding[])
 
 The finding whose resolution resolves `finding`: itself, or for a duplicate the one it repeats, through a chain of
 duplicates; undefined while `finding` is open.
+
+<a id="interface-textAt"></a>
+
+**`textAt`** · `packages/memory-store/ts/exploration/records.ts:183-185` · function · ×1 files · ×3 uses
+
+```ts
+export function textAt(value: unknown, place: string): string
+```
+
+<a id="interface-CLOSERS"></a>
+
+**`CLOSERS`** · `packages/memory-store/ts/exploration/records.ts:40` · constant · ×0 files · ×0 uses
+
+```ts
+export const CLOSERS
+```
+
+Who closed a finding, by a resolution or as not real.

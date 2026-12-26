@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/features/editor/RootFileView.tsx`](../../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/findings/fixMessage.ts`](../../../features/pi/findings/fixMessage.ts.md)
 - [`src/frontend/features/workbench/quote.ts`](../../../features/workbench/quote.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 
@@ -51,7 +52,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×5 | ×5 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×8 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
@@ -77,7 +78,7 @@ Facts:
 
 <a id="interface-fenceCode"></a>
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×5 files · ×5 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×6 files · ×8 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md#interface-fenceCode)
 

@@ -103,11 +103,11 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`waveFinal`](wave/wave-record.ts.md#interface-waveFinal) | constant | ×17 | ×28 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
-| [`WaveFile`](wave/wave-record.ts.md#interface-WaveFile) | interface | ×16 | ×51 |  | `packages/agent-factory/src/wave/wave-record.ts:218-222` |
+| [`WaveFile`](wave/wave-record.ts.md#interface-WaveFile) | interface | ×16 | ×50 |  | `packages/agent-factory/src/wave/wave-record.ts:218-222` |
 | [`listWaves`](wave/wave-store.ts.md#interface-listWaves) | function | ×13 | ×18 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:339-343` |
 | [`planNameOf`](wave/wave-store.ts.md#interface-planNameOf) | function | ×12 | ×19 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:398-400` |
 | [`lookWave`](wave/wave-views.ts.md#interface-lookWave) | function | ×8 | ×11 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:165-226` |
-| [`readWave`](wave/wave-store.ts.md#interface-readWave) | function | ×7 | ×8 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
+| [`readWave`](wave/wave-store.ts.md#interface-readWave) | function | ×8 | ×9 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
 | [`WaveLook`](wave/wave-views.ts.md#interface-WaveLook) | type | ×6 | ×15 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:128` |
 | [`findWave`](wave/wave-store.ts.md#interface-findWave) | function | ×6 | ×10 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:584-593` |
 | [`noteToSupervisor`](wave/wave-store.ts.md#interface-noteToSupervisor) | function | ×6 | ×12 | A word to the supervisor, the reviewer's `notify_supervisor` when `by` is absent: one `note` event, which `notify.ts`… | `packages/agent-factory/src/wave/wave-store.ts:601-603` |
@@ -236,7 +236,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 export const waveFinal
 ```
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:218-222` · interface · ×16 files · ×51 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:218-222` · interface · ×16 files · ×50 uses
 
 ```ts
 export interface WaveFile
@@ -270,7 +270,7 @@ The wave `id` as clients see it: its fold, its tasks' states and usage, whether 
 runs. `known`: waves read already, every open one among them (else the open ones are read). Final ones are not needed:
 they neither wait for this wave nor block its removal, and `afterLook` reads each wave it misses there.
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×7 files · ×8 uses
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×8 files · ×9 uses
 
 ```ts
 export async function readWave(id: string): Promise<WaveFile>

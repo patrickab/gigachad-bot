@@ -2,7 +2,7 @@
 
 Runs exploring agents so that their work survives an aborted run: a later run collects what was left open.
 
-Exploring a repository takes many agent runs, and an abort would otherwise waste those already started. The passes that follow workflows, examine folders and judge findings all run their agents through this file, and supply the request and what a report is worth.
+Exploring a repository takes many agent runs, and an abort would otherwise waste those already started. The passes that follow workflows, examine folders and explain findings all run their agents through this file, and supply the request and what a report is worth.
 
 Consumes:
 - The scout engine, which starts and awaits agents and gives missed paths one retry
@@ -40,21 +40,21 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](decoupling-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](judge-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](workflow-pass.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`collectOpenJobs`](#interface-collectOpenJobs) | function | ×3 | ×4 | Waits for the scouts of `kinds` an aborted run of this exploration left open and settles them; starts none. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:72-81` |
-| [`runRecordedJobs`](#interface-runRecordedJobs) | function | ×3 | ×3 | One recorded scout per job, then one retry for the paths it missed. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:48-69` |
-| [`pathsOfJob`](#interface-pathsOfJob) | function | ×2 | ×4 | The keys under which the scout engine and the outcomes name what a job works on. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:34-45` |
+| [`collectOpenJobs`](#interface-collectOpenJobs) | function | ×3 | ×4 | Waits for the scouts of `kinds` an aborted run of this exploration left open and settles them; starts none. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-82` |
+| [`runRecordedJobs`](#interface-runRecordedJobs) | function | ×3 | ×3 | One recorded scout per job, then one retry for the paths it missed. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:49-70` |
+| [`pathsOfJob`](#interface-pathsOfJob) | function | ×2 | ×3 | The keys under which the scout engine and the outcomes name what a job works on. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:34-46` |
 | [`WORKFLOW_LIST_LABEL`](#interface-WORKFLOW_LIST_LABEL) | constant | ×1 | ×1 | The one path of a workflow-list job. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:23` |
 
 <a id="interface-collectOpenJobs"></a>
 
-**`collectOpenJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:72-81` · function · ×3 files · ×4 uses
+**`collectOpenJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-82` · function · ×3 files · ×4 uses
 
 ```ts
 export async function collectOpenJobs(pass: RecordedPass, kinds: readonly ExplorationJob["kind"][]): Promise<RecordedOutcome>
@@ -64,7 +64,7 @@ Waits for the scouts of `kinds` an aborted run of this exploration left open and
 
 <a id="interface-runRecordedJobs"></a>
 
-**`runRecordedJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:48-69` · function · ×3 files · ×3 uses
+**`runRecordedJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:49-70` · function · ×3 files · ×3 uses
 
 ```ts
 export async function runRecordedJobs(pass: RecordedPass, jobs: readonly ScoutJob[]): Promise<RecordedOutcome>
@@ -74,7 +74,7 @@ One recorded scout per job, then one retry for the paths it missed.
 
 <a id="interface-pathsOfJob"></a>
 
-**`pathsOfJob`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:34-45` · function · ×2 files · ×4 uses
+**`pathsOfJob`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:34-46` · function · ×2 files · ×3 uses
 
 ```ts
 export function pathsOfJob(job: ExplorationJob): string[]

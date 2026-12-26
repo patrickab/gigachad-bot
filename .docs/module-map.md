@@ -122,8 +122,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, protected files, previews and claimable apps.
 ├── factory/                                      Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 │   ├── gates.sh                                  The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
-│   ├── preview.sh                                Starts and stops the copy of the app the factory's final review checks, and shows the owner's plans in a preview.
+│   ├── preview.sh                                Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings.
 │   ├── preview_factory.py                        The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only…
+│   ├── preview_findings.ts                       Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged…
 │   └── suite_times.py                            Measures how long each test suite of a check run takes and prints a report of the slowest tests and files.
 ├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
 │   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
@@ -141,7 +142,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── roleDefinition.ts                 Works out the full setup of an agent thread from its role, the user's and project's settings and its own changes.
 │   │   │   ├── threadSetup.ts                    Updates an existing agent thread to its role's current settings just before its next turn starts.
 │   │   │   └── threadsStore.ts                   Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest.
-│   │   ├── explorations.ts                       What the app's Findings view reads: the explorations of a repository and the overview of one, both from memory-store's…
+│   │   ├── explainers.ts                         The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs…
+│   │   ├── explorations.ts                       The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the…
+│   │   ├── factoryCli.ts                         Runs one agent-factory action through its command line, for the callers in genai-host.
 │   │   ├── gateway/                              Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 │   │   │   ├── completionBridge.ts               Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi.
 │   │   │   ├── extension.ts                      Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for.
@@ -159,6 +162,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── browserStream.ts                  WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
 │   │       ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
 │   │       ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
+│   │       ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
 │   │       ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
 │   │       ├── index.ts                          The list of all agent tool modules genai-host's tool server offers.
 │   │       ├── intercom.ts                       The agent tool by which agent sessions message each other: list, send, ask, reply, read.
@@ -186,13 +190,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── architect.role.md                 Prompt and built-in tools of the architect, the agent that defines the interfaces between a plan's parts.
 │   │   │   ├── coder.role.md                     Sets up the coding and documentation agents when they run as engine threads: their built-in tools.
 │   │   │   ├── committer.role.md                 Prompt and tools of the agent that writes the commit message for a change someone else made.
+│   │   │   ├── explainer.role.md                 ?
 │   │   │   ├── orchestrator.role.md              Prompt and built-in tools of the orchestrator, the agent that splits a wave's goal into tasks for coders.
 │   │   │   ├── read-only-shell.md                Shared prompt fragment telling agents that may only read how they are allowed to use their shell.
 │   │   │   ├── reviewer.role.md                  Prompt and built-in tools of the reviewer, the agent that judges a change before it may merge.
 │   │   │   └── scout.role.md                     Prompt and built-in tools of the scout, the read-only agent that explores code to answer one question.
-│   │   ├── scripts/                              Developer commands of the agent factory: sample answers, costs, measurements, a trial run with real models, moving data.
+│   │   ├── scripts/                              Developer commands of the agent factory: sample answers, costs, measurements, a trial with real models, moving data.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
 │   │   │   ├── compare-ways.ts                   Trial script that runs one plan with its agents as engine threads on real models and checks how they did.
+│   │   │   ├── import-feedback.ts                One-time import: turns the brainstorm `feedback` records under the memory-store root (`MEMORY_STORE_ROOT`) into…
 │   │   │   ├── measure-follow.ts                 Measures what following an engine thread costs per new transcript entry, by the length of the stored transcript. Run:…
 │   │   │   ├── measure-looks.ts                  Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that…
 │   │   │   ├── migrate-task-starts.ts            One-time script that moves the start commands of old task records into files of their own.
@@ -204,6 +210,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── actions-contexts.ts           Action that shows what an agent was given at each launch: its first context, part by part, and its cache share
 │   │   │   │   ├── actions-contracts.ts          Action that changes one part of a plan's contract and tells the waves that work by it
 │   │   │   │   ├── actions-decisions.ts          Actions to list a session's decisions and to record one the supervisor took on the owner's behalf
+│   │   │   │   ├── actions-explainers.ts         The explainers namespace: `explainers.wake`, `explainers.cleanUp` and `explainers.get` over the explainer of a…
 │   │   │   │   ├── actions-gates.ts              Action that runs a branch's merge checks in the background, and the notice of how that run ended
 │   │   │   │   ├── actions-grants.ts             Command-line actions that let a chat thread outside the factory act as its supervisor, by issuing access grants
 │   │   │   │   ├── actions-help.ts               Action that explains the factory's actions: a one-line list of all of them, or one in full
@@ -235,10 +242,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── agent-runs.ts                 Logs every agent launch and finds an agent's session files and engine threads from those records.
 │   │   │   │   ├── context-launcher.ts           Builds every agent's system prompt and first message from its role's declared parts.
 │   │   │   │   ├── context-map.ts                Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files.
+│   │   │   │   ├── explainer-queue.ts            The queue of one repository's explainer (contract finding-explainer): which findings the next run gets, when it starts,…
+│   │   │   │   ├── explainer-runner.ts           `bun explainer-runner.ts <explainer dir>`: the detached job of one repository's explainer (`explainers.ts` starts it…
+│   │   │   │   ├── explainers.ts                 The explainer of each repository (contract finding-explainer): the detached job that runs its queue…
 │   │   │   │   ├── map-use.ts                    Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report.
 │   │   │   │   ├── metrics.ts                    Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans.
 │   │   │   │   ├── prompts.ts                    Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
-│   │   │   │   ├── role-child.ts                 Runs the read-only agents (reviewer, orchestrator, architect, scout, committer) as threads of the agent engine.
+│   │   │   │   ├── role-child.ts                 Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine.
 │   │   │   │   ├── scout-runner.ts               Background process that carries out one scout: waits its turn, runs the agent and saves its report.
 │   │   │   │   ├── scout-test-kit.ts             Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent
 │   │   │   │   ├── scouts.ts                     Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map.
@@ -306,7 +316,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── cards-tui.ts                  Draws factory notices and factory tool results as readable cards in the Pi terminal
 │   │   │   │   ├── cli-test-kit.ts               Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file
 │   │   │   │   ├── defaults-command.ts           The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from
-│   │   │   │   ├── feedback-tool.ts              Offers a task's Pi session the tool that reports what cost an agent time or context.
 │   │   │   │   ├── index.ts                      The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 │   │   │   │   ├── map-tools.ts                  Offers a Pi session the tools that read and write the repository's map.
 │   │   │   │   ├── register-factory-tool.ts      Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results.
@@ -323,8 +332,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── architect.ts                  Runs a plan's architect, the read-only agent that writes the contracts between its specifications, and logs its turns.
 │   │   │   │   ├── architecture-result.ts        What `architect_done` takes and does: the architect's answer format, and `recordArchitecture`, which the architect's…
 │   │   │   │   ├── brainstorm-graph.ts           Computes how ideas, questions, decisions, plans, waves, tasks and agents relate, with status and cost per item.
-│   │   │   │   ├── brainstorm.ts                 Stores a repository's brainstorm: its ideas, questions, decisions, plans, specifications, points and agent feedback.
-│   │   │   │   ├── feedback.ts                   Keeps what agents report as having cost them time or context, filed under the plan they worked for.
+│   │   │   │   ├── brainstorm.ts                 Stores a repository's brainstorm: its ideas, questions, decisions, plans, specifications and points.
+│   │   │   │   ├── feedback.ts                   Defines the old `feedback` tool of factory agents and the shape in which a piece of feedback becomes a finding.
 │   │   │   │   ├── owner-notes.ts                Writes a plan's owner notes: what the person who asked for the change can now do, should know and must decide.
 │   │   │   │   ├── plan-approval.ts              Turns an approved plan into work once its turn comes: its stores, a wave per specification and changed goals.
 │   │   │   │   ├── plan-due.ts                   Starts every approved plan nothing holds back, resumes plans a dead process left, and tells the owner of held-back ones.
@@ -337,6 +346,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── plan-state.ts                 Records what happened to a plan (declared, landed, failed to land) and answers its current state.
 │   │   │   │   ├── plan-store.ts                 Creates and reads a plan's store, branch and specifications, and brings the target into the plan's branch on demand.
 │   │   │   │   ├── plan-views.ts                 Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
+│   │   │   │   ├── report-finding.ts             The factory's side of the tool `report_finding`: which categories an agent has and where its report comes from. The…
 │   │   │   │   ├── sync-facts.ts                 Tells the shared branch sync what only plan and wave records know: open branches, landed commits, specifications served.
 │   │   │   │   └── work-graph.ts                 Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress
 │   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
@@ -650,17 +660,21 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── src/                          The native program of the explorer desktop app: its window, its settings and the guard over which pages it shows.
 │   │   │       │   └── main.rs                   The explorer desktop app itself: opens its one window, guards which pages it shows and keeps its settings.
 │   │   │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
-│   │   ├── package.json                          Package manifest of memory-store: its two commands, six library entries, scripts and dependencies.
+│   │   ├── package.json                          Package manifest of memory-store: its two commands, seven library entries, scripts and dependencies.
 │   │   ├── ts/                                   Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
 │   │   │   ├── changelog/                        Changelog library: records what landed on a repository's default branch, as a log and as a markdown file.
 │   │   │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │   │   │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │   │   │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
-│   │   │   ├── exploration/                      Lets many agents record, check and explain problems they find in a repository, and renders them as a Markdown report.
-│   │   │   │   ├── cli.ts                        The `memory-store exploration` command: record problems found in a repository, judge, settle and report them.
+│   │   │   ├── exploration/                      Lets many agents record, check and explain problems they find in a repository, and shows them as a report or a panel.
+│   │   │   │   ├── cli.ts                        The `memory-store exploration` command: record problems in a repository, have them checked, settle and report them.
+│   │   │   │   ├── explainer.ts                  The log's side of the explainer, a read-only agent that checks findings in the code, rates them and explains them to a…
 │   │   │   │   ├── index.ts                      Library through which many agents record, check and resolve problems found in one repository, and get a report of them.
+│   │   │   │   ├── panel.ts                      What the app's Findings panel reads of a repository's explorations and dismisses in them; published through `index.ts`.…
 │   │   │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
-│   │   │   │   └── report.ts                     Renders the findings of a repository search as a Markdown report and as a short overview to decide from.
+│   │   │   │   ├── report-tool.ts                The tool `report_finding`, with which an agent reports what it noticed while working: the categories it gets, the…
+│   │   │   │   ├── report.ts                     Renders the findings of a repository search as a Markdown report and as a short overview to decide from.
+│   │   │   │   └── reported.ts                   The rules for findings that agents report while working on something else, kept in one log per repository: what a…
 │   │   │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
 │   │   │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
 │   │   │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
@@ -707,12 +721,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
 │   │   │   │   │   ├── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
 │   │   │   │   │   └── run-repo-map-explorer.sh  Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers.
-│   │   │   │   ├── explore/                      Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts.
+│   │   │   │   ├── explore/                      Runs agents that explore a repository for problems and check what was found, and remembers their jobs across aborts.
 │   │   │   │   │   ├── coupling.ts               Computes how a repository's folders depend on each other, from imports and from files that change together in git.
 │   │   │   │   │   ├── decoupling-pass.ts        Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find.
+│   │   │   │   │   ├── explain-pass.ts           The explain pass: explainers, scouts that found nothing themselves, check each finding whose judgement is due in the…
 │   │   │   │   │   ├── findings.ts               The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored.
 │   │   │   │   │   ├── index.ts                  The exploring passes of `repo-map populate`: the one list a new pass is added to.
-│   │   │   │   │   ├── judge-pass.ts             Has independent agents try to refute each reported problem and settle it as confirmed, rejected or duplicate.
 │   │   │   │   │   ├── recorded-jobs.ts          Runs exploring agents so that their work survives an aborted run: a later run collects what was left open.
 │   │   │   │   │   ├── records.ts                Remembers which agent explored what in a repository, so later runs skip finished work and collect open work.
 │   │   │   │   │   ├── types.ts                  Shared data shapes for exploring a repository with agents: what a pass is, its plan and result, and recorded jobs.
@@ -1146,7 +1160,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── SettingsContext.tsx               Provides app-wide settings: defaults for new tabs, the OCR model, the Neovim editor choice and host access.
 │   │   │   ├── StartupReadContext.tsx            Limits how long the app's startup reads may take, retries them, and shows failures in one banner.
 │   │   │   ├── TabContext.tsx                    Defines what a workspace tab is and can show, and hands the current tab to the components inside it.
-│   │   │   ├── UndoDeleteContext.tsx             Lets the user undo a deletion for six seconds before it is carried out, with a notice at the screen's bottom.
+│   │   │   ├── UndoDeleteContext.tsx             Lets the user undo a deletion or dismissal for six seconds before it is carried out, with a notice on screen.
 │   │   │   └── tabWorkingDirectory.ts            Records which folder each tab is working in, as claimed by the surface the tab shows.
 │   │   ├── eslint.config.mjs                     Lint rules of the web frontend, including which folders may import from which.
 │   │   ├── features/                             The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
@@ -1584,6 +1598,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
 │   │   │   │   ├── factoryCard.ts                Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
 │   │   │   │   ├── factoryView.tsx               Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
+│   │   │   │   ├── findings/                     Draws the findings of an agent session's Findings tab and what a user does with them: fix, dismiss, reopen, clean up.
+│   │   │   │   │   ├── Finding.tsx               One finding of the Findings panel: its row, its explanation below it, and its details once opened.
+│   │   │   │   │   ├── FindingActions.tsx        What a user does with findings of the Findings panel: select, fix, dismiss and reopen them, and start the explainer's…
+│   │   │   │   │   ├── FindingSections.tsx       The sections of the Findings panel, drawn from one answer of the backend (contract findings-panel).
+│   │   │   │   │   └── fixMessage.ts             The message that asks the agent to fix findings of the Findings panel, as Markdown for the user to read and send.
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
 │   │   │   │   ├── piModels.ts                   How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it…
@@ -1596,7 +1615,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useThreadBrowser.tsx          Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 │   │   │   │   ├── useThreadContextBreakdown.ts  Loads what fills an agent thread's context window, for the popover in the top bar.
 │   │   │   │   ├── useThreadFactory.tsx          Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost.
-│   │   │   │   ├── useThreadFindings.tsx         Shows the problems recorded by exploration runs for a thread or its repository in a tab of the file panel.
+│   │   │   │   ├── useThreadFindings.tsx         The Findings tab of an agent session: shows its repository's problems and lets the user act on them.
 │   │   │   │   ├── useThreadPreview.tsx          Shows the running preview of a thread's code changes in a panel tab or as a whole-window app.
 │   │   │   │   ├── useThreadSideQuestion.tsx     Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.
 │   │   │   │   ├── useThreadTurnActions.ts       Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again.
@@ -1712,7 +1731,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── documents.ts              Backend calls that list, create, move, rename and delete the documents of projects and loose notes.
 │   │   │   │   │   ├── factory.ts                Backend calls to the agent factory: run any factory action, control task previews and read task diffs.
 │   │   │   │   │   ├── fileroots.ts              Backend calls for folders mounted from the backend's disk: listing, mounting, cloning, reading and writing files.
-│   │   │   │   │   ├── findings.ts               The findings of a repository's explorations through the backend relay `/api/pi/findings*`, read only.
+│   │   │   │   │   ├── findings.ts               The findings of a repository's explorations through the backend relay `/api/pi/findings*` (contract findings-panel):…
 │   │   │   │   │   ├── git.ts                    Backend calls for git worktrees and uncommitted changes of mounted folders.
 │   │   │   │   │   ├── index.ts                  Collects the backend call modules, one per route family, into one import.
 │   │   │   │   │   ├── jupyter.ts                Backend calls that list, start and shut down the Jupyter kernel of a notebook.
@@ -1858,8 +1877,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── public/                               Static files served as they are: the app's icons and the manifest that installs the phone UI.
 │   │   │   └── manifest.webmanifest              Web app manifest that lets a phone install the phone UI to its home screen.
 │   │   ├── tsconfig.json                         TypeScript settings of the web frontend, including the import aliases for in-repo packages.
-│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, setup file, time limit, compile cache and import aliases.
-│   │   ├── vitest.runner.ts                      Runs many test files in one worker, each as if it had the worker for itself: every file gets fresh modules of the app,…
+│   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, workers shared between test files, compile cache, aliases.
+│   │   ├── vitest.runner.ts                      Test runner that lets frontend test files share a worker by undoing what each file changed before the next.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps.
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 │       ├── addresses.py                          The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.
@@ -1937,7 +1956,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── pi_models_json.py                     Safely edits the provider list in Pi's model configuration file, `models.json`
 │       ├── pi_pastes.py                          Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
 │       ├── pi_session_files.py                   Reads the session files that terminal Pi and OMP leave on disk, to list and show them in the app.
-│       ├── plan_starts.py                        Background job that has the agent factory start approved plans whose start was missed.
+│       ├── plan_starts.py                        Background job that has the agent factory resume missed work: approved plans and the explaining of findings.
 │       ├── plugin_runner.py                      Runs a plugin's server code in its project's own Python if it has one, and checks a plugin from the command line
 │       ├── plugin_service.py                     Connects each backend worker to the one shared service that runs the project plugins
 │       ├── plugins.py                            Finds the plugins of each project and starts, watches and stops the processes behind them

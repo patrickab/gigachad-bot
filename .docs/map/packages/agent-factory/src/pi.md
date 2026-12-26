@@ -32,7 +32,6 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`cards-tui.ts`](pi/cards-tui.ts.md)                         | Draws factory notices and factory tool results as readable cards in the Pi terminal |
 | [`cli-test-kit.ts`](pi/cli-test-kit.ts.md)                   | Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file |
 | [`defaults-command.ts`](pi/defaults-command.ts.md)           | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
-| [`feedback-tool.ts`](pi/feedback-tool.ts.md)                 | Offers a task's Pi session the tool that reports what cost an agent time or context. |
 | [`index.ts`](pi/index.ts.md)                                 | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | Offers a Pi session the tools that read and write the repository's map. |
 | [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |

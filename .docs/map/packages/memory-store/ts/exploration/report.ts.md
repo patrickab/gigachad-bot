@@ -40,44 +40,70 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/exploration/explainer.ts`](explainer.ts.md)
 - [`packages/memory-store/ts/exploration/records.ts`](records.ts.md)
+- [`packages/memory-store/ts/exploration/report-tool.ts`](report-tool.ts.md)
+- [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md)
 
 ## Imported by
 
 - [`packages/memory-store/ts/exploration/index.ts`](index.ts.md)
+- [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`kindCounts`](#interface-kindCounts) | function | ×1 | ×1 | One line per kind among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.… | `packages/memory-store/ts/exploration/report.ts:92-101` |
-| [`overviewMarkdown`](#interface-overviewMarkdown) | function | ×1 | ×1 | The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed;… | `packages/memory-store/ts/exploration/report.ts:239-268` |
-| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. | `packages/memory-store/ts/exploration/report.ts:194-209` |
+| [`byPriority`](#interface-byPriority) | function | ×1 | ×1 | The most valuable of one impact first: the higher gain, then the lower complexity; one not assessed comes last. | `packages/memory-store/ts/exploration/report.ts:279-283` |
+| [`categoriesOf`](#interface-categoriesOf) | function | ×1 | ×1 | The categories `findings` have: those of an exploration in their order, then all others by name. | `packages/memory-store/ts/exploration/report.ts:117-122` |
+| [`categoryCounts`](#interface-categoryCounts) | function | ×1 | ×1 | One line per category among `counted`: how many are unresolved and resolved, judged by all `findings` of the… | `packages/memory-store/ts/exploration/report.ts:128-136` |
+| [`overviewMarkdown`](#interface-overviewMarkdown) | function | ×1 | ×1 | The findings of `exploration` by phase: what is open to decide on, what is not checked yet, what was closed or settled;… | `packages/memory-store/ts/exploration/report.ts:319-355` |
+| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. | `packages/memory-store/ts/exploration/report.ts:261-276` |
 
-<a id="interface-kindCounts"></a>
+<a id="interface-byPriority"></a>
 
-**`kindCounts`** · `packages/memory-store/ts/exploration/report.ts:92-101` · function · ×1 files · ×1 uses
+**`byPriority`** · `packages/memory-store/ts/exploration/report.ts:279-283` · function · ×1 files · ×1 uses
 
 ```ts
-export function kindCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[]
+export function byPriority(left: Finding, right: Finding): number
 ```
 
-One line per kind among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.
+The most valuable of one impact first: the higher gain, then the lower complexity; one not assessed comes last.
+
+<a id="interface-categoriesOf"></a>
+
+**`categoriesOf`** · `packages/memory-store/ts/exploration/report.ts:117-122` · function · ×1 files · ×1 uses
+
+```ts
+export function categoriesOf(findings: readonly Finding[]): string[]
+```
+
+The categories `findings` have: those of an exploration in their order, then all others by name.
+
+<a id="interface-categoryCounts"></a>
+
+**`categoryCounts`** · `packages/memory-store/ts/exploration/report.ts:128-136` · function · ×1 files · ×1 uses
+
+```ts
+export function categoryCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[]
+```
+
+One line per category among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.
 With `showsConfirmed` also how many of the unresolved ones are confirmed, which are the open findings.
 
 <a id="interface-overviewMarkdown"></a>
 
-**`overviewMarkdown`** · `packages/memory-store/ts/exploration/report.ts:239-268` · function · ×1 files · ×1 uses
+**`overviewMarkdown`** · `packages/memory-store/ts/exploration/report.ts:319-355` · function · ×1 files · ×1 uses
 
 ```ts
 export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[], { sessions }: { sessions?: readonly string[] } = {}): string
 ```
 
-The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed; with `sessions` only what these recorded.
+The findings of `exploration` by phase: what is open to decide on, what is not checked yet, what was closed or settled; with `sessions` only what these recorded or saw again.
 
 <a id="interface-reportMarkdown"></a>
 
-**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:194-209` · function · ×1 files · ×1 uses
+**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:261-276` · function · ×1 files · ×1 uses
 
 ```ts
 export function reportMarkdown(exploration: Exploration, findings: readonly Finding[], { all = false } = {}): string

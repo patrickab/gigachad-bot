@@ -38,6 +38,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/repository.ts`](cli/repository.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](explore/coupling.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](explore/explain-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](module-map/module-lines.ts.md)
@@ -50,8 +51,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`headCommit`](#interface-headCommit) | function | ×4 | ×3 | Full 40-character sha of HEAD. | `packages/memory-store/ts/repo_map/git.ts:200-203` |
 | [`repoStoreName`](#interface-repoStoreName) | function | ×4 | ×3 | Memory-store name of the repository: the primary checkout's directory name. | `packages/memory-store/ts/repo_map/git.ts:212-214` |
-| [`headCommit`](#interface-headCommit) | function | ×3 | ×2 | Full 40-character sha of HEAD. | `packages/memory-store/ts/repo_map/git.ts:200-203` |
 | [`repositoryRoot`](#interface-repositoryRoot) | function | ×3 | ×4 | Absolute top-level of the worktree containing `directory`. | `packages/memory-store/ts/repo_map/git.ts:69-72` |
 | [`fileBytesAt`](#interface-fileBytesAt) | function | ×2 | ×2 | The bytes of each of `paths` in the tree of `commit`; a path that is no regular file of the tree (missing, a submodule,… | `packages/memory-store/ts/repo_map/git.ts:139-150` |
 | [`trackedFiles`](#interface-trackedFiles) | function | ×2 | ×3 | Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files. | `packages/memory-store/ts/repo_map/git.ts:85-87` |
@@ -63,6 +64,16 @@ Facts:
 | [`trackedFilesAt`](#interface-trackedFilesAt) | function | ×1 | ×1 | File paths of the tree of `commit`, relative to the repository root, without submodules and left-over store files. | `packages/memory-store/ts/repo_map/git.ts:97-99` |
 | [`fileContentsAt`](#interface-fileContentsAt) | function | ×0 | ×0 | The content of each of `paths` in the tree of `commit` as text; a path that is no file of the tree has no entry (see… | `packages/memory-store/ts/repo_map/git.ts:128-136` |
 
+<a id="interface-headCommit"></a>
+
+**`headCommit`** · `packages/memory-store/ts/repo_map/git.ts:200-203` · function · ×4 files · ×3 uses
+
+```ts
+export async function headCommit(repositoryDir: string): Promise<string>
+```
+
+Full 40-character sha of HEAD.
+
 <a id="interface-repoStoreName"></a>
 
 **`repoStoreName`** · `packages/memory-store/ts/repo_map/git.ts:212-214` · function · ×4 files · ×3 uses
@@ -72,16 +83,6 @@ export async function repoStoreName(directory: string): Promise<string>
 ```
 
 Memory-store name of the repository: the primary checkout's directory name.
-
-<a id="interface-headCommit"></a>
-
-**`headCommit`** · `packages/memory-store/ts/repo_map/git.ts:200-203` · function · ×3 files · ×2 uses
-
-```ts
-export async function headCommit(repositoryDir: string): Promise<string>
-```
-
-Full 40-character sha of HEAD.
 
 <a id="interface-repositoryRoot"></a>
 

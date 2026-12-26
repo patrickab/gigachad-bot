@@ -10,7 +10,7 @@ Consumes:
 - The call order of `callOrder.ts`, on a server with a tool marked `inOrder`
 
 Provides:
-- Tool listing and tool calls, limited to what the caller's token names; a tool's `listingFor` decides what a role is listed
+- Tool listing and tool calls, limited to what the caller's token names; a tool's `listingFor`, possibly asynchronous, decides what a role and session is listed
 - Calls of marked tools held until their turn, with progress like a running call
 - A context per call through which a tool can wake its session or set status lines and notices, also after it returned
 
@@ -21,6 +21,7 @@ Invariants:
 - A call gets a turn only when the handler will end it: the SDK passes it on and it names a session; a turn of a request answered with an HTTP error is ended too
 
 Facts:
+- A fixed token's `listingFor` gets no session, even when the request names one in the `Harness-Bridge-Session` header
 - A request is counted for the call order when its body is read, before the SDK handles it
 - Calls sent in a JSON-RPC batch are counted but not ordered
 - A tool that throws becomes an error result for the model, not a protocol error

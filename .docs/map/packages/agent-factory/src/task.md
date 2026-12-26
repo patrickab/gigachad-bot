@@ -95,13 +95,13 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×17 | ×52 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
+| [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×18 | ×53 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×14 | ×33 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×12 | ×14 |  | `packages/agent-factory/src/task/state.ts:29` |
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×10 | ×10 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
+| [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×8 | ×14 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:133-143` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×7 | ×7 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
 | [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×7 | ×15 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
-| [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×7 | ×12 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:133-143` |
 | [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | A message for the task's coder. A live runner holds the task: one line in its inbox, which it sends to Pi as a… | `packages/agent-factory/src/task/launch.ts:351-409` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:193-207` |
 | [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
@@ -289,7 +289,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`writeSession`](task/core-test-kit.ts.md#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:215-220` |
 | [`writeTaskStart`](task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×17 files · ×52 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×18 files · ×53 uses
 
 ```ts
 export interface TaskRecord
@@ -313,6 +313,14 @@ export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, 
 
 The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out.
 
+**`readTask`** · `packages/agent-factory/src/task/tasks.ts:133-143` · function · ×8 files · ×14 uses
+
+```ts
+export async function readTask(id: string): Promise<TaskRecord>
+```
+
+The record in `<id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid.
+
 **`listTasks`** · `packages/agent-factory/src/task/tasks.ts:171-174` · function · ×7 files · ×7 uses
 
 ```ts
@@ -326,14 +334,6 @@ Every task, oldest first; only those of `repo` when given. Reads every record: w
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
 ```
-
-**`readTask`** · `packages/agent-factory/src/task/tasks.ts:133-143` · function · ×7 files · ×12 uses
-
-```ts
-export async function readTask(id: string): Promise<TaskRecord>
-```
-
-The record in `<id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid.
 
 **`messageTask`** · `packages/agent-factory/src/task/launch.ts:351-409` · function · ×5 files · ×5 uses
 

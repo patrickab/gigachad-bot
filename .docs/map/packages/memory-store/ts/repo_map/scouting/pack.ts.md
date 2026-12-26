@@ -15,7 +15,6 @@ Packs a group's files for a scout: a header of each file's repo-map content hash
 
 - [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](../checks/check-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
-- [`packages/memory-store/ts/repo_map/explore/judge-pass.ts`](../explore/judge-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/fan-out.ts`](../populate/fan-out.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](../populate/overview-pass.ts.md)
 
@@ -23,7 +22,7 @@ Packs a group's files for a scout: a header of each file's repo-map content hash
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeParts`](#interface-writeParts) | function | ×4 | ×6 | Writes `text` as part files `&lt;name>-001.txt`, ... into the existing `directory`; their paths in reading order. | `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` |
+| [`writeParts`](#interface-writeParts) | function | ×3 | ×4 | Writes `text` as part files `&lt;name>-001.txt`, ... into the existing `directory`; their paths in reading order. | `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` |
 | [`writeGroupPack`](#interface-writeGroupPack) | function | ×2 | ×2 | Packs exactly `paths` into `packDirectory` (created). | `packages/memory-store/ts/repo_map/scouting/pack.ts:56-66` |
 | [`PART_MAX_BYTES`](#interface-PART_MAX_BYTES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/pack.ts:19` |
 | [`PART_MAX_LINES`](#interface-PART_MAX_LINES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/pack.ts:20` |
@@ -31,7 +30,7 @@ Packs a group's files for a scout: a header of each file's repo-map content hash
 
 <a id="interface-writeParts"></a>
 
-**`writeParts`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` · function · ×4 files · ×6 uses
+**`writeParts`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` · function · ×3 files · ×4 uses
 
 ```ts
 export async function writeParts(directory: string, name: string, text: string): Promise<string[]>
