@@ -47,7 +47,7 @@ const ZOOM_STEP = 0.1
 const ZOOM_RANGE = [0.5, 3] as const
 /**
  * Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
- * Set by `useWheelGestures` and chat-ui's `MarkmapDiagram`, read by this platform's wheel handler.
+ * Set by `useWheelGestures`, read by this platform's wheel handler.
  */
 export const OWN_WHEEL_ATTRIBUTE = "data-own-wheel"
 

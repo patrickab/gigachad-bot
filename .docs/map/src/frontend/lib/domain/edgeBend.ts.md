@@ -15,7 +15,7 @@ Where a connection's saved bend lies between its two cards, and the reverse; edg
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×23 | ×108 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](#interface-Point) | interface | ×25 | ×111 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
 | [`Rect`](#interface-Rect) | interface | ×7 | ×30 |  | `src/frontend/lib/domain/edgeBend.ts:7-10` |
 | [`centre`](#interface-centre) | constant | ×5 | ×10 |  | `src/frontend/lib/domain/edgeBend.ts:12` |
 | [`bendPoint`](#interface-bendPoint) | constant | ×4 | ×3 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeBend.ts:27` |
@@ -25,7 +25,7 @@ Where a connection's saved bend lies between its two cards, and the reverse; edg
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×23 files · ×108 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×25 files · ×111 uses
 
 ```ts
 export interface Point

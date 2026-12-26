@@ -31,7 +31,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../components/content/markdown/MarkdownRenderer.tsx.md)
+- [`src/frontend/components/diagram/PictureFrame.tsx`](../components/diagram/PictureFrame.tsx.md)
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
 
@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useViewportReframe`](#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
+| [`useViewportReframe`](#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:26-59` |
 
 <a id="interface-useViewportReframe"></a>
 
-**`useViewportReframe`** · `src/frontend/hooks/useViewportReframe.ts:28-61` · function · ×3 files · ×3 uses
+**`useViewportReframe`** · `src/frontend/hooks/useViewportReframe.ts:26-59` · function · ×3 files · ×3 uses
 
 ```ts
-export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostScale, ready, read, write, skipFromEmpty = false }: ReframeOptions): void
+export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostScale, ready, read, write }: ReframeOptions): void
 ```
 
 Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with the host's zoom.

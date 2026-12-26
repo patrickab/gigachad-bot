@@ -15,8 +15,8 @@ export function isToolArtifact(path: string, content: string): boolean {
   return kind === "plot" || kind === "brokenPlot" || kind === "diagram"
 }
 
-/** Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and diagram read as their own, instead of the inline chat size. */
-export const ARTIFACT_FILL = "[container-type:size] [--markmap-height:100cqh] [&_.gc-diagram_svg]:h-[calc(100cqh-5rem)]! [&_.gc-diagram_svg]:max-w-none! [&_.gc-diagram_svg]:w-full"
+/** Classes that give a diagram its container's whole height (`PictureFrame`) instead of its size in a chat, below the heading a Mermaid document starts with. */
+export const ARTIFACT_FILL = "[container-type:size] [--diagram-height:100cqh] has-[h1]:[--diagram-height:calc(100cqh-5rem)]"
 
 /** A click on a rendered `#file:<path>` link hands `<path>` to `onNavigate` instead of changing the URL hash. */
 export function followFileLink(event: MouseEvent, onNavigate: ((path: string) => void) | undefined): void {

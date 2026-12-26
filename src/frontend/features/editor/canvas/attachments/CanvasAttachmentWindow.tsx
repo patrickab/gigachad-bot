@@ -168,7 +168,7 @@ const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, ful
       return (
         <CanvasDocumentAttachment
           path={att.path}
-          hostScale={scale}
+          hostScale={full ? 1 : scale}
           plotFrame={full ? null : { width: plotWidth, scale: att.width * scale / plotWidth }}
         />
       )

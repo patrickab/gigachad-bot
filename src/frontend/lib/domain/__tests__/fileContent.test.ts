@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { fileContentOf, type FileContent } from "../fileContent"
+import { fileContentOf, withoutToolHeading, type FileContent } from "../fileContent"
 
 const FIGURE = '{"data": [{"y": [1, 2]}], "layout": {}}'
 const MINDMAP = "```markmap\n# Root\n```\n"
@@ -24,5 +24,12 @@ describe("fileContentOf", () => {
 
   it("answers the figure of a plot", () => {
     expect(fileContentOf("figure.json", FIGURE)).toEqual({ kind: "plot", figure: JSON.parse(FIGURE) })
+  })
+})
+
+describe("withoutToolHeading", () => {
+  it("drops only the heading the diagram tool wrote", () => {
+    expect(withoutToolHeading(DIAGRAM)).toBe("```mermaid\ngraph TD\n```\n")
+    expect(withoutToolHeading(NOTE_WITH_DIAGRAM)).toBe(NOTE_WITH_DIAGRAM)
   })
 })

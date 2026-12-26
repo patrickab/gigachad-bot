@@ -19,7 +19,7 @@ import { MARKDOWN_DRAFT } from "@/components/ui/composerEditor/markdownDraft"
 import { continueListOrBreakLine } from "@/components/ui/composerEditor/markdownEditing"
 
 /** Where a click has its own meaning, so it does not open the block. */
-const OWN_CLICK_SELECTOR = "a, button, input, textarea, summary, img, .gc-markdown-table-frame, .gc-diagram, .gc-markmap, .gc-markdown-block-editor"
+const OWN_CLICK_SELECTOR = "a, button, input, textarea, summary, img, .gc-markdown-table-frame, .gc-diagram, .gc-markdown-block-editor"
 const FORMULA_SELECTOR = ".katex"
 /** Typed text reaches the source at most this often. */
 const TYPING_SAVE_MS = 250

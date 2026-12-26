@@ -53,12 +53,11 @@ Editing changes the markdown source, not the rendered text, and only where the h
 ## Imports from
 
 - [`src/frontend/components/content/`](../content.md)
+- [`src/frontend/components/diagram/`](../diagram.md)
 - [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
-- [`src/frontend/contexts/`](../../contexts.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
-- [`src/frontend/lib/domain/`](../../lib/domain.md)
 - [`src/frontend/packages/chat-ui/src/`](../../packages/chat-ui/src.md)
 
 ## Imported by

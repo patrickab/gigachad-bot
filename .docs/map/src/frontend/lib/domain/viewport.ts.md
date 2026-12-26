@@ -28,10 +28,10 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../../features/editor/canvas/camera/useCanvasCamera.ts.md)
+- [`src/frontend/hooks/useCameraGestures.ts`](../../hooks/useCameraGestures.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 
 ## Interfaces
@@ -39,9 +39,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ViewportSize`](#interface-ViewportSize) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
-| [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
-| [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×1 | ×1 |  | `src/frontend/lib/domain/viewport.ts:14` |
-| [`cameraToOffset`](#interface-cameraToOffset) | function | ×1 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
+| [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:14` |
+| [`cameraToOffset`](#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
+| [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×3 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
 | [`reframeCamera`](#interface-reframeCamera) | function | ×1 | ×1 | Carry a view across a frame resize and an optional host zoom `factor`. The world point at the frame center stays… | `src/frontend/lib/domain/viewport.ts:63-67` |
 | [`zoomCamera`](#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 | [`InfiniteViewportCamera`](#interface-InfiniteViewportCamera) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:8-12` |
@@ -55,19 +55,9 @@ Facts:
 export interface ViewportSize
 ```
 
-<a id="interface-offsetToCamera"></a>
-
-**`offsetToCamera`** · `src/frontend/lib/domain/viewport.ts:25-31` · function · ×2 files · ×4 uses
-
-```ts
-export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera
-```
-
-Inverse of `cameraToOffset` at a given scale.
-
 <a id="interface-ZoomAnchor"></a>
 
-**`ZoomAnchor`** · `src/frontend/lib/domain/viewport.ts:14` · type · ×1 files · ×1 uses
+**`ZoomAnchor`** · `src/frontend/lib/domain/viewport.ts:14` · type · ×2 files · ×2 uses
 
 ```ts
 export type ZoomAnchor
@@ -75,13 +65,23 @@ export type ZoomAnchor
 
 <a id="interface-cameraToOffset"></a>
 
-**`cameraToOffset`** · `src/frontend/lib/domain/viewport.ts:17-22` · function · ×1 files · ×3 uses
+**`cameraToOffset`** · `src/frontend/lib/domain/viewport.ts:17-22` · function · ×2 files · ×3 uses
 
 ```ts
 export function cameraToOffset(camera: InfiniteViewportCamera, viewport: ViewportSize): Point
 ```
 
 Screen offset of the world origin for a camera centered on `centerX/centerY`.
+
+<a id="interface-offsetToCamera"></a>
+
+**`offsetToCamera`** · `src/frontend/lib/domain/viewport.ts:25-31` · function · ×2 files · ×3 uses
+
+```ts
+export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera
+```
+
+Inverse of `cameraToOffset` at a given scale.
 
 <a id="interface-reframeCamera"></a>
 

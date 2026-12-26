@@ -15,8 +15,6 @@ interface ReframeOptions {
   read: () => Camera | null
   /** Apply the reframed camera; `size` is the frame size it was computed for. */
   write: (offset: Point, scale: number, size: ViewportSize) => void
-  /** Leave the camera alone when the previous frame size was empty (a hidden or unmeasured frame). */
-  skipFromEmpty?: boolean
 }
 
 /**
@@ -25,7 +23,7 @@ interface ReframeOptions {
  * - Both re-project from the frame size the current camera was set for, which this hook records
  * - Host zoom runs in a layout effect, before the `ResizeObserver` sees the frame its host already resized, so the resize is not applied twice
  */
-export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostScale, ready, read, write, skipFromEmpty = false }: ReframeOptions): void {
+export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostScale, ready, read, write }: ReframeOptions): void {
   const sizeRef = useRef<ViewportSize>({ width: 0, height: 0 })
   const hostScaleRef = useRef(hostScale)
 
@@ -36,7 +34,7 @@ export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostSca
     const previous = sizeRef.current
     sizeRef.current = next
     const camera = read()
-    if (!camera || (skipFromEmpty && (previous.width === 0 || previous.height === 0))) return
+    if (!camera) return
     const view = reframeCamera(camera.offset, camera.scale, previous, next, factor)
     write(view.offset, view.scale, next)
   })

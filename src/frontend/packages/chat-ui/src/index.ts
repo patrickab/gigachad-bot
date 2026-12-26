@@ -2,7 +2,8 @@
 // - Stylesheets and `hints.ts` are not exported here: hosts import them by their own path
 export { CodeBlock, type CodeBlockProps } from "./CodeBlock.tsx"
 export { handleListKey, itemEnd, listEnter, listTab, type TextEdit } from "./listEditing.ts"
-export { MarkmapDiagram, type MarkmapViewport } from "./MarkmapDiagram.tsx"
+export type { DiagramFrame, DiagramFrameProps } from "./diagramFrame.ts"
+export { MarkmapDiagram } from "./MarkmapDiagram.tsx"
 export { MermaidDiagram } from "./MermaidDiagram.tsx"
 export { PREVIEW_HEAD_CHARS, previewHead, usePreviewInteraction } from "./previewHead.ts"
 export { fenceCode } from "./fenceCode.ts"

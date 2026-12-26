@@ -38,9 +38,17 @@ function plotFigureOf(path: string, text: string): PlotFigure | null {
   }
 }
 
+/** What the diagram tool writes above its diagram. */
+const TOOL_HEADING = /^# Mermaid diagram\s+(?=```mermaid\b)/
+
+/** A diagram tool's document without its heading, for a view that has no room for it. */
+export function withoutToolHeading(text: string): string {
+  return text.replace(TOOL_HEADING, "")
+}
+
 /** A markmap fence, or the diagram tool's header plus a mermaid fence: a note that merely contains a mermaid block is ordinary Markdown. */
 function isDiagramDocument(text: string): boolean {
-  return /```markmap\b/i.test(text) || /^# Mermaid diagram\s+```mermaid\b/.test(text)
+  return /```markmap\b/i.test(text) || TOOL_HEADING.test(text)
 }
 
 export function fileContentOf(path: string, text: string): FileContent {

@@ -1,5 +1,5 @@
 /**
- * Draws a mermaid fence as a diagram, and paces how both diagram kinds (`MarkmapDiagram.tsx` too) follow a growing source.
+ * Draws a mermaid fence as a diagram in the host's `Frame`, which pans and zooms it, and paces how both diagram kinds (`MarkmapDiagram.tsx` too) follow a growing source.
  *
  * - The source a diagram mounts with is drawn at once, a changed one only after it rested: a streamed fence grows every frame
  * - mermaid is a singleton: renders run one at a time, each with a fresh id, and a superseded one is skipped before it begins
@@ -9,8 +9,9 @@
  */
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
+import type { DiagramFrame } from "./diagramFrame.ts"
 import { fenceCode } from "./fenceCode.ts"
 import { roleColor } from "./themeColors.ts"
 
@@ -87,10 +88,17 @@ function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, sign
   return job
 }
 
+/** The size mermaid laid the diagram out for, from the drawing's `viewBox`. */
+function naturalSize(svg: string): { width: number; height: number } {
+  const [, width, height] = /viewBox="\S+ \S+ (\S+) (\S+)"/.exec(svg) ?? []
+  if (!Number(width) || !Number(height)) throw new Error("mermaid's drawing has no size")
+  return { width: Number(width), height: Number(height) }
+}
+
 /** A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`. */
-export function MermaidDiagram({ code, theme }: { code: string; theme: ColorScheme }) {
-  // svg null: the render failed
-  const [result, setResult] = useState<{ code: string; svg: string | null } | null>(null)
+export function MermaidDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame }) {
+  // drawing null: the render failed
+  const [result, setResult] = useState<{ code: string; drawing: { svg: string; width: number; height: number } | null } | null>(null)
   const drawDelayMs = useDrawDelayMs(code)
 
   useEffect(() => {
@@ -100,8 +108,8 @@ export function MermaidDiagram({ code, theme }: { code: string; theme: ColorSche
     const id = `mmd-${Math.random().toString(36).slice(2)}`
     const draw = () => {
       enqueueMermaidRender(id, code, theme, superseded.signal)
-        .then((svg) => { if (!superseded.signal.aborted) setResult({ code, svg }) })
-        .catch(() => { if (!superseded.signal.aborted) setResult({ code, svg: null }) })
+        .then((svg) => { if (!superseded.signal.aborted) setResult({ code, drawing: { svg, ...naturalSize(svg) } }) })
+        .catch(() => { if (!superseded.signal.aborted) setResult({ code, drawing: null }) })
     }
     const timer = setTimeout(draw, drawDelayMs)
     return () => {
@@ -112,15 +120,16 @@ export function MermaidDiagram({ code, theme }: { code: string; theme: ColorSche
 
   // A result for earlier code is stale. One in the other theme stays until it is redrawn.
   const current = result?.code === code ? result : null
+  const drawing = current?.drawing
+  const bounds = useMemo(() => drawing ? { x: 0, y: 0, width: drawing.width, height: drawing.height } : null, [drawing])
+  const source = useMemo(() => fenceCode("mermaid", code), [code])
   const isGrowing = !current && drawDelayMs > 0
-  if (isGrowing || current?.svg === null) return <CodeBlock codeString={code} language="mermaid" theme={theme} />
-  if (!current) return <div className="gc-diagram-pending">Rendering diagram…</div>
+  if (isGrowing || drawing === null) return <CodeBlock codeString={code} language="mermaid" theme={theme} />
+  if (!drawing) return <div className="gc-diagram-pending">Rendering diagram…</div>
 
   return (
-    <div
-      data-markdown-source={fenceCode("mermaid", code)}
-      className="gc-diagram"
-      dangerouslySetInnerHTML={{ __html: current.svg }}
-    />
+    <Frame source={source} bounds={bounds}>
+      <div className="gc-mermaid" style={{ width: drawing.width, height: drawing.height }} dangerouslySetInnerHTML={{ __html: drawing.svg }} />
+    </Frame>
   )
 }
