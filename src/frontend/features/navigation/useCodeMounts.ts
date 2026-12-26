@@ -4,7 +4,7 @@
 // - `useCodeMounts` runs only while the sidebar shows; `useActivationReads`, for the always mounted Sidebar, also while it is collapsed
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Factory } from "lucide-react"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { useTabId, type WorkspaceItem } from "@/contexts/TabContext"
@@ -16,7 +16,7 @@ import { usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useResource } from "@/hooks/useResource"
 import {
   addFileRoot, removeFileRoot, fileRootsEnabledResource, refreshRootTree, revalidateMounts,
-  revalidateOnActivation, rootTreeResource,
+  revalidateOnActivation, rootTreeKey, rootTreeResource,
 } from "@/lib/client"
 import { mountOf, type FileTreeNode } from "@/lib/domain/files"
 import { isInside, trimSlash } from "@/lib/paths"
@@ -43,16 +43,18 @@ export async function mountThen(add: () => Promise<unknown>) {
 }
 
 interface CodeMountsOptions {
+  /** Paths of the open folders, the only ones whose entries are read. */
+  expandedFolders: ReadonlySet<string>
   onItemOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
 }
 
 /** File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and worktrees. */
-export function useCodeMounts({ onItemOpen }: CodeMountsOptions) {
+export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions) {
   const hostAccess = useHostAccess()
   const tabId = useTabId()
   const { schedule } = useUndoDelete()
   const { archived, setArchived } = useArchivedDirectories()
-  // The tree read for other worktrees replaces the shown one once it arrives, so picking a worktree never empties the section.
+  // The tree read for other worktrees or open folders replaces the shown one once it arrives, so neither empties the section.
   const [shownTree, setShownTree] = useState<FileTreeNode[]>()
   const rootTreeData = shownTree ?? NO_TREE
   const mounts = rootTreeData.map(mountOf)
@@ -76,15 +78,24 @@ export function useCodeMounts({ onItemOpen }: CodeMountsOptions) {
   })
   const repositories = usePiRepositories()
   const worktrees = useWorktrees(mounts)
-  const rootTree = rootTreeResource(worktrees.activeWorktrees.join("\n"))
+  const shownWorktrees = worktrees.activeWorktrees.join("\n")
+  const rootTree = rootTreeResource(rootTreeKey({ worktrees: worktrees.activeWorktrees, expanded: [...expandedFolders] }))
   const loadedTree = useResource("Sidebar file mounts", rootTree)
   if (loadedTree !== undefined && loadedTree !== shownTree) setShownTree(loadedTree)
+
+  // The tree of the folders open before would show again as it was then: forget it, so going back to them reads the disk
+  const readTree = useRef(rootTree)
+  useEffect(() => {
+    if (readTree.current === rootTree) return
+    readTree.current.invalidate()
+    readTree.current = rootTree
+  }, [rootTree])
 
   // Nothing announces changes on disk or to a worktree's status: a tab coming to the front, opening the sidebar and showing
   // other worktrees read them again.
   useEffect(() => {
     revalidateMounts()
-  }, [tabId, rootTree])
+  }, [tabId, shownWorktrees])
 
   const removeMount = (mount: string, name: string) => schedule(`root:${mount}`, name, () => mountThen(() => removeFileRoot(mount)))
 

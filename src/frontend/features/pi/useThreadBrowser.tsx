@@ -51,6 +51,7 @@ const CONNECTING: BrowserConnection = { state: "connecting", closeReason: null }
 
 const selectHasBrowserCall = (state: LiveThreadState) =>
   state.thread.transcript.items.some((item) => item.kind === "toolCall" && isBrowserTool(item.toolName))
+  || (state.thread.earlier?.toolNames.some(isBrowserTool) ?? false)
 
 /** A browser call of the running turn has no result yet; read from the thread, since the stream is closed while the tab is hidden. */
 const selectIsBrowserCallRunning = (state: LiveThreadState) => {

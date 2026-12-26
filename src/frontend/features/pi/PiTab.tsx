@@ -21,6 +21,7 @@ import { GitBranch } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
 import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef, type ThreadSummary } from "@/lib/client"
@@ -199,6 +200,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   onFirstSubmitted?: () => void
   openThread: (threadId: string) => void
 } & Pick<ThreadViewProps, "insertion" | "onInserted" | "outgoing" | "lead" | "onLeadSent">) {
+  useEffect(loadMarkdownRenderer, []) // while the transcript is on its way
   const cwd = useThreadSelector(threadId, selectCwd)
   useTabWorkingDirectory(cwd ?? undefined)
   const onShell = useThreadShell(threadId)

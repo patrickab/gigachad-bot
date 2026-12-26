@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_ROLES, type ContextRole, ROLES, roleTools, visibleTools } from "./agent-roles.ts";
+import { AGENT_ROLES, type ContextRole, ROLES, roleTools, threadServerTools, visibleTools } from "./agent-roles.ts";
+import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { compose } from "./context-launcher.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
 
@@ -65,6 +66,13 @@ test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is 
     const { system, first } = await compose(contextRole, { root: agentDir });
     if (!isOffered) expect(system + first).not.toContain("map_read");
   }
+});
+
+test.each([...AGENT_ROLES])("a thread of %s is granted its factory tools but Pi's turn endings, each one served", (role) => {
+  const piEndings = ["submit_verdict", "orchestration_done", "architect_done"];
+  const granted = threadServerTools(role);
+  expect(granted).toEqual(ROLES[role].tools.factoryTools.filter((name) => !piEndings.includes(name)));
+  expect(AGENT_TOOLS.map((tool) => tool.name)).toEqual(expect.arrayContaining(granted));
 });
 
 test.each([...AGENT_ROLES])("visibleTools(%s) shows pi-context-prune's tools to the orchestrator only", (role) => {

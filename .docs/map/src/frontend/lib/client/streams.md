@@ -59,7 +59,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×3 | ×5 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:37-42` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:16-26` |
-| [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:224-234` |
+| [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:229-239` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:119-148` |
 | [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
 | [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:29-34` |
@@ -67,11 +67,12 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:44` |
 | [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-84` |
 | [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
+| [`isThreadSocketOpen`](streams/threadSocket.ts.md#interface-isThreadSocketOpen) | function | ×1 | ×1 | Whether `threads_changed` frames arrive now: a change made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:205-207` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×1 | ×1 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:63-70` |
 | [`openThreadBrowser`](streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:131-243` |
 | [`pacedRuns`](streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×1 | ×1 | `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. | `src/frontend/lib/client/streams/pacedRuns.ts:13-49` |
 | [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
-| [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:205-221` |
+| [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:210-226` |
 | [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:126-140` |
 | [`watchPlugin`](streams/pluginLive.ts.md#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:19-39` |
 
@@ -116,7 +117,7 @@ export interface BrowserStatus
 
 Who controls the browser, as genai-host reports it on open and on every change.
 
-**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:224-234` · function · ×2 files · ×2 uses
+**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:229-239` · function · ×2 files · ×2 uses
 
 ```ts
 export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
@@ -182,6 +183,14 @@ export function connectionState(): ConnectionState
 
 The worst state among streams with subscribers, `open` when none has any.
 
+**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:205-207` · function · ×1 files · ×1 uses
+
+```ts
+export function isThreadSocketOpen(): boolean
+```
+
+Whether `threads_changed` frames arrive now: a change made while the socket is not open is announced to nobody here.
+
 **`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:63-70` · function · ×1 files · ×1 uses
 
 ```ts
@@ -217,7 +226,7 @@ export function subscribeConnectionState(listener: (state: ConnectionState) => v
 
 Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe.
 
-**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:205-221` · function · ×1 files · ×1 uses
+**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:210-226` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void

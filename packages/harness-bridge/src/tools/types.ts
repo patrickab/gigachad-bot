@@ -36,6 +36,13 @@ export type Tool = {
   description: string;
   /** A JSON Schema of type `object`; listed to the harness, not checked by the kit. */
   inputSchema: JsonSchema;
+  /** What a token of `role` is listed instead of `description` and `inputSchema`. */
+  listingFor?(role: string): Pick<Tool, "description" | "inputSchema">;
+  /**
+   * The calls one thread makes of the tools marked so run one after another, in the order its client numbered them,
+   * although they arrive in any order (./callOrder.ts).
+   */
+  inOrder?: boolean;
   call(input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult>;
 };
 

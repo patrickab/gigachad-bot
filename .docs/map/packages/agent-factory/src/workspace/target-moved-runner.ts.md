@@ -26,8 +26,8 @@ State:
 ## Imports
 
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)

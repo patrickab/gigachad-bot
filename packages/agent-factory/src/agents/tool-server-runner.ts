@@ -3,7 +3,7 @@
  * `startRunner`, which hands it the pid lock; it stays up until SIGTERM or until a `retire` request.
  * - Two kit servers (`createToolServer`), both under the server name `factory`: the agents' one serves the agent tool
  *   table (`AGENT_TOOLS`), the supervisor's one its own table (`SUPERVISOR_AGENT_TOOLS`); a kit server lists one schema
- *   per name, and the supervisor's `factory` schema would otherwise reach every thread. A token sees only its grant's tools
+ *   per name and role, and the supervisor's table differs beyond that. A token sees only its grant's tools
  * - Each tool call is one child (`agent-call.ts <tool> --session <session>`, the input as JSON on stdin,
  *   `{text, isError}` on stdout), killed when the call's signal aborts. It runs from the factory root of the session's
  *   thread record, this process's own without one that is on disk; a bound supervisor's runs from the current release.
@@ -16,7 +16,7 @@
  *   this process only), stops the delivery, gives up the lock and the control socket, starts the successor, stops
  *   listening once that one listens, and exits when the running calls ended. An `issue` asked meanwhile is answered
  *   by the successor
- * - Needs the engine (`toolServerEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
+ * - Needs the engine (`connectEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
  *   exits, logging why
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
  *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, revoke a session (on both
@@ -35,14 +35,14 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { EngineError, type Engine, type McpServer, type SessionId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolContext, type ToolGrant, type ToolResult } from "harness-bridge/tools";
-import { toolServerEngine } from "../base/engine.ts";
+import { connectEngine } from "../base/engine.ts";
 import { unlockFile } from "../base/lock.ts";
 import { onPath } from "../base/spawn.ts";
-import { currentFactoryRoot, ownFactoryRoot } from "../base/settings.ts";
+import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { errorText, writeAtomic } from "../base/util.ts";
-import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../pi/agent-tools.ts";
-import { startEngineSessionDelivery, startThreadSupervisors } from "../pi/thread-supervisors.ts";
-import { announceFactoryCallEnd } from "../pi/tool.ts";
+import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../actions/agent-tools.ts";
+import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
+import { announceFactoryCallEnd } from "../actions/factory-call.ts";
 import { control as askSuccessor, ensureToolServer, GRANT_BIND_TIMEOUT_MS, readSupervisorBinding, readThreadRecord, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 /** The child's entry below its factory root. */
@@ -57,12 +57,22 @@ const SESSION_METHODS: ReadonlySet<PropertyKey> = new Set(["getSession", "inject
 const paths = toolServerPaths();
 const log = (line: string) => process.stderr.write(`${new Date().toISOString()} ${line}\n`);
 
+const listing = ({ description, parameters }: Pick<AgentTool, "description" | "parameters">) => ({ description, inputSchema: parameters as Tool["inputSchema"] });
+
 /** One table tool as a kit tool: each call runs in a child of the checkout on disk. */
 function kitTool(tool: AgentTool): Tool {
+  const { listingFor } = tool;
   return {
     name: tool.name,
-    description: tool.description,
-    inputSchema: tool.parameters as Tool["inputSchema"],
+    // Getters: a schema read from the CLI is read when a thread first lists it
+    get description() {
+      return tool.description;
+    },
+    get inputSchema() {
+      return listing(tool).inputSchema;
+    },
+    listingFor: listingFor && ((role) => listing(listingFor(role))),
+    inOrder: tool.inOrder,
     call: (input, context) => callInChild(tool.name, input, context),
   };
 }
@@ -92,7 +102,7 @@ async function callInChild(tool: string, input: object, { session, signal }: Too
   }
 }
 
-const engine = await toolServerEngine(log);
+const engine = await connectEngine(log);
 if (engine === null) {
   await unlockFile(paths.lock);
   process.exit(1);

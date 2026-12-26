@@ -45,31 +45,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/content/MissingFile.tsx`](MissingFile.tsx.md)
-- [`src/frontend/components/content/markdown/BlockLayer.tsx`](markdown/BlockLayer.tsx.md)
-- [`src/frontend/components/content/markdown/Outline.tsx`](markdown/Outline.tsx.md)
-- [`src/frontend/components/content/markdown/TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md)
-- [`src/frontend/components/content/markdown/addresses.ts`](markdown/addresses.ts.md)
-- [`src/frontend/components/content/markdown/anchors.ts`](markdown/anchors.ts.md)
-- [`src/frontend/components/content/markdown/boxGlyphs.ts`](markdown/boxGlyphs.ts.md)
-- [`src/frontend/components/content/markdown/components.tsx`](markdown/components.tsx.md)
-- [`src/frontend/components/content/markdown/formulas.tsx`](markdown/formulas.tsx.md)
-- [`src/frontend/components/content/markdown/literalTags.ts`](markdown/literalTags.ts.md)
-- [`src/frontend/components/content/markdown/markdown.css`](markdown/markdown.css.md)
-- [`src/frontend/components/content/markdown/markdownTables.ts`](markdown/markdownTables.ts.md)
-- [`src/frontend/components/content/markdown/math.ts`](markdown/math.ts.md)
-- [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](markdown/selectionToMarkdown.ts.md)
-- [`src/frontend/components/content/markdown/sourceBlocks.ts`](markdown/sourceBlocks.ts.md)
-- [`src/frontend/contexts/HostScaleContext.ts`](../../contexts/HostScaleContext.ts.md)
-- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
-- [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
-- [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/viewport.ts`](../../lib/domain/viewport.ts.md)
-- [`src/frontend/lib/fileLinks.ts`](../../lib/fileLinks.ts.md)
-- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
-- [`src/frontend/packages/chat-ui/src/code.css`](../../packages/chat-ui/src/code.css.md)
-- [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
+- [`src/frontend/components/content/markdown/loadRenderer.ts`](markdown/loadRenderer.ts.md)
 
 ## Imported by
 
@@ -125,12 +101,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×41 | ×65 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:288` |
-| [`FileLinks`](#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×41 | ×65 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` |
+| [`FileLinks`](markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×17 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:10` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:288` · constant · ×41 files · ×65 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` · constant · ×41 files · ×65 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -140,10 +116,6 @@ Render markdown with KaTeX math, diagrams and optional editing via `onContentCha
 
 <a id="interface-FileLinks"></a>
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` · interface · ×9 files · ×17 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:10` · re-export · ×9 files · ×17 uses
 
-```tsx
-export interface FileLinks
-```
-
-Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
+Defined in [`src/frontend/components/content/markdown/loadRenderer.ts`](markdown/loadRenderer.ts.md#interface-FileLinks)

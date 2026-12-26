@@ -34,9 +34,9 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](workspaces.ts.md)

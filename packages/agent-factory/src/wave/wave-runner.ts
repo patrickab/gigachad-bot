@@ -11,8 +11,8 @@
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
- * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps: points, closing minors task,
- *   `orchestration_done`'s effect on an orchestrator thread's closing)
+ * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps: points, closing minors task)
+ *   and its orchestrator turns `orchestration_done`'s effect on a thread's closing
  */
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -36,10 +36,10 @@ import { retryOnGreenTarget } from "./wave-retry.ts";
 import { syncedState } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { recordOrchestration, type OrchestrationDoneParams } from "../pi/reviewer-tool.ts";
+import { recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
 import type { RecordClosing } from "./orchestrator.ts";
 
-/** The handoff was checked against the role file's schema, the parameters of `orchestration_done`. */
+/** The handoff was checked against `ORCHESTRATION_DONE_PARAMS`, the parameters of `orchestration_done`. */
 const recordClosing: RecordClosing = (handoff, ids) => recordOrchestration(handoff as OrchestrationDoneParams, ids);
 
 /**

@@ -50,7 +50,7 @@
 //   `onTurnEnded` (called synchronously as a turn stops running, so a group can start the next one before the session
 //   reads idle), `onLiveSessionStarted` (to `observe` a new Pi process's events), `withWriter`, `writeThroughPi`,
 //   `announce` / `announceSession`, `sessionFileAdded` (a session file a group wrote), `conversationOf` (live or
-//   stored), `setupOf` / `storeSetup` (the stored setup), `sessionOnDisk` (one session's catalogue entry by id,
+//   stored; a stored one is built once per parsed file and shared by its readers, who must not feed it), `setupOf` / `storeSetup` (the stored setup), `sessionOnDisk` (one session's catalogue entry by id,
 //   `not_found` when unknown), `sessionsOnDisk` (every session's catalogue entry, after one look for changed files)
 // - `addTranscriptItems`: a group's items that are no entries of the session file (status lines, notices), appended
 //   after the conversation's items before `transcript` pages, so one cursor pages over both. They are what the group
@@ -85,7 +85,7 @@ import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { sessionLaunchPaths, type ToolGate } from "../launch";
 import { readMarks } from "../marks";
 import type { PiRecord } from "../piProcess";
-import { activeBranch } from "../sessionFile";
+import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
 import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
@@ -152,6 +152,8 @@ export class Sessions {
   private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
   private readonly turnStartingListeners: ((id: SessionId, turn: RunningTurn, live: LiveSession) => void)[] = [];
   private readonly noticesBySession = new Map<SessionId, NoticeItem[]>();
+  /** Keyed on the parsed entries the file cache answers, so each lives exactly as long as they do. */
+  private readonly storedConversations = new WeakMap<readonly PiEntry[], Conversation>();
   private readonly sessionDeletedListeners: ((id: SessionId) => void)[] = [];
 
   constructor(
@@ -502,7 +504,11 @@ export class Sessions {
     if (live !== undefined && this.runningTurns.has(id)) return live.conversation;
     const session = await this.catalogue.get(id);
     const { entries } = await this.sessionFiles.read(session.file);
-    return readConversation(id, activeBranch(entries));
+    const known = this.storedConversations.get(entries);
+    if (known !== undefined) return known;
+    const conversation = readConversation(id, activeBranch(entries));
+    this.storedConversations.set(entries, conversation);
+    return conversation;
   }
 
   /** The session's stored setup; `undefined` for a session never given one (started in a terminal). */

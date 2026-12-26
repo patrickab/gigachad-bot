@@ -928,6 +928,87 @@ def without_unread_output(items: list[Item]) -> list[Item]:
     return [{**item, "output": ""} if is_unread(item) else item for item in items]
 
 
+# A longer result is sent as its first and last characters: enough for a closed row (first line, exit status).
+MAX_INLINE_OUTPUT_CHARS = 3_000
+KEPT_OUTPUT_CHARS = 1_000
+
+
+TRANSCRIPT_PAGE_ITEMS = 200
+
+
+@dataclass(frozen=True)
+class EarlierItems:
+    """What lies before a transcript page."""
+
+    # The `before` of the next older page
+    cursor: str
+    tool_names: list[str]
+
+
+def transcript_page(
+    items: list[Item], before: str | None = None, *, since: str | None = None, whole: bool = False
+) -> tuple[list[Item], EarlierItems | None]:
+    """
+    The newest page of `items` (oldest first), or the one ending before item `before`, and what lies before it.
+
+    - A page holds at least `TRANSCRIPT_PAGE_ITEMS` items and starts where a turn starts, so no tool call is cut from its result
+    - With `since` the page reaches back at least to that item, unless it is gone; with `whole` to the first one. One read
+      answers it: each costs the engine the whole transcript, however little it answers
+    - The newest page opens with the last status line of each key set earlier: a status line shows until it is replaced
+    - Raises `KeyError` when `before` is not among `items` (its turn was removed)
+    """
+    end = len(items)
+    if before is not None:
+        end = next((index for index, item in enumerate(items) if item["id"] == before), -1)
+        if end < 0:
+            raise KeyError(before)
+    start = 0 if whole else max(0, end - TRANSCRIPT_PAGE_ITEMS)
+    if since is not None:
+        start = next((index for index, item in enumerate(items[:start]) if item["id"] == since), start)
+    while start > 0 and items[start - 1].get("turn") == items[start].get("turn"):
+        start -= 1
+    page = items[start:end]
+    earlier = None
+    if start > 0:
+        tool_names = sorted({str(item["name"]) for item in items[:start] if item["type"] == "tool_call"})
+        earlier = EarlierItems(cursor=str(items[start]["id"]), tool_names=tool_names)
+    if before is None:
+        earlier_status = {item["key"]: item for item in items[:start] if item["type"] == "status"}
+        page = [*earlier_status.values(), *page]
+    return page, earlier
+
+
+class OutputShortener:
+    """Shortens the long tool outputs of one thread's items, which come in transcript order: most of a thread's bytes.
+
+    - A shortened result says how long it was (`outputChars`); `tool_output` answers the whole one
+    - Kept whole: a result with a card (its text belongs to the card), Pi extension output (`pi.*`, read as JSON), a nested
+      call's (its row shows it without opening), and one whose call this object has not seen, as it may be any of these
+    """
+
+    def __init__(self) -> None:
+        self._shortened_calls: set[JsonValue] = set()
+
+    def shorten(self, item: Item) -> Item:
+        if item["type"] == "tool_call" and item.get("parentCallId") is None and not str(item["name"]).startswith("pi."):
+            self._shortened_calls.add(item["callId"])
+        if item["type"] != "tool_result" or item["callId"] not in self._shortened_calls or item.get("card") is not None:
+            return item
+        output = str(item["output"])
+        if len(output) <= MAX_INLINE_OUTPUT_CHARS:
+            return item
+        left_out = len(output) - 2 * KEPT_OUTPUT_CHARS
+        shortened = f"{output[:KEPT_OUTPUT_CHARS]}\n⋯ {left_out} characters left out ⋯\n{output[-KEPT_OUTPUT_CHARS:]}"
+        return {**item, "output": shortened, "outputChars": len(output)}
+
+
+async def tool_output(thread_id: ThreadId, call_id: str) -> str | None:
+    """The whole output of a call that has ended, None for any other call."""
+    results = (item for item in await items(thread_id) if item["type"] == "tool_result" and item["callId"] == call_id)
+    result = next(results, None)
+    return None if result is None else str(result["output"])
+
+
 async def context_usage(thread_id: ThreadId) -> JsonValue:
     """The thread's context fill as harness-bridge's `ContextUsage` JSON."""
     return await _call("contextUsage", thread_id)

@@ -18,6 +18,7 @@
 ## Imports from
 
 - [`src/frontend/components/content/`](../../components/content.md)
+- [`src/frontend/components/content/markdown/`](../../components/content/markdown.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/factory/`](../factory.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
@@ -42,9 +43,9 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryHome`](factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:65-74` |
-| [`TaskScreen`](factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:37-103` |
+| [`TaskScreen`](factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:38-104` |
 | [`WaveRow`](factory/FactoryRows.tsx.md#interface-WaveRow) | function | ×1 | ×2 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:25-42` |
-| [`WaveScreen`](factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` |
+| [`WaveScreen`](factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:40-100` |
 | [`isWaveFinal`](factory/FactoryRows.tsx.md#interface-isWaveFinal) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:16` |
 | [`useFactoryRepo`](factory/FactoryHome.tsx.md#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:50-63` |
 
@@ -54,7 +55,7 @@
 export function FactoryHome()
 ```
 
-**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:37-103` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:38-104` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
@@ -66,7 +67,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
 export function WaveRow({ wave }: { wave: FactoryWaveRow })
 ```
 
-**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` · function · ×1 files · ×1 uses
+**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:40-100` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveScreen({ repo, waveId }: { repo: string; waveId: string })

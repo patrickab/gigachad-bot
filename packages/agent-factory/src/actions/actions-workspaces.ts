@@ -7,7 +7,7 @@
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
  */
-import { bool, opt, str } from "@earendil-works/pi-schema";
+import { bool, opt, str } from "harness-bridge/schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
 import { targetMoved } from "../central/central.ts";

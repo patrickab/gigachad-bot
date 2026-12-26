@@ -1,25 +1,26 @@
 /**
  * The settings namespace: what a repository is set up with: models, repositories, branches, settings, `factory.yaml`.
- * - A repo's settings live in the `settings` section of its `factory.yaml` on its default branch (`settings.ts`):
+ * - A repo's settings live in the `settings` section of its `factory.yaml` on its default branch (`config.ts`):
  *   `settings.get` reads them there; `settings.set` stays declared for clients that read its params, and refuses
  * - `config.write` checks the text before it writes it, and never commits
  */
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { arr, bool, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, opt, str } from "harness-bridge/schema";
 import { renderChangelog } from "memory-store/changelog";
 import { repoStoreName } from "memory-store/repo-map";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 import type { SettingsSource, StoredSettings } from "../answers.ts";
 import { fenced } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
-import { parseFactoryYaml } from "../base/config.ts";
+import { parseFactoryYaml, committedSettings } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { localBranches } from "../base/git.ts";
 import { loadModels, saveModels } from "../base/models.ts";
 import { runCommand } from "../base/run.ts";
-import { committedSettings, registeredRepos, registerRepo, resolveSettings, settingsSchema } from "../base/settings.ts";
+import { registeredRepos, registerRepo } from "../base/home.ts";
+import { resolveSettings, settingsSchema } from "../base/settings.ts";
 import type { ResolvedSettings } from "../answers.ts";
 import { errorText, FactoryError, ifMissing, plural } from "../base/util.ts";
 

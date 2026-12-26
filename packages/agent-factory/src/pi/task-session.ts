@@ -8,14 +8,13 @@
  *   with a notification, `before_agent_start` applies it to the user message's run; one a done wave task refuses also
  *   becomes a note of the wave
  * - The verbs, the round's end and the rest after a run are `task/ops.ts`'s, shared with thread coders
- *   (`task/thread-task.ts`); `taskWave` and `retitleTask` serve both (the task runner imports them)
+ *   (`task/thread-task.ts`)
  * - The task's record is read by the id in the Pi's assignment; only a user's own Pi, which has none, finds it by session
  * - Every `factory-*` entry signals the task's change (`signalTaskChanged`) once it can be read in the session file: at
  *   once for `pi.appendEntry`, at the next `agent_start` or `agent_settled` for the entries `agent_before_settle` returns,
- *   as Pi writes those only after the handler. Pi holds the entries of a session without a message back from its file,
- *   but not here: a pi-slot's host creates the file before the Pi opens it (`pool/pi-slot-host-runner.ts`)
- * - `factory_note` and `factory_ask_supervisor` check a call through `decideNote`/`decideAsk` (`task/tool-outbox.ts`,
- *   shared with thread coders)
+ *   as Pi writes those only after the handler
+ * - `factory_note` and `factory_ask_supervisor` are declared in `task/coder-tools.ts` and check a call through
+ *   `decideNote`/`decideAsk` (`task/tool-outbox.ts`), both shared with thread coders
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
  * - The coder's scouts (`scout-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
@@ -47,9 +46,8 @@ import type {
   TurnEndEvent,
   TurnEndEventResult,
 } from "@earendil-works/pi-coding-agent";
-import { obj, oneOf, opt, str, type Static } from "@earendil-works/pi-schema";
+import type { Static } from "harness-bridge/schema";
 import type { State } from "../answers.ts";
-import { withContractsLock } from "../wave/contracts.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "../task/worktree-sync.ts";
@@ -79,49 +77,28 @@ import {
 import { recordTimeoutsIn, runCommand } from "../base/run.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { applyEntry, isResting, messageText, rebuild, type EntryData, type EntryType } from "../task/state.ts";
-import { testFiles } from "../task/task-shape.ts";
-import { readTask, sessionTask, signalTaskChanged, writeTask, type TaskRecord } from "../task/tasks.ts";
-import { errorText, FactoryError, isRecord, short } from "../base/util.ts";
-import { DECISION_ASK_PARAMS } from "../base/decision-ask.ts";
+import { readTask, sessionTask, signalTaskChanged, type TaskRecord } from "../task/tasks.ts";
+import { errorText, isRecord } from "../base/util.ts";
+import { askRecordedAnswer, askSupervisorTool, handedOverAnswer, NOTE_TOOL, notedAnswer, type AskTurnEnd } from "../task/coder-tools.ts";
 import { askTurnRefusal, decideAsk, decideNote } from "../task/tool-outbox.ts";
-import type { WaveFile } from "../wave/wave-record.ts";
-import { appendWaveEvents, readWave } from "../wave/wave-store.ts";
-import { handOver, noteUndelivered } from "../wave/wave-update.ts";
-import { agentValue, isFactoryPi } from "./agent-values.ts";
+import { handOver, noteUndelivered, retitleTask, taskRunWave } from "../wave/wave-update.ts";
+import { agentValue } from "../actions/agent-values.ts";
 import { registerFeedbackTool } from "./feedback-tool.ts";
-import { mapToolContext, registerMapTools } from "./map-tools.ts";
-import { createScoutTracker, type ScoutTracker } from "./scout-tool.ts";
-import { toolError, toolText } from "./tool.ts";
+import { mapToolContext } from "../actions/map-tools.ts";
+import { registerMapTools } from "./map-tools.ts";
+import { createScoutTracker, type ScoutTracker } from "../actions/scout-tool.ts";
+import { toolError, toolText } from "../actions/factory-call.ts";
 
 /** Tag of the system prompt section that carries `.factory/agents/coder.md`. */
 const ROLE_SECTION = "factory_role";
 /** Tag of the system prompt section that names the task worktree and the repository's main checkout. */
 const WORKTREE_SECTION = "factory_worktree";
-/** A `hashline_edit` input's file headers (`[PATH#TAG]`) and move targets (`MV PATH`); its body rows start with `+`. */
-const HASHLINE_TARGETS = /^(?:\[(.+)#[0-9A-Fa-f]{4}\]|MV\s+(.+?))\s*$/gm;
-
-/** The paths a call of a file-writing tool changes, as the call names them; none for any other tool. */
-function writtenPaths(event: ToolCallEvent): string[] {
-  const input: unknown = event.input;
-  if (!isRecord(input)) return [];
-  if (event.toolName === "write" || event.toolName === "edit") return typeof input.path === "string" ? [input.path] : [];
-  if (event.toolName !== "hashline_edit" || typeof input.input !== "string") return [];
-  return [...input.input.matchAll(HASHLINE_TARGETS)].map((match) => match[1] ?? match[2] ?? "");
-}
-
-/** The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`agent-tools.ts`). */
-export const ASK_PARAMS = obj({
-  question: str({ description: "The question, self-contained: the supervisor has not seen your work; one line in a structured ask" }),
-  ...DECISION_ASK_PARAMS,
-});
-
-/** The coder's `factory_note` parameters, shared with its thread tool (`agent-tools.ts`). */
-export const NOTE_PARAMS = obj({
-  kind: oneOf(["handover", "contract_change", "risk", "left"], { description: "What the note is; see the tool description" }),
-  text: str({ description: "The note, self-contained: its reader has not seen your work" }),
-  task: opt(str({ description: "handover only, required there: the key of the wave's task it goes to" })),
-  point: opt(str({ description: "left only, required there: the id in brackets of the listed point you do not fix, without the brackets" })),
-});
+/** A Pi ask terminates the run. */
+const ASK_TURN_END: AskTurnEnd = {
+  rule: "Your turn ends with the call",
+  snippet: "; the turn ends and the answer comes as the next message",
+  instruction: "Stop now",
+};
 
 /** The record of the task in this Pi's session `sessionId`; undefined when the factory has none. */
 async function ownTask(sessionId: string): Promise<TaskRecord | undefined> {
@@ -129,52 +106,10 @@ async function ownTask(sessionId: string): Promise<TaskRecord | undefined> {
   return assignedId === undefined ? sessionTask(sessionId) : readTask(assignedId);
 }
 
-/** `taskWave` of the task in this Pi's session `sessionId`. */
-export async function sessionWave(sessionId: string): ReturnType<typeof taskWave> {
+/** `taskRunWave` of the task in this Pi's session `sessionId`. */
+export async function sessionWave(sessionId: string): ReturnType<typeof taskRunWave> {
   const record = await ownTask(sessionId);
-  return record === undefined ? null : taskWave(record);
-}
-
-/**
- * The wave of the task `record` (null: none) and why the task's merge must not land now
- * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
- * onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
- * no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
- * merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
- * holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
- * in the run facts.
- */
-export async function taskWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null> {
-  if (record.wave === null) return null;
-  const id = record.wave;
-  let file: WaveFile;
-  try {
-    file = await readWave(id);
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return { id, mergeRefusal: `its wave ${short(id)} is removed: nothing more reaches its branch`, testFiles: [], key: null, plan: null };
-    throw error;
-  }
-  const { stage, branch, reviewBegan, tasks, plan } = file.fold;
-  const waveTask = tasks.find((task) => task.id === record.id);
-  const files = waveTask === undefined ? [] : testFiles(waveTask);
-  const identity = { key: waveTask?.key ?? null, plan };
-  if (!reviewBegan) return { id, mergeRefusal: null, testFiles: files, ...identity };
-  return { id, mergeRefusal: `its wave ${short(id)} is ${stage}, its review began: nothing more reaches its branch ${branch} (the reviewed tree is what merges); give the work to the wave with waves.add`, testFiles: files, ...identity };
-}
-
-/** Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. */
-export async function retitleTask(taskId: string, title: string): Promise<void> {
-  // Read and written under the contracts lock, as every change of a started task's record: no stamp or note is lost.
-  const record = await withContractsLock(async () => {
-    const found = await readTask(taskId);
-    await writeTask({ ...found, title });
-    return found;
-  });
-  if (record.wave === null) return;
-  await appendWaveEvents(record.wave, (fold) => {
-    const task = fold.tasks.find((candidate) => candidate.id === record.id);
-    return task === undefined ? null : [{ kind: "update", key: task.key, title }];
-  });
+  return record === undefined ? null : taskRunWave(record);
 }
 
 /** The text of the last assistant message of a session branch, empty when there is none. */
@@ -202,7 +137,7 @@ function lastAssistantToolCalls(entries: Iterable<{ type: string }>): number {
 export interface TaskSession {
   /** The coder's scouts; the factory tool and the supervisor's `scout` tool start them through it. */
   scouts: ScoutTracker;
-  /** Registers the task tools once the session holds a task; a factory pi has them from the start. */
+  /** Registers the task tools once the session holds a task. */
   registerTools(): void;
   /** `/factory` with a task verb: start, init, retry, cancel, reviewed. */
   command(args: string, ctx: ExtensionContext): Promise<void>;
@@ -221,7 +156,7 @@ export interface TaskSession {
 /** The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. */
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession {
   const session = newTaskSession();
-  /** The id of the task a user's own Pi resumed; a factory pi's assignment names its task. */
+  /** The id of the task this session resumed. */
   let resumedTaskId: string | undefined;
   const signalChanged = () => {
     const taskId = agentValue(TASK_ID_VALUE) ?? resumedTaskId;
@@ -302,10 +237,10 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
 
   /**
    * `feedback`, `factory_ask_supervisor`, `factory_note`, `map_read` and `map_write` exist in task sessions only:
-   * registered once the session holds a task; a factory pi has them from the start, they refuse without a task.
+   * registered once the session holds a task.
    */
   const registerTools = () => {
-    if (taskTools || !(session.snapshot || isFactoryPi())) return;
+    if (taskTools || !session.snapshot) return;
     taskTools = true;
     registerFeedbackTool(pi, {
       role: "coder",
@@ -326,14 +261,10 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     // A terminating call, so the turn ends with the question. Pi ends a turn early only when every call of the batch
     // terminates, and runs a queued message anyway: the call is refused next to another tool call or while a message
     // is queued, so an accepted question always ends the turn.
+    const askTool = askSupervisorTool(ASK_TURN_END);
     pi.registerTool({
-      name: "factory_ask_supervisor",
-      label: "Ask the supervisor",
-      description:
-        "Ask whoever runs this factory task a question you cannot answer from the request or the code (a decision, missing information).\n- Your turn ends with the call; the answer arrives as the next message and you continue the same round\n- Refused next to another tool call in the same message, while a message is queued for you, and outside a running task\n- A decision: fill `problem`, `implications` and `options` (each with its implications, exactly one `recommended`), and `default` when an option is safe to take unanswered\n- `question` alone: a free-text ask",
-      promptSnippet: "Ask the task's supervisor a blocking question; the turn ends and the answer comes as the next message",
-      parameters: ASK_PARAMS,
-      async execute(_toolCallId, params: Static<typeof ASK_PARAMS>, _signal, _onUpdate, ctx) {
+      ...askTool,
+      async execute(_toolCallId, params: Static<typeof askTool.parameters>, _signal, _onUpdate, ctx) {
         const fail = (text: string) => toolError(`factory_ask_supervisor: ${text}`);
         const current = session.snapshot;
         const outcome = decideAsk(params, current);
@@ -343,29 +274,22 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         if (turnRefusal !== null) return fail(turnRefusal);
         // decideAsk accepts only a running task's snapshot.
         askSupervisor(deps(ctx), current!, question, ask ?? undefined);
-        return { ...toolText("Question recorded. Stop now: the answer arrives as the next message.", { question }), terminate: true };
+        return { ...toolText(askRecordedAnswer(ASK_TURN_END), { question }), terminate: true };
       },
     });
     pi.registerTool({
-      name: "factory_note",
-      label: "Note",
-      description:
-        'Leave a note; your turn goes on. By kind:\n- "handover": a point of your task for the wave\'s task `task` (its key); it reaches that task whatever its state; refused for a task in no wave\n- "contract_change": a contract change you request, with its exact shape\n- "risk": an open risk\n- "left": a point your request lists by its id in brackets (`point`) that you do not fix, with why in `text`\nContract changes and risks reach the supervisor with the wave\'s report.',
-      promptSnippet: "Hand a point to another task of the wave, request a contract change or name a risk",
-      parameters: NOTE_PARAMS,
-      async execute(_toolCallId, { kind, text, task, point }: Static<typeof NOTE_PARAMS>, _signal, _onUpdate, ctx) {
+      ...NOTE_TOOL,
+      async execute(_toolCallId, { kind, text, task, point }: Static<typeof NOTE_TOOL.parameters>, _signal, _onUpdate, ctx) {
         const fail = (text: string) => toolError(`factory_note: ${text}`);
         const outcome = decideNote({ kind, text, task, point }, session.snapshot, await sessionRecord(ctx));
         if ("refusal" in outcome) return fail(outcome.refusal);
         if ("note" in outcome) {
           record(deps(ctx), "factory-note", outcome.note);
-          const { point: left } = outcome.note;
-          if (left !== undefined) return toolText(`Noted: point ${left} stays open with your reason.`, outcome.note);
-          return toolText("Noted: the supervisor gets it with the wave's report.", outcome.note);
+          return toolText(notedAnswer(outcome.note.point), outcome.note);
         }
         const { wave, from, receiver, text: handed } = outcome.handover;
         try {
-          return toolText(`Handed over: ${await handOver(wave, from, receiver, handed)}.`, { kind, text, task });
+          return toolText(handedOverAnswer(await handOver(wave, from, receiver, handed)), { kind, text, task });
         } catch (error) {
           return fail(errorText(error));
         }
@@ -397,7 +321,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       session.files = undefined;
       taskRecord = undefined;
       isSignalDue = false;
-      resumedTaskId = session.snapshot && !isFactoryPi() ? (await sessionRecord(ctx))?.id : undefined;
+      resumedTaskId = session.snapshot ? (await sessionRecord(ctx))?.id : undefined;
       registerTools();
       // A run is active only inside the process that started it: a task loaded in a state that does not rest was interrupted.
       if (session.snapshot && !isResting(session.snapshot.state)) await resumeTask(deps(ctx), session.snapshot);
@@ -478,7 +402,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (session.snapshot.state === "running" && isOutputStopped(ctx.sessionManager.getBranch())) {
         return { block: true, reason: OUTPUT_STOP_REFUSAL, terminate: true };
       }
-      const refusal = worktreeRefusal(event.toolName, writtenPaths(event), ctx.cwd);
+      const refusal = worktreeRefusal(event.toolName, event.input, ctx.cwd);
       return refusal === null ? undefined : { block: true, reason: refusal };
     },
 

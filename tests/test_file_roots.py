@@ -25,7 +25,7 @@ from lib.chat_store import ChatStore
 from lib.data_store import write_text
 from lib.disk_files import DiskFiles
 from lib.document_service import add_extraction
-from lib.file_roots import FileRoots
+from lib.file_roots import FileRoots, folders_shown
 from lib.file_roots_repository import PostgresFileRootRepository
 from lib.project_store import ProjectStore
 from lib.storage_namespace import library_images_prefix, library_markdown
@@ -44,6 +44,42 @@ def test_tree_lists_every_non_ignored_file_by_full_name(tmp_path):
     [root] = mounted_roots(tmp_path).tree()
 
     assert [child["name"] for child in root["children"]] == [".gitignore", "App.tsx", "main.py", "paper.pdf", "Untitled.md"]
+
+
+def test_a_shallow_tree_lists_only_shown_folders(tmp_path):
+    (tmp_path / ".gitignore").write_text("*.log\n")
+    for name in ("top.md", "a/b/deep.md", "a/side/x.md", "tex/paper.tex", "docs/map/page.md", "empty/debug.log"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("")
+    roots = mounted_roots(tmp_path)
+
+    def listed(expanded=(), whole=()):
+        """Each node's path below the mount, with None for a folder that was not listed."""
+        found = {}
+
+        def visit(nodes):
+            for node in nodes:
+                children = node.get("children")
+                found[str(Path(node["path"]).relative_to(tmp_path))] = node["type"] == "file" or children is not None
+                visit(children or [])
+
+        [root] = roots.tree((), folders_shown(expanded, whole))
+        visit(root["children"])
+        return found
+
+    closed = {"a": False, "docs": False, "tex": False, ".gitignore": True, "top.md": True}
+    assert listed() == closed
+    assert listed([str(tmp_path / "a/b")]) == {**closed, "a": True, "a/b": True, "a/b/deep.md": True, "a/side": False}
+    # One level ahead of the opened folder, so opening one of its folders next shows entries at once
+    assert listed([str(tmp_path / "a")]) == {
+        **closed, "a": True, "a/b": True, "a/b/deep.md": True, "a/side": True, "a/side/x.md": True,
+    }
+    assert listed(whole=[str(tmp_path / "docs")]) == {
+        **closed, "docs": True, "docs/map": True, "docs/map/page.md": True,
+    }
+    assert listed(["/etc", str(tmp_path.parent)]) == closed
+    [root] = roots.tree((), folders_shown([], []))
+    assert [node["name"] for node in root["children"] if node.get("has_tex")] == ["tex"]
 
 
 def test_a_linked_worktree_below_a_mount_is_not_listed_but_a_submodule_is(tmp_path):
@@ -587,7 +623,7 @@ def test_writing_a_file_records_a_document_change_keyed_by_its_resolved_path(tmp
     [
         pytest.param({"content": "ONE\n2\n3\n", "base": "1\n2\n3\n"}, 200, "ONE\n2\nTHREE\n", "ONE\n2\nTHREE\n", id="separate"),
         pytest.param({"content": "1\n2\nmine\n", "base": "1\n2\n3\n"}, 409, None, "1\n2\nTHREE\n", id="same-line"),
-        pytest.param({"content": "1\n2\nmine\n", "base": "1\n2\nTHREE\n"}, 200, "1\n2\nmine\n", "1\n2\nmine\n", id="base-is-current"),
+        pytest.param({"content": "1\n2\nmine\n", "base": "1\n2\nTHREE\n"}, 200, None, "1\n2\nmine\n", id="base-is-current"),
         pytest.param({"content": "ONE\n2\n3\n"}, 200, None, "ONE\n2\n3\n", id="no-base-overwrites"),
     ],
 )
@@ -612,7 +648,7 @@ def test_a_save_over_a_file_changed_on_disk(tmp_path, body, status, answered, st
     ("base", "answered", "stored"),
     [
         pytest.param("1\n2\n3\n", "ONE\n2\nTHREE\n", b"ONE\r\n2\r\nTHREE\r\n", id="merged"),
-        pytest.param("1\n2\nTHREE\n", "ONE\n2\n3\n", b"ONE\r\n2\r\n3\r\n", id="line-endings-are-no-change"),
+        pytest.param("1\n2\nTHREE\n", None, b"ONE\r\n2\r\n3\r\n", id="line-endings-are-no-change"),
     ],
 )
 def test_a_save_over_a_crlf_file_compares_lf_text_and_keeps_crlf(tmp_path, base, answered, stored):

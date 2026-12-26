@@ -3,8 +3,8 @@
  * `factory`: every core action (`core.ts`) on the command line. It only parses arguments, calls `callAction` and
  * prints the agent's text or, with `--json`, the full view.
  * `--tool` answers as the Pi factory tool (`callFactoryTool`): one JSON document on stdout, `{text, result, card}` or
- * `{error}` (the agent's line), so a session runs every call in the checkout's current code (`pi/tool.ts`); an
- * orchestrator's own wave comes from `ORCHESTRATOR_WAVE_ENV`, an agent value its pi passes on.
+ * `{error}` (the agent's line), so a session runs every call in the checkout's current code (`actions/factory-call.ts`); an
+ * orchestrator's own wave comes from `ORCHESTRATOR_WAVE_ENV`, one of its agent values.
  * `--view` answers `{card, text}` for `{params, result}` on stdin, `--tool-spec` the `factory` tool's description and
  * schema for the role: the plugin renders and registers through them, importing no core module.
  * `--call` answers as `callAction` for the plugin (`factoryCall`) and for a start from another release
@@ -14,7 +14,7 @@
  * booked by its use, `core-budget.ts`) and `factory borrow -- <command...>` (a probe in a prepared folder borrowed at the
  * caller's HEAD, `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
  *
- * - On Pi a scout's id is only in its assignment file: `nameCallingScout` puts it into the environment, where the actions look
+ * - A scout thread's id is only among its agent values: `nameCallingScout` puts it into the environment, where the actions look
  * - A `FactoryError` goes to stderr as `factory: <code>: <message>`, exit 1 (`invalid`: exit 2)
  */
 import { join } from "node:path";
@@ -26,7 +26,7 @@ import type { ToolRole } from "./agents/agent-roles.ts";
 import { AGENT_ROLE_ENV } from "./agents/agent-roles.ts";
 import { ORCHESTRATOR_WAVE_ENV } from "./wave/orchestrator.ts";
 import { SCOUT_ID_ENV } from "./agents/scouts.ts";
-import { agentValues, borrowOwner } from "./pi/agent-values.ts";
+import { agentValues, borrowOwner } from "./actions/agent-values.ts";
 import { saveDeadTaskWork } from "./task/prepare-branch.ts";
 import { runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";

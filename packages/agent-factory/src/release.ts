@@ -28,7 +28,8 @@ import { factoryPackageDir, git, isAncestor, nulList, releasedPathspec } from ".
 import { withLock } from "./base/lock.ts";
 import { RELEASE_NAME, removeReleaseMarks, sweepReleaseUsers } from "./base/release-users.ts";
 import { runCommand } from "./base/run.ts";
-import { linkedCommit, linkTarget, releasesDir } from "./base/settings.ts";
+import { linkedCommit, linkTarget } from "./base/release-roots.ts";
+import { releasesDir } from "./base/home.ts";
 import { errorText, ifMissing, outputTail } from "./base/util.ts";
 
 const ONE_TIME_SCRIPT = /^scripts\/(migrate|remove|drop|backfill)-[^/]*\.ts$/;

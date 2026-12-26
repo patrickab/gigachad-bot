@@ -50,7 +50,9 @@ Facts:
 - [`packages/agent-factory/src/agents/metrics.ts`](metrics.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](thread-transcript.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
@@ -61,15 +63,15 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
+- [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
+- [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
 - [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
 - [`packages/agent-factory/src/agents/scout-test-kit.ts`](scout-test-kit.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/agent-values.ts`](../pi/agent-values.ts.md)
-- [`packages/agent-factory/src/pi/map-tools.ts`](../pi/map-tools.ts.md)
-- [`packages/agent-factory/src/pi/scout-tool.ts`](../pi/scout-tool.ts.md)
 - [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -86,50 +88,50 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutView`](#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:97-112` |
-| [`SCOUT_ID_ENV`](#interface-SCOUT_ID_ENV) | constant | ×4 | ×7 | Set on a scout's runner and child: a scout starts no scout. | `packages/agent-factory/src/agents/scouts.ts:50` |
-| [`SCOUT_COMMIT_ENV`](#interface-SCOUT_COMMIT_ENV) | constant | ×3 | ×3 |  | `packages/agent-factory/src/agents/scouts.ts:54` |
-| [`SCOUT_DIR_ENV`](#interface-SCOUT_DIR_ENV) | constant | ×3 | ×3 | The scout child's environment: its directory, its map's store and the commit it stamps facts with. | `packages/agent-factory/src/agents/scouts.ts:52` |
-| [`SCOUT_MAP_STORE_ENV`](#interface-SCOUT_MAP_STORE_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/agents/scouts.ts:53` |
-| [`cancelScouts`](#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:338-340` |
-| [`readScout`](#interface-readScout) | function | ×3 | ×5 |  | `packages/agent-factory/src/agents/scouts.ts:244-248` |
-| [`recordScoutState`](#interface-recordScoutState) | function | ×3 | ×8 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:211-231` |
-| [`SCOUT_PLAN_ENV`](#interface-SCOUT_PLAN_ENV) | constant | ×2 | ×2 | The store of the plan the scout was sent for; unset without a plan. | `packages/agent-factory/src/agents/scouts.ts:56` |
-| [`realPath`](#interface-realPath) | function | ×2 | ×2 | `path` with its symlinks resolved; as given (absolute) when it does not exist. | `packages/agent-factory/src/agents/scouts.ts:379-385` |
-| [`scoutDirs`](#interface-scoutDirs) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:131-138` |
-| [`scoutJob`](#interface-scoutJob) | constant | ×2 | ×3 | Scouts as detached jobs: the id is the scout's directory; the job ends with a final scout state. | `packages/agent-factory/src/agents/scouts.ts:251-259` |
-| [`scoutView`](#interface-scoutView) | function | ×2 | ×3 | The scout's view; `usage.cost` in dollars, unrounded. | `packages/agent-factory/src/agents/scouts.ts:307-310` |
-| [`scoutsDir`](#interface-scoutsDir) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:114-116` |
-| [`writtenLog`](#interface-writtenLog) | function | ×2 | ×3 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:267-269` |
-| [`PlanScout`](#interface-PlanScout) | type | ×1 | ×1 | A scout started for a plan, whoever started it. | `packages/agent-factory/src/agents/scouts.ts:355` |
-| [`SCOUT_LENGTHS`](#interface-SCOUT_LENGTHS) | constant | ×1 | ×1 | How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). | `packages/agent-factory/src/agents/scouts.ts:68` |
-| [`SCOUT_LIMIT`](#interface-SCOUT_LIMIT) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:39` |
-| [`SCOUT_RUNNER_PATH`](#interface-SCOUT_RUNNER_PATH) | constant | ×1 | ×1 | `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory. | `packages/agent-factory/src/agents/scouts.ts:48` |
-| [`SCOUT_SNAPSHOT_REFS`](#interface-SCOUT_SNAPSHOT_REFS) | constant | ×1 | ×1 | Where the refs of the scouts' snapshots are: each is deleted when its scout ends. | `packages/agent-factory/src/agents/scouts.ts:59` |
-| [`SUPERVISOR_SCOUT_TIERS`](#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:388` |
-| [`ScoutDeclaration`](#interface-ScoutDeclaration) | interface | ×1 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:71-94` |
-| [`ScoutLength`](#interface-ScoutLength) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:69` |
-| [`directoryPath`](#interface-directoryPath) | function | ×1 | ×2 | `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). | `packages/agent-factory/src/agents/scouts.ts:42-45` |
-| [`planScouts`](#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:358-372` |
-| [`runningScouts`](#interface-runningScouts) | function | ×1 | ×1 | How many of `caller`'s scouts run now: state `running` with a live runner. | `packages/agent-factory/src/agents/scouts.ts:324-327` |
-| [`scoutDir`](#interface-scoutDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:118-120` |
-| [`scoutDirOf`](#interface-scoutDirOf) | function | ×1 | ×1 | The folder of the scout whose id is `id` or starts with it. | `packages/agent-factory/src/agents/scouts.ts:483-485` |
-| [`scoutFacts`](#interface-scoutFacts) | function | ×1 | ×1 | The scout's view without its usage: reads the scout's own files, never its session. | `packages/agent-factory/src/agents/scouts.ts:285-304` |
-| [`scoutSnapshotRef`](#interface-scoutSnapshotRef) | function | ×1 | ×2 | The ref that keeps a scout's snapshot of its caller's folder alive while the scout runs. | `packages/agent-factory/src/agents/scouts.ts:62-64` |
-| [`scoutTier`](#interface-scoutTier) | function | ×1 | ×1 | The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's. | `packages/agent-factory/src/agents/scouts.ts:392-397` |
-| [`sendScout`](#interface-sendScout) | function | ×1 | ×1 | The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the… | `packages/agent-factory/src/agents/scouts.ts:455-480` |
-| [`waitForScout`](#interface-waitForScout) | function | ×1 | ×2 | Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest. | `packages/agent-factory/src/agents/scouts.ts:407-415` |
-| [`writeScoutDeclaration`](#interface-writeScoutDeclaration) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:183-190` |
-| [`ScoutFold`](#interface-ScoutFold) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/scouts.ts:233-240` |
-| [`ScoutRequest`](#interface-ScoutRequest) | type | ×0 | ×0 | `repo`: the primary checkout of `dir`. `waveOverrides`: the settings of the wave whose models it runs on, null: the… | `packages/agent-factory/src/agents/scouts.ts:431-442` |
-| [`cancelScout`](#interface-cancelScout) | function | ×0 | ×0 | Cancels the scout in `dir` unless it ended: state `cancelled`, then its runner (and the child) stopped. | `packages/agent-factory/src/agents/scouts.ts:330-335` |
-| [`scoutLockPath`](#interface-scoutLockPath) | function | ×0 | ×0 | The scout runner's pid lock. | `packages/agent-factory/src/agents/scouts.ts:123-125` |
-| [`scoutLog`](#interface-scoutLog) | function | ×0 | ×0 |  | `packages/agent-factory/src/agents/scouts.ts:168-170` |
-| [`startScout`](#interface-startScout) | function | ×0 | ×0 | Writes the scout's record (`queued`) under its lock and starts its runner; a runner that does not start records… | `packages/agent-factory/src/agents/scouts.ts:343-352` |
+| [`ScoutView`](#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:99-114` |
+| [`SCOUT_ID_ENV`](#interface-SCOUT_ID_ENV) | constant | ×4 | ×7 | Set on a scout's runner and child: a scout starts no scout. | `packages/agent-factory/src/agents/scouts.ts:52` |
+| [`SCOUT_COMMIT_ENV`](#interface-SCOUT_COMMIT_ENV) | constant | ×3 | ×3 |  | `packages/agent-factory/src/agents/scouts.ts:56` |
+| [`SCOUT_DIR_ENV`](#interface-SCOUT_DIR_ENV) | constant | ×3 | ×3 | The scout child's environment: its directory, its map's store and the commit it stamps facts with. | `packages/agent-factory/src/agents/scouts.ts:54` |
+| [`SCOUT_MAP_STORE_ENV`](#interface-SCOUT_MAP_STORE_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/agents/scouts.ts:55` |
+| [`cancelScouts`](#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave). | `packages/agent-factory/src/agents/scouts.ts:340-342` |
+| [`readScout`](#interface-readScout) | function | ×3 | ×5 |  | `packages/agent-factory/src/agents/scouts.ts:246-250` |
+| [`recordScoutState`](#interface-recordScoutState) | function | ×3 | ×8 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:213-233` |
+| [`SCOUT_PLAN_ENV`](#interface-SCOUT_PLAN_ENV) | constant | ×2 | ×2 | The store of the plan the scout was sent for; unset without a plan. | `packages/agent-factory/src/agents/scouts.ts:58` |
+| [`realPath`](#interface-realPath) | function | ×2 | ×2 | `path` with its symlinks resolved; as given (absolute) when it does not exist. | `packages/agent-factory/src/agents/scouts.ts:381-387` |
+| [`scoutDirs`](#interface-scoutDirs) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:133-140` |
+| [`scoutJob`](#interface-scoutJob) | constant | ×2 | ×3 | Scouts as detached jobs: the id is the scout's directory; the job ends with a final scout state. | `packages/agent-factory/src/agents/scouts.ts:253-261` |
+| [`scoutView`](#interface-scoutView) | function | ×2 | ×3 | The scout's view; `usage.cost` in dollars, unrounded. | `packages/agent-factory/src/agents/scouts.ts:309-312` |
+| [`scoutsDir`](#interface-scoutsDir) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:116-118` |
+| [`writtenLog`](#interface-writtenLog) | function | ×2 | ×3 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:269-271` |
+| [`PlanScout`](#interface-PlanScout) | type | ×1 | ×1 | A scout started for a plan, whoever started it. | `packages/agent-factory/src/agents/scouts.ts:357` |
+| [`SCOUT_LENGTHS`](#interface-SCOUT_LENGTHS) | constant | ×1 | ×1 | How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). | `packages/agent-factory/src/agents/scouts.ts:70` |
+| [`SCOUT_LIMIT`](#interface-SCOUT_LIMIT) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:41` |
+| [`SCOUT_RUNNER_PATH`](#interface-SCOUT_RUNNER_PATH) | constant | ×1 | ×1 | `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory. | `packages/agent-factory/src/agents/scouts.ts:50` |
+| [`SCOUT_SNAPSHOT_REFS`](#interface-SCOUT_SNAPSHOT_REFS) | constant | ×1 | ×1 | Where the refs of the scouts' snapshots are: each is deleted when its scout ends. | `packages/agent-factory/src/agents/scouts.ts:61` |
+| [`SUPERVISOR_SCOUT_TIERS`](#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:390` |
+| [`ScoutDeclaration`](#interface-ScoutDeclaration) | interface | ×1 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:73-96` |
+| [`ScoutLength`](#interface-ScoutLength) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:71` |
+| [`directoryPath`](#interface-directoryPath) | function | ×1 | ×2 | `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). | `packages/agent-factory/src/agents/scouts.ts:44-47` |
+| [`planScouts`](#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:360-374` |
+| [`runningScouts`](#interface-runningScouts) | function | ×1 | ×1 | How many of `caller`'s scouts run now: state `running` with a live runner. | `packages/agent-factory/src/agents/scouts.ts:326-329` |
+| [`scoutDir`](#interface-scoutDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:120-122` |
+| [`scoutDirOf`](#interface-scoutDirOf) | function | ×1 | ×1 | The folder of the scout whose id is `id` or starts with it. | `packages/agent-factory/src/agents/scouts.ts:485-487` |
+| [`scoutFacts`](#interface-scoutFacts) | function | ×1 | ×1 | The scout's view without its usage: reads the scout's own files, never its session. | `packages/agent-factory/src/agents/scouts.ts:287-306` |
+| [`scoutSnapshotRef`](#interface-scoutSnapshotRef) | function | ×1 | ×2 | The ref that keeps a scout's snapshot of its caller's folder alive while the scout runs. | `packages/agent-factory/src/agents/scouts.ts:64-66` |
+| [`scoutTier`](#interface-scoutTier) | function | ×1 | ×1 | The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's. | `packages/agent-factory/src/agents/scouts.ts:394-399` |
+| [`sendScout`](#interface-sendScout) | function | ×1 | ×1 | The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the… | `packages/agent-factory/src/agents/scouts.ts:457-482` |
+| [`waitForScout`](#interface-waitForScout) | function | ×1 | ×2 | Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest. | `packages/agent-factory/src/agents/scouts.ts:409-417` |
+| [`writeScoutDeclaration`](#interface-writeScoutDeclaration) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:185-192` |
+| [`ScoutFold`](#interface-ScoutFold) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/scouts.ts:235-242` |
+| [`ScoutRequest`](#interface-ScoutRequest) | type | ×0 | ×0 | `repo`: the primary checkout of `dir`. `waveOverrides`: the settings of the wave whose models it runs on, null: the… | `packages/agent-factory/src/agents/scouts.ts:433-444` |
+| [`cancelScout`](#interface-cancelScout) | function | ×0 | ×0 | Cancels the scout in `dir` unless it ended: state `cancelled`, then its runner (and the child) stopped. | `packages/agent-factory/src/agents/scouts.ts:332-337` |
+| [`scoutLockPath`](#interface-scoutLockPath) | function | ×0 | ×0 | The scout runner's pid lock. | `packages/agent-factory/src/agents/scouts.ts:125-127` |
+| [`scoutLog`](#interface-scoutLog) | function | ×0 | ×0 |  | `packages/agent-factory/src/agents/scouts.ts:170-172` |
+| [`startScout`](#interface-startScout) | function | ×0 | ×0 | Writes the scout's record (`queued`) under its lock and starts its runner; a runner that does not start records… | `packages/agent-factory/src/agents/scouts.ts:345-354` |
 
 <a id="interface-ScoutView"></a>
 
-**`ScoutView`** · `packages/agent-factory/src/agents/scouts.ts:97-112` · interface · ×7 files · ×21 uses
+**`ScoutView`** · `packages/agent-factory/src/agents/scouts.ts:99-114` · interface · ×7 files · ×21 uses
 
 ```ts
 export interface ScoutView extends Omit<ScoutDeclaration, "cwd">
@@ -139,7 +141,7 @@ A scout as clients see it. `running`: its runner lives. `interrupted`: not final
 
 <a id="interface-SCOUT_ID_ENV"></a>
 
-**`SCOUT_ID_ENV`** · `packages/agent-factory/src/agents/scouts.ts:50` · constant · ×4 files · ×7 uses
+**`SCOUT_ID_ENV`** · `packages/agent-factory/src/agents/scouts.ts:52` · constant · ×4 files · ×7 uses
 
 ```ts
 export const SCOUT_ID_ENV
@@ -149,7 +151,7 @@ Set on a scout's runner and child: a scout starts no scout.
 
 <a id="interface-SCOUT_COMMIT_ENV"></a>
 
-**`SCOUT_COMMIT_ENV`** · `packages/agent-factory/src/agents/scouts.ts:54` · constant · ×3 files · ×3 uses
+**`SCOUT_COMMIT_ENV`** · `packages/agent-factory/src/agents/scouts.ts:56` · constant · ×3 files · ×3 uses
 
 ```ts
 export const SCOUT_COMMIT_ENV
@@ -157,7 +159,7 @@ export const SCOUT_COMMIT_ENV
 
 <a id="interface-SCOUT_DIR_ENV"></a>
 
-**`SCOUT_DIR_ENV`** · `packages/agent-factory/src/agents/scouts.ts:52` · constant · ×3 files · ×3 uses
+**`SCOUT_DIR_ENV`** · `packages/agent-factory/src/agents/scouts.ts:54` · constant · ×3 files · ×3 uses
 
 ```ts
 export const SCOUT_DIR_ENV
@@ -167,7 +169,7 @@ The scout child's environment: its directory, its map's store and the commit it 
 
 <a id="interface-SCOUT_MAP_STORE_ENV"></a>
 
-**`SCOUT_MAP_STORE_ENV`** · `packages/agent-factory/src/agents/scouts.ts:53` · constant · ×3 files · ×4 uses
+**`SCOUT_MAP_STORE_ENV`** · `packages/agent-factory/src/agents/scouts.ts:55` · constant · ×3 files · ×4 uses
 
 ```ts
 export const SCOUT_MAP_STORE_ENV
@@ -175,7 +177,7 @@ export const SCOUT_MAP_STORE_ENV
 
 <a id="interface-cancelScouts"></a>
 
-**`cancelScouts`** · `packages/agent-factory/src/agents/scouts.ts:338-340` · function · ×3 files · ×4 uses
+**`cancelScouts`** · `packages/agent-factory/src/agents/scouts.ts:340-342` · function · ×3 files · ×4 uses
 
 ```ts
 export async function cancelScouts(caller: AgentCaller): Promise<void>
@@ -185,7 +187,7 @@ Cancels every scout of `caller` that has not ended (a cancelled task or wave).
 
 <a id="interface-readScout"></a>
 
-**`readScout`** · `packages/agent-factory/src/agents/scouts.ts:244-248` · function · ×3 files · ×5 uses
+**`readScout`** · `packages/agent-factory/src/agents/scouts.ts:246-250` · function · ×3 files · ×5 uses
 
 ```ts
 export async function readScout(dir: string): Promise<Scout>
@@ -193,7 +195,7 @@ export async function readScout(dir: string): Promise<Scout>
 
 <a id="interface-recordScoutState"></a>
 
-**`recordScoutState`** · `packages/agent-factory/src/agents/scouts.ts:211-231` · function · ×3 files · ×8 uses
+**`recordScoutState`** · `packages/agent-factory/src/agents/scouts.ts:213-233` · function · ×3 files · ×8 uses
 
 ```ts
 export async function recordScoutState(dir: string, state: ScoutState, error?: string): Promise<void>
@@ -203,7 +205,7 @@ Sets the scout's state unless it is final already; a stale read is read again.
 
 <a id="interface-SCOUT_PLAN_ENV"></a>
 
-**`SCOUT_PLAN_ENV`** · `packages/agent-factory/src/agents/scouts.ts:56` · constant · ×2 files · ×2 uses
+**`SCOUT_PLAN_ENV`** · `packages/agent-factory/src/agents/scouts.ts:58` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SCOUT_PLAN_ENV
@@ -213,7 +215,7 @@ The store of the plan the scout was sent for; unset without a plan.
 
 <a id="interface-realPath"></a>
 
-**`realPath`** · `packages/agent-factory/src/agents/scouts.ts:379-385` · function · ×2 files · ×2 uses
+**`realPath`** · `packages/agent-factory/src/agents/scouts.ts:381-387` · function · ×2 files · ×2 uses
 
 ```ts
 export function realPath(path: string): string
@@ -223,7 +225,7 @@ export function realPath(path: string): string
 
 <a id="interface-scoutDirs"></a>
 
-**`scoutDirs`** · `packages/agent-factory/src/agents/scouts.ts:131-138` · function · ×2 files · ×2 uses
+**`scoutDirs`** · `packages/agent-factory/src/agents/scouts.ts:133-140` · function · ×2 files · ×2 uses
 
 ```ts
 export async function scoutDirs(caller?: AgentCaller): Promise<string[]>
@@ -231,7 +233,7 @@ export async function scoutDirs(caller?: AgentCaller): Promise<string[]>
 
 <a id="interface-scoutJob"></a>
 
-**`scoutJob`** · `packages/agent-factory/src/agents/scouts.ts:251-259` · constant · ×2 files · ×3 uses
+**`scoutJob`** · `packages/agent-factory/src/agents/scouts.ts:253-261` · constant · ×2 files · ×3 uses
 
 ```ts
 export const scoutJob: JobKind<Scout>
@@ -241,7 +243,7 @@ Scouts as detached jobs: the id is the scout's directory; the job ends with a fi
 
 <a id="interface-scoutView"></a>
 
-**`scoutView`** · `packages/agent-factory/src/agents/scouts.ts:307-310` · function · ×2 files · ×3 uses
+**`scoutView`** · `packages/agent-factory/src/agents/scouts.ts:309-312` · function · ×2 files · ×3 uses
 
 ```ts
 export async function scoutView(dir: string): Promise<ScoutView>
@@ -251,7 +253,7 @@ The scout's view; `usage.cost` in dollars, unrounded.
 
 <a id="interface-scoutsDir"></a>
 
-**`scoutsDir`** · `packages/agent-factory/src/agents/scouts.ts:114-116` · function · ×2 files · ×2 uses
+**`scoutsDir`** · `packages/agent-factory/src/agents/scouts.ts:116-118` · function · ×2 files · ×2 uses
 
 ```ts
 export function scoutsDir(): string
@@ -259,7 +261,7 @@ export function scoutsDir(): string
 
 <a id="interface-writtenLog"></a>
 
-**`writtenLog`** · `packages/agent-factory/src/agents/scouts.ts:267-269` · function · ×2 files · ×3 uses
+**`writtenLog`** · `packages/agent-factory/src/agents/scouts.ts:269-271` · function · ×2 files · ×3 uses
 
 ```ts
 export function writtenLog(dir: string): Log<typeof written.fields>
@@ -269,7 +271,7 @@ The log of the scout's map writes, one item per accepted overview or note and pe
 
 <a id="interface-PlanScout"></a>
 
-**`PlanScout`** · `packages/agent-factory/src/agents/scouts.ts:355` · type · ×1 files · ×1 uses
+**`PlanScout`** · `packages/agent-factory/src/agents/scouts.ts:357` · type · ×1 files · ×1 uses
 
 ```ts
 export type PlanScout
@@ -279,7 +281,7 @@ A scout started for a plan, whoever started it.
 
 <a id="interface-SCOUT_LENGTHS"></a>
 
-**`SCOUT_LENGTHS`** · `packages/agent-factory/src/agents/scouts.ts:68` · constant · ×1 files · ×1 uses
+**`SCOUT_LENGTHS`** · `packages/agent-factory/src/agents/scouts.ts:70` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_LENGTHS
@@ -289,7 +291,7 @@ How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGET
 
 <a id="interface-SCOUT_LIMIT"></a>
 
-**`SCOUT_LIMIT`** · `packages/agent-factory/src/agents/scouts.ts:39` · constant · ×1 files · ×1 uses
+**`SCOUT_LIMIT`** · `packages/agent-factory/src/agents/scouts.ts:41` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_LIMIT
@@ -297,7 +299,7 @@ export const SCOUT_LIMIT
 
 <a id="interface-SCOUT_RUNNER_PATH"></a>
 
-**`SCOUT_RUNNER_PATH`** · `packages/agent-factory/src/agents/scouts.ts:48` · constant · ×1 files · ×1 uses
+**`SCOUT_RUNNER_PATH`** · `packages/agent-factory/src/agents/scouts.ts:50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_RUNNER_PATH
@@ -307,7 +309,7 @@ export const SCOUT_RUNNER_PATH
 
 <a id="interface-SCOUT_SNAPSHOT_REFS"></a>
 
-**`SCOUT_SNAPSHOT_REFS`** · `packages/agent-factory/src/agents/scouts.ts:59` · constant · ×1 files · ×1 uses
+**`SCOUT_SNAPSHOT_REFS`** · `packages/agent-factory/src/agents/scouts.ts:61` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_SNAPSHOT_REFS
@@ -317,7 +319,7 @@ Where the refs of the scouts' snapshots are: each is deleted when its scout ends
 
 <a id="interface-SUPERVISOR_SCOUT_TIERS"></a>
 
-**`SUPERVISOR_SCOUT_TIERS`** · `packages/agent-factory/src/agents/scouts.ts:388` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_SCOUT_TIERS`** · `packages/agent-factory/src/agents/scouts.ts:390` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_SCOUT_TIERS
@@ -327,7 +329,7 @@ The tiers the supervisor may pick for its scouts.
 
 <a id="interface-ScoutDeclaration"></a>
 
-**`ScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:71-94` · interface · ×1 files · ×2 uses
+**`ScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:73-96` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ScoutDeclaration
@@ -335,7 +337,7 @@ export interface ScoutDeclaration
 
 <a id="interface-ScoutLength"></a>
 
-**`ScoutLength`** · `packages/agent-factory/src/agents/scouts.ts:69` · type · ×1 files · ×1 uses
+**`ScoutLength`** · `packages/agent-factory/src/agents/scouts.ts:71` · type · ×1 files · ×1 uses
 
 ```ts
 export type ScoutLength
@@ -343,7 +345,7 @@ export type ScoutLength
 
 <a id="interface-directoryPath"></a>
 
-**`directoryPath`** · `packages/agent-factory/src/agents/scouts.ts:42-45` · function · ×1 files · ×2 uses
+**`directoryPath`** · `packages/agent-factory/src/agents/scouts.ts:44-47` · function · ×1 files · ×2 uses
 
 ```ts
 export function directoryPath(path: string): string
@@ -353,7 +355,7 @@ export function directoryPath(path: string): string
 
 <a id="interface-planScouts"></a>
 
-**`planScouts`** · `packages/agent-factory/src/agents/scouts.ts:358-372` · function · ×1 files · ×1 uses
+**`planScouts`** · `packages/agent-factory/src/agents/scouts.ts:360-374` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planScouts(plan: string): Promise<PlanScout[]>
@@ -363,7 +365,7 @@ Every scout of `plan` (its store), oldest first.
 
 <a id="interface-runningScouts"></a>
 
-**`runningScouts`** · `packages/agent-factory/src/agents/scouts.ts:324-327` · function · ×1 files · ×1 uses
+**`runningScouts`** · `packages/agent-factory/src/agents/scouts.ts:326-329` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runningScouts(caller: AgentCaller): Promise<number>
@@ -373,7 +375,7 @@ How many of `caller`'s scouts run now: state `running` with a live runner.
 
 <a id="interface-scoutDir"></a>
 
-**`scoutDir`** · `packages/agent-factory/src/agents/scouts.ts:118-120` · function · ×1 files · ×1 uses
+**`scoutDir`** · `packages/agent-factory/src/agents/scouts.ts:120-122` · function · ×1 files · ×1 uses
 
 ```ts
 export function scoutDir(caller: AgentCaller, id: string): string
@@ -381,7 +383,7 @@ export function scoutDir(caller: AgentCaller, id: string): string
 
 <a id="interface-scoutDirOf"></a>
 
-**`scoutDirOf`** · `packages/agent-factory/src/agents/scouts.ts:483-485` · function · ×1 files · ×1 uses
+**`scoutDirOf`** · `packages/agent-factory/src/agents/scouts.ts:485-487` · function · ×1 files · ×1 uses
 
 ```ts
 export async function scoutDirOf(id: string): Promise<string>
@@ -391,7 +393,7 @@ The folder of the scout whose id is `id` or starts with it.
 
 <a id="interface-scoutFacts"></a>
 
-**`scoutFacts`** · `packages/agent-factory/src/agents/scouts.ts:285-304` · function · ×1 files · ×1 uses
+**`scoutFacts`** · `packages/agent-factory/src/agents/scouts.ts:287-306` · function · ×1 files · ×1 uses
 
 ```ts
 export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">>
@@ -401,7 +403,7 @@ The scout's view without its usage: reads the scout's own files, never its sessi
 
 <a id="interface-scoutSnapshotRef"></a>
 
-**`scoutSnapshotRef`** · `packages/agent-factory/src/agents/scouts.ts:62-64` · function · ×1 files · ×2 uses
+**`scoutSnapshotRef`** · `packages/agent-factory/src/agents/scouts.ts:64-66` · function · ×1 files · ×2 uses
 
 ```ts
 export function scoutSnapshotRef(id: string): string
@@ -411,7 +413,7 @@ The ref that keeps a scout's snapshot of its caller's folder alive while the sco
 
 <a id="interface-scoutTier"></a>
 
-**`scoutTier`** · `packages/agent-factory/src/agents/scouts.ts:392-397` · function · ×1 files · ×1 uses
+**`scoutTier`** · `packages/agent-factory/src/agents/scouts.ts:394-399` · function · ×1 files · ×1 uses
 
 ```ts
 export function scoutTier(caller: AgentCaller["kind"], tier: unknown): Tier | undefined
@@ -421,7 +423,7 @@ The tier `tier` a scout of a `caller` runs on; undefined: the `scout` role's.
 
 <a id="interface-sendScout"></a>
 
-**`sendScout`** · `packages/agent-factory/src/agents/scouts.ts:455-480` · function · ×1 files · ×1 uses
+**`sendScout`** · `packages/agent-factory/src/agents/scouts.ts:457-482` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean }>
@@ -431,7 +433,7 @@ The scout for `request`: the one of its repository's map working on the concern 
 
 <a id="interface-waitForScout"></a>
 
-**`waitForScout`** · `packages/agent-factory/src/agents/scouts.ts:407-415` · function · ×1 files · ×2 uses
+**`waitForScout`** · `packages/agent-factory/src/agents/scouts.ts:409-417` · function · ×1 files · ×2 uses
 
 ```ts
 export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{ scout: ScoutView; timedOut: boolean }>
@@ -441,7 +443,7 @@ Waits until the scout in `dir` ended or was interrupted, 15 minutes at the lates
 
 <a id="interface-writeScoutDeclaration"></a>
 
-**`writeScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:183-190` · function · ×1 files · ×1 uses
+**`writeScoutDeclaration`** · `packages/agent-factory/src/agents/scouts.ts:185-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeScoutDeclaration(dir: string, declaration: ScoutDeclaration): Promise<void>
@@ -449,7 +451,7 @@ export async function writeScoutDeclaration(dir: string, declaration: ScoutDecla
 
 <a id="interface-ScoutFold"></a>
 
-**`ScoutFold`** · `packages/agent-factory/src/agents/scouts.ts:233-240` · interface · ×0 files · ×0 uses
+**`ScoutFold`** · `packages/agent-factory/src/agents/scouts.ts:235-242` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ScoutFold
@@ -457,7 +459,7 @@ export interface ScoutFold
 
 <a id="interface-ScoutRequest"></a>
 
-**`ScoutRequest`** · `packages/agent-factory/src/agents/scouts.ts:431-442` · type · ×0 files · ×0 uses
+**`ScoutRequest`** · `packages/agent-factory/src/agents/scouts.ts:433-444` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScoutRequest
@@ -468,7 +470,7 @@ export type ScoutRequest
 
 <a id="interface-cancelScout"></a>
 
-**`cancelScout`** · `packages/agent-factory/src/agents/scouts.ts:330-335` · function · ×0 files · ×0 uses
+**`cancelScout`** · `packages/agent-factory/src/agents/scouts.ts:332-337` · function · ×0 files · ×0 uses
 
 ```ts
 export async function cancelScout(dir: string): Promise<void>
@@ -478,7 +480,7 @@ Cancels the scout in `dir` unless it ended: state `cancelled`, then its runner (
 
 <a id="interface-scoutLockPath"></a>
 
-**`scoutLockPath`** · `packages/agent-factory/src/agents/scouts.ts:123-125` · function · ×0 files · ×0 uses
+**`scoutLockPath`** · `packages/agent-factory/src/agents/scouts.ts:125-127` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutLockPath(dir: string): string
@@ -488,7 +490,7 @@ The scout runner's pid lock.
 
 <a id="interface-scoutLog"></a>
 
-**`scoutLog`** · `packages/agent-factory/src/agents/scouts.ts:168-170` · function · ×0 files · ×0 uses
+**`scoutLog`** · `packages/agent-factory/src/agents/scouts.ts:170-172` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutLog(dir: string): Log<typeof scout.fields>
@@ -496,7 +498,7 @@ export function scoutLog(dir: string): Log<typeof scout.fields>
 
 <a id="interface-startScout"></a>
 
-**`startScout`** · `packages/agent-factory/src/agents/scouts.ts:343-352` · function · ×0 files · ×0 uses
+**`startScout`** · `packages/agent-factory/src/agents/scouts.ts:345-354` · function · ×0 files · ×0 uses
 
 ```ts
 export async function startScout(declaration: ScoutDeclaration, env: RunnerEnv = process.env): Promise<string>

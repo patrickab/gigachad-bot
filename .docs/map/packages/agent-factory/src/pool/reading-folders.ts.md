@@ -35,20 +35,19 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
-- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/scout-caller.ts`](../wave/scout-caller.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookReadingFolders`](#interface-lookReadingFolders) | function | ×3 | ×3 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:68-70` |
+| [`lookReadingFolders`](#interface-lookReadingFolders) | function | ×2 | ×2 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:68-70` |
 | [`acquireReadingFolder`](#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:54-65` |
 | [`readingFolderCap`](#interface-readingFolderCap) | function | ×0 | ×0 | The machine-wide number of reading folders: `FACTORY_READING_FOLDERS` when a positive integer, else by memory. | `packages/agent-factory/src/pool/reading-folders.ts:37-39` |
 
 <a id="interface-lookReadingFolders"></a>
 
-**`lookReadingFolders`** · `packages/agent-factory/src/pool/reading-folders.ts:68-70` · function · ×3 files · ×3 uses
+**`lookReadingFolders`** · `packages/agent-factory/src/pool/reading-folders.ts:68-70` · function · ×2 files · ×2 uses
 
 ```ts
 export async function lookReadingFolders(): Promise<PiSlotsLook>

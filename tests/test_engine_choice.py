@@ -6,6 +6,7 @@ lists leave out import originals their import shows. The engine client is faked.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 import json
 from typing import TYPE_CHECKING
@@ -272,9 +273,56 @@ def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owne
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["registered-elsewhere"]}
 
 
-async def test_an_unreadable_record_of_created_threads_adopts_nothing(postgres_pool, owners, fake, scratch_pi_agent_dir) -> None:
+def _record_factory_agents(agent_dir: Path, *thread_ids: str) -> None:
+    """The factory's record of its agents' threads (contract factory-agent-threads)."""
+    record = agent_dir / "factory" / "agent-threads"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text("".join(f"{thread_id}\n" for thread_id in thread_ids))
+
+
+async def test_a_terminal_session_is_adopted_and_one_in_the_factorys_record_is_not(
+    postgres_pool, owners, fake, scratch_pi_agent_dir
+) -> None:
     _terminal_session(scratch_pi_agent_dir, "terminal")
-    thread_owners.created_threads_path().mkdir(parents=True)
+    _terminal_session(scratch_pi_agent_dir, "agent")
+    _record_factory_agents(scratch_pi_agent_dir, "agent", "", "agent", "unknown")
+    fake.sessions = [_summary("terminal"), _summary("agent")]
+
+    adopted = await factory_sessions.sweep(postgres_pool)
+
+    assert adopted == 1
+    assert _adopted(postgres_pool) == {"terminal"}
+
+
+def test_a_session_adopted_before_it_was_in_the_factorys_record_leaves_the_lists_and_open_pages_but_stays_owned(
+    postgres_pool, owners, fake, client, scratch_pi_agent_dir
+) -> None:
+    _terminal_session(scratch_pi_agent_dir, "terminal")
+    _terminal_session(scratch_pi_agent_dir, "agent")
+    fake.sessions = [_summary("terminal"), _summary("agent")]
+    asyncio.run(factory_sessions.sweep(postgres_pool))
+    _record_factory_agents(scratch_pi_agent_dir, "agent")
+
+    with client.websocket_connect("/api/threads/ws", headers={"origin": "http://localhost:2999"}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "unknown"})
+        assert socket.receive_json()["type"] == "error"
+        asyncio.run(factory_sessions.sweep(postgres_pool))
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["agent"]}
+
+    assert [summary["threadId"] for summary in client.get("/api/threads").json()] == ["terminal"]
+    assert not owners.is_listed("agent")
+    owners.require("agent")
+    assert client.get("/api/threads/agent").json()["threadId"] == "agent"
+
+
+@pytest.mark.parametrize("record_path", ["created", "factory agents"])
+async def test_an_unreadable_record_adopts_nothing(postgres_pool, owners, fake, scratch_pi_agent_dir, record_path) -> None:
+    _terminal_session(scratch_pi_agent_dir, "terminal")
+    unreadable = {
+        "created": thread_owners.created_threads_path(),
+        "factory agents": scratch_pi_agent_dir / "factory" / "agent-threads",
+    }[record_path]
+    unreadable.mkdir(parents=True)
     fake.sessions = [_summary("terminal")]
 
     adopted = await factory_sessions.sweep(postgres_pool)

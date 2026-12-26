@@ -24,7 +24,7 @@ import { MERGE_ATTEMPTS, moveBranch } from "merge-queue";
 import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, outputTail } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";

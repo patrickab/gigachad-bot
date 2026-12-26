@@ -1,8 +1,7 @@
 /** The architect's turn (`architect.ts`) and its tools in the role child's extension, over the fixture of `core-test-kit.ts`. */
-import { describe, expect, spyOn } from "bun:test";
+import { describe, expect } from "bun:test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
 import { startPlanStore, assignAgentValues, caseDir, caseTests, git, makeRepo, noted, restoreEnv, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { appendArchitectEvent, architectContracts, architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
@@ -10,15 +9,18 @@ import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "./plan-state.ts";
-import { loadSettings, resolveSettings } from "../base/settings.ts";
-import defaultExtension, { recordArchitecture } from "../pi/reviewer-tool.ts";
-import * as factoryCli from "../pi/tool.ts";
+import { loadSettings } from "../base/config.ts";
+import { resolveSettings } from "../base/settings.ts";
+import { recordArchitecture } from "./architecture-result.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+useInProcessAgents();
+useInProcessRunners();
 useCoreFixture();
 const test = caseTests();
 
 type Plan = { repo: string; store: string };
-type Execute = (id: string, params: unknown) => Promise<{ isError?: boolean; terminate?: boolean; details?: unknown }>;
 
 const storeRoot = () => join(caseDir, "stores");
 const DONE = {
@@ -29,6 +31,7 @@ const DONE = {
   ],
 };
 type Turn = Extract<ArchitectEvent, { kind: "turn" }>;
+const API_CONTRACT = { name: "api", op: { op: "add", path: "shape", description: "The api shape", text: "the api shape" } };
 
 /** A started plan with contract `core`. */
 async function plannedPlan(): Promise<Plan> {
@@ -50,16 +53,8 @@ async function architect(plan: Plan): Promise<string | null> {
 const ends = async (plan: Plan) => (await readArchitectLog(plan.store)).filter((event) => event.kind === "end");
 
 describe("architect_done", () => {
-  test("refuses an incomplete call or an unknown contract without ending the turn and ends it with a valid one", async () => {
+  test("refuses an incomplete result or an unknown contract and takes a valid one", async () => {
     const plan = await plannedPlan();
-    const savedEnv = { ...process.env };
-    const unassign = assignAgentValues({ FACTORY_ARCHITECT_PLAN: plan.store, FACTORY_AGENT_ROLE: "architect" });
-    // The other tools' specs, each read from a CLI child: no call here looks at them.
-    const cliSpecs = spyOn(factoryCli, "cliJsonSync").mockReturnValue({ description: "", parameters: {}, params: { properties: {} } });
-    try {
-    const tools = new Map<string, { execute: Execute }>();
-    defaultExtension({ registerTool: (tool: { name: string; execute: Execute }) => tools.set(tool.name, tool), on: () => {} } as unknown as ExtensionAPI);
-    const done = tools.get("architect_done")!;
     const wave = { specification: "specification-1", provides: ["core"], consumes: [] };
     const invalidCalls = [
       { decisions: [], specifications: [wave] },
@@ -67,24 +62,15 @@ describe("architect_done", () => {
       { decisions: DONE.decisions, specifications: [{ ...wave, consumes: ["absent"] }] },
     ];
     for (const call of invalidCalls) {
-      const result = await done.execute("call", call);
-      expect(result.isError).toBe(true);
-      expect(result.terminate).toBeUndefined();
+      await expect(recordArchitecture(plan.store, call)).rejects.toThrow("architect_done");
     }
     const valid = { decisions: DONE.decisions, specifications: [wave] };
-    const result = await done.execute("call", valid);
-    expect(result.terminate).toBe(true);
-    expect(result.details).toEqual(valid);
-    } finally {
-      cliSpecs.mockRestore();
-      unassign();
-      restoreEnv(savedEnv);
-    }
+    expect(await recordArchitecture(plan.store, valid)).toEqual(valid);
   });
 });
 
 describe("runArchitect", () => {
-  test("briefs the architect with the plan and its contracts on its tier's model; a turn without architect_done fails and keeps the earlier done turn", async () => {
+  test("briefs the architect with the plan and its contracts on its tier's model; a turn without a result fails and keeps the earlier done turn", async () => {
     const plan = await plannedPlan();
     const earlierTurn = crypto.randomUUID();
     await appendArchitectEvent(plan.store, { kind: "turn", id: earlierTurn, origin: null });
@@ -92,7 +78,7 @@ describe("runArchitect", () => {
     const earlier = (await ends(plan)).at(-1);
 
     const error = await architect(plan);
-    expect(error).toContain("architect_done");
+    expect(error).toContain("the architect's run ended failed");
     const turnEnds = await ends(plan);
     expect(turnEnds.at(-1)).toMatchObject({ state: "failed", error });
     expect(turnEnds.at(-2)).toEqual(earlier!);
@@ -117,8 +103,30 @@ describe("runArchitect", () => {
   });
 });
 
+describe("a refused architect result", () => {
+  test("naming an unwritten contract goes back to the thread, whose corrected result is recorded", async () => {
+    const plan = await plannedPlan();
+    const unwritten = { ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: ["absent"] }] };
+    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [unwritten, DONE] });
+
+    expect(await architect(plan)).toBeNull();
+    expect((await ends(plan)).at(-1)).toMatchObject({ state: "done", ...DONE });
+    const [, correction] = noted<{ prompt: string }>("architecting");
+    expect(correction!.prompt).toContain("absent");
+  });
+
+  test("that stays refused after two corrections fails the turn with the refusal", async () => {
+    const plan = await plannedPlan();
+    const unwritten = { ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: ["absent"] }] };
+    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [], done: [unwritten] });
+
+    expect(await architect(plan)).toContain("absent");
+    expect((await ends(plan)).at(-1)).toMatchObject({ state: "failed" });
+    expect(noted("architecting")).toHaveLength(3);
+  });
+});
+
 describe("approval with the architect", () => {
-  const API_CONTRACT = { name: "api", op: { op: "add", path: "shape", description: "The api shape", text: "the api shape" } };
   const specification = (title: string) => ({ plan_name: "p", title, today: [], requirements: [`REQ ${title}`], constraints: [] });
 
   /** A registered repository whose brainstorm holds a specification per title, each building on the one before (only the first wave starts), and the unapproved plan `p` that asks for the architect. */

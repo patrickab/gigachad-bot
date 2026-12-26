@@ -42,7 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OpenFileContext`](#interface-OpenFileContext) | constant | ×1 | ×2 | The transcript's file links: where the row's file opens and the folder its name is shown relative to. | `src/frontend/features/pi/openFile.tsx:19` |
-| [`useLiveOpenFileRequests`](#interface-useLiveOpenFileRequests) | function | ×1 | ×1 | Open each `open-file` item of `threadId` that arrives while mounted in `openFile`, once; loaded ones never. | `src/frontend/features/pi/openFile.tsx:42-69` |
+| [`useLiveOpenFileRequests`](#interface-useLiveOpenFileRequests) | function | ×1 | ×1 | Open each `open-file` item of `threadId` that arrives while mounted in `openFile`, once; loaded ones never. | `src/frontend/features/pi/openFile.tsx:42-73` |
 
 <a id="interface-OpenFileContext"></a>
 
@@ -56,7 +56,7 @@ The transcript's file links: where the row's file opens and the folder its name 
 
 <a id="interface-useLiveOpenFileRequests"></a>
 
-**`useLiveOpenFileRequests`** · `src/frontend/features/pi/openFile.tsx:42-69` · function · ×1 files · ×1 uses
+**`useLiveOpenFileRequests`** · `src/frontend/features/pi/openFile.tsx:42-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLiveOpenFileRequests(threadId: string, openFile: (path: string) => void): void

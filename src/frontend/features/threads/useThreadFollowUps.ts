@@ -50,8 +50,12 @@ interface HeldFollowUps {
 interface HeldFollowUp {
   text: string
   images: OutgoingImage[]
-  /** The thread's items before the first attempt to send it. */
-  knownItemIds?: ReadonlySet<string>
+  /** The thread's loaded items before the first attempt to send it. */
+  known?: {
+    itemIds: ReadonlySet<string>
+    /** The first of them, null when no earlier ones were left out. */
+    since: string | null
+  }
   /** The last attempt may have arrived: not to be sent again before the thread's items were checked. */
   isUncertain?: boolean
 }
@@ -84,9 +88,10 @@ function isTurnOver(state: LiveThreadState): boolean {
 }
 
 /** Whether a user message with the follow-up's text joined the thread since its first attempt. */
-async function isInThread(threadId: string, { text, knownItemIds }: HeldFollowUp): Promise<boolean> {
-  const items = await fetchThreadItems(threadId)
-  return items.some((item) => item.type === "user" && !knownItemIds?.has(item.id)
+async function isInThread(threadId: string, { text, known }: HeldFollowUp): Promise<boolean> {
+  // From the first known item on: the newest page alone can miss the message, and an older one with the same text is not it
+  const { items } = await fetchThreadItems(threadId, known?.since ? { since: known.since } : { whole: true })
+  return items.some((item) => item.type === "user" && !known?.itemIds.has(item.id)
     && item.content.some((part) => part.type === "text" && part.text.includes(text)))
 }
 
@@ -149,7 +154,9 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
     const hasTurnEndedSinceLastSend = isTurnOver(state) && state.revision !== revisionAtLastSend
     if (sending || held.length === 0 || held[0].isUncertain || !hasTurnEndedSinceLastSend) return
     const [first, ...rest] = held
-    const next = { ...first, knownItemIds: first.knownItemIds ?? new Set(state.thread.transcript.items.map(({ itemId }) => itemId)) }
+    const { transcript, earlier } = state.thread
+    const known = first.known ?? { itemIds: new Set(transcript.items.map(({ itemId }) => itemId)), since: earlier?.before ?? null }
+    const next = { ...first, known }
     clearTimeout(retryTimer)
     revisionAtLastSend = state.revision
     update({ held: rest, sending: next })

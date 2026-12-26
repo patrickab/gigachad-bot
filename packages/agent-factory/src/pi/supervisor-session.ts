@@ -18,15 +18,16 @@ import { primaryOf } from "../actions/action.ts";
 import { dropDeliveryRecord, readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
 import { modelsCommand } from "../base/models.ts";
 import { cardsToRule, clicked, dragged, initialWidgetState, MIN_WIDGET_LINES, scrolled, SPINNER_FRAME_MS, widgetLines, windowed, type WidgetCanvas, type WidgetLine, type WidgetState, type WidgetTone, type WidgetView } from "../views/session-widget.ts";
-import { recordToolFailures } from "../agents/tool-failures.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput } from "../views/view-rows.ts";
-import { isFactoryPi } from "./agent-values.ts";
-import { brainstormDiffMessage, registerBrainstormTools } from "./brainstorm-session.ts";
+import { brainstormDiffMessage } from "../actions/brainstorm-session.ts";
+import { registerBrainstormTools } from "./brainstorm-session.ts";
+import { recordToolFailures } from "./tool-failures.ts";
 import { defaultsCommand } from "./defaults-command.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
-import { startNotifier, type Notifier } from "./notifier.ts";
-import { registerScoutTool, type ScoutTracker } from "./scout-tool.ts";
+import { startNotifier, type Notifier } from "../actions/notifier.ts";
+import type { ScoutTracker } from "../actions/scout-tool.ts";
+import { registerScoutTool } from "./scout-tool.ts";
 import { NOTICE_TYPE } from "./cards-tui.ts";
 import { detailTarget, showDetail, type DetailTarget } from "./task-detail-tui.ts";
 
@@ -94,13 +95,12 @@ export interface SupervisorSession {
 
 /** The supervisor session of `pi`; `scouts` is the extension's scout tracker. */
 export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker): SupervisorSession {
-  // A coder has no scout: it reads its files and the map, and asks. A factory pi's scout is the role children's.
-  if (!isFactoryPi()) registerScoutTool(pi, scouts);
-  // A factory pi registers its role's map tools; a later task session's map tools replace this one by name.
-  // The supervisor's `map_read` waits hidden until the user asks for the factory, like the `factory` tool.
-  if (!isFactoryPi()) registerSupervisorMapRead(pi, "hidden");
-  // Inside a factory pi this module is the coder kinds' variant: factory-agent.ts records their failures.
-  if (!isFactoryPi()) recordToolFailures(pi, async () => ({ role: "supervisor", plan: null }));
+  // A coder has no scout: it reads its files and the map, and asks.
+  registerScoutTool(pi, scouts);
+  // A later task session's map tools replace this one by name. The supervisor's `map_read` waits hidden until the user
+  // asks for the factory, like the `factory` tool.
+  registerSupervisorMapRead(pi, "hidden");
+  recordToolFailures(pi, async () => ({ role: "supervisor", plan: null }));
   pi.registerCommand("factory-defaults", {
     description: "The repository's model tiers and the tier of each role, and where each comes from",
     handler: (_args, ctx) => defaultsCommand(ctx),

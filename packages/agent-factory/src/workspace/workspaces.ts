@@ -26,7 +26,7 @@ import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { type Exec, runCommand } from "../base/run.ts";
-import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
+import { factoryHome, registeredRepos, repoDirName } from "../base/home.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";

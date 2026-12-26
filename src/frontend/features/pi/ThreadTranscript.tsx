@@ -145,7 +145,7 @@ function isActivity(item: ThreadItem): boolean {
 }
 
 function imageAttachments(images: ThreadImage[], name: string): Attachment[] {
-  return images.map((image, index) => ({ name: `${name}-${index + 1}`, mime: image.mimeType, url: image.url, active: true }))
+  return images.map((image, index) => ({ name: `${name}-${index + 1}`, mime: image.mimeType, url: image.url, thumbUrl: image.thumbUrl, active: true }))
 }
 
 /** A thread's tool call as the tool rows read it: Pi's call and run shapes. */
@@ -163,8 +163,8 @@ function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefi
   }
   const knownRun = finishedRuns.get(item)
   if (knownRun) return knownRun
-  const { content, diff, card, durationMs, isError } = item.result
-  const result = { content: [{ type: "text" as const, text: content }], details: { diff, card } }
+  const { content, shortened, diff, card, durationMs, isError } = item.result
+  const result = { content: [{ type: "text" as const, text: content }], details: { diff, card }, shortened }
   const run = { result, isError, running: false, ...(durationMs !== undefined && { durationMs }) }
   finishedRuns.set(item, run)
   return run
@@ -593,7 +593,7 @@ function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => number {
 }
 
 /** A transcript as turn cards; the last turn is live while the thread runs or streams. */
-export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, interactive = false }: {
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
@@ -601,6 +601,8 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   onColumnChange?: (column: HTMLDivElement | null) => void
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch
+  /** Loads the items before the transcript's first one; unset when it is whole. */
+  onLoadEarlier?: () => void
   /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
   interactive?: boolean
 }) {
@@ -635,6 +637,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         paddingBottom={paddingBottom}
         onColumnChange={onColumnChange}
         reveal={reveal}
+        onLoadEarlier={onLoadEarlier}
         scrollRef={search?.scrollRef}
         header={search?.header}
       />

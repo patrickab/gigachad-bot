@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - A connected engine, or `invalid_input` for bad options and `unavailable` when the service cannot be reached or started
+- The failed turn result of a turn whose Pi process is gone, by which a consumer recognises a turn lost with the engine
 
 Invariants:
 - The state dir must not lie inside Pi's sessions directory
@@ -31,17 +32,25 @@ Facts:
 - [`packages/harness-bridge/src/pi/client.ts`](client.ts.md)
 - [`packages/harness-bridge/src/pi/engine.ts`](engine.ts.md)
 - [`packages/harness-bridge/src/pi/service/paths.ts`](service/paths.ts.md)
+- [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md)
 - [`packages/harness-bridge/src/places/piAgentDir.ts`](../places/piAgentDir.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:25-60` |
+| [`TURN_LEFT_WITHOUT_END`](transcriptItems.ts.md#interface-TURN_LEFT_WITHOUT_END) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/transcriptItems.ts | `packages/harness-bridge/src/pi/index.ts:19` |
+| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty… | `packages/harness-bridge/src/pi/index.ts:28-63` |
+
+<a id="interface-TURN_LEFT_WITHOUT_END"></a>
+
+**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/index.ts:19` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/harness-bridge/src/pi/transcriptItems.ts`](transcriptItems.ts.md#interface-TURN_LEFT_WITHOUT_END)
 
 <a id="interface-connectPi"></a>
 
-**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:25-60` · function · ×0 files · ×0 uses
+**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:28-63` · function · ×0 files · ×0 uses
 
 ```ts
 export async function connectPi(

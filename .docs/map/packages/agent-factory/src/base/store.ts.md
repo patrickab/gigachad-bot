@@ -35,7 +35,6 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
-- [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/owner-notes.ts`](../plan/owner-notes.ts.md)
@@ -45,6 +44,7 @@ Facts:
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
+- [`packages/agent-factory/src/wave/orchestration-closing.ts`](../wave/orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 

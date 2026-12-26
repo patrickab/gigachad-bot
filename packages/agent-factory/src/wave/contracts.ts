@@ -20,7 +20,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { messageTask } from "../task/launch.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { apply, facts, ls, memoryStoreRoot } from "../base/store.ts";
 import { withLock } from "../base/lock.ts";
 import { errorText, FactoryError, isRecord, nonEmpty } from "../base/util.ts";

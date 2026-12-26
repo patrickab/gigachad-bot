@@ -45,16 +45,16 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:84-95` |
-| [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:78-82` |
-| [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-356` |
+| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` |
+| [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` |
+| [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:98-357` |
 | [`CompleteDraft`](composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×2 | ×2 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
 | [`forgetComposerDraft`](composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` |
 | [`moveComposerDraft`](composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×2 | Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` |
 | [`tabDraftKey`](composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` |
 | [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:81-93` |
 | [`COMPOSER_MENU_CLASS`](composer/ComposerControls.tsx.md#interface-COMPOSER_MENU_CLASS) | constant | ×1 | ×1 | The panel of a menu in the composer's action row. | `src/frontend/features/conversation/composer/ComposerControls.tsx:12` |
-| [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:71-76` |
+| [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:72-77` |
 | [`ComposerChip`](composer/composerChips.ts.md#interface-ComposerChip) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:22-26` |
 | [`ComposerCompletion`](composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:21-26` |
 | [`DraftPicker`](composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:116-121` |
@@ -64,19 +64,19 @@
 | [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/conversation/composer/composerChips.ts:79-83` |
 | [`useComposerChips`](composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/conversation/composer/composerChips.ts:126-143` |
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:84-95` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` · interface · ×7 files · ×9 uses
 
 ```tsx
 export interface ChatInputHandle
 ```
 
-**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:78-82` · interface · ×2 files · ×2 uses
+**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface AttachMenuItem
 ```
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:97-356` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:98-357` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput
@@ -133,7 +133,7 @@ export const COMPOSER_MENU_CLASS
 
 The panel of a menu in the composer's action row.
 
-**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:71-76` · interface · ×1 files · ×3 uses
+**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:72-77` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ChatContext

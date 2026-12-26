@@ -13,13 +13,14 @@ Consumes:
 
 Provides:
 - Tool calls restricted to what a thread's token was granted
+- A listing per role for a tool with `listingFor`, and one thread's calls of tools marked `inOrder` in the order the model wrote them
 - Supervisor bindings, written when a supervisor grant is bound
 - Delivery of notices to bound supervisor threads and to engine sessions without a process
 - A retirement that keeps urls, bound tokens, issued grants and running calls
 - The announced end of each tool call with its session: the call runs in a child, the notifiers that listen run here
 
 Invariants:
-- Agents and supervisors need separate servers: one server lists one schema per tool name, and the supervisor's `factory` schema would otherwise reach every thread
+- Agents and supervisors have separate servers with separate tool tables: the supervisor's `factory` is not marked `inOrder`
 - Each kept port is a forwarder to the kit server's own port, so a thread's tool address survives a restart
 - For a supervisor, tokens and files use gigachad's thread id while engine calls use the engine's own id where it differs
 - The stop of both notice deliveries is awaited before the servers and the engine close: a running look still wakes through them. That wait is bounded in the notifier
@@ -33,6 +34,7 @@ State:
 Facts:
 - The forwarders set `reusePort`: the successor listens on the same ports while this process still does
 - A call runs from its thread record's release, from this process's root without one on disk; a bound supervisor's from the current release. Listed names and schemas are this process's
+- A tool's schema is read from the CLI when a thread first lists it, not at start
 - An `issue` asked while retiring is answered by the successor
 - The forwarder disables fetch's timeout: a silent long call would otherwise be cut
 - Without a reachable engine the process releases its lock and exits with code 1
@@ -45,12 +47,12 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/release-roots.ts`](../base/release-roots.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/thread-supervisors.ts`](../pi/thread-supervisors.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)

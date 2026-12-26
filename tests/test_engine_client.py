@@ -658,6 +658,32 @@ def test_only_extension_output_no_view_reads_is_emptied():
     }
 
 
+def test_only_long_outputs_of_ordinary_calls_are_shortened():
+    long_output = "first line\n" + "x" * engine.MAX_INLINE_OUTPUT_CHARS + "\nexit 1"
+    nested = _extension_output("nested", "bash", long_output)
+    nested[0]["parentCallId"] = "shell"
+    with_card = _extension_output("card", "factory", long_output)
+    with_card[1]["card"] = {"kind": "task"}
+    items = [
+        *_extension_output("shell", "bash", long_output),
+        *_extension_output("short", "bash", "done"),
+        *_extension_output("widget", "pi.widget/board", long_output),
+        *nested,
+        *with_card,
+        _extension_output("unseen", "bash", long_output)[1],
+    ]
+    shortener = engine.OutputShortener()
+
+    sent = [shortener.shorten(item) for item in items]
+
+    assert [item["id"] for item in sent if "outputChars" in item] == ["shell"]
+    shortened = sent[1]
+    assert shortened["outputChars"] == len(long_output)
+    assert str(shortened["output"]).startswith("first line\n") and str(shortened["output"]).endswith("\nexit 1")
+    assert len(str(shortened["output"])) < engine.MAX_INLINE_OUTPUT_CHARS
+    assert [item for item in sent if "outputChars" not in item] == [item for item in items if item["id"] != "shell"]
+
+
 async def test_the_skill_library_is_read_from_genai_host_and_an_unknown_skill_is_none(monkeypatch):
     skill = {"name": "review", "description": None, "path": "/lib/review/SKILL.md", "directory": "/lib/review", "content": "Read it."}
     answers = {

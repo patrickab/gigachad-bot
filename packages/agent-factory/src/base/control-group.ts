@@ -7,7 +7,7 @@
  * - Records no fact and starts no process: `machine-usage.ts`, the agent measurement and the sampler do
  * - Imports nothing at runtime outside node built-ins: `spawn.ts` imports it, and a task's runner imports that
  */
-import { closeSync, openSync, readdirSync, readFileSync, readSync, writeSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 import { join } from "node:path";
 import type { MachineUsage } from "../answers.ts";
@@ -101,7 +101,6 @@ function peakSince(first: number | null, last: number | null): number | null {
 /**
  * What one group used between two readings of it.
  * - A peak is known only when the group's peak rose in between, else null: never an overestimate
- * - `trackMemoryPeak` answers the memory peak also when it did not rise; the kernel has no such reset for processes
  */
 export function usageBetween(first: MachineUsage, last: MachineUsage): MachineUsage {
   return {
@@ -110,41 +109,6 @@ export function usageBetween(first: MachineUsage, last: MachineUsage): MachineUs
     cpuStalledMs: growth(first.cpuStalledMs, last.cpuStalledMs),
     memoryPeakBytes: peakSince(first.memoryPeakBytes, last.memoryPeakBytes),
     pidsPeak: peakSince(first.pidsPeak, last.pidsPeak),
-  };
-}
-
-/**
- * Follows the group's memory peak from now on; `end` answers it in bytes, once, and must be called.
- * A write to `memory.peak` (kernel 6.12 on) resets the peak for reads through the same open file only, so trackers and
- * `readGroupUsage` do not disturb each other.
- */
-export function trackMemoryPeak(group: string): { end(): number | null } {
-  let peakFile: number;
-  try {
-    peakFile = openSync(join(group, "memory.peak"), "r+");
-  } catch {
-    return { end: () => null };
-  }
-  let isReset = false;
-  try {
-    writeSync(peakFile, "reset");
-    isReset = true;
-  } catch {
-    // an older kernel: the peak would include use from before
-  }
-  return {
-    end() {
-      try {
-        const content = Buffer.alloc(32);
-        const length = readSync(peakFile, content, 0, content.length, 0);
-        const peakBytes = SINGLE_NUMBER.exec(content.toString("utf8", 0, length))?.[1];
-        return isReset && peakBytes !== undefined ? Number(peakBytes) : null;
-      } catch {
-        return null;
-      } finally {
-        closeSync(peakFile);
-      }
-    },
   };
 }
 

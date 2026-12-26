@@ -43,9 +43,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasEndpoint`](#interface-CanvasEndpoint) | type | ×5 | ×11 | API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`). | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`canvasEndpoint`](#interface-canvasEndpoint) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
-| [`loadCanvasSnapshot`](#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:29-32` |
+| [`loadCanvasSnapshot`](#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:44-48` |
 | [`openPdfAnnotations`](#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
-| [`submitCanvasMutations`](#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:35-37` |
+| [`submitCanvasMutations`](#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:51-53` |
 
 <a id="interface-CanvasEndpoint"></a>
 
@@ -67,7 +67,7 @@ export function canvasEndpoint(canvasKey: string): CanvasEndpoint
 
 <a id="interface-loadCanvasSnapshot"></a>
 
-**`loadCanvasSnapshot`** · `src/frontend/lib/client/api/canvases.ts:29-32` · function · ×2 files · ×2 uses
+**`loadCanvasSnapshot`** · `src/frontend/lib/client/api/canvases.ts:44-48` · function · ×2 files · ×2 uses
 
 ```ts
 export async function loadCanvasSnapshot(endpoint: CanvasEndpoint): Promise<CanvasSnapshot>
@@ -87,7 +87,7 @@ Annotation canvas key of a PDF, shared by every copy with the same bytes. Create
 
 <a id="interface-submitCanvasMutations"></a>
 
-**`submitCanvasMutations`** · `src/frontend/lib/client/api/canvases.ts:35-37` · function · ×1 files · ×1 uses
+**`submitCanvasMutations`** · `src/frontend/lib/client/api/canvases.ts:51-53` · function · ×1 files · ×1 uses
 
 ```ts
 export async function submitCanvasMutations(endpoint: CanvasEndpoint, mutations: CanvasMutation[]): Promise<{ revision: number }>

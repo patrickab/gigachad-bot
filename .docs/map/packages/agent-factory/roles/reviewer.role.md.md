@@ -1,6 +1,6 @@
 # `packages/agent-factory/roles/reviewer.role.md`
 
-Prompt, tools and verdict format of the reviewer, the agent that judges a change before it may merge.
+Prompt and built-in tools of the reviewer, the agent that judges a change before it may merge.
 
 The reviewer checks the work of coding agents against the repository's rules, the contracts and a standing list of quality criteria. In a wave's final review of a change that touches the paths the repository declares as user-visible, it also tries it in a running preview through a browser. Its findings go back to a coder as instructions, as it never fixes anything itself.
 
@@ -10,15 +10,14 @@ Consumes:
 - The preview of the wave's branch, when the final review says the change is user-visible
 
 Provides:
-- The reviewer's fixed prompt, the built-in tools and the factory tools its thread gets
-- The verdict schema: findings with severity, and the results of the UI checks
+- The reviewer's fixed prompt and the built-in tools of its thread
 - The standing review criteria, so a wave's request states only what is special to it
 
 Invariants:
-- The verdict schema has the same fields as the parameters of the verdict tool in `src/pi/reviewer-tool.ts`, so a change goes into both; the minimum length of a finding's file and text stands here and not in the tool's parameters
 - Only blocker and major findings reject; minor ones are stored
 
 Facts:
+- Its factory tools are its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format a TypeScript schema, never this file: the verdict is `VERDICT_PARAMS` in `src/task/reviewer.ts`
 - Its `bash` is Pi's built-in one, which `src/agents/thread-agent.ts` puts behind the read-only guard; it is not a server tool
 - An engine thread's system prompt is the composed one, which holds this file's text; the shell rules come with it, not from the role file
 - A failed UI check rejects nothing on its own: it also needs a blocker finding

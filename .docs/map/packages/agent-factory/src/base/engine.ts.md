@@ -2,37 +2,34 @@
 
 Connects a factory process to the machine's Pi engine, the service that runs agent threads.
 
-Threads on this engine are the ones the gigachad app can list. Transcripts and workspace lands use the engine when it is configured, and the tool server also without configuration, as long as the engine's service already runs; an agent uses it when its way is `thread`, and otherwise runs on Pi in pi-slot hosts.
+Every agent the factory runs is a thread of this engine, which is the one the gigachad app serves; the app keeps factory threads out of the owner's session lists by the `agent-threads` record. Agents, transcripts, workspace lands and the tool server all connect through here.
 
 Consumes:
 - The `engine` key of the machine's agent configuration, `<factory home>/agents.yaml`
 - harness-bridge's Pi connection, which with the key starts the engine service when none runs
 
 Provides:
-- One connection per process of a configured engine, or null when it is unconfigured or unreachable; connecting does not throw for an unreachable engine
+- One connection per process, or null when the engine cannot be reached; connecting does not throw
 - For views: the same connection, or null at once for 30 seconds after a failed connect unless a later connect succeeded
-- For the tool server without the key: the service that runs at harness-bridge's default place, or null when none answers within 5 seconds
-- The configured way for a new wave or an agent outside a wave: `thread` only with `engine.agents: true`
-- The engine for an agent of way `thread`, throwing when it cannot be reached; null for way `pi`
-- Ends the process's configured connection, leaving the service and its threads
+- Without the `engine` key: the service that runs at harness-bridge's default place, or null when none answers within 5 seconds
+- The engine for an agent, throwing with the connect's reason when it cannot be reached
+- Ends the process's connection, leaving the service and its threads
 
 Invariants:
 - Without the `engine` key no service is started or replaced, at the connect or at a later reconnect
-- A `thread` agent does not fall back to Pi
-- A process that runs once must close the configured connection before it can exit
+- A process that runs once must close the connection before it can exit
 
 State:
-- The configured connection, the time of the last failed connect and what was already logged are kept in module variables for the life of the process
+- The connection and the time of the last failed connect are kept in module variables for the life of the process
 
 Facts:
 - An open connection keeps the process alive: a one-shot command that read a thread would answer and never exit
 - A connect that failed is not kept: the next call that is not a view's tries again and logs the failure again
 - A view reuses a failure because a hanging start costs seconds and some views read session after session
 - A successful connect and closing the engine both forget the failed connect
-- A missing configuration is not cached: it is read again on the next call
-- A `thread` agent connects also with `engine.agents` false, as long as the `engine` key is there
-- The state dir must stay harness-bridge's default for gigachad to list the threads
+- The configuration is read at each connect, so a failed one picks up a changed file
 - A connection whose service ended is opened again by harness-bridge at the next call
+- Without a configured `agentDir` the connect takes the folder holding the factory home, links followed: a harness-bridge session's runners inherit a private `PI_CODING_AGENT_DIR` where no service of the user's lies
 
 ## Directory
 
@@ -40,7 +37,7 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](util.ts.md)
 
@@ -51,13 +48,12 @@ Facts:
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
-- [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
+- [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/upstream-runner.ts`](../task/upstream-runner.ts.md)
+- [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
-- [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
-- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/workspace/target-moved-runner.ts`](../workspace/target-moved-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 
@@ -65,17 +61,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`closeEngine`](#interface-closeEngine) | function | ×4 | ×4 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:82-87` |
-| [`AgentWay`](../answers.ts.md#interface-AgentWay) | re-export | ×3 | ×7 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/base/engine.ts:25` |
-| [`agentEngine`](#interface-agentEngine) | function | ×3 | ×4 | The engine an agent runs on; null: it runs on Pi. | `packages/agent-factory/src/base/engine.ts:43-52` |
-| [`configuredWay`](#interface-configuredWay) | function | ×2 | ×2 | The way of a new wave or of an agent outside a wave: `thread` only with `engine.agents: true` (agents.yaml), else `pi`. | `packages/agent-factory/src/base/engine.ts:38-40` |
-| [`connectEngine`](#interface-connectEngine) | function | ×2 | ×2 | The engine of this process; null when it is not configured or cannot be reached. | `packages/agent-factory/src/base/engine.ts:55-73` |
-| [`toolServerEngine`](#interface-toolServerEngine) | function | ×1 | ×1 | The configured engine, else the Pi service already running at its default place; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:90-93` |
-| [`viewEngine`](#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:76-79` |
+| [`closeEngine`](#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:69-74` |
+| [`agentEngine`](#interface-agentEngine) | function | ×3 | ×4 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:34-44` |
+| [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:47-60` |
+| [`viewEngine`](#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 
 <a id="interface-closeEngine"></a>
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:82-87` · function · ×4 files · ×4 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:69-74` · function · ×6 files · ×7 uses
 
 ```ts
 export async function closeEngine(): Promise<void>
@@ -83,55 +76,29 @@ export async function closeEngine(): Promise<void>
 
 Ends this process's connection, if it made one; the engine service and its threads stay.
 
-<a id="interface-AgentWay"></a>
-
-**`AgentWay`** · `packages/agent-factory/src/base/engine.ts:25` · re-export · ×3 files · ×7 uses
-
-Defined in [`packages/agent-factory/src/answers.ts`](../answers.ts.md#interface-AgentWay)
-
 <a id="interface-agentEngine"></a>
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:43-52` · function · ×3 files · ×4 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:34-44` · function · ×3 files · ×4 uses
 
 ```ts
-export async function agentEngine(way: AgentWay, log: (line: string) => void): Promise<Engine | null>
+export async function agentEngine(log: (line: string) => void): Promise<Engine>
 ```
 
-The engine an agent runs on; null: it runs on Pi.
-
-<a id="interface-configuredWay"></a>
-
-**`configuredWay`** · `packages/agent-factory/src/base/engine.ts:38-40` · function · ×2 files · ×2 uses
-
-```ts
-export function configuredWay(): AgentWay
-```
-
-The way of a new wave or of an agent outside a wave: `thread` only with `engine.agents: true` (agents.yaml), else `pi`.
+The engine an agent runs on.
 
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:55-73` · function · ×2 files · ×2 uses
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:47-60` · function · ×3 files · ×3 uses
 
 ```ts
 export function connectEngine(log: (line: string) => void): Promise<Engine | null>
 ```
 
-The engine of this process; null when it is not configured or cannot be reached.
-
-<a id="interface-toolServerEngine"></a>
-
-**`toolServerEngine`** · `packages/agent-factory/src/base/engine.ts:90-93` · function · ×1 files · ×1 uses
-
-```ts
-export function toolServerEngine(log: (line: string) => void): Promise<Engine | null>
-```
-
-The configured engine, else the Pi service already running at its default place; null when it cannot be reached.
+The engine of this process; null when it cannot be reached.
 
 <a id="interface-viewEngine"></a>
 
-**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:76-79` · function · ×1 files · ×1 uses
+**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:63-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function viewEngine(): Promise<Engine | null>

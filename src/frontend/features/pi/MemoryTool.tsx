@@ -6,7 +6,7 @@ import { Brain } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { MEMORY_MCP_PREFIX, MEMORY_TOOL_NAMES, memoryToolView, type MemoryOpLine } from "@/lib/domain/memoryTool"
 import { RowFigures } from "@/features/conversation/tools/RowFigures"
-import { runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
+import { ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
 import { ResultDisclosure, RowDetails } from "./FactoryTool"
 import { registerToolRenderer } from "./renderers"
 
@@ -31,7 +31,7 @@ for (const name of MEMORY_TOOL_NAMES) {
       const view = memoryToolView(call.name, call.arguments)
       if (!view) return next()
       return (
-        <ToolRowFrame run={run} icon={Brain} name="memory" preview={view.summary} trailing={<RowFigures run={run} resultText={runResultText(run)} />}>
+        <ToolRowFrame run={run} icon={Brain} name="memory" preview={view.summary} trailing={<RowFigures run={run} />}>
           <RowDetails>
             {view.ops.length > 0 && <MemoryOpLines ops={view.ops} />}
             <ResultDisclosure

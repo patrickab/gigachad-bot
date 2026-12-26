@@ -27,7 +27,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.http_plumbing import TransferMiddleware
+from backend.http_plumbing import TransferMiddleware, widen_socket_compression
 from backend.routes import (
     architecture,
     assets,
@@ -186,6 +186,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     close_postgres_pool()
 
 
+widen_socket_compression()
 app = FastAPI(title="gigachad-bot", lifespan=lifespan, exception_handlers=UPSTREAM_ERRORS)
 
 # Inside CORS, so 304s and gzipped bodies still carry the CORS headers.

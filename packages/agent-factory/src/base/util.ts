@@ -3,11 +3,11 @@
  * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
  * forms (cents, durations, titles), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
  * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
- * memory-store's. Imports only `node:`, memory-store and pi-schema, so every module may import it.
+ * memory-store's. Imports only `node:`, memory-store and harness-bridge/schema, so every module may import it.
  */
 import { statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import type { Validator } from "@earendil-works/pi-schema";
+import type { Validator } from "harness-bridge/schema";
 import { ifMissing, jsonLines } from "memory-store";
 import type { Usage } from "../answers.ts";
 

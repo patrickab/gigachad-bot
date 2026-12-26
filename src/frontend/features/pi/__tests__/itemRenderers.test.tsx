@@ -12,6 +12,7 @@ import "../VideoPreview"
 import { textOf } from "../renderers"
 import type { CustomMessage } from "../types"
 import { renderCustomMessageItem } from "./customMessageItem"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 const callFactory = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/client/api", async (importOriginal) => ({

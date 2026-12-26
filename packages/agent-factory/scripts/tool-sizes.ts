@@ -1,16 +1,16 @@
 /**
- * Prints a markdown report of the size of every tool the factory registers, per agent role and for the supervisor.
+ * Prints a markdown report of the size of every factory tool, per agent role and for the supervisor.
  * - Size of a tool = characters of `name` + `description` + `JSON.stringify(parameters)`
- * - Enumerates through a stand-in pi, no model; runs in a temp HOME, agent dir and repo it removes at the end
+ * - A role's tools are read from the agent tool table, the supervisor's through a stand-in pi; no model
+ * - Runs in a temp HOME, agent dir and repo it removes at the end
  * - `brainstorm` is left out: it registers only with a brainstorm store or a marked session
  * Run: `bun scripts/tool-sizes.ts`; the report goes to stdout, no file is written (redirect it to keep one)
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { AgentRole } from "../src/agents/agent-roles.ts";
 
 interface RegisteredTool {
   name: string;
@@ -34,7 +34,6 @@ const EXCLUDED_TOOL = "brainstorm";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-tool-sizes-")));
 const repo = join(scratch, "repo");
-const assignmentFile = join(scratch, "assignment.json");
 mkdirSync(join(scratch, "agent", "factory"), { recursive: true });
 mkdirSync(repo);
 execFileSync("git", ["init", "-q", repo]);
@@ -42,6 +41,7 @@ execFileSync("git", ["init", "-q", repo]);
 // Without a transpiler cache: bun would still write it into this home after its removal.
 Object.assign(process.env, { HOME: scratch, PI_CODING_AGENT_DIR: join(scratch, "agent"), BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" });
 delete process.env.FACTORY_PI_SLOT_ASSIGNMENT;
+process.chdir(repo);
 
 function sizeOf(tool: RegisteredTool): number {
   return tool.name.length + (tool.description ?? "").length + JSON.stringify(tool.parameters ?? {}).length;
@@ -79,46 +79,18 @@ function measure(names: readonly string[], tools: Map<string, RegisteredTool>): 
     });
 }
 
-/** The agent values each role's launcher gives, enough for its registrations. */
-function launcherValues(role: AgentRole): Record<string, string> {
-  switch (role) {
-    case "coder":
-    case "documenter":
-      return { FACTORY_TASK_SESSION: "1" };
-    case "orchestrator":
-      return { FACTORY_ORCHESTRATOR_PLAN: "plan", FACTORY_ORCHESTRATOR_WAVE: "wave", FACTORY_ORCHESTRATOR_WORKTREE: repo };
-    case "architect":
-      return { FACTORY_ARCHITECT_PLAN: "plan" };
-    case "reviewer":
-      return { FACTORY_REVIEW_WAVE: "wave" };
-    case "scout":
-      return { FACTORY_SCOUT_ID: "scout", FACTORY_SCOUT_DIR: repo, FACTORY_SCOUT_MAP_STORE: join(scratch, "store"), FACTORY_SCOUT_COMMIT: "HEAD" };
-    case "committer":
-      return {};
-  }
-}
-
-function assign(role: AgentRole): void {
-  const values = { ...launcherValues(role), FACTORY_AGENT_ROLE: role };
-  writeFileSync(assignmentFile, JSON.stringify({ role, systemPrompt: `prompt of the ${role}`, values, startedAt: Date.now() }));
-}
-
+/** Each role's tools as the factory's tool server lists them to its threads. */
 async function measureRoles(): Promise<RoleReport[]> {
-  const { AGENT_ROLES, VISIBILITY_TOOL, visibleTools } = await import("../src/agents/agent-roles.ts");
-  const { ASSIGNMENT_ENV } = await import("../src/pi/agent-values.ts");
-  process.env[ASSIGNMENT_ENV] = assignmentFile;
-  const { default: factoryAgent } = await import("../src/pi/factory-agent.ts");
-  const pi = standInPi();
-  await factoryAgent(pi.api);
-  const reports: RoleReport[] = [];
-  for (const role of AGENT_ROLES) {
-    assign(role);
-    await pi.fire("session_start");
-    const loadedNames = [...pi.tools.keys()].filter((name) => name !== VISIBILITY_TOOL);
-    reports.push({ role, tools: measure([...visibleTools(role, loadedNames), VISIBILITY_TOOL], pi.tools) });
-  }
-  delete process.env[ASSIGNMENT_ENV];
-  return reports;
+  const { AGENT_ROLES, threadServerTools } = await import("../src/agents/agent-roles.ts");
+  const { AGENT_TOOLS } = await import("../src/actions/agent-tools.ts");
+  return AGENT_ROLES.map((role) => {
+    const listed = new Map<string, RegisteredTool>();
+    for (const tool of AGENT_TOOLS.filter((candidate) => threadServerTools(role).includes(candidate.name))) {
+      const { description, parameters } = tool.listingFor?.(role) ?? tool;
+      listed.set(tool.name, { name: tool.name, description, parameters });
+    }
+    return { role, tools: measure(threadServerTools(role), listed) };
+  });
 }
 
 async function measureSupervisor(): Promise<RoleReport> {
@@ -147,7 +119,7 @@ function render(reports: RoleReport[]): string {
   const lines = [
     "# Tool sizes",
     "",
-    "Characters of `name` + `description` + `JSON.stringify(parameters)` of every tool the factory registers, per role; printed by `bun scripts/tool-sizes.ts`.",
+    "Characters of `name` + `description` + `JSON.stringify(parameters)` of every factory tool, per role; printed by `bun scripts/tool-sizes.ts`.",
     "",
     "## Totals",
     "",
@@ -160,7 +132,6 @@ function render(reports: RoleReport[]): string {
     for (const tool of report.tools) lines.push(`| ${tool.name} | ${tool.chars ?? "not measured"} |`);
   }
   lines.push("", `Note: \`${EXCLUDED_TOOL}\` is excluded everywhere: it registers only with a brainstorm store or a marked session.`);
-  lines.push("Note: \"not measured\" = a visible tool the factory does not register (pi built-ins, pi-lens, other extensions).");
   return lines.join("\n");
 }
 

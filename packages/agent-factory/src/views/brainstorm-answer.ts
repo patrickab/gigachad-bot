@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { ANSWER_VERSIONS, type BrainstormAnswer, type BrainstormLook } from "../answers.ts";
 import { commitTitlesIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { fileStamp, writeAtomic } from "../base/util.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphPlanInput, type GraphTaskInput, type GraphWaveInput } from "../plan/brainstorm-graph.ts";
 import { requireBrainstorm } from "../plan/brainstorm.ts";

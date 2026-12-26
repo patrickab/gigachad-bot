@@ -31,7 +31,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../../features/chat/messages/SandboxOutputElement.tsx.md)
 - [`src/frontend/features/conversation/MessageAttachments.tsx`](../../features/conversation/MessageAttachments.tsx.md)

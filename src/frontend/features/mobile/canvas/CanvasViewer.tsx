@@ -18,6 +18,7 @@ import { inkColor, splitHighlights, strokePath, type StrokeData } from "@/lib/dr
 import { baseName } from "@/lib/paths"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import "@/components/content/markdown/MarkdownRenderer"
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { canvasHref, fileHref, type MobileFileKind } from "../routes"
 import { attachmentHeight, contentBounds, fitCamera, pinchCamera, type Camera } from "./canvasGeometry"

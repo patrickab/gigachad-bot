@@ -17,14 +17,14 @@ import { join } from "node:path";
 import type { Finding } from "../answers.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { taskMap } from "../agents/context-map.ts";
-import { agentWay, composedPrompt, withRoleSlot } from "../agents/role-child.ts";
-import { loadTaskFiles } from "../base/config.ts";
+import { composedPrompt, withRoleSlot } from "../agents/role-child.ts";
+import { loadTaskFiles, loadSettings } from "../base/config.ts";
 import { treeDiff, git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
-import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
+import { resolveSettings, roleTier } from "../base/settings.ts";
 import { errorText, oneLine } from "../base/util.ts";
-import { runReviewer, verdictEnding, type ReviewerRun } from "../task/reviewer.ts";
+import { runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import { approvedFrom } from "../task/state.ts";
 import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
 import { catchUp } from "./workspace-sync.ts";
@@ -82,7 +82,6 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
   const agent = { tier, model: settings.models[tier], thinking: null };
   const log = (text: string) => console.error(text);
   const session = { dir: join(reviewDir(record.id), "session"), id: crypto.randomUUID() };
-  const way = await agentWay(session, null);
   const slotRequest = { repo, commit: snapshot, owner: { kind: "workspace" as const, id: record.id }, child: false, cancelled: isStopping };
   return withRoleSlot(slotRequest, async (slot, folder) => {
     const map = await taskMap(folder, diff.paths);
@@ -92,15 +91,13 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       briefInstruction(record.review?.brief),
       "Judge its robustness too: failure paths, races and edge cases.",
       "This review opens no preview and judges no UI: the user checks that. List no `ui_checks`.",
-      `Only blocker and major findings ask for changes; minor ones are kept. Finish with ${verdictEnding(way === "thread")}.`,
+      `Only blocker and major findings ask for changes; minor ones are kept. Finish with ${VERDICT_ENDING}.`,
     ].join("\n");
     const prompt = composedPrompt(await compose("reviewer", { root: folder, ...map.inputs, request: record.title, instruction }));
     return runReviewer({
       slot,
       dir: session.dir,
       sessionId: session.id,
-      waveWay: null,
-      way,
       agentRole: "reviewer",
       handle: `reviewer:${record.id}`,
       caller: { kind: "workspace", id: record.id },

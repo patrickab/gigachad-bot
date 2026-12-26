@@ -28,6 +28,7 @@
 //   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
 //   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it. A turn-handled record (`TURN_HANDLED_TYPE`: Pi
 //   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`.
+//   A turn-interrupted record (`TURN_INTERRUPTED_TYPE`, appended by the service) ends its turn `interrupted`.
 //   A step-stop record (`STEP_STOP_TYPE`: `RunHooks.afterStep` answered `stop`) ends its turn completed, a turn with a
 //   schema `output_missing`. The aborted answer Pi writes after it was no request to a model: it counts nowhere (no
 //   item, position, model request or usage)
@@ -94,6 +95,8 @@ export const STEER_MARK_TYPE = "harness-bridge.steer";
 export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
 export const STEP_STOP_TYPE = "harness-bridge.step-stop";
+/** The record the service appends for a turn whose Pi it ended because the turn did not stop. */
+export const TURN_INTERRUPTED_TYPE = "harness-bridge.turn-interrupted";
 
 /** The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. */
 export const TURN_HANDLED_WITHOUT_RUN: TurnResult = {
@@ -135,6 +138,7 @@ type TurnState = {
   lastAssistant: PiAssistantMessage | undefined;
   /** Pi handled the turn's message without a run (a turn-handled record). */
   isHandledWithoutRun: boolean;
+  isEndedInterrupted: boolean;
   /** The turn was stopped after a step (a step-stop record): the abort that follows ends it completed. */
   isStoppedAfterStep: boolean;
   usage: TurnUsage;
@@ -297,6 +301,9 @@ export class Conversation {
     if (entry.customType === TURN_HANDLED_TYPE && typeof data.turn === "string") {
       this.#turnState(data.turn).isHandledWithoutRun = true;
     }
+    if (entry.customType === TURN_INTERRUPTED_TYPE && typeof data.turn === "string") {
+      this.#turnState(data.turn).isEndedInterrupted = true;
+    }
     const inProgress = this.#startedTurns.at(-1);
     if (entry.customType === STEP_STOP_TYPE && inProgress !== undefined) inProgress.isStoppedAfterStep = true;
   }
@@ -311,6 +318,7 @@ export class Conversation {
       messageCount: 0,
       lastAssistant: undefined,
       isHandledWithoutRun: false,
+      isEndedInterrupted: false,
       isStoppedAfterStep: false,
       usage: noUsage(),
       outputSchema: undefined,
@@ -493,6 +501,7 @@ function isSteerMark(entry: PiEntry): boolean {
 
 function resultOf(turn: TurnState): TurnResult | undefined {
   const end = turn.lastAssistant;
+  if (turn.isEndedInterrupted) return { status: "interrupted" };
   if (turn.isStoppedAfterStep) {
     const usage = { ...turn.usage };
     if (turn.outputSchema === undefined) return { status: "completed", usage };

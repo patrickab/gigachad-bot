@@ -16,6 +16,7 @@ import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import "@/components/content/markdown/MarkdownRenderer"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 

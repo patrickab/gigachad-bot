@@ -47,19 +47,17 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
-- [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
 - [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
 - [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/stats/insights-runtime.ts`](../stats/insights-runtime.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](after-merge.ts.md)
-- [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](gates.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
@@ -97,15 +95,15 @@ Facts:
 | [`isFinal`](#interface-isFinal) | constant | ×15 | ×19 |  | `packages/agent-factory/src/task/state.ts:29` |
 | [`rebuild`](#interface-rebuild) | function | ×8 | ×10 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:258-266` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×29 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:81-135` |
-| [`isResting`](#interface-isResting) | constant | ×6 | ×12 |  | `packages/agent-factory/src/task/state.ts:27` |
+| [`isResting`](#interface-isResting) | constant | ×6 | ×10 |  | `packages/agent-factory/src/task/state.ts:27` |
 | [`Task`](#interface-Task) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/state.ts:43-46` |
-| [`messageText`](#interface-messageText) | function | ×5 | ×7 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:274-278` |
 | [`MergeIntentData`](#interface-MergeIntentData) | interface | ×4 | ×6 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:56-59` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:65` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×3 | ×3 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:139` |
 | [`CONFLICT_TASKS`](#interface-CONFLICT_TASKS) | constant | ×3 | ×4 | How many conflict rounds in a row a task gets, and conflict tasks (`conflict-&lt;n>`) a wave; the next conflict blocks it. | `packages/agent-factory/src/task/state.ts:330` |
 | [`Draft`](#interface-Draft) | type | ×3 | ×23 |  | `packages/agent-factory/src/task/state.ts:190` |
 | [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×3 | ×4 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:336` |
+| [`messageText`](#interface-messageText) | function | ×3 | ×5 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:274-278` |
 | [`passed`](#interface-passed) | function | ×3 | ×7 |  | `packages/agent-factory/src/task/state.ts:340-342` |
 | [`EntryData`](#interface-EntryData) | interface | ×2 | ×3 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:146-162` |
 | [`EntryType`](#interface-EntryType) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:164` |
@@ -175,7 +173,7 @@ What the extension knows about its task: rebuilt from the session's entries, upd
 
 <a id="interface-isResting"></a>
 
-**`isResting`** · `packages/agent-factory/src/task/state.ts:27` · constant · ×6 files · ×12 uses
+**`isResting`** · `packages/agent-factory/src/task/state.ts:27` · constant · ×6 files · ×10 uses
 
 ```ts
 export const isResting
@@ -188,16 +186,6 @@ export const isResting
 ```ts
 export interface Task extends StartPayload, TaskData
 ```
-
-<a id="interface-messageText"></a>
-
-**`messageText`** · `packages/agent-factory/src/task/state.ts:274-278` · function · ×5 files · ×7 uses
-
-```ts
-export function messageText(message: { content?: unknown }): string
-```
-
-The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines.
 
 <a id="interface-MergeIntentData"></a>
 
@@ -258,6 +246,16 @@ export const INFRA_EXIT
 ```
 
 Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
+
+<a id="interface-messageText"></a>
+
+**`messageText`** · `packages/agent-factory/src/task/state.ts:274-278` · function · ×3 files · ×5 uses
+
+```ts
+export function messageText(message: { content?: unknown }): string
+```
+
+The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines.
 
 <a id="interface-passed"></a>
 

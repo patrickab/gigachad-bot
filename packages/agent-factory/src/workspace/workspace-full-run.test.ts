@@ -1,5 +1,5 @@
 /**
- * The full run after a landing, with a fake `pi` and the real proof runner. One case lands through the actions a client
+ * The full run after a landing, with the real proof runner. One case lands through the actions a client
  * calls and the detached land runner; the others follow the full run of a commit put on the target (`followLanded`).
  */
 import { expect, test } from "bun:test";
@@ -11,10 +11,12 @@ import { modelsPath } from "../base/models.ts";
 import { failingLogPath } from "../central/central.ts";
 import { caseDir, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { listTasks, taskStart } from "../task/tasks.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landWithFullRun } from "./workspace-full-run.ts";
 import { findWorkspace, updateWorkspace } from "./workspaces.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 useCoreFixture();
 
@@ -97,8 +99,12 @@ test.each([
 ])(
   "the fix task targets the landed branch while the primary checkout has $head, which stays checked out",
   async ({ checkout, isRealLanding }) => {
-    if (isRealLanding) runners.isolated();
     const repo = await repoWith(`merge_gates: [${shell("exit 1")}]`);
+    if (isRealLanding) {
+      runners.isolated();
+      agents.isolated();
+      useFakePiModels(repo);
+    }
     // The default branch stays main whatever is checked out.
     git(repo, "update-ref", "refs/remotes/origin/main", "main");
     git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");

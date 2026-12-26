@@ -1,19 +1,19 @@
+/** A review (`reviewer.ts`): parsing its verdict, the patch it reads, and its run as a thread in a reading folder. */
 import { beforeEach, describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, git, makeRepo, noted, useCoreFixture } from "./core-test-kit.ts";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder } from "../pool/reading-folders.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
-import { parseFindings, parseVerdict, reviewPatch, readReviewerOutput, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
+import { parseFindings, parseVerdict, reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import type { Finding, UiCheck } from "../answers.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { sessionThread } from "../agents/agent-runs.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
-
-const verdictEnd = (findings: unknown, isError = false): PiEvent => ({ type: "tool_execution_end", toolName: "submit_verdict", isError, result: { details: { findings } } });
-const assistantEnd = (usage: unknown): PiEvent => ({ type: "message_end", message: { role: "assistant", usage } });
 
 describe("parseFindings", () => {
   test("accepts findings, a missing line becomes null", () => {
@@ -35,56 +35,30 @@ describe("parseFindings", () => {
   });
 });
 
-describe("readReviewerOutput", () => {
-  const finding: Finding = { file: "src/cart.js", line: 5, severity: "blocker", text: "off by one" };
-
-  test("reads the verdict and the summed usage", () => {
-    const events = [
-      assistantEnd({ input: 4, output: 100, cacheRead: 10, cacheWrite: 50, cost: { total: 0.001 } }),
-      { type: "message_end", message: { role: "user", usage: { input: 999 } } },
-      assistantEnd({ input: 6, output: 20, cacheRead: 60, cacheWrite: 0, cost: { total: 0.002 } }),
-      verdictEnd([finding]),
-    ];
-    expect(readReviewerOutput(events)).toEqual({
-      findings: [finding],
-      usage: { input: 10, output: 120, cacheRead: 70, cacheWrite: 50, cost: 0.003 },
-    });
-  });
-
-  test("a rejected call is no verdict, the last valid call wins", () => {
-    expect(readReviewerOutput([verdictEnd([finding], true)]).findings).toBeNull();
-    expect(readReviewerOutput([verdictEnd([finding]), verdictEnd([])]).findings).toEqual([]);
-    expect(readReviewerOutput([verdictEnd([]), verdictEnd("nonsense")]).findings).toEqual([]);
-    expect(readReviewerOutput([assistantEnd({})]).findings).toBeNull();
-  });
-});
-
 describe("a verdict's UI checks", () => {
   const passed: UiCheck = { check: "the cart shows the total", result: "passed", detail: "12.50 shown" };
   const failed: UiCheck = { check: "checkout opens", result: "failed", screenshot: "/reviews/screenshots/t1-round-1/1.jpg" };
   const notChecked: UiCheck = { check: "login", result: "not_checked" };
   const failedWithoutScreenshot = { check: "checkout opens", result: "failed", screenshot: " " };
-  const parsedChecks = [passed, failed, notChecked];
-  const verdict = { findings: [], ui_checks: parsedChecks };
 
-  test("reach the output from a Pi verdict call and from a thread handoff", () => {
-    const piCall: PiEvent = { type: "tool_execution_end", toolName: "submit_verdict", isError: false, result: { details: verdict } };
-    expect(readReviewerOutput([piCall]).uiChecks).toEqual(parsedChecks);
-    expect(parseVerdict(verdict)).toEqual({ findings: [], uiChecks: parsedChecks });
+  test("are parsed with the verdict's findings", () => {
+    const uiChecks = [passed, failed, notChecked];
+    expect(parseVerdict({ findings: [], ui_checks: uiChecks })).toEqual({ findings: [], uiChecks });
   });
 
   test("a failed check without a screenshot makes the verdict malformed", () => {
     const malformed = { findings: [], ui_checks: [failedWithoutScreenshot] };
     expect(typeof parseVerdict(malformed)).toBe("string");
-    expect(readReviewerOutput([{ type: "tool_execution_end", toolName: "submit_verdict", isError: false, result: { details: malformed } }]).findings).toBeNull();
   });
 });
 
-const HOST_TEST_TIMEOUT_MS = 60_000;
+const THREAD_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
+/** The model the fake Pi engine of `agents.isolated()` offers. */
+const FAKE_PI_REVIEWER = { ...REVIEWER, model: "fake/echo" } as const;
 const FINDING: Finding = { file: "x.txt", line: 1, severity: "major", text: "x is wrong" };
 
-describe("role children in reading folders, with the host's fake pi", () => {
+describe("role children in reading folders, as threads", () => {
   let repo: string;
   beforeEach(() => {
     process.env.FACTORY_READING_FOLDERS = "4";
@@ -100,7 +74,6 @@ describe("role children in reading folders, with the host's fake pi", () => {
     agentRole: "reviewer",
     handle: "reviewer:w1",
     caller: { kind: "wave", id: "w1" },
-    waveWay: null,
     agent: REVIEWER,
     rolePrompt: "Be strict.",
     prompt: "review it",
@@ -112,20 +85,32 @@ describe("role children in reading folders, with the host's fake pi", () => {
     cancelled: () => false,
     ...overrides,
   });
-  const sessionText = (dir: string, id: string) => readFileSync(join(dir, readdirSync(dir).find((name) => name.endsWith(`_${id}.jsonl`)) as string), "utf8");
 
   test(
-    "a session goes on in another slot when its last one is held, under its folder: its file is not rewritten",
+    "a verdict the factory refuses goes back to the thread, whose corrected one is the review's",
     async () => {
-      const launch = (slot: PiSlot) => runReviewer(reviewerLaunch(slot, { values: { FAKE_VERDICT_wave: "reject" } }));
+      agents.isolated();
+      const refused = { findings: [], ui_checks: [{ check: "checkout opens", result: "failed" }] };
+      // The correction turn has no directive: its echo is no verdict, so the thread is asked outside the conversation.
+      const prompt = fakePiPrompt(outsideReply(JSON.stringify({ findings: [FINDING] })), reply(JSON.stringify(refused)));
+      const logged: string[] = [];
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, log: (text) => logged.push(text) })));
+      expect(run).toMatchObject({ status: "ok", findings: [FINDING] });
+      expect(logged.some((line) => line.includes("answer was refused"))).toBe(true);
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a session goes on in another slot when its last one is held, under its folder",
+    async () => {
+      const launch = (slot: PiSlot) => runReviewer(reviewerLaunch(slot));
       const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
       let slotA = "";
-      await withRoleSlot(slotRequest(), async (slot) => {
+      await withRoleSlot(slotRequest(undefined, undefined, session), async (slot) => {
         slotA = slot.dir;
         return await launch(slot);
       });
-      const before = sessionText(session.dir, session.id);
-      expect(JSON.parse(before.split("\n")[0]).cwd).toBe(sessionFolder(session));
       const holder = (await acquireReadingFolder({ repo, commit: head(), owner: { kind: "wave", id: "other" }, stop: () => false }))!;
       expect(holder.slot.dir).toBe(slotA);
 
@@ -139,18 +124,17 @@ describe("role children in reading folders, with the host's fake pi", () => {
       await holder.release();
 
       expect(slotB).not.toBe(slotA);
-      expect(run).toMatchObject({ status: "ok", findings: [FINDING, { severity: "minor" }] });
+      expect(run).toMatchObject({ status: "ok" });
       expect(promptFolder).toBe(sessionFolder(session));
       expect(await lastSlotDir(session)).toBe(slotB);
-      expect(sessionText(session.dir, session.id).startsWith(before)).toBe(true);
     },
-    HOST_TEST_TIMEOUT_MS,
+    THREAD_TEST_TIMEOUT_MS,
   );
 
   test(
     "a cancel aborts a held run: the run ends cancelled, the review aborted",
     async () => {
-      process.env.FAKE_PI_GATE = join(caseDir, "never");
+      process.env.FAKE_REVIEW_GATE = join(caseDir, "never");
       let isCancelled = false;
       const cancelled = () => isCancelled;
       await withRoleSlot(slotRequest(undefined, cancelled), async (slot) => {
@@ -165,35 +149,39 @@ describe("role children in reading folders, with the host's fake pi", () => {
         expect(await runReviewer(reviewerLaunch(slot, { cancelled }))).toMatchObject({ status: "aborted", findings: [] });
       });
     },
-    HOST_TEST_TIMEOUT_MS,
+    THREAD_TEST_TIMEOUT_MS,
   );
 
   test(
-    "runReviewer with the fake pi reviewer (FAKE_VERDICT_wave=unchanged) checks the claim against the changed paths",
+    "a finding that claims a file unchanged is checked against the changed paths",
     async () => {
+      agents.isolated();
+      const claim = { file: "x.txt", line: null, severity: "major", text: "x.txt is unchanged", unchanged: true };
+      const prompt = fakePiPrompt(reply(JSON.stringify({ findings: [claim] })));
       const cases = [
         { changed: ["a.txt", "x.txt"], severity: "minor", checked: true },
         { changed: ["a.txt"], severity: "major", checked: false },
       ];
       for (const { changed, severity, checked } of cases) {
-        const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { changed, values: { FAKE_VERDICT_wave: "unchanged" } })));
+        const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, changed })));
         expect(run?.findings).toHaveLength(1);
         expect(run?.findings[0]).toMatchObject({ file: "x.txt", severity, unchanged: true });
         expect(run?.findings[0].text.includes("checked:")).toBe(checked);
       }
     },
-    HOST_TEST_TIMEOUT_MS,
+    THREAD_TEST_TIMEOUT_MS,
   );
 
   test(
-    "a rate-limited run runs again in the same session and slot",
+    "a rate-limited run runs again in the same thread and slot",
     async () => {
       process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
       const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { values: { FAKE_RATE_LIMIT: "1" } })));
       expect(run).toMatchObject({ status: "ok", sessionId: "wave-session" });
-      expect(noted<{ sessionId: string }>("rate_limited").map((call) => call.sessionId)).toEqual(["wave-session"]);
+      const thread = await sessionThread({ dir: join(caseDir, "reviews"), id: "wave-session" });
+      expect(noted<{ sessionId: string }>("rate_limited").map((call) => call.sessionId)).toEqual([thread!]);
     },
-    HOST_TEST_TIMEOUT_MS,
+    THREAD_TEST_TIMEOUT_MS,
   );
 });
 

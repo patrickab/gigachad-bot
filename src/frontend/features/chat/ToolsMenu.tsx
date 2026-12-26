@@ -6,7 +6,7 @@
 import type { ReactNode } from "react"
 import { type LucideIcon, Check, LayoutGrid } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { COMPOSER_ICON_BUTTON } from "@/components/ui/Composer"
+import { COMPOSER_ICON_BUTTON } from "@/components/ui/ComposerMicButton"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { COMPOSER_MENU_CLASS } from "@/features/conversation/composer/ComposerControls"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"

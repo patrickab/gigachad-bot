@@ -10,7 +10,7 @@ import { expect } from "bun:test";
 import { dirname, join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { planCentral } from "../plan/plan-store.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { git, startPlanStore } from "../task/core-test-kit.ts";

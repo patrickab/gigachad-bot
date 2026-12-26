@@ -120,7 +120,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`MoveSessionInput`](service/moveSession.ts.md#interface-MoveSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:31` |
 | [`PI_BARE_CAPABILITIES`](service/sessionMethods.ts.md#interface-PI_BARE_CAPABILITIES) | constant | ×1 | ×1 | The capabilities of `pi-bare` as the built-in operation groups declare them. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:99` |
 | [`PROTOCOL_VERSION`](service/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new… | `packages/harness-bridge/src/pi/service/protocol.ts:27` |
-| [`PendingInput`](service/turnControl.ts.md#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:89` |
+| [`PendingInput`](service/turnControl.ts.md#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:90` |
 | [`PinInput`](service/marks.ts.md#interface-PinInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/marks.ts:20` |
 | [`RENAME_METHODS`](service/rename.ts.md#interface-RENAME_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/rename.ts:13-15` |
 | [`RESOURCE_USAGE_METHODS`](service/resourceUsage.ts.md#interface-RESOURCE_USAGE_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id }`. | `packages/harness-bridge/src/pi/service/resourceUsage.ts:10-12` |
@@ -135,14 +135,14 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`SESSION_DELETION_METHODS`](service/sessionDeletion.ts.md#interface-SESSION_DELETION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:20-22` |
 | [`SET_AGENT_METHODS`](service/setAgent.ts.md#interface-SET_AGENT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, agent }`. | `packages/harness-bridge/src/pi/service/setAgent.ts:26-28` |
 | [`SearchInput`](service/search.ts.md#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:43` |
-| [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:80-86` |
+| [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:81-87` |
 | [`ServiceFrame`](service/protocol.ts.md#interface-ServiceFrame) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/protocol.ts:76-79` |
 | [`ServiceInfo`](service/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/protocol.ts:52-60` |
 | [`ServiceLaunch`](service/server.ts.md#interface-ServiceLaunch) | type | ×1 | ×6 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/service/server.ts:52-60` |
 | [`ServicePaths`](service/paths.ts.md#interface-ServicePaths) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/paths.ts:17-26` |
 | [`TOOL_HOOK_METHODS`](service/toolHooks.ts.md#interface-TOOL_HOOK_METHODS) | constant | ×1 | ×3 | The service methods `runHooks.ts` calls for `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:51-55` |
 | [`TOOL_LIMIT_METHODS`](service/toolLimit.ts.md#interface-TOOL_LIMIT_METHODS) | constant | ×1 | ×2 | `createSession` and `setAgent` of a definition with a `toolLimit`; inputs and outputs as without one. | `packages/harness-bridge/src/pi/service/toolLimit.ts:11-14` |
-| [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:66-74` |
+| [`TURN_CONTROL_METHODS`](service/turnControl.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:67-75` |
 | [`USAGE_METER_METHODS`](service/usageMeters.ts.md#interface-USAGE_METER_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/usageMeters.ts:12-14` |
 | [`UsageInput`](service/usageMeters.ts.md#interface-UsageInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/usageMeters.ts:16` |
 | [`WireHarness`](service/sessionMethods.ts.md#interface-WireHarness) | type | ×1 | ×1 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:102` |
@@ -370,7 +370,7 @@ export const PROTOCOL_VERSION
 Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
 method needs no raise.
 
-**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:89` · type · ×1 files · ×2 uses
+**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:90` · type · ×1 files · ×2 uses
 
 ```ts
 export type PendingInput
@@ -476,7 +476,7 @@ The service method of the `Engine` operation of the same name; input `{ id, agen
 export type SearchInput
 ```
 
-**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:80-86` · type · ×1 files · ×1 uses
+**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:81-87` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendInput
@@ -524,7 +524,7 @@ export const TOOL_LIMIT_METHODS
 
 `createSession` and `setAgent` of a definition with a `toolLimit`; inputs and outputs as without one.
 
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:66-74` · constant · ×1 files · ×7 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:67-75` · constant · ×1 files · ×7 uses
 
 ```ts
 export const TURN_CONTROL_METHODS

@@ -8,7 +8,7 @@
  * - Provides `TASK_BODY_PROPERTIES`, the pi-schema properties every writer of a task shares; `checkTaskBody` adds the
  *   rules across fields a schema does not hold (request or change, tests with change)
  */
-import { arr, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { arr, obj, oneOf, opt, str } from "harness-bridge/schema";
 import { FactoryError, isRecord } from "../base/util.ts";
 
 export const TEST_KINDS = ["acceptance", "lasting", "ui"] as const;

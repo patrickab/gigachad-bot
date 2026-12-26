@@ -50,11 +50,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PI_BARE_HARNESS`](#interface-PI_BARE_HARNESS) | constant | ×3 | ×5 |  | `packages/harness-bridge/src/pi/definition.ts:35` |
-| [`ResolvedPiDefinition`](#interface-ResolvedPiDefinition) | type | ×2 | ×3 | An agent definition as a Pi launch applies it; every check passed. | `packages/harness-bridge/src/pi/definition.ts:50-68` |
-| [`validatePiDefinition`](#interface-validatePiDefinition) | function | ×2 | ×2 | Rejects `agent` as `createSession` and `setAgent` must for `pi-bare`; reads its context files. | `packages/harness-bridge/src/pi/definition.ts:71-73` |
-| [`isAllowedByLimit`](#interface-isAllowedByLimit) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/definition.ts:86-89` |
-| [`labelledContextBlock`](#interface-labelledContextBlock) | function | ×1 | ×1 | The context file at `path` as the contract's `&lt;project_instructions>` block, its content verbatim. | `packages/harness-bridge/src/pi/definition.ts:102-108` |
-| [`resolvePiDefinition`](#interface-resolvePiDefinition) | function | ×1 | ×1 | The parts a Pi launch passes for `agent`; rejects what Pi cannot apply exactly. | `packages/harness-bridge/src/pi/definition.ts:76-84` |
+| [`ResolvedPiDefinition`](#interface-ResolvedPiDefinition) | type | ×2 | ×3 | An agent definition as a Pi launch applies it; every check passed. | `packages/harness-bridge/src/pi/definition.ts:53-72` |
+| [`validatePiDefinition`](#interface-validatePiDefinition) | function | ×2 | ×2 | Rejects `agent` as `createSession` and `setAgent` must for `pi-bare`; reads its context files. | `packages/harness-bridge/src/pi/definition.ts:75-77` |
+| [`isAllowedByLimit`](#interface-isAllowedByLimit) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/definition.ts:90-93` |
+| [`labelledContextBlock`](#interface-labelledContextBlock) | function | ×1 | ×1 | The context file at `path` as the contract's `&lt;project_instructions>` block, its content verbatim. | `packages/harness-bridge/src/pi/definition.ts:106-112` |
+| [`resolvePiDefinition`](#interface-resolvePiDefinition) | function | ×1 | ×1 | The parts a Pi launch passes for `agent`; rejects what Pi cannot apply exactly. | `packages/harness-bridge/src/pi/definition.ts:80-88` |
 
 <a id="interface-PI_BARE_HARNESS"></a>
 
@@ -66,7 +66,7 @@ export const PI_BARE_HARNESS
 
 <a id="interface-ResolvedPiDefinition"></a>
 
-**`ResolvedPiDefinition`** · `packages/harness-bridge/src/pi/definition.ts:50-68` · type · ×2 files · ×3 uses
+**`ResolvedPiDefinition`** · `packages/harness-bridge/src/pi/definition.ts:53-72` · type · ×2 files · ×3 uses
 
 ```ts
 export type ResolvedPiDefinition
@@ -76,7 +76,7 @@ An agent definition as a Pi launch applies it; every check passed.
 
 <a id="interface-validatePiDefinition"></a>
 
-**`validatePiDefinition`** · `packages/harness-bridge/src/pi/definition.ts:71-73` · function · ×2 files · ×2 uses
+**`validatePiDefinition`** · `packages/harness-bridge/src/pi/definition.ts:75-77` · function · ×2 files · ×2 uses
 
 ```ts
 export async function validatePiDefinition(agent: AgentDefinition): Promise<void>
@@ -86,7 +86,7 @@ Rejects `agent` as `createSession` and `setAgent` must for `pi-bare`; reads its 
 
 <a id="interface-isAllowedByLimit"></a>
 
-**`isAllowedByLimit`** · `packages/harness-bridge/src/pi/definition.ts:86-89` · function · ×1 files · ×1 uses
+**`isAllowedByLimit`** · `packages/harness-bridge/src/pi/definition.ts:90-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function isAllowedByLimit(tool: string, toolLimit: AgentDefinition["toolLimit"]): boolean
@@ -94,7 +94,7 @@ export function isAllowedByLimit(tool: string, toolLimit: AgentDefinition["toolL
 
 <a id="interface-labelledContextBlock"></a>
 
-**`labelledContextBlock`** · `packages/harness-bridge/src/pi/definition.ts:102-108` · function · ×1 files · ×1 uses
+**`labelledContextBlock`** · `packages/harness-bridge/src/pi/definition.ts:106-112` · function · ×1 files · ×1 uses
 
 ```ts
 export async function labelledContextBlock(path: string): Promise<string>
@@ -104,7 +104,7 @@ The context file at `path` as the contract's `<project_instructions>` block, its
 
 <a id="interface-resolvePiDefinition"></a>
 
-**`resolvePiDefinition`** · `packages/harness-bridge/src/pi/definition.ts:76-84` · function · ×1 files · ×1 uses
+**`resolvePiDefinition`** · `packages/harness-bridge/src/pi/definition.ts:80-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolvePiDefinition(agent: AgentDefinition): Promise<ResolvedPiDefinition>

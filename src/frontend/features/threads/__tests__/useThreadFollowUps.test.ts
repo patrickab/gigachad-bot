@@ -55,6 +55,9 @@ let sendFailure: SendFailure | null = null
 /** The user messages `/items` answers, per thread; null: the read fails. */
 let userTexts: Record<string, string[]> | null = {}
 
+/** A user message before the newest page, which only a read of the whole thread answers. */
+let unloadedText: string | null = null
+
 /** The bodies posted to `/send`, per thread. */
 const sent: { threadId: string; text: string; mode: string }[] = []
 
@@ -67,7 +70,7 @@ function refusal(status: number, detail: unknown): Response {
 }
 
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const path = new URL(String(input)).pathname
+  const { pathname: path, searchParams } = new URL(input instanceof Request ? input.url : String(input))
   const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   switch (rest) {
     case "":
@@ -75,9 +78,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     case "/items":
       if (userTexts === null) return refusal(503, "genai-host is not reachable")
       return jsonResponse({
-        items: (userTexts[threadId] ?? []).map((text, index) => (
-          { id: `u${index}`, turn: `t${index}`, at, type: "user", content: [{ type: "text", text }] }
-        )),
+        items: [
+          ...(unloadedText !== null && searchParams.has("whole") ? [{ id: "old", text: unloadedText }] : []),
+          ...(userTexts[threadId] ?? []).map((text, index) => ({ id: `u${index}`, text })),
+        ].map(({ id, text }) => ({ id, turn: `t-${id}`, at, type: "user", content: [{ type: "text", text }] })),
+        earlier: unloadedText !== null && !searchParams.has("whole") ? { before: "u0", toolNames: {} } : null,
       })
     case "/checkpoints":
       return jsonResponse([])
@@ -265,6 +270,17 @@ describe("useThreadFollowUps", () => {
     sendFailure = null
     await pass(20_000)
     expect(textsSentTo("lost")).toEqual([])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("sends a held text again although an older message that is not loaded contains it", async () => {
+    userTexts = { long: ["hello"] }
+    unloadedText = "go on with the plan"
+    const followUps = await mountFailed("long", "unreachable")
+
+    sendFailure = null
+    await pass(20_000)
+    expect(textsSentTo("long")).toEqual(["go on"])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 

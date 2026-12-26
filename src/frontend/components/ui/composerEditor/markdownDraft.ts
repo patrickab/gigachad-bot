@@ -2,13 +2,13 @@
 // - List and pair editing (`markdownEditing`, `Prec.high`: a host's own keys go to `Prec.highest`), highlighting, live math, undo
 // - Code fences highlight the languages of `CODE_LANGUAGES`, each package loaded on its first fence
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown"
 import { LanguageDescription, type LanguageSupport } from "@codemirror/language"
 import type { Extension } from "@codemirror/state"
 import { EditorView, keymap } from "@codemirror/view"
 import { composerHighlighting } from "./composerHighlighting"
 import { liveMath } from "./liveMath"
 import { markdownEditing } from "./markdownEditing"
+import { draftMarkdown } from "./markdownLanguage"
 
 /** A code-fence language, matched by its name, an alias or a file extension, its package loaded on first use. */
 function codeLanguage(name: string, alias: string[], extensions: string[], load: () => Promise<LanguageSupport>): LanguageDescription {
@@ -33,8 +33,7 @@ const CODE_LANGUAGES: LanguageDescription[] = [
 ]
 
 export const MARKDOWN_DRAFT: Extension[] = [
-  // Without its keymap: `markdownEditing()` owns the keys in lists
-  markdown({ base: markdownLanguage, codeLanguages: CODE_LANGUAGES, addKeymap: false }),
+  draftMarkdown(CODE_LANGUAGES),
   // Grammarly rewrites the editor's DOM behind CodeMirror's back
   EditorView.contentAttributes.of({ "data-gramm": "false", "data-gramm_editor": "false", "data-enable-grammarly": "false" }),
   history(),

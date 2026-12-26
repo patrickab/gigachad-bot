@@ -8,13 +8,16 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import { agentActions, factoryToolDescription, factoryToolParameters } from "../actions/factory-tool.ts";
 import { connectPi } from "harness-bridge/pi";
 import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
 import { connectEngine } from "../base/engine.ts";
 import { lockHeld } from "../base/lock.ts";
-import { agentConfigPath, ownFactoryRoot, releasesDir } from "../base/settings.ts";
+import { agentConfigPath } from "../base/settings.ts";
+import { ownFactoryRoot } from "../base/release-roots.ts";
+import { releasesDir } from "../base/home.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { fakePiEngine, TASK_ENTRY, until, writeSession, type FakePiEngine } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -101,7 +104,7 @@ beforeAll(async () => {
   process.env.PI_CODING_AGENT_DIR = join(root, "agent");
   await mkdir(join(root, "agent", "factory"), { recursive: true });
   pi = fakePiEngine(root);
-  await writeFile(agentConfigPath(), pi.agentsYaml({ agents: false }));
+  await writeFile(agentConfigPath(), pi.agentsYaml());
   engine = (await connectEngine(() => {}))!;
 }, ENGINE_START_TIMEOUT_MS);
 
@@ -131,6 +134,60 @@ test("a bound grant lists its tools and runs them with the thread record's value
   await stopToolServer();
   await toolServerFor({ role: "scout", tools: [] });
   expect(await callMcpTool(entry, "git", PRINT_CWD_AND_VALUE)).toEqual(printed);
+});
+
+test("a coder's thread is listed its own factory actions and an orchestrator's thread its own", async () => {
+  for (const role of ["coder", "orchestrator"] as const) {
+    const entry = await boundEntry(role, ["factory"], `session-listing-${role}`);
+    const actions = agentActions(role);
+
+    expect<unknown>(await listMcpTools(entry)).toEqual([{ name: "factory", description: factoryToolDescription(actions), inputSchema: factoryToolParameters(actions) }]);
+  }
+});
+
+test("two dependent calls of one thread sent together take effect in order while another thread's call does not wait", async () => {
+  const launchRoot = join(root, "recording-release");
+  const effects = join(root, "call-effects");
+  // Holds the first call open: a running call is waited for, so the other thread's call takes any time it needs.
+  const gate = join(root, "first-call-gate");
+  await mkdir(join(launchRoot, "src"), { recursive: true });
+  await writeFile(
+    join(launchRoot, "src", "agent-call.ts"),
+    `import { appendFileSync, existsSync } from "node:fs";
+const { call } = await Bun.stdin.json();
+while (call === "first" && !existsSync("${gate}")) await Bun.sleep(10);
+appendFileSync("${effects}", call + "\\n");
+console.log(JSON.stringify({ text: "done", isError: false }));`,
+  );
+  const orchestratorThread = async (session: string) => {
+    await writeThreadRecord(session, { role: "orchestrator", values: {}, factoryRoot: launchRoot });
+    return boundEntry("orchestrator", ["contract_write", "factory"], session);
+  };
+  // A JSON-RPC request with an id of the test's choice: the ids are the order the model wrote the calls in.
+  const post = async ({ url, headers }: McpHttpEntry, id: number, method: string, params: object) => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+    });
+    return response.text();
+  };
+  const call = (entry: McpHttpEntry, id: number, tool: string, name: string) => post(entry, id, "tools/call", { name: tool, arguments: { call: name } });
+  const effectsSoFar = async () => (await readFile(effects, "utf8")).trim().split("\n");
+  const entry = await orchestratorThread("session-ordered");
+  const other = await orchestratorThread("session-other");
+  await post(entry, 1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+
+  // The later call arrives first.
+  const second = call(entry, 3, "factory", "second");
+  await Bun.sleep(200);
+  const first = call(entry, 2, "contract_write", "first");
+  await callMcpTool(other, "factory", { call: "other" });
+  expect(await effectsSoFar()).toEqual(["other"]);
+  await writeFile(gate, "");
+  await Promise.all([first, second]);
+
+  expect(await effectsSoFar()).toEqual(["other", "first", "second"]);
 });
 
 test(

@@ -8,7 +8,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { ASSIGNMENT_ENV } from "../pi/agent-values.ts";
+import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import {
   caseTests,
   failure,
@@ -16,7 +16,7 @@ import {
   git,
   ID_1,
   makeCurrentRelease,
-  prompts,
+  messagesTaken,
   recordById,
   registeredRepo,
   spec,
@@ -30,8 +30,10 @@ import {
 import { liveRunners, stopRunners } from "../task/launch.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 // A suite that runs inside a factory pi would give the chats its role.
@@ -62,7 +64,7 @@ type Execute = (id: string, params: unknown, signal: undefined, onUpdate: undefi
 /** What a chat in `repo` that loaded the plugin from the release at `root` calls: its `factory` and `brainstorm` tools, answering their text. */
 async function openChat(root: string, repo: string) {
   const { registerFactoryTool } = (await import(join(root, "src/pi/register-factory-tool.ts"))) as typeof import("../pi/register-factory-tool.ts");
-  const { supervisorBrainstormTool } = (await import(join(root, "src/pi/brainstorm-session.ts"))) as typeof import("../pi/brainstorm-session.ts");
+  const { supervisorBrainstormTool } = (await import(join(root, "src/actions/brainstorm-session.ts"))) as typeof import("../actions/brainstorm-session.ts");
   const { openBrainstorm } = (await import(join(root, "src/plan/brainstorm.ts"))) as typeof import("../plan/brainstorm.ts");
   let execute: Execute | undefined;
   registerFactoryTool({ registerTool: (tool: { execute: Execute }) => (execute = tool.execute) } as unknown as ExtensionAPI);
@@ -224,7 +226,8 @@ describe("a start from an older release", () => {
     expect(error.message).toContain("broken release");
 
     writeFileSync(join(root, TASK_RUNNER), runner);
+    agents.isolated();
     await callAction("tasks.retry", { id: record.id, message: "try the other way" }, { sender: "orchestrator" });
-    await until(() => prompts().includes("From your orchestrator:\ntry the other way"));
+    await until(async () => (await messagesTaken(record)).includes("From your orchestrator:\ntry the other way"));
   }, 60_000);
 });

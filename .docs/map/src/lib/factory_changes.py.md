@@ -57,6 +57,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
+- [`src/lib/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/factory_supervisors.py`](factory_supervisors.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 
@@ -64,8 +65,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`factory_home`](#interface-factory_home) | function | ×2 | ×2 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:113-115` |
 | [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:219-352` |
-| [`factory_home`](#interface-factory_home) | function | ×1 | ×1 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:113-115` |
 | [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:58` |
 | [`IDLE_ANSWER_MS`](#interface-IDLE_ANSWER_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:60` |
 | [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:56` |
@@ -76,6 +77,16 @@ Facts:
 | [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:186-188` |
 | [`scan_below`](#interface-scan_below) | function | ×0 | ×0 | The folders to watch at and below the real paths *starts*, and the memory store's own, which are few. | `src/lib/factory_changes.py:176-183` |
 
+<a id="interface-factory_home"></a>
+
+**`factory_home`** · `src/lib/factory_changes.py:113-115` · function · ×2 files · ×2 uses
+
+```python
+def factory_home() -> Path
+```
+
+The factory's state folder in Pi's agent folder, resolved on every call.
+
 <a id="interface-FactoryChanges"></a>
 
 **`FactoryChanges`** · `src/lib/factory_changes.py:219-352` · class · ×1 files · ×3 uses
@@ -85,16 +96,6 @@ class FactoryChanges
 ```
 
 The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop.
-
-<a id="interface-factory_home"></a>
-
-**`factory_home`** · `src/lib/factory_changes.py:113-115` · function · ×1 files · ×1 uses
-
-```python
-def factory_home() -> Path
-```
-
-The factory's state folder in Pi's agent folder, resolved on every call.
 
 <a id="interface-BATCH_MS"></a>
 

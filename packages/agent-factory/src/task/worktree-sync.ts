@@ -7,14 +7,16 @@
  *   mainBranch is the repository's target and only a green tip (`targetGate`) merges. The coder is told only of a
  *   conflict, or, outside a wave, of an affected sync: a wave's orchestrator hears of the rest from the wave's sync record
  * - A task on a stack commit is not synced: its merge, which starts once the stack landed, brings the mainBranch in
- * - `worktreeRefusal`: the one check that a file-writing tool call stays inside the task worktree, for both paths
+ * - `worktreeRefusal`: the one check that a file-writing tool call stays inside the task worktree, for both paths. It
+ *   reads the paths from the call's own input, so both judge the form the model wrote; `bash` is not judged
  */
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { git, isAncestor, primaryCheckout, stackInHistory } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
-import { errorText } from "../base/util.ts";
+import { errorText, isRecord } from "../base/util.ts";
 import { affectedFiles, changedFiles, syncMessage, syncWorktree, targetGate, touchedFiles, type SyncRecords } from "../central/central.ts";
 import type { Task } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
@@ -59,9 +61,21 @@ async function syncNotice(exec: Exec, cwd: string, task: Pick<Task, "branch" | "
   return syncMessage({ cwd, ...sync, files }, syncRecords);
 }
 
-/** `path` resolved from `cwd` as Pi's tools resolve it (`@` and `~` prefixes), symlinks of its existing part followed. */
+/** A `hashline_edit` input's file headers (`[PATH#TAG]`) and move targets (`MV PATH`); its body rows start with `+`. */
+const HASHLINE_TARGETS = /^(?:\[(.+)#[0-9A-Fa-f]{4}\]|MV\s+(.+?))\s*$/gm;
+
+/** The paths a call of a file-writing tool changes, as the call names them; none for any other tool. */
+function writtenPaths(tool: string, input: unknown): string[] {
+  if (!isRecord(input)) return [];
+  if (tool === "write" || tool === "edit") return typeof input.path === "string" ? [input.path] : [];
+  if (tool !== "hashline_edit" || typeof input.input !== "string") return [];
+  return [...input.input.matchAll(HASHLINE_TARGETS)].map((match) => match[1] ?? match[2] ?? "");
+}
+
+/** `path` resolved from `cwd` as Pi's tools resolve it (`@`, `~`, `file://`), symlinks of its existing part followed. */
 function realTarget(path: string, cwd: string): string {
-  const expanded = path.replace(/^@/, "").replace(/^~(?=$|\/)/, homedir());
+  const unprefixed = path.replace(/^@/, "").replace(/^~(?=$|\/)/, homedir());
+  const expanded = unprefixed.startsWith("file://") ? fileURLToPath(unprefixed) : unprefixed;
   const missingParts: string[] = [];
   let existing = resolve(cwd, expanded);
   while (!existsSync(existing)) {
@@ -76,10 +90,10 @@ function isInside(root: string, path: string): boolean {
   return fromRoot !== ".." && !fromRoot.startsWith(`..${sep}`) && !isAbsolute(fromRoot);
 }
 
-/** Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. */
-export function worktreeRefusal(tool: string, paths: readonly string[], cwd: string): string | null {
+/** Why the call of `tool` with `input` must not run: it writes outside the worktree `cwd`; null when it may. */
+export function worktreeRefusal(tool: string, input: unknown, cwd: string): string | null {
   const worktree = realpathSync(cwd);
-  const outside = paths.filter((path) => !isInside(worktree, realTarget(path, cwd)));
+  const outside = writtenPaths(tool, input).filter((path) => !isInside(worktree, realTarget(path, cwd)));
   if (outside.length === 0) return null;
   return `${tool} refused: ${outside.join(", ")} lies outside your worktree ${worktree}. Write with paths relative to the worktree; a path into the repository's main checkout means the same relative path in the worktree`;
 }

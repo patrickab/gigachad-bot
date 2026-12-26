@@ -60,9 +60,7 @@ Facts:
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
-- [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-detail-tui.ts`](../pi/task-detail-tui.ts.md)
-- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/owner-notes.ts`](../plan/owner-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
@@ -85,6 +83,7 @@ Facts:
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
 - [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
 - [`packages/agent-factory/src/wave/gates-prove-runner.ts`](gates-prove-runner.ts.md)
+- [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
@@ -120,7 +119,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`waveFinal`](#interface-waveFinal) | constant | ×29 | ×53 |  | `packages/agent-factory/src/wave/wave-record.ts:71` |
 | [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×76 |  | `packages/agent-factory/src/wave/wave-record.ts:216-220` |
-| [`WaveFold`](#interface-WaveFold) | interface | ×23 | ×150 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:249-295` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×23 | ×149 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:249-295` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×35 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:214` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×12 | ×36 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:113-180` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×7 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:97` |
@@ -183,7 +182,7 @@ export interface WaveFile
 
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:249-295` · interface · ×23 files · ×150 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:249-295` · interface · ×23 files · ×149 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration

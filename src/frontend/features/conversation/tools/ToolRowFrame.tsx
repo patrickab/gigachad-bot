@@ -12,7 +12,7 @@ import type { ToolCategory } from "./format"
 import type { TextContent, ToolRun } from "./types"
 import "./tools.css"
 
-/** The text blocks of a run's result joined, null before it has one. */
+/** The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). */
 export function runResultText(run: ToolRun | undefined): string | null {
   if (!run?.result) return null
   return run.result.content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n")

@@ -5,7 +5,7 @@
  *   validator throws an error naming the broken rule. Without them the ask is free text (`question` may span lines)
  * - The rendering is what every text reader shows (notices, the orchestrator's answer turn, task detail)
  */
-import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, obj, opt, str } from "harness-bridge/schema";
 import type { DecisionAsk, DecisionOption } from "../answers.ts";
 
 /** The structured fields an ask tool's params spread beside its own `question`. */

@@ -7,6 +7,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below
+- `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
 - Consumers never import engine types: everything they need is in this package's contract
 
@@ -100,6 +101,7 @@ You are the coder.
   - `agentDirFiles`: config an extension must own as regular files; symlinked config breaks extensions that refuse symlinked paths or replace files atomically
 - `settingsKeys`: keys copied from the user's Pi `settings.json` into the thread's settings; a missing one is skipped
 - `codemode` (role file key `harness.pi-bare.codemode: true`): turns Pi's built-in codemode tool on for the session; off when absent, `invalid_input` when not a boolean (see "Codemode" under the Pi engine's "Limits")
+- `slice`: systemd user slice (`a-b.slice`) the session's Pi process runs in, with all it starts; default the engine service's, ignored where the engine starts no scope, `invalid_input` for another name
 - `agentDirEntries` and `settingsKeys` are validated in every `harness.<id>` block that holds them; files need not exist at load time
 - `agentDirFiles` is not validated by `loadRole`; the adapter validates it at `createSession`
 
@@ -654,7 +656,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 | `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit`: tools outside it are neither declared nor callable |
-| `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own, which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
+| `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
 
@@ -808,6 +810,11 @@ What a tool gets and returns:
 | `ToolResult.uiOnly` | Long output for the consumer's UI only; never reaches the model |
 
 - A `call` that throws answers `isError: true` with the error's message as text
+- `Tool.listingFor(role)`, when set, is the description and input schema a token of that role is listed
+- `Tool.inOrder`: the calls one thread makes of the tools marked so run one after another, in the order the model wrote them
+  - They arrive in any order; the JSON-RPC ids keep the order, which relies on a client numbering its requests consecutively in send order, as Pi's does
+  - Unmarked tools and other threads never wait; a marked call waits at most 2 s for a missing id and 60 s for a running call
+  - A cancelled or revoked call that still waits never runs
 - The server sets no idle or request timeout: a call may block as long as its tool waits
 - A client may still give up on a long call by its own timeout (Pi's MCP client after 60 s)
   - The server sends it a progress notification every `progressIntervalMs` (option of `createToolServer`, default 15 s), but only when the client passed a progress token with the call

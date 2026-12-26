@@ -8,7 +8,7 @@ The toggles for the chat's tools, an action of the message box.
 
 ## Imports
 
-- [`src/frontend/components/ui/Composer.tsx`](../../components/ui/Composer.tsx.md)
+- [`src/frontend/components/ui/ComposerMicButton.tsx`](../../components/ui/ComposerMicButton.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/features/chat/tools.ts`](tools.ts.md)
 - [`src/frontend/features/chat/useEnabledTools.ts`](useEnabledTools.ts.md)

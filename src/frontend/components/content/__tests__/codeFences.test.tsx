@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { render, waitFor } from "@testing-library/react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import "@/components/content/markdown/MarkdownRenderer"
 
 async function shownLanguage(fence: string, code: string): Promise<string | null> {
   const { container } = render(<LaTeXMarkdown content={`\`\`\`${fence}\n${code}\n\`\`\``} />)

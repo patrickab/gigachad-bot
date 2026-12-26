@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import asdict
+import json
 import threading
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from config import TEST_MODEL
 from lib.asset_store import AssetStore, StorageNotFoundError
 from lib.changes import UserScope
+from lib.chat_store import ChatStore
 from lib.json_docs import JsonDocs
 from lib.postgres_data_store import PostgresDataStore
 from lib.sandbox_service import PROMPT_MAX_LEN, SandboxRuntimeState, SandboxService
@@ -241,3 +243,20 @@ async def test_a_cancelled_call_holds_the_locks_until_its_save_ends(sandbox_serv
     with pytest.raises(asyncio.CancelledError):
         await call
     assert not sandbox_service._runtime.assets_lock.locked()
+
+
+async def test_a_stored_figure_goes_with_the_last_chat_that_shows_it(sandbox_service, data_store, asset_store) -> None:
+    figure = {"data": [{"type": "bar"}]}
+    key = await sandbox_service.store_figure(figure)
+    assert await sandbox_service.store_figure(figure) == key
+    assert json.loads(asset_store.read(key).content) == figure
+
+    shown = {"role": "assistant", "content": "", "tool_calls": [{"id": "1", "name": "sandbox_plot", "detail": {"figureAsset": key}}]}
+    ChatStore(data_store=data_store).save("c.json", {"chat_id": "c", "messages": [shown]})
+    sha256 = key.rsplit("/", 1)[1]
+    await sandbox_service.delete_unused_assets({sha256})
+    assert asset_store.stat(key) is not None
+
+    ChatStore(data_store=data_store).delete("c.json")
+    await sandbox_service.delete_unused_assets({sha256})
+    assert asset_store.stat(key) is None

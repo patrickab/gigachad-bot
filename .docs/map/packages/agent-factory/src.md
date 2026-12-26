@@ -2,7 +2,7 @@
 
 Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
 
-People, supervising agent sessions and other apps hand work to the factory and get back checked, merged changes. Work comes in three sizes: a task is one agent's change on its own branch, a wave is a group of tasks that is reviewed and lands together, and a plan is a set of specifications built as waves, in parallel unless one builds on another, that lands as a whole. Agents outside the factory can also get a workspace, a long-lived branch and folder of their own that lands through the same merge step. The files at the top level are the ways in, the published answer types with samples of them, the release script and the test setup.
+People, supervising agent sessions and other apps hand work to the factory and get back checked, merged changes. Work comes in three sizes: a task is one agent's change on its own branch, a wave is a group of tasks that is reviewed and lands together, and a plan is a set of specifications built as waves, in parallel unless one builds on another, that lands as a whole. Agents outside the factory can also get a workspace, a long-lived branch and folder of their own that lands through the same merge step. The files at the top level are the ways in, the published answer types with samples of them, the texts clients show about tasks, orchestrators and reviews (`detail-text.ts`), the release script and the test setup.
 
 A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or a tool call of an agent thread (`agent-call.ts`). The first two run it, except `factory slot` and `factory borrow`, through the table of commands in `actions/`, which checks the parameters and hands over to the directory that does the work, mostly `task/`, `wave/`, `plan/` or `workspace/`; a thread's call runs a tool from the tables of its role instead, and its `factory` tool goes back through the shell command. Long work goes on in detached background processes, whose coding agents work in folders leased from `pool/`. Plans, waves and workspaces each collect their work on a branch of their own; `central/` holds what these branches share: creating them, bringing a moved target into them and landing them, through the merge step in `task/` that moves the target branch. Progress lives in logs and records on disk, not in a process, so work whose process died can be repeated, picked up or reported as blocked. `notify/` works out what the session that started the work must be told, or for a plan's wave that names no session every supervising session of its repository; the factory's plugin in `pi/` delivers it, or the factory's tool server in `agents/` when the supervisor is a thread of an agent engine.
 
@@ -29,7 +29,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`actions/`](src/actions.md)                      | Defines the agent factory's commands and the one tool through which agents call those offered to their role. |
+| [`actions/`](src/actions.md)                      | Defines the agent factory's commands and the tools through which agents call them and do their work. |
 | [`agents/`](src/agents.md)                        | Prepares, runs and records the factory's agents: their prompts, tools and scouts, and what each one cost. |
 | [`base/`](src/base.md)                            | Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts. |
 | [`central/`](src/central.md)                      | Defines the long-lived branch on which a plan, wave or chat collects its work, and the rules in which they differ. |
@@ -71,16 +71,17 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/agent-roles.ts:212` |
-| [`AgentWay`](src/answers.ts.md#interface-AgentWay) | type | ×1 | ×6 | How an agent runs: an assignment of a warm Pi in a pi-slot host, or a session of harness-bridge's engine. | `packages/agent-factory/src/answers.ts:363` |
+| [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×1 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:614` |
+| [`PiEvent`](src/pool/launch-record.ts.md#interface-PiEvent) | type | ×1 | ×1 |  | `packages/agent-factory/src/pool/launch-record.ts:24` |
 | [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
+| [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-480` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:599-609` |
 | [`isBusy`](src/base/util.ts.md#interface-isBusy) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`listTasks`](src/task/tasks.ts.md#interface-listTasks) | function | ×1 | ×1 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
 | [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:219-221` |
 | [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:179-181` |
-| [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×1 | ×1 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:321-324` |
+| [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×1 | ×1 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:322-325` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:645-653` |
 | [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:633-637` |
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
@@ -90,19 +91,13 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
 | [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:212` · type · ×1 files · ×2 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×1 files · ×1 uses
 
 ```ts
-export type AgentRole
+export type AgentSession
 ```
 
-**`AgentWay`** · `packages/agent-factory/src/answers.ts:363` · type · ×1 files · ×6 uses
-
-```ts
-export type AgentWay
-```
-
-How an agent runs: an assignment of a warm Pi in a pi-slot host, or a session of harness-bridge's engine.
+An agent's Pi session: its folder and session id.
 
 **`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:614` · type · ×1 files · ×1 uses
 
@@ -112,11 +107,25 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
+**`PiEvent`** · `packages/agent-factory/src/pool/launch-record.ts:24` · type · ×1 files · ×1 uses
+
+```ts
+export type PiEvent
+```
+
 **`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface TaskRecord
 ```
+
+**`WaveView`** · `packages/agent-factory/src/answers.ts:427-480` · interface · ×1 files · ×3 uses
+
+```ts
+export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts">
+```
+
+A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks.
 
 **`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:599-609` · function · ×1 files · ×1 uses
 
@@ -150,7 +159,7 @@ Takes the task's lock for this process. Throws a `busy` FactoryError of one sent
 export function nonEmpty(value: unknown): string | undefined
 ```
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:321-324` · function · ×1 files · ×1 uses
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:322-325` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readWave(id: string): Promise<WaveFile>

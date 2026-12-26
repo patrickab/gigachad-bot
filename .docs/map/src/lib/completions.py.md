@@ -44,6 +44,7 @@ Facts:
 - [`src/backend/http_plumbing.py`](../backend/http_plumbing.py.md)
 - [`src/backend/routes/chat.py`](../backend/routes/chat.py.md)
 - [`src/backend/routes/ocr.py`](../backend/routes/ocr.py.md)
+- [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/lib/image_paths.py`](image_paths.py.md)
 - [`src/lib/sandbox_plot.py`](sandbox_plot.py.md)
 - [`src/lib/toolcalling.py`](toolcalling.py.md)
@@ -53,12 +54,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`THUMBNAIL_MIME`](#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/completions.py:190` |
 | [`downscale_img`](#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI. | `src/lib/completions.py:168-187` |
+| [`image_thumbnail`](#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/completions.py:195-204` |
 | [`ModelNotServed`](#interface-ModelNotServed) | class | ×0 | ×0 | The gateway serves no model under the selector's gateway id. | `src/lib/completions.py:43-44` |
 | [`build_messages`](#interface-build_messages) | function | ×0 | ×0 | The system prompt, *history*, then the user turn carrying *img* as image parts. | `src/lib/completions.py:143-160` |
 | [`stream`](#interface-stream) | function | ×0 | ×0 | Stream a completion's raw chunks, usage last. *tools* are offered with `tool_choice` auto. | `src/lib/completions.py:82-93` |
 | [`stream_text`](#interface-stream_text) | function | ×0 | ×0 | Stream answer text with reasoning wrapped in `&lt;thought>` tags, then one usage dict. | `src/lib/completions.py:96-123` |
 | [`text`](#interface-text) | function | ×0 | ×0 | One non-streaming completion's answer text. Blocks until the model is done. | `src/lib/completions.py:126-132` |
+
+<a id="interface-THUMBNAIL_MIME"></a>
+
+**`THUMBNAIL_MIME`** · `src/lib/completions.py:190` · constant · ×1 files · ×1 uses
+
+```python
+THUMBNAIL_MIME
+```
 
 <a id="interface-downscale_img"></a>
 
@@ -69,6 +80,16 @@ def downscale_img(img: bytes | str, max_tokens: int) -> str
 ```
 
 Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI.
+
+<a id="interface-image_thumbnail"></a>
+
+**`image_thumbnail`** · `src/lib/completions.py:195-204` · function · ×1 files · ×1 uses
+
+```python
+def image_thumbnail(content: bytes) -> bytes | None
+```
+
+*content* as a small WebP, None when it is no image Pillow reads or is smaller as it is.
 
 <a id="interface-ModelNotServed"></a>
 

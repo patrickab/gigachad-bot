@@ -30,7 +30,7 @@ from lib.host_access import host_readable, linked_worktree_of
 from lib.wiki_links import resolve_wiki_content
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from lib.file_roots_repository import FileRootRepository
 
@@ -62,6 +62,24 @@ def _with_windows_line_endings(text: str) -> str:
 
 def _resolved(path: str) -> Path:
     return Path(path).expanduser().resolve()
+
+
+def folders_shown(expanded: Iterable[str], whole: Iterable[str]) -> Callable[[str], bool]:
+    """Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both.
+
+    The folders directly in an expanded one are listed too, so that opening one of them next needs no wait.
+    The paths are only compared with those of listed folders, so one outside the roots shows nothing.
+    """
+    whole_folders = {Path(path) for path in whole}
+    expanded_folders = {Path(path) for path in expanded}
+    targets = expanded_folders | whole_folders
+    listed = targets.union(*(path.parents for path in targets))
+
+    def is_open(path: str) -> bool:
+        folder = Path(path)
+        return folder in listed or folder.parent in expanded_folders or not whole_folders.isdisjoint(folder.parents)
+
+    return is_open
 
 
 class FileRoots:
@@ -209,11 +227,12 @@ class FileRoots:
                 raise
             return self.resolve(str(moved))
 
-    def tree(self, active_worktrees: Iterable[str] = ()) -> list[dict]:
+    def tree(self, active_worktrees: Iterable[str] = (), is_open: Callable[[str], bool] | None = None) -> list[dict]:
         """Nested folder/file tree per root for the sidebar FileTree. Empty folders are pruned.
 
         - A root listed with one of its worktrees in *active_worktrees* shows that worktree's files and path
         - `mount` always holds the registered root path
+        - With *is_open* a folder below a root has `children` only when its path is accepted (`folders_shown`)
         """
         active = {Path(path).expanduser().resolve() for path in active_worktrees}
         nodes = []
@@ -221,7 +240,7 @@ class FileRoots:
             if not root.is_dir():
                 continue
             shown = next((worktree for worktree in self.worktrees_of(root) if worktree in active), root) if active else root
-            children = build_tree(shown)
+            children = build_tree(shown, is_open=is_open)
             nodes.append({"name": root.name, "path": str(shown), "mount": str(root), "type": "root", "children": children})
         return nodes
 

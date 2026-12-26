@@ -1,11 +1,6 @@
-/**
- * The read-only guard of `bash`: reads, searches, tests and type checks pass, a command that writes is refused; and
- * that the scout's Pi extension (`scout-map-write.ts`) puts it before Pi's own `bash`.
- */
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+/** The read-only guard of `bash`: reads, searches, tests and type checks pass, a command that writes is refused. */
 import { expect, test } from "bun:test";
-import { bashRefusal } from "./read-only-bash.ts";
-import scoutExtension from "./scout-map-write.ts";
+import { bashRefusal } from "../base/read-only-bash.ts";
 
 const ALLOWED = [
   "git status --short",
@@ -84,19 +79,4 @@ const REFUSED = [
 test("bash under the read-only guard: reading and checking pass, writing is refused", () => {
   for (const command of ALLOWED) expect({ command, refusal: bashRefusal(command) }).toEqual({ command, refusal: null });
   for (const command of REFUSED) expect({ command, refused: bashRefusal(command) !== null }).toEqual({ command, refused: true });
-});
-
-test("the scout extension blocks a writing bash command before it runs and lets a reading one through", () => {
-  type ToolCallHandler = (event: unknown) => { block?: boolean } | undefined;
-  const toolCallHandlers: ToolCallHandler[] = [];
-  const pi = {
-    registerTool: () => {},
-    on: (event: string, handler: ToolCallHandler) => event === "tool_call" && toolCallHandlers.push(handler),
-  };
-  scoutExtension(pi as unknown as ExtensionAPI);
-  const isBlocked = (command: string) => toolCallHandlers.some((handler) => handler({ toolName: "bash", input: { command } })?.block === true);
-
-  expect(isBlocked("echo x > src/a.ts")).toBe(true);
-  expect(isBlocked("git commit -m x")).toBe(true);
-  expect(isBlocked("git log --oneline -5 | cat")).toBe(false);
 });

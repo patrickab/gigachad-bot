@@ -13,11 +13,11 @@ import { writeTask } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { deliveryRecordPath, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { procStart } from "../base/lock.ts";
-import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
-import * as cliCalls from "./tool.ts";
-import { startNotifier } from "./notifier.ts";
-import { startEngineSessionDelivery, startThreadSupervisors } from "./thread-supervisors.ts";
+import * as cliCalls from "../actions/factory-call.ts";
+import { startNotifier } from "../actions/notifier.ts";
+import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));

@@ -1,0 +1,147 @@
+# `packages/agent-factory/src/base/home.ts`
+
+Where the factory keeps its machine state: its home, the folders and lock paths in it that several areas share, and the…
+
+## Directory
+
+- [`packages/agent-factory/src/base/`](../base.md)
+
+## Imports
+
+- [`packages/agent-factory/src/base/util.ts`](util.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
+- [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
+- [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
+- [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
+- [`packages/agent-factory/src/base/engine.ts`](engine.ts.md)
+- [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
+- [`packages/agent-factory/src/base/models.ts`](models.ts.md)
+- [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
+- [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
+- [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
+- [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
+- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
+- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
+- [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
+- [`packages/agent-factory/src/notify/notified.ts`](../notify/notified.ts.md)
+- [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
+- [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
+- [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
+- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
+- [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
+- [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/release.ts`](../release.ts.md)
+- [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
+- [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
+- [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
+- [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
+- [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
+- [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
+- [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
+- [`packages/agent-factory/src/wave/stand-in-runners-test-kit.ts`](../wave/stand-in-runners-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/workspace/target-moved-runner.ts`](../workspace/target-moved-runner.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
+- [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`factoryHome`](#interface-factoryHome) | function | ×40 | ×49 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`releasesDir`](#interface-releasesDir) | function | ×6 | ×21 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
+| [`waveLockPath`](#interface-waveLockPath) | function | ×6 | ×12 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
+| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
+| [`registeredRepos`](#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:59-64` |
+| [`registerRepo`](#interface-registerRepo) | function | ×3 | ×3 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:54-56` |
+| [`wavesDir`](#interface-wavesDir) | function | ×3 | ×16 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/home.ts:30-32` |
+
+<a id="interface-factoryHome"></a>
+
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×40 files · ×49 uses
+
+```ts
+export function factoryHome(): string
+```
+
+The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
+its own whose `factory` links to the user's, and below that long path a socket exceeds the unix limit.
+
+<a id="interface-releasesDir"></a>
+
+**`releasesDir`** · `packages/agent-factory/src/base/home.ts:25-27` · function · ×6 files · ×21 uses
+
+```ts
+export function releasesDir(): string
+```
+
+The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run.
+
+<a id="interface-waveLockPath"></a>
+
+**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:35-37` · function · ×6 files · ×12 uses
+
+```ts
+export function waveLockPath(id: string): string
+```
+
+The wave runner's lock: whoever holds it is the wave's one runner.
+
+<a id="interface-repoDirName"></a>
+
+**`repoDirName`** · `packages/agent-factory/src/base/home.ts:40-42` · function · ×5 files · ×5 uses
+
+```ts
+export function repoDirName(repo: string): string
+```
+
+Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
+
+<a id="interface-registeredRepos"></a>
+
+**`registeredRepos`** · `packages/agent-factory/src/base/home.ts:59-64` · function · ×4 files · ×7 uses
+
+```ts
+export async function registeredRepos(): Promise<string[]>
+```
+
+The registered repositories, sorted.
+
+<a id="interface-registerRepo"></a>
+
+**`registerRepo`** · `packages/agent-factory/src/base/home.ts:54-56` · function · ×3 files · ×3 uses
+
+```ts
+export async function registerRepo(repo: string): Promise<void>
+```
+
+Registers `repo` (a primary checkout): its registration file, empty.
+
+<a id="interface-wavesDir"></a>
+
+**`wavesDir`** · `packages/agent-factory/src/base/home.ts:30-32` · function · ×3 files · ×16 uses
+
+```ts
+export function wavesDir(): string
+```
+
+What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers.

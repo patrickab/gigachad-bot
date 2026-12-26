@@ -1461,6 +1461,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fileroots/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search.
+         */
+        get: operations["search_api_fileroots_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fileroots/enabled": {
         parameters: {
             query?: never;
@@ -1513,6 +1533,10 @@ export interface paths {
         /**
          * List Tree
          * @description Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed.
+         *
+         *     *shallow* lists the roots' own entries, those of the *expanded* folders and of the folders in them, and everything
+         *     in the *whole* ones. Without it every folder is listed, tens of megabytes for a large mount: older desktop apps
+         *     still ask that way.
          */
         get: operations["list_tree_api_fileroots_tree_get"];
         put?: never;
@@ -2345,7 +2369,8 @@ export interface paths {
          * Get Threads
          * @description The user's threads but side questions, newest registered first; a filter left out does not filter.
          *
-         *     - Mounts the repositories of all the user's threads, filtered out ones included
+         *     - *thread_id* names the threads to answer, so a client re-reads the changed ones alone; one no list shows is left out
+         *     - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
          */
         get: operations["get_threads_api_threads_get"];
         put?: never;
@@ -2574,9 +2599,33 @@ export interface paths {
         };
         /**
          * Get Items
-         * @description The persisted transcript, oldest first, without unread extension output.
+         * @description A page of the persisted transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
+         *
+         *     `since` widens it back to that item, `whole` to the transcript's first.
+         *
+         *     Without unread extension output and with long tool outputs shortened.
          */
         get: operations["get_items_api_threads__thread_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/tool-outputs/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tool Output
+         * @description The whole output of an ended tool call, whose items carry it shortened.
+         */
+        get: operations["get_tool_output_api_threads__thread_id__tool_outputs__call_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2614,7 +2663,7 @@ export interface paths {
         };
         /**
          * Get Image
-         * @description An image a transcript item refers to, served as *mime*, its `ImageRef`'s type.
+         * @description An image a transcript item refers to, served as *mime*, its `ImageRef`'s type, or as a small WebP *thumbnail*.
          */
         get: operations["get_image_api_threads__thread_id__images__image_id__get"];
         put?: never;
@@ -4622,6 +4671,13 @@ export interface components {
             /** Directories */
             directories: string[];
         };
+        /** EarlierItemsAnswer */
+        EarlierItemsAnswer: {
+            /** Before */
+            before: string;
+            /** Toolnames */
+            toolNames: string[];
+        };
         /** EditApplied */
         EditApplied: {
             /**
@@ -4804,6 +4860,8 @@ export interface components {
             mount?: string | null;
             /** Project */
             project?: string | null;
+            /** Has Tex */
+            has_tex?: boolean | null;
             /** Children */
             children?: components["schemas"]["FileTreeNode"][] | null;
         };
@@ -4974,6 +5032,7 @@ export interface components {
             items: {
                 [key: string]: components["schemas"]["JsonValue"];
             }[];
+            earlier: components["schemas"]["EarlierItemsAnswer"] | null;
         };
         JsonValue: unknown;
         /** KanbanCard */
@@ -6085,7 +6144,7 @@ export interface components {
         };
         /**
          * RootFileWritten
-         * @description `content` is the text the file holds now, null for a save without a `base`, which stores what it was sent.
+         * @description `content` is the text the file holds now, null when that is the text the save sent.
          */
         RootFileWritten: {
             /** Ok */
@@ -6836,6 +6895,11 @@ export interface components {
              */
             research_report_type: string;
         };
+        /** ToolOutputAnswer */
+        ToolOutputAnswer: {
+            /** Output */
+            output: string;
+        };
         /** ToolServerOrigin */
         ToolServerOrigin: {
             /**
@@ -7314,7 +7378,7 @@ export interface components {
         };
         /**
          * WrittenDocument
-         * @description The written document, with the stored text when the save named its `base`.
+         * @description The written document, with the stored text when a merge made it differ from the text the save sent.
          */
         WrittenDocument: {
             /** Path */
@@ -10260,6 +10324,43 @@ export interface operations {
             };
         };
     };
+    search_api_fileroots_search_get: {
+        parameters: {
+            query: {
+                query: string;
+                folder?: string | null;
+                limit?: number;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RootFileListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     roots_enabled_api_fileroots_enabled_get: {
         parameters: {
             query?: never;
@@ -10402,6 +10503,9 @@ export interface operations {
         parameters: {
             query?: {
                 worktree?: string[] | null;
+                shallow?: boolean;
+                expanded?: string[] | null;
+                whole?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -11535,7 +11639,9 @@ export interface operations {
     };
     read_canvas_snapshot_api_canvases__canvas_key__get: {
         parameters: {
-            query?: never;
+            query?: {
+                packed?: boolean;
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -11741,7 +11847,9 @@ export interface operations {
     };
     read_shared_canvas_api_shared__secret__canvas_get: {
         parameters: {
-            query?: never;
+            query?: {
+                packed?: boolean;
+            };
             header?: never;
             path: {
                 secret: string;
@@ -12198,6 +12306,7 @@ export interface operations {
             query?: {
                 archived?: boolean | null;
                 cwd?: string | null;
+                threadId?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -12655,7 +12764,11 @@ export interface operations {
     };
     get_items_api_threads__thread_id__items_get: {
         parameters: {
-            query?: never;
+            query?: {
+                before?: string | null;
+                since?: string | null;
+                whole?: boolean;
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -12675,6 +12788,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tool_output_api_threads__thread_id__tool_outputs__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                call_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolOutputAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -12727,6 +12876,7 @@ export interface operations {
         parameters: {
             query: {
                 mime: string;
+                thumbnail?: boolean;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;

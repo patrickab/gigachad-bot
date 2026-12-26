@@ -29,8 +29,8 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](util.ts.md)
 
 ## Imported by

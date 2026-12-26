@@ -37,9 +37,9 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
+- [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
 - [`packages/agent-factory/src/agents/context-map.ts`](context-map.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
-- [`packages/agent-factory/src/pi/map-tools.ts`](../pi/map-tools.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)

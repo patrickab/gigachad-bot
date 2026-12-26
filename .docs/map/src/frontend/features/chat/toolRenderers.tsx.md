@@ -30,7 +30,9 @@ Facts:
 - [`src/frontend/features/chat/tools.ts`](tools.ts.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md)
+- [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/toolCalls.ts`](../../lib/toolCalls.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -45,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:105-112` |
+| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:116-123` |
 
 <a id="interface-ChatToolCall"></a>
 
-**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:105-112` · constant · ×1 files · ×1 uses
+**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:116-123` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChatToolCall

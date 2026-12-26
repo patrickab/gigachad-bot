@@ -19,7 +19,7 @@ Invariants:
 - A tool the token does not name is refused as invalid parameters and never runs
 - UI-only output never enters the MCP result
 - The root entry `harness-bridge` does not load the MCP SDK; `harness-bridge/pi` does, since the Pi adapter imports the SDK's JSON Schema validator (`src/pi/structuredOutput.ts`)
-- A call gets a turn only when the SDK will pass it to the handler, which ends the turn; a turn of a request answered with an HTTP error is ended too
+- A call gets a turn only when the handler will end it: the SDK passes it on and it names a session; a turn of a request answered with an HTTP error is ended too
 
 Facts:
 - A request is counted for the call order when its body is read, before the SDK handles it
@@ -36,6 +36,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/tools/callOrder.ts`](callOrder.ts.md)
 - [`packages/harness-bridge/src/tools/tokenStore.ts`](tokenStore.ts.md)
 - [`packages/harness-bridge/src/tools/types.ts`](types.ts.md)
 
@@ -47,15 +48,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FinishedCall`](#interface-FinishedCall) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:45-51` |
-| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:53-63` |
-| [`RunningCalls`](#interface-RunningCalls) | class | ×1 | ×1 | The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id. | `packages/harness-bridge/src/tools/mcp.ts:66-93` |
-| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 | Answers one `/mcp` request of an authenticated caller. | `packages/harness-bridge/src/tools/mcp.ts:102-109` |
-| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:36-43` |
+| [`FinishedCall`](#interface-FinishedCall) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:47-53` |
+| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:55-67` |
+| [`RunningCalls`](#interface-RunningCalls) | class | ×1 | ×1 | The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id. | `packages/harness-bridge/src/tools/mcp.ts:70-97` |
+| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 | Answers one `/mcp` request of an authenticated caller. | `packages/harness-bridge/src/tools/mcp.ts:106-116` |
+| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:38-45` |
 
 <a id="interface-FinishedCall"></a>
 
-**`FinishedCall`** · `packages/harness-bridge/src/tools/mcp.ts:45-51` · type · ×1 files · ×1 uses
+**`FinishedCall`** · `packages/harness-bridge/src/tools/mcp.ts:47-53` · type · ×1 files · ×1 uses
 
 ```ts
 export type FinishedCall
@@ -63,7 +64,7 @@ export type FinishedCall
 
 <a id="interface-McpServerSide"></a>
 
-**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:53-63` · type · ×1 files · ×1 uses
+**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:55-67` · type · ×1 files · ×1 uses
 
 ```ts
 export type McpServerSide
@@ -71,7 +72,7 @@ export type McpServerSide
 
 <a id="interface-RunningCalls"></a>
 
-**`RunningCalls`** · `packages/harness-bridge/src/tools/mcp.ts:66-93` · class · ×1 files · ×1 uses
+**`RunningCalls`** · `packages/harness-bridge/src/tools/mcp.ts:70-97` · class · ×1 files · ×1 uses
 
 ```ts
 export class RunningCalls
@@ -81,7 +82,7 @@ The tool calls running on one tool server, by who may cancel them: token, sessio
 
 <a id="interface-handleMcpRequest"></a>
 
-**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:102-109` · function · ×1 files · ×1 uses
+**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:106-116` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response>
@@ -91,7 +92,7 @@ Answers one `/mcp` request of an authenticated caller.
 
 <a id="interface-McpCaller"></a>
 
-**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:36-43` · type · ×0 files · ×0 uses
+**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:38-45` · type · ×0 files · ×0 uses
 
 ```ts
 export type McpCaller

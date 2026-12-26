@@ -32,6 +32,7 @@ import {
 import { RowFigures } from "./RowFigures"
 import { diffStats, editPreview, parseToolDiff } from "./patch"
 import { runResultText, ToolRowFrame } from "./ToolRowFrame"
+import { WholeOutput } from "@/components/content/WholeOutput"
 import { useThemeName } from "@/hooks/useThemeName"
 import { nestedCallDepths, nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
 import "@gigachad/chat-ui/code.css"
@@ -250,7 +251,7 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
             <span className="pi-activity-row-outcome">{!isDone && (isRunning || streaming) && "writing · "}{lineCount(writtenText)}</span>
           )}
           {exit && <span className="pi-activity-row-outcome" data-tone="red">{exit}</span>}
-          <RowFigures run={run} resultText={resultText} />
+          <RowFigures run={run} />
         </>
       }
     >
@@ -268,9 +269,11 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
         // No output yet: say so instead of "(no output)", which would claim the tool finished with nothing.
         !showsChange && <div className="pi-tool-call-running" data-tool-running="true">Running…</div>
       ) : run?.result && !(showsChange && !isError) && !(resultIsEmpty && hasImages) ? (
-        category === "read" && filePath !== null && !isError && !resultIsEmpty
-          ? <FileTextView text={resultText ?? ""} path={filePath} firstLine={firstReadLine(call)} keep="start" />
-          : <PairedResult text={resultText ?? ""} isEmpty={resultIsEmpty} isError={isError && category !== "terminal"} keep={category === "search" ? "start" : "end"} />
+        <WholeOutput text={resultText ?? ""} shortened={run.result.shortened}>
+          {(text) => category === "read" && filePath !== null && !isError && !resultIsEmpty
+            ? <FileTextView text={text} path={filePath} firstLine={firstReadLine(call)} keep="start" />
+            : <PairedResult text={text} isEmpty={resultIsEmpty} isError={isError && category !== "terminal"} keep={category === "search" ? "start" : "end"} />}
+        </WholeOutput>
       ) : null}
       {call.nestedCalls && call.nestedCalls.length > 0 && <NestedCalls calls={call.nestedCalls} />}
     </ToolRowFrame>

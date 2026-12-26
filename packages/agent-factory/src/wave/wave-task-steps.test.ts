@@ -7,14 +7,16 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { caseDir, caseTests, fakeRecord, git, makeRepo, prompts, runnerEnded, runnerHolding, taskEntry, taskId, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, fakeRecord, git, makeRepo, messagesTaken, runnerEnded, runnerHolding, taskEntry, taskId, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
 import { stopRunners } from "../task/launch.ts";
 import { listTasks, tasksDir, writeTask } from "../task/tasks.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { findTask } from "./wave-task-steps.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, readWave, waveLockPath } from "./wave-store.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 const test = caseTests();
@@ -108,12 +110,13 @@ test("a done task of a wave merged as a squash is removed without force and drop
 });
 
 test("a message to a pending wave task is queued, then delivered to the task once it starts", async () => {
+  agents.isolated();
   const { wave, release } = await waveOfPendingTask(2);
   try {
     const answer = (await callAction("tasks.message", { wave, key: "a", text: "mind the cache" })) as { queued?: boolean };
     expect(answer.queued).toBe(true);
     expect(await startWaveTasks(wave)).toEqual(["a"]);
-    await until(() => prompts().includes("From the supervisor:\nmind the cache"));
+    await until(async () => (await messagesTaken((await listTasks())[0])).includes("From the supervisor:\nmind the cache"));
     expect((await readWave(wave)).fold.tasks[0].messages).toEqual([]);
   } finally {
     for (const record of await listTasks()) {

@@ -201,6 +201,11 @@ function holdSocket(): () => void {
   }
 }
 
+/** Whether `threads_changed` frames arrive now: a change made while the socket is not open is announced to nobody here. */
+export function isThreadSocketOpen(): boolean {
+  return openSocket !== null
+}
+
 /** Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. */
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void {
   const previous = watchedThreads.get(threadId)

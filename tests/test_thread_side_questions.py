@@ -156,8 +156,8 @@ def test_only_a_side_questions_items_leave_out_what_its_fork_inherited(fake, cli
 
     monkeypatch.setattr(engine, "items", items)
 
-    assert client.get(f"/api/threads/{SIDE_QUESTION}/items").json() == {"items": own}
-    assert client.get(f"/api/threads/{PARENT}/items").json() == {"items": inherited + own}
+    assert client.get(f"/api/threads/{SIDE_QUESTION}/items").json() == {"items": own, "earlier": None}
+    assert client.get(f"/api/threads/{PARENT}/items").json() == {"items": inherited + own, "earlier": None}
 
 
 def test_deleting_a_thread_deletes_its_side_questions_also_one_the_engine_lost(fake, client, postgres_pool, user):

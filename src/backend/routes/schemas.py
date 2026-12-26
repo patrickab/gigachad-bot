@@ -71,7 +71,7 @@ class RootFileWrite(FileContent):
 
 
 class RootFileWritten(OkResponse):
-    """`content` is the text the file holds now, null for a save without a `base`, which stores what it was sent."""
+    """`content` is the text the file holds now, null when that is the text the save sent."""
 
     content: str | None = None
 

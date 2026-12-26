@@ -54,7 +54,7 @@ Facts:
 | [`apiWsUrl`](#interface-apiWsUrl) | function | ×3 | ×3 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:82-84` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:47-49` |
-| [`encodePath`](#interface-encodePath) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:10-12` |
+| [`encodePath`](#interface-encodePath) | function | ×2 | ×3 |  | `src/frontend/lib/client/urls.ts:10-12` |
 | [`threadWidgetPageUrl`](#interface-threadWidgetPageUrl) | function | ×2 | ×2 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:58-60` |
 | [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 | SSE feed of a share link's canvas, see `backend/routes/share_links.py`. | `src/frontend/lib/client/urls.ts:77-79` |
 | [`canvasSocketUrl`](#interface-canvasSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for the canvases it follows, see `backend/routes/canvases.py`. | `src/frontend/lib/client/urls.ts:87-89` |
@@ -118,7 +118,7 @@ export function chatFileUrl(chatId: string, filename: string, slug: string | nul
 
 <a id="interface-encodePath"></a>
 
-**`encodePath`** · `src/frontend/lib/client/urls.ts:10-12` · function · ×2 files · ×2 uses
+**`encodePath`** · `src/frontend/lib/client/urls.ts:10-12` · function · ×2 files · ×3 uses
 
 ```ts
 export function encodePath(filename: string): string

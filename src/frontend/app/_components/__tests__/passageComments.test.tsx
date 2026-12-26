@@ -8,6 +8,7 @@ import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriv
 import type { ThreadItem } from "@/lib/client"
 import { readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ThreadView } from "@/features/pi/ThreadView"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 vi.mock("@/features/chat/useEnabledTools", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({

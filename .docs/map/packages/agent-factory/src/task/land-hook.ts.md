@@ -6,7 +6,7 @@ Once a plan, a lone task, a wave or a workspace has landed, the target is pushed
 
 Consumes:
 - The repository's factory config: `push` and the after-land commands
-- The branch's upstream as git tracks it
+- The branch's upstream as git tracks it, and `upstream.ts` with the gates to bring in what other hosts landed when a push is refused
 - The background job framework, for the runner's lock, start and state
 
 Provides:
@@ -40,9 +40,9 @@ Facts:
 
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](gates.ts.md)

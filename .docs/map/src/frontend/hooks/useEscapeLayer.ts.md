@@ -35,7 +35,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Dialog.tsx`](../components/ui/Dialog.tsx.md)

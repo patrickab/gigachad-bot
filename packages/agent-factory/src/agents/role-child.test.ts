@@ -1,16 +1,22 @@
+/** A read-only role child (`role-child.ts`): its folder, rerun, context and run facts, with the thread agents of `in-process-agents-test-kit.ts` and the fake Pi engine. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, git, makeRepo, noted, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
-import type { PiEvent, RunEnd } from "../pool/pi-slot-host.ts";
+import type { PiEvent, RunEnd } from "../pool/launch-record.ts";
+import { failingTurn, fakePiPrompt, recoveredError, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { rateLimitError, runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
-import { AGENT_TOOLS } from "../pi/agent-tools.ts";
+import { AGENT_TOOLS } from "../actions/agent-tools.ts";
+import { factoryHome } from "../base/home.ts";
+import { sessionThreads } from "./agent-runs.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 const assistantEnd = (usage: unknown): PiEvent => ({ type: "message_end", message: { role: "assistant", usage } });
@@ -33,7 +39,7 @@ describe("rateLimitError", () => {
 const HOST_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
 
-describe("role children in reading folders, with the host's fake pi", () => {
+describe("role children in reading folders", () => {
   let repo: string;
   beforeEach(() => {
     process.env.FACTORY_READING_FOLDERS = "4";
@@ -49,7 +55,6 @@ describe("role children in reading folders, with the host's fake pi", () => {
     agentRole: "reviewer",
     handle: "reviewer:w1",
     caller: { kind: "wave", id: "w1" },
-    waveWay: null,
     agent: REVIEWER,
     rolePrompt: "Be strict.",
     prompt: "review it",
@@ -124,11 +129,11 @@ describe("role children in reading folders, with the host's fake pi", () => {
     async () => {
       git(repo, "branch", "B");
       const gate = join(caseDir, "gate");
-      process.env.FAKE_PI_GATE = gate;
+      process.env.FAKE_REVIEW_GATE = gate;
       const merged = git(repo, "commit-tree", `${head()}^{tree}`, "-p", head(), "-m", "merged");
       const run = await withRoleSlot({ ...slotRequest(), commit: git(repo, "rev-parse", "B") }, async (slot) => {
         const running = runRoleChild("reviewer", roleLaunch(slot));
-        await until(() => noted("rpc").some((command) => (command as { type: string }).type === "prompt"));
+        await until(() => noted("reviewing").length > 0);
         git(repo, "update-ref", "refs/heads/B", merged);
         writeFileSync(join(slot.dir, "edited.txt"), "edit");
         writeFileSync(gate, "");
@@ -141,17 +146,39 @@ describe("role children in reading folders, with the host's fake pi", () => {
   );
 
   const OVERLOADED = '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}';
-  test.each<{ name: string; values: Record<string, string>; end: RunEnd }>([
-    { name: "a run that ends on a provider error is failed with its message", values: { FAKE_PROVIDER_ERROR: OVERLOADED }, end: { kind: "failed", error: OVERLOADED } },
-    { name: "a run that recovered after a provider error is settled", values: { FAKE_PROVIDER_ERROR: OVERLOADED, FAKE_PROVIDER_RECOVERS: "1" }, end: { kind: "settled", error: null } },
+
+  test.each<{ name: string; turn: string; end: RunEnd }>([
+    { name: "a run that ends on a provider error is failed with its message", turn: failingTurn(OVERLOADED), end: { kind: "failed", error: OVERLOADED } },
+    { name: "a run that recovered after a provider error is settled", turn: `${recoveredError(OVERLOADED)}${reply("done")}`, end: { kind: "settled", error: null } },
   ])(
     "$name",
-    async ({ values, end }) => {
-      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", roleLaunch(slot, { agentRole: "committer", values })));
+    async ({ turn, end }) => {
+      agents.isolated();
+      const agent = { ...REVIEWER, model: "fake/echo" };
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent, prompt: fakePiPrompt(turn) });
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
       expect(run?.end).toEqual(end);
     },
     HOST_TEST_TIMEOUT_MS,
   );
+
+  test(
+    "the thread of a role without a factory tool is named in the record of factory agent threads",
+    async () => {
+      agents.isolated();
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
+      await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const threads = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
+      expect(threads).toHaveLength(1);
+      expect(readFileSync(join(factoryHome(), "agent-threads"), "utf8")).toBe(`${threads[0]}\n`);
+    },
+    HOST_TEST_TIMEOUT_MS,
+  );
+
+  test("a thread that cannot start is a failed run with the reason", async () => {
+    const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { values: { FAKE_PI_EXIT: "1" } })));
+    expect(run).toMatchObject({ end: { kind: "failed", error: "the played agent exits at once" }, handoff: null, edited: [] });
+  });
 
   test(
     "records each run's context: composed parts on a new session, the kept system prompt file and the message on a resume",

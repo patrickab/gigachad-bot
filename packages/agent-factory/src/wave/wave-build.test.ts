@@ -1,7 +1,7 @@
 /**
  * The building stage of the wave runner (`wave-build.ts`), run by `runWave` over real git repos. Runners and agents run in
- * the test process, and a test of the building alone skips the wave's review and landing (`skipReview`). One relay test
- * keeps the whole chain from the build to the landing with the fake `pi` in real hosts.
+ * the test process, and a test of the building alone skips the wave's review and landing (`skipReview`). The test of a
+ * failing launch starts real task runners, whose coder is a thread on harness-bridge's fake native Pi.
  */
 import { afterEach, describe, expect, mock, spyOn } from "bun:test";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
@@ -18,7 +18,9 @@ import * as waveReview from "./wave-review.ts";
 import { startQueuedWave } from "./wave-queue.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
-import type { State, WaveView } from "../answers.ts";
+import { create } from "../base/store.ts";
+import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
+import { TIERS, type State, type WaveView } from "../answers.ts";
 import { relayReason } from "./wave-build.ts";
 import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
@@ -26,6 +28,9 @@ import * as planStage from "../plan/plan-stage.ts";
 import type { UntoldItems } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
+
+/** A model the fake Pi harness offers. */
+const FAKE_PI_MODEL_ID = "fake/echo";
 
 const agents = useInProcessAgents();
 const runners = useInProcessRunners();
@@ -120,12 +125,15 @@ describe("a coder's handoff", () => {
 
   const cases: [name: string, setUp: () => unknown, reports: Record<string, string>, told: string][] = [
     ["empty or absent: one relay turn tells each task as (no handoff)", skipReview, { a: "Done.\n**Handoff:**\n", b: "Done, nothing more." }, "(no handoff)"],
-    ["non-empty: one relay turn, then the wave is reviewed and lands", agents.isolated, { a: "Done.\nHandoff: b needs x" }, "b needs x"],
+    ["non-empty: one relay turn, then the wave is reviewed and lands", () => {}, { a: "Done.\nHandoff: b needs x" }, "b needs x"],
   ];
   for (const [name, setUp, reports, told] of cases) {
     test(name, async () => {
       setUp();
-      await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
+      // The plan's store takes the decisions of the orchestrator's closing.
+      const plan = `plan-${crypto.randomUUID()}`;
+      await create(plan, ["run"]);
+      await waveRepo(undefined, "done", {}, plan, "deliver b and c");
       for (const [key, text] of Object.entries(reports)) report(key, text);
       await runWave(WAVE());
       const taskKeys = (await getWave()).tasks.map((task) => task.key);
@@ -363,12 +371,13 @@ describe("a wave never waits silently (invariant 8)", () => {
   test("a task that fails to launch blocks the wave (infra, the error in its stage event), the one launched beside it stays; waves.retry builds again", async () => {
     // The launch fails in the pi-slot: only a real runner takes one.
     runners.isolated();
+    agents.isolated();
     // The after_create hook fails in a new pi-slot at the branch of a task titled "Fail ..." only. d keeps running: at
     // rest it frees its slot, where a slower c would start without the hook, and it needs attention or pokes the wave.
-    process.env.FAKE_PI_HOLD = "1";
-    const repo = await waveRepo('hooks:\n  after_create:\n    - ["sh", "-c", "case $(git rev-parse --abbrev-ref HEAD) in fail-*) exit 1;; esac"]\ngates:\n  - ["true"]\n');
-    const task = (key: string, title: string) => ({ key, title, request: title, after: ["a"], id: crypto.randomUUID() });
-    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [task("c", "Fail c"), task("d", "Add d")] });
+    const models = Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID]));
+    const repo = await waveRepo('hooks:\n  after_create:\n    - ["sh", "-c", "case $(git rev-parse --abbrev-ref HEAD) in fail-*) exit 1;; esac"]\ngates:\n  - ["true"]\n', "done", { models });
+    const task = (key: string, title: string, request = title) => ({ key, title, request, after: ["a"], id: crypto.randomUUID() });
+    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [task("c", "Fail c"), task("d", "Add d", fakePiPrompt(busyUntilAborted()))] });
     expect(await runWave(WAVE())).toBe(0);
     const wave = await getWave();
     expect([wave.stage, wave.reason, wave.running, wave.tasks.map((task) => task.state)]).toEqual(["blocked", "infra", false, ["done", "done", "pending", expect.any(String)]]);
@@ -434,7 +443,7 @@ describe("an orchestrator that adds no task", () => {
     git(repo, "branch", BRANCH);
     const base = git(repo, "rev-parse", "main");
     const stores = join(caseDir, "stores");
-    writeStore(stores, "plan-goal", { memories: {}, docs: {} });
+    writeStore(stores, "plan-goal", { memories: {}, docs: {}, dirs: ["run"] });
     Object.assign(process.env, { MEMORY_STORE_ROOT: stores, FAKE_ORCHESTRATION: summary });
     await createWave({ id: WAVE(), repo, tag: TAG, plan: "plan-goal", title: "feat: w", request: "r", goal: "GOAL", branch: BRANCH, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     await appendWaveEvent(WAVE(), { kind: "start", base });

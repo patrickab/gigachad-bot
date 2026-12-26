@@ -64,15 +64,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×19 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:57-77` |
-| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:542-725` |
-| [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:80` |
-| [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 | How long a change waits for the index write that takes it in, with every other change until then. | `packages/harness-bridge/src/pi/catalogue.ts:116` |
-| [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:54` |
+| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×18 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:58-78` |
+| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:544-727` |
+| [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:81` |
+| [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 | How long a change waits for the index write that takes it in, with every other change until then. | `packages/harness-bridge/src/pi/catalogue.ts:117` |
+| [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:55` |
 
 <a id="interface-CatalogueEntry"></a>
 
-**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:57-77` · type · ×7 files · ×19 uses
+**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:58-78` · type · ×7 files · ×18 uses
 
 ```ts
 export type CatalogueEntry
@@ -82,7 +82,7 @@ What one session file alone tells.
 
 <a id="interface-SessionCatalogue"></a>
 
-**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:542-725` · class · ×2 files · ×2 uses
+**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:544-727` · class · ×2 files · ×2 uses
 
 ```ts
 export class SessionCatalogue
@@ -90,7 +90,7 @@ export class SessionCatalogue
 
 <a id="interface-CatalogueReadCounts"></a>
 
-**`CatalogueReadCounts`** · `packages/harness-bridge/src/pi/catalogue.ts:80` · type · ×0 files · ×0 uses
+**`CatalogueReadCounts`** · `packages/harness-bridge/src/pi/catalogue.ts:81` · type · ×0 files · ×0 uses
 
 ```ts
 export type CatalogueReadCounts
@@ -100,7 +100,7 @@ Reads of session files since the catalogue opened: a file counts once per read, 
 
 <a id="interface-INDEX_WRITE_INTERVAL_MS"></a>
 
-**`INDEX_WRITE_INTERVAL_MS`** · `packages/harness-bridge/src/pi/catalogue.ts:116` · constant · ×0 files · ×0 uses
+**`INDEX_WRITE_INTERVAL_MS`** · `packages/harness-bridge/src/pi/catalogue.ts:117` · constant · ×0 files · ×0 uses
 
 ```ts
 export const INDEX_WRITE_INTERVAL_MS
@@ -110,7 +110,7 @@ How long a change waits for the index write that takes it in, with every other c
 
 <a id="interface-LastTurnState"></a>
 
-**`LastTurnState`** · `packages/harness-bridge/src/pi/catalogue.ts:54` · type · ×0 files · ×0 uses
+**`LastTurnState`** · `packages/harness-bridge/src/pi/catalogue.ts:55` · type · ×0 files · ×0 uses
 
 ```ts
 export type LastTurnState

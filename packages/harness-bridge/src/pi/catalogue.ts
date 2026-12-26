@@ -26,7 +26,8 @@
 // - Last turn: a user message or a turn marker (`harness-bridge.turn`) starts one; the last assistant message after it
 //   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended); a turn-handled
 //   record (`harness-bridge.turn-handled`, a turn whose message Pi handled without a run) ends it too, as does a
-//   step-stop record (`harness-bridge.step-stop`, a turn stopped after a step)
+//   step-stop record (`harness-bridge.step-stop`, a turn stopped after a step) and a turn-interrupted record
+//   (`harness-bridge.turn-interrupted`)
 // - Speed: lines are classified by their first bytes, since Pi writes `type` (and for messages the role) first; only
 //   small lines and the last assistant message are parsed. A line of an unexpected shape is parsed whole
 // - Never writes below the sessions directory; knows no process and no socket (`status` and marks are the service's,
@@ -47,7 +48,7 @@ import {
   type FileStats,
 } from "./files";
 import { splitOutputRequest } from "./structuredOutput";
-import { STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
+import { STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
 import { isInside } from "./service/paths";
 import { isPlainObject, parsedJson } from "../values";
 
@@ -342,7 +343,8 @@ class LineScanner {
       this.state.thinking = isKnownLevel ? (entry.thinkingLevel as ThinkingLevel) : null;
     }
     if (entry.type === "custom" && entry.customType === TURN_MARKER_TYPE) this.startTurn();
-    const isTurnEndRecord = entry.customType === TURN_HANDLED_TYPE || entry.customType === STEP_STOP_TYPE;
+    const turnEndTypes: unknown[] = [TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, STEP_STOP_TYPE];
+    const isTurnEndRecord = turnEndTypes.includes(entry.customType);
     if (entry.type === "custom" && isTurnEndRecord) this.endTurn();
   }
 

@@ -1,5 +1,5 @@
 // The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's rules,
-// `ThreadWorkspaceControls`), its preview and its diff with review comments, which go to the thread's agent.
+// `features/threads/threadWorkspace`), its preview and its diff with review comments, which go to the thread's agent.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -7,8 +7,7 @@ import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
-import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, workspaceStatus, type WorkspaceAction } from "@/features/pi/ThreadWorkspaceControls"
-import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
+import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
 import { readThreadWorkspaceDiff, sendToThread, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"

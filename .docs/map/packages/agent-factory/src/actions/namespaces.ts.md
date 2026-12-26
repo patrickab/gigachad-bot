@@ -57,7 +57,9 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](factory-call.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](factory-tool.ts.md)
+- [`packages/agent-factory/src/actions/notifier.ts`](notifier.ts.md)
 - [`packages/agent-factory/src/core.ts`](../core.ts.md)
 
 ## Interfaces

@@ -16,7 +16,7 @@ import type { WaveDependency } from "../answers.ts";
 import { git, primaryCheckout, removeWorktree } from "./git.ts";
 import { withLock } from "./lock.ts";
 import { runCommand } from "./run.ts";
-import { factoryHome } from "./settings.ts";
+import { factoryHome } from "./home.ts";
 
 const LINKS_DIR = ".deps";
 const EXCLUDE_ENTRY = `/${LINKS_DIR}/`;

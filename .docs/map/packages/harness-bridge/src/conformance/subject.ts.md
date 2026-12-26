@@ -70,7 +70,7 @@ Facts:
 | [`ConformanceSubject`](#interface-ConformanceSubject) | type | ×31 | ×42 |  | `packages/harness-bridge/src/conformance/subject.ts:200-241` |
 | [`useEngine`](#interface-useEngine) | function | ×30 | ×33 | Connects once before the enclosing `describe`'s tests and closes after them. Call inside a `describe`; read the engine… | `packages/harness-bridge/src/conformance/subject.ts:247-259` |
 | [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×25 | ×25 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `packages/harness-bridge/src/conformance/subject.ts:272-286` |
-| [`rejectionOf`](#interface-rejectionOf) | function | ×14 | ×30 | The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. | `packages/harness-bridge/src/conformance/subject.ts:55-64` |
+| [`rejectionOf`](#interface-rejectionOf) | function | ×15 | ×32 | The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. | `packages/harness-bridge/src/conformance/subject.ts:55-64` |
 | [`textMessage`](#interface-textMessage) | function | ×7 | ×25 | A user message of one text part. | `packages/harness-bridge/src/conformance/subject.ts:50-52` |
 | [`readEvents`](#interface-readEvents) | function | ×6 | ×18 |  | `packages/harness-bridge/src/conformance/subject.ts:296-315` |
 | [`ConformanceScenarios`](#interface-ConformanceScenarios) | type | ×5 | ×6 | The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that… | `packages/harness-bridge/src/conformance/subject.ts:91-155` |
@@ -124,7 +124,7 @@ Call inside a `describe`, after `useEngine`; read the set from the returned gett
 
 <a id="interface-rejectionOf"></a>
 
-**`rejectionOf`** · `packages/harness-bridge/src/conformance/subject.ts:55-64` · function · ×14 files · ×30 uses
+**`rejectionOf`** · `packages/harness-bridge/src/conformance/subject.ts:55-64` · function · ×15 files · ×32 uses
 
 ```ts
 export async function rejectionOf(operation: Promise<unknown>): Promise<EngineError>

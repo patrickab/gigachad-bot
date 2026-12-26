@@ -63,8 +63,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
-| [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
+| [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
+| [`ShownFolders`](fileroots.ts.md#interface-ShownFolders) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:8` |
+| [`ThreadItemsRange`](threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`attachRootFile`](fileroots.ts.md#interface-attachRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:8` |
@@ -106,6 +108,7 @@ Facts:
 | [`renameThread`](threads.ts.md#interface-renameThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`threadImageUrl`](threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
+| [`threadThumbnailUrl`](threads.ts.md#interface-threadThumbnailUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
 | [`writeArchitectureSource`](architecture.ts.md#interface-writeArchitectureSource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`writeDocument`](documents.ts.md#interface-writeDocument) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:13` |
 | [`writeRootFile`](fileroots.ts.md#interface-writeRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:8` |
@@ -131,7 +134,7 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fe
 
 <a id="interface-fetchThreadItems"></a>
 
-**`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×2 files · ×2 uses
+**`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadItems)
 
@@ -140,6 +143,18 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fe
 **`NewThread`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-NewThread)
+
+<a id="interface-ShownFolders"></a>
+
+**`ShownFolders`** · `src/frontend/lib/client/api/index.ts:8` · re-export · ×1 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-ShownFolders)
+
+<a id="interface-ThreadItemsRange"></a>
+
+**`ThreadItemsRange`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-ThreadItemsRange)
 
 <a id="interface-ThreadListFilter"></a>
 
@@ -386,6 +401,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-se
 **`threadImageUrl`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-threadImageUrl)
+
+<a id="interface-threadThumbnailUrl"></a>
+
+**`threadThumbnailUrl`** · `src/frontend/lib/client/api/index.ts:22` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-threadThumbnailUrl)
 
 <a id="interface-writeArchitectureSource"></a>
 

@@ -5,7 +5,7 @@
  */
 import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStageFields, type PlanState, type SpecificationState, type Unknown, type WaveState, type WorkNode } from "../answers.ts";
 import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
-import { registeredRepos } from "../base/settings.ts";
+import { registeredRepos } from "../base/home.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";

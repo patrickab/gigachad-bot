@@ -9,7 +9,7 @@ import { STANDING_SLICE } from "./control-group.ts";
 import { lockRunner, procStart } from "./lock.ts";
 import { readMachine, SAMPLER_ENV, samplerLock, sampleOf, startMachineSampler, type MachineReading, type SamplerWatch } from "./machine-sampler.ts";
 import { readRunFacts } from "./run-facts.ts";
-import { factoryHome } from "./settings.ts";
+import { factoryHome } from "./home.ts";
 
 const FIRST: MachineReading = {
   at: "2026-12-24T12:00:00.000Z",

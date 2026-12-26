@@ -106,6 +106,10 @@ export function registerModelRequestSuite(subject: ConformanceSubject): void {
           const rest = await engine().modelRequests(session, { cursor: firstPage.nextCursor! });
           expect([...firstPage.items, ...rest.items]).toEqual(all);
           expect(rest.nextCursor).toBeNull();
+          expect(await engine().modelRequests(session, { skip: 1 })).toEqual(rest);
+          expect(await engine().modelRequests(session, { skip: all.length })).toEqual({ items: [], nextCursor: null });
+          const both = { skip: 1, cursor: firstPage.nextCursor! };
+          expect(await rejectionOf(engine().modelRequests(session, both))).toMatchObject({ code: "invalid_input" });
         } finally {
           await events.close();
         }

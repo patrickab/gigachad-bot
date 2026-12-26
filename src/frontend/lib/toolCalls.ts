@@ -8,7 +8,7 @@ import type { PlotFigure, SandboxToolResultRecord, ToolCallRecord, ToolSource } 
  * and `generic` catches a name this build no longer knows (an older saved chat). */
 type ToolPayload =
   | { family: "sources"; sources: ToolSource[]; costs: number | null }
-  | { family: "plot"; figure: PlotFigure | null; brief: string | null; script: string | null }
+  | { family: "plot"; figure: PlotFigure | null; figureAsset: string | null; brief: string | null; script: string | null }
   | { family: "diagram"; mermaid: string | null }
   | { family: "mindmap"; content: string | null }
   | { family: "workspace"; sandbox: SandboxToolResultRecord | null }
@@ -29,6 +29,7 @@ export function toolPayload(call: ToolCallRecord): ToolPayload {
       return {
         family: "plot",
         figure: detail?.figure && typeof detail.figure === "object" ? detail.figure : null,
+        figureAsset: detail?.figureAsset ?? null,
         brief: detail?.brief ?? null,
         script: detail?.script ?? null,
       }

@@ -4,6 +4,7 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
+from lib.sandbox_service import PLOTLY_MEDIA_TYPE
 from tests.conftest import make_asset_store
 from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
@@ -112,3 +113,14 @@ def test_another_users_asset_is_404_also_with_a_matching_etag(asset_store, postg
     foreign = _client(bob, has_host_access=False).get(f"/api/assets/{PHOTO}", headers={"If-None-Match": etag})
 
     assert (foreign.status_code, foreign.json()) == (404, {"detail": "Asset not found"})
+
+
+def test_a_plot_figure_is_cached_for_good_and_may_be_compressed(asset_store):
+    key = f"sandbox/assets/{'a' * 64}"
+    asset_store.write("sandbox", key, b'{"data": []}', mime=PLOTLY_MEDIA_TYPE)
+
+    served = _client(asset_store, has_host_access=False).get(f"/api/assets/{key}")
+
+    assert served.json() == {"data": []}
+    assert served.headers["cache-control"] == "private, max-age=31536000, immutable"
+    assert served.headers["etag"].startswith('W/"')  # A strong one would name the uncompressed bytes only.

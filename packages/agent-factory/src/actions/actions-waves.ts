@@ -6,7 +6,7 @@
  *   into the plan's central branch before anything else, and a conflict blocks the wave
  * - Both do their work in the current release (`startInRelease`, contract release-starts): this process may run an older one
  */
-import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, oneOf, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
 import { THINKING_LEVELS, WAVES_LIST_FULL_PARTS, WAVES_LIST_SHORT_PARTS, type WavesListAnswer, type WavesListPartsAnswer, type WorkGraph } from "../answers.ts";
 import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts";
@@ -15,7 +15,8 @@ import { card, type CardRow } from "../base/card.ts";
 import { orchestratorQuestionCause, waveCause } from "../notify/decisions.ts";
 import { WAVE_PLAN_STEPS, WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { startInRelease } from "../base/release-call.ts";
-import { currentFactoryRoot, settingsSchema } from "../base/settings.ts";
+import { currentFactoryRoot } from "../base/release-roots.ts";
+import { settingsSchema } from "../base/settings.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { addWaveTasks, declareWave } from "../wave/wave-declare.ts";

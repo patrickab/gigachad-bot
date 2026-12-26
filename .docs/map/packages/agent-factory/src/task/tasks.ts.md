@@ -45,8 +45,8 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by
@@ -54,11 +54,10 @@ Facts:
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
-- [`packages/agent-factory/src/pi/notifier.ts`](../pi/notifier.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -95,7 +94,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TaskRecord`](#interface-TaskRecord) | interface | ×21 | ×84 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
-| [`readTask`](#interface-readTask) | function | ×11 | ×17 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:133-143` |
+| [`readTask`](#interface-readTask) | function | ×10 | ×16 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:133-143` |
 | [`tasksWithIds`](#interface-tasksWithIds) | function | ×10 | ×10 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`listTasks`](#interface-listTasks) | function | ×9 | ×12 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
 | [`writeTask`](#interface-writeTask) | function | ×6 | ×10 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
@@ -127,7 +126,7 @@ export interface TaskRecord
 
 <a id="interface-readTask"></a>
 
-**`readTask`** · `packages/agent-factory/src/task/tasks.ts:133-143` · function · ×11 files · ×17 uses
+**`readTask`** · `packages/agent-factory/src/task/tasks.ts:133-143` · function · ×10 files · ×16 uses
 
 ```ts
 export async function readTask(id: string): Promise<TaskRecord>

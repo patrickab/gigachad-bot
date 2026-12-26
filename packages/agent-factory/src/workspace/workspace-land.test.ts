@@ -1,7 +1,8 @@
 /**
  * The landing of a workspace through the actions a client calls, on real repositories with real gates. One case runs the
  * detached land runner, the others run it in this process (`runner-test-kit.ts`); a resumed landing starts from a record
- * written by hand. Where the tool server's socket is, the test listens: no landing of a thread starts a real server.
+ * written by hand. Where the tool server's socket is, the test listens: no landing of a thread starts a real server, but for the cases
+ * whose committer is scripted (`runRealAgents`).
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +17,7 @@ import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { deliveryRecordsDir, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { lockHeld } from "../base/lock.ts";
-import { agentConfigPath, factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDir, fakePiEngine, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { endedLandHooksOf } from "../task/land-hook.ts";
@@ -24,7 +25,9 @@ import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { findWorkspace, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 useCoreFixture();
 
@@ -44,6 +47,16 @@ beforeEach(async () => {
 });
 
 afterEach(() => void toolServerListener.close());
+
+/** `agents.isolated()` for the lands of `repo`; its tool server is a real one, which takes the socket back from the listener. */
+function runRealAgents(repo: string): void {
+  toolServerListener.close();
+  agents.isolated();
+  useFakePiModels(repo);
+}
+
+/** A file content whose diff makes the thread committer of `agents.isolated()` answer `message`. */
+const scriptsCommitMessage = (message: string): string => `${fakePiPrompt(reply(JSON.stringify({ message })))}\n`;
 
 const open = (repo: string): Promise<WorkspaceView> => callAction("workspaces.open", { repo, title: "add b" });
 
@@ -77,20 +90,22 @@ test(
   "open changes land as one commit on the target with the committer's message, the workspace landed and released",
   async () => {
     runners.isolated();
-    process.env.FAKE_COMMIT_ANSWER = "feat(b): add b and c\n\n- b and c are new";
     const repo = await registeredRepo();
+    runRealAgents(repo);
+    const commitsBefore = commitCount(repo);
     const workspace = await open(repo);
     const path = workspace.path!;
     writeFileSync(join(path, "c.txt"), "c\n");
     git(path, "add", "c.txt");
     git(path, "commit", "-qm", "wip");
-    writeFileSync(join(path, "b.txt"), "b\n");
+    const fileB = scriptsCommitMessage("feat(b): add b and c\n\n- b and c are new");
+    writeFileSync(join(path, "b.txt"), fileB);
 
     const landed = await land(workspace);
 
-    expect(commitCount(repo)).toBe(2);
+    expect(commitCount(repo)).toBe(commitsBefore + 1);
     expect(git(repo, "log", "-1", "--format=%s", "main")).toBe("feat(b): add b and c");
-    expect(git(repo, "show", "main:b.txt")).toBe("b");
+    expect(git(repo, "show", "main:b.txt")).toBe(fileB.trimEnd());
     expect(git(repo, "show", "main:c.txt")).toBe("c");
     expect(landed).toMatchObject({ state: "landed", path: null, lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } });
     expect(landed.lastLand).not.toHaveProperty("detail");
@@ -212,12 +227,13 @@ test.each([
 ])(
   "the committer's changelog entry lands under $title although the committer's title is too long",
   async ({ agreed, title }) => {
-    process.env.FAKE_COMMIT_ANSWER = `feat(b): ${"x".repeat(80)}\n\n- b is new\n\n## Changelog\n- You can now read b`;
+    const answer = `feat(b): ${"x".repeat(80)}\n\n- b is new\n\n## Changelog\n- You can now read b`;
     const repo = await registeredRepo();
     commitOnMain(repo, "factory.yaml", "changelog: true\n");
+    runRealAgents(repo);
     const workspace = await open(repo);
     if (agreed !== undefined) await callAction("workspaces.commitMessage", { id: workspace.id, message: agreed });
-    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+    writeFileSync(join(workspace.path!, "b.txt"), scriptsCommitMessage(answer));
 
     expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true } });
 
@@ -230,13 +246,12 @@ test.each([
 test(
   "the thread that did the work words the commit, the committer when its answer is no commit message",
   async () => {
-    process.env.FAKE_COMMIT_ANSWER = "feat(b): from the committer\n\n- b is new";
+    const repo = await registeredRepo();
+    runRealAgents(repo);
     const pi = fakePiEngine(caseDir);
     try {
-      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: false }));
-      const { engine: options } = Bun.YAML.parse(pi.agentsYaml({ agents: false })) as { engine: Parameters<typeof connectPi>[0] };
+      const { engine: options } = Bun.YAML.parse(pi.agentsYaml()) as { engine: Parameters<typeof connectPi>[0] };
       const engine = await connectPi(options);
-      const repo = await registeredRepo();
       // One thread does the work of both: each thread starts a Pi of its own.
       const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
       const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir });
@@ -248,7 +263,7 @@ test(
         const workspace = await open(repo);
         await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(answer)) }] }));
         const turnsBefore = await turnCount();
-        writeFileSync(join(workspace.path!, file), "new\n");
+        writeFileSync(join(workspace.path!, file), scriptsCommitMessage("feat(b): from the committer\n\n- b is new"));
         await callAction("workspaces.changelog", { id: workspace.id, thread });
 
         expect(await land(workspace)).toMatchObject({ state: "landed", costs: expect.arrayContaining([expect.objectContaining({ role: "committer" })]) });

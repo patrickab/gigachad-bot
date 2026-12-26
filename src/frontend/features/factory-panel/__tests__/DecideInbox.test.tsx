@@ -11,6 +11,7 @@ import { DecideInbox } from "../DecideInbox"
 import { answerOptions, decisionItems, type DecisionItem } from "../decideInbox"
 import type { IdeaCard, OverviewCard, PlanCard, QuestionLine, SpecificationLine } from "../brainstormOverview"
 import type { BrainstormData } from "../useBrainstorm"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 const BRAINSTORM: BrainstormData = { brainstorm: null, readError: null, add: vi.fn(async () => {}), edit: vi.fn(), purge: vi.fn() }
 const QUESTION_LINE: QuestionLine = {

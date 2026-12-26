@@ -30,7 +30,7 @@ Facts:
 - [`src/frontend/app/layout.tsx`](../app/layout.tsx.md)
 - [`src/frontend/app/m/file/page.tsx`](../app/m/file/page.tsx.md)
 - [`src/frontend/app/m/layout.tsx`](../app/m/layout.tsx.md)
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](../components/content/pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/components/content/pdf/pdfjsWorker.ts`](../components/content/pdf/pdfjsWorker.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
@@ -111,11 +111,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`baseName`](#interface-baseName) | function | ×48 | ×75 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`isInside`](#interface-isInside) | function | ×17 | ×29 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
+| [`isInside`](#interface-isInside) | function | ×17 | ×28 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
 | [`dirName`](#interface-dirName) | function | ×13 | ×20 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
-| [`shortPath`](#interface-shortPath) | function | ×11 | ×20 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
-| [`relativeIn`](#interface-relativeIn) | function | ×9 | ×14 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
+| [`shortPath`](#interface-shortPath) | function | ×11 | ×19 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`extOf`](#interface-extOf) | function | ×7 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
@@ -138,7 +138,7 @@ Return the last segment of a slash-separated path.
 
 <a id="interface-isInside"></a>
 
-**`isInside`** · `src/frontend/lib/paths.ts:72-75` · function · ×17 files · ×29 uses
+**`isInside`** · `src/frontend/lib/paths.ts:72-75` · function · ×17 files · ×28 uses
 
 ```ts
 export function isInside(path: string, root: string): boolean
@@ -168,7 +168,7 @@ How a file is shown: image and PDF from the raw URL, markdown rendered, anything
 
 <a id="interface-shortPath"></a>
 
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×11 files · ×20 uses
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×11 files · ×19 uses
 
 ```ts
 export function shortPath(path: string): string
@@ -178,7 +178,7 @@ export function shortPath(path: string): string
 
 <a id="interface-relativeIn"></a>
 
-**`relativeIn`** · `src/frontend/lib/paths.ts:78-81` · function · ×9 files · ×14 uses
+**`relativeIn`** · `src/frontend/lib/paths.ts:78-81` · function · ×9 files · ×13 uses
 
 ```ts
 export function relativeIn(base: string, path: string): string

@@ -35,9 +35,9 @@ import { basename, dirname, join } from "node:path";
 import { Log, record, type Fold } from "memory-store";
 import type { DecisionAsk, Unknown, WaveDeclaration, WaveDependency } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
-import type { AgentWay } from "../base/engine.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
-import { currentFactoryRoot, factoryHome, WAVE_RUNNER_ENTRY, waveLockPath, wavesDir } from "../base/settings.ts";
+import { currentFactoryRoot, WAVE_RUNNER_ENTRY } from "../base/release-roots.ts";
+import { factoryHome, waveLockPath, wavesDir } from "../base/home.ts";
 import { lockFile, lockHeld, lockRunner, withLock } from "../base/lock.ts";
 import { stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -187,13 +187,14 @@ type WaveState = { declaration: WaveDeclaration; fold: WaveFold } | null;
 
 const WAVE_FOLD: Fold<WaveState> = {
   // A new version whenever `applyWaveEvent` or `WaveFold` changes: memory-store then replays each wave once.
-  version: "6",
+  version: "7",
   initial: null,
   // Steps in place: memory-store hands each fold a state of its own, parsed from its file or replayed from `initial`.
   step(state, action) {
     if (state === null) {
       // SAFETY: seq 1 of a wave log is the declaration createWave wrote.
-      const declaration = action.data as unknown as WaveDeclaration;
+      // A wave of an earlier release also declares the `way` its agents run, which says nothing any more.
+      const { way: _way, ...declaration } = action.data as unknown as WaveDeclaration & { way?: string };
       return { declaration, fold: initialFold(declaration) };
     }
     try {
@@ -321,17 +322,6 @@ export async function readWaveSyncs(waveId: string): Promise<WaveSync[]> {
 export async function readWave(id: string): Promise<WaveFile> {
   const log = await linkedLog(id);
   return waveFileOf(await keptState(log, id), log);
-}
-
-/** The way the wave declared (`pi` for one declared without it); null for no wave and for one that does not exist. */
-export async function declaredWay(waveId: string | null): Promise<AgentWay | null> {
-  if (waveId === null) return null;
-  try {
-    return (await readWave(waveId)).declaration.way ?? "pi";
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
 }
 
 /** The log of an existing wave; `not_found` for a missing one or a dangling link. */

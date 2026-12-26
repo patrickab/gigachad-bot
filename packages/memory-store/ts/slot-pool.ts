@@ -53,7 +53,7 @@ export interface Pool<Owner> {
   isHeld(slot: number): Promise<boolean>;
 }
 
-/** An eviction under `pool.lock` may wait for a pi-slot's host to end: SIGTERM, SIGKILL after 10 s, an error after 10 s more. */
+/** Longer than any step held under `pool.lock`, the eviction of a folder included. */
 const POOL_LOCK_WAIT_MS = 60_000;
 
 /** Takes the pid lock `path` when no live process holds it: whether it was taken. */

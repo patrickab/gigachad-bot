@@ -45,6 +45,7 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/canvases.py`](../backend/routes/canvases.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/schemas.py`](../backend/routes/schemas.py.md)
@@ -57,17 +58,18 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasMutationStore`](#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:274-361` |
+| [`InvalidCanvasSnapshot`](#interface-InvalidCanvasSnapshot) | class | ×3 | ×3 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:57-58` |
+| [`is_canvas_key`](#interface-is_canvas_key) | function | ×3 | ×7 |  | `src/lib/canvas_store.py:110-111` |
 | [`CanvasBatch`](#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:86-96` |
-| [`InvalidCanvasSnapshot`](#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:57-58` |
-| [`is_canvas_key`](#interface-is_canvas_key) | function | ×2 | ×4 |  | `src/lib/canvas_store.py:110-111` |
+| [`canonical_snapshot`](#interface-canonical_snapshot) | function | ×2 | ×2 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/canvas_store.py:135-173` |
 | [`CanvasMutation`](#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:66-82` |
 | [`CanvasNotFound`](#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:53-54` |
 | [`Entity`](#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:37` |
 | [`InvalidCanvasMutation`](#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:61-62` |
 | [`MutationKind`](#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:38` |
-| [`canonical_snapshot`](#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/canvas_store.py:135-173` |
 | [`log_rewrite`](#interface-log_rewrite) | function | ×1 | ×2 | Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision. | `src/lib/canvas_store.py:253-271` |
 | [`normalize_canvas_key`](#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:99-107` |
+| [`with_packed_points`](#interface-with_packed_points) | function | ×1 | ×1 | A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`. | `src/lib/canvas_store.py:382-393` |
 | [`CanvasError`](#interface-CanvasError) | class | ×0 | ×0 | Base error for the canvas mutation module. | `src/lib/canvas_store.py:49-50` |
 | [`LOG_RETENTION`](#interface-LOG_RETENTION) | constant | ×0 | ×0 |  | `src/lib/canvas_store.py:35` |
 
@@ -81,17 +83,9 @@ class CanvasMutationStore
 
 Serialize one user's canvas mutations and materialize them atomically.
 
-<a id="interface-CanvasBatch"></a>
-
-**`CanvasBatch`** · `src/lib/canvas_store.py:86-96` · class · ×2 files · ×5 uses
-
-```python
-class CanvasBatch
-```
-
 <a id="interface-InvalidCanvasSnapshot"></a>
 
-**`InvalidCanvasSnapshot`** · `src/lib/canvas_store.py:57-58` · class · ×2 files · ×2 uses
+**`InvalidCanvasSnapshot`** · `src/lib/canvas_store.py:57-58` · class · ×3 files · ×3 uses
 
 ```python
 class InvalidCanvasSnapshot(CanvasError)
@@ -101,11 +95,31 @@ A stored canvas cannot be safely materialized as a mutation target.
 
 <a id="interface-is_canvas_key"></a>
 
-**`is_canvas_key`** · `src/lib/canvas_store.py:110-111` · function · ×2 files · ×4 uses
+**`is_canvas_key`** · `src/lib/canvas_store.py:110-111` · function · ×3 files · ×7 uses
 
 ```python
 def is_canvas_key(key: str) -> bool
 ```
+
+<a id="interface-CanvasBatch"></a>
+
+**`CanvasBatch`** · `src/lib/canvas_store.py:86-96` · class · ×2 files · ×5 uses
+
+```python
+class CanvasBatch
+```
+
+<a id="interface-canonical_snapshot"></a>
+
+**`canonical_snapshot`** · `src/lib/canvas_store.py:135-173` · function · ×2 files · ×2 uses
+
+```python
+def canonical_snapshot(content: bytes) -> dict[str, Any]
+```
+
+Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
+
+Top-level fields this version does not know stay, so a write never loses what a newer version stored.
 
 <a id="interface-CanvasMutation"></a>
 
@@ -151,18 +165,6 @@ A mutation would violate the canvas's ID-keyed entity invariant.
 MutationKind
 ```
 
-<a id="interface-canonical_snapshot"></a>
-
-**`canonical_snapshot`** · `src/lib/canvas_store.py:135-173` · function · ×1 files · ×1 uses
-
-```python
-def canonical_snapshot(content: bytes) -> dict[str, Any]
-```
-
-Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
-
-Top-level fields this version does not know stay, so a write never loses what a newer version stored.
-
 <a id="interface-log_rewrite"></a>
 
 **`log_rewrite`** · `src/lib/canvas_store.py:253-271` · function · ×1 files · ×2 uses
@@ -185,6 +187,19 @@ def normalize_canvas_key(canvas_key: str) -> str
 ```
 
 Return a logical canvas key, rejecting paths outside document storage.
+
+<a id="interface-with_packed_points"></a>
+
+**`with_packed_points`** · `src/lib/canvas_store.py:382-393` · function · ×1 files · ×1 uses
+
+```python
+def with_packed_points(document: dict[str, Any]) -> dict[str, Any]
+```
+
+A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`.
+
+- x and y count in hundredths and pressure in thousandths, the precision ink is stored in, as steps from the point before
+- A stroke with finer points, drawn before ink was rounded, keeps `points`: nothing is lost on the way
 
 <a id="interface-CanvasError"></a>
 

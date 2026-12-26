@@ -125,12 +125,11 @@ export function useChatTurns({
   /** Persist the turn's tool artifacts as documents, then autosave the chat: queued at once, so an edit or a turn after it is saved after it. */
   const finishTurn = useCallback(async (completion: ChatStreamCompletion | null) => {
     if (!completion) return
-    const artifacts = (completion.messages.at(-1)?.tool_calls ?? []).flatMap((call) => {
-      const artifact = toolArtifactDocument(call)
-      return artifact ? [artifact] : []
-    })
     const scope = projectSlug ?? ""
-    const artifactsWritten = Promise.allSettled(artifacts.map((artifact) => createDocument(scope, artifact.name, artifact.content)))
+    const artifactsWritten = Promise.allSettled((completion.messages.at(-1)?.tool_calls ?? []).map(async (call) => {
+      const artifact = await toolArtifactDocument(call)
+      if (artifact) await createDocument(scope, artifact.name, artifact.content)
+    }))
     void autosave(completion, artifactsWritten)
     await artifactsWritten
   }, [projectSlug, autosave])

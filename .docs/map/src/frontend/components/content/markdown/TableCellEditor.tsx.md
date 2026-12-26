@@ -36,7 +36,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
 
 ## Interfaces
 

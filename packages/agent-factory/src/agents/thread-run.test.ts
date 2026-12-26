@@ -1,23 +1,32 @@
 /**
  * Factory agents as engine threads, on the Pi engine with harness-bridge's fake native Pi: a read-only role child
- * (`role-child.ts`) and a coder (`thread-task.ts`).
+ * (`role-child.ts`), a coder (`thread-task.ts`) and a wave's orchestrator turns (`orchestrator.ts`).
  * - A process connects its engine once, so every thread runs once, in turn, on one engine and one tool server
  *   (`threadRuns`); the tests only read what the runs left
- * - What a thread starts with (`thread-agent.ts`) is compared with the Pi process of the same role: the thread's Pi argv
- *   is logged by a wrapper around the fake, the Pi process's by the host's fake `pi`
+ * - What a thread starts with (`thread-agent.ts`) is read from its Pi's argv, which a wrapper around the fake logs
  * - The first configured extension logs the input each `read` of a thread ran with and, for each `bash` call, the
- *   command and agent values it finds, then rewrites the command as pi-rtk-optimizer does
+ *   command and agent values it finds, then rewrites the command as pi-rtk-optimizer does. An answer that calls a tool
+ *   with `SPEND_MARKER` in its arguments reports the orchestrator's notice limit as its output tokens
  * - A read-only role's thread runs each turn in a process of its own, as an orchestrator's turns do: a later one finds
  *   no run hook attached
- * - A role child without an engine, on the host's Pi: `role-child.test.ts`, and `scout-runner.test.ts` for a scout
  */
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
-import { agentConfigPath, factoryHome, ownFactoryRoot } from "../base/settings.ts";
+import { agentEngine } from "../base/engine.ts";
+import { agentConfigPath, factoryExtensions } from "../base/settings.ts";
+import { facts } from "../base/store.ts";
+import { writeStore } from "../base/store-test-kit.ts";
+import { ORCHESTRATOR_NOTICE_TOKENS } from "../task/output-limits.ts";
+import { CONTRACT_DIR, waveContractName } from "../wave/contracts.ts";
+import { recordOrchestration, type OrchestrationDoneParams } from "../wave/orchestration-closing.ts";
+import { answerQuestion, orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
+import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { factoryHome } from "../base/home.ts";
+import { ownFactoryRoot } from "../base/release-roots.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { callAction, type TaskView } from "../core.ts";
@@ -29,6 +38,7 @@ import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
+import { SCOUT_ANSWER } from "./scout-runner.ts";
 import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
 
 useCoreFixture();
@@ -41,6 +51,7 @@ const READ_LOG = "reads.jsonl";
 /** Below the case dir: what the first configured extension saw at each `bash` call of a thread. */
 const BASH_LOG = "bash-calls.jsonl";
 const PRINT_SCOUT_ID = 'printf %s "$FACTORY_SCOUT_ID"';
+const SPEND_MARKER = "spend-output";
 const THREAD_SHELL_EXTENSION = join(ownFactoryRoot, "src", "pi", "thread-shell.ts");
 
 /** The run of the scout `name` in a slot of `repo` and the session it left. */
@@ -55,11 +66,11 @@ async function runScout(name: string, repo: string, prompt: string) {
     agentRole: "scout",
     handle: `scout:${SCOUT_ID}`,
     caller: { kind: "session", id: "caller" },
-    waveWay: null,
     agent: { tier: "small", model: "fake/echo", thinking: null },
     rolePrompt: undefined,
     prompt,
     values: { FACTORY_SCOUT_ID: SCOUT_ID },
+    outputSchema: SCOUT_ANSWER,
     log: () => {},
     cancelled: () => false,
   });
@@ -67,7 +78,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     slotDir = slot.dir;
     return runRoleChild("scout", launch(slot));
   });
-  return { run: run!, slotDir, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
+  return { run: run!, slotDir, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
 }
 
 async function stopToolServer(): Promise<void> {
@@ -128,6 +139,10 @@ export default (pi) => {
     appendFileSync(${JSON.stringify(join(caseDir, BASH_LOG))}, JSON.stringify(seen) + "\\n");
     event.input.command = "rtk " + event.input.command;
   });
+  pi.on("message_end", ({ message }) => {
+    const isSpending = message.role === "assistant" && message.content.some((part) => part.type === "toolCall" && JSON.stringify(part.arguments).includes(${JSON.stringify(SPEND_MARKER)}));
+    if (isSpending) message.usage = { ...message.usage, output: ${ORCHESTRATOR_NOTICE_TOKENS} };
+  });
   pi.on("turn_end", () => reads.splice(0).forEach((input) => appendFileSync(${JSON.stringify(join(caseDir, READ_LOG))}, JSON.stringify(input) + "\\n")));
 };
 `;
@@ -135,7 +150,7 @@ export default (pi) => {
   writeFileSync(extensions[1]!, "export default () => {};\n");
   const piCommand = ["bash", "-c", `printf '%s\\n' "$@" > '${argvDir}/'$$; exec "$0" "$@"`, ...fakePiNativeCommand()];
   const config = {
-    engine: { agents: true, agentDir: join(caseDir, "agent"), stateDir: pi.stateDir, piCommand },
+    engine: { agentDir: join(caseDir, "agent"), stateDir: pi.stateDir, piCommand },
     extensions: [...extensions, "builtin:codemode", "builtin:tool-search"],
     readingTools: ["extension_reader"],
     hiddenTools: ["extension_hidden", "ls"],
@@ -183,23 +198,20 @@ function threadLaunch(argv: string[], stateDir: string, entries: Awaited<ReturnT
   };
 }
 
-/** The tools a Pi process of `role` shows: of the built-ins, the extensions and the factory tools its Pi registers. */
-function piTools(role: AgentRole): string[] {
+/** The tools `role` sees: of the built-ins, the extensions and the factory tools. */
+function roleTools(role: AgentRole): string[] {
   const loaded = [...BUILTIN_TOOLS, ...EXTENSION_TOOLS, "codemode", ...FACTORY_TOOLS];
   return visibleTools(role, loaded).filter((name) => !SUBMIT_TOOLS.includes(name)).sort();
 }
 
-/** The extensions of a factory Pi process, less the factory's own and the one a thread has no switch for. */
-function piExtensions(): string[] {
-  const argv = noted<string[]>("argv").find((each) => each.includes("-ne"))!;
-  return flagValues(argv, "-e").slice(1).filter((source) => source !== "builtin:tool-search");
-}
+/** The configured extensions, less the factory's own and the one a thread has no switch for. */
+const configuredExtensions = (): string[] => factoryExtensions().filter((source) => source !== "builtin:tool-search");
 
 const threadRecordOf = (thread: string) => JSON.parse(readFileSync(threadRecordPath(thread), "utf8")) as ThreadRecord;
 
-/** One orchestrator run; a thread's in a process of its own, which leaves no run hook attached. */
-async function runOrchestrator(repo: string, way: "pi" | "thread", prompt: string) {
-  const session = { dir: join(caseDir, `${way}-orchestrator`), id: `${way}-orchestrator-id` };
+/** One orchestrator run in a process of its own, which leaves no run hook attached. */
+async function runOrchestrator(repo: string, prompt: string) {
+  const session = { dir: join(caseDir, "orchestrator-session"), id: "orchestrator-id" };
   const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "wave" as const, id: "w1" }, child: false, session };
   const launch = {
     dir: session.dir,
@@ -207,11 +219,9 @@ async function runOrchestrator(repo: string, way: "pi" | "thread", prompt: strin
     agentRole: "orchestrator" as const,
     handle: "orchestrator:w1",
     caller: { kind: "wave" as const, id: "w1" },
-    waveWay: null,
     agent: { tier: "small" as const, model: "fake/echo", thinking: null },
     rolePrompt: "Be strict.",
     prompt,
-    way,
   };
   const script = `
     import { runRoleChild, withRoleSlot } from ${JSON.stringify(join(import.meta.dirname, "role-child.ts"))};
@@ -238,25 +248,25 @@ async function runScouts() {
   return { editing: { ...edited, bashCalls }, asked: await runScout("asked", makeRepo(true, "asked"), asked) };
 }
 
-/** A read-only role: its Pi process, then its thread and a second run of it, the record's release removed between them. */
+/** A read-only role: its thread and a second run of it, the record's release removed between them. */
 async function runReadingRole(repo: string, argvDir: string, stateDir: string) {
-  const piSession = await runOrchestrator(repo, "pi", "plan the wave");
   // The tool call ends the definition's message: the handoff is the text of the turn's final message alone.
   const prompt = fakePiPrompt(loadedDefinition(), readFileToolCall("AGENTS.md"), toolCall({ name: "bash", input: { command: "true" }, output: "" }), reply(ORCHESTRATION));
-  const session = await runOrchestrator(repo, "thread", prompt);
+  const session = await runOrchestrator(repo, prompt);
   const launch = threadLaunch(takeThreadArgv(argvDir), stateDir, await agentSessionEntries(session));
   const thread = (await sessionThread(session))!;
   const record = threadRecordOf(thread);
   writeFileSync(threadRecordPath(thread), JSON.stringify({ ...record, factoryRoot: undefined }));
-  await runOrchestrator(repo, "thread", fakePiPrompt(readFileToolCall("factory.yaml"), reply(ORCHESTRATION)));
+  await runOrchestrator(repo, fakePiPrompt(readFileToolCall("factory.yaml"), reply(ORCHESTRATION)));
   const reads = readFileSync(join(caseDir, READ_LOG), "utf8").trim().split("\n").map((line) => JSON.parse(line) as unknown);
   return {
+    thread,
     reads,
     launch,
     prompt,
-    piSystemPrompt: readFileSync(join(piSession.dir, "system-prompt.md"), "utf8"),
-    piExtensions: piExtensions(),
-    piTools: piTools("orchestrator"),
+    systemPromptFile: readFileSync(join(session.dir, "system-prompt.md"), "utf8"),
+    extensions: configuredExtensions(),
+    tools: roleTools("orchestrator"),
     startedRoot: record.factoryRoot,
     resumed: { isSameThread: (await sessionThread(session)) === thread, factoryRoot: threadRecordOf(thread).factoryRoot },
   };
@@ -281,15 +291,58 @@ async function runCoder(repo: string, argvDir: string, stateDir: string) {
   // A task outside a wave runs in the fast lane.
   const composed = await compose("coder", { root: repo, lane: "fast" });
   return {
+    thread: (await sessionThread(session))!,
     launch: threadLaunch(takeThreadArgv(argvDir), stateDir, await agentSessionEntries(session)),
     readByCli: await readTaskByCli(repo, task.id),
     request,
-    piSystemPrompt: [composed.system, "CODER PROMPT OF THE REPOSITORY", await worktreeSection(sessionFolder(session))].join("\n\n"),
-    piExtensions: piExtensions(),
-    piTools: piTools("coder"),
+    systemPrompt: [composed.system, "CODER PROMPT OF THE REPOSITORY", await worktreeSection(sessionFolder(session))].join("\n\n"),
+    extensions: configuredExtensions(),
+    tools: roleTools("coder"),
     factoryHome: factoryHome(),
     factoryRoot: threadRecordOf((await sessionThread(session))!).factoryRoot,
   };
+}
+
+/**
+ * The turns of one wave's orchestrator thread: an answer whose closing is refused and corrected, after a call that
+ * crosses the output limit; a relay without a closing; a relay sent while a turn still runs on the thread.
+ */
+async function runOrchestratorTurns() {
+  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
+  const repo = makeRepo(true, "wave");
+  git(repo, "branch", "main-plan-w1");
+  writeStore(join(caseDir, "stores"), "plan-w", { memories: {}, docs: {}, dirs: ["run"] });
+  const id = crypto.randomUUID();
+  const base = git(repo, "rev-parse", "main");
+  await createWave({ id, repo, tag: "plan/w1", plan: "plan-w", title: "feat: w", request: "r", goal: "GOAL", branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides: { models: { huge: "fake/echo" } } });
+  const deps: TurnDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {}, recordClosing: (handoff, ids) => recordOrchestration(handoff as OrchestrationDoneParams, ids) };
+  const wave = async () => {
+    const { fold } = await readWave(id);
+    return { ...fold, plan: fold.plan as string };
+  };
+  const closing = (summary: string) => ({ done: "answered", closing: { summary, decisions: [{ decision: "CORRECTED-DECISION", reason: "R" }] } });
+  const question = fakePiPrompt(
+    toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
+    toolCall({ name: "bash", input: { command: "true" }, output: "" }),
+    reply(JSON.stringify(closing("  "))),
+    outsideReply(JSON.stringify(closing("S"))),
+  );
+  await answerQuestion(await wave(), { id: "task-id", key: "a", question }, deps);
+  const decisions = await facts("plan-w", `${CONTRACT_DIR}/${waveContractName("plan/w1")}/decisions`);
+  const { dir, sessionId } = orchestratorHome(id);
+  const session = { dir, id: sessionId };
+  const answerEntries = await agentSessionEntries(session);
+  const relay = async () => {
+    await appendWaveEvent(id, { kind: "message", text: fakePiPrompt(reply(JSON.stringify({ done: "nothing to change" }))) });
+    return relayChanges(await wave(), [], "a message", deps);
+  };
+  const isUnchangedRelayed = await relay();
+  const thread = (await sessionThread(session))!;
+  const engine = await agentEngine(() => {});
+  await engine.send(thread, { message: [{ type: "text", text: busyUntilAborted() }] });
+  const isRelayedPastLeftTurn = await relay();
+  const { events } = await readWave(id);
+  return { decisions, answerEntries, isUnchangedRelayed, isRelayedPastLeftTurn, events, isSameThread: (await sessionThread(session)) === thread };
 }
 
 async function runThreads() {
@@ -300,7 +353,8 @@ async function runThreads() {
     takeThreadArgv(argvDir);
     const reader = await runReadingRole(repo, argvDir, pi.stateDir);
     takeThreadArgv(argvDir);
-    return { ...scouts, reader, coder: await runCoder(repo, argvDir, pi.stateDir) };
+    const coder = await runCoder(repo, argvDir, pi.stateDir);
+    return { ...scouts, reader, coder, orchestrator: await runOrchestratorTurns() };
   } finally {
     await stopToolServer().finally(() => pi.stop());
   }
@@ -358,16 +412,17 @@ test(
 );
 
 test(
-  "a read-only role's thread starts with what its Pi process gets, the prompt alone and no place file, and its record names the release",
+  "a read-only role's thread starts with its role's tools, the prompt alone and no place file, and its record names the release",
   async () => {
-    const { launch, prompt, piSystemPrompt, piExtensions, piTools, startedRoot, resumed } = (await threadRuns()).reader;
+    const { launch, prompt, systemPromptFile, extensions, tools, startedRoot, resumed } = (await threadRuns()).reader;
 
-    expect(launch.extensions).toEqual([THREAD_SHELL_EXTENSION, ...piExtensions]);
+    expect(launch.extensions).toEqual([THREAD_SHELL_EXTENSION, ...extensions]);
     expect(launch.pruneSettings).toBe(PRUNE_SETTINGS);
-    expect(launch.tools).toEqual(piTools);
+    expect(launch.tools).toEqual(tools);
     expect(launch.threadNames).toContain("bash");
     expect(launch.threadNames).not.toContain("mcp__factory__bash");
-    expect(launch.systemPrompt).toBe(piSystemPrompt);
+    expect(launch.systemPrompt).toBe(systemPromptFile);
+    expect(launch.systemPrompt).toContain("Be strict.");
     expect(launch.systemPrompt).toContain("RULES OF THE REPOSITORY");
     expect(launch.systemPrompt).not.toContain(GLOBAL_NOTE);
     expect(launch.systemPrompt).not.toContain(REPOSITORY_NOTE);
@@ -389,6 +444,19 @@ test(
 );
 
 test(
+  "the record of factory agent threads names each thread once, also after a later turn and a revocation",
+  async () => {
+    const { editing, reader, coder } = await threadRuns();
+
+    const recorded = readFileSync(join(coder.factoryHome, "agent-threads"), "utf8").split("\n");
+    for (const thread of [editing.thread, reader.thread, coder.thread]) expect(recorded.filter((line) => line === thread)).toHaveLength(1);
+    // The scout's thread was revoked after its run.
+    expect(existsSync(join(coder.factoryHome, "threads", `${editing.thread}.json`))).toBe(false);
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
   "a factory command that read a thread answers and its process exits",
   async () => {
     const { readByCli } = (await threadRuns()).coder;
@@ -399,13 +467,13 @@ test(
 );
 
 test(
-  "a coder's thread starts with what its Pi process gets, the task alone and no place file, and its record names the release",
+  "a coder's thread starts with its role's tools, the task alone and no place file, and its record names the release",
   async () => {
-    const { launch, request, piSystemPrompt, piExtensions, piTools, factoryRoot, factoryHome } = (await threadRuns()).coder;
+    const { launch, request, systemPrompt, extensions, tools, factoryRoot, factoryHome } = (await threadRuns()).coder;
 
-    expect(launch.extensions).toEqual(piExtensions);
-    expect(launch.tools).toEqual(piTools);
-    expect(launch.systemPrompt).toBe(piSystemPrompt);
+    expect(launch.extensions).toEqual(extensions);
+    expect(launch.tools).toEqual(tools);
+    expect(launch.systemPrompt).toBe(systemPrompt);
     expect(launch.systemPrompt).not.toContain(GLOBAL_NOTE);
     expect(launch.systemPrompt).not.toContain(REPOSITORY_NOTE);
     expect(launch.firstMessage).toContain(request);
@@ -413,6 +481,48 @@ test(
     expect(launch.firstMessage).not.toContain("CODER PROMPT OF THE REPOSITORY");
     expect(factoryRoot).toBe(ownFactoryRoot);
     expect(launch.factoryHome).toBe(factoryHome);
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+/** The texts of the entries' messages of `role`. */
+const textsOf = (entries: Awaited<ReturnType<typeof agentSessionEntries>>, role: string) =>
+  entries.filter((entry) => (entry.message as { role: string } | undefined)?.role === role).map((entry) => JSON.stringify((entry.message as { content: unknown }).content));
+
+test(
+  "a refused handoff goes back to the same thread with the refusal, and the corrected closing of an answer turn counts",
+  async () => {
+    const { decisions, answerEntries, isSameThread } = (await threadRuns()).orchestrator;
+
+    expect(textsOf(answerEntries, "user").filter((text) => text.includes("summary must not be empty"))).toHaveLength(1);
+    expect(decisions.map((fact) => fact.text).join("\n")).toContain("CORRECTED-DECISION");
+    expect(isSameThread).toBe(true);
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "an orchestrator's thread that crosses the output limit is told once before its next request",
+  async () => {
+    const { answerEntries } = (await threadRuns()).orchestrator;
+
+    const roles = answerEntries.map((entry) => (entry.message as { role: string } | undefined)?.role);
+    const isNotice = (entry: (typeof answerEntries)[number]) => JSON.stringify(entry).includes("output tokens since your last result");
+    const noticeIndex = answerEntries.findIndex(isNotice);
+    expect(answerEntries.filter(isNotice)).toHaveLength(1);
+    // After the crossing call's result, before the next call's.
+    expect([roles.slice(0, noticeIndex).filter((role) => role === "toolResult").length, roles.slice(noticeIndex).filter((role) => role === "toolResult").length]).toEqual([1, 1]);
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a relay turn may end without a closing, also when a turn a dead launcher left still ran on the thread",
+  async () => {
+    const { isUnchangedRelayed, isRelayedPastLeftTurn, events } = (await threadRuns()).orchestrator;
+
+    expect([isUnchangedRelayed, isRelayedPastLeftTurn]).toEqual([true, true]);
+    expect(events.filter((event) => event.kind === "orchestrated")).toEqual([]);
   },
   ENGINE_TEST_TIMEOUT_MS,
 );

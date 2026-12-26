@@ -142,10 +142,16 @@ function threadRoute(thread: FakeThread, rest: string, method: string, body: unk
   return json({ detail: `unknown route ${rest}` }, 404)
 }
 
+/** The JSON the client gzipped, as it does from 2 KB on. */
+function inflated(body: BodyInit) {
+  return new Response(new Response(body).body!.pipeThrough(new DecompressionStream("gzip"))).json()
+}
+
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = new URL(String(input)).pathname.replace(/^.*\/api/, "")
   const method = init?.method ?? "GET"
-  const body = typeof init?.body === "string" ? JSON.parse(init.body) : null
+  const isGzipped = new Headers(init?.headers).get("Content-Encoding") === "gzip"
+  const body = isGzipped ? await inflated(init!.body!) : typeof init?.body === "string" ? JSON.parse(init.body) : null
   backend.requests.push({ method, path, body })
   if (path === "/threads/harnesses") return backend.harnessesError ? json({ detail: backend.harnessesError }, 503) : json(backend.harnesses)
   if (path === "/threads/usage") return json([])

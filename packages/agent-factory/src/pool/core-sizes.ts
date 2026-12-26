@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { CommandFact } from "../answers.ts";
 import { coresUsed } from "../base/machine-usage.ts";
 import { machineName, readRecentCommands } from "../base/run-facts.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { ifMissing, quantile, writeAtomic } from "../base/util.ts";
 
 /** The uses whose size follows the recorded runs. */

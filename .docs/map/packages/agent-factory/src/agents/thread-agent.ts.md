@@ -2,7 +2,7 @@
 
 Turns a factory role and launch into what an engine thread starts with: model, prompt, tools, settings and shell guard.
 
-An agent run as a thread of the engine should get what the same role gets in its own Pi process. The coder's task runner and the read-only roles' launcher call this at a thread's first start, and the engine keeps the definition for later runs.
+Every factory agent runs as a thread of the agent engine. The coder's task runner and the read-only roles' launcher call this at a thread's first start, and the engine keeps the definition for later runs.
 
 Consumes:
 - The role table's tools and the role's role file
@@ -22,11 +22,10 @@ Facts:
 - The engine refuses a thinking level a model does not list, while Pi moves it to one the model has; the level is therefore moved here, restating pi-ai's `clampThinkingLevel` because the factory's core imports no Pi package
 - A model the engine does not offer keeps the chosen level, so the engine refuses it by name
 - Making a thread's definition also asks for the factory slice's CPU weight (`holdFactoryCpuWeight`), which holds until logout; it is a weight only, no quota
-- The engine passes the prompt as Pi's `--system-prompt`, which replaces Pi's default prompt with its tools list, tool rules and docs sections; a factory Pi process appends it to that default
+- The engine passes the prompt as Pi's `--system-prompt`, which replaces Pi's default prompt with its tools list, tool rules and docs sections
 - Of the `builtin:` extensions only codemode is carried over; `builtin:tool-search` is dropped
 - Of the user's Pi `settings.json` only the listed keys that act on a headless run are copied (thinking, retry, compaction, network, images, codemode, shell); model, tools, resources and message delivery are decided elsewhere, so a new Pi setting does not reach threads until listed
 - A thread keeps the definition it was created with, so one created by an earlier release gets no user settings and no slice
-- The factory's own Pi extension is left out: its hooks, such as the reviewer's stubbing of old tool results, do not run in a thread
 
 ## Directory
 
@@ -35,8 +34,12 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agent-roles.ts.md)
+- [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/control-group.ts`](../base/control-group.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by
@@ -48,12 +51,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:36-39` |
-| [`threadAgent`](#interface-threadAgent) | function | ×2 | ×2 | Makes the definition of a thread of `roleFile` that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:42-46` |
+| [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×2 | The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. | `packages/agent-factory/src/agents/thread-agent.ts:71-76` |
+| [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:65-68` |
+| [`threadAgent`](#interface-threadAgent) | function | ×2 | ×2 | Makes a thread's definition that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:99-104` |
+| [`threadModel`](#interface-threadModel) | function | ×2 | ×2 | The harness, model and thinking level a thread of `agent` starts with. | `packages/agent-factory/src/agents/thread-agent.ts:79-88` |
+
+<a id="interface-loadThreadRole"></a>
+
+**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:71-76` · function · ×2 files · ×2 uses
+
+```ts
+export async function loadThreadRole(role: AgentRole): Promise<Role>
+```
+
+The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools.
 
 <a id="interface-rangedReadDecision"></a>
 
-**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:36-39` · function · ×2 files · ×2 uses
+**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:65-68` · function · ×2 files · ×2 uses
 
 ```ts
 export function rangedReadDecision(call: ToolCallRequest): ToolDecision
@@ -63,10 +78,20 @@ Allows a call, an unranged `read` ranged from the file start.
 
 <a id="interface-threadAgent"></a>
 
-**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:42-46` · function · ×2 files · ×2 uses
+**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:99-104` · function · ×2 files · ×2 uses
 
 ```ts
-export async function threadAgent(role: AgentRole, systemPrompt: string, roleFile: Role): Promise<(agent: AgentDefinition) => AgentDefinition>
+export async function threadAgent(role: AgentRole, systemPrompt: string): Promise<(agent: AgentDefinition) => AgentDefinition>
 ```
 
-Makes the definition of a thread of `roleFile` that of the factory's `role` with `systemPrompt`.
+Makes a thread's definition that of the factory's `role` with `systemPrompt`.
+
+<a id="interface-threadModel"></a>
+
+**`threadModel`** · `packages/agent-factory/src/agents/thread-agent.ts:79-88` · function · ×2 files · ×2 uses
+
+```ts
+export async function threadModel(engine: Pick<Engine, "harnesses">, agent: AgentLaunch): Promise<{ harness: HarnessId; model: ModelId; thinking?: ThinkingLevel }>
+```
+
+The harness, model and thinking level a thread of `agent` starts with.

@@ -3,7 +3,7 @@
 
 import { Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { COMPOSER_ICON_BUTTON } from "@/components/ui/Composer"
+import { COMPOSER_ICON_BUTTON } from "@/components/ui/ComposerMicButton"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { AttachMenuItem } from "./ChatInput"

@@ -57,8 +57,8 @@ chmod -R u+rwX "$2"
 rm -rf "$2") &`;
 
 /**
- * The longest temp dir under which every unix socket of a test fits its limit of 108 bytes, the closing NUL included.
- * The deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/reading-folders/<12 characters>/host/host.sock`.
+ * A temp dir this short keeps every unix socket of a test within its limit of 108 bytes, the closing NUL included. The
+ * factory's deepest one: `<temp dir>/ft-XXXXXX/factory-scenario-XXXXXX/agent/factory/tool-server/server.sock`.
  */
 const MAX_TEMP_DIR_BYTES = 15;
 

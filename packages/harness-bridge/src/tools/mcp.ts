@@ -8,6 +8,7 @@
 // - Answers are event streams: while a tool runs, a caller that sent a progress token gets a progress notification every
 //   `progressIntervalMs`. Clients end a silent request (Pi after 60 s) and restart that clock on progress, so a tool may
 //   take as long as it needs, while a server that died still times out
+// - Calls of tools marked `inOrder` wait for their turn (./callOrder.ts), reporting progress like running ones
 // - `notifications/cancelled` (Pi's Stop) arrives as a request of its own, so the running calls are kept across requests
 //   (`RunningCalls`): it aborts the `signal` of the call with that request id, of the same token and session only.
 //   Clients count their ids anew, so two processes of one session can use the same id at once: then neither is aborted
@@ -25,6 +26,7 @@ import {
   type RequestId,
 } from "@modelcontextprotocol/sdk/types.js";
 import type { Json, Notice, SessionId } from "../contract";
+import type { CallOrders, ClientMessage, Turn } from "./callOrder";
 import type { ResolvedToken } from "./tokenStore";
 import type { Tool, ToolContext, ToolResult } from "./types";
 
@@ -60,6 +62,8 @@ export type McpServerSide = {
   onCallFinished(call: FinishedCall): void;
   progressIntervalMs: number;
   runningCalls: RunningCalls;
+  /** Set on a server with a tool marked `inOrder`. */
+  callOrders?: CallOrders;
 };
 
 /** The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id. */
@@ -100,29 +104,53 @@ type JsonObject = { [key: string]: Json };
 
 /** Answers one `/mcp` request of an authenticated caller. */
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response> {
-  const server = createMcpServer(caller, side);
+  const turn = side.callOrders && (await receiveForOrder(request, caller, side, side.callOrders));
+  const server = createMcpServer(caller, side, turn);
   const transport = new WebStandardStreamableHTTPServerTransport();
   await server.connect(transport);
   // Not closed here: the call still runs when the response starts. The transport ends the stream with the answer, and
   // `caller.signal` aborts the call when the client leaves
-  return transport.handleRequest(request);
+  const response = await transport.handleRequest(request);
+  if (!response.ok) turn?.end();
+  return response;
 }
 
-function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
+/** Counts the request's messages as arrived; the call of a marked tool gets its turn. A batch's calls are not ordered. */
+async function receiveForOrder(request: Request, caller: McpCaller, side: McpServerSide, orders: CallOrders): Promise<Turn | undefined> {
+  // What is no JSON is left to the transport to refuse.
+  const body: unknown = await request.clone().json().catch(() => undefined);
+  const messages = (Array.isArray(body) ? body : [body]).filter((message) => typeof message === "object" && message !== null);
+  const turns = messages.map((message: ClientMessage) => {
+    // Only a call the SDK accepts reaches the handler that ends its turn
+    const call = CallToolRequestSchema.safeParse(message);
+    const isMarkedCall =
+      !Array.isArray(body) && call.success && grantedTools(caller, side).some((tool) => tool.name === call.data.params.name && tool.inOrder);
+    const meta = (message.params as { _meta?: { [key: string]: unknown } } | undefined)?._meta;
+    const session = knownSession(meta, caller);
+    // A call naming no session is refused before it would end its turn, so it gets none.
+    return orders.receive(caller.bearer, session ?? ("" as SessionId), message, isMarkedCall && session !== undefined);
+  });
+  return turns.find((turn) => turn !== undefined);
+}
+
+function grantedTools(caller: McpCaller, side: McpServerSide): Tool[] {
+  return side.tools.filter((tool) => caller.token.tools.includes(tool.name));
+}
+
+function createMcpServer(caller: McpCaller, side: McpServerSide, turn: Turn | undefined): Server {
   const server = new Server({ name: side.name, version: SERVER_VERSION }, { capabilities: { tools: {} } });
-  const grantedTools = side.tools.filter((tool) => caller.token.tools.includes(tool.name));
+  const granted = grantedTools(caller, side);
 
   server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: grantedTools.map(({ name, description, inputSchema }) => ({
-      name,
-      description,
-      inputSchema: inputSchema as { type: "object" },
-    })),
+    tools: granted.map((tool) => {
+      const { description, inputSchema } = tool.listingFor?.(caller.token.role) ?? tool;
+      return { name: tool.name, description, inputSchema: inputSchema as { type: "object" } };
+    }),
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<CallToolResult> => {
     const { name, _meta: meta } = request.params;
-    const tool = grantedTools.find((granted) => granted.name === name);
+    const tool = granted.find((candidate) => candidate.name === name);
     if (tool === undefined) throw new McpError(ErrorCode.InvalidParams, `Tool ${name} is not available to this caller`);
     const session = callerSession(meta, caller);
     const context: Omit<ToolContext, "signal"> = {
@@ -143,8 +171,16 @@ function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
     const progressTimer = setInterval(reportProgress, side.progressIntervalMs);
     const input = (request.params.arguments ?? {}) as JsonObject;
     const callerSignal = AbortSignal.any([caller.signal, extra.signal]);
+    const runInTurn = async (signal: AbortSignal): Promise<ToolResult> => {
+      try {
+        if (turn && !(await turn.start(signal))) return { text: `${name}: cancelled before its turn`, isError: true };
+        return await runTool(tool, input, { ...context, signal });
+      } finally {
+        turn?.end();
+      }
+    };
     const result = await side.runningCalls
-      .run(callKey(caller, session, extra.requestId), callerSignal, (signal) => runTool(tool, input, { ...context, signal }))
+      .run(callKey(caller, session, extra.requestId), callerSignal, runInTurn)
       .finally(() => clearInterval(progressTimer));
     const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);
     side.onCallFinished({ tool: name, session, role: caller.token.role, toolCallId, result });
@@ -169,15 +205,20 @@ async function runTool(tool: Tool, input: JsonObject, context: ToolContext): Pro
 }
 
 function callerSession(meta: { [key: string]: unknown } | undefined, caller: McpCaller): SessionId {
-  if (caller.token.kind === "issued") return caller.token.session;
-  const session = stringMeta(meta, SESSION_META_KEY) ?? caller.sessionHeader;
-  if (session === null || session === "") {
+  const session = knownSession(meta, caller);
+  if (session === undefined) {
     throw new McpError(
       ErrorCode.InvalidParams,
       `A fixed-token call needs _meta["${SESSION_META_KEY}"] or the Harness-Bridge-Session header`,
     );
   }
-  return session as SessionId;
+  return session;
+}
+
+function knownSession(meta: { [key: string]: unknown } | undefined, caller: McpCaller): SessionId | undefined {
+  if (caller.token.kind === "issued") return caller.token.session;
+  const session = stringMeta(meta, SESSION_META_KEY) ?? caller.sessionHeader;
+  return session ? (session as SessionId) : undefined;
 }
 
 function stringMeta(meta: { [key: string]: unknown } | undefined, key: string): string | undefined {

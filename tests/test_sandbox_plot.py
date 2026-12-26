@@ -44,7 +44,8 @@ async def test_sandbox_plot_repairs_fast_script_once(
     outcome = await _plot(sandbox, **PLOT_REQUEST)
 
     assert (outcome.summary, outcome.error) == ("1 trace", None)
-    assert outcome.detail["script"] == "repaired script"
+    assert outcome.detail == {"figureAsset": f"sandbox/assets/{1:064x}", "script": "repaired script"}
+    assert sandbox.figures == [{"data": [{"type": "bar"}], "layout": {}}]
     assert "repaired script" in outcome.content  # The answer round sees the code that actually ran.
     assert sandbox.scripts == ["broken script", "repaired script"]
     assert sandbox.calls == []

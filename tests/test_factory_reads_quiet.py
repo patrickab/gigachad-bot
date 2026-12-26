@@ -26,7 +26,7 @@ CREATED_AT = "2026-01-01T00:00:00.000Z"
 SEED_SCRIPT = """
 import { mkdir } from "node:fs/promises";
 import { basename } from "node:path";
-import { registerRepo } from "./src/base/settings.ts";
+import { registerRepo } from "./src/base/home.ts";
 import { writeAtomic } from "./src/base/util.ts";
 import { openBrainstorm } from "./src/plan/brainstorm.ts";
 import { createPlanStore } from "./src/plan/plan-store.ts";

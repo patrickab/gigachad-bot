@@ -1,6 +1,6 @@
 /**
  * What the wave runner's tests share: real git repos in a temp dir, the wave's tasks as records with sessions of
- * their own, and the fake `pi` of `core-test-kit.ts` on PATH (the reviewer; a task's Pi when a verdict is handed over).
+ * their own.
  *
  * - `const test = useWaveFixture()`, once at the top of a test file: its own scratch dir, a fresh case dir (`caseDir`)
  *   and environment per test, every wave runner stopped after each, the scratch dir removed after the file
@@ -17,7 +17,7 @@ import { basename, dirname, join } from "node:path";
 import { callAction } from "../core.ts";
 import { stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv, stopPiSlotHosts, TASK_ENTRY, writeFakePi } from "../task/core-test-kit.ts";
+import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv, TASK_ENTRY } from "../task/core-test-kit.ts";
 import { listTasks, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveEvent, WaveFold } from "./wave-record.ts";
 import { lockWave, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, readWave, wavePath } from "./wave-store.ts";
@@ -38,19 +38,17 @@ type Overrides = Parameters<typeof createWave>[0]["overrides"];
 export function useWaveFixture(): ReturnType<typeof caseTests> {
   const savedEnv = { ...process.env };
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), "wave-")));
-  writeFakePi(join(scratch, "bin"));
   afterEach(async () => {
     // Every runner a test started, before the home goes: wave runners first, they would start tasks.
     for (const wave of await listWaves({ scope: "all" })) await stopWaveRunners(wave.declaration.id);
     for (const record of await listTasks()) await stopRunners(record);
-    await stopPiSlotHosts();
     restoreEnv(savedEnv);
   });
   afterAll(() => removeHome(scratch));
   return caseTests(() => {
     caseDir = join(scratch, `case-${caseSerial()}`);
     mkdirSync(caseDir);
-    Object.assign(process.env, { PATH: `${join(scratch, "bin")}:${savedEnv.PATH ?? ""}`, HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), ...GIT_ENV });
+    Object.assign(process.env, { HOME: scratch, PI_CODING_AGENT_DIR: join(caseDir, "agent"), FAKE_PI_LOG: join(caseDir, "fake-pi.log"), ...GIT_ENV });
   });
 }
 

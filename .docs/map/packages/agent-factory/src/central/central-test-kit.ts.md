@@ -9,8 +9,8 @@ Makes a central branch of any kind in a test's temporary repository, for rule ca
 ## Imports
 
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/central/central.ts`](central.ts.md)
 - [`packages/agent-factory/src/central/fork.ts`](fork.ts.md)
 - [`packages/agent-factory/src/central/land.ts`](land.ts.md)

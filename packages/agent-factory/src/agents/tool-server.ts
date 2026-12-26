@@ -1,10 +1,9 @@
 /**
  * The client of the machine-wide tool server (`tool-server-runner.ts`): two MCP servers under the name `factory`, on
- * harness-bridge's tool server kit: the agents' one serves the agent tool table (`pi/agent-tools.ts`) to every engine
+ * harness-bridge's tool server kit: the agents' one serves the agent tool table (`actions/agent-tools.ts`) to every engine
  * thread the factory launches, the supervisor's one serves the supervisor's table to bound supervisor threads; a grant
  * of role `supervisor` is issued by the latter, every other one by the former.
- * - `toolServerFor` starts the process when none listens (as pi-slot hosts are started: `startRunner` hands it the pid
- *   lock) and answers a `ToolServer` for one `runRole` call; the kit's `issue` is synchronous, so the grant is obtained
+ * - `toolServerFor` starts the process when none listens (`startRunner` hands it the pid lock) and answers a `ToolServer` for one `runRole` call; the kit's `issue` is synchronous, so the grant is obtained
  *   from the process before
  * - Every other operation (bind, revoke, wake) reaches the process over its control socket: one connection per
  *   request, one JSON line each way; the grant steps of the CLI (`grants.*`) are such requests too
@@ -22,7 +21,7 @@
  *   `engineSession`, used for engine calls only
  * - Delivery records `<factoryHome>/engine-sessions/<session id>.json`: an engine session whose own Pi process delivers
  *   its notices, written by that process while the session has open factory work. Once the process is gone the tool
- *   server delivers instead (`pi/thread-supervisors.ts`), so writing one starts the server
+ *   server delivers instead (`actions/thread-supervisors.ts`), so writing one starts the server
  */
 import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
@@ -32,7 +31,8 @@ import { createInterface } from "node:readline";
 import type { McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { lockFile, lockHeld, procStart, startRunner } from "../base/lock.ts";
-import { currentFactoryRoot, factoryHome, ownFactoryRoot } from "../base/settings.ts";
+import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
+import { factoryHome } from "../base/home.ts";
 import { FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
 import { threadRecordIn } from "../base/thread-record.ts";
 
@@ -73,7 +73,7 @@ export type SupervisorBinding = { session: string; engineSession?: string; works
 export type DeliveryRecord = { session: string; pid: number; start: string };
 
 /**
- * The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved).
+ * The assignment file shape (`actions/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
  * `factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
  */
 export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string };

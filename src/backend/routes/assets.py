@@ -13,6 +13,7 @@ from backend.routes.fileviewer import StoredAsset
 from lib.asset_store import Asset, AssetStore
 from lib.attachment_materialize import restore_library_image
 from lib.data_store import InvalidStorageKey, StorageNotFoundError
+from lib.sandbox_service import PLOTLY_MEDIA_TYPE
 
 router = APIRouter(prefix="/api/assets", tags=["assets"])
 
@@ -38,4 +39,10 @@ def get_asset(
     # Answer 404 so it stays undiscoverable.
     with http_errors(((InvalidStorageKey, StorageNotFoundError), 404, "Asset not found")):
         asset = _stat_or_restore(assets, logical_path, host_access=identity.has_host_access)
-        return StoredAsset.of(assets, asset, asset.mime).response(request)
+        response = StoredAsset.of(assets, asset, asset.mime).response(request)
+    if response.status_code == 200 and asset.mime == PLOTLY_MEDIA_TYPE:
+        # Named by its hash, so it never changes. The weak ETag lets `TransferMiddleware` compress it.
+        response.headers["ETag"] = f'W/"{asset.sha256}"'
+        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+        del response.headers["Accept-Ranges"]
+    return response

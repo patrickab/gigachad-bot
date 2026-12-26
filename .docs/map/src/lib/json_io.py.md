@@ -26,6 +26,7 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
 - [`src/lib/canvas_store.py`](canvas_store.py.md)
 - [`src/lib/json_docs.py`](json_docs.py.md)
 - [`src/lib/project_rename.py`](project_rename.py.md)
@@ -34,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dump_json`](#interface-dump_json) | function | ×3 | ×7 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/json_io.py:21-27` |
-| [`load_json`](#interface-load_json) | function | ×3 | ×7 | Parse a stored document. ValueError when it is malformed. | `src/lib/json_io.py:12-18` |
+| [`dump_json`](#interface-dump_json) | function | ×4 | ×8 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/json_io.py:21-27` |
+| [`load_json`](#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/json_io.py:12-18` |
 
 <a id="interface-dump_json"></a>
 
-**`dump_json`** · `src/lib/json_io.py:21-27` · function · ×3 files · ×7 uses
+**`dump_json`** · `src/lib/json_io.py:21-27` · function · ×4 files · ×8 uses
 
 ```python
 def dump_json(data: dict[str, Any] | list[Any]) -> bytes
@@ -49,7 +50,7 @@ Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueE
 
 <a id="interface-load_json"></a>
 
-**`load_json`** · `src/lib/json_io.py:12-18` · function · ×3 files · ×7 uses
+**`load_json`** · `src/lib/json_io.py:12-18` · function · ×4 files · ×8 uses
 
 ```python
 def load_json(content: bytes) -> Any

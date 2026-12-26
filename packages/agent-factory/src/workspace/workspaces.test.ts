@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { acquireSlot, lookPiSlots, unpinSlot } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";

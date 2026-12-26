@@ -58,7 +58,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadSearchHit`](#interface-ThreadSearchHit) | interface | ×1 | ×3 | One search hit: the `ordinal`-th match in the whole text of item `itemId`, its skill file included. | `src/frontend/features/pi/searchFocus.ts:34-38` |
 | [`focusThreadSearchHit`](#interface-focusThreadSearchHit) | function | ×1 | ×1 | Show `hit` of `threadId` for `query`; `listed` are the thread's known hits. | `src/frontend/features/pi/searchFocus.ts:70-73` |
-| [`useThreadSearch`](#interface-useThreadSearch) | function | ×1 | ×1 | The thread view's `search`: jumps to and paints the hit `focusThreadSearchHit` set for `threadId`, with the hit bar as… | `src/frontend/features/pi/searchFocus.ts:178-235` |
+| [`useThreadSearch`](#interface-useThreadSearch) | function | ×1 | ×1 | The thread view's `search`: jumps to and paints the hit `focusThreadSearchHit` set for `threadId`, with the hit bar as… | `src/frontend/features/pi/searchFocus.ts:179-241` |
 | [`ThreadSearchFocus`](#interface-ThreadSearchFocus) | interface | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:40-47` |
 | [`clearThreadSearchHit`](#interface-clearThreadSearchHit) | function | ×0 | ×0 |  | `src/frontend/features/pi/searchFocus.ts:82-84` |
 | [`findQuery`](#interface-findQuery) | function | ×0 | ×0 | Case-insensitive occurrences of the query, never overlapping. | `src/frontend/features/pi/searchFocus.ts:93-104` |
@@ -88,7 +88,7 @@ Show `hit` of `threadId` for `query`; `listed` are the thread's known hits.
 
 <a id="interface-useThreadSearch"></a>
 
-**`useThreadSearch`** · `src/frontend/features/pi/searchFocus.ts:178-235` · function · ×1 files · ×1 uses
+**`useThreadSearch`** · `src/frontend/features/pi/searchFocus.ts:179-241` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadSearch(threadId: string): ThreadTranscriptSearch | undefined

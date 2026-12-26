@@ -22,6 +22,7 @@ The text editor of the message box, one level up, loads these three independent 
 | [`liveMath.ts`](composerEditor/liveMath.ts.md)                         | Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them. |
 | [`markdownDraft.ts`](composerEditor/markdownDraft.ts.md)               | The markdown editing setup shared by the message box and the in-place editing of rendered text. |
 | [`markdownEditing.ts`](composerEditor/markdownEditing.ts.md)           | Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences. |
+| [`markdownLanguage.ts`](composerEditor/markdownLanguage.ts.md)         | The markdown language of the draft fields, which loads the grammar of a code fence or HTML tag only when one appears. |
 
 ## Imports from
 
@@ -37,12 +38,12 @@ The text editor of the message box, one level up, loads these three independent 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MARKDOWN_DRAFT`](composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` |
+| [`MARKDOWN_DRAFT`](composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` |
 | [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
 | [`continueListOrBreakLine`](composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | The line break of a markdown field: the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` |
 | [`mathRanges`](composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | Every math range of the document, outside code. | `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` |
 
-**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` · constant · ×2 files · ×2 uses
+**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MARKDOWN_DRAFT: Extension[]

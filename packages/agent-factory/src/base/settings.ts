@@ -1,32 +1,23 @@
 /**
- * Per-repository task settings, so a task can start without a caller supplying them.
+ * The factory's settings, so a task can start without a caller supplying them, and the agent configuration.
  * - `SETTINGS` is the one table of the settings: pi-schema schema, default and the scopes it may be given in (`repo`
  *   committed, `task` and `wave` overrides). `preview` is kept for clients and never acted on
- * - A repo's stored settings are the `settings` section of its `factory.yaml` committed at its default branch's tip
- *   (`committedSettings`), read through harness-bridge's default-branch rule (the one its place resolver uses): the
- *   working tree and other branches never count. `config.ts` checks the same section with `checkSettings`
- * - One empty file per repository under `<factoryHome>/repos`, named after its URI-encoded path, is its registration
- *   (`registeredRepos`); its content is never read
+ * - A repo's committed settings are read by `config.ts` (`committedSettings`), which checks them with `checkSettings`;
+ *   this module imports neither `config.ts` nor `lock.ts`, so no import cycle passes through it (`area-order.test.ts`)
  * - `models` and `roles` resolve over `defaults.yaml`, merged per name; `roleModel` alone picks a role's model
  * - `agentConfig`: the agent configuration (extensions, reading and hidden tools, prompt fragments, the machine's Pi
  *   engine, the harness per tier of its threads), the `agents` key
  *   of `defaults.yaml` with each key `<factoryHome>/agents.yaml` sets replaced whole; read on every call, so a test's
  *   agent dir and a changed file reach the next launch. A wrong key fails naming the file and the key
- * - A factory root is the absolute folder of the factory's package in one release (contract release-starts): a new
- *   runner starts from `currentFactoryRoot`, a runner of a wave's task from the live wave runner's (`taskFactoryRoot`),
- *   read from that process's command line. `wavesDir` and `waveLockPath` live here because of it: task/ may not import wave/
  * - `factoryExtensions` resolves and checks the configured extensions: a missing one fails the launch, never pi's install
  */
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { readdir, readFile, readlink, realpath } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
-import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "@earendil-works/pi-schema";
-import { MODEL_ROLES, type ModelRole, type ModelSettings, type ResolvedSettings, type SettingsSource, type StoredSettings, type TaskRole, type Tier, TIERS } from "../answers.ts";
-import { defaultBranch, piAgentDir, readCommittedFile } from "harness-bridge";
-import { parseFactoryConfig } from "./config.ts";
-import { lockRunner } from "./lock.ts";
-import { checked, errorText, FactoryError, ifMissing, isRecord, writeAtomic } from "./util.ts";
+import { dirname, isAbsolute, join } from "node:path";
+import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "harness-bridge/schema";
+import { MODEL_ROLES, type ModelRole, type ModelSettings, type ResolvedSettings, type StoredSettings, type TaskRole, type Tier, TIERS } from "../answers.ts";
+import { factoryHome } from "./home.ts";
+import { checked, errorText, FactoryError, isRecord } from "./util.ts";
 
 // DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT)
 export const MAX_ROUNDS_LIMIT = 20;
@@ -107,12 +98,12 @@ export function loadDefaults(path = DEFAULTS_PATH): ModelSettings {
 let cachedDefaults: ModelSettings | undefined;
 
 /**
- * - `extensions`: pi `-e` sources after the factory entry: "npm:<package>", "builtin:<name>" or a path
+ * - `extensions`: pi `-e` sources: "npm:<package>", "builtin:<name>" or a path
  * - `readingTools`: loaded tools every role with an `otherTools` list sees beside it
  * - `hiddenTools`: tools no role sees
  * - `prompts`, `fastPrompts`: per role the fragment files leading its (fast-lane) system prompt
- * - `engine`: the machine's Pi engine (`base/engine.ts`): tool server, supervisor threads, transcripts; `agents: true`
- *   also runs every agent as an engine thread, else agents run in pi-slot hosts
+ * - `engine`: the machine's Pi engine (`base/engine.ts`): every agent's thread, the tool server, supervisor threads,
+ *   transcripts; absent: the service already running at `connectPi`'s default place
  * - `harnesses`: tier -> harness id of the threads the factory starts (`threadHarness`); absent: pi-bare, the only
  *   harness the Pi engine serves
  */
@@ -127,17 +118,15 @@ export interface AgentConfig {
 }
 
 /** `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). */
-export type EngineConfig = { agents: boolean; agentDir?: string; stateDir?: string; piCommand?: string[] };
+export type EngineConfig = { agentDir?: string; stateDir?: string; piCommand?: string[] };
 
-const ENGINE_KEYS: readonly (keyof EngineConfig)[] = ["agents", "agentDir", "stateDir", "piCommand"];
+const ENGINE_KEYS: readonly (keyof EngineConfig)[] = ["agentDir", "stateDir", "piCommand"];
 
 const DEFAULT_THREAD_HARNESS = "pi-bare";
 
 /** The keys the shipped defaults must set; `engine` is the machine's own. */
 const SHIPPED_AGENT_KEYS: readonly (keyof AgentConfig)[] = ["extensions", "readingTools", "hiddenTools", "prompts", "fastPrompts"];
 const AGENT_CONFIG_KEYS: readonly (keyof AgentConfig)[] = [...SHIPPED_AGENT_KEYS, "engine", "harnesses"];
-// The entry goes first so its `before_agent_start` runs before another extension's edit-tool swap.
-const FACTORY_ENTRY = join(import.meta.dirname, "..", "pi", "factory-agent.ts");
 
 export function agentConfigPath(): string {
   return join(factoryHome(), "agents.yaml");
@@ -189,12 +178,11 @@ function stringList(value: unknown, name: string): string[] {
 }
 
 function engineConfig(value: unknown, name: string): EngineConfig {
-  const keysText = `agents (required), ${ENGINE_KEYS.slice(1).join(", ")}`;
+  const keysText = ENGINE_KEYS.join(", ");
   if (!isRecord(value)) throw new Error(`${name} must be a map of ${keysText}`);
   const unknownKeys = Object.keys(value).filter((key) => !ENGINE_KEYS.includes(key as keyof EngineConfig));
   if (unknownKeys.length > 0) throw new Error(`${name}: ${unknownKeys.join(", ")} is no engine key; the keys are ${keysText}`);
-  if (typeof value.agents !== "boolean") throw new Error(`${name}.agents must be true or false`);
-  const config: EngineConfig = { agents: value.agents };
+  const config: EngineConfig = {};
   for (const key of ["agentDir", "stateDir"] as const) {
     const path = value[key];
     if (path === undefined) continue;
@@ -230,9 +218,9 @@ function configuredPath(path: string, name: string): string {
   return path;
 }
 
-/** Pi's `-e` sources of every factory pi in load order: the factory entry, then the configured extensions, an `npm:` one as its installed directory. */
+/** Pi's `-e` sources of every agent's Pi: the configured extensions in load order, an `npm:` one as its installed directory. */
 export function factoryExtensions(): string[] {
-  return [FACTORY_ENTRY, ...agentConfig().extensions.map(installedExtension)];
+  return agentConfig().extensions.map(installedExtension);
 }
 
 // An `npm:` source is passed as its installed directory: pi would install it again at every start.
@@ -243,126 +231,6 @@ function installedExtension(source: string): string {
   const path = isNpm ? join(dirname(factoryHome()), "npm", "node_modules", source.slice("npm:".length)) : source;
   if (!existsSync(path)) throw new FactoryError("failed", `the configured extension ${source} (${agentConfigPath()}) ${isNpm ? `is not installed at ${path}` : "does not exist"}`);
   return path;
-}
-
-/**
- * The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
- * its own whose `factory` links to the user's, and below that long path a slot host's socket exceeds the unix limit.
- */
-export function factoryHome(): string {
-  const home = join(piAgentDir(), "factory");
-  return existsSync(home) ? realpathSync(home) : home;
-}
-
-/** The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. */
-export function releasesDir(): string {
-  return join(factoryHome(), "releases");
-}
-
-/** What the link `name` (`current`, `previous`) points at, relative to the releases folder: `<commit>` or `<commit>/<package dir>`. */
-export const linkTarget = (name: string): Promise<string | null> => ifMissing(readlink(join(releasesDir(), name)), null);
-
-/** The commit the link `name` (`current`, `previous`) points at, null without one. */
-export async function linkedCommit(name: string): Promise<string | null> {
-  return (await linkTarget(name))?.split("/")[0] ?? null;
-}
-
-/** The factory root of the running code. */
-export const ownFactoryRoot: string = realpathSync(join(import.meta.dirname, "..", ".."));
-
-/** The factory root of the current release, also when its folder is gone (the start then fails naming it); without a `current` link the running code's. */
-export async function currentFactoryRoot(): Promise<string> {
-  const target = await linkTarget("current");
-  if (target === null) return ownFactoryRoot;
-  const root = resolve(releasesDir(), target);
-  return ifMissing(realpath(root), root);
-}
-
-/** The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. */
-export async function taskFactoryRoot(wave: string | null): Promise<string> {
-  const waveRoot = wave === null ? null : await liveWaveRoot(wave);
-  return waveRoot ?? (await currentFactoryRoot());
-}
-
-/** The entry of a wave's runner below its factory root. */
-export const WAVE_RUNNER_ENTRY = "src/wave/wave-runner.ts";
-
-/** The factory root the wave's live runner was started from, by its command line; null without one. */
-async function liveWaveRoot(wave: string): Promise<string | null> {
-  const pid = await lockRunner(waveLockPath(wave), wave);
-  if (pid === null) return null;
-  const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
-  const entrySuffix = `/${WAVE_RUNNER_ENTRY}`;
-  const entry = commandLine.split("\0").find((argument) => argument.endsWith(entrySuffix));
-  return entry?.slice(0, -entrySuffix.length) ?? null;
-}
-
-/** What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. */
-export function wavesDir(): string {
-  return join(factoryHome(), "waves");
-}
-
-/** The wave runner's lock: whoever holds it is the wave's one runner. */
-export function waveLockPath(id: string): string {
-  return join(wavesDir(), `${id}.lock`);
-}
-
-/** Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. */
-export function repoDirName(repo: string): string {
-  return `--${resolve(repo).replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`;
-}
-
-function reposDir(): string {
-  return join(factoryHome(), "repos");
-}
-
-/** `repo` is the primary checkout's absolute path. Encoded, so no two paths share a file. */
-function registrationPath(repo: string): string {
-  return join(reposDir(), `${encodeURIComponent(repo)}.yaml`);
-}
-
-/** Registers `repo` (a primary checkout): its registration file, empty. */
-export async function registerRepo(repo: string): Promise<void> {
-  await writeAtomic(registrationPath(repo), "");
-}
-
-/** The registered repositories, sorted. */
-export async function registeredRepos(): Promise<string[]> {
-  return (await ifMissing(readdir(reposDir()), []))
-    .filter((name) => name.endsWith(".yaml"))
-    .map((name) => decodeURIComponent(name.slice(0, -".yaml".length)))
-    .sort();
-}
-
-const SETTINGS_FILE = "factory.yaml";
-
-/** A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. */
-export type CommittedSettings = { stored: StoredSettings; source: SettingsSource | null };
-
-/**
- * The `settings` section of `factory.yaml` at the tip of `repo`'s default branch; `{}` without a default branch, the
- * file or the section. Throws `invalid` naming the key when the committed file is wrong.
- */
-export async function committedSettings(repo: string): Promise<CommittedSettings> {
-  const tip = await defaultBranch(repo);
-  if (tip === null) return { stored: {}, source: null };
-  const text = await readCommittedFile(repo, tip.commit, join(repo, SETTINGS_FILE));
-  if (text === null) return { stored: {}, source: null };
-  const where = `${SETTINGS_FILE} on ${tip.branch} (${tip.commit.slice(0, 7)})`;
-  let parsed: unknown;
-  try {
-    parsed = Bun.YAML.parse(text);
-    parseFactoryConfig(parsed);
-  } catch (error) {
-    throw new FactoryError("invalid", `${where}: ${errorText(error)}`);
-  }
-  const stored = checkSettings(isRecord(parsed) ? parsed.settings : undefined, `${where}: settings`);
-  return { stored, source: { path: SETTINGS_FILE, ...tip } };
-}
-
-/** `committedSettings` without its source: what every reader of a repo's settings resolves over. */
-export async function loadSettings(repo: string): Promise<StoredSettings> {
-  return (await committedSettings(repo)).stored;
 }
 
 /**

@@ -10,7 +10,7 @@ import { callAction } from "../core.ts";
 import { startPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, registeredRepo, runnerHolding, spec, TASK_ENTRY, taskEntry, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import type { BrainstormAnswer, BrainstormGraph, FactoryTree } from "../answers.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { removeTask, taskLockPath, writeTask } from "../task/tasks.ts";
 import * as taskViews from "../task/task-views.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS, waveLockPath } from "../wave/wave-store.ts";

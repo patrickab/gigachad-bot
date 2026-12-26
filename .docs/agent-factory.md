@@ -6,7 +6,7 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 
 ## At a glance
 
-- **A task** is one request carried out by a Pi coding session in its own git worktree: code, check, merge. One task
+- **A task** is one request carried out by a coder agent in its own git worktree: code, check, merge. One task
   is one commit.
 - **A wave** is a set of tasks declared together. They build on one central branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
   into the target branch as a whole.
@@ -201,7 +201,7 @@ flowchart LR
     - Facts of one expensive run, such as a landing or a review, belong in one test, not in a run each
     - A type check inside a test: use the repository's TypeScript 7 (`typescript-7`) or, where the test needs the compiler API, only the libraries the checked files need
     - After replacing something real, break the guarded behaviour once in the source and see the test fail: a fixture without the forbidden thing passes with the rule switched off
-    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner: `workspace/runner-test-kit.ts` does its work inside the test process, `wave/stand-in-runners-test-kit.ts` is only there. `wave/in-process-agents-test-kit.ts` plays a wave's reviewer and orchestrator without a pi-slot host. A wave test of the building alone replaces the review (`skipReview` in `wave/wave-build.test.ts`)
+    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner: `workspace/runner-test-kit.ts` does its work inside the test process, `wave/stand-in-runners-test-kit.ts` is only there. `wave/in-process-agents-test-kit.ts` plays a wave's reviewer and orchestrator without a real engine. A wave test of the building alone replaces the review (`skipReview` in `wave/wave-build.test.ts`)
     - `packages/harness-bridge`: share one Pi service per file, started by `test/support/quietService.ts`: it skips the search through the machine's processes and switches off Bun's garbage collection timer, which keeps idle processes busy
     - `packages/memory-store`: call a command's function in the test process instead of starting the command, and play the commands it starts with `playCommand` (`repo_map/module-map/test-support.ts`)
     - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
@@ -233,8 +233,8 @@ Deeper behavior from here on.
   State is plain files under `<agent dir>/factory/` (agent dir: `PI_CODING_AGENT_DIR`, default `~/.pi/agent`): task
   records, wave logs (`waves/<id>.jsonl`, append-only, a wave's state is the fold of its events), per-repo settings
   files, task sessions, `notified.jsonl`. There is no daemon.
-- **Runners**: a detached process per task (`bun runner.ts`, drives `pi --mode rpc`) and per wave
-  (`bun wave-runner.ts`, no Pi session). With `systemd-run` available each runs in a systemd user scope of its own
+- **Runners**: a detached process per task (`bun runner.ts`, runs the task's pipeline on its coder's engine thread) and
+  per wave (`bun wave-runner.ts`). With `systemd-run` available each runs in a systemd user scope of its own
   in `factory-agents.slice` (its parent `factory.slice` yields a busy CPU to the user's own programs; runners that stay
   up without work, as the tool server, lie in `factory-agents-standing.slice` inside it),
   outside the unit of whoever started it (the backend, a terminal), so a restart of it leaves the runner running. No
@@ -251,26 +251,22 @@ Deeper behavior from here on.
   - Checks go first, then merges, then agents, the oldest first in each. `factory slot --use
     check|suite|probe|measurement -- <command>` names the kind, default `probe`
   - Browsers and app slots book no cores. A CPU quota limits each browser to 2 cores, all together to 4
-- **Pi extension** (the package's `src/pi/`): runs the pipeline inside the task's own Pi session, every step a
-  `custom` entry in the session file (the task is rebuilt from them after a restart); gives every Pi session the
-  `factory` tool and `/factory` commands; delivers notices.
-- **Engine** (the package's `src/base/engine.ts`, key `engine` of `<agent dir>/factory/agents.yaml`): harness-bridge's
-  Pi engine (`connectPi`), the one engine gigachad serves
-  - `agents: true` runs coders, reviewers and the other role children as its threads; `false`: only the tool server and
-    supervisor threads use it
-  - A thread agent gets what its Pi process gets: the factory's composed system prompt, and the extensions, reading and
-    hidden tools of `agents.yaml`. Its first message holds the task alone. No place file applies (not
-    `~/.config/agents/place.md`, not the repository's `.agents/place.md`), nor the user's chat extensions, skills or
-    `AGENTS.md`
-  - `agents` decides only for new waves and agents outside a wave: a wave keeps the way it was declared with (none
-    recorded: Pi), a session the way it began; a thread agent fails when the engine cannot be reached
-  - No key: agents run in pi-slot hosts, and the tool server uses the Pi service that
-    already runs at the default place; it never starts or replaces that service, and exits when none runs
-  - `agentDir`, `stateDir`, `piCommand` are optional; their defaults share genai-host's engine service, so the factory's
-    threads are listed in gigachad. Threads run on `pi-bare`, the only harness the Pi engine serves
-  - Another harness in the factory's tier harnesses (`harnesses`) fails the thread start with Pi's text "The Pi engine
-    has no harness X; it offers pi-bare"
-  - The Pi engine service is started detached by whoever connects first and outlives that caller
+- **Pi extension** (the package's `src/pi/`): what your own Pi loads. Gives every Pi session the `factory` tool and
+  `/factory` commands and delivers notices; `/factory start` runs a task inside that session.
+  - A task's pipeline records every step as a `custom` entry in its session file; the task is rebuilt from them after a
+    restart
+- **Engine** (the package's `src/base/engine.ts`): harness-bridge's Pi engine (`connectPi`), the one engine gigachad
+  serves. Every agent of the factory is its thread
+  - What a machine needs, how such a thread differs from your own Pi, and the way back to a release with Pi processes:
+    the package's README, "Install" and "Agents are engine threads"
+  - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the backend knows
+    them by the factory's record of its agent threads (`<agent dir>/factory/agent-threads`,
+    `src/lib/factory_sessions.py`). They are read in the factory's views. Threads the owner starts himself stay listed
+  - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
+    a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, deploy the
+    backend first
+  - Threads run on `pi-bare`, the only harness the Pi engine serves. Another harness in the factory's tier harnesses
+    (`harnesses`) fails the thread start with Pi's text "The Pi engine has no harness X; it offers pi-bare"
   - A supervisor thread is known by gigachad's id (binding file, token, `grants.revoke`); `grants.bind`'s
     `engineSession` (the Pi session id of a moved thread) is what every engine call for it addresses
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
@@ -398,9 +394,9 @@ stateDiagram-v2
   diagnostics about lines you did not change.
 - **Tags**: every task has a `tag`, a login or, in a wave, the wave's tag (`plugin/m1/w1`), and may name its plan's
   memory_store (`plan`).
-- **Sessions** live in `<agent dir>/factory/sessions/<repo dir name>/`, apart from the user's Pi sessions. Threads of
-  earlier imports stay hidden; the sweep (`src/lib/factory_sessions.py`) adopts each settled terminal session the engine
-  lists and no user owns as a visible thread of the owner.
+- **Sessions** (a task's log, a reading agent's session folder) live in `<agent dir>/factory/sessions/<repo dir name>/`,
+  apart from the user's Pi sessions. Threads of earlier imports stay hidden; the sweep (`src/lib/factory_sessions.py`)
+  adopts each settled terminal session the engine lists and no user owns as a visible thread of the owner.
 
 ## Branches
 
@@ -441,14 +437,15 @@ What a task's merge does with the queue:
 
 - `merge_batch` above 1 lets merges with the same gates share one run. Only the whole stack is tested, so a merge can land
   that needs a later one of its batch.
-- A process that dies frees its place: a crashed session cannot block the queue.
+- A process that dies frees its place: a crashed one cannot block the queue.
 - Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 
 ## Review
 
 - **Per task, only when declared with `review: true`** (the orchestrator's or supervisor's choice for work others build
-  on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. A task's later rounds resume its own session.
+  on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
+  review is a fresh thread, a later round's too: it gets the earlier verdicts as text.
 - **Per wave (final review)**: on the whole diff since the target, in a reading folder of its own at the rebased commit; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
   branch is still at the reviewed commit (else the wave is rebased and reviewed again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
@@ -513,7 +510,7 @@ group without a plan, has ended. No session has to poll.
 
 ### How a supervisor hears of news
 
-Each supervising session has a notifier (`src/pi/notifier.ts`). A look asks the factory once what is due
+Each supervising session has a notifier (`src/actions/notifier.ts`). A look asks the factory once what is due
 (`notices.pending`, `src/notify/notice-look.ts`) and delivers it. In Pi's terminal UI it also redraws the panel; only there does a
 look build the work tree, not in print, JSON and RPC sessions nor for engine threads. Four things start a look:
 
@@ -553,6 +550,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 | `rebase_failed: …` | a rebase failed without a conflict (deleted branch, untracked file in the way) | fix, retry |
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
+| wave `infra` "task … lost the engine" (task `engine: …`) | the engine service, or a thread coder's Pi process, ended during its turn or took no message | see that the engine runs, `waves.retry`: each such coder goes on in its thread |
 | wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks), or the wave's change touches a file its target protects, which no task may resolve | rebase it, or merge the target in, by hand in a worktree of your own, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
 | wave `dirty` | a gate or the rebase left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |

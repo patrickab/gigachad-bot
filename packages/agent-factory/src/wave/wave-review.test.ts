@@ -1,8 +1,7 @@
 /**
  * The review and merge stages of the wave runner (`wave-review.ts`), run by `runWave` over real git repos.
  * - A test of what follows a final review starts from a recorded one (`approveBranch`) or gives its outcome
- *   (`standInFinalReview`). Any other agent is played in the test process (`in-process-agents-test-kit.ts`); with
- *   `agents.isolated()` it is the fake `pi` in its real host
+ *   (`standInFinalReview`). Any other agent is played in the test process (`in-process-agents-test-kit.ts`)
  * - A test of what the wave does before or after its landing lands nothing (`standInLanding`)
  */
 import { afterEach, describe, expect, spyOn } from "bun:test";
@@ -15,19 +14,20 @@ import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wa
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
 import { approveBranch, BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, REVIEWER, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
-import { writeTask } from "../task/tasks.ts";
+import { listTasks, writeTask } from "../task/tasks.ts";
+import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
 import { findWorkspace } from "../workspace/workspaces.ts";
 import { proofsOfCommit } from "../central/central.ts";
 import { NO_USAGE } from "../base/util.ts";
-import { registerRepo } from "../base/settings.ts";
-import { memoryStoreRoot } from "../base/store.ts";
+import { registerRepo } from "../base/home.ts";
+import { create, memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
 import type { Finding, UiCheck, WaveStage } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
+import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import * as merges from "../task/merge.ts";
 import * as reviews from "./review-each.ts";
 
@@ -42,7 +42,7 @@ afterEach(() => {
 
 /** Each final review of the test runs `act` and ends with `outcome`, by default an approval, without a reviewer process. */
 function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: () => void = () => {}): void {
-  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], uiChecks: undefined, sessionId: null, sessionFile: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
+  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
   const standIn = async () => {
     act();
     return { ...approval, ...outcome };
@@ -149,7 +149,10 @@ describe("the wave runner", () => {
     const failing = 'gates: []\nmerge_gates:\n  - ["sh", "-c", "echo \'(fail) suite > breaks\'; exit 1"]\n';
     /** A wave with a goal, approved and about to run its failing suite: the ruling is its orchestrator's only turn. */
     async function orchestratedWave(): Promise<void> {
-      await approveBranch(await waveRepo(failing, "done", {}, "plan-store", "deliver b and c"));
+      // The plan's store takes the decisions of the orchestrator's closing.
+      const plan = `plan-${crypto.randomUUID()}`;
+      await create(plan, ["run"]);
+      await approveBranch(await waveRepo(failing, "done", {}, plan, "deliver b and c"));
       await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
     }
     const rulings = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "ruling");
@@ -191,8 +194,6 @@ describe("the wave runner", () => {
       ];
       for (const [name, orchestration, expected] of cases) {
         test(name, async () => {
-          // The played orchestrator closes with a plain summary only.
-          if (orchestration !== undefined) agents.isolated();
           await orchestratedWave();
           await appendWaveEvent(WAVE(), { kind: "orchestrated", goal: "deliver b and c", ...earlier });
           if (orchestration !== undefined) process.env.FAKE_ORCHESTRATION = orchestration;
@@ -381,19 +382,21 @@ describe("the closing minors task of a plan's last wave", () => {
     return store;
   }
 
-  test("with open minor points it builds again with one closing task, then passes reviewing with its gates only and merges", async () => {
+  test("with open minor points it builds again with one closing task whose coder runs as a thread, then passes reviewing with its gates only, merges and settles the points", async () => {
     runners.isolated();
-    // The closing task's coder ends done.
-    process.env.FAKE_PI_START_END = "done";
+    agents.isolated();
     standInFinalReview();
     const store = await planWave("merged");
+    useFakePiModels((await readWave(WAVE())).declaration.repo);
     await runWave(WAVE());
     const wave = (await readWave(WAVE())).fold;
     const stages = (await timeline()).filter((event) => event.kind === "stage").map((event) => event.stage);
     expect(stages).toEqual(["reviewing", "building", "reviewing", "merging", "merged"]);
     expect([wave.reviews.length, wave.minorsTasks]).toEqual([1, [{ key: `minors-${WAVE().slice(0, 8)}`, points: ["m1"], closing: true }]]);
     expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
-  }, 30_000);
+    const closingTask = (await listTasks()).find((record) => record.id === wave.tasks.at(-1)!.id)!;
+    expect(await sessionThreads({ dir: closingTask.sessionDir, id: closingTask.sessionId })).toHaveLength(1);
+  }, 60_000);
 
   test("a wave whose plan's other wave ends during its suite still builds the closing task", async () => {
     process.env.FAKE_PI_START_END = "done";
@@ -474,7 +477,6 @@ describe("the review folder is a pi-slot", () => {
   }
 
   test("none is held on the wave's central branch while the reviewer runs; the suite then runs in one, on the branch at the reviewed commit", async () => {
-    agents.isolated();
     const reviewGate = join(caseDir, "review-gate");
     process.env.FAKE_REVIEW_GATE = reviewGate;
     const repo = await reviewingWave();

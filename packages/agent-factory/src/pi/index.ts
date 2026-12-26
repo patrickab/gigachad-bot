@@ -1,6 +1,6 @@
 /**
  * Agent factory's Pi extension: chooses the session's kind and runs the hooks of that kind only.
- * - Task (`task-session.ts`): a factory pi, a session whose branch holds a task, or one `/factory start` gave a task
+ * - Task (`task-session.ts`): a session whose branch holds a task, or one `/factory start` gave a task
  * - Supervisor (`supervisor-session.ts`): every other session; it ends for good once `/factory start` gives it a task
  * - Workspace (`workspace-session.ts`): beside the supervisor, while the session works in a workspace's central worktree; it
  *   ends a run that starts while that workspace lands
@@ -16,13 +16,11 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { markReleaseUse } from "../base/release-users.ts";
 import { errorText } from "../base/util.ts";
 import { registerCardRenderers } from "./cards-tui.ts";
-import { registerAgentTools } from "./agent-tools.ts";
-import { isFactoryPi } from "./agent-values.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import { createTaskSession } from "./task-session.ts";
-import { isTaskSession } from "./tool.ts";
+import { isTaskSession } from "../actions/factory-call.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 type SessionKind = "task" | "supervisor";
@@ -38,7 +36,7 @@ function warn(ctx: ExtensionContext, text: string): void {
 
 export default function (pi: ExtensionAPI) {
   const releaseMarkError: Promise<string | null> = markReleaseUse(import.meta.dirname).then(() => null, errorText);
-  let kind: SessionKind = isFactoryPi() ? "task" : "supervisor";
+  let kind: SessionKind = "supervisor";
   let factorySkillSeen = false;
   const task = createTaskSession(pi, () => {
     if (kind === "task") return;
@@ -48,13 +46,11 @@ export default function (pi: ExtensionAPI) {
     registerFactoryTool(pi, task.scouts, cards);
   });
   const cards = registerCardRenderers(pi);
-  // A factory pi or a runner's Pi serves a task from the start; every other session hides the tool until asked.
-  registerFactoryTool(pi, task.scouts, cards, isFactoryPi() || isTaskSession([]) ? "direct" : "hidden");
+  // Hidden until the user asks for the factory or the session holds a task.
+  registerFactoryTool(pi, task.scouts, cards, "hidden");
   const supervisor = createSupervisorSession(pi, task.scouts);
   const workspace = createWorkspaceSession();
   task.registerTools();
-  // The holder of an app is its agent's pi-slot or reading folder, which only a factory pi has.
-  if (isFactoryPi()) registerAgentTools(pi, ["app", "browser"]);
 
   pi.registerCommand("factory", {
     description: "Agent factory: init (draft factory.yaml) | models [add|remove|set ...] | waves (open all rows of the waves widget, close all, back to the default) | show <task id> (its brief, final message and messages) | show orchestrator [wave id] (what it wrote and answered) | show reviewer <wave id> (its reviews and findings) | show architect <plan store> (its turns, decisions and contracts per wave) | task: start <json> | retry | cancel",
@@ -68,10 +64,8 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_start", async (_event, ctx) => {
     const markError = await releaseMarkError;
     if (markError !== null) warn(ctx, `factory: a promotion may delete the release this session runs, marking it failed: ${markError}`);
-    // A runner's Pi is a task's own session from the start.
-    kind = isFactoryPi() || isTaskSession(ctx.sessionManager.getBranch()) ? "task" : "supervisor";
-    // A factory pi serves the next agent (the tool's schema follows the assigned role); a session holding a task
-    // works it through the tool, so a hidden registration turns visible.
+    kind = isTaskSession(ctx.sessionManager.getBranch()) ? "task" : "supervisor";
+    // A session holding a task works it through the tool, so a hidden registration turns visible.
     if (kind === "task") registerFactoryTool(pi, task.scouts, cards);
     // Pi may switch sessions in process: the other kind's notifier and widget go, the task follows the new branch.
     if (kind === "task") supervisor.end();

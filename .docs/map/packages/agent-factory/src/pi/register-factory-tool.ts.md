@@ -2,7 +2,7 @@
 
 Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results.
 
-It is separate from the calls behind the tool because it loads Pi's rendering libraries, which the processes serving engine threads must not pay for. Both a supervisor's or task's Pi and a reviewer's or orchestrator's Pi register through it.
+It is separate from the calls behind the tool because it loads Pi's rendering libraries, which the processes serving engine threads must not pay for. A supervisor's and a task's Pi both register through it.
 
 Consumes:
 - The description and schema of the role's actions from the CLI
@@ -13,7 +13,7 @@ Provides:
 - The `factory` tool in Pi, run one call at a time, whose failures are error results without details
 
 Facts:
-- The role is taken at registration, so a warm Pi registers again at each session start
+- The role is taken at registration, so the tool is registered again once a session holds a task
 - Registering again with another exposure turns a hidden tool visible
 
 ## Directory
@@ -22,26 +22,25 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/agent-values.ts`](../actions/agent-values.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
-- [`packages/agent-factory/src/pi/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
-- [`packages/agent-factory/src/pi/scout-tool.ts`](scout-tool.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 
 ## Imported by
 
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
-- [`packages/agent-factory/src/pi/reviewer-tool.ts`](reviewer-tool.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×2 | ×8 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:19-59` |
+| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:19-59` |
 
 <a id="interface-registerFactoryTool"></a>
 
-**`registerFactoryTool`** · `packages/agent-factory/src/pi/register-factory-tool.ts:19-59` · function · ×2 files · ×8 uses
+**`registerFactoryTool`** · `packages/agent-factory/src/pi/register-factory-tool.ts:19-59` · function · ×1 files · ×4 uses
 
 ```ts
 export function registerFactoryTool(

@@ -15,7 +15,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 ## Where to change
 
 - Change which model or strength tier an agent role runs on by default: `packages/agent-factory/defaults.yaml`
-- Change what an agent role is told, may use or must answer: `packages/agent-factory/roles`, `packages/agent-factory/src/agents/agent-roles.ts`, `packages/agent-factory/src/agents/prompts.ts`, `packages/agent-factory/src/pi/reviewer-tool.ts`
+- Change what an agent role is told, may use or must answer: `packages/agent-factory/roles`, `packages/agent-factory/src/agents/agent-roles.ts`, `packages/agent-factory/src/agents/prompts.ts`
 - Change how factory events and progress look to people, agents or programs: `packages/agent-factory/VIEWS.md`, `packages/agent-factory/src/pi`, `packages/agent-factory/src/views`
 - Change a stored format or a published answer: the rules come first: `packages/agent-factory/AGENTS.md`, `packages/agent-factory/scripts`
 - Add or change a factory command: `packages/agent-factory/src/actions`
@@ -29,7 +29,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
 | [`roles/`](agent-factory/roles.md)                | Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with. |
-| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers, costs, comparing Pi with threads, moving old data. |
+| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers, costs, measurements, a trial run with real models, moving data. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |

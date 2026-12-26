@@ -5,13 +5,15 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { handOver, launchSpec } from "./wave-update.ts";
-import { approvedPlanStore, caseDir, expectError, fakeRecord, makeRepo, prompts, RUN, runnerHolding, TASK_ENTRY, until, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, expectError, fakeRecord, makeRepo, messagesTaken, RUN, runnerHolding, TASK_ENTRY, until, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answers.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 const spec = (key: string, after: string[] = []) => ({ key, title: `feat: Task ${key}`, request: `do ${key}`, after, id: crypto.randomUUID() });
@@ -110,16 +112,18 @@ describe("tasks.update of a started task", () => {
   }
 
   test("its coder is told only the changed parts and the wave stores the new request; the same request again tells nothing", async () => {
+    agents.isolated();
     const { id, record } = await startedTaskWave(1);
     const told = await update({ id: record.id, request: NEW_REQUEST });
     expect([told.changed, told.told]).toEqual([true, true]);
     expect(await requestOf(id)).toBe(NEW_REQUEST);
-    await until(() => prompts().some((prompt) => prompt.includes("NEW-LINE")));
-    const message = prompts().find((prompt) => prompt.includes("NEW-LINE")) as string;
+    const toldMessages = async () => (await messagesTaken(record)).filter((message) => message.includes("NEW-LINE"));
+    await until(async () => (await toldMessages()).length > 0);
+    const [message] = await toldMessages();
     expect([message.includes("OLD-LINE"), message.includes("KEEP-LINE")]).toEqual([true, false]);
     const again = await update({ wave: id, key: "s", request: NEW_REQUEST });
     expect([again.changed, again.told]).toEqual([false, false]);
-    expect(prompts().filter((prompt) => prompt.includes("NEW-LINE"))).toHaveLength(1);
+    expect(await toldMessages()).toHaveLength(1);
   }, 30_000);
 
   test("a title, a done task and a wave that left building are refused and leave the request", async () => {
@@ -137,11 +141,12 @@ describe("tasks.update of a started task", () => {
   }, 60_000);
 
   test("a structured task's new change is told to its coder and stored; a title is refused", async () => {
+    agents.isolated();
     const { id, record } = await startedTaskWave(6, structured("s"));
     const told = await update({ id: record.id, change: "NEW-CHANGE" });
     expect([told.changed, told.told]).toEqual([true, true]);
     expect(await renderingOf(id, "s")).toContain("NEW-CHANGE");
-    await until(() => prompts().some((prompt) => prompt.includes("NEW-CHANGE")));
+    await until(async () => (await messagesTaken(record)).some((message) => message.includes("NEW-CHANGE")));
     await expectError(update({ id: record.id, title: "feat: Other" }), "refused");
   }, 30_000);
 });

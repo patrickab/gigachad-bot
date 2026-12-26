@@ -88,7 +88,7 @@ Where a model, tier or thinking level is chosen or whether a stage runs is decid
 - Model of a role: `src/base/settings.ts` `roleModel`; rounds limit: `MAX_ROUNDS_LIMIT`/`maxRounds` setting
 - Coder tier per task: `src/base/settings.ts` `coderModels` (spec `model`); change: `src/wave/wave-update.ts` (tasks.update)
 - Task models and settings: `src/task/launch.ts` (settings), `src/wave/wave-task-steps.ts` `startLoneTask` (tasks.start run)
-- Task tier and thinking level chosen by the supervisor per call: `src/actions/actions-tasks.ts` `tasks.start`; the level set in `src/pool/pi-slot-host-runner.ts`; tiers allowed per role: `src/base/settings.ts` `TASK_TIERS`, `taskCoderTier`
+- Task tier and thinking level chosen by the supervisor per call: `src/actions/actions-tasks.ts` `tasks.start`; the level set in `src/task/thread-task.ts`; tiers allowed per role: `src/base/settings.ts` `TASK_TIERS`, `taskCoderTier`
 - Wave models, rounds, review and thinking: `src/wave/wave-declare.ts` `declareWave`; default level: `src/wave/wave-record.ts` `DEFAULT_THINKING`
 - Orchestrator thinking and model: `src/wave/orchestrator.ts` `orchestratorAgent`
 - Architect model and thinking: `src/plan/architect.ts` `architectTurnResult`
@@ -128,17 +128,20 @@ a model or the network.
   area and takes typed input (no `unknown` param value, no `ActionContext`), e.g. `src/wave/wave-retry.ts`,
   `src/wave/wave-task-steps.ts`
 - A new agent role is one row in `ROLES` (`src/agents/agent-roles.ts`) plus its tools module; every role list derives from
-  that table. Every launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent
+  that table, a thread's tool grant and limit too. A role's answer format is one TypeScript schema beside the code that
+  takes the answer, used as the thread's output schema; a role file holds neither. Every launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent
   record; a reader finds an agent's sessions from its records, never from a role's own paths
 - No module under `src/pi/` runs an action in process: it calls the core through `factoryCall` or the `factory`
-  tool's child (`src/pi/tool.ts`)
+  tool's child (`src/actions/factory-call.ts`)
+- No module outside `src/pi/` imports one of `src/pi/` or names a Pi package, types included
+  (`src/pi/no-core-import.test.ts`)
 - Gates: `factory/gates.sh packages/agent-factory:types packages/agent-factory:test` from the repository root (every test but the end-to-end scenarios). The scenarios (`src/scenarios/`, the real `pi` with a faked model) are the release check: `bun run scenarios`, and `bun run promote` runs them before it switches
 - Modules live in one directory per area. A new module goes to the directory of its area, never to `src/` itself:
 
   | Directory | Holds |
   | --- | --- |
-  | `src/base/` | Helpers every area shares: util, locks, detached jobs (`job.ts`), commands, spawn, git, memory store, `factory.yaml`, settings and `Schema`, models, the card model (`card.ts`) |
-  | `src/pool/` | The machine-wide pools: the one pool, pi-slots and their host, reading folders and the pi-slot they borrow, the core budget |
+  | `src/base/` | Helpers every area shares: util, locks, detached jobs (`job.ts`), commands, spawn, git, memory store, `factory.yaml`, factory home and release roots, settings and `Schema`, models, the card model (`card.ts`) |
+  | `src/pool/` | The machine-wide pools: the one pool, pi-slots, reading folders and the pi-slot they borrow, the core budget |
   | `src/agents/` | What an agent starts with and what it costs: the role table, agent records, launch contexts (composing, records, map parts), prompts, the run of every read-only role child (`role-child.ts`), scouts, metrics, map use |
   | `src/task/` | One task: its state, record, round pipeline, gates, steps that need no wave, runner. The landing: preparing the branch (`prepare-branch.ts`), the landing commit (`landing-commit.ts`), handing it to the package `merge-queue` (`merge.ts`), the `after_merge` hooks (`after-merge.ts`), push and `after_land` job (`land-hook.ts`) |
   | `src/central/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
@@ -148,14 +151,14 @@ a model or the network.
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
   | `src/notify/` | Notices, their exactly-once delivery record, decisions |
-  | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool |
-  | `src/pi/` | The Pi extension: task pipeline hooks, tools, notifier, TUI |
+  | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
+  | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the threads' shell guard |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |
   | `src/scenarios/` | End-to-end scenario tests and their kit |
 
   A test file and a test kit live next to the module they test. A runner entry (`src/task/runner.ts`,
   `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`,
-  `src/workspace/workspace-land-runner.ts`, `src/workspace/workspace-review-runner.ts`, `src/pool/pi-slot-host-runner.ts`,
+  `src/workspace/workspace-land-runner.ts`, `src/workspace/workspace-review-runner.ts`,
   `src/base/machine-sampler-runner.ts`) lives beside the module that spawns it: that module finds it through its own directory.
   Two are started by path from `src/central/`, which holds no entry since an entry knows all kinds:
   `src/wave/gates-prove-runner.ts` (from `proof.ts`) and `src/workspace/target-moved-runner.ts` (from `sync.ts`)

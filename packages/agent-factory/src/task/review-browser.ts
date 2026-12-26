@@ -10,7 +10,7 @@
  * - Pages are asked to hold their animations (`prefers-reduced-motion`): Chrome draws on the CPU here, and a page
  *   that animates nonstop costs several cores for the whole review
  * - Every run goes through `browserScope`: whichever command comes first starts the browser, which stays in its scope
- * - The tool (`src/pi/agent-tools.ts`) reads the values at each call; the factory sets them per review
+ * - The tool (`src/actions/agent-tools.ts`) reads the values at each call; the factory sets them per review
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";

@@ -1,6 +1,6 @@
 /** The scout's runner (`scout-runner.ts`): its brief, a run end to end in a reading folder, whom a scout is attributed to, and the report's MEMORY section. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { startIdleScouts } from "./scout-test-kit.ts";
@@ -9,7 +9,11 @@ import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folder
 import { callAction } from "../core.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { writeTask } from "../task/tasks.ts";
-import { cancelScout, scoutDir, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { cancelScout, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { connectEngine } from "../base/engine.ts";
+import { readAgentRecords, sessionThread } from "./agent-runs.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
 let startRealScouts = () => {};
@@ -17,6 +21,7 @@ afterEach(async () => {
   startRealScouts();
   for (const dir of await scoutDirs()) await cancelScout(dir);
 });
+const agents = useInProcessAgents();
 useCoreFixture();
 
 beforeEach(() => {
@@ -41,18 +46,26 @@ function declarationIn(repo: string): ScoutDeclaration {
   } as ScoutDeclaration;
 }
 
-/** The folder that the session of the scout `id` of `caller` ran in. */
-function scoutFolder({ caller, id }: Pick<ScoutDeclaration, "caller" | "id">): string {
-  const sessionDir = join(scoutDir(caller, id), "session");
-  const sessionFile = readdirSync(sessionDir).find((name) => name.endsWith(".jsonl"))!;
-  const header = JSON.parse(readFileSync(join(sessionDir, sessionFile), "utf8").split("\n", 1)[0]) as { cwd: string };
-  return readlinkSync(header.cwd);
+/** The folder that the thread of the scout run of `caller` works in; fails when the scout ran as no thread. */
+async function scoutThreadFolder({ caller }: Pick<ScoutDeclaration, "caller">): Promise<string> {
+  const [record] = await readAgentRecords(caller);
+  const thread = (await sessionThread(record!.session))!;
+  return (await (await connectEngine(() => {}))!.getSession(thread)).workspace;
 }
 
-test("a scout run end to end through startScout with the host's fake pi; its report has no MEMORY section when it wrote nothing", async () => {
+/** A declaration in `repo` whose thread scout plays `turn`, run on the fake Pi engine. */
+function threadScout(repo: string, turn: string): ScoutDeclaration {
+  agents.isolated();
+  useFakePiModels(repo);
+  const agent = { tier: "small" as const, model: "fake/echo", thinking: null };
+  return { ...declarationIn(repo), id: crypto.randomUUID(), concern: fakePiPrompt(turn), agent };
+}
+
+const handsOff = (report: string) => reply(JSON.stringify({ report }));
+
+test("a scout run end to end through startScout as a thread; its report has no MEMORY section when it wrote nothing", async () => {
   const repo = makeRepo();
-  const declaration = { ...declarationIn(repo), id: crypto.randomUUID() };
-  process.env.FAKE_SCOUT = JSON.stringify({ report: "RESULT\nthe answer" });
+  const declaration = threadScout(repo, handsOff("RESULT\nthe answer"));
   writeFileSync(join(repo, "later.txt"), "later\n");
   git(repo, "add", "later.txt");
   git(repo, "commit", "-qm", "later");
@@ -62,9 +75,10 @@ test("a scout run end to end through startScout with the host's fake pi; its rep
   const { scout } = await waitForScout(dir);
 
   expect(scout).toMatchObject({ state: "done" });
-  expect(scout.usage?.cost).toBeGreaterThan(0);
+  // The fake model has no price: its tokens show that the run's usage is counted.
+  expect(scout.usage?.output).toBeGreaterThan(0);
   expect(readFileSync(join(dir, "report.md"), "utf8")).toBe("RESULT\nthe answer\n");
-  const slotDir = scoutFolder(declaration);
+  const slotDir = await scoutThreadFolder(declaration);
   const { slots } = await lookReadingFolders();
   expect(slots.find(({ slot }) => slot.dir === slotDir)).toBeDefined();
   expect(git(slotDir, "rev-parse", "HEAD")).toBe(declaration.commit);
@@ -100,12 +114,12 @@ test("a done scout's report ends with a MEMORY section of its written log", asyn
   writeFileSync(join(repo, "sub", "b.txt"), "b\n");
   git(repo, "add", "sub");
   git(repo, "commit", "-qm", "sub");
-  const declaration = { ...declarationIn(repo), id: crypto.randomUUID(), writes: ["", "sub"], commit: git(repo, "rev-parse", "HEAD") };
   const writes = [
     { directory: "", summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" },
     { directory: "sub", summary: "SUB-OVERVIEW", description: "SUB-OVERVIEW" },
   ];
-  process.env.FAKE_SCOUT = JSON.stringify({ writes, report: "RESULT\nthe answer" });
+  const turn = writes.map((write) => callServerTool("factory", "map_write", write)).join("") + handsOff("RESULT\nthe answer");
+  const declaration = { ...threadScout(repo, turn), writes: ["", "sub"] };
   git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
   const dir = await startScout(declaration);
   expect((await waitForScout(dir)).scout).toMatchObject({ state: "done" });

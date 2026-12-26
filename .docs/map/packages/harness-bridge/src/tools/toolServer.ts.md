@@ -18,11 +18,13 @@ Invariants:
 - How a session is woken depends on its harness's capabilities, never on the harness's name
 - Sessions without a bound issued token get wakes, UI output, status lines and notices through the event stream
 - A wake line, and the user's line of a wake with a text, is one line of at most 500 characters
+- Revoking a grant or a session ends the calls of its tokens that wait for their turn
 
 State:
-- Open event streams and running calls live in memory; bound tokens stay in the state file after closing
+- Open event streams, running calls and the call order live in memory; bound tokens stay in the state file after closing
 
 Facts:
+- A call order is kept only when a tool is marked `inOrder`
 - There is no idle or request timeout on purpose: a tool call may block as long as its tool waits
 - A wake injects context where the harness supports it, so it survives an interrupt and is no user message; else it is sent as a steering message
 - A wake that asks for no turn asks for one all the same where the harness cannot take context while idle: an idle session would refuse it
@@ -37,6 +39,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/tools/callOrder.ts`](callOrder.ts.md)
 - [`packages/harness-bridge/src/tools/mcp.ts`](mcp.ts.md)
 - [`packages/harness-bridge/src/tools/sessionEvents.ts`](sessionEvents.ts.md)
 - [`packages/harness-bridge/src/tools/tokenStore.ts`](tokenStore.ts.md)
@@ -50,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:29-164` |
+| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:30-173` |
 
 <a id="interface-createToolServer"></a>
 
-**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:29-164` · function · ×0 files · ×0 uses
+**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:30-173` · function · ×0 files · ×0 uses
 
 ```ts
 export async function createToolServer(options: ToolServerOptions): Promise<ToolServer>

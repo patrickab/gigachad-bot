@@ -62,6 +62,7 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
 - [`src/backend/routes/file_attach.py`](../backend/routes/file_attach.py.md)
@@ -81,8 +82,8 @@ Facts:
 | [`References`](#interface-References) | class | ×5 | ×8 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:299-510` |
 | [`Released`](#interface-Released) | class | ×5 | ×17 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:185-205` |
 | [`is_project_document`](#interface-is_project_document) | function | ×3 | ×4 |  | `src/lib/references.py:157-159` |
+| [`canvas_meta`](#interface-canvas_meta) | function | ×2 | ×2 | The meta stored beside a canvas: its references. | `src/lib/references.py:105-107` |
 | [`annotation_canvas`](#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:167-181` |
-| [`canvas_meta`](#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/references.py:105-107` |
 | [`canvas_refs`](#interface-canvas_refs) | function | ×0 | ×0 | Paths the frames and attachments of a parsed canvas point at, nested inline canvases included. | `src/lib/references.py:86-102` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/references.py:70` |
 | [`main`](#interface-main) | function | ×0 | ×0 | Print, per user, the derived data and uploads no stored item uses any more, with their sizes. | `src/lib/references.py:523-540` |
@@ -121,6 +122,16 @@ What a delete let go of, cleaned up by `References.release` once the delete comm
 def is_project_document(key: str) -> bool
 ```
 
+<a id="interface-canvas_meta"></a>
+
+**`canvas_meta`** · `src/lib/references.py:105-107` · function · ×2 files · ×2 uses
+
+```python
+def canvas_meta(document: object) -> Meta
+```
+
+The meta stored beside a canvas: its references.
+
 <a id="interface-annotation_canvas"></a>
 
 **`annotation_canvas`** · `src/lib/references.py:167-181` · function · ×1 files · ×1 uses
@@ -130,16 +141,6 @@ def annotation_canvas(docs: DataStore, sha256: str, host: str | None = None) -> 
 ```
 
 The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with it.
-
-<a id="interface-canvas_meta"></a>
-
-**`canvas_meta`** · `src/lib/references.py:105-107` · function · ×1 files · ×1 uses
-
-```python
-def canvas_meta(document: object) -> Meta
-```
-
-The meta stored beside a canvas: its references.
 
 <a id="interface-canvas_refs"></a>
 

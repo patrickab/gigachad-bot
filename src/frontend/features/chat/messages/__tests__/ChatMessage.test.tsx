@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Attachment, SandboxOutputRecord } from "@/lib/domain/types"
 import { AssistantMessageContent, ChatMessage } from "../ChatMessage"
 import { SandboxOutputElement } from "../SandboxOutputElement"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 vi.mock("@/components/content/PlotElement", () => ({ PlotElement: () => null }))
 

@@ -71,6 +71,8 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   /** Below the last turn, inside the column (e.g. held messages). */
   footer?: ReactNode
   reveal?: ConversationReveal | null
+  /** Loads turns older than `turns`, which come in front of them; unset when there are none. */
+  onLoadEarlier?: () => void
   /** Each new value scrolls to the end and follows it again, e.g. on send. */
   followSeq?: number
   /** Keeps the last turn clear of a floating composer. */
@@ -170,11 +172,13 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
  * - `TurnRail` beside it stands in for the hidden scrollbar
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
-export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
+export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [pageCount, setPageCount] = useState(TURN_PAGE_SIZE)
   /** First mounted turn while the reader is away from the end, null while following the end. */
   const [anchor, setAnchor] = useState<number | null>(null)
+  /** The first turn when older ones were asked for, null while none are on their way. */
+  const [loadingFrom, setLoadingFrom] = useState<{ firstKey: string | undefined; count: number } | null>(null)
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [ownWide, setOwnWide] = useState(false)
   const wide = heldWide ?? ownWide
@@ -286,12 +290,49 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return () => keepAtEnd.disconnect()
   }, [])
 
+  // Turns loaded in front move the anchor with them, so the mounted turns stay the same; the effect then mounts a page of them.
+  // Those a search loaded move it too, but mount nothing: the hit does
+  const firstKey = turns[0]?.key
+  const [knownFirstKey, setKnownFirstKey] = useState(firstKey)
+  const isFirstTurnNew = knownFirstKey !== firstKey
+  if (isFirstTurnNew) {
+    setKnownFirstKey(firstKey)
+    const added = turns.findIndex((turn) => turn.key === knownFirstKey)
+    if (!loadingFrom && added > 0 && anchor !== null) setAnchor(anchor + added)
+  }
+  const [loadedSeq, setLoadedSeq] = useState(0)
+  if (loadingFrom && loadingFrom.firstKey !== firstKey) {
+    const formerFirst = turns.findIndex((turn) => turn.key === loadingFrom.firstKey)
+    // Items before the first prompt join the last loaded turn, and their own turn is gone
+    const added = formerFirst >= 0 ? formerFirst : Math.max(0, turns.length - loadingFrom.count)
+    setLoadingFrom(null)
+    setLoadedSeq(loadedSeq + 1)
+    if (anchor !== null) setAnchor(anchor + added)
+  }
+
   const showEarlier = useCallback(() => {
+    if (start === 0) {
+      if (!onLoadEarlier) return
+      setLoadingFrom({ firstKey, count: turns.length })
+      onLoadEarlier()
+      return
+    }
     const element = scrollRef.current
     if (element) restoreRef.current = element.scrollHeight - element.scrollTop
     if (anchor === null) setPageCount((count) => count + TURN_PAGE_SIZE)
     else setAnchor(Math.max(0, anchor - TURN_PAGE_SIZE))
-  }, [anchor])
+  }, [anchor, start, onLoadEarlier, firstKey, turns.length])
+
+  const shownLoadRef = useRef(0)
+  useEffect(() => {
+    if (shownLoadRef.current === loadedSeq || start === 0) return
+    // After the paint: the page is mounted against the height with the anchor moved
+    const frame = requestAnimationFrame(() => {
+      shownLoadRef.current = loadedSeq
+      showEarlier()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loadedSeq, start, showEarlier])
 
   useEffect(() => {
     const button = earlierRef.current
@@ -321,7 +362,8 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
 
   // A reveal mounts and opens its turn while rendering, once its turn is there, then the effect scrolls to it, once per `seq`
   const [revealedSeq, setRevealedSeq] = useState<number | null>(null)
-  if (reveal && reveal.seq !== revealedSeq) {
+  // Not in the pass that moves the anchor: `start` is still the former one
+  if (reveal && reveal.seq !== revealedSeq && !isFirstTurnNew) {
     const index = turns.findIndex((turn) => turn.key === reveal.key)
     if (index >= 0) {
       setRevealedSeq(reveal.seq)
@@ -454,7 +496,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     >
       {header}
       <div ref={attachColumn} data-chat-column className="mx-auto" style={{ maxWidth: wide ? undefined : columnWidth }}>
-        {start > 0 && (
+        {(start > 0 || onLoadEarlier) && (
           <button ref={earlierRef} type="button" onClick={showEarlier} className="mx-auto mt-3 block rounded px-2 py-1 text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1">
             Show earlier turns
           </button>

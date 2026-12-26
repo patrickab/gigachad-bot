@@ -222,6 +222,26 @@ describe("Project navigation", () => {
     expect(view.getByRole("button", { name: "Proj" })).toBeInTheDocument()
   })
 
+  it("reads the disk again when a folder closes, instead of showing the tree held from before it opened", async () => {
+    const listTree = api.fileRootTree.getMockImplementation()
+    let files = ["first.md"]
+    api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/source", name: "source", type: "root", children: [
+      { path: "/source/docs", name: "docs", type: "folder" },
+      ...files.map((name) => ({ path: `/source/${name}`, name, type: "file" })),
+    ] }] }))
+    const view = render(<Sidebar onItemOpen={vi.fn()} />)
+    fireEvent.click(await view.findByText("source"))
+    const docs = await view.findByText("docs")
+    files = ["first.md", "written.md"]
+    fireEvent.click(docs)
+    await view.findByText("written.md")
+
+    fireEvent.click(view.getByText("docs"))
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+    expect(view.getByText("written.md")).toBeTruthy()
+    api.fileRootTree.mockImplementation(listTree!)
+  })
+
   it("re-reads the mount tree and worktrees once when another tab comes to the front, only while the sidebar shows them", async () => {
     const [first, second] = [nextTab(), nextTab()]
     const inTab = (tab: typeof first) => (

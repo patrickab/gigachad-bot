@@ -3,7 +3,7 @@
 //   resolves the stored definition again through `resolvePiDefinition` at every start, so both share one rule set
 // - Refusals: a built-in tool Pi lacks (`web_fetch`, `web_search`, `browser`) is `unsupported` with field `tools` and
 //   harness `pi-bare`; everything else is `invalid_input`: a relative or unreadable context file, a relative skill,
-//   invalid `PiExtras` (shape, relative extension, non-boolean `codemode`, `idleCommand`, `agentDirEntries`,
+//   invalid `PiExtras` (shape, relative extension, non-boolean `codemode`, `slice`, `idleCommand`, `agentDirEntries`,
 //   `agentDirFiles`, resource `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself,
 //   e.g. `mcp.json`), MCP servers with a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
 //   start), or a stdio command / argument starting with `~` (Pi replaces it by the home directory and has no escape)
@@ -46,6 +46,9 @@ const RESOURCE_SETTINGS_KEYS: ReadonlySet<string> = new Set(["packages", "extens
 /** An extension command name, sent as `/<idleCommand>`: no leading `/`, no whitespace. */
 const IDLE_COMMAND_PATTERN = /^[^/\s]\S*$/;
 
+/** A systemd slice unit: each dash nests it one level, so no part between dashes is empty. */
+const SLICE_NAME_PATTERN = /^[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*\.slice$/;
+
 /** An agent definition as a Pi launch applies it; every check passed. */
 export type ResolvedPiDefinition = {
   /** The system prompt followed by each context file's labelled block. */
@@ -61,6 +64,7 @@ export type ResolvedPiDefinition = {
   /** `PiExtras.codemode`: the launch also loads Pi's built-in codemode; off when absent. */
   isCodemodeEnabled: boolean;
   idleCommand?: string;
+  slice?: string;
   agentDirEntries: string[];
   agentDirFiles: { [relativePath: string]: string };
   /** `undefined`: the session's agent dir gets no `settings.json`. */
@@ -146,7 +150,7 @@ function isHomeRelative(value: string): boolean {
 
 type ResolvedPiExtras = Pick<
   ResolvedPiDefinition,
-  "extensions" | "isCodemodeEnabled" | "idleCommand" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
+  "extensions" | "isCodemodeEnabled" | "idleCommand" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
 >;
 
 /** The `PiExtras` fields of `extras`, none when absent; rejects a value that is no valid `PiExtras`. */
@@ -163,6 +167,7 @@ function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
     agentDirFiles: validAgentDirFiles(extras.agentDirFiles, agentDirEntries),
   };
   if (extras.idleCommand !== undefined) resolved.idleCommand = validIdleCommand(extras.idleCommand);
+  if (extras.slice !== undefined) resolved.slice = validSlice(extras.slice);
   if (extras.settingsKeys !== undefined) resolved.settingsKeys = validSettingsKeys(extras.settingsKeys);
   return resolved;
 }
@@ -192,6 +197,13 @@ function validIdleCommand(idleCommand: Json): string {
     throw new EngineError("invalid_input", `extras.idleCommand must be ${expected}, got ${JSON.stringify(idleCommand)}`);
   }
   return idleCommand;
+}
+
+function validSlice(slice: Json): string {
+  if (typeof slice !== "string" || !SLICE_NAME_PATTERN.test(slice)) {
+    throw new EngineError("invalid_input", `extras.slice must name a systemd slice such as a-b.slice, got ${JSON.stringify(slice)}`);
+  }
+  return slice;
 }
 
 /** The Pi extras' `agentDirEntries` (none when absent); rejects a value that is no list of valid entries. */

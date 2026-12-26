@@ -8,6 +8,8 @@
  *   `orchestrating`, not while it awaits the supervisor's answer), a relay turn once what is untold needs a decision
  *   (`relayReason`; coders' handoffs: contract coder-handoffs, branch syncs with a message: contract target-sync); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
+ * - A building wave blocks (`infra`) once a task rests blocked on a lost engine (`isEngineBlock`), so that
+ *   `waves.retry` continues it; other coders go on
  * - The wave reviews only once no background job runs and nothing is untold: its orchestrator may still add tasks
  * - A coder's question (contract answer-turn): the orchestrator answers it with its own `tasks.message` or passes it on;
  *   the factory sends no answer. After a turn not cut short it reads the task anew: a question still open (as the
@@ -36,6 +38,7 @@ import { tasksWithIds } from "../task/tasks.ts";
 import { allCancelled, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
 import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
+import { ENGINE_REASON_PREFIX, isEngineBlock } from "../task/thread-task.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 
 /** Reads the plan's document of an orchestrated wave (`plan-stage.ts`, handed down by the runner entry). */
@@ -62,6 +65,8 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, reco
       // The next look sees the wave final and runs the plan stage.
       return "again";
     }
+    const lostEngine = engineLossDetail(views);
+    if (lostEngine !== null) return move("blocked", "infra", lostEngine);
   }
   const env = process.env;
   const reviewDeps = { ...reviewEachDeps, env, log: (text: string) => log(id, text) };
@@ -90,6 +95,14 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, reco
   const isWritten = await sayWhileBuilding(id, detail);
   log(id, `${detail}${isWritten ? " (recorded)" : ""}; resting`);
   return "rest";
+}
+
+/** Which tasks rest blocked on a lost engine and why, null when none does. */
+function engineLossDetail(views: ReadonlyMap<string, TaskView>): string | null {
+  const lost = [...views].filter(([, task]) => isEngineBlock(task));
+  if (lost.length === 0) return null;
+  const losses = lost.map(([key, task]) => `task ${key} lost the engine (${task.reason?.slice(ENGINE_REASON_PREFIX.length)})`);
+  return `${losses.join(", ")}; waves.retry continues ${lost.length === 1 ? "it" : "them"}`;
 }
 
 /** Records `detail` on the building wave unless it says so already; answers whether it wrote it. */

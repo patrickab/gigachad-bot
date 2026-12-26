@@ -16,7 +16,7 @@
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { factoryHome, wavesDir } from "../base/settings.ts";
+import { factoryHome, wavesDir } from "../base/home.ts";
 
 type StandInRunner = "wave" | "task";
 

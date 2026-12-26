@@ -8,8 +8,11 @@ import { dirname, join, relative } from "node:path";
 import ts from "typescript";
 import { ANSWER_SAMPLES } from "./answer-samples.ts";
 import { callAction } from "./core.ts";
-import { caseDir, git, makeRepo, restingTask, useCoreFixture } from "./task/core-test-kit.ts";
+import type { TaskView } from "./answers.ts";
+import { fakePiPrompt, reply, writeFileToolCall } from "../../harness-bridge/test/support/fakePi.ts";
+import { caseDir, git, makeRepo, recordOf, runnerEnded, stateOf, until, useCoreFixture } from "./task/core-test-kit.ts";
 import { answerSamples, regeneratedShapes, sampleShapes, type AnswerShapes } from "./views/view-fixtures.ts";
+import { useFakePiModels, useInProcessAgents } from "./wave/in-process-agents-test-kit.ts";
 
 const PACKAGE_ROOT = join(import.meta.dir, "..");
 const ANSWER_ENTRIES = ["./answers", "./answer-samples", "./detail-text"];
@@ -85,17 +88,28 @@ describe("agent-factory/answers", () => {
   });
 
   describe("the factory's own values", () => {
+    const agents = useInProcessAgents();
     useCoreFixture();
 
     test("satisfy the published types, without an unpublished field", async () => {
       const repo = makeRepo();
+      // The timeline's entries are the ones a real runner writes, so its coder is a thread of the fake Pi engine; a
+      // gate that always fails leaves the task at rest.
+      writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], task_gates: [["false"]] }));
+      git(repo, "commit", "--quiet", "--all", "-m", "gates");
+      agents.isolated();
+      useFakePiModels(repo);
       // `release.status` answers only for the factory's own repository: a master holding the release script.
       mkdirSync(join(repo, "src"));
       writeFileSync(join(repo, "src", "release.ts"), "");
       git(repo, "add", "src");
       git(repo, "commit", "--quiet", "-m", "release script");
       git(repo, "branch", "master");
-      const { id } = await restingTask(repo);
+      const request = fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n"), reply("added fix.txt"));
+      const started = (await callAction("tasks.start", { title: "feat: add fix", request }, { cwd: repo })) as TaskView;
+      const record = await recordOf(started);
+      await until(async () => (await stateOf(record)) === "blocked" && (await runnerEnded(record)));
+      const { id } = record;
       const { entries } = (await callAction("tasks.timeline", { id })) as { entries: unknown[] };
       const { resolved } = (await callAction("settings.get", {}, { cwd: repo })) as { resolved: unknown };
       const values = {

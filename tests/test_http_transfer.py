@@ -1,17 +1,21 @@
-"""TransferMiddleware: gzip request bodies inflated, revalidation and gzip for whole JSON bodies, untouched streams and ranges."""
+"""TransferMiddleware: request bodies inflated, whole JSON bodies revalidated and compressed, streams untouched; socket window."""
 
+import asyncio
 import gzip
 import json
+import socket
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Response, WebSocket
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 import httpx
 import pytest
 from starlette.types import Message, Receive, Scope, Send
+import uvicorn
+from websockets.asyncio.client import connect
 
 from backend import http_plumbing
-from backend.http_plumbing import TransferMiddleware
+from backend.http_plumbing import TransferMiddleware, widen_socket_compression
 
 BIG = {"points": [[i * 0.123456789, i * 1.5] for i in range(2000)]}
 
@@ -157,3 +161,29 @@ def test_corrupt_or_oversized_gzip_request_bodies_are_refused(monkeypatch: pytes
 
     monkeypatch.setattr(http_plumbing, "_MAX_INFLATED_REQUEST_BYTES", 1024)
     assert _gzip_put(gzip.compress(b"[" + b"0," * 5000 + b"0]")).status_code == 413
+
+
+async def test_sockets_compress_against_the_full_window(monkeypatch: pytest.MonkeyPatch):
+    module = http_plumbing.websockets_sansio_impl
+    monkeypatch.setattr(module, "ServerPerMessageDeflateFactory", module.ServerPerMessageDeflateFactory)
+    widen_socket_compression()
+    socket_app = FastAPI()
+
+    @socket_app.websocket("/ws")
+    async def echo_socket(websocket: WebSocket) -> None:
+        await websocket.accept()
+        await websocket.send_text(await websocket.receive_text())
+
+    # The protocol run-backend.sh gets: uvicorn's own choice.
+    server = uvicorn.Server(uvicorn.Config(socket_app, log_level="warning"))
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        serving = asyncio.create_task(server.serve(sockets=[listener]))
+        try:
+            async with connect(f"ws://127.0.0.1:{listener.getsockname()[1]}/ws") as connection:
+                await connection.send("hello")
+                assert await connection.recv() == "hello"
+                assert connection.response is not None
+                assert "server_max_window_bits=15" in connection.response.headers["Sec-WebSocket-Extensions"]
+        finally:
+            server.should_exit = True
+            await serving

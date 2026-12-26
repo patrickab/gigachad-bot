@@ -6,6 +6,9 @@
 // - A reload that failed with a 5xx or without a connection is tried again with a growing, capped delay until it succeeds, a
 //   newer reload starts or the last holder leaves. Events stay held meanwhile: no read answers the activity they tell.
 //   A refusal (4xx) is final
+// - Only the newest page of the transcript is read; `loadEarlier` puts older ones in front (`thread.earlier`: what is left out).
+//   A later reload reads back to the first item loaded before, so what the reader scrolled up to stays. An imported thread's history precedes
+//   the first item, so it shows once every page is loaded
 // - Checkpoints are read again after each applied `turn.ended`, so the finished turn's items get their `checkpointId`;
 //   a harness without checkpoints answers 409 and the thread has none
 // - The thread's usage sums (`threadUsage.ts`) count each `turn.ended` on arrival, not with its batch, so a held event is
@@ -31,7 +34,7 @@
 // - Views hold it through `useThread`
 import {
   ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
-  fetchThreadToolStatus, fetchThreadUiParts,
+  fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsRange,
 } from "../api"
 import type {
   Checkpoint, EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, UiPart,
@@ -40,7 +43,7 @@ import { createStore, type Store } from "@/lib/store"
 import { scheduleFrame } from "../setup"
 import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withToolStatusLines, withUiParts } from "./transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withEarlierItems, withToolStatusLines, withUiParts } from "./transcript"
 import type { ThreadState } from "./threadTypes"
 import { countEndedTurn, markUsageReconnected, threadUsageResource } from "./threadUsage"
 
@@ -69,6 +72,8 @@ export interface LiveThread {
   store: Store<LiveThreadState>
   /** Hold the thread live; returns the release. */
   attach: () => () => void
+  /** Read the next older page of the transcript, or with `all` every one left; resolves once shown (or failed into `error`). */
+  loadEarlier: (options?: { all?: boolean }) => Promise<void>
   /** Read summary, items and checkpoints again while held; resolves once read (or failed into `error`). */
   reread: () => Promise<void>
 }
@@ -189,6 +194,9 @@ function createLiveThread(threadId: string): LiveThread {
   let cancelFlush: (() => void) | null = null
   /** The imported history last shown; null until a read answers, so the next reload retries a failed first read. */
   let history: ThreadItem[] | null = null
+  /** The failure of the last older-page read while `error` shows it, cleared once one succeeds. */
+  let earlierError: string | null = null
+  let earlierRead: Promise<void> | null = null
 
   const readHistory = async (): Promise<ThreadItem[]> => (await fetchThreadHistory(threadId)).items
 
@@ -223,16 +231,24 @@ function createLiveThread(threadId: string): LiveThread {
     if (hasTurnEnded) refreshCheckpoints()
   }
 
+  /** What a reload reads: at least everything loaded so far, on the first load the newest page. */
+  const rangeToReload = (): ThreadItemsRange => {
+    const { revision, thread } = store.get()
+    if (revision === 0) return {}
+    // `earlier.before` is the first loaded item; without `earlier` everything was loaded
+    return thread.earlier ? { since: thread.earlier.before } : { whole: true }
+  }
+
   const readThread = async () => {
     // Context usage otherwise only arrives with the next turn's event: read it so a reload shows it at once.
     // A harness without the capability (or a failed read) shows none, as before a first turn.
-    const [summary, items, checkpoints, pending, contextUsage] = await Promise.all([
-      fetchThread(threadId), fetchThreadItems(threadId), readCheckpoints(threadId), readPending(threadId),
+    const [summary, { items, earlier }, checkpoints, pending, contextUsage] = await Promise.all([
+      fetchThread(threadId), fetchThreadItems(threadId, rangeToReload()), readCheckpoints(threadId), readPending(threadId),
       fetchThreadContextUsage(threadId).catch(() => null),
     ])
     const historyItems = await historyOf(summary)
-    const thread = loadThreadState(threadId, items, summary.status, checkpoints, historyItems)
-    return { summary, thread: { ...thread, pending, contextUsage }, historyItems }
+    const thread = loadThreadState(threadId, items, summary.status, checkpoints, earlier ? [] : historyItems)
+    return { summary, thread: { ...thread, earlier, pending, contextUsage }, historyItems }
   }
 
   const resetReloadRetry = () => {
@@ -266,7 +282,7 @@ function createLiveThread(threadId: string): LiveThread {
         hasStreamError = false
         // A history re-read may have answered while this reload ran: show the newest
         if (summary.imported) history ??= historyItems
-        const withNewestHistory = history ? withHistory(thread, historyItems, history) : thread
+        const withNewestHistory = history && !thread.earlier ? withHistory(thread, historyItems, history) : thread
         const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts), threadId, toolStatusLines)
         const { revision } = store.get()
         const isFirstLoad = revision === 0
@@ -280,6 +296,40 @@ function createLiveThread(threadId: string): LiveThread {
         if (isTransientFailure(error)) scheduleReloadRetry()
       },
     )
+  }
+
+  const readEarlierItems = async (range: ThreadItemsRange): Promise<void> => {
+    const generation = reloadGeneration
+    try {
+      const { items, earlier } = await fetchThreadItems(threadId, range)
+      // A reload meanwhile read the transcript anew
+      if (generation !== reloadGeneration) return
+      flush()
+      const thread = withEarlierItems(store.get().thread, threadId, items, earlier)
+      const clearedError = earlierError !== null && store.get().error === earlierError ? { error: null } : {}
+      earlierError = null
+      update({ thread: earlier || !history ? thread : withHistory(thread, [], history), ...clearedError })
+    } catch (error) {
+      if (generation === reloadGeneration) {
+        earlierError = messageOf(error)
+        update({ error: earlierError })
+      }
+      throw error
+    }
+  }
+
+  const loadEarlier = async ({ all = false }: { all?: boolean } = {}): Promise<void> => {
+    // A single page may be on its way already: `all` then reads the rest after it
+    do {
+      const { isLoaded, thread } = store.get()
+      if (!isLoaded || !thread.earlier) return
+      earlierRead ??= readEarlierItems({ before: thread.earlier.before, ...(all && { whole: true }) }).finally(() => { earlierRead = null })
+      try {
+        await earlierRead
+      } catch {
+        return
+      }
+    } while (all)
   }
 
   const refreshSummary = () => {
@@ -306,7 +356,7 @@ function createLiveThread(threadId: string): LiveThread {
         const shownHistory = history ?? []
         history = items
         // A running reload shows `history` once it answers
-        if (!store.get().isLoaded) return
+        if (!store.get().isLoaded || store.get().thread.earlier) return
         const thread = withHistory(store.get().thread, shownHistory, items)
         update({ thread: withUiParts(thread, threadId, uiParts) })
       },
@@ -391,6 +441,7 @@ function createLiveThread(threadId: string): LiveThread {
     toolStatusGeneration += 1
     historyGeneration += 1
     history = null
+    earlierError = null
     uiParts = []
     toolStatusLines = []
     for (const timer of noticeTimers.values()) clearTimeout(timer)
@@ -414,6 +465,7 @@ function createLiveThread(threadId: string): LiveThread {
         release()
       }
     },
+    loadEarlier,
     reread: () => holders > 0 ? reload() : Promise.resolve(),
   }
 }

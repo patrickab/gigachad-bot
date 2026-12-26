@@ -16,7 +16,7 @@ from backend.routes.canvases import follow_canvas, router, stream_batches, submi
 from backend.routes.deps import get_canvas_store
 from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.sync import ChangeBroker
-from lib.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot
+from lib.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot, with_packed_points
 from lib.changes import UserScope
 from lib.db_schema import SCHEMA_DIRECTORY
 from tests.conftest import create_user
@@ -204,6 +204,20 @@ def test_unknown_top_level_field_survives_a_batch_but_is_not_answered(postgres_p
     app.include_router(router)
     app.dependency_overrides[get_canvas_store] = lambda: store
     assert TestClient(app).get(f"/api/canvases/{key}").json() == {"revision": 1, "document": written}
+
+
+def test_packed_ink_gives_back_exactly_the_stored_points():
+    exact = [[12.34, -5.6, 0.501], [12.35, 0.07, 0.5], [1000, 0.29, 1]]
+    finer = [[1.23456, 2.0, 0.5]]
+    document = {**EMPTY, "strokes": [{"id": "s", "color": "#000", "points": exact}, {"id": "old", "points": finer}, {"id": "none"}]}
+
+    packed, old, none = with_packed_points(document)["strokes"]
+
+    assert (old, none) == ({"id": "old", "points": finer}, {"id": "none"})
+    steps = packed.pop("packedPoints")
+    assert packed == {"id": "s", "color": "#000"}
+    assert steps == [1234, -560, 501, 1, 567, -1, 98765, 22, 500]
+    assert document["strokes"][0]["points"] == exact
 
 
 def test_concurrent_batches_all_land_in_the_order_of_the_log(postgres_pool):

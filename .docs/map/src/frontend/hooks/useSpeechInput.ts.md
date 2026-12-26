@@ -38,7 +38,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/ui/Composer.tsx`](../components/ui/Composer.tsx.md)
+- [`src/frontend/components/ui/ComposerMicButton.tsx`](../components/ui/ComposerMicButton.tsx.md)
 
 ## Interfaces
 

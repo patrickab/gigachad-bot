@@ -15,9 +15,11 @@ import Link from "next/link"
 import { memo, useState, type ReactNode } from "react"
 import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import "@/components/content/markdown/MarkdownRenderer"
+import { WholeOutput } from "@/components/content/WholeOutput"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import {
-  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState,
+  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState, type ShortenedOutput,
 } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
@@ -36,7 +38,7 @@ function ImageStrip({ images }: { images: readonly ThreadImage[] }) {
       {images.map((image) => (
         <a key={image.url} href={image.url} target="_blank" rel="noreferrer" className="block">
           {/* eslint-disable-next-line @next/next/no-img-element -- thread images are backend URLs, not static assets */}
-          <img src={image.url} alt="" className="max-h-48 max-w-full rounded-md border border-divider object-contain" />
+          <img src={image.thumbUrl ?? image.url} alt="" className="max-h-48 max-w-full rounded-md border border-divider object-contain" />
         </a>
       ))}
     </div>
@@ -116,6 +118,8 @@ export interface ToolCallRowProps {
   input: Json
   /** Absent until the tool answered. */
   output?: string
+  /** Set when `output` is shortened: the whole one is read once the row opens. */
+  shortened?: ShortenedOutput
   isError?: boolean
   /** No answer yet and the turn still runs. */
   isRunning?: boolean
@@ -167,7 +171,7 @@ function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
 }
 
 /** One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. */
-export function ToolCallRow({ name, input, output, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps) {
+export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps) {
   const icon = isRunning ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-label="Running" /> : null
   const script = codemodeScriptOf(name, input)
   return (
@@ -175,7 +179,9 @@ export function ToolCallRow({ name, input, output, isError = false, isRunning = 
       <section aria-label={script === null ? "Input" : "Script"}><pre className={PRE_CLASS}>{script ?? formattedInput(input)}</pre></section>
       {output !== undefined && (
         <section aria-label="Output" className="flex flex-col gap-2">
-          <pre className={cn(PRE_CLASS, isError && "text-danger")}>{output || "(no output)"}</pre>
+          <WholeOutput text={output} shortened={shortened}>
+            {(text) => <pre className={cn(PRE_CLASS, isError && "text-danger")}>{text || "(no output)"}</pre>}
+          </WholeOutput>
           <ImageStrip images={images} />
         </section>
       )}
@@ -249,6 +255,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
           name={item.toolName}
           input={item.args}
           output={item.result?.content}
+          shortened={item.result?.shortened}
           isError={item.result?.isError}
           isRunning={!item.result && isThreadRunning}
           images={item.result?.images}

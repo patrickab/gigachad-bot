@@ -7,7 +7,6 @@
  * - The plan's steps (`WavePlanSteps`) come from the caller in plan/ or actions/: plan/ lies above wave
  * - A declared wave records its `wave` run fact (contract run-facts) once it stands: it puts the wave into the covered
  *   waves; recording never fails the declaration
- * - The declaration holds the wave's agent way (`way`, contract factory-thread-agents), fixed for its life
  * - A plan's wave stores its cross-repository `dependencies` (contract dependency-checkouts), fixed for its life; one
  *   declared without them gets its plan store's (`storeDependencies`)
  */
@@ -20,9 +19,10 @@ import { deleteTask, localBranchExists, type RunnerEnv, requireTarget } from "..
 import { runCommand } from "../base/run.ts";
 import { recordRunFact, storeText } from "../base/run-facts.ts";
 import { requireModels } from "../base/models.ts";
-import { configuredWay } from "../base/engine.ts";
 import type { PlanState, StoredSettings, ThinkingLevel, WaveDeclaration, WaveDependency, WaveOverrides, WaveStage } from "../answers.ts";
-import { loadSettings, registeredRepos, resolveSettings, roleModel, coderModels } from "../base/settings.ts";
+import { loadSettings } from "../base/config.ts";
+import { registeredRepos } from "../base/home.ts";
+import { resolveSettings, roleModel, coderModels } from "../base/settings.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { FactoryError, isRecord, nonEmpty, oneLine, short } from "../base/util.ts";
 import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
@@ -184,7 +184,6 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     branch,
     target,
     base,
-    way: configuredWay(),
     ...(after.length > 0 ? { after } : {}),
     ...(proof === null ? {} : { proof }),
     ...(contracts === undefined ? {} : { contracts }),

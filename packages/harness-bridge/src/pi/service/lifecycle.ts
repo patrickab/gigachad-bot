@@ -7,7 +7,8 @@
 //   `closeIdleProcess`); it refuses `conflict` / `running` while a turn runs. `closeProcessUnlessRunning` is the
 //   close itself, also used by `setAgent.ts` so a changed setup does not wait out the idle window
 // - Pi process crash: the exit listener drops the session's pending messages and raises an `error` notice, before
-//   the live session ends the turn `TURN_LEFT_WITHOUT_END` (failed, in events, `awaitTurn` and the file's reading)
+//   the live session ends the turn `TURN_LEFT_WITHOUT_END` (failed, in events, `awaitTurn` and the file's reading).
+//   A process the live session ended to stop its turn is no crash
 // - Service crash: every turn handed to a Pi process is recorded in `<stateDir>/running-turns.json` (written
 //   synchronously before its marker is sent, removed as it ends). A service starting with entries there ends their
 //   Pi processes left behind (still running with the session file in their argv), then appends the empty
@@ -131,7 +132,8 @@ class PiProcessLifecycle {
 
   private processExited(live: LiveSession): void {
     const turnKey = live.activeTurnKey;
-    if (turnKey === null) return;
+    // A Pi the service ended to stop its turn did not crash, and what was sent after the stop stays pending
+    if (turnKey === null || live.isEndedByStop) return;
     this.turnControl.dropPendingMessages(live.id);
     this.sessions.addNotice(live.id, encodeTurnId(live.id, turnKey), "error", PI_CRASHED_TEXT);
   }

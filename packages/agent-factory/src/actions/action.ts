@@ -9,7 +9,7 @@
  * - A `repo` param is a path inside the repository, relative to the caller's `cwd`; `primaryOf` is its primary checkout
  */
 import { isAbsolute, resolve } from "node:path";
-import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "@earendil-works/pi-schema";
+import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "harness-bridge/schema";
 import { TASK_ROLES } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
 import type { ActionName } from "./namespaces.ts";

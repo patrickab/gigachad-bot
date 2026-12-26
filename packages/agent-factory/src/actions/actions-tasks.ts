@@ -11,7 +11,7 @@
  * - `tasks.wait`'s text names a refused landing of a watched workspace; its `attention` does not, as that would end a
  *   wait whose tasks still run
  */
-import { arr, bool, int, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, int, oneOf, opt, str } from "harness-bridge/schema";
 import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS } from "../answers.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
@@ -20,7 +20,8 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { taskCause, waveCause } from "../notify/decisions.ts";
 import { startInRelease } from "../base/release-call.ts";
-import { currentFactoryRoot, settingsSchema, TASK_TIERS, taskFactoryRoot, WAVE_TIERS } from "../base/settings.ts";
+import { currentFactoryRoot, taskFactoryRoot } from "../base/release-roots.ts";
+import { settingsSchema, TASK_TIERS, WAVE_TIERS } from "../base/settings.ts";
 import { isFinal } from "../task/state.ts";
 import { TASK_BODY_PROPERTIES } from "../task/task-shape.ts";
 import { taskDiff } from "../task/task-steps.ts";

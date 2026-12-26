@@ -2,20 +2,25 @@
 import { expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { callAction } from "../core.ts";
+import { callAction, type TaskView } from "../core.ts";
+import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
+import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { caseDir, makeRepo, RUN, runnerEnded, runnerHolding, startTask, stateOf, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, makeRepo, recordOf, RUN, runnerEnded, runnerHolding, stateOf, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { stopRunners, taskInboxPath } from "../task/launch.ts";
 import { writeTask } from "../task/tasks.ts";
 import { untoldMessages } from "./wave-record.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, readWave, waveLockPath } from "./wave-store.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 test("a message reaches the task with its sender line; only the supervisor's is told to the orchestrator", async () => {
-  process.env.FAKE_PI_HOLD = "1";
+  agents.isolated();
   const repo = makeRepo(true, "repo-sender");
-  const running = await startTask(repo);
+  useFakePiModels(repo);
+  const request = fakePiPrompt(busyUntilAborted());
+  const running = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
   await until(async () => (await stateOf(running)) === "running");
   const wave = `63000000-${RUN}-4000-8000-000000000001`;
   await createWave({ id: wave, repo, tag: "plan/s1", plan: null, title: "feat: Wave", request: "r", goal: "build it", branch: "main-plan-s1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });

@@ -1,7 +1,7 @@
 import { baseName } from "@/lib/paths"
 
 /**
- * Subsequence fuzzy scorer shared by the file pickers. Returns `null` when the
+ * Subsequence fuzzy scorer shared by the file pickers; `src/lib/file_search.py` ranks the same way on the host. Returns `null` when the
  * query is not a subsequence of the text; higher scores rank better. Adjacent
  * matches and word-boundary hits (after `/`, space, `-`, `_`) are rewarded, and
  * longer texts are mildly penalised so tighter matches float to the top.

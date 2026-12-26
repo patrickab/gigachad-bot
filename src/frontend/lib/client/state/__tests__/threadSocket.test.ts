@@ -61,6 +61,10 @@ function summary(threadId: string): ThreadSummary {
 
 /** The backend's persisted items per thread, and the item reads not answered yet. */
 const persisted = new Map<string, TranscriptItem[]>()
+/** The items of threads answered page by page, oldest page first. */
+/** The query of each read of a paged transcript. */
+const pageReads: string[] = []
+const pagedItems = new Map<string, TranscriptItem[][]>()
 const heldItemReads: (() => void)[] = []
 let holdItemReads = false
 const itemReads: string[] = []
@@ -84,6 +88,17 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const failure = itemReadFailures.shift()
   if (failure) return new Response("down", { status: failure })
   if (holdItemReads) await new Promise<void>((resolve) => heldItemReads.push(resolve))
+  const pages = pagedItems.get(threadId)
+  if (pages) {
+    const { searchParams } = new URL(String(input))
+    pageReads.push(searchParams.toString())
+    const pageOf = (id: string | null) => pages.findIndex((page) => page[0].id === id)
+    const [before, since] = [searchParams.get("before"), searchParams.get("since")]
+    const end = before === null ? pages.length : pageOf(before)
+    const start = searchParams.get("whole") === "true" ? 0 : since === null ? end - 1 : pageOf(since)
+    const earlier = start > 0 ? { before: pages[start][0].id, toolNames: ["browser"] } : null
+    return jsonResponse({ items: pages.slice(start, end).flat(), earlier })
+  }
   return jsonResponse({ items: persisted.get(threadId) ?? [] })
 }
 
@@ -235,5 +250,59 @@ describe("a seeded summary", () => {
     seedThreadSummary({ ...seeded, title: "later" })
 
     expect(liveThread("seeded").store.get().summary).toEqual(seeded)
+  })
+})
+
+describe("a transcript read in pages", () => {
+  const timed = (id: string, minute: number): TranscriptItem => ({ ...assistant(id), at: `2026-01-01T00:0${minute}:00Z` } as TranscriptItem)
+
+  it("puts older pages in front, keeps them over a reload and drops changes of items not loaded", async () => {
+    const threadId = "paged"
+    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)]])
+    const live = liveThread(threadId)
+    releases.push(live.attach())
+    if (currentSocket().readyState !== FakeSocket.OPEN) currentSocket().open()
+    await waitForItems(threadId, ["c"])
+    expect(live.store.get().thread.earlier).toEqual({ before: "c", toolNames: ["browser"] })
+
+    await live.loadEarlier()
+    expect(itemIds(threadId)).toEqual(["b", "c"])
+
+    const event = { type: "item.updated", item: timed("a", 1), cursor: "9", session: threadId, at }
+    currentSocket().emit({ type: "event", threadId, event })
+    currentSocket().emit({ type: "event", threadId, event: { ...event, type: "item.added", item: timed("d", 4), cursor: "10" } })
+    await waitForItems(threadId, ["b", "c", "d"])
+
+    // The live item opened a page of its own: two pages from the end would no longer reach "b"
+    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)]])
+    await live.reread()
+    expect(itemIds(threadId)).toEqual(["b", "c", "d"])
+
+    await live.loadEarlier({ all: true })
+    expect(itemIds(threadId)).toEqual(["a", "b", "c", "d"])
+    expect(live.store.get().thread.earlier).toBeNull()
+
+    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)], [timed("e", 5)]])
+    await live.reread()
+    expect(itemIds(threadId)).toEqual(["a", "b", "c", "d", "e"])
+  })
+
+  it("reads everything left at once, and drops a failure once a later read succeeds", async () => {
+    const threadId = "paged-whole"
+    pagedItems.set(threadId, [[timed("a", 1)], [timed("b", 2)], [timed("c", 3)], [timed("d", 4)]])
+    const live = liveThread(threadId)
+    releases.push(live.attach())
+    if (currentSocket().readyState !== FakeSocket.OPEN) currentSocket().open()
+    await waitForItems(threadId, ["d"])
+
+    itemReadFailures.push(500)
+    await live.loadEarlier()
+    expect(live.store.get().error).not.toBeNull()
+
+    pageReads.length = 0
+    await live.loadEarlier({ all: true })
+    expect(itemIds(threadId)).toEqual(["a", "b", "c", "d"])
+    expect(pageReads).toEqual(["before=d&whole=true"])
+    expect(live.store.get().error).toBeNull()
   })
 })

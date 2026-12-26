@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - A recursive file iterator and a nested tree, folders first and without empty folders
+- A tree can leave chosen folders closed: they come without children, only when they hold a listed file at any depth, and marked when a `.tex` file lies directly in them
 - A `.gitignore` line pathspec rejects is logged with its file and ignores nothing; the file's other lines still apply
 
 Invariants:
@@ -52,7 +53,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`walk_files`](#interface-walk_files) | function | ×3 | ×5 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:168-175` |
-| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:178-190` |
+| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:193-214` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/file_walk.py:30` |
 
 <a id="interface-walk_files"></a>
@@ -67,13 +68,17 @@ Yield listed files below *base*, skipping ignored entries and not following dire
 
 <a id="interface-build_tree"></a>
 
-**`build_tree`** · `src/lib/file_walk.py:178-190` · function · ×2 files · ×2 uses
+**`build_tree`** · `src/lib/file_walk.py:193-214` · function · ×2 files · ×2 uses
 
 ```python
-def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dict]
+def build_tree(
+    directory: Path | str, inherited: _IgnoreLayers = (), is_open: Callable[[str], bool] | None = None
+) -> list[dict]
 ```
 
 Folder and file nodes below *directory*, folders without listed files pruned.
+
+With *is_open*, only the folders whose path it accepts have `children`: the others are not listed.
 
 <a id="interface-log"></a>
 

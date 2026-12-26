@@ -11,13 +11,14 @@ import { factoryToolError } from "../views/agent-view.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import type { TaskView } from "../answers.ts";
-import { ASSIGNMENT_ENV } from "./agent-values.ts";
+import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
+import { installStandInRunners } from "../wave/stand-in-runners-test-kit.ts";
 import { SCOUT_ID_ENV } from "../agents/scouts.ts";
 import { callCli } from "../base/release-call.ts";
 import { FactoryError } from "../base/util.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
-import { factoryCall } from "./tool.ts";
+import { factoryCall } from "../actions/factory-call.ts";
 
 useCoreFixture();
 useKeptCliSpecs();
@@ -48,6 +49,7 @@ test.each([
 });
 
 test("the session is the origin of a started task", async () => {
+  installStandInRunners(["task"]);
   const answer = await factoryTool(makeRepo(), "tool-session")({ action: "tasks.start", title: "feat: add b", request: "add b.txt" });
   const task = answer.details.result as TaskView;
   const read = (await callAction("tasks.get", { id: task.id })) as TaskView;

@@ -39,24 +39,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:92` |
-| [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
-| [`cascadeDelete`](#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:85-89` |
-| [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:101-104` |
-| [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:107-110` |
-| [`ChatSearchHit`](#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:98` |
-| [`ChatSearchMatch`](#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:95` |
-| [`createBranch`](#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:77-79` |
+| [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:97` |
+| [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:55-59` |
+| [`cascadeDelete`](#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:90-94` |
+| [`fetchPlotFigure`](#interface-fetchPlotFigure) | function | ×2 | ×2 | The figure of a plot stored as the sandbox file `assetPath`, which never changes. | `src/frontend/lib/client/api/chat.ts:36-38` |
+| [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:106-109` |
+| [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:112-115` |
+| [`ChatSearchHit`](#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:103` |
+| [`ChatSearchMatch`](#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:100` |
+| [`createBranch`](#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:82-84` |
 | [`createChatStream`](#interface-createChatStream) | function | ×1 | ×1 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
-| [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:45-48` |
-| [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:40-42` |
-| [`mergeBranch`](#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:81-83` |
-| [`moveHistoryItem`](#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:73-75` |
-| [`saveChatHistory`](#interface-saveChatHistory) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:65-71` |
+| [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:50-53` |
+| [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:45-47` |
+| [`mergeBranch`](#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:86-88` |
+| [`moveHistoryItem`](#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:78-80` |
+| [`saveChatHistory`](#interface-saveChatHistory) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:70-76` |
 
 <a id="interface-ChatListing"></a>
 
-**`ChatListing`** · `src/frontend/lib/client/api/chat.ts:92` · type · ×5 files · ×16 uses
+**`ChatListing`** · `src/frontend/lib/client/api/chat.ts:97` · type · ×5 files · ×16 uses
 
 ```ts
 export type ChatListing
@@ -66,7 +67,7 @@ A chat of the login, project chats included. `historyFile` is what `loadChatHist
 
 <a id="interface-loadChatHistory"></a>
 
-**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×4 files · ×6 uses
+**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:55-59` · function · ×4 files · ×6 uses
 
 ```ts
 export async function loadChatHistory(filename: string): Promise<ChatHistory>
@@ -74,15 +75,25 @@ export async function loadChatHistory(filename: string): Promise<ChatHistory>
 
 <a id="interface-cascadeDelete"></a>
 
-**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:85-89` · function · ×2 files · ×2 uses
+**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:90-94` · function · ×2 files · ×2 uses
 
 ```ts
 export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
 ```
 
+<a id="interface-fetchPlotFigure"></a>
+
+**`fetchPlotFigure`** · `src/frontend/lib/client/api/chat.ts:36-38` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchPlotFigure(assetPath: string): Promise<PlotFigure>
+```
+
+The figure of a plot stored as the sandbox file `assetPath`, which never changes.
+
 <a id="interface-listAllChats"></a>
 
-**`listAllChats`** · `src/frontend/lib/client/api/chat.ts:101-104` · function · ×2 files · ×2 uses
+**`listAllChats`** · `src/frontend/lib/client/api/chat.ts:106-109` · function · ×2 files · ×2 uses
 
 ```ts
 export async function listAllChats(signal?: AbortSignal): Promise<ChatListing[]>
@@ -92,7 +103,7 @@ Every chat of the login, newest first.
 
 <a id="interface-searchChats"></a>
 
-**`searchChats`** · `src/frontend/lib/client/api/chat.ts:107-110` · function · ×2 files · ×2 uses
+**`searchChats`** · `src/frontend/lib/client/api/chat.ts:112-115` · function · ×2 files · ×2 uses
 
 ```ts
 export async function searchChats(query: string, limit = 20, signal?: AbortSignal): Promise<ChatSearchHit[]>
@@ -102,7 +113,7 @@ Chats whose question or answer text holds `query` (case-insensitive), newest fir
 
 <a id="interface-ChatSearchHit"></a>
 
-**`ChatSearchHit`** · `src/frontend/lib/client/api/chat.ts:98` · type · ×1 files · ×1 uses
+**`ChatSearchHit`** · `src/frontend/lib/client/api/chat.ts:103` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChatSearchHit
@@ -112,7 +123,7 @@ A chat holding the query, with its matches (capped per chat by the backend).
 
 <a id="interface-ChatSearchMatch"></a>
 
-**`ChatSearchMatch`** · `src/frontend/lib/client/api/chat.ts:95` · type · ×1 files · ×1 uses
+**`ChatSearchMatch`** · `src/frontend/lib/client/api/chat.ts:100` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChatSearchMatch
@@ -122,7 +133,7 @@ One occurrence of the query: in the question or answer of the pair at `qaIndex`,
 
 <a id="interface-createBranch"></a>
 
-**`createBranch`** · `src/frontend/lib/client/api/chat.ts:77-79` · function · ×1 files · ×1 uses
+**`createBranch`** · `src/frontend/lib/client/api/chat.ts:82-84` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<{ status: string; child_file: string; chat_id: string }>
@@ -140,7 +151,7 @@ Tools and tool options are sent only when at least one tool is offered.
 
 <a id="interface-fetchBranchMeta"></a>
 
-**`fetchBranchMeta`** · `src/frontend/lib/client/api/chat.ts:45-48` · function · ×1 files · ×1 uses
+**`fetchBranchMeta`** · `src/frontend/lib/client/api/chat.ts:50-53` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchBranchMeta(signal?: AbortSignal): Promise<Record<string, BranchMeta>>
@@ -150,7 +161,7 @@ An unreadable chat's entry is `{}`: callers read every field optionally.
 
 <a id="interface-listChatHistories"></a>
 
-**`listChatHistories`** · `src/frontend/lib/client/api/chat.ts:40-42` · function · ×1 files · ×1 uses
+**`listChatHistories`** · `src/frontend/lib/client/api/chat.ts:45-47` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listChatHistories(signal?: AbortSignal): Promise<ChatHistoriesResponse>
@@ -158,7 +169,7 @@ export async function listChatHistories(signal?: AbortSignal): Promise<ChatHisto
 
 <a id="interface-mergeBranch"></a>
 
-**`mergeBranch`** · `src/frontend/lib/client/api/chat.ts:81-83` · function · ×1 files · ×1 uses
+**`mergeBranch`** · `src/frontend/lib/client/api/chat.ts:86-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function mergeBranch(childFile: string): Promise<{ status: string }>
@@ -166,7 +177,7 @@ export async function mergeBranch(childFile: string): Promise<{ status: string }
 
 <a id="interface-moveHistoryItem"></a>
 
-**`moveHistoryItem`** · `src/frontend/lib/client/api/chat.ts:73-75` · function · ×1 files · ×1 uses
+**`moveHistoryItem`** · `src/frontend/lib/client/api/chat.ts:78-80` · function · ×1 files · ×1 uses
 
 ```ts
 export async function moveHistoryItem(filename: string, targetDir: string): Promise<{ status: string; new_path: string }>
@@ -174,7 +185,7 @@ export async function moveHistoryItem(filename: string, targetDir: string): Prom
 
 <a id="interface-saveChatHistory"></a>
 
-**`saveChatHistory`** · `src/frontend/lib/client/api/chat.ts:65-71` · function · ×1 files · ×1 uses
+**`saveChatHistory`** · `src/frontend/lib/client/api/chat.ts:70-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function saveChatHistory(filename: string, messages: Message[] = [], opts: SaveChatHistoryOptions = {}): Promise<Schemas["SavedChat"]>

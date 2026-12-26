@@ -221,7 +221,7 @@ test(
       return { record, session: { dir: record.sessionDir, id: record.sessionId } };
     };
     try {
-      writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
       const working = await runningTask(ID_1, new Date(Date.now() - HOUR_MS));
       const lastThreadEntryAt = await hangingThread(working.session);
       expect((await taskLook(working.record, null)).view.silentSince).toBe(lastThreadEntryAt);

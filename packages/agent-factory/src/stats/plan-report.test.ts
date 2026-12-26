@@ -1,6 +1,5 @@
 /** `plans.report` and the plan's document `run/report.md` (`plan-report.ts`), over the fixture of `core-test-kit.ts`. */
 import { expect, setSystemTime } from "bun:test";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
@@ -14,7 +13,7 @@ import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { writeTask } from "../task/tasks.ts";
-import { recordToolFailures } from "../agents/tool-failures.ts";
+import { recordToolFailure } from "../agents/tool-failures.ts";
 import { appendToolFailure, recordRunFact, type RunFactInput } from "../base/run-facts.ts";
 import { readMapReport, recordMapUse, type MapReport, type MapUse } from "../agents/map-use.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
@@ -147,16 +146,9 @@ test("writePlanReport records each cold resume once and plans.report and run/rep
 test("plans.report and run/report.md answer per role the plan's tool failures and the supervisor's while its waves ran", async () => {
   const { store, orchestrated, plain } = await planWithTwoWaves();
   mkdirSync(join(memoryStoreRoot(), store), { recursive: true });
-  type Handler = (event: object, ctx: object) => Promise<void> | void;
-  const handlers = new Map<string, Handler>();
-  let attribution: { role: string; plan: string | null } = { role: "coder", plan: store };
-  recordToolFailures({ on: (event: string, handler: Handler) => handlers.set(event, handler) } as unknown as ExtensionAPI, async () => attribution);
   const fail = async (role: string, plan: string | null, error: string) => {
-    attribution = { role, plan };
-    const toolCallId = crypto.randomUUID();
-    const ctx = { sessionManager: { getSessionId: () => WAVE_DECLARING_SESSION } };
-    await handlers.get("tool_execution_start")!({ toolCallId, toolName: "factory", args: { action: "waves.get" } }, ctx);
-    await handlers.get("tool_execution_end")!({ toolCallId, toolName: "factory", result: { content: [{ type: "text", text: `${error}\ndetail` }] }, isError: true }, ctx);
+    const result = { content: [{ type: "text", text: `${error}\ndetail` }] };
+    await recordToolFailure({ tool: "factory", args: { action: "waves.get" }, result, agent: WAVE_DECLARING_SESSION }, async () => ({ role, plan }));
   };
   const at = (minute: number) => setSystemTime(new Date(Date.UTC(2030, 0, 1, 0, minute)));
   try {

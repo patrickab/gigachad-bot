@@ -8,7 +8,7 @@ A scout is a read-only agent that explores a repository for a caller and writes 
 Consumes:
 - The scout's declaration in its directory
 - The git ref holding the snapshot of the caller's folder, uncommitted files included
-- The wave of the caller, itself or through its task, and that wave's declared way, which decides how the scout runs
+- The wave of the caller, itself or through its task, for the scout's run facts
 
 Provides:
 - `report.md` with the agent's report and a MEMORY section listing the map entries it wrote
@@ -25,7 +25,7 @@ State:
 
 Facts:
 - A stop signal alone does not end the wait for a free place: the wait ends when the scout's state is final, which a cancel records first
-- The brief is sent as the message itself because the host cannot inline files; `prompt.md` is only the record
+- The brief is sent as the message itself; `prompt.md` is only the record
 - The map in the brief is read at the declared commit, which holds uncommitted changes but, for a caller other than a task, not the untracked files the folder also holds
 - When the calling task is gone, the scout's run facts carry no wave instead of failing
 
@@ -48,20 +48,26 @@ Facts:
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
-- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
-- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:70-78` |
+| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:48` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of… | `packages/agent-factory/src/agents/scout-runner.ts:58-66` |
+
+<a id="interface-SCOUT_ANSWER"></a>
+
+**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:48` · constant · ×0 files · ×0 uses
+
+```ts
+export const SCOUT_ANSWER
+```
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:70-78` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:58-66` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

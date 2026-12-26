@@ -55,7 +55,7 @@ function commandResult(exitCode: number | null, output = ""): CommandResult {
 function reviewOf(status: ReviewStatus, severities: ("blocker" | "major" | "minor")[] = []): ReviewData {
   const findings = severities.map((severity) => ({ file: "a.ts", line: 1, severity, text: `${severity} problem` }));
   const approved = status === "ok" && severities.every((severity) => severity === "minor");
-  return { round: 1, status, approved, findings, model: "m", sessionFile: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 1 };
+  return { round: 1, status, approved, findings, model: "m", usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 1 };
 }
 
 /** A checkout whose gate commands answer `run`'s result; nothing else runs in it. */

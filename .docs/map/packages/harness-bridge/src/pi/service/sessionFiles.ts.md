@@ -37,20 +37,21 @@ Facts:
 ## Imported by
 
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionFileCache`](#interface-SessionFileCache) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionFiles.ts:51-129` |
+| [`SessionFileCache`](#interface-SessionFileCache) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/sessionFiles.ts:51-129` |
 | [`MAX_CACHED_FILE_BYTES`](#interface-MAX_CACHED_FILE_BYTES) | constant | ×0 | ×0 | The sizes of the cached files summed, least recently used out first; a larger file is parsed at every read. | `packages/harness-bridge/src/pi/service/sessionFiles.ts:28` |
 | [`StoredSession`](#interface-StoredSession) | type | ×0 | ×0 | A session file as read; shared between callers and frozen. | `packages/harness-bridge/src/pi/service/sessionFiles.ts:35-41` |
 | [`UNUSED_FILE_RELEASE_MS`](#interface-UNUSED_FILE_RELEASE_MS) | constant | ×0 | ×0 | How long a file stays cached after its last read; reading one anew costs little (285 ms for 100 MB). | `packages/harness-bridge/src/pi/service/sessionFiles.ts:30` |
 
 <a id="interface-SessionFileCache"></a>
 
-**`SessionFileCache`** · `packages/harness-bridge/src/pi/service/sessionFiles.ts:51-129` · class · ×2 files · ×3 uses
+**`SessionFileCache`** · `packages/harness-bridge/src/pi/service/sessionFiles.ts:51-129` · class · ×3 files · ×4 uses
 
 ```ts
 export class SessionFileCache

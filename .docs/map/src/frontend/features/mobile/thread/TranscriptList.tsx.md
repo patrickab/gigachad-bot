@@ -47,22 +47,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:42-130` |
-| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:30-33` |
+| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:47-161` |
+| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:31-36` |
 
 <a id="interface-TranscriptItems"></a>
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:42-130` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:47-161` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TranscriptItems({ items, streaming, isRunning }: TranscriptItemsProps)
+export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)
 ```
 
 The scrolling items themselves, also for a transcript that is only read (a factory agent's session).
 
 <a id="interface-TranscriptList"></a>
 
-**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:30-33` · function · ×1 files · ×1 uses
+**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:31-36` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptList({ threadId }: { threadId: string })

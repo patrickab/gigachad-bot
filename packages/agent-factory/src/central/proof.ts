@@ -28,7 +28,7 @@ import { linkDependencies } from "../base/dependency-checkouts.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { CommandRunner, runCommand, type CommandResult, type Exec } from "../base/run.ts";
 import { withLock } from "../base/lock.ts";
-import { factoryHome, repoDirName } from "../base/settings.ts";
+import { factoryHome, repoDirName } from "../base/home.ts";
 import { jobsOf, readJob, startJob, type Job, type JobKind } from "../base/job.ts";
 import { json, line, Log, record } from "memory-store";
 import type { RunnerEnv } from "../base/spawn.ts";

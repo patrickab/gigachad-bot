@@ -227,5 +227,6 @@ async def create_sandbox_plot(context: ToolContext, sandbox: SandboxService) -> 
     return ToolOutcome(
         content=plot.brief(),
         summary=f"{traces} trace{'s' if traces != 1 else ''}",
-        detail={"figure": plot.figure, "script": plot.script or ""},
+        # The chat is sent whole on every load and save, so it names the figure instead of holding it.
+        detail={"figureAsset": await sandbox.store_figure(plot.figure), "script": plot.script or ""},
     )

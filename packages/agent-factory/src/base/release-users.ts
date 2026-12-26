@@ -9,7 +9,7 @@ import { realpathSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { procAlive, procStart } from "./lock.ts";
-import { releasesDir } from "./settings.ts";
+import { releasesDir } from "./home.ts";
 import { ifMissing, writeAtomic } from "./util.ts";
 
 /** The folder name of a release: its full commit. */

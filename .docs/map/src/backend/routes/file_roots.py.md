@@ -5,28 +5,29 @@ HTTP API for the host folders a user mounts into the app: mount, clone, browse, 
 These routes mount and list the folders and write their files; other routes, such as the file viewer's, also serve and change mounted files. Attaching files and git features live in sibling route files under the same URL prefix.
 
 Consumes:
-- File roots: the user's mounts and their path checks.
-- Disk files: writes a file and records the change.
-- The repository index, which offers folders to Pi agent sessions.
+- File roots: the user's mounts and their path checks
+- Disk files: writes a file and records the change
+- The repository index, which offers folders to Pi agent sessions
 
 Provides:
-- Mounted or cloned folders become available to Pi sessions as well.
-- The list of mounts that still exist as folders, in registered order.
-- Writes are recorded, so the user's other devices learn of them.
-- Markdown read as rendered has its wiki links resolved.
-- A save that names its `base`, the text it was made from, gets changes the file got since merged in and answers the stored text; changes to the same lines, or any change of a `.canvas` or `.ipynb` file, answer 409 and write nothing.
+- Mounted or cloned folders become available to Pi sessions as well
+- The list of mounts that still exist as folders, in registered order
+- A flat list of all mounted files, and a tree that with `shallow` lists only the expanded folders
+- Writes are recorded, so the user's other devices learn of them
+- Markdown read as rendered has its wiki links resolved
+- A save that names its `base` gets changes the file got since merged in and answers the stored text only when it differs from the sent one; changes to the same lines, or any change of a `.canvas` or `.ipynb` file, answer 409 and write nothing
 
 Invariants:
-- Mounting, cloning and browsing need host access, because a mounted root is readable in full.
-- The file list and the tree walk the mounts, and reading rendered Markdown does when a wiki link's file is not found beside it; the other routes here do not: a walk takes seconds on large mounts.
+- Mounting, cloning and browsing need host access, because a mounted root is readable in full
 
 Facts:
-- Mounting, cloning and unmounting only acknowledge; the caller reads the tree again itself.
-- Unmounting leaves the folder in the repository index, so it stays on offer for Pi sessions.
-- Clones go to `~/git/<repository>`.
-- Unmounting carries no host access check of its own.
-- Handlers are plain functions on purpose: they block on the disk, and FastAPI runs them in its threadpool.
-- A save without `base` overwrites the file unchecked.
+- The file list and the tree walk the mounts, which takes seconds on large mounts
+- A tree request without `shallow` lists every folder: older desktop apps still ask that way
+- Unmounting leaves the folder in the repository index, so it stays on offer for Pi sessions
+- Clones go to `~/git/<repository>`
+- Unmounting carries no host access check of its own
+- Handlers are plain functions on purpose: they block on the disk, and FastAPI runs them in its threadpool
+- A save without `base` overwrites the file unchecked
 
 ## Directory
 
@@ -40,6 +41,7 @@ Facts:
 - [`src/backend/routes/schemas.py`](schemas.py.md)
 - [`src/lib/disk_files.py`](../../lib/disk_files.py.md)
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
+- [`src/lib/file_search.py`](../../lib/file_search.py.md)
 - [`src/lib/git.py`](../../lib/git.py.md)
 - [`src/lib/git_worktree.py`](../../lib/git_worktree.py.md)
 - [`src/lib/host_access.py`](../../lib/host_access.py.md)
@@ -54,29 +56,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CloneBody`](#interface-CloneBody) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:61-62` |
-| [`DirectoryListing`](#interface-DirectoryListing) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:65-68` |
-| [`FileTreeNode`](#interface-FileTreeNode) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:39-45` |
-| [`FileTreeResponse`](#interface-FileTreeResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:48-50` |
-| [`RootBody`](#interface-RootBody) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:57-58` |
-| [`RootFileListResponse`](#interface-RootFileListResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:35-36` |
-| [`RootListResponse`](#interface-RootListResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:53-54` |
-| [`RootsEnabledResponse`](#interface-RootsEnabledResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:31-32` |
-| [`add_root`](#interface-add_root) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:101-105` |
-| [`browse_directories`](#interface-browse_directories) | function | ×0 | ×0 | List the subdirectories of *path* on the backend host, to pick a new root. | `src/backend/routes/file_roots.py:125-130` |
-| [`clone_root`](#interface-clone_root) | function | ×0 | ×0 | Clone an https or ssh repository link into `~/git/&lt;repository>`, mount it and offer it to Pi sessions. | `src/backend/routes/file_roots.py:109-115` |
-| [`list_files`](#interface-list_files) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:72-73` |
-| [`list_roots`](#interface-list_roots) | function | ×0 | ×0 | The mounts that exist as folders, in their registered order, without walking them. | `src/backend/routes/file_roots.py:83-85` |
-| [`list_tree`](#interface-list_tree) | function | ×0 | ×0 | Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed. | `src/backend/routes/file_roots.py:89-93` |
-| [`read_rendered`](#interface-read_rendered) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:154-157` |
-| [`remove_root`](#interface-remove_root) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:119-121` |
-| [`roots_enabled`](#interface-roots_enabled) | function | ×0 | ×0 | Whether any root is mounted, without walking it: the file list loads when the picker opens. | `src/backend/routes/file_roots.py:77-79` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_roots.py:28` |
-| [`write_file`](#interface-write_file) | function | ×0 | ×0 | Write a file-root file and record the change for the user's other devices. | `src/backend/routes/file_roots.py:137-150` |
+| [`CloneBody`](#interface-CloneBody) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:64-65` |
+| [`DirectoryListing`](#interface-DirectoryListing) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:68-71` |
+| [`FileTreeNode`](#interface-FileTreeNode) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:40-48` |
+| [`FileTreeResponse`](#interface-FileTreeResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:51-53` |
+| [`RootBody`](#interface-RootBody) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:60-61` |
+| [`RootFileListResponse`](#interface-RootFileListResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:36-37` |
+| [`RootListResponse`](#interface-RootListResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:56-57` |
+| [`RootsEnabledResponse`](#interface-RootsEnabledResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_roots.py:32-33` |
+| [`add_root`](#interface-add_root) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:130-134` |
+| [`browse_directories`](#interface-browse_directories) | function | ×0 | ×0 | List the subdirectories of *path* on the backend host, to pick a new root. | `src/backend/routes/file_roots.py:154-159` |
+| [`clone_root`](#interface-clone_root) | function | ×0 | ×0 | Clone an https or ssh repository link into `~/git/&lt;repository>`, mount it and offer it to Pi sessions. | `src/backend/routes/file_roots.py:138-144` |
+| [`list_files`](#interface-list_files) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:75-76` |
+| [`list_roots`](#interface-list_roots) | function | ×0 | ×0 | The mounts that exist as folders, in their registered order, without walking them. | `src/backend/routes/file_roots.py:101-103` |
+| [`list_tree`](#interface-list_tree) | function | ×0 | ×0 | Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed. | `src/backend/routes/file_roots.py:107-122` |
+| [`read_rendered`](#interface-read_rendered) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:184-187` |
+| [`remove_root`](#interface-remove_root) | function | ×0 | ×0 |  | `src/backend/routes/file_roots.py:148-150` |
+| [`roots_enabled`](#interface-roots_enabled) | function | ×0 | ×0 | Whether any root is mounted, without walking it: the file list loads when the picker opens. | `src/backend/routes/file_roots.py:95-97` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_roots.py:29` |
+| [`search`](#interface-search) | function | ×0 | ×0 | The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search. | `src/backend/routes/file_roots.py:80-91` |
+| [`write_file`](#interface-write_file) | function | ×0 | ×0 | Write a file-root file and record the change for the user's other devices. | `src/backend/routes/file_roots.py:166-180` |
 
 <a id="interface-CloneBody"></a>
 
-**`CloneBody`** · `src/backend/routes/file_roots.py:61-62` · class · ×0 files · ×0 uses
+**`CloneBody`** · `src/backend/routes/file_roots.py:64-65` · class · ×0 files · ×0 uses
 
 ```python
 class CloneBody(BaseModel)
@@ -84,7 +87,7 @@ class CloneBody(BaseModel)
 
 <a id="interface-DirectoryListing"></a>
 
-**`DirectoryListing`** · `src/backend/routes/file_roots.py:65-68` · class · ×0 files · ×0 uses
+**`DirectoryListing`** · `src/backend/routes/file_roots.py:68-71` · class · ×0 files · ×0 uses
 
 ```python
 class DirectoryListing(BaseModel)
@@ -92,7 +95,7 @@ class DirectoryListing(BaseModel)
 
 <a id="interface-FileTreeNode"></a>
 
-**`FileTreeNode`** · `src/backend/routes/file_roots.py:39-45` · class · ×0 files · ×0 uses
+**`FileTreeNode`** · `src/backend/routes/file_roots.py:40-48` · class · ×0 files · ×0 uses
 
 ```python
 class FileTreeNode(BaseModel)
@@ -100,7 +103,7 @@ class FileTreeNode(BaseModel)
 
 <a id="interface-FileTreeResponse"></a>
 
-**`FileTreeResponse`** · `src/backend/routes/file_roots.py:48-50` · class · ×0 files · ×0 uses
+**`FileTreeResponse`** · `src/backend/routes/file_roots.py:51-53` · class · ×0 files · ×0 uses
 
 ```python
 class FileTreeResponse(BaseModel)
@@ -108,7 +111,7 @@ class FileTreeResponse(BaseModel)
 
 <a id="interface-RootBody"></a>
 
-**`RootBody`** · `src/backend/routes/file_roots.py:57-58` · class · ×0 files · ×0 uses
+**`RootBody`** · `src/backend/routes/file_roots.py:60-61` · class · ×0 files · ×0 uses
 
 ```python
 class RootBody(BaseModel)
@@ -116,7 +119,7 @@ class RootBody(BaseModel)
 
 <a id="interface-RootFileListResponse"></a>
 
-**`RootFileListResponse`** · `src/backend/routes/file_roots.py:35-36` · class · ×0 files · ×0 uses
+**`RootFileListResponse`** · `src/backend/routes/file_roots.py:36-37` · class · ×0 files · ×0 uses
 
 ```python
 class RootFileListResponse(RootsEnabledResponse)
@@ -124,7 +127,7 @@ class RootFileListResponse(RootsEnabledResponse)
 
 <a id="interface-RootListResponse"></a>
 
-**`RootListResponse`** · `src/backend/routes/file_roots.py:53-54` · class · ×0 files · ×0 uses
+**`RootListResponse`** · `src/backend/routes/file_roots.py:56-57` · class · ×0 files · ×0 uses
 
 ```python
 class RootListResponse(BaseModel)
@@ -132,7 +135,7 @@ class RootListResponse(BaseModel)
 
 <a id="interface-RootsEnabledResponse"></a>
 
-**`RootsEnabledResponse`** · `src/backend/routes/file_roots.py:31-32` · class · ×0 files · ×0 uses
+**`RootsEnabledResponse`** · `src/backend/routes/file_roots.py:32-33` · class · ×0 files · ×0 uses
 
 ```python
 class RootsEnabledResponse(BaseModel)
@@ -140,7 +143,7 @@ class RootsEnabledResponse(BaseModel)
 
 <a id="interface-add_root"></a>
 
-**`add_root`** · `src/backend/routes/file_roots.py:101-105` · function · ×0 files · ×0 uses
+**`add_root`** · `src/backend/routes/file_roots.py:130-134` · function · ×0 files · ×0 uses
 
 ```python
 def add_root(body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]
@@ -148,7 +151,7 @@ def add_root(body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)
 
 <a id="interface-browse_directories"></a>
 
-**`browse_directories`** · `src/backend/routes/file_roots.py:125-130` · function · ×0 files · ×0 uses
+**`browse_directories`** · `src/backend/routes/file_roots.py:154-159` · function · ×0 files · ×0 uses
 
 ```python
 def browse_directories(path: Annotated[str, Query()] = "~") -> DirectoryListing
@@ -158,7 +161,7 @@ List the subdirectories of *path* on the backend host, to pick a new root.
 
 <a id="interface-clone_root"></a>
 
-**`clone_root`** · `src/backend/routes/file_roots.py:109-115` · function · ×0 files · ×0 uses
+**`clone_root`** · `src/backend/routes/file_roots.py:138-144` · function · ×0 files · ×0 uses
 
 ```python
 def clone_root(body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]
@@ -168,7 +171,7 @@ Clone an https or ssh repository link into `~/git/<repository>`, mount it and of
 
 <a id="interface-list_files"></a>
 
-**`list_files`** · `src/backend/routes/file_roots.py:72-73` · function · ×0 files · ×0 uses
+**`list_files`** · `src/backend/routes/file_roots.py:75-76` · function · ×0 files · ×0 uses
 
 ```python
 def list_files(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootFileListResponse
@@ -176,7 +179,7 @@ def list_files(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootFile
 
 <a id="interface-list_roots"></a>
 
-**`list_roots`** · `src/backend/routes/file_roots.py:83-85` · function · ×0 files · ×0 uses
+**`list_roots`** · `src/backend/routes/file_roots.py:101-103` · function · ×0 files · ×0 uses
 
 ```python
 def list_roots(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootListResponse
@@ -186,19 +189,28 @@ The mounts that exist as folders, in their registered order, without walking the
 
 <a id="interface-list_tree"></a>
 
-**`list_tree`** · `src/backend/routes/file_roots.py:89-93` · function · ×0 files · ×0 uses
+**`list_tree`** · `src/backend/routes/file_roots.py:107-122` · function · ×0 files · ×0 uses
 
 ```python
 def list_tree(
-    roots: Annotated[FileRoots, Depends(get_file_roots)], worktree: Annotated[list[str] | None, Query()] = None
+    roots: Annotated[FileRoots, Depends(get_file_roots)],
+    worktree: Annotated[list[str] | None, Query()] = None,
+    *,
+    shallow: bool = False,
+    expanded: Annotated[list[str] | None, Query()] = None,
+    whole: Annotated[list[str] | None, Query()] = None,
 ) -> FileTreeResponse
 ```
 
 Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed.
 
+*shallow* lists the roots' own entries, those of the *expanded* folders and of the folders in them, and everything
+in the *whole* ones. Without it every folder is listed, tens of megabytes for a large mount: older desktop apps
+still ask that way.
+
 <a id="interface-read_rendered"></a>
 
-**`read_rendered`** · `src/backend/routes/file_roots.py:154-157` · function · ×0 files · ×0 uses
+**`read_rendered`** · `src/backend/routes/file_roots.py:184-187` · function · ×0 files · ×0 uses
 
 ```python
 def read_rendered(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depends(get_file_roots)]) -> FileContent
@@ -206,7 +218,7 @@ def read_rendered(path: Annotated[str, Query()], roots: Annotated[FileRoots, Dep
 
 <a id="interface-remove_root"></a>
 
-**`remove_root`** · `src/backend/routes/file_roots.py:119-121` · function · ×0 files · ×0 uses
+**`remove_root`** · `src/backend/routes/file_roots.py:148-150` · function · ×0 files · ×0 uses
 
 ```python
 def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]
@@ -214,7 +226,7 @@ def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depen
 
 <a id="interface-roots_enabled"></a>
 
-**`roots_enabled`** · `src/backend/routes/file_roots.py:77-79` · function · ×0 files · ×0 uses
+**`roots_enabled`** · `src/backend/routes/file_roots.py:95-97` · function · ×0 files · ×0 uses
 
 ```python
 def roots_enabled(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootsEnabledResponse
@@ -224,15 +236,30 @@ Whether any root is mounted, without walking it: the file list loads when the pi
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/file_roots.py:28` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/file_roots.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 router
 ```
 
+<a id="interface-search"></a>
+
+**`search`** · `src/backend/routes/file_roots.py:80-91` · function · ×0 files · ×0 uses
+
+```python
+def search(
+    query: str,
+    roots: Annotated[FileRoots, Depends(get_file_roots)],
+    folder: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 60,
+) -> RootFileListResponse
+```
+
+The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search.
+
 <a id="interface-write_file"></a>
 
-**`write_file`** · `src/backend/routes/file_roots.py:137-150` · function · ×0 files · ×0 uses
+**`write_file`** · `src/backend/routes/file_roots.py:166-180` · function · ×0 files · ×0 uses
 
 ```python
 def write_file(body: RootFileWrite, files: Annotated[DiskFiles, Depends(get_disk_files)]) -> RootFileWritten

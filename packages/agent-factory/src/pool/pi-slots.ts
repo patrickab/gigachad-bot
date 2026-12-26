@@ -3,8 +3,8 @@
  * - Its mechanics serve every `FolderPool`: the pi-slots here and the reading folders of `reading-folders.ts`, each with
  *   its own state, cap and queue, through `leaseFolder` and `lookFolders`. Only pi-slots are pinned
  * - The queue, `pool.lock` and the pid-lock holds are `memory-store/slot-pool`'s; this module keeps the folders, the cap, LRU and eviction
- * - State under `<factory home>/<stateDirName>/` (`pi-slots/`): per slot `<key>/` (`slot.json`, the `lease` pid lock,
- *   `host/` of the slot's host alone), besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
+ * - State under `<factory home>/<stateDirName>/` (`pi-slots/`): per slot `<key>/` (`slot.json`, the `lease` pid lock),
+ *   besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
  * - A child (an agent its slot-holding parent waits for) never queues and, when every slot is held, gets a new slot
  *   above the cap
  * - The cap is `agentSlots` of the machine file (package `machine-settings`); an invalid file fails every use of the pool
@@ -36,15 +36,13 @@ import { lockHeld, unlockFile } from "../base/lock.ts";
 import { prepareSlotFolder, removeSlotFolder, type SlotCheckout, type SlotDependencies } from "./pi-slots-folder.ts";
 import { pool, tryHold, type Pool } from "memory-store/slot-pool";
 import { runCommand } from "../base/run.ts";
-import { factoryHome, repoDirName } from "../base/settings.ts";
-import { stopProcesses } from "../base/spawn.ts";
+import { factoryHome, repoDirName } from "../base/home.ts";
 import { errorText, FactoryError, writeAtomic } from "../base/util.ts";
 
 export interface PiSlot {
   id: string;
   repo: string;
   dir: string;
-  hostLock: string;
 }
 
 export interface SlotOwner {
@@ -125,7 +123,7 @@ const stateFile = (folders: FolderPool, id: string): string => join(stateDir(fol
 const leaseLock = (folders: FolderPool, id: string): string => join(stateDir(folders, id), "lease");
 
 function piSlot(folders: FolderPool, state: SlotState): PiSlot {
-  return { id: state.id, repo: state.repo, dir: state.dir, hostLock: join(stateDir(folders, state.id), "host", "lock") };
+  return { id: state.id, repo: state.repo, dir: state.dir };
 }
 
 const isPinned = (state: SlotState): boolean => state.pinned === true && state.owner !== null;
@@ -267,17 +265,11 @@ async function evictLeastRecentlyUsed(folders: FolderPool, states: SlotState[], 
   return false;
 }
 
-/** Frees the apps a dead holder left, ends the slot's host, removes its folder, then its state (and so the lease this process holds). */
+/** Frees the apps a dead holder left, removes the slot's folder, then its state (and so the lease this process holds). */
 async function removeSlot(folders: FolderPool, state: SlotState): Promise<void> {
   await freeApps(state);
-  const { hostLock } = piSlot(folders, state);
-  await stopProcesses(async () => ((await lockHeld(hostLock)) ? [await lockPid(hostLock)] : []), `the host of folder ${state.id}`);
   await removeSlotFolder(state.repo, state.dir);
   await rm(stateDir(folders, state.id), { recursive: true, force: true });
-}
-
-async function lockPid(path: string): Promise<number> {
-  return Number((await readFile(path, "utf8")).split(" ")[0]);
 }
 
 /** Gives the leased slot up in the name of `deadHolder`, whose work is still in its folder, so that the next lease saves it. */

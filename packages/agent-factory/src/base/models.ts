@@ -6,7 +6,8 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { factoryHome, MODEL_ID_PATTERN } from "./settings.ts";
+import { factoryHome } from "./home.ts";
+import { MODEL_ID_PATTERN } from "./settings.ts";
 import { errorText, FactoryError, ifMissing, writeAtomic } from "./util.ts";
 
 export const MODEL_ID = new RegExp(MODEL_ID_PATTERN);

@@ -71,7 +71,7 @@ Facts:
 | [`RenameDocumentRequest`](#interface-RenameDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:98-101` |
 | [`RenamedDocument`](#interface-RenamedDocument) | class | ×0 | ×0 | The renamed document and the absolute paths of the other files whose content the rename rewrote. | `src/backend/routes/documents.py:104-107` |
 | [`WriteDocumentRequest`](#interface-WriteDocumentRequest) | class | ×0 | ×0 | A text document to store. With `create` it is new, so a taken name is refused instead of overwritten. | `src/backend/routes/documents.py:65-75` |
-| [`WrittenDocument`](#interface-WrittenDocument) | class | ×0 | ×0 | The written document, with the stored text when the save named its `base`. | `src/backend/routes/documents.py:88-91` |
+| [`WrittenDocument`](#interface-WrittenDocument) | class | ×0 | ×0 | The written document, with the stored text when a merge made it differ from the text the save sent. | `src/backend/routes/documents.py:88-91` |
 | [`add_document`](#interface-add_document) | function | ×0 | ×0 | Assign an existing document (from the global pool/library) to a project. | `src/backend/routes/documents.py:268-281` |
 | [`list_all_documents`](#interface-list_all_documents) | function | ×0 | ×0 | Every document referenced by any project. | `src/backend/routes/documents.py:206-208` |
 | [`list_documents`](#interface-list_documents) | function | ×0 | ×0 | The project's referenced documents plus every architecture source, found from the workspace root downward and named by… | `src/backend/routes/documents.py:177-202` |
@@ -174,7 +174,7 @@ A text document to store. With `create` it is new, so a taken name is refused in
 class WrittenDocument(FileMeta)
 ```
 
-The written document, with the stored text when the save named its `base`.
+The written document, with the stored text when a merge made it differ from the text the save sent.
 
 <a id="interface-add_document"></a>
 

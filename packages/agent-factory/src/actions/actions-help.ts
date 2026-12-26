@@ -2,7 +2,7 @@
  * The help namespace: one action's full text, or every action one line each, rendered by `agentActions` (`action.ts`).
  * - Gets the action table as a function (`namespaces.ts` builds it from the namespaces, this one among them), read at each run
  */
-import { opt, str } from "@earendil-works/pi-schema";
+import { opt, str } from "harness-bridge/schema";
 import { action, agentActions, namespace, type ActionSpec } from "./action.ts";
 import { card } from "../base/card.ts";
 import { FactoryError } from "../base/util.ts";

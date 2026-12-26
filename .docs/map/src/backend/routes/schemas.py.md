@@ -17,7 +17,7 @@ Facts:
 - A chat save's `expected_revision` guards the save and is not part of the stored chat
 - A folder is listed as a file entry with mime `inode/directory` and its tree in `children`; describing one walks the disk
 - Canvas mutation fields are camelCase (`mutationId`) in Python too, as they are the wire names
-- The answer to a mounted file's save holds its content only when the save named a `base`
+- The answer to a mounted file's save holds its content only when the stored text differs from the sent one, which needs a `base`
 
 ## Directory
 
@@ -59,7 +59,7 @@ Facts:
 | [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*. | `src/backend/routes/schemas.py:48-50` |
 | [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder entry *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:53-55` |
 | [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:67-70` |
-| [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null for a save without a `base`, which stores what it was sent. | `src/backend/routes/schemas.py:73-76` |
+| [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null when that is the text the save sent. | `src/backend/routes/schemas.py:73-76` |
 | [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them. | `src/backend/routes/schemas.py:102-110` |
 | [`CanvasMutationRequest`](#interface-CanvasMutationRequest) | class | ×0 | ×0 |  | `src/backend/routes/schemas.py:86-91` |
 
@@ -193,7 +193,7 @@ A save of a mounted file. `base` is the text it was made from; without it the fi
 class RootFileWritten(OkResponse)
 ```
 
-`content` is the text the file holds now, null for a save without a `base`, which stores what it was sent.
+`content` is the text the file holds now, null when that is the text the save sent.
 
 <a id="interface-CanvasDocument"></a>
 

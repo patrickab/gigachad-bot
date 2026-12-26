@@ -3,16 +3,15 @@
 The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 Entry: The agent factory's extension, loaded by Pi into a session
 
-The same extension serves two very different sessions: one in which an agent works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `scout` tool is visible from the start.
+The same extension serves two very different sessions: one that works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `scout` tool is visible from the start.
 
 Consumes:
-- Whether the process is a factory Pi, and whether the session branch holds a task
+- Whether the session branch holds a task
 - The text of user messages, to notice a call of the factory or brainstorm skill
 
 Provides:
 - The `/factory` command, split by verb between the supervisor's and the task's session
 - The `factory` tool and the card rendering for both kinds of session
-- The app and browser tools, in a factory Pi only
 - A mark that this process uses the release it loaded the extension from, which keeps promotions from deleting it
 
 Invariants:
@@ -37,16 +36,14 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](../base/release-users.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 - [`packages/agent-factory/src/pi/workspace-session.ts`](workspace-session.ts.md)
 
 ## Imported by
@@ -57,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:39-109` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:37-103` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:39-109` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:37-103` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

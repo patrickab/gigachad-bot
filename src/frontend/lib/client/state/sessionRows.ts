@@ -11,9 +11,9 @@ import {
   archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads, type ThreadListFilter,
 } from "../api"
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
-import { observeThreadSocket } from "../streams/threadSocket"
+import { isThreadSocketOpen, observeThreadSocket } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
-import { createResource, type Resource } from "./resource"
+import { createResource, onResourcesReset, type Resource } from "./resource"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
 
@@ -190,14 +190,49 @@ export function subscribeReadMarks(listener: () => void): () => void {
 
 const sameRows = (current: SessionRow[], next: SessionRow[]) => JSON.stringify(current) === JSON.stringify(next)
 
-async function readRows(filter: ThreadListFilter, signal: AbortSignal): Promise<SessionRow[]> {
-  const threads = await fetchThreads(filter, signal)
+/** More announced threads than this are read as the whole list: their ids would fill the URL. */
+const MAX_THREADS_READ_BY_ID = 20
+
+/** One list of the backend's, of which a change re-reads the changed threads only. */
+interface RowList {
+  rows: Resource<SessionRow[]>
+  /** What the backend last answered per thread id: the rows also hold changes shown ahead of their re-read. */
+  threads: Map<string, ThreadSummary>
+  /** Threads announced as changed and not read since. An announcement during a read replaces the entry, so that read does not clear it. */
+  changed: Map<string, symbol>
+  /** Set while anything may have changed unannounced, so only the whole list tells. */
+  outdated: symbol | null
+}
+
+/** The ids that bring `list` up to date, null for all: a thread it does not hold, or an import, may hide or show others (an import its original). */
+function idsToRead(list: RowList): string[] | null {
+  const ids = [...list.changed.keys()]
+  const isPartEnough = list.outdated === null && ids.length > 0 && ids.length <= MAX_THREADS_READ_BY_ID
+  const isAloneAffected = (id: string) => {
+    const thread = list.threads.get(id)
+    return thread !== undefined && !thread.imported
+  }
+  return isPartEnough && ids.every(isAloneAffected) ? ids : null
+}
+
+async function readRows(list: RowList, filter: ThreadListFilter, signal: AbortSignal): Promise<SessionRow[]> {
+  const { outdated } = list
+  const changed = new Map(list.changed)
+  // Changes made from here on must be announced for the answer to stay true
+  const hearsChanges = watchers > 0 && isThreadSocketOpen()
+  const threadIds = idsToRead(list)
+  const threads = await fetchThreads(threadIds ? { ...filter, threadIds } : filter, signal)
   noteThreads(threads)
-  return sessionRows(threads)
+  if (threadIds) for (const id of threadIds) list.threads.delete(id)
+  else list.threads.clear()
+  for (const thread of threads) list.threads.set(thread.threadId, thread)
+  for (const [id, announced] of changed) if (list.changed.get(id) === announced) list.changed.delete(id)
+  if (hearsChanges && list.outdated === outdated) list.outdated = null
+  return sessionRows([...list.threads.values()])
 }
 
 /** One list per filter, keyed by the filter's JSON; an unchanged answer keeps the list, so a quiet re-read re-renders nothing. */
-const rowListsByKey = new Map<string, Resource<SessionRow[]>>()
+const rowListsByKey = new Map<string, RowList>()
 
 function listKey({ cwd, archived }: ThreadListFilter): string {
   return JSON.stringify({ cwd, archived })
@@ -208,21 +243,44 @@ export function sessionRowList(filter: ThreadListFilter = {}): Resource<SessionR
   const key = listKey(filter)
   let list = rowListsByKey.get(key)
   if (!list) {
-    list = createResource((signal) => readRows(JSON.parse(key) as ThreadListFilter, signal), { same: sameRows })
+    const created: RowList = {
+      rows: createResource((signal) => readRows(created, JSON.parse(key) as ThreadListFilter, signal), { same: sameRows }),
+      threads: new Map(),
+      changed: new Map(),
+      outdated: Symbol("never read"),
+    }
+    list = created
     rowListsByKey.set(key, list)
   }
-  return list
+  return list.rows
 }
 
+/** Have the next read of every list read it whole. */
+function outdateLists() {
+  for (const list of rowListsByKey.values()) list.outdated = Symbol("outdated")
+}
+
+onResourcesReset(outdateLists)
+
+/** Re-read every list whole. */
 function invalidateLists() {
-  for (const list of rowListsByKey.values()) list.invalidate()
+  outdateLists()
+  for (const list of rowListsByKey.values()) list.rows.invalidate()
+}
+
+/** Re-read `threadIds` in every list. */
+function invalidateThreads(threadIds: readonly string[]) {
+  for (const list of rowListsByKey.values()) {
+    for (const id of threadIds) list.changed.set(id, Symbol(id))
+    list.rows.invalidate()
+  }
 }
 
 let watchers = 0
 let stopWatching: (() => void) | null = null
 
 function startWatching(): () => void {
-  const stopObserving = observeThreadSocket({ onThreadsChanged: invalidateLists, onResync: invalidateLists }, { hold: true })
+  const stopObserving = observeThreadSocket({ onThreadsChanged: invalidateThreads, onResync: invalidateLists }, { hold: true })
   const stopForeground = onForeground(invalidateLists)
   return () => {
     stopObserving()
@@ -239,6 +297,7 @@ export function watchSessionRows(): () => void {
     if (watchers > 0) return
     stopWatching?.()
     stopWatching = null
+    outdateLists() // nothing announces the changes from now on
   }
 }
 
@@ -272,13 +331,13 @@ export async function threadOfSession(sessionId: string): Promise<ThreadSummary 
 
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void> {
   await pinThread(row.thread.threadId, pinned)
-  invalidateLists()
+  invalidateThreads([row.thread.threadId])
 }
 
 /** Names the session, also in Pi's terminal. */
 export async function renameSessionRow(row: SessionRow, title: string): Promise<void> {
   await renameThread(row.thread.threadId, title)
-  invalidateLists()
+  invalidateThreads([row.thread.threadId])
 }
 
 /** Show a finished change in the list of every session without waiting for its re-read, which then confirms it. */
@@ -304,7 +363,7 @@ export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary> 
 }
 
 /**
- * The whole transcript of `row`'s thread, an imported one's history before it.
+ * The newest page of `row`'s thread, an imported one's history before it when the page reaches the thread's start.
  *
  * A thread held live and loaded (open in a tab) answers from its live state, without a request.
  */
@@ -313,11 +372,11 @@ export async function readSessionTranscript(row: SessionRow, signal?: AbortSigna
   const live = liveThread(threadId).store.get()
   if (live.isLoaded) return live.thread.transcript
 
-  const [items, history] = await Promise.all([
-    fetchThreadItems(threadId, signal),
+  const [{ items, earlier }, history] = await Promise.all([
+    fetchThreadItems(threadId, { signal }),
     imported ? fetchThreadHistory(threadId, signal).then((read) => read.items) : [],
   ])
-  return loadThreadState(threadId, items, status, [], history).transcript
+  return loadThreadState(threadId, items, status, [], earlier ? [] : history).transcript
 }
 
 /** Threads whose transcripts match `query`, none for a query too short for the engine, which would refuse it. */

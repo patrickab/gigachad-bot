@@ -5,7 +5,7 @@
  * - The switch (Alt+V) shows every card as the agent's text, read at render time, so a toggle redraws the cards shown
  * - No line is wider than the width it renders at
  */
-import { BRAINSTORM_DIFF } from "./brainstorm-session.ts";
+import { BRAINSTORM_DIFF } from "../actions/brainstorm-session.ts";
 import { getMarkdownTheme, type ExtensionAPI, type Theme, type ToolRenderResultOptions } from "@earendil-works/pi-coding-agent";
 import { Markdown, Text, truncateToWidth, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
 import type { CardFinding, CardTask, FactoryCard } from "../base/card.ts";

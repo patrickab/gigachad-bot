@@ -1,5 +1,7 @@
 /**
- * `waves.retry`: a blocked or interrupted wave run again (`retryWave`), with its interrupted tasks.
+ * `waves.retry`: a blocked or interrupted wave run again (`retryWave`), with its interrupted tasks and those blocked on
+ * a lost engine (`isEngineBlock`).
+ * - Those tasks' runners start before the wave leaves `blocked`: a look of its runner would block it again
  * - The plan's steps (`RetryPlanSteps`) come from the caller: plan/ lies above wave (`WAVE_RETRY_STEPS` in `plan-store.ts`).
  *   A plan's wave syncs its central branch first; a conflict blocks the wave and ends the retry
  * - A cancelled conflict task left the central branch on the target's tip: the retry puts it back before the wave goes on,
@@ -12,6 +14,7 @@
 import type { WaveDeclaration, WaveStage, WaveView } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { readTask } from "../task/tasks.ts";
+import { isEngineBlock } from "../task/thread-task.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, findWave, noteToSupervisor, pokeWaveRunner } from "./wave-store.ts";
@@ -65,6 +68,24 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
   if (view.stage === "blocked") {
     const restored = await restoreConflictBranch(file.fold, states);
     if (restored !== null && !restored.isBack) return blockOnConflict(restored.detail);
+  }
+  // Its tasks a dead runner left running (`interrupted`) or that lost the engine run again through `tasks.retry`'s
+  // internals; a refusal is named in the answer and keeps no other from its retry.
+  const outcomes = await Promise.all(
+    [...views.values()]
+      .filter((task) => task.interrupted || isEngineBlock(task))
+      .map(async (task) => {
+        try {
+          await retryRestingTask(await readTask(task.id), env, view.stage === "blocked");
+          return { id: task.id, why: null };
+        } catch (error) {
+          return { id: task.id, why: oneLine(errorText(error)) };
+        }
+      }),
+  );
+  const retried = outcomes.filter((outcome) => outcome.why === null).map((outcome) => outcome.id);
+  const refused = outcomes.flatMap((outcome) => (outcome.why === null ? [] : [{ id: outcome.id, why: outcome.why }]));
+  if (view.stage === "blocked") {
     // Blocked at its start: queued again, it starts once its branch can.
     const unfinished = view.tasks.some((task) => task.state !== "done" && task.state !== "cancelled");
     let to: WaveStage = unfinished || view.stackedOn.length > 0 ? "building" : "reviewing";
@@ -75,22 +96,6 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
     const reproved = await reproveWave(file.fold, env ?? process.env, isPlanLanding);
     await moveWave(id, "blocked", to, "retry needs blocked or interrupted", reproved === null ? [] : [reproved]);
   }
-  // Its tasks a dead runner left running (`interrupted`) run again through `tasks.retry`'s internals; a refusal is
-  // named in the answer and keeps no other from its retry.
-  const outcomes = await Promise.all(
-    [...views.values()]
-      .filter((task) => task.interrupted)
-      .map(async (task) => {
-        try {
-          await retryRestingTask(await readTask(task.id), env);
-          return { id: task.id, why: null };
-        } catch (error) {
-          return { id: task.id, why: oneLine(errorText(error)) };
-        }
-      }),
-  );
-  const retried = outcomes.filter((outcome) => outcome.why === null).map((outcome) => outcome.id);
-  const refused = outcomes.flatMap((outcome) => (outcome.why === null ? [] : [{ id: outcome.id, why: outcome.why }]));
   await pokeWaveRunner(id, env);
   return { wave: (await lookWave(id)).view, commit, retried, refused };
 }

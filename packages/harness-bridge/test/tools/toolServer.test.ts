@@ -1,6 +1,7 @@
 // The tool server kit against a FakeEngine (contract `tool-server`): MCP spoken with the SDK's own client, the event
-// stream with plain requests. Every test creates its own servers and clients, closed in `afterEach`.
+// stream and the order of calls with plain requests, their ids chosen by the test. Every test creates its own servers and clients, closed in `afterEach`.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { McpClient, StreamableHttpTransport } from "@earendil-works/pi-mcp";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
@@ -748,4 +749,125 @@ describe("invalid inputs", () => {
     const { server } = await startServer();
     expect(() => server.issue({ role: "worker", tools: ["alpha", "missing"] })).toThrow(EngineError);
   });
+});
+
+test("a tool's listing follows the token's role", async () => {
+  const tool: Tool = { ...recordingTool("alpha"), listingFor: (role) => ({ description: `for ${role}`, inputSchema: { type: "object" } }) };
+  const { server } = await startServer({ tools: [tool], fixedTokens: [] });
+  const client = await connectClient(server, await boundToken(server, ["alpha"]));
+  expect((await client.listTools()).tools).toEqual([{ name: "alpha", description: "for worker", inputSchema: { type: "object" } }]);
+});
+
+describe("calls of tools marked inOrder", () => {
+  let effects: Json[];
+
+  /** Records its input when it ends; an input with `slow` takes a moment. */
+  const orderedTool: Tool = {
+    name: "ordered",
+    description: "Takes effect in order",
+    inputSchema: { type: "object" },
+    inOrder: true,
+    async call({ id, slow }) {
+      if (slow) await Bun.sleep(100);
+      effects.push(id!);
+      if (slow === "fail") throw new Error("failed");
+      return { text: "ok" };
+    },
+  };
+
+  beforeEach(() => {
+    effects = [];
+  });
+
+  async function startOrderingServer() {
+    // Short: an answer's headers arrive with its first event, so a waiting call shows it is taken in by progress
+    const { server } = await startServer({ tools: [orderedTool, recordingTool("alpha")], fixedTokens: [], progressIntervalMs: 20 });
+    const grant = server.issue({ role: "worker", tools: ["ordered", "alpha"] });
+    await grant.bind(SESSION);
+    const token = tokenOf(grant.mcpServer);
+    await answered(server, token, { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "c", version: "1" } } });
+    return { server, token, grant };
+  }
+
+  /** Posts one message; resolves once the server has taken it in and, for a call, reports on it. */
+  function post(server: ToolServer, token: string, message: { [key: string]: Json }): Promise<Response> {
+    return fetch(`${server.url}/mcp`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", ...message }),
+    });
+  }
+
+  const answered = async (server: ToolServer, token: string, message: { [key: string]: Json }) => (await post(server, token, message)).text();
+
+  const call = (id: number, name = "ordered", input: { [key: string]: Json } = {}) => ({
+    id,
+    method: "tools/call",
+    params: { name, arguments: { id, ...input }, _meta: { progressToken: id } },
+  });
+
+  test("take effect in the order of their ids, also when one fails and after a new client's initialize", async () => {
+    const { server, token } = await startOrderingServer();
+    for (const slow of [true, "fail"]) {
+      effects = [];
+      const later = await post(server, token, call(3));
+      await Promise.all([answered(server, token, call(2, "ordered", { slow })), later.text()]);
+      expect(effects).toEqual([2, 3]);
+      await answered(server, token, { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "c", version: "1" } } });
+    }
+  });
+
+  test("make neither an unmarked call nor another token wait", async () => {
+    const { server, token } = await startOrderingServer();
+    const other = await boundToken(server, ["ordered"], "session-2" as SessionId);
+    const waiting = await post(server, token, call(3));
+    await answered(server, token, call(4, "alpha"));
+    await answered(server, other, call(1));
+    expect(calls.map((recorded) => recorded.tool)).toEqual(["alpha"]);
+    expect(effects).toEqual([1]);
+    await Promise.all([answered(server, token, call(2)), waiting.text()]);
+    expect(effects).toEqual([1, 2, 3]);
+  });
+
+  test("give up a missing id", async () => {
+    const { server, token } = await startOrderingServer();
+    await answered(server, token, call(57));
+    expect(effects).toEqual([57]);
+  });
+
+  test("never run once cancelled while waiting, and hold up no later one", async () => {
+    const { server, token } = await startOrderingServer();
+    const cancelled = await post(server, token, call(3));
+    await post(server, token, { method: "notifications/cancelled", params: { requestId: 3 } });
+    await cancelled.body!.cancel();
+    await answered(server, token, call(2));
+    await answered(server, token, call(4));
+    expect(effects).toEqual([2, 4]);
+  });
+
+  test("never run once their token is revoked while they wait", async () => {
+    const { server, token, grant } = await startOrderingServer();
+    const waiting = await post(server, token, call(3));
+    await grant.revoke();
+    expect(await waiting.text()).toContain("cancelled before its turn");
+    expect(effects).toEqual([]);
+  });
+});
+
+// The order above relies on this of Pi's client, which an upgrade could change.
+test("Pi's MCP client numbers its calls consecutively in the order it sends them", async () => {
+  const sentIds: number[] = [];
+  const { server } = await startServer();
+  const client = new McpClient({ name: "pi", version: "1" });
+  const recordingFetch = (input: string | URL, init?: RequestInit) => {
+    const message = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+    if (message.method === "tools/call") sentIds.push(message.id - message.params.arguments.position);
+    return fetch(input, init);
+  };
+  const headers = { Authorization: `Bearer ${await boundToken(server, ["alpha"])}` };
+  await client.connect(new StreamableHttpTransport({ url: `${server.url}/mcp`, headers, fetch: recordingFetch }));
+  await Promise.all([0, 1, 2, 3].map((position) => client.callTool("alpha", { position })));
+  await client.close();
+  expect(sentIds).toHaveLength(4);
+  expect(new Set(sentIds).size).toBe(1);
 });

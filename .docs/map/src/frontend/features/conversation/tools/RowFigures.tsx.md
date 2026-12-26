@@ -19,6 +19,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)
 - [`src/frontend/features/conversation/tools/format.ts`](format.ts.md)
 - [`src/frontend/features/conversation/tools/types.ts`](types.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
@@ -33,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RowFigures`](#interface-RowFigures) | function | ×3 | ×3 | Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result. | `src/frontend/features/conversation/tools/RowFigures.tsx:12-24` |
+| [`RowFigures`](#interface-RowFigures) | function | ×3 | ×3 | Both cells stand in every row, also empty, so the figures of all rows align. | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
 
 <a id="interface-RowFigures"></a>
 
-**`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:12-24` · function · ×3 files · ×3 uses
+**`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` · function · ×3 files · ×3 uses
 
 ```tsx
-export function RowFigures({ run, resultText }: { run: ToolRun | undefined; resultText: string | null })
+export function RowFigures({ run }: { run: ToolRun | undefined })
 ```
 
-Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result.
+Both cells stand in every row, also empty, so the figures of all rows align.

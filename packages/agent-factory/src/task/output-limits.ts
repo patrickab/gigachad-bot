@@ -1,13 +1,15 @@
 /**
  * Output limits of a task's agent (coder, documenter), counted over its session's entries, without Pi or I/O: for a Pi
- * coder (`pi/task-session.ts`, `pi/factory-agent.ts`) and a thread coder (`thread-task.ts`) alike.
+ * coder (`pi/task-session.ts`) and a thread coder (`thread-task.ts`) alike.
  * - Tokens are the `usage.output` of assistant messages (thinking included); a span counts those after the last entry
  *   that opens it, so a runner restart inside a round loses nothing
  * - Round span: opened by a `factory-round` entry. Report span: also by a file change or a report call; the call's own
  *   message is not counted
  * - Each telling is a `custom_message` entry of its own type: told once per span, a new span may be told again
  * - The stop told in the current round means: no more tool calls, the round ends blocked with `OUTPUT_LIMIT_REASON`
- *   (the host acts on it); `outputSpan` also serves the orchestrator's notice with its own span and type
+ *   (the host acts on it)
+ * - The orchestrator's notice (`dueOrchestratorNotice`, for `wave/orchestrator.ts`): told once
+ *   per crossing of `ORCHESTRATOR_NOTICE_TOKENS` since its last prompt or call that returns a result; no stop
  * - `boundaryDrafts` is what an agent is told at a step boundary: a sync of its worktree, then its limit
  */
 import type { Settings } from "../answers.ts";
@@ -22,6 +24,10 @@ export const OUTPUT_REPORT_TYPE = "factory-output-report";
 export const OUTPUT_STOP_TYPE = "factory-output-stop";
 
 const REPORT_TOOL = "factory_ask_supervisor";
+
+export const ORCHESTRATOR_NOTICE_TOKENS = 40_000;
+export const ORCHESTRATOR_NOTICE_TYPE = "factory-orchestrator-notice";
+const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", "ask_supervisor", "orchestration_done"];
 
 export type SessionEntry = { type: string; customType?: unknown; message?: unknown };
 export type OutputSpan = { tokens: number; isTold: boolean };
@@ -54,6 +60,23 @@ export function outputSpan(entries: Iterable<SessionEntry>, opensSpan: (entry: S
     else span = { ...span, tokens: span.tokens + outputTokens(entry) };
   }
   return span;
+}
+
+/** An assistant message of one step of a thread's run, as the spans count it. */
+export function stepEntry(toolNames: readonly string[], outputTokenCount: number): SessionEntry {
+  const content = toolNames.map((name) => ({ type: "toolCall", name }));
+  return { type: "message", message: { role: "assistant", content, usage: { output: outputTokenCount } } };
+}
+
+/** An orchestrator's span of output opens with a prompt or a call that returns a result. */
+const opensOrchestratorSpan = (entry: SessionEntry): boolean =>
+  callsTool(entry, ORCHESTRATOR_RESULT_TOOLS) || (entry.type === "message" && isRecord(entry.message) && entry.message.role === "user");
+
+/** The notice an orchestrator is told before its next model request, null when none is due. */
+export function dueOrchestratorNotice(entries: Iterable<SessionEntry>): string | null {
+  const span = outputSpan(entries, opensOrchestratorSpan, ORCHESTRATOR_NOTICE_TYPE);
+  if (span.isTold || span.tokens < ORCHESTRATOR_NOTICE_TOKENS) return null;
+  return `You have written ${ORCHESTRATOR_NOTICE_TOKENS} output tokens since your last result. Submit what you have through orchestration_done, or ask the supervisor through ask_supervisor.`;
 }
 
 const opensRound = (entry: SessionEntry): boolean => isEntryOf(entry, "factory-round");

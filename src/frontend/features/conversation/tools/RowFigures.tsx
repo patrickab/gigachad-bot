@@ -3,18 +3,20 @@
 
 import { useNowMs } from "@/hooks/useNowMs"
 import { formatDuration, formatTokenEstimate } from "./format"
+import { runResultText } from "./ToolRowFrame"
 import type { ToolRun } from "./types"
 
 /** Shorter runs show no time: most reads and edits take a few ms. */
 const SHOWN_DURATION_MS = 1000
 
-/** Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result. */
-export function RowFigures({ run, resultText }: { run: ToolRun | undefined; resultText: string | null }) {
+/** Both cells stand in every row, also empty, so the figures of all rows align. */
+export function RowFigures({ run }: { run: ToolRun | undefined }) {
   const isRunning = run?.running === true
+  const resultChars = run?.result?.shortened?.chars ?? runResultText(run)?.length ?? 0
   return (
     <>
       <span className="pi-activity-row-tokens" title="Estimated tokens the result adds to the agent's context">
-        {run !== undefined && !isRunning && formatTokenEstimate(resultText ?? "")}
+        {run !== undefined && !isRunning && formatTokenEstimate(resultChars)}
       </span>
       <span className="pi-activity-row-duration">
         {isRunning ? run.startedAt !== undefined && <RunningTime startedAt={run.startedAt} /> : <RunTime durationMs={run?.durationMs} />}

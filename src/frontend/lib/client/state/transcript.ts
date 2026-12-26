@@ -31,12 +31,12 @@
 //   keeps them (`withLiveProgress`), and a new subscription starts with the current ones. Every `activity` names all calls
 //   running, so it ends the `startedAt` of the others
 // - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
-import { threadImageUrl } from "../api"
+import { threadImageUrl, threadThumbnailUrl } from "../api"
 import {
   processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
   type NestedToolCall, type ThreadContextFold, type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart, type WireContextFold,
 } from "@/lib/domain/threads"
-import type { ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
+import type { EarlierItems, ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
 
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
 /** `[label](t3-context://v1/...)`: a context reference older transcripts carry in user text; the label is shown apart from the text. */
@@ -45,6 +45,7 @@ const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/v1\/[^)]*\)/g
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
   return {
     transcript: { items: [], streaming: null, status, dialog: null },
+    earlier: null,
     contextUsage: null,
     toolCalls: new Map(),
     checkpoints: [],
@@ -79,6 +80,23 @@ export function loadThreadState(
   draft.setCheckpoints(checkpoints)
   for (const item of items) draft.put(item)
   return draft.finish()
+}
+
+/** `state` with the older page `items` in front of its items; `earlier` is what that page still leaves out. */
+export function withEarlierItems(state: ThreadState, threadId: string, items: TranscriptItem[], earlier: EarlierItems | null): ThreadState {
+  const older = loadThreadState(threadId, items, "idle", state.checkpoints)
+  const engineStatusLines = new Map([...older.engineStatusLines, ...state.engineStatusLines])
+  const merged: ThreadState = {
+    ...state,
+    earlier,
+    transcript: { ...state.transcript, items: [...older.transcript.items, ...state.transcript.items] },
+    toolCalls: new Map([...older.toolCalls, ...state.toolCalls]),
+    itemTurns: new Map([...older.itemTurns, ...state.itemTurns]),
+    itemTimes: new Map([...older.itemTimes, ...state.itemTimes]),
+    engineStatusLines,
+  }
+  // Places the UI-only parts anew: those of the older items were held back
+  return new ThreadDraft(threadId, merged).finish()
 }
 
 /** `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. */
@@ -148,7 +166,7 @@ function contextFoldOf({ from, to, summary, freedTokens, freedTokensEstimated, t
 }
 
 function toolCallItem(
-  callId: string, { call, result, liveOutput, startedAt }: ToolCallPair & { call: NonNullable<ToolCallPair["call"]> }, nestedCalls: NestedToolCall[],
+  threadId: string, callId: string, { call, result, liveOutput, startedAt }: ToolCallPair & { call: NonNullable<ToolCallPair["call"]> }, nestedCalls: NestedToolCall[],
 ): ThreadItem {
   const extensionType = piExtensionType(call.name)
   if (extensionType !== null) {
@@ -156,6 +174,7 @@ function toolCallItem(
   }
   const toolResult = result && {
     content: result.output, isError: result.isError, images: result.images,
+    ...(result.outputChars !== undefined && { shortened: { threadId, callId, chars: result.outputChars } }),
     ...(result.diff !== undefined && { diff: result.diff }), ...(result.card !== undefined && { card: result.card }),
     ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
   }
@@ -188,9 +207,11 @@ function isEarlier(time: string, than: string): boolean {
 
 /**
  * `items` with `parts` (oldest first) placed: after their tool call when it is among `items`, else by time. `processExit`
- * parts are left out (their item shows them); skipping them here keeps every other part's item id, its index, stable.
+ * parts are left out (their item shows them), as are those from before `loadedFrom`, whose items are not loaded yet; skipping them here keeps every other part's item id, its index, stable.
  */
-function placeUiParts(items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyMap<string, string>): ThreadItem[] {
+function placeUiParts(
+  items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyMap<string, string>, loadedFrom: string | null,
+): ThreadItem[] {
   if (parts.length === 0) return items
   const toolCallIds = new Set(items.flatMap((item) => item.kind === "toolCall" ? [item.callId] : []))
   const partsByToolCall = new Map<string, ThreadItem[]>()
@@ -199,7 +220,9 @@ function placeUiParts(items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyM
     if (processExitPartOf(part) !== null) return
     const partItem = uiPartItem(part, index)
     const toolCallId = part.toolCallId
-    if (toolCallId === null || !toolCallIds.has(toolCallId)) return timedParts.push({ at: part.at, item: partItem })
+    const isPlacedByTime = toolCallId === null || !toolCallIds.has(toolCallId)
+    if (isPlacedByTime && loadedFrom !== null && isEarlier(part.at, loadedFrom)) return
+    if (isPlacedByTime) return timedParts.push({ at: part.at, item: partItem })
     partsByToolCall.set(toolCallId, [...partsByToolCall.get(toolCallId) ?? [], partItem])
   })
 
@@ -293,7 +316,14 @@ class ThreadDraft {
   private pending: ThreadState["pending"]
   private activity: ThreadState["activity"]
 
+  private readonly earlier: EarlierItems | null
+  /** The time of the first loaded item while older ones are left out, null once the transcript is whole. */
+  private readonly loadedFrom: string | null
+
   constructor(private readonly threadId: string, state: ThreadState) {
+    this.earlier = state.earlier
+    const firstTime = state.transcript.items.map(({ itemId }) => state.itemTimes.get(itemId)).find((time) => time !== undefined)
+    this.loadedFrom = state.earlier === null ? null : firstTime ?? null
     this.previousItems = state.transcript.items
     // UI-only parts are placed again in `finish`, so the draft works on the engine's items only
     this.items = state.transcript.items.filter((item) => item.kind !== "uiPart")
@@ -366,7 +396,7 @@ class ThreadDraft {
       }
       case "tool_result": {
         const images = (item.images ?? []).map((image) => this.image(image))
-        const result = { output: item.output, isError: item.isError, images, diff: item.diff, card: item.card, durationMs: item.durationMs }
+        const result = { output: item.output, outputChars: item.outputChars, isError: item.isError, images, diff: item.diff, card: item.card, durationMs: item.durationMs }
         this.toolCalls.set(item.callId, { ...this.toolCalls.get(item.callId), result })
         return this.showToolCall(item.callId)
       }
@@ -420,9 +450,10 @@ class ThreadDraft {
       return processExit ? [{ at: part.at, processExit }] : []
     })
     const pairedItems = pairProcessExits(this.items, exits, this.itemTimes)
-    const placedItems = placeUiParts(pairedItems, this.uiParts, this.itemTimes)
+    const placedItems = placeUiParts(pairedItems, this.uiParts, this.itemTimes, this.loadedFrom)
     const items = haveSameItems(placedItems, this.previousItems) ? this.previousItems : placedItems
     return {
+      earlier: this.earlier,
       transcript: { items, streaming: this.streaming, status: this.status, dialog: this.dialog },
       contextUsage: this.contextUsage,
       toolCalls: this.toolCalls,
@@ -503,7 +534,7 @@ class ThreadDraft {
     if (ownCallId === undefined) return
     const pair = this.toolCalls.get(ownCallId)!
     const call = pair.call!
-    this.upsert(toolCallItem(ownCallId, { ...pair, call }, this.nestedCallsOf(ownCallId)), call.turn, call.at)
+    this.upsert(toolCallItem(this.threadId, ownCallId, { ...pair, call }, this.nestedCallsOf(ownCallId)), call.turn, call.at)
   }
 
   /** The calls `callId`'s tool made, each followed by the calls it made in turn. */
@@ -526,7 +557,8 @@ class ThreadDraft {
   }
 
   private image(image: ImageRef): ThreadImage {
-    return { url: threadImageUrl(this.threadId, image), mimeType: image.mimeType }
+    const url = threadImageUrl(this.threadId, image)
+    return { url, thumbUrl: threadThumbnailUrl(url), mimeType: image.mimeType }
   }
 
   /** `item` carrying the checkpoint of its turn, or none when that turn has no checkpoint. */
@@ -543,6 +575,8 @@ class ThreadDraft {
   private upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
     // Every item but an imported history's has its turn kept, so only a re-delivered one is searched for
     const isKnown = this.itemTurns.has(mappedItem.itemId)
+    // A change of an item in a page not loaded yet: that page brings it
+    if (!isKnown && this.loadedFrom !== null && isEarlier(at, this.loadedFrom)) return
     this.itemTurns.set(mappedItem.itemId, turn)
     this.itemTimes.set(mappedItem.itemId, at)
     const item = this.withCheckpoint({ ...mappedItem, turnId: turn })

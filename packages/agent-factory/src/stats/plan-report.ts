@@ -35,7 +35,7 @@ import type { CardSection } from "../base/card.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { readRunFacts, type RunFacts } from "../base/run-facts.ts";
 import { readArchitectLog, type ArchitectEvent } from "../plan/architect.ts";
 import type { Spent } from "../task/state.ts";

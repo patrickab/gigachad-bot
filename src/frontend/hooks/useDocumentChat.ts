@@ -43,9 +43,9 @@ export interface DocumentChat {
 
 const subscribeToNothing = () => () => {}
 
-/** Whether the loaded transcript holds a user message, null while it is not loaded. */
+/** Whether the thread holds a user message, null while it is not loaded. Turns left out count as one: a thread that long was told its file. */
 function hasLoadedUserMessage({ isLoaded, thread }: LiveThreadState): boolean | null {
-  return isLoaded ? holdsUserMessage(thread.transcript.items) : null
+  return isLoaded ? thread.earlier !== null || holdsUserMessage(thread.transcript.items) : null
 }
 
 /** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. */

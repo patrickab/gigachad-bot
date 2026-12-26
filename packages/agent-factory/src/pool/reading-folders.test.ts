@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { join } from "node:path";
+import { folderStateDir, git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { acquireSlot, lookPiSlots, type SlotLease, type SlotOwner } from "./pi-slots.ts";
 import { refreshSlotPackages } from "./pi-slots-folder.ts";
 import { acquireReadingFolder, lookReadingFolders, readingFolderCap } from "./reading-folders.ts";
@@ -153,7 +153,7 @@ describe("acquireReadingFolder on temp git repositories", () => {
     const { slot } = await lease(repo);
     writeFileSync(join(slot.dir, "left.txt"), "left");
     // Its holder dies: the lease is gone, the owner still written.
-    rmSync(join(dirname(dirname(slot.hostLock)), "lease"));
+    rmSync(join(folderStateDir(slot), "lease"));
 
     const next = await lease(repo, { owner: scout });
 

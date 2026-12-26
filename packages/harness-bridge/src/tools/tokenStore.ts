@@ -57,11 +57,13 @@ export class TokenStore {
     if (wasBound) await this.persist();
   }
 
-  async revokeSession(session: SessionId): Promise<void> {
+  /** The tokens dropped. */
+  async revokeSession(session: SessionId): Promise<string[]> {
     const tokensOfSession = [...this.issued].filter(([, issued]) => issued.session === session).map(([token]) => token);
-    if (tokensOfSession.length === 0) return;
+    if (tokensOfSession.length === 0) return [];
     for (const token of tokensOfSession) this.issued.delete(token);
     await this.persist();
+    return tokensOfSession;
   }
 
   resolve(token: string): ResolvedToken | undefined {

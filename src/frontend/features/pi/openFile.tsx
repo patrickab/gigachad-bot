@@ -46,6 +46,7 @@ export function useLiveOpenFileRequests(threadId: string, openFile: (path: strin
     const { store } = liveThread(threadId)
     /** The requests already loaded or opened; null while the thread is not loaded, so the next load sets them anew. */
     let handled: Set<string> | null = null
+    let earlier = store.get().thread.earlier
     const openArrivedRequests = () => {
       const { isLoaded, thread } = store.get()
       if (!isLoaded) {
@@ -53,7 +54,10 @@ export function useLiveOpenFileRequests(threadId: string, openFile: (path: strin
         return
       }
       const requests = openFileRequests(thread.transcript.items)
-      if (handled === null) {
+      // An older page was loaded: its requests are old ones
+      const isPageLoaded = thread.earlier !== earlier
+      earlier = thread.earlier
+      if (handled === null || isPageLoaded) {
         handled = new Set(requests.map((request) => request.itemId))
         return
       }

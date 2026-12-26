@@ -19,14 +19,14 @@
  * - The CPU of the looks is that of all child processes the notifier waited for. A look cut off by the end is in the CPU
  *   and in the count
  */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { appendFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import type * as Home from "../src/base/home.ts";
 import type * as Lock from "../src/base/lock.ts";
-import type * as Settings from "../src/base/settings.ts";
-import type * as Notifier from "../src/pi/notifier.ts";
+import type * as Notifier from "../src/actions/notifier.ts";
 import type * as Launch from "../src/task/launch.ts";
 import type * as Tasks from "../src/task/tasks.ts";
 import type * as WaveKept from "../src/wave/wave-kept.ts";
@@ -68,7 +68,7 @@ const HOUR_MS = 3_600_000;
 /** `/proc/<pid>/stat` counts CPU time in these (USER_HZ, 100 on every Linux architecture bun runs on). */
 const CLOCK_TICKS_PER_SECOND = 100;
 
-type Factory = typeof Lock & typeof Settings & typeof Launch & typeof Tasks & typeof WaveKept & typeof WaveStore & typeof WaveViews & typeof Notifier;
+type Factory = typeof Lock & typeof Home & typeof Launch & typeof Tasks & typeof WaveKept & typeof WaveStore & typeof WaveViews & typeof Notifier;
 type StoredTask = { id: string; wave: string; origin: string; repo: string; sessionId: string; sessionDir: string; createdAt: string; request: string };
 type Cost = { wallSeconds: number; cpuSeconds: number };
 
@@ -92,7 +92,11 @@ function enterScratchHome(): string {
 }
 
 async function loadFactory(root: string, scratch: string): Promise<Factory> {
-  const paths = ["base/lock.ts", "base/settings.ts", "task/launch.ts", "task/tasks.ts", "wave/wave-kept.ts", "wave/wave-store.ts", "wave/wave-views.ts", "pi/notifier.ts"];
+  // An older release has no `home.ts`: its `settings.ts` exports the paths.
+  const homeModule = existsSync(join(root, "src", "base/home.ts")) ? "base/home.ts" : "base/settings.ts";
+  // An older release has the notifier in `pi/`.
+  const notifierModule = existsSync(join(root, "src", "actions/notifier.ts")) ? "actions/notifier.ts" : "pi/notifier.ts";
+  const paths = ["base/lock.ts", homeModule, "task/launch.ts", "task/tasks.ts", "wave/wave-kept.ts", "wave/wave-store.ts", "wave/wave-views.ts", notifierModule];
   const modules = await Promise.all(paths.map((path) => import(join(root, "src", path)) as Promise<object>));
   // SAFETY: the modules named above, in the types this file imports.
   const factory = Object.assign({}, ...modules) as Factory;

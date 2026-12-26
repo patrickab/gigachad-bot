@@ -16,7 +16,7 @@ import { appendFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { lockFile } from "../base/lock.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { byId, errorText, FactoryError, ifMissing, nonEmpty, readJsonl, writeAtomic } from "../base/util.ts";
 
 export interface TaskRecord {

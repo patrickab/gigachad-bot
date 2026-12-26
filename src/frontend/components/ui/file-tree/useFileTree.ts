@@ -61,7 +61,7 @@ function parsePaths(saved: string | null): ReadonlySet<string> {
  * Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
  * With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
  */
-export function usePathTree(storageKey?: string): FileBranchController {
+export function usePathTree(storageKey?: string): FileBranchController & { expanded: ReadonlySet<string> } {
   const [saved, save] = useStoredString(storageKey ?? null)
   const [local, setLocal] = useState<ReadonlySet<string>>(() => new Set())
   const expanded = useMemo(() => storageKey ? parsePaths(saved) : local, [storageKey, saved, local])
@@ -80,5 +80,5 @@ export function usePathTree(storageKey?: string): FileBranchController {
     for (const [id, open] of Object.entries(changes)) if (open) next.add(id); else next.delete(id)
     return next
   }), [update])
-  return { isExpanded, toggleBranch, expand, set }
+  return { expanded, isExpanded, toggleBranch, expand, set }
 }

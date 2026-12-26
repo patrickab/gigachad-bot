@@ -71,6 +71,7 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
 
 function ChatMessages({ messages, isStreaming, outgoing }: { messages: Message[]; isStreaming: boolean; outgoing: DraftMessage | null }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLOListElement>(null)
   const isFollowingRef = useRef(true)
 
   useLayoutEffect(() => {
@@ -78,13 +79,22 @@ function ChatMessages({ messages, isStreaming, outgoing }: { messages: Message[]
     if (scroller && isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
   }, [messages, outgoing])
 
+  // Formulas and images get their height after the text is drawn
+  useEffect(() => {
+    const [scroller, list] = [scrollerRef.current, listRef.current]
+    if (!scroller || !list || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => { if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight })
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <div
       ref={scrollerRef}
       onScroll={(event) => { isFollowingRef.current = isNearBottom(event.currentTarget) }}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
     >
-      <ol aria-label="Chat" className="flex flex-col gap-2 px-3 py-3">
+      <ol ref={listRef} aria-label="Chat" className="flex flex-col gap-2 px-3 py-3">
         {messages.map((message, index) => (
           <li key={index}>
             <ChatMessageView message={message} isStreaming={isStreaming && index === messages.length - 1} />

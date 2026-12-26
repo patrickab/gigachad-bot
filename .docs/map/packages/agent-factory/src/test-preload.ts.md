@@ -27,7 +27,7 @@ Invariants:
 - A test that asserts a booking or a command fact of `runBooked` in its own process must delete `FACTORY_SLOT_HELD` in its environment and use a factory home of its own
 - A process a test starts must keep `FACTORY_TEST_RUN` in its environment, or it is not found and ended after the run
 - Leftover processes end before the folder is removed: a late write would bring it back
-- Unix sockets in test homes must fit 108 bytes, the deepest being a reading folder's host socket: a deeper home or a longer home name needs a lower limit on the temp dir's length
+- Unix sockets in test homes must fit 108 bytes, the factory's deepest being the tool server's socket: a deeper home or a longer home name needs a lower limit on the temp dir's length
 
 State:
 - One temporary folder per preload, under the OS temp dir or, when that path is too long, under /tmp

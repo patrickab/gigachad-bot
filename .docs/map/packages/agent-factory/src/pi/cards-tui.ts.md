@@ -30,9 +30,9 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pi/brainstorm-session.ts`](brainstorm-session.ts.md)
 
 ## Imported by
 

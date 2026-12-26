@@ -33,7 +33,7 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 
 ## Interfaces
 

@@ -3,6 +3,7 @@
 // - Counted: static `import … from`, side-effect `import "…"`, `export … from`, dynamic `import("…")` of a relative path
 // - Not checked: tests, test kits, test-preload, scenarios; scripts/ lies outside src/
 // - Entry points (tier 9): every `src/*.ts` but the published `answers.ts` and `detail-text.ts`, and the runner entries, which no module may import
+// - Cycles are checked through `base/settings.ts` alone, over runtime imports (type-only ones do not count)
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -27,8 +28,6 @@ const AREA_TIERS: Record<string, number> = {
   actions: 8,
   pi: 9,
 };
-/** Loads Pi extensions by computed path: the one dynamic import outside tests. */
-const EXTENSION_LOADER = "pi/factory-agent.ts";
 
 const STATIC_IMPORT = /(?:^|[\n;])\s*(?:import|export)\s+(?:[^'";]*?\sfrom\s+)?["'](\.{1,2}\/[^"']+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*([^)]*?)\s*\)/g;
@@ -85,6 +84,26 @@ const unprovenDynamicImports = (file: string): string[] =>
     .filter((argument) => !PACKAGE_LITERAL.test(argument))
     .map((argument) => `${file}: import(${argument})`);
 
+const transpiler = new Bun.Transpiler({ loader: "ts" });
+
+/** The modules a module loads when it runs, relative to src/: the transpiler drops type-only imports. */
+const runtimeImportsOf = (file: string): string[] =>
+  transpiler
+    .scanImports(readFileSync(resolve(SRC, file), "utf8"))
+    .filter(({ path }) => path.startsWith("."))
+    .map(({ path }) => relative(SRC, resolve(SRC, dirname(file), path)));
+
+function isOnImportCycle(start: string): boolean {
+  const reached = new Set(runtimeImportsOf(start));
+  // A Set's iteration also visits what is added during it.
+  for (const file of reached) for (const imported of runtimeImportsOf(file)) reached.add(imported);
+  return reached.has(start);
+}
+
+test("no runtime import cycle passes through base/settings.ts", () => {
+  expect(isOnImportCycle("base/settings.ts")).toBe(false);
+});
+
 test("every module under src/ imports only its own tier or a lower one", () => {
   const violations = checkedModules().flatMap(importsOf).map(violation).filter((found) => found !== null);
   expect(violations).toEqual([]);
@@ -115,9 +134,7 @@ test("the scan counts type-only, re-exported and dynamic relative imports", () =
   expect(dynamic).toEqual(['"../plan/d.ts"']);
 });
 
-test("no dynamic import of a relative path outside tests and the extension loader", () => {
-  const dynamic = checkedModules()
-    .filter((file) => file !== EXTENSION_LOADER)
-    .flatMap(unprovenDynamicImports);
+test("no dynamic import of a relative path outside tests", () => {
+  const dynamic = checkedModules().flatMap(unprovenDynamicImports);
   expect(dynamic).toEqual([]);
 });

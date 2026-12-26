@@ -32,7 +32,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/Composer.tsx`](../../components/ui/Composer.tsx.md)
+- [`src/frontend/components/ui/ComposerMicButton.tsx`](../../components/ui/ComposerMicButton.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/mobile/composerFiles.ts`](composerFiles.ts.md)
 - [`src/frontend/features/mobile/drafts.ts`](drafts.ts.md)

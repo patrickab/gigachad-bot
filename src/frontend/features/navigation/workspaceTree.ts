@@ -6,7 +6,7 @@ import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import type { AppSurface, WorkspaceItem } from "@/contexts/TabContext"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
-import { mountOf, type FileTreeNode } from "@/lib/domain/files"
+import { isFolderNode, mountOf, type FileTreeNode } from "@/lib/domain/files"
 import type { BranchMeta } from "@/lib/domain/histories"
 import type { PluginEntry } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
@@ -289,14 +289,14 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
 }
 
 /** Whether a folder directly holds a `.tex` file, so it takes new LaTeX project files. */
-const holdsTex = (children?: FileTreeNode[] | null) => !!children?.some((child) => child.type === "file" && /\.tex$/i.test(child.name))
+const holdsTex = (folder: FileTreeNode) => folder.has_tex || !!folder.children?.some((child) => !isFolderNode(child) && /\.tex$/i.test(child.name))
 
 /** The `+` of the LaTeX project folder `folder`: a new file in it. */
 function createFileAction(context: FolderRowContext, folder: string, name: string): NonNullable<FileTreeItem<string>["create"]> {
   return { label: `New file in ${name}`, placeholder: "File name", onSubmit: (file) => context.createLatexFile(folder, file) }
 }
 
-/** The children of a closed folder: FileTree renders them only once it opens, which builds them. */
+/** The children of a folder that is closed or whose entries are still being read. */
 const NO_ROWS: FileTreeItem<string>[] = []
 
 /** Rows of the files and folders of a folder on disk. */
@@ -311,11 +311,11 @@ function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTr
     multiSelect: true,
     isActive: node.path === context.activeDocumentPath,
     onSelect: node.type === "file" ? () => context.onFileSelect?.(node.path) : undefined,
-    create: node.type !== "file" && holdsTex(node.children) ? createFileAction(context, node.path, node.name) : undefined,
+    create: isFolderNode(node) && holdsTex(node) ? createFileAction(context, node.path, node.name) : undefined,
     rename: node.type === "file"
       ? context.renameOf(`code:${node.path}`, (name) => context.renameFile({ path: node.path, name: node.name, scope: "" }, name), true)
       : undefined,
-    children: node.children ? (context.isExpanded(node.path) ? rootFileItems(context, node.children) : NO_ROWS) : undefined,
+    children: isFolderNode(node) ? (node.children && context.isExpanded(node.path) ? rootFileItems(context, node.children) : NO_ROWS) : undefined,
   }))
 }
 

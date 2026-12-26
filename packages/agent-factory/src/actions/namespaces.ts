@@ -9,7 +9,7 @@
  * - help and notices read the table and the namespaces' notices through what they are handed here, so no namespace imports this module
  * - Runners an action starts get the caller's `env` (default `process.env`): the host passes one without its secrets
  */
-import { compile, type Validator } from "@earendil-works/pi-schema";
+import { compile, type Validator } from "harness-bridge/schema";
 import { MemoryStoreError } from "memory-store";
 import type { ActionSpec, AnyAction, Namespace } from "./action.ts";
 import { BRAINSTORM } from "./actions-brainstorm.ts";

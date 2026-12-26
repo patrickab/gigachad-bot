@@ -1,10 +1,7 @@
 /**
- * The reviewer child: an agent that sees the diff through `read_diff` and answers only with its verdict, on Pi through
- * `submit_verdict`, on an engine thread as its typed handoff (the role file's schema, the same parameters). One launch per
- * review (`runReviewer`): a resume of its Pi session (a wave's reviewer has one per reviewed task), or a fresh thread
- * revoked after its run. A Pi reviewer
- * that ends without a verdict gets one follow-up message in the same session; a thread whose handoff misses the
- * schema already ended `failed`.
+ * The reviewer child: an agent that sees the diff through `read_diff` and answers only with its verdict, its typed
+ * handoff (`VERDICT_PARAMS`). One launch per review (`runReviewer`): a fresh thread revoked after its run. A thread
+ * whose handoff misses the schema ended `failed`; one `parseVerdict` refuses goes back to it (`RoleLaunch.takeHandoff`).
  * - A verdict may list the UI checks run in the preview (a wave's final review only); they never decide approval, and a failed check without a
  *   screenshot path makes the whole verdict malformed
  * - The reviewer has no time limit: it runs until it answers or is cancelled
@@ -13,20 +10,18 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { arr, bool, int, nullable, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import type { TaskDiff } from "../base/git.ts";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
-import { sessionFile } from "../agents/agent-runs.ts";
-import { launchWay, runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
+import { isAssistantEnd } from "../pool/launch-record.ts";
+import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
 import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type Severity, type UiCheck, type UiCheckResult, type Usage } from "../answers.ts";
 import type { GateData, ReviewStatus } from "../answers.ts";
-import { addUsage, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
+import { addUsage, FactoryError, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
 
 export const VERDICT_TOOL = "submit_verdict";
 export const REVIEW_DIFF_ENV = "FACTORY_REVIEW_DIFF";
 /** The workspace a workspace's reviewer works for: the owner of the folders it borrows. */
 export const REVIEW_WORKSPACE_ENV = "FACTORY_REVIEW_WORKSPACE";
-/** How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). */
-export const STUB_PREFIX = "[reviewed]";
 const SEVERITIES: readonly Severity[] = ["blocker", "major", "minor"];
 const PATCH_MAX_CHARS = 200_000;
 const PATHS_MAX = 500;
@@ -102,6 +97,34 @@ export function readDiffText(json: string, paths?: readonly string[]): string {
   return reviewPatch({ paths: chosen, patch }, PATCH_MAX_CHARS);
 }
 
+/** The reviewer's answer format: `submit_verdict`'s parameters and a thread's output schema. */
+export const VERDICT_PARAMS = obj({
+  findings: arr(
+    obj({
+      file: str({ minLength: 1, description: "Path relative to the repository root" }),
+      line: nullable(int(), { description: "Line in the new version of the file, null when no single line applies" }),
+      severity: oneOf(["blocker", "major", "minor"], {
+        description: "blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects",
+      }),
+      text: str({ minLength: 1, description: "What breaks and why, one or two sentences" }),
+      unchanged: opt(bool({ description: "true when this finding is that the file is missing from the change or unchanged: the factory checks it against the change's paths" })),
+    }),
+    { description: "Every problem found, an empty list when the change is fine" },
+  ),
+  ui_checks: opt(
+    arr(
+      obj({
+        check: str({ minLength: 1, description: "What was exercised in the preview: a UI check the review lists, under its name, or one you chose" }),
+        result: oneOf([...UI_CHECK_RESULTS], { description: "passed, failed, or not_checked when it could not be run" }),
+        screenshot: opt(str({ description: "Absolute path of the screenshot of a failing check: required when result is failed" })),
+        detail: opt(str({ description: "What was seen, or why it was not checked" })),
+      }),
+      { description: "The UI checks run in the running preview; they never reject on their own: a failing one also needs a blocker finding" },
+    ),
+  ),
+});
+export type VerdictParams = Static<typeof VERDICT_PARAMS>;
+
 /** The findings of a `submit_verdict` call, or a string that says what is wrong with `value`. */
 export function parseFindings(value: unknown): Finding[] | string {
   if (!Array.isArray(value)) return "findings is not an array";
@@ -160,40 +183,19 @@ export function parseVerdict(value: unknown): Verdict | string {
   return typeof uiChecks === "string" ? uiChecks : { findings, uiChecks };
 }
 
-export interface ReviewerOutput {
-  /** Findings of the last valid `submit_verdict` call, null without one. */
-  findings: Finding[] | null;
-  /** UI checks of that call; absent when it lists none. */
-  uiChecks?: UiCheck[];
-  usage: Usage;
+/** The usage of every assistant message of a run. */
+function runUsage(run: RoleRun): Usage {
+  return run.events.filter(isAssistantEnd).reduce<Usage>((sum, event) => addUsage(sum, piUsage((event.message as { usage?: unknown }).usage)), NO_USAGE);
 }
 
-/** Reads the reviewer's run: its last valid verdict call and the usage of every message. */
-export function readReviewerOutput(events: readonly PiEvent[]): ReviewerOutput {
-  let output: ReviewerOutput = { findings: null, usage: NO_USAGE };
-  for (const event of events as any[]) {
-    if (event.type === "tool_execution_end" && event.toolName === VERDICT_TOOL && !event.isError) {
-      const verdict = parseVerdict(event.result?.details);
-      if (typeof verdict !== "string") output = { ...output, findings: verdict.findings, uiChecks: verdict.uiChecks };
-    }
-    if (event.type === "message_end" && event.message?.role === "assistant") output.usage = addUsage(output.usage, piUsage(event.message.usage));
-  }
-  return output;
+/** Refuses a thread's handoff that is no valid verdict. */
+function refuseInvalidVerdict(handoff: unknown): void {
+  const verdict = parseVerdict(handoff);
+  if (typeof verdict === "string") throw new FactoryError("invalid", verdict);
 }
 
-/** A run's verdict (a thread's handoff, else its last valid `submit_verdict` call) and the usage of every message. */
-function runOutput(run: RoleRun): ReviewerOutput {
-  const output = readReviewerOutput(run.events);
-  if (run.handoff === null) return output;
-  const verdict = parseVerdict(run.handoff);
-  if (typeof verdict === "string") return { ...output, findings: null, uiChecks: undefined };
-  return { ...output, findings: verdict.findings, uiChecks: verdict.uiChecks };
-}
-
-/** How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. */
-export function verdictEnding(isThread: boolean): string {
-  return isThread ? "your verdict as your final answer: the findings object your output schema asks for" : VERDICT_TOOL;
-}
+/** How a prompt tells the reviewer to finish. */
+export const VERDICT_ENDING = "your verdict as your final answer: the findings object your output schema asks for";
 
 export interface ReviewerRun {
   status: ReviewStatus;
@@ -202,7 +204,6 @@ export interface ReviewerRun {
   /** The verdict's UI checks; empty unless `status` is `ok`. */
   uiChecks: UiCheck[];
   sessionId: string | null;
-  sessionFile: string | null;
   /** The launch it ran with. */
   agent: AgentLaunch;
   usage: Usage;
@@ -223,7 +224,7 @@ export interface ReviewerLaunch extends RoleLaunch {
   diffName: string;
 }
 
-/** One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. */
+/** One run of a reviewer child: the diff behind `read_diff`, the verdict its handoff. */
 export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   await mkdir(input.dir, { recursive: true });
   const diffFile = join(input.dir, `${input.diffName}.diff.json`);
@@ -231,31 +232,25 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   const { kind, id } = input.caller;
   const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [REVIEW_WORKSPACE_ENV]: id } : {};
   const values = { ...input.values, ...workspaceValue, [REVIEW_DIFF_ENV]: diffFile, FACTORY_BASE: input.base };
-  const way = await launchWay(input);
-  const first = await runRoleChild("reviewer", { ...input, values, way });
-  if (first === null) return abortedRun(input.agent);
-  const firstOutput = runOutput(first);
-  // A thread is gone after its run, and its turn already failed when its handoff missed the schema.
-  const isFollowUpDue = way === "pi" && isVerdictMissing(first, firstOutput, input);
-  const last = isFollowUpDue ? await runRoleChild("reviewer", { ...input, values, way, prompt: VERDICT_FOLLOW_UP, promptParts: undefined }) : first;
-  if (last === null) return abortedRun(input.agent);
-  const output = isFollowUpDue ? runOutput(last) : firstOutput;
-  // A cancelled or failed run never yields a verdict, even when a verdict call is already in the stream.
+  const run = await runRoleChild("reviewer", { ...input, values, outputSchema: VERDICT_PARAMS, takeHandoff: refuseInvalidVerdict });
+  if (run === null) return abortedRun(input.agent);
+  const verdict = run.handoff === null ? null : parseVerdict(run.handoff);
+  const isVerdict = verdict !== null && typeof verdict !== "string";
+  // A cancelled or failed run never yields a verdict.
   let status: ReviewStatus = "ok";
-  if (last.end.kind === "cancelled" || input.cancelled()) status = "aborted";
-  else if (last.end.kind !== "settled" || last.edited.length > 0) status = "failed";
-  else if (output.findings === null) status = "malformed";
+  if (run.end.kind === "cancelled" || input.cancelled()) status = "aborted";
+  else if (run.end.kind !== "settled" || run.edited.length > 0) status = "failed";
+  else if (!isVerdict) status = "malformed";
   return {
     status,
-    findings: status === "ok" ? checkedClaims(output.findings ?? [], input.changed) : [],
-    uiChecks: status === "ok" ? (output.uiChecks ?? []) : [],
+    findings: status === "ok" && isVerdict ? checkedClaims(verdict.findings, input.changed) : [],
+    uiChecks: status === "ok" && isVerdict ? (verdict.uiChecks ?? []) : [],
     sessionId: input.sessionId,
-    sessionFile: await sessionFile({ dir: input.dir, id: input.sessionId }),
     agent: input.agent,
-    usage: isFollowUpDue ? addUsage(firstOutput.usage, output.usage) : output.usage,
-    wallMs: isFollowUpDue ? first.durationMs + last.durationMs : last.durationMs,
-    edited: last.edited,
-    ...(last.end.kind === "failed" && last.end.error !== null ? { error: last.end.error } : {}),
+    usage: runUsage(run),
+    wallMs: run.durationMs,
+    edited: run.edited,
+    ...(run.end.kind === "failed" && run.end.error !== null ? { error: run.end.error } : {}),
   };
 }
 
@@ -268,16 +263,8 @@ function checkedClaims(findings: readonly Finding[], changed: readonly string[])
   });
 }
 
-const VERDICT_FOLLOW_UP = `You ended without calling \`${VERDICT_TOOL}\`. Call it now with your findings: a verdict written as text does not count, and an empty findings list approves.`;
-
-/** A run that ended cleanly, edited nothing and gave no valid verdict. */
-function isVerdictMissing(run: RoleRun, output: ReviewerOutput, input: ReviewerLaunch): boolean {
-  const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0;
-  return isCleanEnd && output.findings === null;
-}
-
 function abortedRun(agent: AgentLaunch): ReviewerRun {
-  return { status: "aborted", findings: [], uiChecks: [], sessionId: null, sessionFile: null, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+  return { status: "aborted", findings: [], uiChecks: [], sessionId: null, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
 }
 
 /**

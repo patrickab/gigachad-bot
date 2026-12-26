@@ -4,7 +4,7 @@
 // - A request and a removal name an upload by the storage key in its URL: names like `img-01.png` repeat in every chat
 // - A branch shows uploads of its parent: only the chat an upload was made in deletes it
 import type { Attachment, ChatRequest, Message, ToolCallRecord } from "@/lib/domain/types"
-import { apiRoot, chatFileUrl, deleteAttachment, fileViewerRawUrl, ApiError } from "@/lib/client"
+import { apiRoot, chatFileUrl, deleteAttachment, fetchPlotFigure, fileViewerRawUrl, ApiError } from "@/lib/client"
 import { isImageAttachment, withReferenceRead, type ReferenceReads } from "@/features/conversation/attachments"
 import { toolPayload } from "@/lib/toolCalls"
 
@@ -19,7 +19,7 @@ function artifactName(call: ToolCallRecord, extension: string): string {
 }
 
 /** Turn a renderable chat-tool result into a normal document for later reuse. */
-export function toolArtifactDocument(call: ToolCallRecord): ToolArtifactDocument | null {
+export async function toolArtifactDocument(call: ToolCallRecord): Promise<ToolArtifactDocument | null> {
   const payload = toolPayload(call)
   if (payload.family === "diagram" && payload.mermaid !== null) {
     return {
@@ -30,8 +30,9 @@ export function toolArtifactDocument(call: ToolCallRecord): ToolArtifactDocument
   if (payload.family === "mindmap" && payload.content !== null) {
     return { name: artifactName(call, ".md"), content: payload.content }
   }
-  if (payload.family === "plot" && payload.figure) {
-    return { name: artifactName(call, ".plot.json"), content: JSON.stringify(payload.figure, null, 2) }
+  if (payload.family === "plot") {
+    const figure = payload.figureAsset ? await fetchPlotFigure(payload.figureAsset) : payload.figure
+    return figure && { name: artifactName(call, ".plot.json"), content: JSON.stringify(figure, null, 2) }
   }
   return null
 }

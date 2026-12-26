@@ -34,6 +34,7 @@
 //   `{ mcpServers: { <name>: { url, headers, exposure } } }`, `$` before `$` or `!` escaped); a call shows as Pi's
 //   MCP tool `mcp__<server>__<tool>`, a JSON-RPC error or `isError` result as a failed call
 // - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
+// - `recoveredError` is an assistant message ending on a model error that the turn goes on after
 // - Every assistant `message_end` carries Pi's `usage` (see below) and the current model's `provider` / `model`
 // - Two models, both `reasoning: true`; `set_model` and `set_thinking_level` change what `get_state` reports, as Pi does
 // - `set_model` then sets the thinking level as Pi 1.11 does: the agent dir's `settings.json` level for the model
@@ -264,6 +265,7 @@ type FakePiStep =
   | ToolStep
   | ({ kind: "codemode" } & CodemodeScript)
   | { kind: "fail"; message: string }
+  | { kind: "recoveredError"; message: string }
   | { kind: "busy"; settledHeldBy?: string }
   | { kind: "childProcess"; cpuMs: number }
   | { kind: "reportUsage"; totalTokens: number[]; pauseMs: number }
@@ -361,6 +363,11 @@ export function codemodeToolCall(script: {
 /** Ends the turn with a model error: the assistant message stops with `stopReason: "error"`. */
 export function failingTurn(message: string): string {
   return directive({ kind: "fail", message });
+}
+
+/** An assistant message that ends on a model error the turn survives: its later steps still play. */
+export function recoveredError(message: string): string {
+  return directive({ kind: "recoveredError", message });
 }
 
 /**
@@ -906,6 +913,9 @@ abstract class TurnPlayer {
         const toolNames = (await listMcpTools(entry)).map((tool) => tool.name);
         return this.streamText([JSON.stringify(toolNames)], 0);
       }
+      case "recoveredError":
+        this.openMessage();
+        return this.endMessage({ stopReason: "error", errorMessage: step.message });
       case "busy":
         this.settledHeldBy = step.settledHeldBy;
         return untilAborted(this.signal);

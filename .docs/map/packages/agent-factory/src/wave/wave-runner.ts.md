@@ -8,7 +8,8 @@ A wave is a group of tasks built, reviewed and merged together. A poke starts th
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop
 - The wave's lock, taken here or handed over by the poke that spawned the process (waited for up to 10 s)
-- The plan, stats, Pi and action areas above wave/: as the process's composition root it calls their functions itself or hands them to the stage modules, which lie below them
+- The plan, stats and action areas above wave/: as the process's composition root it calls their functions itself or hands them to the stage modules, which lie below them
+- The effect of `orchestration_done`, handed to the orchestrator turns for a thread's closing
 
 Provides:
 - One runner per wave: it holds the wave's lock while it drives and exits 0 when another process holds it
@@ -50,12 +51,12 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
-- [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)

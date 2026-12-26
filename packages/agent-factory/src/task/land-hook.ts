@@ -23,7 +23,7 @@ import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
 import { git, isAncestor } from "../base/git.ts";
 import { jobsOf, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { blockingGates } from "./gates.ts";
 import { bringUpstreamIn, gatesOnMerge, upstreamOf, type Upstream } from "./upstream.ts";

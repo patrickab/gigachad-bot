@@ -1,15 +1,19 @@
 /** Starting a wave's tasks (`wave-task-start.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, caseTests, fakeRecord, getWave, git, makeRepo, prompts, spec, taskEntry, taskId, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, caseTests, fakeRecord, getWave, git, makeRepo, spec, taskEntry, taskId, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
 import { callAction } from "../core.ts";
 import { unlockFile } from "../base/lock.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
+import { stubTaskRunners } from "../actions/actions-test-kit.ts";
+import { readAgentRecords } from "../agents/agent-runs.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, lockWave, readWave, waveLockPath } from "./wave-store.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 const test = caseTests();
@@ -25,24 +29,31 @@ describe("waves", () => {
     await writeTask(orphan);
     // Another wave's record is no orphan of this task.
     await writeTask({ ...fakeRecord(taskId(2), repo), title: "feat: Task a", wave: waveId(2, 3) });
+    const startRunner = stubTaskRunners();
     expect(await startWaveTasks(id)).toEqual(["a"]);
     expect(taskOf(await getWave(id), "a")).toMatchObject({ taskId: taskId(1), sessionId: orphan.sessionId });
     expect((await listTasks()).map((record) => record.id)).toEqual([taskId(1), taskId(2)]);
-    expect(prompts()).toEqual([]);
+    expect(startRunner).not.toHaveBeenCalled();
+    startRunner.mockRestore();
   });
 
-  test("the startable tasks launch together: every Pi started before any launch ended", async () => {
+  test("the startable tasks launch together: every runner started before any launch ended", async () => {
     // The tasks poke their wave once they rest.
     installStandInRunners(["wave"]);
+    agents.isolated();
     const repo = makeRepo();
+    // Each new pi-slot's hook holds its runner, before the task has a state, until the gate opens.
+    const [held, gate] = [join(caseDir, "held"), join(caseDir, "gate")];
+    mkdirSync(held);
+    const hold = `touch ${held}/$$; until [ -e ${gate} ]; do sleep 0.05; done`;
+    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ hooks: { after_create: [["sh", "-c", hold]] }, gates: [] }));
+    git(repo, "commit", "--quiet", "-am", "a held hook");
     git(repo, "branch", "main-factory-w9");
     const id = waveId(2, 6);
     await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a"), taskEntry("b")] });
-    const gate = join(caseDir, "gate");
-    process.env.FAKE_PI_GATE = gate;
     const starting = startWaveTasks(id);
-    await until(() => prompts().length === 2);
+    await until(() => readdirSync(held).length === 2);
     expect((await readWave(id)).fold.tasks.map((task) => task.started)).toEqual([false, false]);
     writeFileSync(gate, "");
     expect(await starting).toEqual(["a", "b"]);
@@ -56,7 +67,8 @@ describe("waves", () => {
     git(repo, "branch", "main-factory-w9");
     const id = waveId(2, 4);
     await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a"), taskEntry("b")] });
+    const tasks = [taskEntry("a"), taskEntry("b")];
+    await appendWaveEvent(id, { kind: "tasks", tasks });
     const stopped = new AbortController();
     stopped.abort();
     expect(await startWaveTasks(id, undefined, stopped.signal)).toEqual([]);
@@ -68,7 +80,8 @@ describe("waves", () => {
     expect(await listTasks()).toEqual([]);
     expect(git(repo, "branch", "--format=%(refname:short)")).toBe("main\nmain-factory-w9");
     expect((await readWave(id)).fold.tasks.map((task) => task.started)).toEqual([false, false]);
-    expect(prompts()).toEqual([]);
+    // No runner got as far as launching a coder, which would leave an agent record.
+    for (const task of tasks) expect(await readAgentRecords({ kind: "task", id: task.id })).toEqual([]);
   });
 
   test("a task whose passed predecessors conflict stays pending: repeated starts record no launch, and tasks.cancel works", async () => {

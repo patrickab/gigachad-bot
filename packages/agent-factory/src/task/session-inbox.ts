@@ -1,6 +1,6 @@
 /**
  * What is read of a task's Pi session from outside it: its factory states, the task's main
- * branch and its inbox, the file of messages a runner (`runner.ts`) sends to Pi as follow-ups.
+ * branch and its inbox, the file of messages a runner (`runner.ts`) sends to the task's agent.
  * - An inbox line is `{"text": ...}\n`; `<inbox>.read` holds how many bytes were sent, written atomically before the
  *   send, so no line goes out twice
  * - A withdrawn line is blanked in place: the offsets of the lines around it hold
@@ -11,7 +11,7 @@ import { rebuild } from "./state.ts";
 import type { StateData } from "../answers.ts";
 import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 
-/** Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). */
+/** Set to `1` in the agent values of a runner's agent: it holds a task's session (`actions/factory-call.ts` reads it). */
 export const TASK_SESSION_ENV = "FACTORY_TASK_SESSION";
 
 /** The `factory-state` entries of the session file so far: how many, and the data of the last one. */

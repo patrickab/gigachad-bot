@@ -142,7 +142,6 @@ export interface ReviewData {
   /** The review's UI checks; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   model: string | null;
-  sessionFile: string | null;
   usage: Usage;
   wallMs: number;
 }
@@ -359,8 +358,6 @@ export type WaveOverrides = Pick<StoredSettings, "models" | "roles" | "maxRounds
 /** The thinking levels of a wave's orchestrator, lowest first. */
 export const THINKING_LEVELS = ["low", "medium", "high"] as const;
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
-/** How an agent runs: an assignment of a warm Pi in a pi-slot host, or a session of harness-bridge's engine. */
-export type AgentWay = "pi" | "thread";
 /** A cross-repository dependency of a plan wave: the primary checkout of the other repository and the full sha it is provided at. */
 export interface WaveDependency { repo: string; commit: string }
 /**
@@ -386,8 +383,6 @@ export interface WaveDeclaration {
   branch: string;
   target: string;
   base: string;
-  /** How the wave's agents run, fixed at declaration; absent in older records: `pi`. Stored only: not part of a `WaveView`. */
-  way?: AgentWay;
   after?: string[];
   /** The gate proof of `base` its tasks wait for (`proveCentral` in `central/proof.ts`); a `proof` event replaces it in the fold, whose flaky names reach the reviewer. */
   proof?: string;
@@ -429,7 +424,7 @@ export type WaveUpdate = { at: string; key: string | null; fields: string[] };
 /** A scout as a view row: `usage` its own calls (cost in dollars, unrounded; null: unknown), `context` the tokens its session holds now. */
 export type ScoutRow = { id: string; concern: string; state: ScoutState | "interrupted"; usage: Usage | null; context: number | null };
 /** A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. */
-export interface WaveView extends Omit<WaveDeclaration, "overrides" | "way" | "after" | "base" | "contracts"> {
+export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts"> {
   /** The ids of the waves it waits for (`queued` until every one passed its review), `[]` when none. */
   after: string[];
   /** A started wave not final: the waves of `after` not merged, whose change its branch was started on (`afterLook`); else []. */

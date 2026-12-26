@@ -39,6 +39,10 @@
 //   extension's input handler took) starts no run and gets no `agent_settled`: the turn-handled record is appended
 //   (`TURN_HANDLED_COMMAND`, still under the turn's writer lock), then the turn ends in event order once Pi is idle,
 //   `TURN_HANDLED_WITHOUT_RUN` as the stored reading gives it
+// - A stop always comes to an end (`stopWithinLimit`): a turn still running `ABORT_SETTLE_LIMIT_MS` after it was asked
+//   to stop has its Pi process ended (`isEndedByStop`). The service then appends the turn-interrupted record itself
+//   (`TURN_INTERRUPTED_TYPE`), so the file reads the turn as interrupted, and ends it so; the next turn starts a new
+//   process from the file
 // - Every turn ends in `endTurn`: the owner's `ending`, then `turn.ended` and the owner's `ended` in one synchronous
 //   step, so no client sees the end of a turn that still counts as running
 // - A run Pi started by itself opens with a marker the engine's extension wrote (`piExtension.ts`): with no turn active,
@@ -47,7 +51,8 @@
 //   message or entry); `sessions.ts` records it as an own write
 // - Operation groups: `observe` hands them every Pi event after this session took it, `inEventOrder` runs a step of
 //   theirs between two events (a steer is sent there, so it never races the settle check), `request` sends Pi a
-//   command, `activeTurnKey` names the running turn, `abortTurn` stops it (also one whose prompt is still on its way)
+//   command, `activeTurnKey` names the running turn, `abortTurn` stops it (also one whose prompt is still on its way),
+//   inside `stopWithinLimit`
 // - `send` writes Pi a record it answers with none (a dialog's `extension_ui_response`); `exited` resolves once the
 //   process is gone, for whatever reason, once per process: a closed or crashed session's next process is a new
 //   `LiveSession`. `onExit` listeners run in event order when the process is gone, before its active turn ends
@@ -95,9 +100,11 @@ import {
   messageAt,
   readConversation,
   TURN_HANDLED_WITHOUT_RUN,
+  TURN_INTERRUPTED_TYPE,
   TURN_LEFT_WITHOUT_END,
   TURN_MARKER_TYPE,
 } from "../transcriptItems";
+import { appendToSessionFile } from "./recordedChange";
 import type { ServiceApi } from "./server";
 import type { SessionFileCache } from "./sessionFiles";
 import { readToolGate } from "./toolHooks";
@@ -136,9 +143,15 @@ type ActiveTurn = {
   ended: ReturnType<typeof Promise.withResolvers<TurnResult>>;
   isPromptAccepted: boolean;
   isAbortRequested: boolean;
+  /** Set by the first stop: ends the Pi process unless the turn ends before. */
+  stopDeadline?: ReturnType<typeof setTimeout>;
+  isEndedByStop?: boolean;
 };
 
 type PiState = { isStreaming: boolean; isCompacting: boolean; pendingMessageCount: number };
+
+/** How long a turn asked to stop may go on before its Pi process is ended. */
+export const ABORT_SETTLE_LIMIT_MS = 30_000;
 
 /** The shortest time between two previews of a streaming message that only change items already announced. */
 export const PREVIEW_INTERVAL_MS = 250;
@@ -359,11 +372,14 @@ export class LiveSession {
       if (disposition === "handled") await this.endHandledTurn(key);
       else if (turn.isAbortRequested) await this.request({ type: "abort" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      // The refusal is the turn's result, also when Pi is gone and cannot take this
-      await this.request({ type: "prompt", message: `/${TURN_REFUSED_COMMAND}` }).catch(() => undefined);
-      this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message }));
-      throw error;
+      // A turn whose Pi a stop ended is no refused one: the process's exit ends it interrupted
+      if (!turn.isEndedByStop) {
+        const message = error instanceof Error ? error.message : String(error);
+        // The refusal is the turn's result, also when Pi is gone and cannot take this
+        await this.request({ type: "prompt", message: `/${TURN_REFUSED_COMMAND}` }).catch(() => undefined);
+        this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message }));
+        throw error;
+      }
     }
     return { result: turn.ended.promise };
   }
@@ -385,6 +401,32 @@ export class LiveSession {
     if (turn.isPromptAccepted) await this.request({ type: "abort" });
   }
 
+  /**
+   * Runs `requestStop`, the requests that stop the active turn. A Pi that does not end the turn in time is ended,
+   * which fails the requests it left unanswered; that failure is not rethrown.
+   */
+  async stopWithinLimit(requestStop: () => Promise<void>): Promise<void> {
+    const turn = this.activeTurn;
+    if (turn !== null) turn.stopDeadline ??= setTimeout(() => this.endByStop(turn), ABORT_SETTLE_LIMIT_MS);
+    try {
+      await requestStop();
+    } catch (error) {
+      if (!turn?.isEndedByStop) throw error;
+    }
+  }
+
+  /** Whether the active turn's Pi process was ended because the turn did not stop. */
+  get isEndedByStop(): boolean {
+    return this.activeTurn?.isEndedByStop === true;
+  }
+
+  private endByStop(turn: ActiveTurn): void {
+    if (!this.piProcess.isRunning) return;
+    turn.isEndedByStop = true;
+    console.error(`Pi session ${this.id}: the turn did not stop within ${ABORT_SETTLE_LIMIT_MS} ms; Pi is ended`);
+    void this.close();
+  }
+
   /** What the session's Pi process and all it started used; `null` once it exited. */
   resourceUsage(): ResourceUsage | null {
     return this.piProcess.resourceUsage();
@@ -403,7 +445,14 @@ export class LiveSession {
 
   private async takeExit(): Promise<void> {
     for (const listener of this.exitListeners) await listener();
-    await this.endTurn(TURN_LEFT_WITHOUT_END);
+    const turn = this.activeTurn;
+    if (!turn?.isEndedByStop) return this.endTurn(TURN_LEFT_WITHOUT_END);
+    const record = { type: "custom", customType: TURN_INTERRUPTED_TYPE, data: { turn: turn.key } };
+    try {
+      await appendToSessionFile(this.sessionFiles, this.file, [record]);
+    } finally {
+      await this.endTurn({ status: "interrupted" });
+    }
   }
 
   private async takeEvent(event: PiRecord): Promise<void> {
@@ -615,6 +664,7 @@ export class LiveSession {
     const turn = this.activeTurn;
     if (turn === null) return;
     await turn.listener.ending();
+    clearTimeout(turn.stopDeadline);
     this.activeTurn = null;
     // No await from here to `ended`: whoever sees `turn.ended` can send at once.
     this.appendEvent({ type: "turn.ended", turn: encodeTurnId(this.id, turn.key), result });

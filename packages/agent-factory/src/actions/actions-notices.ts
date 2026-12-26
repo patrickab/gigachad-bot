@@ -8,7 +8,7 @@
  * - No action here has a view: no role's `factory` tool offers them
  * - Built by `noticesNamespace`: the namespaces' notices come in from `namespaces.ts`, which imports this module
  */
-import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, obj, opt, str } from "harness-bridge/schema";
 import { action, namespace } from "./action.ts";
 import { claimNotices, releaseSendings } from "../notify/notified.ts";
 import { scoutNoticeKey, type NamespaceNotices } from "../notify/notify.ts";

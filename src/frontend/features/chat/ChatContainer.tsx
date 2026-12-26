@@ -6,7 +6,8 @@
  */
 "use client"
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { Passages } from "@/components/content/passages/Passages"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
@@ -154,6 +155,10 @@ export function ChatContainer({
   composerLeading,
   composerNotice,
 }: ChatContainerProps) {
+  // While the saved chat or the first answer is on its way
+  const isEmpty = messages.length === 0 && !historyLoading
+  useEffect(() => { if (!isEmpty) loadMarkdownRenderer() }, [isEmpty])
+
   // The chat whose first message was sent here: only that move to the bottom animates, a loading history jumps
   const [launchedChatId, setLaunchedChatId] = useState<string | null>(null)
   const [previewTarget, setPreviewTarget] = useState<{ messageIndex: number; name: string } | null>(null)
@@ -207,7 +212,7 @@ export function ChatContainer({
   useTextHighlights(scrollRef, current?.highlight ?? null)
 
   // A chat known to be empty lifts the composer to just below the column's middle. A loading one keeps it at the bottom
-  const dock = useComposerDock(messages.length === 0 && !historyLoading)
+  const dock = useComposerDock(isEmpty)
   const { mountColumn } = dock
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
 

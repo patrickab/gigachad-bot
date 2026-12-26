@@ -1,8 +1,7 @@
 /**
  * The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`;
  * `tasks.wait` over waves: `actions-waves.test.ts`.
- * - Real runners: a start that fails, two tasks in turn, a wait for a pi-slot, a cancel of a running task and a message
- *   through a new runner. What an action answers, records or sends to a runner is read from a stub or a stand-in
+ * - Real runners: a start that fails, two tasks in turn, a wait for a pi-slot and a cancel of a running task. What an action answers, records or sends to a runner is read from a stub or a stand-in
  */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -14,7 +13,7 @@ import { ACTIONS } from "./namespaces.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize } from "../task/task-views.ts";
-import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, stateOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
 import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -26,10 +25,24 @@ import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } 
 import { startableKeys } from "../wave/wave-tasks.ts";
 import { updateWorkspace, type WorkspaceRecord } from "../workspace/workspaces.ts";
 import type { AgentLaunch, State, TaskAgents, TaskView, TimelineEntry, WaveView } from "../answers.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { SNAPSHOT_VERSION, type StartPayload } from "../task/state.ts";
+import { busyUntilAborted, fakePiPrompt, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { sessionThread } from "../agents/agent-runs.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
+
+/** From now on the coders of `repo`'s tasks are threads of the fake Pi engine. */
+function runThreadCoders(repo: string): void {
+  agents.isolated();
+  useFakePiModels(repo);
+}
+
+/** A started task whose thread coder plays `request`. */
+const startThreadTask = async (repo: string, request: string, title = "feat: add b"): Promise<TaskRecord> =>
+  recordOf((await callAction("tasks.start", { title, request }, { cwd: repo })) as TaskView);
 afterEach(() => mock.restore());
 
 /** Commits `file` on `branch` through a folder of its own, removed after: the branch is checked out nowhere else. */
@@ -187,7 +200,7 @@ describe("task actions", () => {
   });
 
   test("tasks.start whose pi exits before it answers fails and leaves no record or branch", async () => {
-    process.env.FAKE_PI_EXIT = "1";
+    agents.unreachable();
     const repo = makeRepo();
     await expectError(callAction("tasks.start", { title: "feat: Add b", request: "add b.txt" }, { cwd: repo }), "failed");
     expect(await listTasks()).toEqual([]);
@@ -310,9 +323,9 @@ describe("task actions", () => {
   });
 
   test("cancel of a running task stops its runner first; remove refuses while it runs", async () => {
-    process.env.FAKE_PI_HOLD = "1";
     const repo = makeRepo();
-    const record = await startTask(repo);
+    runThreadCoders(repo);
+    const record = await startThreadTask(repo, fakePiPrompt(busyUntilAborted()));
     await until(async () => (await stateOf(record)) === "running");
     const running = (await callAction("tasks.get", { id: record.id })) as TaskView;
     expect([running.running, running.actions]).toEqual([true, ["tasks.cancel", "tasks.message"]]);
@@ -326,11 +339,11 @@ describe("task actions", () => {
 
   test("with one pi-slot a start waits its turn, shown on the task; a cancelled waiting one frees nothing", async () => {
     setMachine({ agentSlots: 1 });
-    process.env.FAKE_PI_HOLD = "1";
     const repo = makeRepo();
+    runThreadCoders(repo);
     const holder = (await acquireSlot({ repo, checkout: { commit: git(repo, "rev-parse", "main") }, owner: { kind: "plan", id: "holder" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
-    const second = await startTask(repo, "feat: Add c");
-    const third = await startTask(repo, "feat: Add d");
+    const second = await startThreadTask(repo, fakePiPrompt(busyUntilAborted()), "feat: Add c");
+    const third = await startThreadTask(repo, fakePiPrompt(busyUntilAborted()), "feat: Add d");
     const waits = async (record: TaskRecord) => ((await callAction("tasks.get", { id: record.id })) as TaskView).waitingForSlot;
     expect([await waits(second), await waits(third)]).toEqual(["pi-slot", "pi-slot"]);
     await callAction("tasks.cancel", { id: second.id });
@@ -341,16 +354,23 @@ describe("task actions", () => {
   }, 30_000);
 
   test("two tasks of a repository one after the other run in the same pi-slot, free after, each branch holding its work", async () => {
-    process.env.FAKE_PI_SCRIPT = JSON.stringify(["task", "running:start", "answer", "run", "fix", "blocked:gates", "settle"]);
     const repo = makeRepo();
-    const first = await startTask(repo, "feat: Add b");
+    // A round gate that always fails leaves each task blocked, its work unmerged on its branch.
+    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], task_gates: [["false"]] }));
+    git(repo, "commit", "--quiet", "--all", "-m", "gates");
+    runThreadCoders(repo);
+    const request = fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n"), reply("added fix.txt"));
+    const first = await startThreadTask(repo, request, "feat: Add b");
     await until(async () => (await stateOf(first)) === "blocked" && (await runnerEnded(first)));
-    const second = await startTask(repo, "feat: Add c");
+    const second = await startThreadTask(repo, request, "feat: Add c");
     await until(async () => (await stateOf(second)) === "blocked" && (await runnerEnded(second)));
     const { slots } = await lookPiSlots();
     expect(slots.map(({ slot, owner }) => [slot.repo, owner])).toEqual([[repo, null]]);
     expect([readlinkSync(await sessionCwd(first)), readlinkSync(await sessionCwd(second))]).toEqual([slots[0]!.slot.dir, slots[0]!.slot.dir]);
-    for (const record of [first, second]) expect(git(repo, "show", `refs/heads/${record.branch}:fix.txt`)).toBe("fixed in round 1");
+    for (const record of [first, second]) {
+      expect(git(repo, "show", `refs/heads/${record.branch}:fix.txt`)).toBe("fixed");
+      expect(await sessionThread({ dir: record.sessionDir, id: record.sessionId })).not.toBeNull();
+    }
   }, 30_000);
 
   test("remove refuses unmerged commits unless force, and says it dropped them", async () => {
@@ -458,13 +478,12 @@ describe("runner environment", () => {
     const started = (await callAction("tasks.start", { title: "feat: t", request: "r" }, { cwd: repo, env })) as TaskView;
     expect(startRunner.mock.calls.map(([runner]) => runner.env)).toEqual([env]);
     await callAction("tasks.remove", { id: started.id });
-    startRunner.mockRestore();
+    startRunner.mockClear();
 
     const record = await writeRestingTask(repo);
     await callAction("tasks.message", { id: record.id, text: "more" }, { env });
-    await until(() => noted("env").length === 1);
-    expect(noted<{ secret?: string }>("env").map((seen) => seen.secret)).toEqual([undefined]);
-    expect(prompts()).toEqual(["From the supervisor:\nmore"]);
+    expect(startRunner.mock.calls.map(([runner]) => runner.env)).toEqual([env]);
+    expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nmore"]]);
   }, 30_000);
 
 });

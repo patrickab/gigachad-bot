@@ -19,11 +19,14 @@ interface ListedFolder {
   children?: FileTreeNode[] | null
 }
 
-/** Whether the listed `nodes` hold the node reached by `names` from them, walking one segment per level. */
+/** Whether a tree node can hold others; a folder that was not listed yet has no `children`. */
+export const isFolderNode = (node: FileTreeNode): boolean => node.type !== "file"
+
+/** Whether the listed `nodes` hold the node reached by `names` from them, walking one segment per level. What lies in an unlisted folder counts as held. */
 function isListed(nodes: FileTreeNode[] | null | undefined, names: string[], depth = 0): boolean {
   const node = nodes?.find((candidate) => candidate.name === names[depth])
   if (!node) return false
-  return depth === names.length - 1 || isListed(node.children, names, depth + 1)
+  return depth === names.length - 1 || (isFolderNode(node) && !node.children) || isListed(node.children, names, depth + 1)
 }
 
 /**

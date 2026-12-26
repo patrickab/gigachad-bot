@@ -1,3 +1,4 @@
+// Tests of the task timeline view, rendered from fixed entries of `tasks.timeline`.
 import { describe, expect, it } from "vitest"
 import { render, within } from "@testing-library/react"
 import type { FactoryTimelineEntry } from "@/lib/domain/factory"
@@ -15,7 +16,7 @@ const ENTRIES = [
   { at: "", kind: "gate", data: { round: 2, phase: "gates", argv: ["factory/gates.sh"], exitCode: null, killed: true, durationMs: 60000, outputTail: "" } },
   {
     at: "", kind: "review",
-    data: { round: 2, status: "ok", approved: false, findings: [{ file: "src/a.ts", line: 12, severity: "blocker", text: "Leaks the handle" }], model: "haiku", sessionFile: "", usage: USAGE, wallMs: 4000 },
+    data: { round: 2, status: "ok", approved: false, findings: [{ file: "src/a.ts", line: 12, severity: "blocker", text: "Leaks the handle" }], model: "haiku", usage: USAGE, wallMs: 4000 },
   },
   { at: "", kind: "state", data: { state: "blocked", round: 2, reason: "max_rounds" } },
 ] as unknown as FactoryTimelineEntry[]
@@ -126,12 +127,12 @@ describe("TaskTimeline", () => {
     expect(round.getByText("after gaps in the repository map")).toBeTruthy()
   })
 
-  it("reads the trigger tests and a review without model, session file or finding line", () => {
+  it("reads the trigger tests and a review without model or finding line", () => {
     const entries = [
       { at: "", kind: "round", data: { round: 1, trigger: "tests" } },
       {
         at: "", kind: "review",
-        data: { round: 1, status: "ok", approved: false, findings: [{ file: "src/b.ts", line: null, severity: "major", text: "Misses a case" }], model: null, sessionFile: null, usage: USAGE, wallMs: 1000 },
+        data: { round: 1, status: "ok", approved: false, findings: [{ file: "src/b.ts", line: null, severity: "major", text: "Misses a case" }], model: null, usage: USAGE, wallMs: 1000 },
       },
     ] as unknown as FactoryTimelineEntry[]
     const view = render(<TaskTimeline entries={entries} usage={null} error="" />)

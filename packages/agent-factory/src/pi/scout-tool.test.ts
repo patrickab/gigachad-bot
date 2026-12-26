@@ -1,5 +1,5 @@
 /**
- * The `scout` tool on the real core, the scout's child the fake `pi` of `core-test-kit.ts`: a report reaches a coder or
+ * The `scout` tool on the real core, a real scout a thread of the fake Pi engine: a report reaches a coder or
  * a supervisor exactly once, and a stopped wait leaves no process behind. One test runs a scout and every CLI child; the
  * others start idle scouts from this process (`startInProcess`) and end them themselves, and all but the stopped wait
  * also read them here (`answerInProcess`).
@@ -18,11 +18,14 @@ import { namespaceNotices } from "../actions/namespaces.ts";
 import { actionView, callFactoryTool } from "../actions/factory-tool.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
 import { scoutDirOf, scoutDirs, type ScoutView } from "../agents/scouts.ts";
-import { createScoutTracker, scoutEnded } from "./scout-tool.ts";
-import * as cliCalls from "./tool.ts";
+import { createScoutTracker, scoutEnded } from "../actions/scout-tool.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import * as cliCalls from "../actions/factory-call.ts";
 
 const TEST_TIMEOUT_MS = 120_000;
 setDefaultTimeout(TEST_TIMEOUT_MS);
+const agents = useInProcessAgents();
 const REPORT = "RESULT\nthe answer\n\nKEY FACTS\n- a.txt:1 holds a";
 useCoreFixture();
 
@@ -103,8 +106,11 @@ describe("a supervisor's scouts", () => {
   });
 
   test("wait: true answers the report and claims its notice, so no factory report repeats it", async () => {
+    agents.isolated();
+    useFakePiModels(ctx.cwd);
     const tracker = createScoutTracker({ isCoder: () => false });
-    const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"], wait: true }, undefined, ctx);
+    const concern = fakePiPrompt(reply(JSON.stringify({ report: REPORT })));
+    const { result } = await tracker.call({ concern, writes: ["map/a/b"], wait: true }, undefined, ctx);
     expect(result).toMatchObject({ timedOut: false, scout: { state: "done" } });
     expect((await readDelivered()).has(scoutNoticeKey(result.scout.id))).toBe(true);
   });

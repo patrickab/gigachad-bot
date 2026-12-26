@@ -5,16 +5,18 @@ import { join } from "node:path";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
 import { waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
-import { caseDir, expectError, fakeRecord, makeRepo, prompts, registeredRepo, RUN, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, expectError, fakeRecord, makeRepo, messagesTaken, registeredRepo, RUN, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { readTask, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveView } from "../answers.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { untoldContractChanges } from "./wave-record.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 const STORE = "team/plan";
@@ -234,10 +236,12 @@ describe("the runner's check", () => {
     data.memories["run/contract/api/answer"] = ["{ok, edited}"];
     writeStore(storeRoot, STORE, data);
     rmSync(join(storeRoot, STORE, "run/contract/api/errors/codes.json"));
+    agents.isolated();
 
     await callAction("tasks.message", { id: ID_4, text: "go on" });
-    await until(() => prompts().some((message) => message.startsWith("From the supervisor:\ngo on")), 20_000);
-    const sent = prompts().find((message) => message.startsWith("From the supervisor:\ngo on")) as string;
+    await until(async () => (await messagesTaken(record)).length > 0, 20_000);
+    const [sent] = await messagesTaken(record);
+    expect(sent).toStartWith("From the supervisor:\ngo on");
     // The note names each fact that differs and its new text.
     expect(["run/contract/api/answer", "{ok, edited}", "run/contract/api/errors/codes"].every((fact) => sent.includes(fact))).toBe(true);
     expect((await readTask(ID_4)).contracts?.api).toEqual(stampOf(await readContract(STORE, "api")));

@@ -46,25 +46,26 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/base/git.ts`](base/git.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](base/home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](base/lock.ts.md)
+- [`packages/agent-factory/src/base/release-roots.ts`](base/release-roots.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](base/release-users.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](base/run.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReleaseChecks`](#interface-ReleaseChecks) | interface | ×0 | ×0 | What a release passes before it becomes current. | `packages/agent-factory/src/release.ts:132-137` |
-| [`SCENARIOS_DIR`](#interface-SCENARIOS_DIR) | constant | ×0 | ×0 | The end-to-end scenario tests, relative to the repository. | `packages/agent-factory/src/release.ts:180` |
-| [`promote`](#interface-promote) | function | ×0 | ×0 | Promote (contract `factory-release`): builds the release of `commit` of `repo` and, when it moves forward and passes… | `packages/agent-factory/src/release.ts:188-219` |
-| [`rollback`](#interface-rollback) | function | ×0 | ×0 | Rollback: swaps `current` and `previous`. One-time scripts of the release it leaves stay applied; it names them. | `packages/agent-factory/src/release.ts:222-244` |
-| [`status`](#interface-status) | function | ×0 | ×0 | Status: the current and previous release and the commits of `repo`'s `HEAD` that wait for a promotion. | `packages/agent-factory/src/release.ts:247-260` |
+| [`ReleaseChecks`](#interface-ReleaseChecks) | interface | ×0 | ×0 | What a release passes before it becomes current. | `packages/agent-factory/src/release.ts:133-138` |
+| [`SCENARIOS_DIR`](#interface-SCENARIOS_DIR) | constant | ×0 | ×0 | The end-to-end scenario tests, relative to the repository. | `packages/agent-factory/src/release.ts:181` |
+| [`promote`](#interface-promote) | function | ×0 | ×0 | Promote (contract `factory-release`): builds the release of `commit` of `repo` and, when it moves forward and passes… | `packages/agent-factory/src/release.ts:189-220` |
+| [`rollback`](#interface-rollback) | function | ×0 | ×0 | Rollback: swaps `current` and `previous`. One-time scripts of the release it leaves stay applied; it names them. | `packages/agent-factory/src/release.ts:223-245` |
+| [`status`](#interface-status) | function | ×0 | ×0 | Status: the current and previous release and the commits of `repo`'s `HEAD` that wait for a promotion. | `packages/agent-factory/src/release.ts:248-261` |
 
 <a id="interface-ReleaseChecks"></a>
 
-**`ReleaseChecks`** · `packages/agent-factory/src/release.ts:132-137` · interface · ×0 files · ×0 uses
+**`ReleaseChecks`** · `packages/agent-factory/src/release.ts:133-138` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ReleaseChecks
@@ -74,7 +75,7 @@ What a release passes before it becomes current.
 
 <a id="interface-SCENARIOS_DIR"></a>
 
-**`SCENARIOS_DIR`** · `packages/agent-factory/src/release.ts:180` · constant · ×0 files · ×0 uses
+**`SCENARIOS_DIR`** · `packages/agent-factory/src/release.ts:181` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCENARIOS_DIR
@@ -84,7 +85,7 @@ The end-to-end scenario tests, relative to the repository.
 
 <a id="interface-promote"></a>
 
-**`promote`** · `packages/agent-factory/src/release.ts:188-219` · function · ×0 files · ×0 uses
+**`promote`** · `packages/agent-factory/src/release.ts:189-220` · function · ×0 files · ×0 uses
 
 ```ts
 export async function promote(repo: string, commit: string, checks: ReleaseChecks = RELEASE_CHECKS): Promise<string>
@@ -95,7 +96,7 @@ passes `checks`, makes it current. Answers what it did, one line each.
 
 <a id="interface-rollback"></a>
 
-**`rollback`** · `packages/agent-factory/src/release.ts:222-244` · function · ×0 files · ×0 uses
+**`rollback`** · `packages/agent-factory/src/release.ts:223-245` · function · ×0 files · ×0 uses
 
 ```ts
 export async function rollback(repo: string): Promise<string>
@@ -105,7 +106,7 @@ Rollback: swaps `current` and `previous`. One-time scripts of the release it lea
 
 <a id="interface-status"></a>
 
-**`status`** · `packages/agent-factory/src/release.ts:247-260` · function · ×0 files · ×0 uses
+**`status`** · `packages/agent-factory/src/release.ts:248-261` · function · ×0 files · ×0 uses
 
 ```ts
 export async function status(repo: string): Promise<string>

@@ -2,9 +2,9 @@
 
 Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 
-gigachad-bot and agent-factory use this library so that their code does not have to know how a particular agent program (a harness, such as Pi) works. They still name Pi to connect and as the harness their agents run on by default, and agent-factory runs its agents on Pi processes of its own, past this library, unless the machine's settings turn the engine on for them. The operations and events not every harness offers are named capabilities that callers can check first; a built-in tool or extra setting a harness cannot apply has none, and an agent definition holding it is refused.
+gigachad-bot and agent-factory use this library so that their code does not have to know how a particular agent program (a harness, such as Pi) works. They still name Pi to connect and as the harness their agents run on by default for agent-factory, which runs all its agents as threads of this library's engine. The operations and events not every harness offers are named capabilities that callers can check first; a built-in tool or extra setting a harness cannot apply has none, and an agent definition holding it is refused.
 
-`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. For a thread's setup, `places/` merges global, role, project and per-thread settings into one agent definition and completes its Pi settings for the engine; `roles/` runs a reusable agent description as a session and returns its result. During a session the agent calls the application's own tools through the server in `tools/`. `conformance/` tests an engine against a large part of what the contract's comments promise.
+`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. For a thread's setup, `places/` merges global, role, project and per-thread settings into one agent definition and completes its Pi settings for the engine; `roles/` runs a reusable agent description as a session and returns its result. During a session the agent calls the application's own tools through the server in `tools/`. `conformance/` tests an engine against a large part of what the contract's comments promise. `schema/` passes Pi's schema library on to consumers whose own code is to name no Pi package.
 
 ## Boundaries
 
@@ -30,6 +30,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`pi/`](src/pi.md)                                  | The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent. |
 | [`places/`](src/places.md)                          | Works out an agent thread's full setup by merging global, role, project and per-thread settings. |
 | [`roles/`](src/roles.md)                            | Loads reusable agent descriptions (roles) from files and runs them as agent sessions that return a result. |
+| [`schema/`](src/schema.md)                          | ? |
 | [`skills/`](src/skills.md)                          | Looks up the user's personal skills on disk, so a person can list them and call one by name. |
 | [`tools/`](src/tools.md)                            | The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP. |
 | [`contextBreakdown.ts`](src/contextBreakdown.ts.md) | Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens. |
@@ -43,6 +44,8 @@ gigachad-bot and agent-factory use this library so that their code does not have
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/`](../agent-factory/scripts.md)
+- [`packages/agent-factory/src/scenarios/`](../agent-factory/src/scenarios.md)
 - [`packages/agent-factory/src/task/`](../agent-factory/src/task.md)
 - [`src/frontend/lib/domain/`](../../src/frontend/lib/domain.md)
 
@@ -50,9 +53,9 @@ gigachad-bot and agent-factory use this library so that their code does not have
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](src/pi/client.ts.md#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
+| [`stopService`](src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
