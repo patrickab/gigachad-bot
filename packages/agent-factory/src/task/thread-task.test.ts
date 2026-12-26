@@ -23,20 +23,17 @@ import type { AgentSession } from "../agents/agent-contexts.ts";
 import * as messageClient from "../agents/message-client.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { agentSessionEntries, modelRequests, transcriptItems } from "../agents/thread-transcript.ts";
-import { toolServerPaths } from "../agents/tool-server.ts";
 import { TIERS, type StoredSettings } from "../answers.ts";
 import { connectEngine } from "../base/engine.ts";
-import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { coderKind } from "../plan/coder-kind.ts";
 import { type CoderSeat, coderSeat } from "../wave/coder-seat.ts";
 import { useInProcessAgents, useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 import { readWave } from "../wave/wave-store.ts";
 import { commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, makeRepo, messagesTaken, recordOf, runnerEnded, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, writeRestingTask, writeSession } from "./core-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, makeRepo, messagesTaken, recordOf, runnerEnded, stateEntry, stateOf, stopToolServer, TASK_ENTRY, useCoreFixture, writeRestingTask, writeSession } from "./core-test-kit.ts";
 import { registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { liveRunners, taskInboxPath } from "./launch.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE } from "./output-limits.ts";
@@ -57,13 +54,6 @@ const COMMIT_MESSAGE_ASK = "Write its commit message";
 
 /** The coder's question to its supervisor, which pauses its task. */
 const askSupervisor = callServerTool("factory", "factory_message", { action: "ask", to: "supervisor", message: "QUESTION?" });
-
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  if (!existsSync(lock)) return;
-  const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
-}
 
 /** `text` before and after the last `mark` in it. */
 function splitAtLast(text: string, mark: string): [before: string, after: string] {
@@ -600,6 +590,10 @@ describe("the messages of the coder's pool", () => {
       const { record, seat } = await pausedTask();
       const inboxPath = taskInboxPath(record.id);
       appendFileSync(inboxPath, `${JSON.stringify({ text: "From the supervisor:\nOLDER-LINE" })}\n`);
+      const isLineTakenOver = async () => (await readInboxOffset(inboxPath)) === statSync(inboxPath).size;
+      // The resumed run stays open until the line has reached the coder: one that waits at the merge gets a round of its own.
+      const heldBy = join(caseDir, "older-release-released");
+      const resumed = fakePiPrompt(streamedText(["one ", "two"], { pauseMs: 0, heldBy }), reply("read"));
       const offsetsAtPost: number[] = [];
       const say = messageClient.say;
       const posted = spyOn(messageClient, "say").mockImplementation(async (message) => {
@@ -607,13 +601,16 @@ describe("the messages of the coder's pool", () => {
         return say(message);
       });
       try {
-        await run(record, "From your orchestrator:\nOLDER-ARGUMENT");
+        const running = run(record, `From your orchestrator:\nOLDER-ARGUMENT ${resumed}`);
+        await until(isLineTakenOver, STATE_WAIT_MS);
+        writeFileSync(heldBy, "");
+        expect(await running).toBe(0);
       } finally {
         posted.mockRestore();
       }
 
       expect(offsetsAtPost).toEqual([0, 0]);
-      expect(await readInboxOffset(inboxPath)).toBe(statSync(inboxPath).size);
+      expect(await isLineTakenOver()).toBe(true);
       expect(await snapshotOf(record)).toMatchObject({ state: "done", round: 1 });
       expect([await readCount(record, "OLDER-ARGUMENT"), await readCount(record, "OLDER-LINE"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
     },

@@ -16,16 +16,13 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join } from "node:path";
 import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
-import { toolServerPaths } from "../agents/tool-server.ts";
 import { TIERS } from "../answers.ts";
-import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { writeStore } from "../base/store-test-kit.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import { callAction } from "../core.ts";
 import { commitSettings, fakePiEngine, git, until, type FakePiEngine } from "../base/base-test-kit.ts";
-import { caseDir, runnerEnded, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, runnerEnded, stopAllRunners, stopToolServer, useCoreFixture } from "../task/core-test-kit.ts";
 import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
@@ -113,11 +110,9 @@ function killService(pi: FakePiEngine): void {
 }
 
 async function stopServices(pi: FakePiEngine): Promise<void> {
-  const { lock } = toolServerPaths();
-  if (existsSync(lock)) {
-    const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
-    await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
-  }
+  // First: a runner still at work, as after a case's last wait, would start the tool server again while it stops.
+  await stopAllRunners();
+  await stopToolServer();
   await pi.stop();
 }
 
