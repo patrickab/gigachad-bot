@@ -27,7 +27,8 @@ const REPORT_TOOL = "factory_ask_supervisor";
 
 export const ORCHESTRATOR_NOTICE_TOKENS = 40_000;
 export const ORCHESTRATOR_NOTICE_TYPE = "factory-orchestrator-notice";
-const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", "ask_supervisor", "orchestration_done"];
+// By name alone: a thread's step tells no arguments, so any `factory_message` counts, not only its `ask`.
+const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", "factory_message", "ask_supervisor", "orchestration_done"];
 
 export type SessionEntry = { type: string; customType?: unknown; message?: unknown };
 export type OutputSpan = { tokens: number; isTold: boolean };
@@ -76,7 +77,7 @@ const opensOrchestratorSpan = (entry: SessionEntry): boolean =>
 export function dueOrchestratorNotice(entries: Iterable<SessionEntry>): string | null {
   const span = outputSpan(entries, opensOrchestratorSpan, ORCHESTRATOR_NOTICE_TYPE);
   if (span.isTold || span.tokens < ORCHESTRATOR_NOTICE_TOKENS) return null;
-  return `You have written ${ORCHESTRATOR_NOTICE_TOKENS} output tokens since your last result. Submit what you have through orchestration_done, or ask the supervisor through ask_supervisor.`;
+  return `You have written ${ORCHESTRATOR_NOTICE_TOKENS} output tokens since your last result. Submit what you have through orchestration_done, or ask the supervisor.`;
 }
 
 const opensRound = (entry: SessionEntry): boolean => isEntryOf(entry, "factory-round");

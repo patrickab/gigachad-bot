@@ -1,7 +1,7 @@
 /**
  * A session that holds no task (`pi/index.ts` chooses it): the notifier, the waves widget above the editor, the
- * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read` and the supervisor's commands (`/factory` models, show,
- * waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
+ * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read`, `factory_message` and the supervisor's commands
+ * (`/factory` models, show, waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
  * - `end` when the session gets a task: its notifier stops and the widget goes, a task's own session delivers nothing
  * - An engine session (RPC mode) records that this process delivers its notices while work it started is open
  *   (`recordDelivery`): once the process is gone the tool server delivers them. A terminal session is served by its own
@@ -25,6 +25,7 @@ import { registerBrainstormTools } from "./brainstorm-session.ts";
 import { recordToolFailures } from "./tool-failures.ts";
 import { defaultsCommand } from "./defaults-command.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
+import { registerPoolTool } from "./pool-tool.ts";
 import { startNotifier, type Notifier } from "../actions/notifier.ts";
 import type { ScoutTracker } from "../actions/scout-tool.ts";
 import { registerScoutTool } from "./scout-tool.ts";
@@ -97,9 +98,10 @@ export interface SupervisorSession {
 export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker): SupervisorSession {
   // A coder has no scout: it reads its files and the map, and asks.
   registerScoutTool(pi, scouts);
-  // A later task session's map tools replace this one by name. The supervisor's `map_read` waits hidden until the user
-  // asks for the factory, like the `factory` tool.
+  // A later task session's map tools replace this one by name. The supervisor's `map_read` and `factory_message` wait
+  // hidden until the user asks for the factory, like the `factory` tool.
   registerSupervisorMapRead(pi, "hidden");
+  registerPoolTool(pi, "hidden");
   recordToolFailures(pi, async () => ({ role: "supervisor", plan: null }));
   pi.registerCommand("factory-defaults", {
     description: "The repository's model tiers and the tier of each role, and where each comes from",

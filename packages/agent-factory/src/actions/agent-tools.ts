@@ -8,6 +8,8 @@
  *   (`plan/report-finding.ts`)
  * - `feedback` is granted to no role: it serves the threads an older release granted it, also when their call runs here
  *   (`isToolOfRole`), and stores a friction finding (`plan/report-finding.ts`)
+ * - `ask_supervisor` is granted to no new thread either: orchestrators that have it keep it, the others ask with
+ *   `factory_message`, which is not in this table (`agents/message-host.ts`)
  * - `factory` here is the thread's: its role is the thread record's, and `listingFor` lists each role the description
  *   and schema of its actions; the CLI child refuses an action outside the caller's role and scopes the orchestrator to
  *   its wave
@@ -605,11 +607,12 @@ export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[] = [SUPERVISOR_FACTORY_
 
 /**
  * Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent
- * role has `feedback`: only a thread an older release granted it can call it.
+ * role has `feedback` and the orchestrator `ask_supervisor`: only a thread an older release granted them can call them.
  */
 export function isToolOfRole(role: string, tool: string): boolean {
   if (role !== "supervisor" && !Object.hasOwn(ROLES, role)) return false;
   if (tool === FEEDBACK_TOOL_NAME) return role !== "supervisor";
+  if (tool === ASK_SUPERVISOR_TOOL.name) return role === "orchestrator";
   const { factoryTools, otherTools } = roleTools(role as ToolRole);
   return factoryTools.includes(tool) || (Array.isArray(otherTools) && otherTools.includes(tool));
 }

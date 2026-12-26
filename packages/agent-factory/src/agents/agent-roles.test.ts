@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { AGENT_ROLES, type ContextRole, ROLES, roleTools, threadServerTools, visibleTools } from "./agent-roles.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { compose } from "./context-launcher.ts";
+import { MESSAGE_TOOL_NAME } from "./message-host.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
 
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
@@ -13,9 +14,9 @@ const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
   reviewer: ["read", "grep", "find", "ls", "bash", "factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
-  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
+  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],
-  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "planner_done"],
+  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "factory_message", "planner_done"],
   committer: ["read", "grep", "find", "ls"],
   explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read"],
 };
@@ -78,6 +79,12 @@ test("every role but the committer, the explainer and the planner is granted rep
   expect(rolesWith("feedback")).toEqual([]);
 });
 
+test("orchestrator, planner and supervisor are granted factory_message, no role ask_supervisor", () => {
+  const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
+  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["orchestrator", "planner", "supervisor"]);
+  expect(rolesWith("ask_supervisor")).toEqual([]);
+});
+
 test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is offered it", async (role) => {
   const isOffered = roleTools(role).factoryTools.includes("map_read");
   for (const contextRole of Object.keys(ROLES[role].firstMessages) as ContextRole[]) {
@@ -90,7 +97,7 @@ test.each([...AGENT_ROLES])("a thread of %s is granted its factory tools but Pi'
   const piEndings = ["submit_verdict", "orchestration_done", "architect_done", "planner_done"];
   const granted = threadServerTools(role);
   expect(granted).toEqual(ROLES[role].tools.factoryTools.filter((name) => !piEndings.includes(name)));
-  expect(AGENT_TOOLS.map((tool) => tool.name)).toEqual(expect.arrayContaining(granted));
+  expect([...AGENT_TOOLS.map((tool) => tool.name), MESSAGE_TOOL_NAME]).toEqual(expect.arrayContaining(granted));
 });
 
 test.each([...AGENT_ROLES])("visibleTools(%s) shows pi-context-prune's tools to the orchestrator only", (role) => {
