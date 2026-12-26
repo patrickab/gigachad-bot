@@ -5,35 +5,39 @@
  * A look runs its action in this process: `notifier.test.ts` and `tool.test.ts` keep the CLI child it starts otherwise.
  */
 import { afterAll, afterEach, expect, spyOn, type Mock } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
+import { pendingMessages } from "../agents/message-client.ts";
 import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
-import { deliveryRecordPath, readDeliveryRecord, supervisorBindingPath, toolServerPaths, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
+import { deliveryRecordPath, readDeliveryRecord, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
+import { factoryHome } from "../base/home.ts";
 import { procStart } from "../base/lock.ts";
-import { sendPlanMessage } from "../notify/plan-messages.ts";
-import { openBrainstorm } from "../plan/brainstorm.ts";
+import { claimMessages } from "../notify/supervisor-inbox.ts";
+import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { startNotifier } from "../actions/notifier.ts";
-import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
+import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, type KeyedWake, type MessageReactions } from "../actions/thread-supervisors.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
-import { callInProcess, type FactoryCall } from "../actions/actions-test-kit.ts";
+import { callInProcess, openTestPools, orchestratedWave, type FactoryCall } from "../actions/actions-test-kit.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
 const stops: (() => Promise<void>)[] = [];
+/** Closes the case's message host; called after all that asks it has stopped, and harmless twice. */
+let closePools: () => Promise<void> = async () => {};
 let factoryCalls: Mock<FactoryCall>;
 afterEach(async () => {
   // A look still running reads the factory home of this case from `process.env`: it ends before the next case sets its own.
   await Promise.all(stops.splice(0).map((stop) => stop()));
+  await closePools();
   factoryCalls.mockRestore();
 });
 
@@ -95,7 +99,7 @@ function engineDelivery(onInjecting: () => Promise<void> = async () => {}) {
       return { into: "started" as const, turn: "turn" as TurnId };
     },
   };
-  const delivery = startEngineSessionDelivery({ engine, onError: (error) => errors.push(error), dueMessageGraceMs: 50 });
+  const delivery = startEngineSessionDelivery({ engine, onError: (error) => errors.push(error) });
   stops.push(() => delivery.stop());
   return { injections, errors };
 }
@@ -128,59 +132,161 @@ test("an engine session without a process is woken once with its notice; one wit
   expect(ownNotices.filter((brief) => brief.includes(taskId(1).slice(0, 8)))).toHaveLength(1);
 });
 
-/** Listens in the tool server's place, so that a sent message starts no process. */
-function standInForToolServer(): void {
-  const { dir, socket } = toolServerPaths();
-  mkdirSync(dir, { recursive: true });
-  const toolServer = createServer().listen(socket);
-  stops.push(async () => void toolServer.close());
+/** The reactions to arrived messages beside the message host, as the tool server runs them. */
+async function messageReactions(): Promise<{ errors: unknown[] }> {
+  const errors: unknown[] = [];
+  let reactions: MessageReactions | undefined;
+  closePools = await openTestPools((message) => reactions?.arrived(message));
+  reactions = startMessageReactions({ onError: (error) => errors.push(error), graceMs: 50 });
+  stops.push(() => reactions!.stop());
+  return { errors };
 }
 
-/** A new draft plan that `session` supervises; answers how to send it a message. */
-async function draftPlanOf(session: string): Promise<(text: string) => Promise<unknown>> {
-  const repo = join(scratch, `repo-${caseSerial()}`);
-  mkdirSync(repo, { recursive: true });
-  const { plan } = (await openBrainstorm(repo)).logs;
-  const { id, seq } = await plan.add({ plan_name: `plan-of-${session}`, approved: "no" }, "user");
-  // The log names a new record's sessions itself.
-  await plan.edit(id, { sessions: [session] }, "factory", seq);
-  return (text) => sendPlanMessage({ repo, from: { kind: "planner", run: "run-1" }, to: { kind: "plan", plan: id }, text });
-}
+const caseRepo = () => join(scratch, `repo-${caseSerial()}`);
 
-test("a supervisor nobody looks for is woken once per message to its plan, also one stored before the delivery started", async () => {
-  standInForToolServer();
-  const send = await draftPlanOf("closed");
-  await send("stored before");
+test("a message to a private pool's supervisor wakes the bound thread once; one whose wake failed comes again before a later one", async () => {
+  const { supervisor, tellSupervisor } = await orchestratedWave(caseRepo(), "thread-a");
+  const { errors } = await messageReactions();
+  const wakes: KeyedWake[] = [];
+  const secondStored = Promise.withResolvers<void>();
+  const wake = async (_session: string, context: KeyedWake) => {
+    wakes.push(context);
+    if (wakes.length !== 1) return;
+    await secondStored.promise;
+    throw new Error("the engine is unreachable");
+  };
+  const wakeErrors: unknown[] = [];
+  const delivery = startThreadSupervisors({ wake, onError: (error) => wakeErrors.push(error) });
+  stops.push(() => delivery.stop());
+  bind("thread-a");
+  const first = await tellSupervisor("first message");
+  await until(() => wakes.length === 1);
+  const second = await tellSupervisor("second message");
+  secondStored.resolve();
+  await until(() => wakes.length === 3);
+  // A third shows that the looks after the delivery sent nothing again.
+  const third = await tellSupervisor("third message");
+  await until(() => wakes.length === 4);
+
+  expect(wakes.map(({ key, react }) => [key, react])).toEqual([first, first, second, third].map(({ id }) => [`message:${id}`, true]));
+  expect(wakes[1].text).toContain("first message");
+  await until(async () => (await pendingMessages(supervisor)).length === 0);
+  expect([errors.length, wakeErrors.length]).toEqual([0, 1]);
+});
+
+/** What was last written about a claimed message. */
+const lastClaimAction = (): string => (JSON.parse(readFileSync(join(factoryHome(), "message-claims.jsonl"), "utf8").trimEnd().split("\n").at(-1)!) as { op: string }).op;
+
+test("a session that takes over as supervisor gets what the earlier one was not given", async () => {
+  const { supervise, tellSupervisor } = await orchestratedWave(caseRepo(), "thread-a");
+  await messageReactions();
+  const wakes: [string, boolean][] = [];
+  const supervisorChanged = Promise.withResolvers<void>();
+  const wake = async (session: string, { text }: KeyedWake) => {
+    wakes.push([session, text.includes("left over")]);
+    if (session !== "thread-a") return;
+    await supervisorChanged.promise;
+    throw new Error("the thread is gone");
+  };
+  const delivery = startThreadSupervisors({ wake, onError: () => {} });
+  stops.push(() => delivery.stop());
+  bind("thread-a");
+  await tellSupervisor("left over");
+  await until(() => wakes.length === 1);
+  // Before the refusal: no later look of thread-a claims the message again.
+  await supervise(["thread-b", "thread-a"]);
+  supervisorChanged.resolve();
+  // While thread-a's notifier holds the message, thread-b's first look leaves it alone.
+  await until(() => lastClaimAction() === "remove");
+  bind("thread-b");
+  await until(() => wakes.length === 2);
+
+  expect(wakes).toEqual([
+    ["thread-a", true],
+    ["thread-b", true],
+  ]);
+});
+
+test("a closed session's message waits: an engine session is woken with it once, also for one stored before the start; an unknown one keeps it", async () => {
+  const closed = await orchestratedWave(caseRepo(), "closed");
+  const unknown = await orchestratedWave(caseRepo(), "unknown");
+  closePools = await openTestPools();
+  await unknown.tellSupervisor("for nobody the engine knows");
+  await closed.tellSupervisor("stored before");
+  await closePools();
   const { injections, errors } = engineDelivery();
-  await until(() => injections.length > 0);
-  // Its work is all done: the record goes, so the next message finds none again.
+  await messageReactions();
+  await until(() => injections.length === 1);
   await until(() => !existsSync(deliveryRecordPath("closed")));
-  await send("stored after");
-  await until(() => injections.length > 1);
+  await closed.tellSupervisor("stored after");
+  await until(() => injections.length === 2);
 
   const told = injections.map(({ session, react, text }) => [session, react, text.includes("stored before"), text.includes("stored after")]);
   expect(told).toEqual([
     ["closed", true, true, false],
     ["closed", true, false, true],
   ]);
+  expect((await pendingMessages(unknown.supervisor)).map(({ message }) => message.text)).toEqual(["for nobody the engine knows"]);
   expect(errors).toEqual([]);
 });
 
-test("a due message leaves a bound session and the record of a living process as they are", async () => {
-  standInForToolServer();
-  const sendToBound = await draftPlanOf("bound");
-  const sendToServed = await draftPlanOf("served-itself");
-  const sendToClosed = await draftPlanOf("closed");
+test("a waiting message leaves a bound session and the record of a living process as they are", async () => {
   bind("bound");
   await recordDeliveryOf("served-itself", { isGone: false });
-  for (const send of [sendToBound, sendToServed, sendToClosed]) await send("hello");
-  const { injections } = engineDelivery();
-  // The youngest message's session is served last: the others were judged before.
-  await until(() => injections.length > 0);
+  closePools = await openTestPools();
+  for (const session of ["bound", "served-itself"]) await (await orchestratedWave(caseRepo(), session)).tellSupervisor("hello");
+  await closePools();
+  await messageReactions();
+  // Its look serves the posts in the order they are listed: the others were judged once a look has ended.
+  await Bun.sleep(100);
+  await stops.pop()!();
 
-  expect(injections.map(({ session }) => session)).toEqual(["closed"]);
   expect(existsSync(deliveryRecordPath("bound"))).toBe(false);
   expect(await readDeliveryRecord("served-itself")).toMatchObject({ pid: process.pid });
+});
+
+test("a session gets no delivery record while a live process delivers any message to it, but one once that process is dead", async () => {
+  const [first, second] = [await orchestratedWave(caseRepo(), "terminal"), await orchestratedWave(caseRepo(), "terminal")];
+  closePools = await openTestPools();
+  await first.tellSupervisor("queued in the terminal");
+  const terminal = Bun.spawn(["sleep", "600"]);
+  try {
+    expect(await claimMessages("terminal", { notifier: "terminal", pid: terminal.pid })).toHaveLength(1);
+    // From another post, and claimed by nobody.
+    await second.tellSupervisor("behind it");
+    await closePools();
+    await messageReactions();
+    await Bun.sleep(200);
+    await stops.pop()!();
+    expect(existsSync(deliveryRecordPath("terminal"))).toBe(false);
+  } finally {
+    terminal.kill();
+    await terminal.exited;
+  }
+  await closePools();
+  await messageReactions();
+  await until(() => existsSync(deliveryRecordPath("terminal")));
+});
+
+test("the look pokes the wave of an orchestrator whose waking message was stored without a poke, not one with a plain message", async () => {
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    const woken = await orchestratedWave(caseRepo(), "thread-a");
+    const plain = await orchestratedWave(caseRepo(), "thread-a");
+    closePools = await openTestPools();
+    await plain.tellOrchestrator("by the way");
+    await woken.tellOrchestrator("change the goal", { author: "owner" });
+    expect(pokeWave).not.toHaveBeenCalled();
+    await closePools();
+
+    const { errors } = await messageReactions();
+    await until(() => pokeWave.mock.calls.length > 0);
+    await stops.pop()!();
+    expect(pokeWave.mock.calls.map(([wave]) => wave)).toEqual([woken.wave]);
+    expect(errors).toEqual([]);
+  } finally {
+    pokeWave.mockRestore();
+  }
 });
 
 test("a session whose own process comes back during the delivery gets the notice once", async () => {

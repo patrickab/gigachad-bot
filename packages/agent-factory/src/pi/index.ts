@@ -19,6 +19,7 @@ import { registerCardRenderers } from "./cards-tui.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
 import { registerPoolTool } from "./pool-tool.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
+import { withoutRepeat } from "./session-messages.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import { createTaskSession } from "./task-session.ts";
 import { isTaskSession } from "../actions/factory-call.ts";
@@ -100,5 +101,10 @@ export default function (pi: ExtensionAPI) {
   });
   pi.on("agent_start", (_event, ctx) => (kind === "task" ? task.agentStart(ctx) : workspace.agentStart(ctx)));
   pi.on("agent_before_settle", (event, ctx) => (kind === "task" ? task.beforeSettle(event, ctx) : undefined));
-  pi.on("agent_settled", (event, ctx) => (kind === "task" ? task.settled(event, ctx) : workspace.rest()));
+  pi.on("agent_settled", (event, ctx) => {
+    if (kind === "task") return task.settled(event, ctx);
+    supervisor.settled(event);
+    return workspace.rest();
+  });
+  pi.on("message_end", withoutRepeat);
 }

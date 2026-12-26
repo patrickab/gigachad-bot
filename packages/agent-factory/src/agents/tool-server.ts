@@ -25,7 +25,7 @@
  * - Delivery records `<factoryHome>/engine-sessions/<session id>.json`: an engine session whose own Pi process delivers
  *   its notices, written by that process while the session has open factory work. Once the process is gone the tool
  *   server delivers instead (`actions/thread-supervisors.ts`), so writing one starts the server. The tool server writes
- *   one that names no process for a session without record and binding that has a plan message due
+ *   one that names no process for a session without record and binding that has a pool message waiting
  */
 import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
@@ -92,7 +92,10 @@ const NO_PROCESS = { pid: 0, start: "" };
  */
 export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string; findingCategories?: FindingCategories };
 
-/** The tool server's files: control socket, kit state, kept port, pid lock and log. */
+/** The message store in the folder of its holder. */
+export const MESSAGE_STORE_FILE = "messages.sqlite";
+
+/** The tool server's files: control socket, kit state, kept port, message store, pid lock and log. */
 export function toolServerPaths() {
   const dir = join(factoryHome(), "tool-server");
   return {
@@ -102,6 +105,7 @@ export function toolServerPaths() {
     port: join(dir, "port"),
     supervisorState: join(dir, "supervisor-state.json"),
     supervisorPort: join(dir, "supervisor-port"),
+    messages: join(dir, MESSAGE_STORE_FILE),
     lock: join(dir, "server.lock"),
     log: join(dir, "server.log"),
   };

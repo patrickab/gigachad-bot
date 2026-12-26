@@ -11,8 +11,9 @@
  *   scouts' concerns; `waves.get` shows the whole wave
  * - Blocks of one cause within `BLOCK_GROUP_WINDOW_MS` are one notice (`groupBlockedTasks`): it `covers` the other
  *   members' keys, which `notified.ts` claims with its own, so each block is delivered once
- * - A plan message (`messageNotice`) reaches the agent verbatim: its brief skips the scrubbing of paths and ids in `cards.ts`
+ * - A pool message (`messageNotice`) reaches the agent verbatim: its brief skips the scrubbing of paths and ids in `cards.ts`
  */
+import type { PendingMessage } from "../agents/message-host.ts";
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
 import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
 import { card, type FactoryCard } from "../base/card.ts";
@@ -24,7 +25,6 @@ import { isFinal } from "../task/state.ts";
 import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
 import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
-import { planMessageKey, type DuePlanMessage } from "./plan-messages.ts";
 import { isOrchestratorQuestionOpenAt, openOrchestratorQuestionIndex } from "../wave/wave-questions.ts";
 import { awaitsRuling, awaitsWaveRuling, isRoundsBlock, milestoneEnded, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
@@ -218,20 +218,10 @@ function stuckTestNotice(task: TaskView, stuck: StuckTest, origin: string): Noti
   return { ...notice(`task:${task.id}:stuck:${stuckTestKey(stuck)}`, origin, title, () => taskCard(task, title, "attention")), needsAnswer: true };
 }
 
-/** The longest message text a brief holds whole. */
-const MAX_BRIEF_MESSAGE_CHARS = 2_000;
-
-/** The notice of a message to a plan: it wakes the plan's supervisor and asks for no decision. The card holds the whole text. */
-function messageNotice({ message, repo, session, senderName, answerTo }: DuePlanMessage): Notice {
-  const { id, text } = message;
-  const recipient = message.to.kind === "plan" ? `your plan ${message.to.plan}` : "the planner";
-  const title = `message from ${senderName} to ${recipient}`;
-  const answering = answerTo === null ? "no answer is possible: its sender cannot be addressed" : `messages.send to="${answerTo}" repo="${repo}" answers it`;
-  const next = `${answering}; an agreement counts only once it is in the graph, a specification or a contract`;
-  const isLong = text.length > MAX_BRIEF_MESSAGE_CHARS;
-  const shownText = isLong ? `${text.slice(0, MAX_BRIEF_MESSAGE_CHARS)}…\n(cut here: messages.list repo="${repo}" shows the whole text, message ${id})` : text;
-  const built = notice(planMessageKey(id), session, title, () => card("plan", "quiet", title, { text, rows: [{ label: "next", text: next }] }));
-  return { ...built, brief: `factory: ${title}\n${shownText}\n  next: ${next}`, startsTurn: true };
+/** How a waiting pool message is shown to `session`, its supervisor; the agent reads it as the pools word it, whole. */
+export function messageNotice({ message, text, summary }: PendingMessage, session: string): Notice {
+  const built = notice(`message:${message.id}`, session, summary, () => card("action", "quiet", summary, { text: message.text }));
+  return { ...built, brief: text, startsTurn: true };
 }
 
 /** One notice per `contract` event of a wave declared with tasks (`contracts.apply` changed a contract its done tasks worked by). */
@@ -304,7 +294,7 @@ function attentionCard(view: WaveView, changed: ReadonlySet<string> | undefined,
 function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskIds: ReadonlySet<string>, landedPlans: ReadonlySet<string>, changed: ReadonlySet<string> | undefined): Notice[] {
   const noticesOf = (entry: NoticeWave["events"][number], index: number): Notice[] => {
     if (entry.kind === "note") {
-      const { text, taskId, to, by, card: noteCard } = entry as { kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "upstream"; card?: FactoryCard };
+      const { text, taskId, to, by, card: noteCard, message } = entry as { kind: "note"; text: string; message?: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "upstream"; card?: FactoryCard };
       const key = noteKey(view.id, index);
       if (by === "plan") {
         // A landing note from before notes carried the plan's card was delivered already.
@@ -322,9 +312,11 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
         return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text)), needsAnswer: !landedPlans.has(view.plan ?? "") }];
       }
       if (by === "orchestrator" && taskId === null) {
-        const title = `the orchestrator of wave ${view.tag} asks: answer it with waves.message`;
+        // One without a message id was not asked through the pools, so the message tool cannot reply to it.
+        const answering = message === undefined ? "waves.message" : "factory_message or waves.message";
+        const title = `the orchestrator of wave ${view.tag} asks: answer it with ${answering}`;
         const needsAnswer = isOrchestratorQuestionOpenAt(events as readonly WaveEvent[], index) && !waveFinal(view.stage);
-        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "waves.message"), { withText: true }), needsAnswer }];
+        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, answering), { withText: true }), needsAnswer }];
       }
       if (by === "orchestrator") {
         const title = `the orchestrator of wave ${view.tag} passes on the question of task ${short(taskId)}: answer it with tasks.message`;
@@ -420,7 +412,6 @@ export function pendingNotices(
       notices.push(...stuckTests.filter((stuck) => stuck.task === task.id).map((stuck) => stuckTestNotice(task, stuck, origin)));
     }
   }
-  notices.push(...((looked.messages ?? []) as readonly DuePlanMessage[]).map(messageNotice));
   notices.push(...namespaceNotices(looked));
   return notices;
 }

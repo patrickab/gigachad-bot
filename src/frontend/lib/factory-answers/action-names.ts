@@ -55,6 +55,7 @@ export type FactoryActionName =
   | "messages.list"
   | "notices.pending"
   | "notices.release"
+  | "notices.delivered"
   | "notices.claim"
   | "planner.start"
   | "planner.get"

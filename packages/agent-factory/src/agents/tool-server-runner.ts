@@ -32,8 +32,9 @@
  *   addresses its binding's `engineSession` instead, the engine's id of a moved thread
  * - Once both servers listen it starts the notice delivery to bound supervisor threads (`startThreadSupervisors`),
  *   waking through the supervisor server, and to engine sessions whose own Pi process is gone
- *   (`startEngineSessionDelivery`), through the engine, also to closed ones that only have a plan message due; delivery
- *   errors go to the log; both stop before the servers close
+ *   (`startEngineSessionDelivery`), through the engine. `startMessageReactions` has waiting pool messages delivered to
+ *   supervisors, closed ones included, and pokes the waves of orchestrators. Delivery errors go to the log; all three
+ *   stop before the servers close
  */
 import { existsSync } from "node:fs";
 import { readFile, rm } from "node:fs/promises";
@@ -48,8 +49,9 @@ import { onPath } from "../base/spawn.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { errorText, FactoryError, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../actions/agent-tools.ts";
-import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
+import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, wakeOrigin, type KeyedWake, type MessageReactions } from "../actions/thread-supervisors.ts";
 import { announceFactoryCallEnd } from "../actions/factory-call.ts";
+import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { callPoolTool } from "./message-client.ts";
 import { openMessageHost } from "./message-host.ts";
 import { control as askSuccessor, controlLine, ensureToolServer, GRANT_BIND_TIMEOUT_MS, readSupervisorBinding, readThreadRecord, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
@@ -117,7 +119,9 @@ if (engine === null) {
   process.exit(1);
 }
 
-const messageHost = await openMessageHost({ kinds: [], engine, stateDir: paths.dir });
+/** Started with the delivery. What arrives before is found by its first look. */
+let messageReactions: MessageReactions | undefined;
+const messageHost = await openMessageHost({ kinds: MESSAGE_KINDS, engine, stateDir: paths.dir, arrived: (message) => messageReactions?.arrived(message) });
 
 /** From here on this process answers nothing about messages: its store closes. */
 let isHandingMessagesOver = false;
@@ -281,16 +285,23 @@ await rm(paths.socket, { force: true });
 const controlServer = createServer(serveControl).listen(paths.socket);
 log(`tool server ${TOOL_SERVER_NAME} at ${agentsServer.url}, the supervisor's at ${supervisorServer.url}`);
 
+/** Wakes a bound supervisor. The kit's wake knows no `key`, so a keyed one goes to the engine itself. */
+async function wakeSupervisor(session: SessionId, context: KeyedWake): Promise<void> {
+  if (context.key === undefined) return supervisorServer.kit.wake(session, context);
+  await engine!.injectContext(await engineSessionOf(session), { ...context, ...wakeOrigin });
+}
+
 const threadSupervisors = startThreadSupervisors({
-  wake: (session, context) => supervisorServer.kit.wake(session as SessionId, context),
+  wake: (session, context) => wakeSupervisor(session as SessionId, context),
   onError: (error) => log(`thread supervisor delivery: ${errorText(error)}`),
 });
 const engineSessionDelivery = startEngineSessionDelivery({
   engine,
   onError: (error) => log(`engine session delivery: ${errorText(error)}`),
 });
+messageReactions = startMessageReactions({ onError: (error) => log(`message reactions: ${errorText(error)}`) });
 
-const stopDelivery = () => Promise.all([threadSupervisors.stop(), engineSessionDelivery.stop()]);
+const stopDelivery = () => Promise.all([messageReactions?.stop(), threadSupervisors.stop(), engineSessionDelivery.stop()]);
 
 const retire = async (): Promise<void> => {
   if (isRetiring) return;
@@ -317,9 +328,9 @@ let isStopping = false;
 const stop = async (): Promise<void> => {
   if (isStopping) return;
   isStopping = true;
-  controlServer.close();
-  // First: a running look still wakes its thread, through the supervisor's server or the engine.
+  // First: a running look still wakes its thread, through the supervisor's server or the engine, and asks for messages here.
   await stopDelivery();
+  controlServer.close();
   await closeMessages();
   await Promise.all(servers.map(({ listener }) => listener.stop(true)));
   await Promise.all(servers.map(({ kit }) => kit.close()));

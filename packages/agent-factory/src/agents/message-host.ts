@@ -15,11 +15,10 @@ import { openMessagePools, type Address, type MessageId, type NewPoolMessage, ty
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { errorText, FactoryError, isRecord, type FactoryErrorCode } from "../base/util.ts";
 import type { PoolKind } from "./messages.ts";
+import { MESSAGE_STORE_FILE } from "./tool-server.ts";
 
 /** The pool tool's name, for every role. */
 export const MESSAGE_TOOL_NAME = "factory_message";
-
-const STORE_FILE = "messages.sqlite";
 
 /** What `message-client.ts` asks of the host. `callPoolTool` is the only one whose repetition could store twice. */
 export type MessageRequest =
@@ -53,7 +52,7 @@ export async function openMessageHost(options: {
   arrived?: (message: PoolMessage) => void;
 }): Promise<MessageHost> {
   const { kinds, engine, stateDir, arrived } = options;
-  const pools = await openMessagePools({ owner: joinedOwner(kinds, arrived), engine, statePath: join(stateDir, STORE_FILE) });
+  const pools = await openMessagePools({ owner: joinedOwner(kinds, arrived), engine, statePath: join(stateDir, MESSAGE_STORE_FILE) });
   const poolTool = pools.tool({ name: MESSAGE_TOOL_NAME });
   const tool: Tool = { ...poolTool, call: (input, context) => poolTool.call(withoutAuthor(input), context) };
 

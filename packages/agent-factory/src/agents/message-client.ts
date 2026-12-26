@@ -9,11 +9,12 @@
  * - Whoever fetches a post stores the message ids together with the state they change before it confirms them
  */
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import type { Address, MessageId, NewPoolMessage, PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import { errorText, FactoryError } from "../base/util.ts";
 import type { MessageHost, MessageRequest, PendingMessage } from "./message-host.ts";
 import type { FactoryMessageData } from "./messages.ts";
-import { control, ToolServerGoneError } from "./tool-server.ts";
+import { control, ToolServerGoneError, toolServerPaths } from "./tool-server.ts";
 
 export type PoolQuestion = Extract<PoolMessage, { kind: "question" }>;
 
@@ -47,8 +48,13 @@ export function openQuestions(to: Address): Promise<PoolQuestion[]> {
   return ask({ op: "openQuestions", to });
 }
 
-/** Every post with undelivered messages. One whose messages all go back when fetched is listed too. */
-export function pendingPosts(): Promise<PostAddress[]> {
+/**
+ * Every post with undelivered messages. One whose messages all go back when fetched is listed too. Every look asks
+ * this, so it starts no tool server on a machine that never stored a message.
+ */
+export async function pendingPosts(): Promise<PostAddress[]> {
+  const hasStore = hostOfThisProcess !== null || existsSync(toolServerPaths().messages);
+  if (!hasStore) return [];
   return ask({ op: "pendingPosts" });
 }
 

@@ -1956,7 +1956,7 @@
   },
   "notices.pending": {
     "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
-    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again\n- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held\n- A notice's `sendings`: what `notices.release` takes when it could not be delivered",
+    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)\n- `deliverer`: the notifier that delivers (`notifier`, its own id) and the `pid` of its process, which must outlive the call; without it no pool message is answered\n- Answers `{retries, notices, messagesFailure, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again\n- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held\n- A notice's `sendings`: what `notices.release` takes when it could not be delivered\n- A pool message's `claim`: what `notices.delivered` takes once it was delivered, else `notices.release`\n- `messagesFailure`: why the pool messages could not be fetched; null: they were",
     "params": {
       "type": "object",
       "properties": {
@@ -1972,6 +1972,23 @@
         },
         "tree": {
           "type": "boolean"
+        },
+        "deliverer": {
+          "type": "object",
+          "properties": {
+            "notifier": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pid": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "notifier",
+            "pid"
+          ],
+          "additionalProperties": false
         },
         "skip": {
           "type": "object",
@@ -2013,7 +2030,7 @@
   },
   "notices.release": {
     "summary": "Undo the claims of notices that were not delivered: the next look answers them again",
-    "help": "- `sendings`: of the undelivered notices, as `notices.pending` answered them; one released already is skipped",
+    "help": "- `sendings`, `claims`: of the undelivered notices, as `notices.pending` answered them; one released already is skipped",
     "params": {
       "type": "object",
       "properties": {
@@ -2023,10 +2040,37 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "sendings"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "notices.delivered": {
+    "summary": "Record pool messages as delivered to their supervisor: no look answers them again",
+    "help": "- `claims`: of the delivered messages, as `notices.pending` answered them",
+    "params": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "claims"
       ],
       "additionalProperties": false
     },

@@ -6,6 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
+import { pendingMessages } from "../agents/message-client.ts";
+import { openTestPools, orchestratedWave } from "./actions-test-kit.ts";
 import { caseDir, fakeRecord, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { lockFile } from "../base/lock.ts";
 import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
@@ -84,6 +86,35 @@ describe("notices.pending", () => {
     expect([isToldOpen(`task:${TASK_ID}`), isToldOpen(`wave:${WAVE_ID}:note:`)]).toEqual([true, true]);
     // The fixture's cleanup lists every wave.
     await removeWave(UNREADABLE_WAVE_ID);
+  });
+});
+
+describe("pool messages", () => {
+  test("a message is one notifier's while its process lives, another's once that is dead, and nobody's once delivered", async () => {
+    const closePools = await openTestPools();
+    const process1 = Bun.spawn(["sleep", "600"]);
+    try {
+      const { supervisor, tellSupervisor } = await orchestratedWave(join(caseDir, "repo"), "sess-A");
+      await tellSupervisor("which way?");
+      const claimsFor = async (notifier: string, pid: number) => {
+        const { notices } = await callAction("notices.pending", { origin: "sess-A", deliverer: { notifier, pid } });
+        return notices.flatMap((notice) => notice.claim ?? []);
+      };
+      const first = await claimsFor("terminal", process1.pid);
+      // Its own look again: the answer of the look before never reached it.
+      const again = await claimsFor("terminal", process1.pid);
+      const whileHeld = await claimsFor("tool server", process.pid);
+      process1.kill();
+      await process1.exited;
+      const takenOver = await claimsFor("tool server", process.pid);
+      expect([first, again, whileHeld, takenOver].map((claims) => claims.length)).toEqual([1, 1, 0, 1]);
+
+      await callAction("notices.delivered", { claims: takenOver });
+      expect([await claimsFor("third", process.pid), await pendingMessages(supervisor)]).toEqual([[], []]);
+    } finally {
+      process1.kill();
+      await closePools();
+    }
   });
 });
 

@@ -11,15 +11,20 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { INJECTED_CONTEXT_TYPE } from "../../../harness-bridge/src/pi/transcriptItems.ts";
+import type { InjectedContext, SessionId, SessionSummary, TurnId } from "harness-bridge";
 import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
 import { runnerHolding, TASK_ENTRY } from "../task/core-test-kit.ts";
+import { NOTICE_TYPE } from "./cards-tui.ts";
 import factory from "./index.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import type { AgentTable, FactoryTree } from "../answers.ts";
 import { agentTable, factoryTree, type TreeInput } from "../views/view-rows.ts";
 import { callAction } from "../core.ts";
-import { deliveryRecordPath, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
-import { callInProcess, type FactoryCall } from "../actions/actions-test-kit.ts";
+import { pendingMessages } from "../agents/message-client.ts";
+import { deliveryRecordPath, ensureDeliveryRecord, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
+import { callInProcess, openTestPools, orchestratedWave, type FactoryCall } from "../actions/actions-test-kit.ts";
+import { startEngineSessionDelivery, startMessageReactions, type MessageReactions } from "../actions/thread-supervisors.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -93,11 +98,15 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
 /** What the writer of a task's state leaves (contract task-records), by its path. */
 const signalTask = (n: number) => writeFileSync(join(tasksDir(), `${ID(n)}.changed`), "");
 
-/** The extension in a session `sessionId`; `branch` = the session's entries, `mode` Pi's. */
-function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = [], mode?: "tui" | "rpc") {
+/**
+ * The extension in a session `sessionId`; `branch` = the session's entries, `mode` Pi's. As in Pi a message is an entry
+ * at once while the session is idle; `run` tells when a run is under way, whose `queue` a test empties itself.
+ */
+function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; details?: unknown; message?: unknown; timestamp?: string }[] = [], mode?: "tui" | "rpc") {
   const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
   const sent: { message: { customType: string; content: string; display?: boolean; details?: unknown }; options: unknown }[] = [];
   const entries: { customType: string; data: { text: string; brief: string } }[] = [];
+  const run = { isActive: false, queue: [] as typeof branch };
   const pi = {
     registerCommand: () => undefined,
     registerMessageRenderer: () => undefined,
@@ -107,19 +116,23 @@ function piSession(sessionId: string, branch: { type: string; customType?: strin
     on: (name: string, handler: (event: unknown, ctx: unknown) => unknown) => handlers.set(name, handler),
     appendEntry: (customType: string, data: { text: string; brief: string }) => entries.push({ customType, data }),
     sendUserMessage: () => undefined,
-    sendMessage: (message: { customType: string; content: string; display?: boolean; details?: unknown }, options: unknown) => sent.push({ message, options }),
+    sendMessage: (message: { customType: string; content: string; display?: boolean; details?: unknown }, options: unknown) => {
+      sent.push({ message, options });
+      (run.isActive ? run.queue : branch).push({ type: "custom_message", ...message });
+    },
     setModel: async () => true,
   };
   const ctx = {
     cwd: scratch,
     mode,
     ui: { setStatus: () => undefined, notify: () => undefined, setWidget: () => undefined },
-    sessionManager: { getSessionId: () => sessionId, getBranch: () => branch },
+    sessionManager: { getSessionId: () => sessionId, getBranch: () => branch, getEntries: () => branch, getSessionFile: () => undefined },
+    isIdle: () => !run.isActive,
   };
   factory(pi as unknown as ExtensionAPI);
-  const emit = (name: string) => handlers.get(name)?.({}, ctx);
+  const emit = (name: string, event: object = {}) => handlers.get(name)?.(event, ctx);
   stops.push(() => void emit("session_shutdown"));
-  return { sent, entries, emit };
+  return { sent, entries, emit, run };
 }
 
 /** `onError` of a notifier whose test judges its deliveries only: a retry of work the test holds is refused. */
@@ -159,6 +172,186 @@ test("an engine session with open work names its process as the deliverer; the s
 
   await piSession("sess-A", [], "tui").emit("session_start");
   await until(() => !existsSync(deliveryRecordPath("sess-A")));
+});
+
+describe("pool messages", () => {
+  const messageKeys = (session: ReturnType<typeof piSession>) => session.sent.flatMap(({ message }) => (message.details as { key: string }).key).filter((key) => key.startsWith("message:"));
+
+  test("a Pi in a terminal gets each message once, also while the tool server looks for the same ones", async () => {
+    let reactions: MessageReactions | undefined;
+    const closePools = await openTestPools((message) => reactions?.arrived(message));
+    const { supervisor, tellSupervisor } = await orchestratedWave(join(scratch, `repo-${caseSerial()}`), "sess-T");
+    const terminal = piSession("sess-T", [], "tui");
+    const injected: string[] = [];
+    const engine = {
+      getSession: async (id: SessionId) => ({ id }) as SessionSummary,
+      injectContext: async (_id: SessionId, { key }: InjectedContext) => {
+        injected.push(key!);
+        return { into: "started" as const, turn: "turn" as TurnId };
+      },
+    };
+    const errors: unknown[] = [];
+    const onError = (error: unknown) => errors.push(error);
+    reactions = startMessageReactions({ onError });
+    const delivery = startEngineSessionDelivery({ engine, onError });
+    try {
+      await terminal.emit("session_start");
+      const first = await tellSupervisor("to the terminal alone");
+      await until(() => messageKeys(terminal).length === 1);
+      expect(messageKeys(terminal)).toEqual([`message:${first.id}`]);
+      expect(terminal.sent.at(-1)!.options).toEqual({ triggerTurn: true });
+
+      // As if the tool server took the session for a closed one: both now look at every message.
+      await ensureDeliveryRecord("sess-T");
+      const stored: string[] = [`message:${first.id}`];
+      for (const n of [1, 2, 3, 4]) {
+        stored.push(`message:${(await tellSupervisor(`message ${n}`)).id}`);
+        await ensureDeliveryRecord("sess-T");
+        await until(() => messageKeys(terminal).length + injected.length >= stored.length);
+      }
+      await until(async () => (await pendingMessages(supervisor)).length === 0);
+      expect([...messageKeys(terminal), ...injected].toSorted()).toEqual(stored.toSorted());
+      expect(errors).toEqual([]);
+    } finally {
+      await terminal.emit("session_shutdown");
+      await Promise.all([reactions.stop(), delivery.stop()]);
+      await closePools();
+    }
+  });
+
+  test("a message queued for a running agent is delivered only once the session holds it: after an interrupt it is given again, other notices go on", async () => {
+    let reactions: MessageReactions | undefined;
+    const closePools = await openTestPools((message) => reactions?.arrived(message));
+    const { supervisor, tellSupervisor } = await orchestratedWave(join(scratch, `repo-${caseSerial()}`), "sess-T");
+    const waitingTexts = async () => (await pendingMessages(supervisor)).map(({ message }) => message.text);
+    const terminal = piSession("sess-T", [], "tui");
+    reactions = startMessageReactions({ onError: ignoreErrors });
+    try {
+      terminal.run.isActive = true;
+      await terminal.emit("session_start");
+      const { id } = await tellSupervisor("queued");
+      await until(() => messageKeys(terminal).length === 1);
+      // Heard by the folder of tasks only once a look found own work, which the next call's end tells of.
+      await taskOf(1, "sess-T", "blocked");
+      cliCalls.announceFactoryCallEnd("sess-T");
+      await until(() => terminal.sent.some(({ message }) => (message.details as { key: string }).key.startsWith("task:")));
+      expect([messageKeys(terminal), await waitingTexts()]).toEqual([[`message:${id}`], ["queued"]]);
+
+      // The user's interrupt: Pi clears the queue, then the run settles.
+      terminal.run.queue.length = 0;
+      terminal.run.isActive = false;
+      await terminal.emit("agent_settled", { aborted: true });
+      await until(async () => (await waitingTexts()).length === 0);
+      expect(messageKeys(terminal)).toEqual([`message:${id}`, `message:${id}`]);
+      expect(terminal.sent.at(-1)!.options).toEqual({ triggerTurn: false });
+    } finally {
+      await terminal.emit("session_shutdown");
+      await reactions.stop();
+      await closePools();
+    }
+  });
+
+  test("a terminal with a queued message gets no delivery record, also not for a second message that comes meanwhile", async () => {
+    let reactions: MessageReactions | undefined;
+    const closePools = await openTestPools((message) => reactions?.arrived(message));
+    const { tellSupervisor } = await orchestratedWave(join(scratch, `repo-${caseSerial()}`), "sess-T");
+    await tellSupervisor("queued");
+    const terminal = piSession("sess-T", [], "tui");
+    const graceMs = 50;
+    try {
+      terminal.run.isActive = true;
+      await terminal.emit("session_start");
+      await until(() => messageKeys(terminal).length === 1);
+      reactions = startMessageReactions({ onError: ignoreErrors, graceMs });
+      await Bun.sleep(4 * graceMs);
+      expect(existsSync(deliveryRecordPath("sess-T"))).toBe(false);
+      await tellSupervisor("second");
+      await Bun.sleep(4 * graceMs);
+      await reactions.stop();
+      expect([existsSync(deliveryRecordPath("sess-T")), messageKeys(terminal).length]).toEqual([false, 1]);
+    } finally {
+      await terminal.emit("session_shutdown");
+      await reactions?.stop();
+      await closePools();
+    }
+  });
+
+  test("messages a run that ended by itself did not take are given again, the last one starting the turn", async () => {
+    const closePools = await openTestPools();
+    const { supervisor, tellSupervisor } = await orchestratedWave(join(scratch, `repo-${caseSerial()}`), "sess-T");
+    const ids = [(await tellSupervisor("one")).id, (await tellSupervisor("two")).id];
+    const terminal = piSession("sess-T", [], "tui");
+    try {
+      terminal.run.isActive = true;
+      await terminal.emit("session_start");
+      await until(() => messageKeys(terminal).length === 2);
+      const givenBefore = terminal.sent.length;
+      terminal.run.queue.length = 0;
+      terminal.run.isActive = false;
+      await terminal.emit("agent_settled", { aborted: false });
+
+      const givenAgain = terminal.sent.slice(givenBefore).map(({ message, options }) => [(message.details as { key: string }).key, options]);
+      expect(givenAgain).toEqual([
+        [`message:${ids[0]}`, { triggerTurn: false }],
+        [`message:${ids[1]}`, { triggerTurn: true }],
+      ]);
+      await until(async () => (await pendingMessages(supervisor)).length === 0);
+    } finally {
+      await terminal.emit("session_shutdown");
+      await closePools();
+    }
+  });
+
+  test("the copy of a held message left in the queue becomes a note; a first copy, a notice and an injected context stay", async () => {
+    const heldEntry = { type: "custom_message", customType: NOTICE_TYPE, details: { key: "message:held" } };
+    const terminal = piSession("sess-T", [heldEntry, { ...heldEntry, details: { key: "task:told" } }]);
+    const contentAfter = async (customType: string, key: string) => {
+      const message = { role: "custom", customType, content: "the text", details: { key } };
+      const replaced = (await terminal.emit("message_end", { message })) as { message: { content: string } } | undefined;
+      return replaced?.message.content ?? message.content;
+    };
+    expect(await contentAfter(NOTICE_TYPE, "message:held")).not.toContain("the text");
+    const untouched = [await contentAfter(NOTICE_TYPE, "message:new"), await contentAfter(NOTICE_TYPE, "task:told"), await contentAfter(INJECTED_CONTEXT_TYPE, "message:held")];
+    expect(untouched).toEqual(["the text", "the text", "the text"]);
+  });
+
+  test("a message still queued when its session ends goes to the next one", async () => {
+    const closePools = await openTestPools();
+    const { tellSupervisor } = await orchestratedWave(join(scratch, `repo-${caseSerial()}`), "sess-T");
+    const { id } = await tellSupervisor("queued");
+    const ending = piSession("sess-T", [], "tui");
+    const resumed = piSession("sess-T", [], "tui");
+    try {
+      ending.run.isActive = true;
+      await ending.emit("session_start");
+      await until(() => messageKeys(ending).length === 1);
+      await ending.emit("session_shutdown");
+      await resumed.emit("session_start");
+      await until(() => messageKeys(resumed).length === 1);
+      expect(messageKeys(resumed)).toEqual([`message:${id}`]);
+    } finally {
+      await resumed.emit("session_shutdown");
+      await closePools();
+    }
+  });
+
+  for (const customType of [NOTICE_TYPE, INJECTED_CONTEXT_TYPE]) {
+    test(`a message the terminal's conversation holds already as ${customType} is only confirmed`, async () => {
+      const closePools = await openTestPools();
+      const { supervisor, tellSupervisor } = await orchestratedWave(join(scratch, `repo-${caseSerial()}`), "sess-T");
+      const { id } = await tellSupervisor("added before Pi died");
+      const held = { type: "custom_message", customType, details: { key: `message:${id}` } };
+      const terminal = piSession("sess-T", [held], "tui");
+      try {
+        await terminal.emit("session_start");
+        await until(async () => (await pendingMessages(supervisor)).length === 0);
+        expect(messageKeys(terminal)).toEqual([]);
+      } finally {
+        await terminal.emit("session_shutdown");
+        await closePools();
+      }
+    });
+  }
 });
 
 /** A wave of `origin` on the test repository, targeting `main`, with `events` in its log. */
