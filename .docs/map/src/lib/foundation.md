@@ -72,7 +72,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
-| [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:64-69` |
+| [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:65-70` |
 | [`MachineFileError`](foundation/machine_settings.py.md#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/foundation/machine_settings.py:19-20` |
 | [`MachineSettingsUnavailable`](foundation/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:23-24` |
 | [`TextMergeError`](foundation/text_merge.py.md#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:23-24` |
@@ -85,8 +85,8 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
 | [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:63-66` |
-| [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×3 | ×3 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:80-82` |
-| [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:141-144` |
+| [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×3 | ×3 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
+| [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:70-75` |
 | [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×3 | ×4 | The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field… | `src/lib/foundation/upstream.py:83-90` |
@@ -96,7 +96,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:21` |
 | [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×4 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×2 | ×2 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:34-38` |
-| [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:147-149` |
+| [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×2 | ×2 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:135-174` |
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:70-87` |
 | [`utc_now_iso`](foundation/clock.py.md#interface-utc_now_iso) | function | ×2 | ×3 | Current UTC time as an ISO 8601 string. | `src/lib/foundation/clock.py:6-8` |
@@ -215,7 +215,7 @@ def tls_context() -> ssl.SSLContext
 
 The one TLS context of the process: building one per client reloads the CA bundle each time.
 
-**`user_program_environment`** · `src/lib/foundation/process_owner.py:64-69` · function · ×5 files · ×6 uses
+**`user_program_environment`** · `src/lib/foundation/process_owner.py:65-70` · function · ×5 files · ×6 uses
 
 ```python
 def user_program_environment() -> dict[str, str]
@@ -322,7 +322,7 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 
 *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
-**`owned_environment`** · `src/lib/foundation/process_owner.py:80-82` · function · ×3 files · ×3 uses
+**`owned_environment`** · `src/lib/foundation/process_owner.py:81-83` · function · ×3 files · ×3 uses
 
 ```python
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
@@ -330,7 +330,7 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 
 *environment* for a child of this process, marked as owned by it.
 
-**`stop_owned`** · `src/lib/foundation/process_owner.py:141-144` · function · ×3 files · ×3 uses
+**`stop_owned`** · `src/lib/foundation/process_owner.py:142-145` · function · ×3 files · ×3 uses
 
 ```python
 def stop_owned() -> list[int]
@@ -411,7 +411,7 @@ def file_lock(name: str) -> Iterator[None]
 
 Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop.
 
-**`reap_orphans`** · `src/lib/foundation/process_owner.py:147-149` · function · ×2 files · ×2 uses
+**`reap_orphans`** · `src/lib/foundation/process_owner.py:148-150` · function · ×2 files · ×2 uses
 
 ```python
 def reap_orphans() -> list[int]

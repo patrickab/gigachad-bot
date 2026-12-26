@@ -1,11 +1,11 @@
-# systemd user unit: serves the repo-map explorer of the checkout ~/git/gigachad-bot on 127.0.0.1:4350 for Tailscale Serve.
-# Install steps: README.md, Viewer, "Explorer service on the tailnet".
+# systemd user unit: serves the repo-map explorer of the checkout ~/git/gigachad-bot on 127.0.0.1:4350 for gigachad's Docs view.
+# Install steps: README.md, Viewer, "Explorer service".
 # - run-repo-map-explorer.sh finds the tailnet host the explorer answers: it never stands here
 # - --host 127.0.0.1 is explicit: the explorer never listens beyond loopback
-# - The port lies outside 4321-4341 (an ad hoc repo-map's range) and must equal the Tailscale Serve target's port
+# - The port lies outside 4321-4341 (an ad hoc repo-map's range) and must equal the port of gigachad's REPO_MAP_EXPLORER_URL
 
 [Unit]
-Description=repo-map explorer server (127.0.0.1:4350, behind Tailscale Serve)
+Description=repo-map explorer server (127.0.0.1:4350, shown in gigachad)
 ConditionPathExists=%h/git/gigachad-bot/packages/memory-store/ts/repo_map/cli.ts
 
 [Service]

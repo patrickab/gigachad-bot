@@ -116,7 +116,7 @@ Follow the steps in order. Each says what is specific to a new machine and links
    systemctl --user start gigachad-bot-dev.service
    ```
 
-3. Explorer (its behaviour and logs: [`repo_map/README.md`](../packages/memory-store/ts/repo_map/README.md), "Explorer service on the tailnet"):
+3. Explorer (its behaviour and logs: [`repo_map/README.md`](../packages/memory-store/ts/repo_map/README.md), "Explorer service"):
 
    ```bash
    ln -s "$REPO/packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service" "${XDG_CONFIG_HOME:-"$HOME/.config"}/systemd/user/"
@@ -134,18 +134,17 @@ The HTTPS ports are `tailnetPorts` in `deploy/addresses.json`. Serve keeps the r
 | Preview gate | 8445 | `127.0.0.1:30185` |
 | Development, `/` | 8447 | Frontend, `127.0.0.1:2999` |
 | Development, `/api` | 8447 | Backend, `127.0.0.1:8001/api` |
-| Repo map explorer | 8448 | `127.0.0.1:4350` |
 
 ```bash
 "$PROD/deploy/tailscale-serve.sh" 8002
 "$PROD/deploy/tailscale-serve.sh" 30185 8445
-"$PROD/deploy/tailscale-serve.sh" 4350 8448
 # Development has two paths on one port, which the helper cannot make
 tailscale serve --bg --https=8447 http://127.0.0.1:2999
 tailscale serve --bg --https=8447 --set-path=/api --accept-app-caps=gigachad.local/cap/host http://127.0.0.1:8001/api
 tailscale serve status
 ```
 
+- The repo map explorer has no login of its own, so it gets no route: open it in the app's Docs view, which needs host access.
 - Permit port 8447 in the tailnet's ACLs to your own devices only: the development backend treats a request without a Tailscale login as the local user, with host access.
 - Grant your login [host access](gigachad-network.md#host-access).
 
@@ -155,7 +154,7 @@ tailscale serve status
 - UI: `"$PROD/redeploy.sh"` builds it on the first run, then `https://<tailnet-hostname>/` opens the app.
 - Network: the host shows as reachable in the other hosts' settings, "gigachad network", and in the composer's host button.
 - Development: `https://<tailnet-hostname>:8447` opens the app and its chats load.
-- Explorer: `https://<tailnet-hostname>:8448` opens. A 403 means that `<name>.<tailnet>` of the machine file is not the host name in the URL.
+- Explorer: the app's Docs view shows the repo map.
 
 ## 1. Prepare the private host
 
@@ -255,6 +254,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 | Variable | Rule |
 | --- | --- |
 | `GIGACHAD_CORS_ORIGINS` | Required, exact origins. Production rejects `*` and empty lists. The hosts of the list are also host names the backend and the preview gate may be opened by, besides loopback and `<name>.<tailnet>` of the machine file: a bare LAN or tailnet IP address, or the machine's short name, is refused (403) until listed. The preview gate reads the list at its start too: restart both units after a change. Exact origins enable credentialed CORS: a startup read timing out (15 s) switches later API calls to credentialed requests on a separate Chrome connection pool, recovering from a dead HTTP/2 connection Tailscale Serve dropped (tailscaled logs `packet was not handled`) |
+| `GIGACHAD_ALLOWED_LOGINS` | Tailscale logins without host access that may use the app, comma-separated. Every other tailnet login is refused (403) and gets no account; unset admits only logins with host access. Per host. Restart the backend after a change |
 | `NEXT_PUBLIC_API_BASE` | Public, build-time: set it in Vercel (section 3), not here. Development finds its backend without it, and a loopback value breaks the page when it is opened over the tailnet |
 | `OLLAMA_BASE_URL` | Only for Ollama |
 | `MINERU_SERVER_URL` | Optional remote OCR |
