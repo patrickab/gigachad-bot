@@ -1,8 +1,81 @@
 # agent-factory
 
-Background coding for agents. A **task** is one request in its own git worktree and branch: a coder works in rounds, gates check them, a passed round lands on the target. A **wave** is a planned set of tasks on a central branch of its own, landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review).
+Background coding for agents: coding agents build changes in folders of their own, the factory checks them and merges them into a branch. Nobody has to watch.
 
-How plans, goals, links and waves work together, from approval to landing: [.docs/planning.md](.docs/planning.md). Read it before you plan work with the factory or change how waves and plans start, wait, merge or land. This README holds everything else.
+## Architecture
+
+You tell a **supervisor**, an agent session, what you want, and approve its plan. As a rule each goal of the plan is built by one **wave**: an orchestrator splits it into tasks, and coders execute them.
+
+```mermaid
+flowchart TB
+    You([You])
+
+    subgraph R["Repository"]
+        SA[Supervisor A]
+        PL["Planner<br/>(optional)"]
+        SB[Supervisor B]
+    end
+
+    subgraph P["Plan A and its linked waves"]
+        O1[Orchestrator A1]
+        O2[Orchestrator A2]
+        O3["Orchestrator B1<br/>(linked, from plan B)"]
+    end
+
+    subgraph W["Wave A1: a set of tasks"]
+        C1["Coder 1<br/>executes a task"]
+        C2["Coder 2<br/>executes a task"]
+        D["All tasks finished"]
+        V{"Review, then tests"}
+        F["Fix task"]
+    end
+
+    PB[("Plan's branch")]
+    T[(Target branch)]
+
+    You <-->|chat| SA
+    You <-->|chat| SB
+    SA <-->|"goal, contracts / questions"| O1
+    SA <-->|"goal, contracts / questions"| O2
+    SB <-->|"goal, contracts / questions"| O3
+    O1 <-->|"task request / handoff, questions"| C1
+    O1 <-->|"task request / handoff, questions"| C2
+    C1 --> D
+    C2 --> D
+    D --> V
+    V -->|problems| F
+    F --> V
+    V -->|passes| PB
+    PB -->|all waves merged| T
+```
+
+**Agents work from files, not from a shared conversation.** The factory writes what an agent needs from them into its prompt. A coder's note goes to the orchestrator, which passes on what later tasks need (`<root>`: ["Where state lives"](#where-state-lives)):
+
+| What is handed over | Where it lies |
+|---|---|
+| Goals, the specifications of a plan | the repository's brainstorm, `<root>/<repo>/brainstorm/` |
+| Contracts, the interfaces that tasks and waves agree on | the plan's store, `<root>/<repo>/<plan>/run/contract/` |
+| Task requests | the wave's log, `wave.jsonl` in the wave's home below the plan's store |
+| Handoff notes, the end of a coder's report: what later tasks should know | the coder's thread in the Pi engine, which `sessions/thread.json` in the wave's home names |
+
+**A wave is its finished tasks together.** Coders execute them in parallel. The result is reviewed and tested as a whole, fixed until it passes, then merged. How many fixes the factory tries by itself, and who decides then: [planning](.docs/planning.md#a-wave-from-start-to-merge).
+
+- **The planner** stands beside the supervisors: when plans block each other, a supervisor has it reduce the links between them
+- **A single task** needs neither plan nor wave: its coder's work merges into the target once its checks passed
+
+| Feature | What it is for | Document |
+|---|---|---|
+| **Planning**: plans, goals, links, the wave graph, planner | Many goals built at once, each on what it needs, and landed whole | [.docs/planning.md](.docs/planning.md) |
+| **Central branches and worktrees**, workspaces | Where work collects, how syncs keep every open branch up to date, and how a chat edits on a branch of its own | [.docs/central-worktree.md](.docs/central-worktree.md) |
+| **Merge queue** | Every merge of a task, wave or plan waits for its turn on the branch it goes to; waiting ones share check runs | [`merge-queue`](../merge-queue/README.md) |
+| **Checks and review** | What a change must pass, and when | [`factory.yaml`](#factoryyaml); in this repository: [runbook](../../.docs/agent-factory.md#checks-the-ci) |
+| **After a landing**: push and deploy | A landed plan goes live by itself | `push` and `hooks.after_land` of [`factory.yaml`](#factoryyaml) |
+| **Core budget** | Checks and tests of many agents share one machine | [below](#core-budget) |
+| **Findings** | Problems agents notice on the way are checked and explained | [below](#explaining-findings) |
+| **Agents as threads** | What the factory's agents start with, and how a coder is steered | [below](#agents-are-engine-threads) |
+| **Views** | What people and agents see of all this | [`VIEWS.md`](VIEWS.md) |
+
+Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review).
 
 ## Concepts
 
@@ -24,11 +97,11 @@ How plans, goals, links and waves work together, from approval to landing: [.doc
 | **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](.docs/planning.md#the-planner)) |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
-| **workspace** | A chat's central branch and central worktree, in which outside agents edit directly (below) |
+| **workspace** | A chat's central branch and central worktree, in which outside agents edit directly ([Workspaces](.docs/central-worktree.md#workspaces)) |
 | **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's review preparation, suite and merge (given back while it is reviewed), or a borrow. Cap: `agentSlots` of the machine file ("Core budget") |
 | **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, planner, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
 | **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
-| **central branch** | Forks from a target (the repository's target branch or another central branch), collects work, is kept up with the target and lands on it as a whole: a plan, a wave and a workspace each have one. How the three differ: "What plans, waves and workspaces differ in" |
+| **central branch** | Forks from a target (the repository's target branch or another central branch), collects work, is kept up with the target and lands on it as a whole: a plan, a wave and a workspace each have one. [How the three differ](.docs/central-worktree.md#what-plans-waves-and-workspaces-differ-in) |
 | **central worktree** | The folder where a central branch is checked out: a plan's lies outside the pi-slots, a workspace's is its `path`, shared by all sessions working in it; a wave has none |
 | **task worktree** | One coder's own copy, on the task's branch; it merges into the central branch, or for a lone task into the target. No central branch itself |
 | **thread** | An agent run in the Pi engine; every agent of the factory is one ([Agents are engine threads](#agents-are-engine-threads)) |
@@ -36,7 +109,7 @@ How plans, goals, links and waves work together, from approval to landing: [.doc
 ## Invariants every step keeps
 
 - Nothing lands on a target but a commit that holds the target's tip and passed the gates on exactly that tree; only `workspaces.land` with `skipGates` lands ungated. A target only fast-forwards
-  - A task and a chat land as one commit: a task's rebased onto that tip, a chat's after the tip was brought into its branch
+  - A task and a chat land as one commit, rebased onto that tip
   - A wave and a plan land as a merge commit of the target's former tip (first parent) and the branch's last commit: their commits are never rewritten, and the target's first-parent history shows one entry per landing
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
@@ -64,53 +137,6 @@ How plans, goals, links and waves work together, from approval to landing: [.doc
 - **Failed start**: a release that cannot run it fails the action, naming the release's commit and the error; there is no fallback to another release
 - Nobody waits for the runner of a queued wave, a message or a sync: if it dies at once, the wave or task shows as interrupted
 - **Deletion**: only a promotion deletes releases, those built over 30 days ago. It keeps the current, the previous, any that a live runner runs on and any that a Pi session loaded, also before a `/reload`, until that session's process ends
-
-## Target sync
-
-Every branch merges the one it lands on. Plans, waves and workspaces do so in one shared run, by one rule for which commit may come in: [Keeping branches up to date](.docs/planning.md#keeping-branches-up-to-date). It also covers a plan's and a wave's conflicts.
-
-- **Entry points** (`src/central-worktree/sync.ts`): `targetMoved` says that a branch moved or its proof passed, and starts the run (`syncDependents`) detached. Announcements during a run end in one further run
-- **Lone task**: merges its own target, only a tip whose `targetGate` is green
-- **Workspace**: also takes only a green tip of its target; on a plan's central branch it follows the plan's target too
-  - Merged into while its agents rest or between two steps of its own turn, without staged changes
-  - Its agent hears what came in and settles a conflict itself
-- **Open work is kept**: a coder's worktree is synced between two steps, a workspace also while it rests; a conflict with uncommitted work leaves markers
-
-## What plans, waves and workspaces differ in
-
-Shared code reads each difference from a field of `CentralRules` (`src/central-worktree/central.ts`); what they share is tested per kind in `src/central-worktree/kinds.test.ts`.
-
-| Field | Plan | Wave | Workspace | Reason |
-|---|---|---|---|---|
-| `checkout` | worktree of its own | none | pinned pi-slot | A workspace's agent writes there and needs installed packages; of a wave only the tasks' worktrees are written. No reason recorded why a plan's is no pi-slot: a change gains nothing a user notices |
-| `openWorkAtCleanUp` | refuses the clean-up | none | committed | A workspace's open work is its agent's; nothing should write a plan's worktree, so unknown work there is neither dropped nor committed |
-| `syncMergesIn` | the branch | the branch | the worktree | A workspace's worktree holds uncommitted work under a running agent |
-| `landsAs` | a merge commit | a merge commit | one commit with the uncommitted changes | A plan's and a wave's commits are known to others (stacked work, waves after it), so they are never rewritten; the merge commit is made also when no file differs, as whoever builds on them waits for it |
-| `landingGates` | `merge_gates` | `merge_gates` | the gates of a lone task's merge | A user waits for a workspace's landing; the full run after it proves the commit |
-| `rendersMap` | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, where rendered pages would conflict at every sync and the plan's own landing renders once |
-| `publishesOn` (push, `hooks.after_land`) | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, which a landing never pushes or deploys |
-
-Two differences are in no field:
-- **A moved target at the landing** (`integrateTarget` in `src/task/prepare-branch.ts`): merged into a plan or wave, whose commits others know. A workspace's work is one commit by then, which is rebased
-- **`factory.yaml` of a landing and what follows it**: a plan's own synced tip's, for a wave and a workspace the target's from before the landing, so an `after_land` they add first runs at the next landing. For a wave the reason is that the target's file parsed, while the one it brings in may not; none is recorded for the others
-
-## Workspaces
-
-An agent host (gigachad) keeps a **workspace** per thread: a central branch with its central worktree in a pinned pi-slot, set up like a lone task's: `WorkspaceView` in `src/answers.ts`.
-
-- `open {repo, title, owner?, target?}`: `owner` an opaque handle; `target` (of `targets {repo}`) the default branch, else landings stay local: no push, `after_land`, fix task
-- Synced as above by the Pi extension; `targetMoved`: others moved a branch. `sync`: the host's call at a turn boundary. Markers set state `conflict`. A changed lockfile reinstalls
-- `land`: detached; `gates` repair the worktree; the stored `commitMessage`, else the `committer`'s (`scout` tier) from the diff; one gated commit at most once, `after_land`, release. A refusal (`lastLand.reason`) keeps work and message, state `open`. Uncommitted `protected` paths refuse it; edits made while it lands stay on the branch, told in `lastLand.detail`
-- `land` and `release` answer `busy` and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again
-- Then `merge_gates` run on the commit (`fullRun`); a failure starts a fix task
-- `review {id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
-- `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
-- `rename`: `git branch -m`
-- `release`: commits open work, frees the slot; the branch stays until the target has its commits
-- `actions` of its view: what its state accepts now, by the one check every step throws (`workspaceRefusal` in `src/workspace/workspaces.ts`)
-- Only a landing or `release` ends it, never its age
-- `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
-- Board: `workspaces` of `waves.list` (`VIEWS.md`)
 
 ## The supervisor's loop
 

@@ -1,0 +1,129 @@
+# Central branches and central worktrees
+
+Where work collects before it lands, in which folder it happens, and how it stays up to date.
+Read it before you change `src/central-worktree/` or `src/workspace/`, or work with the `workspaces.*` actions.
+
+- **When waves and plans start, sync, merge and land**: [planning](planning.md)
+- **How a landing takes its turn on the target**: [`merge-queue`](../../merge-queue/README.md)
+- **What holds for every landing and for uncommitted work**: [README, "Invariants every step keeps"](../README.md#invariants-every-step-keeps)
+
+## Big picture
+
+```mermaid
+flowchart TB
+  T[("Target branch<br/>e.g. master")]
+  T -. sync .-> P[("Plan's<br/>central branch")]
+  T -. sync .-> S[("Workspace's<br/>central branch")]
+  T -. sync .-> L["Task worktree<br/>of a lone task"]
+  P -. sync .-> W[("Wave's<br/>central branch")]
+  W -. sync .-> K["Task worktrees<br/>one per coder"]
+  K -- merge --> W
+  W -- lands --> P
+  P -- lands --> T
+  S -- lands --> T
+  L -- merges --> T
+```
+
+- A **central branch** forks from a target, collects work and lands on that target as a whole. So the target never holds half of it
+- Its **target** is a branch of the repository or another central branch. That is how a wave lands on its plan. A wave without a plan lands on the repository's branch, and a workspace can also be opened on a plan's branch
+- A **central worktree** is the folder where a central branch is checked out. Not every central branch has one
+- A **sync** brings what is new on the target back down, so that conflicts show early and small
+
+There are three kinds, `CentralKind` in the code:
+
+| Kind | Collects | Who writes | Central worktree |
+|---|---|---|---|
+| **plan** | the plan's waves | nobody: only merges move the branch | a folder of its own, in which the plan lands |
+| **wave** | the wave's tasks | nobody: only merges move the branch | none; preparing its review and landing it lease a pi-slot for that time |
+| **workspace** (`chat` in the code) | the edits of one chat | the chat's agents, directly | a pi-slot kept for it until it ends |
+
+## Task worktrees
+
+A **task worktree** is one coder's own copy, on the task's branch. It is no central branch: it holds one piece of work and nobody builds on it.
+
+- **In a wave** it merges into the wave's central branch. Coders of a wave therefore never write in the same folder, and get each other's merged work by a sync
+- **A lone task**, one outside a wave, merges into the target directly
+- **It lands as one commit**, rebased onto its target. Central branches of plans and waves are never rewritten, because others already hold their commits
+
+## Keeping up to date
+
+One shared run serves plans, waves and workspaces. When a branch moves, it brings the news to everything that builds on it, each branch after all it builds on. What plans and waves take in, when, and what becomes of their conflicts: [planning, "Keeping branches up to date"](planning.md#keeping-branches-up-to-date).
+
+- **Entry points** (`src/central-worktree/sync.ts`): `targetMoved` says that a branch moved or its proof passed, and starts the run (`syncDependents`) detached. Announcements during a run end in one further run
+- **Who announces**: every landing of a task, wave or plan, and a passed proof, which a workspace's landing gets from its full run
+- **A move the factory did not make**, e.g. a commit or a pull, has to be reported: `workspaces.targetMoved`
+- **A merge or a fast-forward, never a rebase**: an agent at work keeps the commits it knows
+- **Never while a tool runs**: files must not change under a running command
+
+For the two that somebody works in, only a **green** tip comes in, i.e. a commit that is known to have passed the full checks (`targetGate`):
+
+- **Lone task**: merges its own target between two steps of the coder
+  - The coder hears of it when it touches its work, or when it conflicts
+- **Workspace**: merges its target while all its agents rest, or between two steps of its own turn
+  - Not by itself while another session's turn runs there, a review runs, or changes are staged. What it missed is caught up once it rests
+  - On a plan's central branch it follows the plan's target too: that run brings the target into the plan's branch, and the plan's new tip into the workspace as it is
+  - Its agent hears of changes to files its work touches or imports, and settles a conflict itself. A conflict with a tip that is not green is told to nobody: that commit may never come in
+  - Synced by itself only when its sessions run the factory's Pi extension, which announces their turns. Otherwise the host calls `workspaces.sync` between turns
+
+**Open work is kept**:
+
+- A conflict with uncommitted changes leaves conflict markers in the folder. In a workspace nothing further is merged until they are gone, else the agent would resolve them against an outdated text
+- A conflict with the branch's own commits merges nothing: the agent merges the target itself
+
+## What plans, waves and workspaces differ in
+
+Shared code reads each difference from a field of `CentralRules` (`src/central-worktree/central.ts`); what they share is tested per kind in `src/central-worktree/kinds.test.ts`.
+
+| Field | Plan | Wave | Workspace | Reason |
+|---|---|---|---|---|
+| `checkout` | worktree of its own | none | pinned pi-slot | A workspace's agent writes there and needs installed packages; of a wave only the tasks' worktrees are written. A plan's is no pi-slot only because a change gains nothing a user notices |
+| `openWorkAtCleanUp` | refuses the clean-up | none | committed | A workspace's open work is its agent's; nothing should write a plan's worktree, so unknown work there is neither dropped nor committed |
+| `syncMergesIn` | the branch | the branch | the worktree | A workspace's worktree holds uncommitted work under a running agent |
+| `landsAs` | a merge commit | a merge commit | one commit with the uncommitted changes | A plan's and a wave's commits are known to others (stacked work, waves after it), so they are never rewritten; the merge commit is made also when no file differs, as whoever builds on them waits for it |
+| `landingGates` | `merge_gates` | `merge_gates` | the gates of a lone task's merge | A user waits for a workspace's landing; the full run after it proves the commit |
+| `rendersMap` | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, where rendered pages would conflict at every sync and the plan's own landing renders once |
+| `publishesOn` (push, `hooks.after_land`) | every target | the default branch | the default branch | A plan's target is a repository branch its owner named; the others' may be a plan's central branch, which a landing never pushes or deploys |
+
+Two differences are in no field:
+
+- **A moved target at the landing** (`integrateTarget` in `src/task/prepare-branch.ts`): merged into a plan or wave, whose commits others know. A workspace's work is one commit by then, which is rebased
+- **`factory.yaml` of a landing and what follows it**: a plan's own synced tip's, for a wave and a workspace the target's from before the landing, so an `after_land` they add first runs at the next landing. For a wave the reason is that the target's file parsed, while the one it brings in may not; none is recorded for the others
+
+## Workspaces
+
+An agent host (gigachad) keeps a **workspace** per thread: a central branch with its central worktree, set up like a lone task's. Its agents edit there directly, without an orchestrator or tasks. What a host reads of it: `WorkspaceView` in `src/answers.ts`. How gigachad uses it: [runbook, "Workspace threads"](../../../.docs/agent-factory.md#workspace-threads).
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> open: open
+  open --> conflict: sync left a conflict
+  conflict --> open: resolved
+  open --> reviewing: review
+  reviewing --> open: verdict
+  open --> landing: land
+  landing --> open: refused
+  landing --> landed: target moved
+  open --> released: release
+```
+
+The picture leaves out two things: while a conflict is unresolved, a review or refused landing ends in `conflict` instead of `open`; and `release` is accepted in every state but `landing`.
+
+- **`open`** `{repo, title, owner?, target?, from?}`: `owner` is an opaque handle. `target` (of `targets {repo}`) defaults to the default branch; on any other one landings stay local: no push, `after_land` or fix task. `from` goes on with a released workspace
+- **`sync`**: the host's call at a turn boundary, by the rules [above](#keeping-up-to-date). A changed lockfile reinstalls the packages
+- **`review`** `{id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
+- **`land`**: detached
+  1. `gates` run on the worktree for what they repair; their verdict blocks nothing
+  2. The commit message: the stored one, else asked of the thread that did the work while its context is cached, else written by the `committer` (`scout` tier) from the diff
+  3. One gated commit moves the target, at most once also after a crash. `skipGates` lands without gates and without a turn in the merge queue
+  4. On the default branch push and `after_land`; then the release
+  5. `merge_gates` run on the landed commit (`fullRun`). A failure never undoes the landing: on the default branch it starts a fix task, or names the unfinished one
+- **A refused landing** (`lastLand.reason`) keeps work and message. Uncommitted `protected` paths refuse it; edits made while it lands stay on the branch, told in `lastLand.detail`
+- **`land` and `release` answer `busy`** and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again
+- **`commitMessage`** `{id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
+- **`rename`**: `git branch -m`
+- **`release`**: commits open work, frees the slot; the branch stays until the target has its commits
+- **`actions`** of its view: what its state accepts now, by the one check every step throws (`workspaceRefusal` in `src/workspace/workspaces.ts`)
+- Only a landing or `release` ends it, never its age
+- `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
+- Board: `workspaces` of `waves.list` ([`VIEWS.md`](../VIEWS.md))

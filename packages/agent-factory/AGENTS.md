@@ -1,6 +1,6 @@
 # agent-factory
 
-What the factory is and how it works: `README.md`. How plans, goals, links and waves work together: `.docs/planning.md`; read it before a change to how waves or plans start, wait, sync, merge or land, and keep it current with one. Its views: `VIEWS.md`. This file holds the rules that every change keeps.
+What the factory is and how it works: `README.md`. How plans, goals, links and waves work together: `.docs/planning.md`; read it before a change to how waves or plans start, wait, sync, merge or land, and keep it current with one. Central branches, their worktrees, target sync and workspaces: `.docs/central-worktree.md`; the same holds for a change to `src/central-worktree/` or `src/workspace/`. Its views: `VIEWS.md`. This file holds the rules that every change keeps.
 
 ## Design rules
 
@@ -176,7 +176,7 @@ a model or the network.
 
   - `src/central-worktree/` knows no kind: what only plans, waves or workspaces know reaches it as a value or a hook on the call,
     and a difference between them is a field of `CentralRules` with its reason, never a branch on `kind`. A new or
-    changed field also changes the table in `README.md` ("What plans, waves and workspaces differ in")
+    changed field also changes the table in `.docs/central-worktree.md` ("What plans, waves and workspaces differ in")
   - A rule all three kinds share is tested in `src/central-worktree/kinds.test.ts`, once per kind, and nowhere else
   - Code outside `src/central-worktree/` imports its operations from `src/central-worktree/central.ts` alone; the other files are internal
   - `src/answers.ts` imports nothing and `src/detail-text.ts` (`agent-factory/detail-text`, the markdown Pi and clients

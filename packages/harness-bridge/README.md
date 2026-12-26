@@ -10,7 +10,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`), of a further Claude subscription (`claudeAccountLogin`) and of connectors (`piConnectorLogins`, kept in Pi's `mcp-auth.json`)
 - `harness-bridge/tools`: the tool server kit, documented below
-- `harness-bridge/message-pools`: agents that share a pool message each other (`openMessagePools`), documented under "Message pools" below
+- `harness-bridge/message-pools`: agents that share a pool message each other (`openMessagePools`), documented in [.docs/message-pools.md](.docs/message-pools.md)
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
@@ -1033,7 +1033,7 @@ const server = await createToolServer({
   statePath: "/var/lib/consumer/tool-tokens.json", // optional, see "Tokens across restarts"
   // port: 4711,                    // optional; left out: a free one
   // fixedTokens: [...],            // optional, see "Terminal client"
-  // messagePools: pools,           // optional, delivers their messages to sessions, see "Message pools"
+  // messagePools: pools,           // optional, delivers their messages to sessions, see .docs/message-pools.md
 });
 server.url; // "http://127.0.0.1:<port>"
 ```
@@ -1257,66 +1257,7 @@ On `/mcp`:
 
 ## Message pools (`harness-bridge/message-pools`)
 
-Agents that share a pool message each other through one tool: `list`, `send`, `ask`, `reply`, `read`. harness-bridge stores and delivers the messages; the consumer, the owner of the pools, only says who is in them.
-
-```ts
-import { openMessagePools } from "harness-bridge/message-pools";
-
-const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/messages.sqlite" });
-const server = await createToolServer({
-  name: "factory",
-  engine, // the same one
-  tools: [...tools, pools.tool({ name: "crew_messages" })],
-  statePath: "/var/lib/consumer/tool-tokens.json", // without it a restart no longer knows the engine's sessions
-  messagePools: pools,
-});
-```
-
-- The types and what each promises: `src/messagePools/types.ts`. A complete small owner: `test/consumer/messagePools.consumer.ts`
-- The tool is an ordinary tool: a session has it once its grant names it. Call `pools.tool` once, before the server is made: the texts agents read name the tool
-- Delivery to sessions starts with the server, with what an earlier run left undelivered. Pools belong to one server
-- One open `MessagePools` per `statePath`, across processes: a second one rejects until the first closed or its process died
-- Close pools and server in either order. `close` waits for no engine or owner call under way: what such a call did is not recorded, and it is repeated at the next opening
-
-### What an owner provides (`PoolOwner`)
-
-- An address is a session's own id, or a post `post:<name>`: whoever is in charge of something, while the session behind it changes
-- `seatsOf`, `members` and `standing` are asked at each use, so the owner keeps the only record of who is where. They have to agree with each other
-- They reject when the truth cannot be found out. A rejection is repeated; an empty answer or `ended` is believed, and `ended` or `unknown` sends undelivered messages back to their senders
-- `standingChanged` makes the pools look at an address at once instead of at the next repeat; nothing depends on it
-- `isAboveViewer` decides who may be asked without a default. Only such a question may pause its asker
-
-**Reacting to messages (`onStored`)**, e.g. to pause work until a question is answered
-- The sender's tool call waits for the first call, so a pause stands before the asker goes on
-- First calls run one after another, in the order stored. One that hangs holds back every later `send`, `ask` and `reply` of all pools: keep it short
-- One that rejects is called again within 30 s, also after a restart, and may come twice: make it idempotent by `message.id`
-- When it failed for a question, the answer can come first and the question afterwards. Remember answered questions and start no pause for one of them. A question that comes back as `returned` gets no answer: end its pause then too
-- What an earlier run left without a reaction is called as soon as the store is open, possibly before `openMessagePools` has returned. An owner that needs the pools in `onStored` rejects until it has them
-- It may call `pools.pending`, but no tool of the pool
-
-### Serving a post
-
-Messages to a post are never pushed. The owner fetches them when it starts a turn for whoever holds the post now:
-
-1. `pools.pending(post)`: the undelivered messages, oldest first
-2. Store their ids together with the state they change, in one step
-3. `pools.confirm(post, ids)`
-
-- After a crash between 2 and 3 `pending` answers them again; the stored ids tell that they were handled
-- An open question to a post stays open for its successor: whoever holds the post may answer it, also once it was confirmed
-
-### What is guaranteed
-
-- A message whose id the tool answered survives a crash, a restart and a power loss: it lies in the store
-- One inbox per address across all pools, delivered in the order stored; an address that cannot be reached holds back no other one
-- A session is woken with its message: an idle one starts a turn, a running one gets it between its steps, which can take as long as a tool call
-  - A session with a bound grant is reached through `engine.injectContext` with a `key`. A failed attempt (engine down, session open in a terminal Pi) is repeated every 30 s
-  - Any other session reads its event stream and confirms, see "Terminal client"
-- A crash of any process neither loses a message nor gives it twice. For outside sessions this needs a client that keeps its obligations
-- Not covered: a power loss right after a delivery. Pi does not force its session file to disk, so a message recorded as delivered can then be missing from the conversation
-- Not covered: the pools closing or crashing while a message is being steered into a running turn. The session can still read it while the store has it as undelivered; if its address has ended by the next opening, the sender gets it back as `returned` although it arrived
-- What an ended or unknown address did not receive goes back to its sender as `returned`, once. A `returned` message whose own recipient is gone too is dropped and logged
-- Undelivered messages are kept without limit. Delivered ones, open questions included, stay readable and answerable for 30 days and are then deleted
+Agents that share a pool message each other through one tool; harness-bridge stores and delivers the messages. What a pool is, what is guaranteed and what a host provides: [.docs/message-pools.md](.docs/message-pools.md).
 
 ## Conformance suite (`harness-bridge/conformance`)
 

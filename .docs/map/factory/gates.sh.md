@@ -31,6 +31,7 @@ Provides:
 - The same call of only named tests in the same worktree answers with its stored failure and exit 1, without a booking, until a file git does not ignore changes or --again is given
 - One line `passed|failed<TAB>NAME` per named test in the report file, also for a test named twice, unless a test got to no result or the environment is broken
 - --timeout SECONDS limits each named bun, vitest or pytest test; refused with src/c4 tests and without a named test
+- A package or workspace link of the lockfile that is missing from node_modules never fails a check: a worktree installs its own packages, and what stays missing, or is missing in the main checkout, is 75 with the package and the repair command
 
 Invariants:
 - Steps see only the few variables passed through `env -i`; one a step needs must be added to that list
@@ -43,7 +44,7 @@ Invariants:
 - A new global that a step reads and the selection sets must be added to the `declare -p` list in `run_booked_steps`, else the booked part does not see it
 - The booked command starts with `bash factory/gates.sh`: the core budget sizes a probe by these two words
 - The booked part must not signal the run's end (`end_run`): the outer run still reports from the temp folder
-- The main checkout's packages are never installed here; the one thing removed from them is npm's leftover src/c4/node_modules
+- The main checkout's packages are never installed here, a fault in them is only reported with the repair command; the one thing removed from them is npm's leftover src/c4/node_modules
 - Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` and the booked part it starts get the caller's, and the booked part hides it again
 - In the types step ty runs first, then the import rules, then the TypeScript checks: a summary keeps its first 50 lines, and of the Python checks only ty's errors have a limit of their own there
 - A failure that was not run again here leaves the trailer out, except of lint, types and openapi: with a trailer the factory skips the second whole run that rescues flaky failures. A new way for a test step to fail without a rerun must call `note_failure_not_rerun`
@@ -56,7 +57,7 @@ Invariants:
 State:
 - A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process and, in a booked run, the selection and the steps' exit codes
 - Records of passed steps in check-passed in the shared git directory, named by a hash and holding the skipped lines of that run, kept seven days and used by --reuse
-- The hash of the installed lockfile inside a worktree's node_modules
+- The hash of the installed lockfile inside a worktree's node_modules, written only after an install that left no package missing
 - A Cargo target directory in the shared git directory, used by every worktree
 - Stored failures of named tests in check-failed in the shared git directory, named by a hash of worktree, tests, limit and files, kept seven days
 
@@ -83,7 +84,7 @@ Facts:
 - agent-factory's end-to-end scenarios run here only when named by file; the full, --changed and --affected runs and `packages/agent-factory:test` leave them out
 - Named tests print the last 200 lines of each step, not the full output the header comment promises
 - A refused machine file ends every run that selected a step with 75, also one without tests such as lint, unless FACTORY_TEST_JOBS is set
-- Without the C4 packages the c4 step, and a types step that checks src/c4, are 75, while the python step runs on and its two architecture tests skip
+- Without a root node_modules the c4 step, and a types step that checks src/c4, are 75, while the python step runs on and its two architecture tests skip; with an incomplete one that no install repairs the python step is 75 too
 - src/c4's packages are the root workspace's: in any checkout, main or worktree, whose src/c4 holds no package-lock.json, an npm-installed src/c4/node_modules is deleted before the root's packages are used, else it would shadow them
 - The c4 step records no test times: factory/suite_times.py does not know the suite
 - Skipped pytest and vitest tests are read from the JUnit report, because the runners' own output does not name them
@@ -99,6 +100,9 @@ Facts:
 - The full python step names no folder: `testpaths` in pyproject.toml decides that it runs, and reruns with --last-failed, the tests of tests/ and of src/lib/NAME/tests/
 - ty leaves out src/lib/NAME/tests/, as it never checks tests/
 - A pyproject.toml of a package in src/lib reaches lint, types, python and openapi, the root's every step but desktop
+- The check of node_modules looks only at each package's package.json: a package that has it but lacks other files goes unnoticed, and `bun install --frozen-lockfile` does not repair it either
+- Packages of another version than the lockfile count as a fault only in a worktree without a stamp and only when the main checkout has yet another version: run-genai-host.sh installs the Pi SDK there past the lockfile
+- The copy of the main checkout's root packages into a worktree without any holds packages.lock of the shared git directory, which installs in the main checkout hold
 
 ## Directory
 
