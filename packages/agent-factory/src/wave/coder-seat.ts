@@ -37,7 +37,7 @@ export async function coderSeat(record: Pick<TaskRecord, "id" | "wave">): Promis
   return waveCoderSeat(fold, key);
 }
 
-function loneCoderSeat(task: string): CoderSeat {
+export function loneCoderSeat(task: string): CoderSeat {
   const pool = poolName({ kind: "coder", task });
   return { pool, post: postAddress({ role: "coder", task }), partner: postAddress({ role: "supervisor", pool }) };
 }

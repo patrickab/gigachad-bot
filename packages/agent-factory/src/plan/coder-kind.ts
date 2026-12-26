@@ -5,6 +5,8 @@
  * - The coder ends with its wave, with a done, dropped or deleted task of a wave, and with a deleted lone task. Such a pool
  *   has no members and gives no seat, yet its supervisor stays reachable there: the coder's last message must not go back
  * - Nobody is left in the pool of a removed task or wave
+ * - A supervisor has a seat for every lone task it ever started, so those seats come from the task records alone: no
+ *   session log is read for them
  * - Whatever cannot be read rejects; only what was removed counts as gone
  * Consumes `plan-supervisors.ts` (who a session is, who supervises). Provides `coderKind` to `message-kinds.ts`.
  */
@@ -15,7 +17,7 @@ import { short } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
 import { indexedTasks, readStoredTask, type TaskRecord } from "../task/tasks.ts";
-import { coderSeat, waveCoderSeat, type CoderSeat } from "../wave/coder-seat.ts";
+import { coderSeat, loneCoderSeat, waveCoderSeat, type CoderSeat } from "../wave/coder-seat.ts";
 import { waveFinal, type FoldedTask, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, readWave } from "../wave/wave-store.ts";
 import { seatHolder, supervisorIn, unlessRemoved, waveSupervisorLookup } from "./plan-supervisors.ts";
@@ -107,8 +109,10 @@ async function supervisorSeats(session: string): Promise<Seat[]> {
   const waveSeats = await Promise.all(supervisedWaves.map((wave) => partnerSeats(wave, "supervisor")));
 
   const ownLoneTasks = (await indexedTasks()).filter((task) => task.wave === null && task.origin === session);
-  const loneCoders = await Promise.all(ownLoneTasks.map((task) => loneCoder(task.id)));
-  const loneSeats = loneCoders.flatMap((coder) => (coder === null ? [] : [seatIn(coder.seat, coder.label, coder.seat.partner)]));
+  const loneSeats = ownLoneTasks.map((task) => {
+    const seat = loneCoderSeat(task.id);
+    return seatIn(seat, short(task.id), seat.partner);
+  });
   return [...waveSeats.flat(), ...loneSeats];
 }
 

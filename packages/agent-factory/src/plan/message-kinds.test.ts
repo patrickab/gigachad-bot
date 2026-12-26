@@ -9,7 +9,7 @@ import { basename, join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { Address, MessageId, PoolMessage } from "harness-bridge/message-pools";
 import { recordSessionThread } from "../agents/agent-runs.ts";
-import { parsePool, poolName, postAddress, type PoolKind } from "../agents/messages.ts";
+import { parsePool, parsePost, poolName, postAddress, type PoolKind } from "../agents/messages.ts";
 import { threadRecordPath } from "../agents/tool-server.ts";
 import type { WaveDeclaration } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -158,6 +158,23 @@ test("a lone task is supervised by the session that declared it, a removed one b
   await expect(supervisorIn(pool)).rejects.toThrow();
   await removeTask(record.id);
   expect(await supervisorIn(pool)).toBeNull();
+});
+
+test("a supervisor keeps a seat for its finished lone task, whose coder is listed on query only", async () => {
+  const { world } = await World.chain();
+  const lone = (key: string, n: number) => ({ ...taskRecord(world.repo, key, n), wave: null, origin: "session-of-tasks" });
+  const [finished, running] = [lone("finished", 1), lone("running", 2)];
+  for (const record of [finished, running]) await writeTask(record);
+  setState("finished", "done");
+  setState("running", "running");
+
+  const pools = [finished, running].map((record) => poolName({ kind: "coder", task: record.id }));
+  expect(await poolsOf("session-of-tasks")).toEqual([...pools].sort());
+  const isCoderListedOnQueryOnly = pools.map(async (pool) => {
+    const members = await kindOf(pool).members(pool, postAddress({ role: "supervisor", pool }));
+    return members.find((member) => parsePost(member.address)?.role === "coder")?.isListedOnQueryOnly === true;
+  });
+  expect(await Promise.all(isCoderListedOnQueryOnly)).toEqual([true, false]);
 });
 
 test("a merged or cancelled wave is ended, with the orchestrator that took over its goal in charge", async () => {

@@ -115,25 +115,37 @@ function namedSeats(seats: Seat[], input: Input): Seat[] {
 }
 
 async function list(owner: PoolOwner, seats: Seat[], query: string | undefined): Promise<string> {
-  const pools = seats.map(async (seat) => {
-    const members = await owner.members(seat.pool.name, seat.address);
-    const matches = members.filter((member) =>
-      query === undefined ? !member.isListedOnQueryOnly : matchesQuery(member, query),
-    );
-    const listed = matches.slice(0, MAX_LISTED_MEMBERS);
-    const lines = [`Pool "${seat.pool.name}": ${seat.pool.purpose}`, `You are ${seat.address} here.`];
-    lines.push(...listed.map((member) => formatMember(member, member.address === seat.address)));
-    if (query === undefined) {
-      const hiddenCount = members.length - listed.length;
-      if (hiddenCount > 0) lines.push(`${hiddenCount} more not shown; find them with query`);
-    } else {
-      const hiddenCount = matches.length - listed.length;
-      if (matches.length === 0) lines.push(`No member matches "${query}"; list without query shows the members`);
-      if (hiddenCount > 0) lines.push(`${hiddenCount} more match; narrow the query`);
-    }
-    return lines.join("\n");
-  });
-  return (await Promise.all(pools)).join("\n\n");
+  const pools = await Promise.all(
+    seats.map(async (seat) => ({ seat, members: await owner.members(seat.pool.name, seat.address) })),
+  );
+  // A caller can have many pools with nobody to contact, which a plain list only counts.
+  const shownPools = query === undefined ? pools.filter(({ seat, members }) => hasOtherListedMember(seat, members)) : pools;
+  const sections = shownPools.map(({ seat, members }) => formatPool(seat, members, query));
+  const hiddenPoolCount = pools.length - shownPools.length;
+  if (hiddenPoolCount > 0) {
+    sections.push(`Pools not shown, as nobody but you is listed there: ${hiddenPoolCount}; find their members with query`);
+  }
+  return sections.join("\n\n");
+}
+
+function hasOtherListedMember(seat: Seat, members: PoolMember[]): boolean {
+  return members.some((member) => member.address !== seat.address && !member.isListedOnQueryOnly);
+}
+
+function formatPool(seat: Seat, members: PoolMember[], query: string | undefined): string {
+  const matches = members.filter((member) => (query === undefined ? !member.isListedOnQueryOnly : matchesQuery(member, query)));
+  const listed = matches.slice(0, MAX_LISTED_MEMBERS);
+  const lines = [`Pool "${seat.pool.name}": ${seat.pool.purpose}`, `You are ${seat.address} here.`];
+  lines.push(...listed.map((member) => formatMember(member, member.address === seat.address)));
+  if (query === undefined) {
+    const hiddenCount = members.length - listed.length;
+    if (hiddenCount > 0) lines.push(`${hiddenCount} more not shown; find them with query`);
+  } else {
+    const hiddenCount = matches.length - listed.length;
+    if (matches.length === 0) lines.push(`No member matches "${query}"; list without query shows the members`);
+    if (hiddenCount > 0) lines.push(`${hiddenCount} more match; narrow the query`);
+  }
+  return lines.join("\n");
 }
 
 function matchesQuery(member: PoolMember, query: string): boolean {
