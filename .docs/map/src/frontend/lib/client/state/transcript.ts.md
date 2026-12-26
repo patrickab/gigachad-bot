@@ -23,7 +23,7 @@ Facts:
 - A loaded state starts without an open dialog; only a dialog event sets one
 - The activity and a running call's output come only from live events; a reload keeps them from the previous state, but only while the thread runs
 - While a turn runs, the newest assistant or reasoning text is kept apart as streaming and joins the items when another item follows or the turn ends
-- UI-only parts are taken out and placed again on every change: after their tool call, else by time
+- UI-only parts are taken out and placed again on every change, by their time
 - An ended background process's output is paired with its injected-context item by name and time; output without such an item is not shown
 - Engine notices become no transcript item; a failed turn adds an error notice unless the turn already shows one
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls

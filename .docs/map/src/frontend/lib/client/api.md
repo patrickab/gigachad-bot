@@ -95,7 +95,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`HostChoice`](api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:70` |
 | [`MachineStatus`](api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
-| [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×8 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
+| [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×9 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-22` |
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:46-48` |
@@ -121,7 +121,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`listAllChats`](api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:106-109` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | function | ×2 | ×2 | Canvas snapshots carry their durable mutation revision for gapless stream resume. | `src/frontend/lib/client/api/canvases.ts:44-48` |
 | [`loadTexProject`](api/latex.ts.md#interface-loadTexProject) | function | ×2 | ×2 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
-| [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×2 | ×5 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
 | [`parseFiles`](api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:96-100` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:163-165` |
 | [`postSideQuestion`](api/threads.ts.md#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:259-262` |
@@ -274,6 +273,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`objectUrlOf`](api/uploads.ts.md#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
 | [`openDefaultWorktree`](api/git.ts.md#interface-openDefaultWorktree) | function | ×1 | ×1 | Open the inferred default branch without pulling or switching the main checkout. | `src/frontend/lib/client/api/git.ts:17-19` |
 | [`openPdfAnnotations`](api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
+| [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
 | [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
 | [`pastePiVideo`](api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:28-33` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:22` |
@@ -515,7 +515,7 @@ export type HostChoice
 export type MachineStatus
 ```
 
-**`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:55-62` · interface · ×2 files · ×8 uses
+**`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:55-62` · interface · ×2 files · ×9 uses
 
 ```ts
 export interface OpenedWorkbenchChat
@@ -700,17 +700,6 @@ export function loadTexProject(path: string): Promise<TexProject>
 ```
 
 The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates.
-
-**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×2 files · ×5 uses
-
-```ts
-export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
-```
-
-Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
-
-- *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
-- *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
 
 **`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:96-100` · function · ×2 files · ×2 uses
 
@@ -1719,6 +1708,17 @@ export async function openPdfAnnotations(path: string): Promise<string>
 ```
 
 Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use.
+
+**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×1 files · ×4 uses
+
+```ts
+export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
+```
+
+Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
+
+- *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
+- *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
 
 **`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:28-30` · function · ×1 files · ×1 uses
 

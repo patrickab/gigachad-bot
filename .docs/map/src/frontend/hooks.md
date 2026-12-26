@@ -139,8 +139,8 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×13 | ×23 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×12 | ×17 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×11 | ×11 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×11 | ×16 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
@@ -158,13 +158,13 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:22` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
-| [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:73-152` |
+| [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:83-160` |
 | [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
-| [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:27-42` |
+| [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:37-52` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×2 | ×2 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
@@ -178,6 +178,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
 | [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×1 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:48-54` |
+| [`openChatOn`](hooks/useDocumentChat.ts.md#interface-openChatOn) | function | ×1 | ×1 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:27-34` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
 | [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
@@ -260,6 +261,14 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 
 `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
+**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×12 files · ×17 uses
+
+```ts
+export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
+```
+
+`select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds, never a new object.
+
 **`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×11 files · ×11 uses
 
 ```ts
@@ -271,14 +280,6 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 - Each start (activation, `intervalMs` or `restartKey` change, the page showing again) begins with a run and a fresh in-flight guard
 - `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
 - The latest `load` is always called, so it may be an inline closure
-
-**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×11 files · ×16 uses
-
-```ts
-export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
-```
-
-`select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds, never a new object.
 
 **`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×9 files · ×10 uses
 
@@ -446,7 +447,7 @@ export function isRefusedOverStored(error: unknown): boolean
 
 Whether a write failed because the store holds text it cannot merge with the written one.
 
-**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:73-152` · function · ×3 files · ×3 uses
+**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:83-160` · function · ×3 files · ×3 uses
 
 ```ts
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat
@@ -455,7 +456,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
 The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one.
 
 - The backend links every thread to `path`, so every device reopens the same thread and lists the same ones
-- `lead(cwd)` names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
+- `lead(cwd)`, given the folder the thread runs in (an attached one runs where it began), names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
   A PDF's lead also names its extracted text (`Text: <path>`, G3), a LaTeX chat's the template sets (`Templates: <path>`); while a PDF's text is extracted the chat is `pending` and polls until it is ready
 - A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
 - Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
@@ -513,7 +514,7 @@ Keep the world point at the center of a top-left pinned viewport centered while 
 - Both re-project from the frame size the current camera was set for, which this hook records
 - Host zoom runs in a layout effect, before the `ResizeObserver` sees the frame its host already resized, so the resize is not applied twice
 
-**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:27-42` · interface · ×2 files · ×3 uses
+**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:37-52` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface DocumentChat
@@ -651,6 +652,14 @@ export function loadFailureOf(error: unknown): FileLoadFailure
 ```
 
 Why a failed read of a file could not load it.
+
+**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:27-34` · function · ×1 files · ×1 uses
+
+```ts
+export async function openChatOn(path: string, threadId: string | undefined): Promise<OpenedWorkbenchChat>
+```
+
+Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread.
 
 **`useBusyCount`** · `src/frontend/hooks/useBusyCount.ts:6-17` · function · ×1 files · ×1 uses
 

@@ -23,6 +23,16 @@ export interface DocumentChatBinding {
   onSessionChange: (sessionId: string) => void
 }
 
+/** Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. */
+export async function openChatOn(path: string, threadId: string | undefined): Promise<OpenedWorkbenchChat> {
+  try {
+    return await openWorkbenchChat({ path, threadId })
+  } catch (cause) {
+    if (threadId !== undefined && cause instanceof ApiError && cause.status === 404) return openWorkbenchChat({ path })
+    throw cause
+  }
+}
+
 /** What `DocumentChat` and the chat's owner share about one file's chat thread. */
 export interface DocumentChat {
   /** The chat's link key: an absolute file, a LaTeX project folder or a canvas key. */
@@ -65,7 +75,7 @@ function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): b
  * The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one.
  *
  * - The backend links every thread to `path`, so every device reopens the same thread and lists the same ones
- * - `lead(cwd)` names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
+ * - `lead(cwd)`, given the folder the thread runs in (an attached one runs where it began), names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
  *   A PDF's lead also names its extracted text (`Text: <path>`, G3), a LaTeX chat's the template sets (`Templates: <path>`); while a PDF's text is extracted the chat is `pending` and polls until it is ready
  * - A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
  * - Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
@@ -96,9 +106,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
   useEffect(() => {
     if (!enabled || (shownId && (requested === undefined || requested === shownId))) return
     let cancelled = false
-    openWorkbenchChat({ path, threadId: requested })
-      // A thread the item names that the user or the engine lost falls back to the file's active one
-      .catch((cause: unknown) => (requested !== undefined && cause instanceof ApiError && cause.status === 404 ? openWorkbenchChat({ path }) : Promise.reject(cause)))
+    openChatOn(path, requested)
       .then((chat) => { if (!cancelled) onOpened(chat) }, (cause: unknown) => { if (!cancelled) onFailed(cause) })
     return () => { cancelled = true }
   }, [enabled, path, requested, shownId])
@@ -118,7 +126,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     }
   }, { intervalMs: PDF_TEXT_POLL_MS, active: enabled && pending, runWhileHidden: true })
 
-  const shownLead = owed && current && !pending && hadUserMessage !== null ? workbenchLead(lead(current.cwd), current) : undefined
+  const shownLead = owed && current && !pending && hadUserMessage !== null ? workbenchLead(lead(current.thread.cwd), current) : undefined
 
   const onLeadSent = () => {
     if (!current || !shownId) return

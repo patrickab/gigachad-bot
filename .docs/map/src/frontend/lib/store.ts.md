@@ -25,17 +25,18 @@ Facts:
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md)
+- [`src/frontend/lib/workbenchLead.ts`](workbenchLead.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×8 | ×8 |  | `src/frontend/lib/store.ts:8-22` |
+| [`createStore`](#interface-createStore) | function | ×9 | ×9 |  | `src/frontend/lib/store.ts:8-22` |
 | [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×8 files · ×8 uses
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×9 files · ×9 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

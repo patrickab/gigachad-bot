@@ -196,3 +196,49 @@ describe("chrome", () => {
     expect(manager.current!.getTabs()[1].config.tools).toBeNull()
   })
 })
+
+describe("a document opened from an agent's chat", () => {
+  const thread: WorkspaceItem = { kind: "pi", path: "repo", projectSlug: null, pi: { threadId: "t1", repo: "/repo" } }
+  const tex: WorkspaceItem = { kind: "workbench", path: "/repo/talk/main.tex", projectSlug: null }
+  const mount = () => {
+    const manager = createRef<TabManagerHandle>()
+    render(<TabManager ref={manager}><span /></TabManager>)
+    return manager
+  }
+
+  it.each([["knows the chat that opened it", { ...tex, fromThread: "t1" }], ["knows no chat when opened from elsewhere", tex]])("opens in a tab of its own that %s", (_case, item) => {
+    const manager = mount()
+    act(() => manager.current!.showItem(thread))
+    act(() => manager.current!.showItem(item))
+    const [chat, document] = manager.current!.getTabs()
+    expect(chat.workspaceItem).toEqual(thread)
+    expect(document.workspaceItem).toEqual(item)
+    expect(document.openedFrom).toBe(chat.id)
+  })
+
+  it("takes the tab where no agent's chat shows", () => {
+    const manager = mount()
+    act(() => manager.current!.showItem(tex))
+    expect(manager.current!.getTabs().map((tab) => tab.workspaceItem)).toEqual([tex])
+  })
+
+  it("gets the chat it is snapped beside", () => {
+    const manager = mount()
+    act(() => manager.current!.showItem(thread))
+    act(() => manager.current!.showItem(tex))
+    const [chat, document] = manager.current!.getTabs()
+    act(() => manager.current!.switchToTab(chat.id))
+    act(() => manager.current!.attachDocument(document.id))
+    expect(manager.current!.getTabs()[1].workspaceItem).toEqual({ ...tex, chat: { sessionId: "t1" } })
+  })
+
+  it("keeps its chat when it is snapped into its own tab or beside something else than an agent's chat", () => {
+    const manager = mount()
+    act(() => manager.current!.showItem(tex))
+    const document = manager.current!.getTabs()[0].id
+    act(() => manager.current!.attachDocument(document))
+    act(() => manager.current!.openTab(nextTab()))
+    act(() => manager.current!.attachDocument(document))
+    expect(manager.current!.getTabs()[0].workspaceItem).toEqual(tex)
+  })
+})

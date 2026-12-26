@@ -33,7 +33,7 @@ The views open beside the tabs: floating over the app, docked as a tab of one ta
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenView`](#interface-OpenView) | interface | ×8 | ×13 |  | `src/frontend/components/ui/snap-view/openViews.ts:20-32` |
+| [`OpenView`](#interface-OpenView) | interface | ×8 | ×15 |  | `src/frontend/components/ui/snap-view/openViews.ts:20-32` |
 | [`openViews`](#interface-openViews) | constant | ×7 | ×11 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
 | [`SnapRect`](#interface-SnapRect) | interface | ×6 | ×26 |  | `src/frontend/components/ui/snap-view/openViews.ts:10` |
 | [`closeView`](#interface-closeView) | function | ×4 | ×4 | Close the view's window or panel; what it shows stays. | `src/frontend/components/ui/snap-view/openViews.ts:143-145` |
@@ -58,7 +58,7 @@ The views open beside the tabs: floating over the app, docked as a tab of one ta
 
 <a id="interface-OpenView"></a>
 
-**`OpenView`** · `src/frontend/components/ui/snap-view/openViews.ts:20-32` · interface · ×8 files · ×13 uses
+**`OpenView`** · `src/frontend/components/ui/snap-view/openViews.ts:20-32` · interface · ×8 files · ×15 uses
 
 ```ts
 export interface OpenView extends SnapParams

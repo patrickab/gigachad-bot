@@ -2,24 +2,26 @@
 // - The tab's item keeps the shown thread's id through `chatSessionId`, so a reload reopens the same thread
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { ThreadTab } from "@/features/pi/PiTab"
 import { useOutgoing, type OutgoingText } from "@/hooks/useOutgoing"
-import { openWorkbenchChat } from "@/lib/client"
+import { owedLeads } from "@/lib/workbenchLead"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import { DocumentChat, SessionMenu } from "./DocumentChat"
 import { useFreePanelFront } from "@/features/editor/FilePanel"
-import { useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
+import { openChatOn, useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
 /** What a workbench's owner hands its chat: the thread the tab's item shows, the drawer, the composer's commands and the chats' model catalog. */
 export interface WorkbenchChatProps {
   /** The thread this tab's item shows, undefined before the first one. */
   chatSessionId: string | undefined
   onChatSessionChange: (sessionId: string) => void
+  /** The agent thread the document was opened from: its chat until the item shows another. */
+  originThread?: string
   drawerOpen: boolean
   onDrawerOpenChange: (open: boolean) => void
   modelProps: PiCatalogProps
@@ -58,7 +60,17 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
     open: () => { freePanelFront(); onDrawerOpenChange(true) },
     hasFailed: chat.error !== null && chat.opened === null,
   })
-  const threadId = async () => chat.opened?.thread.threadId ?? (await openWorkbenchChat({ path: key })).thread.threadId
+  const threadId = async () => chat.opened?.thread.threadId ?? (await openChatOn(key, chatSessionId)).thread.threadId
+  // The thread's own tab sends it too, whichever message goes out first
+  const owedTo = chat.opened?.thread.threadId
+  const owed = chat.lead
+  const onLeadSent = useEffectEvent(chat.onLeadSent)
+  useEffect(() => {
+    if (owedTo === undefined || owed === undefined) return
+    const offer = { threadId: owedTo, lead: owed, onSent: () => onLeadSent() }
+    owedLeads.set([...owedLeads.get(), offer])
+    return () => owedLeads.set(owedLeads.get().filter((other) => other !== offer))
+  }, [owedTo, owed])
   return { chat, insertion, quote, onInserted: () => setInsertion(null), outgoing, submit, threadId }
 }
 
@@ -91,7 +103,7 @@ export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatS
         <ThreadTab
           key={opened.thread.threadId}
           threadId={opened.thread.threadId}
-          repo={opened.cwd}
+          repo={opened.thread.cwd}
           slots={slots}
           modelProps={modelProps}
           openThread={chat.select}
