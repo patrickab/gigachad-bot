@@ -8,4 +8,4 @@ minimumReleaseAge = 604800
 
 # A temp folder of the run's own, removed with it.
 [test]
-preload = ["./scripts/test-run-folder.ts"]
+preload = ["./packages/machine-settings/src/test-run-folder.ts"]

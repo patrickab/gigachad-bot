@@ -19,7 +19,7 @@ Each call reads the file again and checks it against the one declaration of the 
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`src/`](machine-settings/src.md)                    | Source of the machine settings reader: the declared entries, the file's check and the command that prints them. |
+| [`src/`](machine-settings/src.md)                    | Source of the machine settings reader and its command, plus the temp-folder preload of the repository's bun tests. |
 | [`README.md`](machine-settings/README.md.md)         | ? |
 | [`bunfig.toml`](machine-settings/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
 | [`package.json`](machine-settings/package.json.md)   | ? |
