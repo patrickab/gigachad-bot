@@ -202,7 +202,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ArchitectureViewNode`](domain/architecture.ts.md#interface-ArchitectureViewNode) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/architecture.ts:22-33` |
 | [`AskAnswerChoice`](domain/decisions.ts.md#interface-AskAnswerChoice) | type | ×3 | ×4 | Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else). | `src/frontend/lib/domain/decisions.ts:13` |
 | [`BrainstormDecision`](domain/brainstorm.ts.md#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:58` |
-| [`BrainstormPoint`](domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
+| [`BrainstormPoint`](domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
 | [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:81` |
 | [`CanvasMutation`](domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:111-117` |
 | [`Capability`](domain/threads.ts.md#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:40` |
@@ -1066,7 +1066,7 @@ Exactly one: an option's index, or the owner's own non-empty text (the backend r
 export type BrainstormDecision
 ```
 
-**`BrainstormPoint`** · `src/frontend/lib/domain/brainstorm.ts:61` · type · ×3 files · ×9 uses
+**`BrainstormPoint`** · `src/frontend/lib/domain/brainstorm.ts:61` · type · ×3 files · ×12 uses
 
 ```ts
 export type BrainstormPoint

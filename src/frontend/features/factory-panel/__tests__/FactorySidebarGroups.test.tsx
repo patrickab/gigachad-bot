@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { planTree } from "../planTree"
 import { narrowBrainstorm, type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
@@ -15,6 +16,10 @@ const api = vi.hoisted(() => {
 })
 
 vi.mock("@/lib/client/api", () => api)
+vi.mock("../planTree", async (importActual) => {
+  const actual = await importActual<typeof import("../planTree")>()
+  return { ...actual, planTree: vi.fn(actual.planTree) }
+})
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
@@ -125,6 +130,16 @@ describe("Plans groups", () => {
 
     await renderPanel()
     expect(openStates()).toEqual(["true", "false", "true"])
+  })
+
+  it("builds a plan's tree only once its group is open", async () => {
+    const builtPlanIds = () => vi.mocked(planTree).mock.calls.map(([source]) => source.plan.id)
+    vi.mocked(planTree).mockClear()
+    await renderPanel()
+    expect(new Set(builtPlanIds())).toEqual(new Set(["pB"]))
+
+    fireEvent.click(groupToggle("Landed"))
+    expect(builtPlanIds()).toContain("pL")
   })
 
   it("lists only the session's own cards and questions until switched to Global, and remembers the switch", async () => {
