@@ -21,5 +21,5 @@
     "ompGateway": { "host": "127.0.0.1", "port": 4000 }
   },
   "previewPorts": { "first": 8100, "last": 8199 },
-  "tailnetPorts": { "backend": 443, "previewGate": 8445, "developmentFrontend": 8447, "repoMapExplorer": 8448 }
+  "tailnetPorts": { "backend": 443, "previewGate": 8445, "developmentFrontend": 8447 }
 }

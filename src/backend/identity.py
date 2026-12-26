@@ -5,6 +5,8 @@
   A web page that reaches the loopback port under a name of its own could forge them: `backend.websocket_origin` refuses its
   requests by their `Host` before they get here
 - Development has no Serve: a request without a login acts as `GIGACHAD_DEV_USER`, but only when its `Host` names localhost
+- Being in the tailnet is not enough: a login needs host access or a place in `GIGACHAD_ALLOWED_LOGINS`, else it is refused
+  before it gets a user
 - The identity comes from the network, not a cookie: any page the user opens carries it. The app refuses untrusted origins for
   every route (`backend.websocket_origin`), `host_access_only` also requests without `Origin` that another site sent
 """
@@ -22,13 +24,14 @@ from fastapi.params import Depends as DependsMarker
 from starlette.requests import HTTPConnection
 
 from backend.websocket_origin import CROSS_SITE_REFUSED, is_loopback_url, is_sent_by_another_site
-from config import is_development
+from config import allowed_logins, is_development
 from lib.storage.identity_store import resolve_user
 from lib.storage.postgres_pool import get_postgres_pool
 
 # Granted in the tailnet policy file: the holder acts as the host user (Pi sessions, Neovim, every file outside the mounts).
 HOST_CAPABILITY = "gigachad.local/cap/host"
 CAPABILITIES_HEADER = "Tailscale-App-Capabilities"
+LOGIN_NOT_APPROVED = "This login is not approved for gigachad: its owner has to add it to GIGACHAD_ALLOWED_LOGINS"
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,9 @@ def get_request_identity(
     login = request_login(tailscale_login, host)
     if not login:
         raise HTTPException(status_code=401, detail="Tailscale identity is required")
+    is_host = has_host_access(login, capabilities_header)
+    if not is_host and login.lower() not in allowed_logins():
+        raise HTTPException(status_code=403, detail=LOGIN_NOT_APPROVED)
     # EventSource cannot send headers, so a device id is optional: it only labels
     # writes for echo suppression, never grants access.
     try:
@@ -89,7 +95,7 @@ def get_request_identity(
 
     user_id = resolve_user(get_postgres_pool(), login, parsed_device_id)
     return RequestIdentity(
-        user_id=user_id, login=login, device_id=parsed_device_id, has_host_access=has_host_access(login, capabilities_header)
+        user_id=user_id, login=login, device_id=parsed_device_id, has_host_access=is_host
     )
 
 

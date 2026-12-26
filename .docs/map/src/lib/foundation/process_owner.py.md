@@ -50,16 +50,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`user_program_environment`](#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:64-69` |
-| [`owned_environment`](#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:80-82` |
-| [`stop_owned`](#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:141-144` |
-| [`reap_orphans`](#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:147-149` |
-| [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/foundation/process_owner.py:31-46` |
+| [`user_program_environment`](#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:65-70` |
+| [`owned_environment`](#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
+| [`stop_owned`](#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
+| [`reap_orphans`](#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
+| [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/foundation/process_owner.py:31-47` |
 | [`OWNER_VARIABLE`](#interface-OWNER_VARIABLE) | constant | ×0 | ×0 |  | `src/lib/foundation/process_owner.py:26` |
 
 <a id="interface-user_program_environment"></a>
 
-**`user_program_environment`** · `src/lib/foundation/process_owner.py:64-69` · function · ×5 files · ×6 uses
+**`user_program_environment`** · `src/lib/foundation/process_owner.py:65-70` · function · ×5 files · ×6 uses
 
 ```python
 def user_program_environment() -> dict[str, str]
@@ -69,7 +69,7 @@ The backend's environment without what only the backend has, for a program start
 
 <a id="interface-owned_environment"></a>
 
-**`owned_environment`** · `src/lib/foundation/process_owner.py:80-82` · function · ×4 files · ×4 uses
+**`owned_environment`** · `src/lib/foundation/process_owner.py:81-83` · function · ×4 files · ×4 uses
 
 ```python
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
@@ -79,7 +79,7 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 
 <a id="interface-stop_owned"></a>
 
-**`stop_owned`** · `src/lib/foundation/process_owner.py:141-144` · function · ×3 files · ×3 uses
+**`stop_owned`** · `src/lib/foundation/process_owner.py:142-145` · function · ×3 files · ×3 uses
 
 ```python
 def stop_owned() -> list[int]
@@ -89,7 +89,7 @@ SIGKILL what is left of this process's marked children and their descendants, fo
 
 <a id="interface-reap_orphans"></a>
 
-**`reap_orphans`** · `src/lib/foundation/process_owner.py:147-149` · function · ×2 files · ×2 uses
+**`reap_orphans`** · `src/lib/foundation/process_owner.py:148-150` · function · ×2 files · ×2 uses
 
 ```python
 def reap_orphans() -> list[int]
@@ -99,7 +99,7 @@ SIGKILL the processes of this user whose owner no longer runs (left behind by an
 
 <a id="interface-BACKEND_ONLY_ENV"></a>
 
-**`BACKEND_ONLY_ENV`** · `src/lib/foundation/process_owner.py:31-46` · constant · ×0 files · ×0 uses
+**`BACKEND_ONLY_ENV`** · `src/lib/foundation/process_owner.py:31-47` · constant · ×0 files · ×0 uses
 
 ```python
 BACKEND_ONLY_ENV
