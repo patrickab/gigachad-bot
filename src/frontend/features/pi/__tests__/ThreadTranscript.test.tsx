@@ -322,6 +322,43 @@ describe("skill fold", () => {
   })
 })
 
+describe("factory notices", () => {
+  const notice = (itemId: string, text: string): ThreadItem => ({
+    kind: "contextInjected", itemId, text, summary: text, outcome: "info", source: { kind: "toolServer", server: "factory" },
+  })
+
+  it("folds neighbouring notices into one row, which opens to one line each", () => {
+    const items: ThreadItem[] = [
+      { kind: "user", itemId: "u1", text: "Go", images: [], contextLabels: [] },
+      notice("n1", "factory: wave a was merged  id 11111111  merged  2/2 done  $1.50"),
+      notice("n2", "factory: task b is blocked  id 22222222  blocked\n  why: gates failed"),
+      { kind: "assistant", itemId: "a1", text: "Noted." },
+    ]
+    render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "2 factory updates · task b is blocked" }))
+    expect(screen.getByRole("button", { name: /wave a was merged/ })).toBeTruthy()
+    expect(screen.queryByText("gates failed")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "task b is blocked" }))
+    expect(screen.getByText("gates failed")).toBeTruthy()
+  })
+
+  it("keeps the notice being read open when the next one joins its row", () => {
+    const first: ThreadItem[] = [
+      { kind: "user", itemId: "u1", text: "Go", images: [], contextLabels: [] },
+      notice("n1", "factory: task b is blocked  id 22222222  blocked\n  why: gates failed"),
+    ]
+    const { rerender } = render(<ThreadTranscript transcript={transcriptOf(first)} fileLinks={fileLinks} />)
+    fireEvent.click(screen.getByRole("button", { name: "task b is blocked" }))
+    expect(screen.getByText("gates failed")).toBeTruthy()
+
+    rerender(<ThreadTranscript transcript={transcriptOf([...first, notice("n2", "factory: wave a was merged  id 11111111")])} fileLinks={fileLinks} />)
+    expect(screen.getByRole("button", { name: "2 factory updates · task b is blocked" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByText("gates failed")).toBeTruthy()
+  })
+})
+
 describe("an ended background process's row", () => {
   const OUTPUT = "finished"
 

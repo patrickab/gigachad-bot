@@ -137,7 +137,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×142 | ×397 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×143 | ×399 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×61 | ×87 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×43 | ×71 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
@@ -434,6 +434,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Explanation`](lib/client/api/findings.ts.md#interface-Explanation) | type | ×2 | ×2 |  | `src/frontend/lib/client/api/findings.ts:13` |
 | [`Explanation`](lib/client/api/findings.ts.md#interface-Explanation) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads, all `parseFactoryAnswer("tasks.list")` checks, so an older factory… | `src/frontend/lib/domain/factory.ts:118-122` |
+| [`FactoryNotice`](lib/domain/factoryNotices.ts.md#interface-FactoryNotice) | interface | ×2 | ×5 |  | `src/frontend/lib/domain/factoryNotices.ts:14-25` |
 | [`FactoryPlan`](lib/domain/factory.ts.md#interface-FactoryPlan) | type | ×2 | ×3 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:223` |
 | [`FactoryRoundTrigger`](lib/domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 | What opened a round; `hooks` only in rounds an older factory stored. | `src/frontend/lib/domain/factory.ts:154` |
 | [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:51` |
@@ -533,6 +534,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`deleteDocument`](lib/client/state/documentChanges.ts.md#interface-deleteDocument) | function | ×2 | ×2 | Delete `path` from project `scope` (the loose notes for ""). | `src/frontend/lib/client/state/documentChanges.ts:12-15` |
 | [`deleteThread`](lib/client/api/threads.ts.md#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:181-183` |
 | [`deleteThread`](lib/client/api/threads.ts.md#interface-deleteThread) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`factoryNoticesLabel`](lib/domain/factoryNotices.ts.md#interface-factoryNoticesLabel) | function | ×2 | ×2 | The one line of `notices` closed: a single one's title, else their number and the newest that needs attention, or the… | `src/frontend/lib/domain/factoryNotices.ts:129-132` |
+| [`factoryNoticesOf`](lib/domain/factoryNotices.ts.md#interface-factoryNoticesOf) | function | ×2 | ×2 | The notices of an injection by the factory's tool server; null for any other injection. | `src/frontend/lib/domain/factoryNotices.ts:123-126` |
 | [`fetchLegacySessionItems`](lib/client/api/threads.ts.md#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:135-139` |
 | [`fetchLegacySessionItems`](lib/client/api/threads.ts.md#interface-fetchLegacySessionItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPiRepositories`](lib/client/api/pi.ts.md#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:17-19` |
@@ -1338,7 +1341,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×142 files · ×397 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×143 files · ×399 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -3374,6 +3377,12 @@ export type FactoryListedTask
 
 The part of a `tasks.list` task the Plans tab reads, all `parseFactoryAnswer("tasks.list")` checks, so an older factory passes.
 
+**`FactoryNotice`** · `src/frontend/lib/domain/factoryNotices.ts:14-25` · interface · ×2 files · ×5 uses
+
+```ts
+export interface FactoryNotice
+```
+
 **`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:223` · type · ×2 files · ×3 uses
 
 ```ts
@@ -4012,6 +4021,22 @@ export function deleteThread(threadId: ThreadId): Promise<void>
 **`deleteThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-deleteThread)
+
+**`factoryNoticesLabel`** · `src/frontend/lib/domain/factoryNotices.ts:129-132` · function · ×2 files · ×2 uses
+
+```ts
+export function factoryNoticesLabel(notices: readonly FactoryNotice[]): string
+```
+
+The one line of `notices` closed: a single one's title, else their number and the newest that needs attention, or the newest.
+
+**`factoryNoticesOf`** · `src/frontend/lib/domain/factoryNotices.ts:123-126` · function · ×2 files · ×2 uses
+
+```ts
+export function factoryNoticesOf({ source, text }: Pick<InjectedContextItem, "source" | "text">): FactoryNotice[] | null
+```
+
+The notices of an injection by the factory's tool server; null for any other injection.
 
 **`fetchLegacySessionItems`** · `src/frontend/lib/client/api/threads.ts:135-139` · function · ×2 files · ×2 uses
 

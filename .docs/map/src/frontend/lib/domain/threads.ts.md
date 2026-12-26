@@ -93,6 +93,7 @@ Facts:
 - [`src/frontend/lib/client/state/threadWorkspace.ts`](../client/state/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/state/transcript.ts`](../client/state/transcript.ts.md)
 - [`src/frontend/lib/client/streams/threadSocket.ts`](../client/streams/threadSocket.ts.md)
+- [`src/frontend/lib/domain/factoryNotices.ts`](factoryNotices.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../workbenchLead.ts.md)
 
 ## Interfaces
@@ -100,7 +101,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×57 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×15 | ×91 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×16 | ×92 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
 | [`ModelRef`](#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:92` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:62` |
@@ -212,7 +213,7 @@ thread's work under it. `isSupervisor`: it started a factory wave.
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:199-222` · type · ×15 files · ×91 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:199-222` · type · ×16 files · ×92 uses
 
 ```ts
 export type ThreadItem

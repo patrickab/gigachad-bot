@@ -18,7 +18,7 @@
 // - Browser screenshots never hide: closed "Process details" and a collapsed turn show them below their counts, and those of a
 //   pruned call stay in a pruned box while its summary is closed
 // - Injected context (`InjectedContext.tsx`, `contextInjected` items, e.g. an ended background process): one thin row where it
-//   happened in its turn's answer, never a prompt or a turn of its own
+//   happened in its turn's answer, never a prompt or a turn of its own. Neighbouring factory notices share one row (`FactoryNoticeRows.tsx`)
 // - A prompt opening with an expanded skill block (`<skill name=…>…</skill>`) shows it as a "Skill · name" fold, any harness;
 //   an edit keeps the block and replaces the text after it
 // - Factory events render inside the tab's factory view: Alt+V switches cards and agent text (`interactive` views only, not a
@@ -47,12 +47,14 @@ import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { splitSkill, type SkillBlock } from "@/features/threads/skillText"
 import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } from "@/features/threads/renderers"
 import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
+import { factoryNoticesOf, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import "./BrainstormDiffNotice"
 import { factoryRulings } from "./factoryCard"
 import "./FactoryNotices"
 import "./FactoryTool"
 import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
+import { FactoryNoticeRows } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
 import "./MemoryTool"
 import { OpenFileContext } from "./openFile"
@@ -377,6 +379,12 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
   const rendered: ReactNode[] = []
   let activity: ThreadItem[] = []
   let hiddenCalls: ThreadItem[] = []
+  let notices: FactoryNotice[] = []
+  let noticesKey = ""
+  const flushNotices = () => {
+    if (notices.length > 0) rendered.push(<FactoryNoticeRows key={`notices-${noticesKey}`} notices={notices} />)
+    notices = []
+  }
   const flush = (isLast: boolean) => {
     const group = activity
     const hidden = hiddenCalls
@@ -398,6 +406,14 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
     if (hidden.length > 0) rendered.push(<Screenshots key={`screenshots-${hidden[0].itemId}`} items={hidden} pruned={pruned} />)
   }
   for (const item of items) {
+    const itemNotices = item.kind === "contextInjected" ? factoryNoticesOf(item) : null
+    if (itemNotices) {
+      flush(false)
+      if (notices.length === 0) noticesKey = item.itemId
+      notices.push(...itemNotices)
+      continue
+    }
+    flushNotices()
     if (isHiddenCall(item, pruned)) {
       hiddenCalls.push(item)
       continue
@@ -409,6 +425,7 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
     flush(false)
     rendered.push(...renderBoxed([item], pruned, render))
   }
+  flushNotices()
   flush(true)
   return <>{rendered}</>
 }

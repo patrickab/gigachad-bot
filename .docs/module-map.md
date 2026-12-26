@@ -1672,6 +1672,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── BtwPanel.tsx                  File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed.
 │   │   │   │   ├── ContextUsagePopover.tsx       Popover on the top bar's context readout that breaks down what fills a thread's context window.
 │   │   │   │   ├── FactoryCard.tsx               Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
+│   │   │   │   ├── FactoryNoticeRows.tsx         The factory's notices that woke a thread (`contextInjected` items of its tool server, read by…
 │   │   │   │   ├── FactoryNotices.tsx            Shows the agent factory's notices in a session's transcript, as a factory event card or as plain text.
 │   │   │   │   ├── FactoryTool.tsx               Shows an agent's calls to the agent factory in the transcript as readable rows or cards.
 │   │   │   │   ├── FoldedContext.tsx             Works out which conversation turns an agent folded out of its context and draws the row that stands in for them
@@ -1933,6 +1934,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── edgeRoutingWorker.ts          The web worker that routes connections with libavoid (WebAssembly): right-angled routes that keep clear of every card a…
 │   │   │   │   ├── factory.ts                    Types of everything the agent factory answers, plus the shared figure formats and state words of its views
 │   │   │   │   ├── factoryAnswers.ts             Checks the agent factory's answers before views use them, turning an unknown shape into one problem line
+│   │   │   │   ├── factoryNotices.ts             Reads the factory's notices out of the text its tool server wakes a thread with, which is written for the agent.
 │   │   │   │   ├── fileContent.ts                What kind of content a file's text is, decided from its path and text alone, so every view shows a file as the same…
 │   │   │   │   ├── files.ts                      Types of browsed folders, worktrees, git and branch changes, and the check whether a file is new since a listing
 │   │   │   │   ├── histories.ts                  Types of saved chats and their branches as the chat history API returns them

@@ -38,6 +38,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/pi/FactoryNoticeRows.tsx`](FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](FoldedContext.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](InjectedContext.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
@@ -46,7 +47,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`holdInPlace`](#interface-holdInPlace) | function | ×2 | ×2 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:211-229` |
+| [`holdInPlace`](#interface-holdInPlace) | function | ×3 | ×3 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:211-229` |
 | [`PrunedBox`](#interface-PrunedBox) | function | ×1 | ×4 | Pruned calls brought back while their summary is open: one dashed box per run. | `src/frontend/features/pi/PrunedContext.tsx:280-287` |
 | [`PrunedProvider`](#interface-PrunedProvider) | function | ×1 | ×2 |  | `src/frontend/features/pi/PrunedContext.tsx:174-176` |
 | [`PrunedState`](#interface-PrunedState) | interface | ×1 | ×3 | A pruned call as an answer shows it: hidden while its summary is closed, boxed while open. | `src/frontend/features/pi/PrunedContext.tsx:129-131` |
@@ -65,7 +66,7 @@ Facts:
 
 <a id="interface-holdInPlace"></a>
 
-**`holdInPlace`** · `src/frontend/features/pi/PrunedContext.tsx:211-229` · function · ×2 files · ×2 uses
+**`holdInPlace`** · `src/frontend/features/pi/PrunedContext.tsx:211-229` · function · ×3 files · ×3 uses
 
 ```tsx
 export function holdInPlace(element: HTMLElement)

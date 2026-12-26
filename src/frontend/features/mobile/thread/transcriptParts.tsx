@@ -5,6 +5,7 @@
 // - Desktop renderer registrations (`features/threads/renderers`) are not consulted: their renderers live in desktop features
 // - An injected context (e.g. an ended background process) is one fold row worded as on the desktop (`injectedContextLabel`),
 //   opening to the process's output or the injected text; an ended process without a paired output part does not open
+// - The factory's notices are the exception: worded by `factoryNoticesLabel`, opening to each notice's title, facts and text
 // - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
 //   its script as its input
 // - A run of tool calls and thoughts is one row (`StepGroup`): how many, how many failed, and the step under way
@@ -13,11 +14,13 @@
 
 import Link from "next/link"
 import { memo, useState, type ReactNode } from "react"
-import { ArrowDownToLine, ChevronRight, Loader2, TerminalSquare } from "lucide-react"
+import { ArrowDownToLine, ChevronRight, Factory, Loader2, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { WholeOutput } from "@/components/content/WholeOutput"
+import { FactoryNoticeBody } from "@/features/pi/FactoryNoticeRows"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
+import { factoryNoticesLabel, factoryNoticesOf } from "@/lib/domain/factoryNotices"
 import {
   codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState, type ShortenedOutput,
 } from "@/lib/domain/threads"
@@ -95,7 +98,7 @@ function FoldRow({ label, detail, tone = "quiet", icon, children }: {
       >
         <ChevronRight className={cn("h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-90")} aria-hidden="true" />
         {icon}
-        <span className="shrink-0 font-medium">{label}</span>
+        <span className={cn("font-medium", detail ? "shrink-0" : "min-w-0 truncate")}>{label}</span>
         {detail && <span className="min-w-0 flex-1 truncate font-mono text-ink-faint">{detail}</span>}
       </button>
       {isOpen && <div className="flex flex-col gap-2 pb-2 pl-6">{children}</div>}
@@ -223,6 +226,19 @@ function UiPartView({ part }: { part: UiPartItem }) {
 
 /** An injected context as one row: an ended process opens to its output (not without one), any other injection to its text. */
 function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> }) {
+  const notices = factoryNoticesOf(item)
+  if (notices) {
+    return (
+      <FoldRow label={factoryNoticesLabel(notices)} icon={<Factory className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}>
+        {notices.map((notice, index) => (
+          <div key={index}>
+            <p className="break-words text-xs text-ink">{notice.title}</p>
+            <FactoryNoticeBody notice={notice} />
+          </div>
+        ))}
+      </FoldRow>
+    )
+  }
   const isProcess = item.source.kind === "process"
   const label = injectedContextLabel(item)
   const iconClass = "h-3.5 w-3.5 shrink-0"
