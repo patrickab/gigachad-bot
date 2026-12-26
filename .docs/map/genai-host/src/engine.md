@@ -30,7 +30,7 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
 | [`factoryGrants.ts`](engine/factoryGrants.ts.md)   | Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted. |
-| [`index.ts`](engine/index.ts.md)                   | Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, images and skills. |
+| [`index.ts`](engine/index.ts.md)                   | Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, agents, images and skills. |
 | [`ownThreads.ts`](engine/ownThreads.ts.md)         | Keeps a workspace's live preview from changing the user's real threads: it may change only threads it created. |
 | [`piService.ts`](engine/piService.ts.md)           | Small keeper process that starts the shared agent engine and brings it back when it crashed or is outdated. |
 | [`piThreads.ts`](engine/piThreads.ts.md)           | Shows threads of a retired agent engine next to the current ones, so every old thread keeps its id. |

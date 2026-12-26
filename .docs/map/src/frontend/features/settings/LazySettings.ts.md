@@ -1,12 +1,16 @@
 # `src/frontend/features/settings/LazySettings.ts`
 
-Loads the prompt editor, model settings and Pi package gallery on demand, outside the start page's bundle.
+Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle.
+
+Consumes:
+- The store's window and its list of tabs, both from `features/store/`
 
 Provides:
-- On-demand versions of the three settings views, rendered in the browser only
+- On-demand versions of the four views, rendered in the browser only
+- The store already filled with the app's tabs: a caller passes only what happens on closing
 
 Invariants:
-- Start-page code reaches these three views only through this file: a static import of one puts it back into the start page's bundle
+- Start-page code reaches these views only through this file: a static import of one puts it back into the start page's bundle
 
 ## Directory
 

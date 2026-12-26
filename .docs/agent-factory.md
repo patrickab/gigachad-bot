@@ -165,12 +165,14 @@ flowchart LR
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
   - A run books its cores once, before its first step: it starts its steps through `factory slot --use suite|probe -- bash factory/gates.sh ...`,
-    and every test runner gets the booked cores as workers
+    and every test runner gets the booked cores as workers, in a large run a share of them
     - `suite` when it executes more than half of the test files of the Python tests, the frontend or `packages/agent-factory`, else `probe`
+    - Steps that take longer than 30 minutes, without the wait for cores, are ended as a broken environment (exit 75): a hung one
+      would hold the cores for good
     - No booking: lint, types and openapi alone, `--dry-run`, a `factory` command without `slot`, or `FACTORY_SLOT_HELD` set
       (the factory's own gate runs already hold their cores)
-    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. The test steps one after another
-      took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
+    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. In a `suite` run the Python tests
+      and the packages start after the frontend: all suites at once compete for the cores (figures: the header of `factory/gates.sh`)
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
     with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.

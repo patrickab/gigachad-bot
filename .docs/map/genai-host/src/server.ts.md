@@ -9,12 +9,14 @@ Consumes:
 - The installed pi command, whose version is read once at start
 - The full and gateway token files
 - The backend's thread records, to refresh a thread's setup before its turn
+- The backend's internal `claude-accounts` route, which stores the login of a further Claude subscription
 - GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
 
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, the Findings panel's routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
-- Renewal of a Pi login and the two steps of signing in to a further Claude subscription, whose login it hands back without storing it
+- Renewal of a Pi login
+- The sign-in, sign-out and listing of every login kind under `/logins`: Pi's model providers and the adding of a further Claude subscription
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
 - The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 
@@ -26,13 +28,15 @@ State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
 
 Facts:
-- The websocket handler sets no backpressure limit and forwards only open, message and close: a socket owner that needs Bun's drain callback gets it only once it is forwarded here
+- A backend refusal to store a Claude login fails the sign-in with the backend's text, cut out of `BackendError`'s message by removing its `backend POST <path>: ` prefix; other failures show the flow's general text
+- The websocket handler sets no backpressure limit and forwards Bun's drain callback to engine sockets only: a browser stream socket never gets it
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - It hands the machine's real browsers and terminals to the tool host and tells it of each deleted session; the tool host decides when they end
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
+- `/logins/renew` is answered here, before the shared sign-in flow of `logins.ts` sees a request
 
 ## Directory
 
