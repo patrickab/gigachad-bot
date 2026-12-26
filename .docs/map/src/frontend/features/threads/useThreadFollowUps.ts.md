@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:200-207` |
+| [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:207-214` |
 
 <a id="interface-useThreadFollowUps"></a>
 
-**`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:200-207` · function · ×2 files · ×2 uses
+**`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:207-214` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadFollowUps(threadId: string): HeldFollowUps

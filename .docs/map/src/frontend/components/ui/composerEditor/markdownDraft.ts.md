@@ -24,6 +24,7 @@ Facts:
 - [`src/frontend/components/ui/composerEditor/composerHighlighting.ts`](composerHighlighting.ts.md)
 - [`src/frontend/components/ui/composerEditor/liveMath.ts`](liveMath.ts.md)
 - [`src/frontend/components/ui/composerEditor/markdownEditing.ts`](markdownEditing.ts.md)
+- [`src/frontend/components/ui/composerEditor/markdownLanguage.ts`](markdownLanguage.ts.md)
 
 ## Imported by
 
@@ -34,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MARKDOWN_DRAFT`](#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` |
+| [`MARKDOWN_DRAFT`](#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` |
 
 <a id="interface-MARKDOWN_DRAFT"></a>
 
-**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` · constant · ×2 files · ×2 uses
+**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MARKDOWN_DRAFT: Extension[]

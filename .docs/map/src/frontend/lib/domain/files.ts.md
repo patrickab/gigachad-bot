@@ -58,20 +58,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×19 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
-| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×7 | ×11 |  | `src/frontend/lib/domain/files.ts:54` |
-| [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against where it branched off its target (a factory task's, a thread workspace's). | `src/frontend/lib/domain/files.ts:49` |
-| [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:46` |
-| [`RootFile`](#interface-RootFile) | type | ×3 | ×5 |  | `src/frontend/lib/domain/files.ts:8` |
+| [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×21 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
+| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×7 | ×11 |  | `src/frontend/lib/domain/files.ts:57` |
+| [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against where it branched off its target (a factory task's, a thread workspace's). | `src/frontend/lib/domain/files.ts:52` |
+| [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:49` |
+| [`RootFile`](#interface-RootFile) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:8` |
 | [`mountOf`](#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
-| [`DirectoryListing`](#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:39` |
-| [`WorktreeList`](#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:44` |
-| [`Worktree`](#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:41` |
-| [`isNewFileIn`](#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:33-36` |
+| [`DirectoryListing`](#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:42` |
+| [`WorktreeList`](#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:47` |
+| [`isFolderNode`](#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
+| [`Worktree`](#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:44` |
+| [`isNewFileIn`](#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:36-39` |
 
 <a id="interface-FileTreeNode"></a>
 
-**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:11` · type · ×7 files · ×19 uses
+**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:11` · type · ×7 files · ×21 uses
 
 ```ts
 export type FileTreeNode
@@ -81,7 +82,7 @@ A file-root node; a root node's `mount` is the registered mount, its `path` diff
 
 <a id="interface-RootDiffFiles"></a>
 
-**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:54` · type · ×7 files · ×11 uses
+**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:57` · type · ×7 files · ×11 uses
 
 ```ts
 export type RootDiffFiles
@@ -89,7 +90,7 @@ export type RootDiffFiles
 
 <a id="interface-BranchChanges"></a>
 
-**`BranchChanges`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×5 uses
+**`BranchChanges`** · `src/frontend/lib/domain/files.ts:52` · type · ×4 files · ×5 uses
 
 ```ts
 export type BranchChanges
@@ -99,7 +100,7 @@ A branch's changes against where it branched off its target (a factory task's, a
 
 <a id="interface-DiffStatus"></a>
 
-**`DiffStatus`** · `src/frontend/lib/domain/files.ts:46` · type · ×4 files · ×7 uses
+**`DiffStatus`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×7 uses
 
 ```ts
 export type DiffStatus
@@ -107,7 +108,7 @@ export type DiffStatus
 
 <a id="interface-RootFile"></a>
 
-**`RootFile`** · `src/frontend/lib/domain/files.ts:8` · type · ×3 files · ×5 uses
+**`RootFile`** · `src/frontend/lib/domain/files.ts:8` · type · ×4 files · ×7 uses
 
 ```ts
 export type RootFile
@@ -125,7 +126,7 @@ Registered path of a file-root node: its mount when set, else its own path.
 
 <a id="interface-DirectoryListing"></a>
 
-**`DirectoryListing`** · `src/frontend/lib/domain/files.ts:39` · type · ×2 files · ×2 uses
+**`DirectoryListing`** · `src/frontend/lib/domain/files.ts:42` · type · ×2 files · ×2 uses
 
 ```ts
 export type DirectoryListing
@@ -135,7 +136,7 @@ Subdirectories of `path` on the backend host; `parent` is null at the filesystem
 
 <a id="interface-WorktreeList"></a>
 
-**`WorktreeList`** · `src/frontend/lib/domain/files.ts:44` · type · ×2 files · ×2 uses
+**`WorktreeList`** · `src/frontend/lib/domain/files.ts:47` · type · ×2 files · ×2 uses
 
 ```ts
 export type WorktreeList
@@ -143,9 +144,19 @@ export type WorktreeList
 
 A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees.
 
+<a id="interface-isFolderNode"></a>
+
+**`isFolderNode`** · `src/frontend/lib/domain/files.ts:23` · constant · ×2 files · ×7 uses
+
+```ts
+export const isFolderNode
+```
+
+Whether a tree node can hold others; a folder that was not listed yet has no `children`.
+
 <a id="interface-Worktree"></a>
 
-**`Worktree`** · `src/frontend/lib/domain/files.ts:41` · type · ×1 files · ×4 uses
+**`Worktree`** · `src/frontend/lib/domain/files.ts:44` · type · ×1 files · ×4 uses
 
 ```ts
 export type Worktree
@@ -153,7 +164,7 @@ export type Worktree
 
 <a id="interface-isNewFileIn"></a>
 
-**`isNewFileIn`** · `src/frontend/lib/domain/files.ts:33-36` · function · ×1 files · ×1 uses
+**`isNewFileIn`** · `src/frontend/lib/domain/files.ts:36-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function isNewFileIn(folders: ListedFolder[], path: string): boolean

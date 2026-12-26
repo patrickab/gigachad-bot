@@ -35,6 +35,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/WholeOutput.tsx`](../../../components/content/WholeOutput.tsx.md)
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](DiffView.tsx.md)
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)
@@ -57,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-278` |
+| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` |
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-278` · constant · ×3 files · ×3 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const ToolCallRow

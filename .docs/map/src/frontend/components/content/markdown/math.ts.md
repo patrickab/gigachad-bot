@@ -34,7 +34,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/markdown/markdownTables.ts`](markdownTables.ts.md)
 - [`src/frontend/components/content/markdown/sourceBlocks.ts`](sourceBlocks.ts.md)
 - [`src/frontend/components/ui/composerEditor/liveMath.ts`](../../ui/composerEditor/liveMath.ts.md)

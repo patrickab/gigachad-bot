@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { Bot } from "lucide-react"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { rootTreeResource } from "@/lib/client"
+import { rootTreeKey, rootTreeResource } from "@/lib/client"
 import { baseName, dirName, isDiskPath, isInside, kindOf, relativeIn, shortPath } from "@/lib/paths"
 import { MobileScreen } from "../MobileScreen"
 import { FILES_HREF, folderHref, newSessionHref } from "../routes"
@@ -18,7 +18,7 @@ type FileView = "read" | "edit"
 
 export function DiskFileScreen({ path }: { path: string }) {
   const [view, setView] = useState<FileView>("read")
-  const { value: roots } = useResourceOnMount(rootTreeResource(""))
+  const { value: roots } = useResourceOnMount(rootTreeResource(rootTreeKey()))
   const folder = roots?.find((root) => isInside(path, root.path))?.path ?? dirName(path)
   const kind = kindOf(path)
   const isText = isDiskPath(path) && kind !== "image" && kind !== "pdf"

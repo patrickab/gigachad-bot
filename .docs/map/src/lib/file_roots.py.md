@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - A path check (roots, their worktrees, with host access also home) that raises ValueError for anything outside
-- Ignore-aware flat lists and trees of the mounted files, with absolute paths
+- Ignore-aware flat lists and trees of the mounted files, with absolute paths; a tree can list only chosen folders
 - Following a moved file by its name inside the root that held it
 - Mounting the primary checkout of the git repositories that hold given folders, one mount per repository; worktrees of a bare clone are mounted one by one; one the user unmounted is skipped until it is mounted by hand
 - Wiki links, embeds and relative images in markdown rewritten to links to root files
@@ -28,6 +28,7 @@ State:
 - The worktrees are cached per instance, so worktrees created later are not seen by the same object
 
 Facts:
+- The flat file list walks every root on each call and keeps no cache
 - `read` turns CRLF into LF, so `write` restores CRLF when every line ending on disk is CRLF; a file with mixed endings is written as sent and so loses its CRLF when the text came from `read`
 - A path inside a mounted root is admitted even where the host access rules would refuse it
 - Adding a root by hand checks only that it is a folder; mounting repositories skips checkouts host access cannot read
@@ -72,6 +73,7 @@ Facts:
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/disk_files.py`](disk_files.py.md)
 - [`src/lib/document_service.py`](document_service.py.md)
+- [`src/lib/file_search.py`](file_search.py.md)
 - [`src/lib/pi_pastes.py`](pi_pastes.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
 
@@ -79,14 +81,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×19 | ×79 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-298` |
+| [`FileRoots`](#interface-FileRoots) | class | ×20 | ×84 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:85-317` |
+| [`folders_shown`](#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/file_roots.py:67-82` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:67-298` · class · ×19 files · ×79 uses
+**`FileRoots`** · `src/lib/file_roots.py:85-317` · class · ×20 files · ×84 uses
 
 ```python
 class FileRoots
 ```
 
 All access to the user's file-root roots goes through this class.
+
+<a id="interface-folders_shown"></a>
+
+**`folders_shown`** · `src/lib/file_roots.py:67-82` · function · ×1 files · ×1 uses
+
+```python
+def folders_shown(expanded: Iterable[str], whole: Iterable[str]) -> Callable[[str], bool]
+```
+
+Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both.
+
+The folders directly in an expanded one are listed too, so that opening one of them next needs no wait.
+The paths are only compared with those of listed folders, so one outside the roots shows nothing.

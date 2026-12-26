@@ -41,6 +41,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`CommandPicker.tsx`](ui/CommandPicker.tsx.md)         | The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut. |
 | [`Composer.tsx`](ui/Composer.tsx.md)                   | The message card users type prompts into, with its dictation and send/stop buttons. |
 | [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The text editor inside the desktop message composers: a growing markdown field with highlighting and live math. |
+| [`ComposerMicButton.tsx`](ui/ComposerMicButton.tsx.md) | The composer's dictation button with its live transcript, and the class of the action row's round buttons. Apart from… |
 | [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | Small status line telling the user the backend connection is connecting, reconnecting or offline. |
 | [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | A collapsible card in a board column that groups other cards, with title, progress, description and meta line. |
 | [`DataTable.tsx`](ui/DataTable.tsx.md)                 | Sortable, filterable table over plain records, offered to plugin pages as their table. |
@@ -140,7 +141,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×73 | ×228 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×73 | ×230 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×25 | ×48 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
@@ -176,7 +177,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` |
 | [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×4 | ×6 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
 | [`useTopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` |
-| [`COMPOSER_ICON_BUTTON`](ui/Composer.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
+| [`COMPOSER_ICON_BUTTON`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/ComposerMicButton.tsx:10` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×18 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`OpenView`](ui/snap-view/openViews.ts.md#interface-OpenView) | interface | ×3 | ×4 |  | `src/frontend/components/ui/snap-view/openViews.ts:20-32` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:96-172` |
@@ -192,7 +193,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`BoardColumn`](ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 | Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional… | `src/frontend/components/ui/BoardColumn.tsx:28-48` |
 | [`Composer`](ui/Composer.tsx.md#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
 | [`ComposerEditorHandle`](ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:34-39` |
-| [`ComposerMicButton`](ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
+| [`ComposerMicButton`](ui/ComposerMicButton.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/ComposerMicButton.tsx:21-51` |
 | [`ConnectionStatus`](ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
 | [`DataTable`](ui/DataTable.tsx.md#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
 | [`ElevationProvider`](ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
@@ -241,9 +242,10 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`BARRIER_TOP_PX`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP_PX) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:49` |
 | [`BarButton`](ui/snap-view/SnapBar.tsx.md#interface-BarButton) | function | ×1 | ×1 | A button of the bar, drawn like the delete button of an image on the canvas. | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
+| [`COMPOSER_ICON_BUTTON`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:11` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | A container's meta line: its stage and spend on a quiet line under the title and the description toggle. | `src/frontend/components/ui/ContainerCard.tsx:9-25` |
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:59-161` |
-| [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:128-148` |
+| [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:87-107` |
 | [`Container`](ui/ContainerCard.tsx.md#interface-Container) | function | ×1 | ×4 | A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container: title… | `src/frontend/components/ui/ContainerCard.tsx:31-75` |
 | [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
 | [`DataTableColumn`](ui/DataTable.tsx.md#interface-DataTableColumn) | interface | ×1 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:12-18` |
@@ -251,7 +253,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`FRAME_RESIZE_TICKS`](ui/snap-view/frame.ts.md#interface-FRAME_RESIZE_TICKS) | constant | ×1 | ×1 | Corner ticks, in a 16 px box at the bottom right. | `src/frontend/components/ui/snap-view/frame.ts:3` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
 | [`InSnapBar`](ui/snap-view/SnapContent.tsx.md#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:139-142` |
-| [`MARKDOWN_DRAFT`](ui/composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` |
+| [`MARKDOWN_DRAFT`](ui/composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` |
 | [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is… | `src/frontend/components/ui/ModalBackdrop.tsx:8-22` |
 | [`NO_TOP_BAR_FIT`](ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
 | [`OwnSnapContent`](ui/snap-view/SnapContent.tsx.md#interface-OwnSnapContent) | function | ×1 | ×2 | Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it… | `src/frontend/components/ui/snap-view/SnapContent.tsx:96-118` |
@@ -290,7 +292,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`useSidebarView`](ui/snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×1 | ×1 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:12-14` |
 | [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:189-207` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×73 files · ×228 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×73 files · ×230 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -664,7 +666,7 @@ export const openViews
 export function useTopBarFit(): TopBarFit | null
 ```
 
-**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:12` · constant · ×3 files · ×3 uses
+**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/ComposerMicButton.tsx:10` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const COMPOSER_ICON_BUTTON
@@ -858,7 +860,7 @@ export interface ComposerEditorHandle
 
 What owners of the editor reach through its ref.
 
-**`ComposerMicButton`** · `src/frontend/components/ui/Composer.tsx:95-125` · function · ×2 files · ×2 uses
+**`ComposerMicButton`** · `src/frontend/components/ui/ComposerMicButton.tsx:21-51` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean })
@@ -1243,7 +1245,7 @@ Open state of a trigger plus popover menu, closed by a mousedown outside `ref` a
 **`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×2 files · ×2 uses
 
 ```ts
-export function usePathTree(storageKey?: string): FileBranchController
+export function usePathTree(storageKey?: string): FileBranchController & { expanded: ReadonlySet<string> }
 ```
 
 Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
@@ -1277,6 +1279,10 @@ export const COMPOSER_CARD_CLASS
 
 The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the running-agents popover: a hairline edge, a top highlight and a strong soft shadow; focus strengthens both.
 
+**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/components/ui/ComposerMicButton.tsx`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON)
+
 **`CardMeta`** · `src/frontend/components/ui/ContainerCard.tsx:9-25` · function · ×1 files · ×1 uses
 
 ```tsx
@@ -1300,7 +1306,7 @@ export const ComposerEditor
 
 A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`.
 
-**`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:128-148` · function · ×1 files · ×1 uses
+**`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:87-107` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void })
@@ -1377,7 +1383,7 @@ export function InSnapBar({ id, children }: { id: string; children: ReactNode })
 
 Renders `children` into the bar of the frame view `id` lies in, nothing while it has none.
 
-**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` · constant · ×1 files · ×1 uses
+**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MARKDOWN_DRAFT: Extension[]

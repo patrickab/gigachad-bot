@@ -1,12 +1,15 @@
 // React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract thread-workspaces).
 // - Every caller of a thread shares one read and one poll; the poll runs while a caller is mounted, the page is visible and
 //   its app tab is in front (always so outside a tab, e.g. the phone UI), and begins with a read when either returns
+// - Also what a workspace's state is called and which actions the factory accepts in it, one set of rules for desktop and phone.
+//   They import no component: the phone loads this file without the desktop's popover
 // - Mutations answer the whole state: callers `threadWorkspaceResource(threadId).set(answer)` so every reader sees it at once
 import { useEffect } from "react"
+import type { StatusTone } from "@/components/ui/StatusDot"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible } from "@/hooks/usePolling"
 import { useResourceFamily, useResourceOnMount } from "@/hooks/useResource"
-import { threadWorkspaceResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
+import { landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 /** The thread's workspace and preview, null until read (`error` says why when the first read failed). */
@@ -42,4 +45,65 @@ export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<stri
     const job = workspace && workspaceJob(workspace)
     return job ? [[threadId, job] as const] : []
   }))
+}
+
+export type WorkspaceAction = "review" | "merge"
+type FullRun = NonNullable<ThreadWorkspace["full_run"]>
+
+export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
+  review: reviewThreadWorkspace,
+  merge: landThreadWorkspace,
+}
+
+export const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
+
+/** Why a landing failed, by the factory's `last_land.reason`. */
+export const LANDING_FAILURES: Record<string, string> = {
+  conflict: "conflicts with the target",
+  gates: "the gates failed",
+  empty: "nothing to merge",
+  moved: "the target moved",
+  failed: "the landing failed",
+}
+
+interface WorkspaceStatus {
+  label: string
+  tone: StatusTone
+}
+
+/** A merged workspace's status by its full run; the merge itself stands whatever the run says. */
+const FULL_RUN_STATUS: Record<FullRun["state"], WorkspaceStatus> = {
+  running: { label: "merged, full run running", tone: "active" },
+  passed: { label: "merged, full run passed", tone: "done" },
+  failed: { label: "merged, full run failed", tone: "error" },
+  error: { label: "merged, full run could not run", tone: "attention" },
+}
+
+/** The one thing the owner must know first, as the bar's short label. */
+export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
+  if (workspace.follow_up) return workspace.follow_up.kind === "merge" ? { label: "merge scheduled", tone: "landing" } : { label: "fixing merge", tone: "active" }
+  switch (workspace.state) {
+    case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
+    case "released": return { label: "parked", tone: "idle" }
+    case "landing": return { label: "merging", tone: "landing" }
+    case "reviewing": return { label: "reviewing", tone: "landing" }
+    case "conflict": return { label: "conflict", tone: "error" }
+    case "open": return openWorkspaceStatus(workspace)
+  }
+}
+
+function openWorkspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
+  const { last_land: lastLanding, review } = workspace
+  if (lastLanding && !lastLanding.ok) return { label: "merge failed", tone: "error" }
+  if (review?.state === "done") return review.verdict === "approve" ? { label: "approved", tone: "ready" } : { label: "changes requested", tone: "attention" }
+  if (workspace.behind > 0) return { label: `${workspace.behind} behind`, tone: "idle" }
+  return { label: "open", tone: "idle" }
+}
+
+/** The actions the factory accepts in the workspace's state. */
+export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
+  if (workspace.follow_up) return []
+  if (workspace.state === "open") return ["review", "merge"]
+  if (workspace.state === "conflict") return ["merge"]
+  return []
 }

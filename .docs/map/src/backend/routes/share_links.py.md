@@ -164,7 +164,7 @@ def read_share(kind: Kind, key: str, links: ShareLinks = Depends(get_share_links
 **`read_shared_canvas`** · `src/backend/routes/share_links.py:124-125` · function · ×0 files · ×0 uses
 
 ```python
-async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant)) -> dict[str, Any]
+async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant), *, packed: bool = False) -> dict[str, Any]
 ```
 
 <a id="interface-read_shared_content"></a>

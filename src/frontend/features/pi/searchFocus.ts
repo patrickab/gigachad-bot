@@ -15,10 +15,10 @@
  *   transcript only, never from an input, textarea, select, button or contenteditable element
  * - `seq` is new on every jump, so the transcript scrolls once per jump and not on every render
  */
-import { createElement, useCallback, useMemo, useRef, useSyncExternalStore } from "react"
+import { createElement, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import { scrollToTurn, type ConversationReveal } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextFinder, type TextHighlight } from "@/features/conversation/useTextHighlights"
-import type { LiveThreadState, ThreadItem } from "@/lib/client"
+import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -173,11 +173,17 @@ function isSearchKeyTarget(target: EventTarget | null, transcript: HTMLElement |
 }
 
 const selectItems = (state: LiveThreadState) => state.thread.transcript.items
+const selectHasEarlier = (state: LiveThreadState) => state.isLoaded && state.thread.earlier !== null
 
 /** The thread view's `search`: jumps to and paints the hit `focusThreadSearchHit` set for `threadId`, with the hit bar as header. */
 export function useThreadSearch(threadId: string): ThreadTranscriptSearch | undefined {
   const search = useThreadSearchFocus(threadId)
   const items = useThreadSelector(threadId, selectItems)
+  // The hits are counted and stepped over in the loaded items: a search reads the whole transcript
+  const isMissingItems = useThreadSelector(threadId, selectHasEarlier) && search !== null
+  useEffect(() => {
+    if (isMissingItems) void liveThread(threadId).loadEarlier({ all: true })
+  }, [isMissingItems, threadId])
   const scrollRef = useRef<HTMLDivElement>(null)
   const hit = search?.hits[search.index]
   const location = search && hit ? locateThreadHit(items, hit, search.query) : null

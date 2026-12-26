@@ -35,8 +35,8 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/BlockLayer.tsx`](BlockLayer.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/passages/sourceLines.ts`](../passages/sourceLines.ts.md)
 
 ## Interfaces

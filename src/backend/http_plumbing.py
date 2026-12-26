@@ -1,4 +1,4 @@
-"""HTTP plumbing shared by the routes: error mapping, SSE responses, image decoding, content policy and response transfer."""
+"""HTTP plumbing shared by the routes: error mapping, SSE, image decoding, content policy, response and socket compression."""
 
 import asyncio
 import base64
@@ -16,6 +16,8 @@ from fastapi import HTTPException, Request, Response
 from sse_starlette.sse import EventSourceResponse
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from uvicorn.protocols.websockets import websockets_sansio_impl
+from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 
 from lib import completions
 
@@ -104,7 +106,7 @@ def live_stream(events: AsyncIterator[dict[str, str]]) -> EventSourceResponse:
 
 # Cacheable per browser, but revalidated on every use, so a change shows on the next request.
 REVALIDATE = "private, no-cache"
-_TRANSFER_TYPES = ("application/json", "text/")
+_TRANSFER_TYPES = ("application/json", "application/vnd.plotly.v1+json", "text/")
 _COMPRESS_MIN_BYTES = 1024
 # Level 1: the 3.5 MB ink canvas compresses to 1.38 MB in 48 ms, level 6 only reaches 1.20 MB in 173 ms.
 _GZIP_LEVEL = 1
@@ -270,3 +272,25 @@ class TransferMiddleware:
             headers["Content-Length"] = str(len(body))
         await send(start)
         await send({"type": "http.response.body", "body": body})
+
+
+def _wide_deflate(
+    *,
+    server_max_window_bits: int,  # noqa: ARG001 - uvicorn's 4 KB, replaced here
+    client_max_window_bits: int,
+    compress_settings: dict[str, int],
+) -> ServerPerMessageDeflateFactory:
+    """uvicorn's socket compression with the full 32 KB window for what the server sends."""
+    return ServerPerMessageDeflateFactory(
+        server_max_window_bits=15, client_max_window_bits=client_max_window_bits, compress_settings=compress_settings
+    )
+
+
+def widen_socket_compression() -> None:
+    """Let every WebSocket compress against the last 32 KB it sent instead of uvicorn's fixed 4 KB.
+
+    A streamed thread item repeats its whole text in every update, which a 4 KB window misses once the item is longer:
+    the frames of real sessions shrink by a third. uvicorn has no option for it, hence the replaced name in its module;
+    `tests/test_http_transfer.py` checks the negotiated window, so an uvicorn that moves it fails there.
+    """
+    websockets_sansio_impl.ServerPerMessageDeflateFactory = _wide_deflate  # ty: ignore[invalid-assignment]

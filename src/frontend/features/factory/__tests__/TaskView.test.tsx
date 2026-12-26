@@ -56,6 +56,7 @@ vi.mock("@/features/factory/AgentPanel", () => ({
 import { TaskView } from "@/features/factory/TaskView"
 import { TIMELINE_POLL_MS } from "@/features/factory/useTaskTimeline"
 import { shownState } from "@/features/factory/states"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 /** What the core lists as `actions` for a task in each state, as the fixture's server answers. */
 const CORE_ACTIONS: Record<FactoryTaskState | "none", FactoryTaskAction[]> = {

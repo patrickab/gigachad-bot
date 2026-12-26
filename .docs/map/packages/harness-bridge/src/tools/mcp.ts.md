@@ -19,7 +19,7 @@ Invariants:
 - A tool the token does not name is refused as invalid parameters and never runs
 - UI-only output never enters the MCP result
 - The root entry `harness-bridge` does not load the MCP SDK; `harness-bridge/pi` does, since the Pi adapter imports the SDK's JSON Schema validator (`src/pi/structuredOutput.ts`)
-- A call gets a turn only when the SDK will pass it to the handler, which ends the turn; a turn of a request answered with an HTTP error is ended too
+- A call gets a turn only when the handler will end it: the SDK passes it on and it names a session; a turn of a request answered with an HTTP error is ended too
 
 Facts:
 - A request is counted for the call order when its body is read, before the SDK handles it

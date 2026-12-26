@@ -185,3 +185,20 @@ def downscale_img(img: bytes | str, max_tokens: int) -> str:
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=_JPEG_QUALITY)
     return f"data:image/jpeg;base64,{base64.b64encode(buffer.getvalue()).decode()}"
+
+
+THUMBNAIL_MIME = "image/webp"
+# A preview is at most 192 CSS px high, on a phone of three device pixels each.
+_THUMBNAIL_PIXELS = 640
+
+
+def image_thumbnail(content: bytes) -> bytes | None:
+    """*content* as a small WebP, None when it is no image Pillow reads or is smaller as it is."""
+    try:
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(content)))
+        image.thumbnail((_THUMBNAIL_PIXELS, _THUMBNAIL_PIXELS))
+        buffer = io.BytesIO()
+        image.save(buffer, format="WEBP", quality=80)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+    return buffer.getvalue() if buffer.tell() < len(content) else None

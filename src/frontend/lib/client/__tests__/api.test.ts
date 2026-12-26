@@ -155,3 +155,28 @@ describe("api.ts — an unreachable backend (hot reload, restart)", () => {
     await settled
   })
 })
+
+describe("api.ts — canvas snapshots", () => {
+  it("gives packed ink its points back and leaves plain points alone", async () => {
+    const urls: string[] = []
+    vi.stubGlobal("fetch", vi.fn(async (input: URL | RequestInfo) => {
+      urls.push(input instanceof Request ? input.url : String(input))
+      return new Response(JSON.stringify({
+        revision: 3,
+        document: { version: 1, frames: [], attachments: [], texts: [], strokes: [
+          { id: "s", color: "#000", packedPoints: [1234, -560, 501, 1, 567, -1, 98765, 22, 500] },
+          { id: "old", points: [[1.23456, 2, 0.5]] },
+        ] },
+      }), { status: 200, headers: { "Content-Type": "application/json" } })
+    }))
+
+    const { revision, document } = await api.loadCanvasSnapshot(api.canvasEndpoint("notes/a b.canvas"))
+
+    expect(urls).toEqual([expect.stringContaining("/api/canvases/notes/a%20b.canvas?packed=true")])
+    expect(revision).toBe(3)
+    expect(document.strokes).toEqual([
+      { id: "s", color: "#000", points: [[12.34, -5.6, 0.501], [12.35, 0.07, 0.5], [1000, 0.29, 1]] },
+      { id: "old", points: [[1.23456, 2, 0.5]] },
+    ])
+  })
+})

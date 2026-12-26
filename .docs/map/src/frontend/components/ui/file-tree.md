@@ -91,7 +91,7 @@ Which row of a tree is being renamed: one at a time, by a `key` unique across th
 **`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×2 files · ×2 uses
 
 ```ts
-export function usePathTree(storageKey?: string): FileBranchController
+export function usePathTree(storageKey?: string): FileBranchController & { expanded: ReadonlySet<string> }
 ```
 
 Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.

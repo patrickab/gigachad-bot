@@ -28,34 +28,16 @@
 import { GitBranch } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
-import type { StatusTone } from "@/components/ui/StatusDot"
-import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
+import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { landThreadWorkspace, renameThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
-import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import { renameThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
+import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn, describeError } from "@/lib/utils"
 import { useAgentWindow } from "@/features/factory-panel/agentWindow"
 
-export type WorkspaceAction = "review" | "merge"
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
 type FollowUp = NonNullable<ThreadWorkspace["follow_up"]>
 type WorkingSession = FollowUp["waits_for"][number]
-
-export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
-  review: reviewThreadWorkspace,
-  merge: landThreadWorkspace,
-}
-
-export const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
-
-/** Why a landing failed, by the factory's `last_land.reason`. */
-export const LANDING_FAILURES: Record<string, string> = {
-  conflict: "conflicts with the target",
-  gates: "the gates failed",
-  empty: "nothing to merge",
-  moved: "the target moved",
-  failed: "the landing failed",
-}
 
 /** Fix turns the backend tries per merge (contract workspace-follow-ups). */
 const MAX_FIX_ATTEMPTS = 2
@@ -66,53 +48,11 @@ const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-of
 
 const ACTION_BUTTON_CLASS = "h-7 whitespace-nowrap rounded-full px-2 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:pointer-events-none disabled:opacity-40"
 
-interface WorkspaceStatus {
-  label: string
-  tone: StatusTone
-}
-
-/** A merged workspace's status by its full run; the merge itself stands whatever the run says. */
-const FULL_RUN_STATUS: Record<FullRun["state"], WorkspaceStatus> = {
-  running: { label: "merged, full run running", tone: "active" },
-  passed: { label: "merged, full run passed", tone: "done" },
-  failed: { label: "merged, full run failed", tone: "error" },
-  error: { label: "merged, full run could not run", tone: "attention" },
-}
-
 /** A refused action, shown while the workspace is still in the state it was refused in. */
 interface Refusal {
   action: WorkspaceAction | "rename"
   message: string
   state: ThreadWorkspace["state"]
-}
-
-/** The one thing the owner must know first, as the bar's short label. */
-export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
-  if (workspace.follow_up) return workspace.follow_up.kind === "merge" ? { label: "merge scheduled", tone: "landing" } : { label: "fixing merge", tone: "active" }
-  switch (workspace.state) {
-    case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
-    case "released": return { label: "parked", tone: "idle" }
-    case "landing": return { label: "merging", tone: "landing" }
-    case "reviewing": return { label: "reviewing", tone: "landing" }
-    case "conflict": return { label: "conflict", tone: "error" }
-    case "open": return openWorkspaceStatus(workspace)
-  }
-}
-
-function openWorkspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
-  const { last_land: lastLanding, review } = workspace
-  if (lastLanding && !lastLanding.ok) return { label: "merge failed", tone: "error" }
-  if (review?.state === "done") return review.verdict === "approve" ? { label: "approved", tone: "ready" } : { label: "changes requested", tone: "attention" }
-  if (workspace.behind > 0) return { label: `${workspace.behind} behind`, tone: "idle" }
-  return { label: "open", tone: "idle" }
-}
-
-/** The actions the factory accepts in the workspace's state. */
-export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
-  if (workspace.follow_up) return []
-  if (workspace.state === "open") return ["review", "merge"]
-  if (workspace.state === "conflict") return ["merge"]
-  return []
 }
 
 /** What the user's next message does where that is not simply going on in the worktree. */

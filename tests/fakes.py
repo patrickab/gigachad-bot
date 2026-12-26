@@ -172,6 +172,11 @@ class SandboxServiceStub:
         self.invoke_result = invoke_result
         self.calls: list[dict[str, Any]] = []
         self.scripts: list[str] = []
+        self.figures: list[dict[str, Any]] = []
+
+    async def store_figure(self, figure: dict[str, Any]) -> str:
+        self.figures.append(figure)
+        return f"sandbox/assets/{len(self.figures):064x}"
 
     async def invoke(self, **kwargs: Any) -> SandboxToolResult:
         self.calls.append(kwargs)

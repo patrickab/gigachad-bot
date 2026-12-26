@@ -8,4 +8,4 @@ Prose presentation of the app's markdown component (`LaTeXMarkdown.tsx`).
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)

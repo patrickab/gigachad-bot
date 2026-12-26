@@ -7,6 +7,7 @@ from multiprocessing.synchronize import Barrier
 import os
 from pathlib import Path
 import stat
+import zlib
 
 import pytest
 
@@ -516,3 +517,36 @@ def test_a_root_that_is_not_utf8_is_left_alone(tmp_path):
 
     assert latex.ensure_package(root, "graphicx") is False
     assert root.read_bytes() == source
+
+
+def _dated_pdf(date: str, page: str) -> bytes:
+    """A small PDF with its dates in the open and in a compressed object stream, as pdfTeX writes them."""
+    info = zlib.compress(f"<< /CreationDate (D:{date}) /ModDate (D:{date}) >>".encode())
+    return (
+        b"%PDF-1.5\n1 0 obj\n<< /Length " + str(len(page)).encode() + b" >>\nstream\n" + page.encode() + b"\nendstream\nendobj\n"
+        b"2 0 obj\n<< /Type /ObjStm /Filter /FlateDecode /Length " + str(len(info)).encode() + b" >>\nstream\n" + info
+        + b"\nendstream\nendobj\n3 0 obj\n<< /CreationDate (D:" + date.encode() + b") >>\nendobj\n%%EOF\n"
+    )
+
+
+def test_a_rebuild_that_differs_only_in_its_dates_keeps_the_published_pdf(document):
+    output = document.parent / ".latex-build" / "main.pdf"
+    output.parent.mkdir()
+    published = []
+    for date, page in (("20260101000000Z", "one"), ("20260102030405Z", "one"), ("20260102030405Z", "two")):
+        output.write_bytes(_dated_pdf(date, page))
+        latex._publish(output)
+        published.append({(path.name, path.stat().st_mtime_ns) for path in output.parent.glob("*.view.pdf")})
+
+    assert len(published[0]) == 1
+    assert published[1] == published[0]
+    assert len(published[2]) == 2
+
+
+def test_a_date_written_on_a_page_counts_as_a_visible_change(document):
+    output = document.parent / ".latex-build" / "main.pdf"
+    output.parent.mkdir()
+    for day in ("01", "02"):
+        output.write_bytes(_dated_pdf("20260101000000Z", f"/CreationDate (D:202601{day}000000Z)"))
+        latex._publish(output)
+    assert len(list(output.parent.glob("*.view.pdf"))) == 2

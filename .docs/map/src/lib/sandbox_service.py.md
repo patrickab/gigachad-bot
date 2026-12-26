@@ -52,6 +52,8 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
+- [`src/backend/routes/assets.py`](../backend/routes/assets.py.md)
 - [`src/backend/routes/chat.py`](../backend/routes/chat.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/lib/chat_cleanup.py`](chat_cleanup.py.md)
@@ -63,8 +65,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxService`](#interface-SandboxService) | class | ×5 | ×8 | Architecture & Behavior. | `src/lib/sandbox_service.py:170-506` |
-| [`PLOTLY_MEDIA_TYPE`](#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/sandbox_service.py:54` |
+| [`SandboxService`](#interface-SandboxService) | class | ×5 | ×8 | Architecture & Behavior. | `src/lib/sandbox_service.py:170-514` |
+| [`PLOTLY_MEDIA_TYPE`](#interface-PLOTLY_MEDIA_TYPE) | constant | ×3 | ×3 |  | `src/lib/sandbox_service.py:54` |
 | [`PROMPT_MAX_LEN`](#interface-PROMPT_MAX_LEN) | constant | ×1 | ×1 |  | `src/lib/sandbox_service.py:47` |
 | [`SANDBOX_PLOT_SCOPE`](#interface-SANDBOX_PLOT_SCOPE) | constant | ×1 | ×1 |  | `src/lib/sandbox_service.py:53` |
 | [`SandboxRuntimeState`](#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/sandbox_service.py:106-112` |
@@ -81,7 +83,7 @@ Facts:
 
 <a id="interface-SandboxService"></a>
 
-**`SandboxService`** · `src/lib/sandbox_service.py:170-506` · class · ×5 files · ×8 uses
+**`SandboxService`** · `src/lib/sandbox_service.py:170-514` · class · ×5 files · ×8 uses
 
 ```python
 class SandboxService
@@ -98,7 +100,7 @@ Safety:
 
 <a id="interface-PLOTLY_MEDIA_TYPE"></a>
 
-**`PLOTLY_MEDIA_TYPE`** · `src/lib/sandbox_service.py:54` · constant · ×1 files · ×1 uses
+**`PLOTLY_MEDIA_TYPE`** · `src/lib/sandbox_service.py:54` · constant · ×3 files · ×3 uses
 
 ```python
 PLOTLY_MEDIA_TYPE

@@ -23,7 +23,6 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 ## Imported by
 
 - [`src/frontend/app/_components/`](app/_components.md)
-- [`src/frontend/components/content/`](components/content.md)
 - [`src/frontend/components/content/markdown/`](components/content/markdown.md)
 - [`src/frontend/components/ui/`](components/ui.md)
 - [`src/frontend/components/ui/composerEditor/`](components/ui/composerEditor.md)

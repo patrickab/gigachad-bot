@@ -23,9 +23,19 @@ export interface Transcript {
   dialog: Dialog | null
 }
 
+/** What the loaded transcript leaves out at its start. */
+export interface EarlierItems {
+  /** The item id that reads the next older page. */
+  before: string
+  /** The tools used in the items left out. */
+  toolNames: string[]
+}
+
 /** The transcript plus the call bookkeeping that merges tool calls with their results. */
 export interface ThreadState {
   transcript: Transcript
+  /** The older items not loaded yet, null once the transcript is whole. */
+  earlier: EarlierItems | null
   contextUsage: ContextUsage | null
   /** Per `callId` (the agent's own calls and nested ones) the raw call, result and nested calls seen so far: any may arrive or change first. */
   toolCalls: ReadonlyMap<string, ToolCallPair>
@@ -61,7 +71,7 @@ export interface ToolCallPair {
   liveOutput?: string
   /** When the running call began, from the live `activity`. */
   startedAt?: string
-  result?: { output: string; isError: boolean; images: ThreadImage[]; diff?: string; card?: Json; durationMs?: number }
+  result?: { output: string; outputChars?: number; isError: boolean; images: ThreadImage[]; diff?: string; card?: Json; durationMs?: number }
   /** The `callId`s of the calls this call's tool made, in the order their calls arrived (the engine sends them in start order). */
   nestedCallIds?: string[]
 }

@@ -12,6 +12,7 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
+| [`compact_stored_data.py`](scripts/compact_stored_data.py.md)   | Shrinks what older versions stored: `compact_stored_data.py [--apply --backup &lt;fresh dump>]`, once per database. |
 | [`compress_ui.py`](scripts/compress_ui.py.md)                   | Prepares a built UI for transfer: `compress_ui.py &lt;build> [&lt;former build>]`, run by `redeploy.sh` before it switches. |
 | [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)         | Replaces the development database with a copy of production's, to try things on real data. |
 | [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this… |
@@ -23,3 +24,7 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 
 - [`scripts/dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md) — Command `scripts/dev-db-from-prod.sh`
 - [`scripts/setup-postgres.sh`](scripts/setup-postgres.sh.md) — Command `scripts/setup-postgres.sh`
+
+## Imports from
+
+- [`src/lib/`](src/lib.md)

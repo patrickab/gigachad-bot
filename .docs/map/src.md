@@ -38,4 +38,132 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 
 ## Imported by
 
+- [`scripts/`](scripts.md)
 - [`templates/latex/`](templates/latex.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`AssetStore`](src/lib/asset_store.py.md#interface-AssetStore) | class | ×1 | ×1 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
+| [`InvalidCanvasSnapshot`](src/lib/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:57-58` |
+| [`Meta`](src/lib/data_store.py.md#interface-Meta) | constant | ×1 | ×1 |  | `src/lib/data_store.py:18` |
+| [`PLOTLY_MEDIA_TYPE`](src/lib/sandbox_service.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/sandbox_service.py:54` |
+| [`UserScope`](src/lib/changes.py.md#interface-UserScope) | class | ×1 | ×2 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
+| [`_is_chat_key`](src/lib/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/chat_store.py:619-621` |
+| [`_tree_meta`](src/lib/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/chat_store.py:708-728` |
+| [`canonical_snapshot`](src/lib/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/canvas_store.py:135-173` |
+| [`canvas_meta`](src/lib/references.py.md#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/references.py:105-107` |
+| [`database_url`](src/lib/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | Return an explicit URL or the required runtime configuration value. | `src/lib/db_schema.py:40-47` |
+| [`dump_json`](src/lib/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/json_io.py:21-27` |
+| [`is_canvas_key`](src/lib/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/canvas_store.py:110-111` |
+| [`load_json`](src/lib/json_io.py.md#interface-load_json) | function | ×1 | ×1 | Parse a stored document. ValueError when it is malformed. | `src/lib/json_io.py:12-18` |
+| [`sandbox_asset`](src/lib/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
+
+**`AssetStore`** · `src/lib/asset_store.py:51-186` · class · ×1 files · ×1 uses
+
+```python
+class AssetStore
+```
+
+A binary asset store permanently scoped to one authenticated user.
+
+**`InvalidCanvasSnapshot`** · `src/lib/canvas_store.py:57-58` · class · ×1 files · ×1 uses
+
+```python
+class InvalidCanvasSnapshot(CanvasError)
+```
+
+A stored canvas cannot be safely materialized as a mutation target.
+
+**`Meta`** · `src/lib/data_store.py:18` · constant · ×1 files · ×1 uses
+
+```python
+Meta
+```
+
+**`PLOTLY_MEDIA_TYPE`** · `src/lib/sandbox_service.py:54` · constant · ×1 files · ×1 uses
+
+```python
+PLOTLY_MEDIA_TYPE
+```
+
+**`UserScope`** · `src/lib/changes.py:29-63` · class · ×1 files · ×2 uses
+
+```python
+class UserScope
+```
+
+One authenticated user (and the device acting for them) over the shared connection pool.
+
+**`_is_chat_key`** · `src/lib/chat_store.py:619-621` · function · ×1 files · ×1 uses
+
+```python
+def _is_chat_key(key: str) -> bool
+```
+
+Whether the file at storage *key* is a chat.
+
+**`_tree_meta`** · `src/lib/chat_store.py:708-728` · function · ×1 files · ×1 uses
+
+```python
+def _tree_meta(raw: object) -> Meta | None
+```
+
+Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat.
+
+**`canonical_snapshot`** · `src/lib/canvas_store.py:135-173` · function · ×1 files · ×1 uses
+
+```python
+def canonical_snapshot(content: bytes) -> dict[str, Any]
+```
+
+Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
+
+Top-level fields this version does not know stay, so a write never loses what a newer version stored.
+
+**`canvas_meta`** · `src/lib/references.py:105-107` · function · ×1 files · ×1 uses
+
+```python
+def canvas_meta(document: object) -> Meta
+```
+
+The meta stored beside a canvas: its references.
+
+**`database_url`** · `src/lib/db_schema.py:40-47` · function · ×1 files · ×1 uses
+
+```python
+def database_url(explicit_url: str | None = None) -> str
+```
+
+Return an explicit URL or the required runtime configuration value.
+
+**`dump_json`** · `src/lib/json_io.py:21-27` · function · ×1 files · ×1 uses
+
+```python
+def dump_json(data: dict[str, Any] | list[Any]) -> bytes
+```
+
+Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
+
+**`is_canvas_key`** · `src/lib/canvas_store.py:110-111` · function · ×1 files · ×3 uses
+
+```python
+def is_canvas_key(key: str) -> bool
+```
+
+**`load_json`** · `src/lib/json_io.py:12-18` · function · ×1 files · ×1 uses
+
+```python
+def load_json(content: bytes) -> Any
+```
+
+Parse a stored document. ValueError when it is malformed.
+
+**`sandbox_asset`** · `src/lib/storage_namespace.py:172-174` · function · ×1 files · ×1 uses
+
+```python
+def sandbox_asset(sha256: str) -> str
+```
+
+Content-addressed asset key shared across all chats.

@@ -17,14 +17,16 @@ import { apiClient, dataOf } from "../http/request"
 export interface ThreadListFilter {
   cwd?: string
   archived?: boolean
+  /** Only these threads; one the list does not show is left out of the answer. */
+  threadIds?: readonly ThreadId[]
 }
 
 /** A new thread; `role` names a role file, absent for a plain coding thread. */
 export type NewThread = components["schemas"]["NewThreadBody"]
 
 /** The list routes' query: `archived: false` is left out like an absent filter, so it lists archived and active threads alike. */
-function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string } {
-  return { archived: filter.archived || undefined, cwd: filter.cwd }
+function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string; threadId?: string[] } {
+  return { archived: filter.archived || undefined, cwd: filter.cwd, threadId: filter.threadIds && [...filter.threadIds] }
 }
 
 function threadPath(threadId: ThreadId, rest = ""): string {
@@ -35,6 +37,11 @@ function threadPath(threadId: ThreadId, rest = ""): string {
 export function threadImageUrl(threadId: ThreadId, image: ImageRef): string {
   const path = threadPath(threadId, `/images/${encodeURIComponent(image.id)}${toQuery({ mime: image.mimeType })}`)
   return `${getApiBase()}${path}`
+}
+
+/** URL of a small preview of the engine's image at `imageUrl` (`threadImageUrl`), sharp up to 200 CSS px at a phone's density. */
+export function threadThumbnailUrl(imageUrl: string): string {
+  return `${imageUrl}&thumbnail=true`
 }
 
 export function fetchHarnesses(signal?: AbortSignal): Promise<Harness[]> {
@@ -68,11 +75,31 @@ export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<T
   return dataOf(apiClient.GET("/api/threads/{thread_id}", { params: { path: { thread_id: threadId } }, signal })) as Promise<ThreadSummary>
 }
 
-/** The whole persisted transcript, oldest first. */
-export async function fetchThreadItems(threadId: ThreadId, signal?: AbortSignal): Promise<TranscriptItem[]> {
-  const path = { thread_id: threadId }
-  const { items } = await dataOf(apiClient.GET("/api/threads/{thread_id}/items", { params: { path }, signal }))
-  return items as TranscriptItem[]
+/** A page of the persisted transcript, oldest first. */
+export interface ThreadItemsPage {
+  items: TranscriptItem[]
+  /** What lies before the page: the `before` of the next older one and the tools used there; null at the thread's start. */
+  earlier: { before: string; toolNames: string[] } | null
+}
+
+/** Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`, or with `whole` to the first. */
+export interface ThreadItemsRange {
+  before?: string
+  since?: string
+  whole?: boolean
+}
+
+export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }: ThreadItemsRange & { signal?: AbortSignal } = {}): Promise<ThreadItemsPage> {
+  const params = { path: { thread_id: threadId }, query: range }
+  const { items, earlier } = await dataOf(apiClient.GET("/api/threads/{thread_id}/items", { params, signal }))
+  // A backend from before paging answers the whole transcript, without `earlier`
+  return { items: items as TranscriptItem[], earlier: earlier ?? null }
+}
+
+/** The whole text of a tool output that the items carry shortened. */
+export async function fetchToolOutput(threadId: ThreadId, callId: string): Promise<string> {
+  const path = { thread_id: threadId, call_id: callId }
+  return (await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-outputs/{call_id}", { params: { path } }))).output
 }
 
 export interface LegacySessionItems {

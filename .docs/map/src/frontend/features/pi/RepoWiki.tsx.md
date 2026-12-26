@@ -49,25 +49,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RepoWikiPanel`](#interface-RepoWikiPanel) | function | ×1 | ×1 | `docsFolder`'s pages in the tab's file panel: the tree beside the selected page. | `src/frontend/features/pi/RepoWiki.tsx:54-89` |
-| [`useRepoDocsFolder`](#interface-useRepoDocsFolder) | function | ×1 | ×1 | The `.docs` folder of `repo` (a path or a repository name), null while unknown or when it has none. | `src/frontend/features/pi/RepoWiki.tsx:28-33` |
+| [`RepoWikiPanel`](#interface-RepoWikiPanel) | function | ×1 | ×1 | The wiki of `docsFolder` in the tab's file panel; its pages are listed once it opens. | `src/frontend/features/pi/RepoWiki.tsx:51-62` |
+| [`useRepoDocsFolder`](#interface-useRepoDocsFolder) | function | ×1 | ×1 | The `.docs` folder of `repo` (a path or a repository name) without its entries, null while unknown or when it has none. | `src/frontend/features/pi/RepoWiki.tsx:25-30` |
 
 <a id="interface-RepoWikiPanel"></a>
 
-**`RepoWikiPanel`** · `src/frontend/features/pi/RepoWiki.tsx:54-89` · function · ×1 files · ×1 uses
+**`RepoWikiPanel`** · `src/frontend/features/pi/RepoWiki.tsx:51-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RepoWikiPanel({ docsFolder, onClose }: { docsFolder: FileTreeNode; onClose: () => void })
 ```
 
-`docsFolder`'s pages in the tab's file panel: the tree beside the selected page.
+The wiki of `docsFolder` in the tab's file panel; its pages are listed once it opens.
 
 <a id="interface-useRepoDocsFolder"></a>
 
-**`useRepoDocsFolder`** · `src/frontend/features/pi/RepoWiki.tsx:28-33` · function · ×1 files · ×1 uses
+**`useRepoDocsFolder`** · `src/frontend/features/pi/RepoWiki.tsx:25-30` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useRepoDocsFolder(repo: string): FileTreeNode | null
 ```
 
-The `.docs` folder of `repo` (a path or a repository name), null while unknown or when it has none.
+The `.docs` folder of `repo` (a path or a repository name) without its entries, null while unknown or when it has none.

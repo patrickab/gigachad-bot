@@ -33,6 +33,7 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
@@ -67,6 +68,7 @@ Facts:
 | [`PROMPT`](#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage_namespace.py:20` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
+| [`sandbox_asset`](#interface-sandbox_asset) | function | ×3 | ×8 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
 | [`upload_id`](#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
 | [`MODEL`](#interface-MODEL) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:23` |
@@ -79,7 +81,6 @@ Facts:
 | [`library_markdown`](#interface-library_markdown) | function | ×2 | ×4 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
 | [`parse_sandbox_key`](#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage_namespace.py:162-167` |
 | [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage_namespace.py:53-54` |
-| [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
 | [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
 | [`MEMORY`](#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:22` |
 | [`META_JSON`](#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:33` |
@@ -193,6 +194,16 @@ def pdf_stem(name: str) -> str
 
 *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by.
 
+<a id="interface-sandbox_asset"></a>
+
+**`sandbox_asset`** · `src/lib/storage_namespace.py:172-174` · function · ×3 files · ×8 uses
+
+```python
+def sandbox_asset(sha256: str) -> str
+```
+
+Content-addressed asset key shared across all chats.
+
 <a id="interface-upload_id"></a>
 
 **`upload_id`** · `src/lib/storage_namespace.py:111-121` · function · ×3 files · ×7 uses
@@ -300,16 +311,6 @@ The parts of a sandbox manifest or run key, None for any other key.
 ```python
 def project_document_prefix(slug: str) -> str
 ```
-
-<a id="interface-sandbox_asset"></a>
-
-**`sandbox_asset`** · `src/lib/storage_namespace.py:172-174` · function · ×2 files · ×6 uses
-
-```python
-def sandbox_asset(sha256: str) -> str
-```
-
-Content-addressed asset key shared across all chats.
 
 <a id="interface-sandbox_scope"></a>
 

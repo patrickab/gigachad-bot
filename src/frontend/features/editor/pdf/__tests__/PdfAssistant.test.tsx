@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { PdfAssistant } from "../PdfAssistant"
 import { TopBarSlotProvider, TopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 const attach = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/client/api/references", () => ({ attachReference: attach }))

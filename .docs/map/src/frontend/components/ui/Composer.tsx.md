@@ -26,37 +26,23 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ComposerEditor.tsx`](ComposerEditor.tsx.md)
-- [`src/frontend/hooks/useSpeechInput.ts`](../../hooks/useSpeechInput.ts.md)
+- [`src/frontend/components/ui/ComposerMicButton.tsx`](ComposerMicButton.tsx.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
 - [`src/frontend/components/content/AssistantChat.tsx`](../content/AssistantChat.tsx.md)
-- [`src/frontend/features/chat/ToolsMenu.tsx`](../../features/chat/ToolsMenu.tsx.md)
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
-- [`src/frontend/features/conversation/composer/ComposerControls.tsx`](../../features/conversation/composer/ComposerControls.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../../features/factory/AgentPanel.tsx.md)
-- [`src/frontend/features/mobile/MobileComposer.tsx`](../../features/mobile/MobileComposer.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`COMPOSER_ICON_BUTTON`](#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/Composer.tsx:12` |
 | [`Composer`](#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
-| [`ComposerMicButton`](#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
-| [`ComposerSendButton`](#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:128-148` |
-
-<a id="interface-COMPOSER_ICON_BUTTON"></a>
-
-**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:12` · constant · ×3 files · ×3 uses
-
-```tsx
-export const COMPOSER_ICON_BUTTON
-```
-
-Round icon button of the composer's action row, e.g. its "+" and tools menus.
+| [`COMPOSER_ICON_BUTTON`](ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:11` |
+| [`ComposerSendButton`](#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:87-107` |
 
 <a id="interface-Composer"></a>
 
@@ -92,22 +78,6 @@ Message card: growing draft editor over an action row with dictation and send/st
 - `canSend` defaults to a non-blank `value`
 - `children` render at the card's top, for overlays like a completion menu
 
-<a id="interface-ComposerMicButton"></a>
-
-**`ComposerMicButton`** · `src/frontend/components/ui/Composer.tsx:95-125` · function · ×2 files · ×2 uses
-
-```tsx
-export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean })
-```
-
-Dictation toggle that writes into `value`.
-
-- Mic starts recording, the button turns into stop
-- While recording, a panel above the composer card streams the transcript, settled words normal and tentative ones faint; nothing enters `value` yet
-- `disabled` blocks starting only: a running recording can always be stopped
-- Stop transcribes the last segment and appends the whole transcript to `value`
-- The panel is positioned against the card, whose class is `relative`
-
 <a id="interface-COMPOSER_CARD_CLASS"></a>
 
 **`COMPOSER_CARD_CLASS`** · `src/frontend/components/ui/Composer.tsx:19` · constant · ×1 files · ×1 uses
@@ -118,9 +88,15 @@ export const COMPOSER_CARD_CLASS
 
 The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the running-agents popover: a hairline edge, a top highlight and a strong soft shadow; focus strengthens both.
 
+<a id="interface-COMPOSER_ICON_BUTTON"></a>
+
+**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/components/ui/ComposerMicButton.tsx`](ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON)
+
 <a id="interface-ComposerSendButton"></a>
 
-**`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:128-148` · function · ×1 files · ×1 uses
+**`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:87-107` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void })

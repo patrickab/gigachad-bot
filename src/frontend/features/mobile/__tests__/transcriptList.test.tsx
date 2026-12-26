@@ -113,3 +113,35 @@ describe("the phone's transcript window", () => {
     expect(shownItems()[0]).toBe("item-50")
   })
 })
+
+describe("items not loaded yet", () => {
+  it("asks for them at the start of the loaded ones, then shows a page of them and keeps the reader's place", () => {
+    const all = transcriptOf(ITEM_COUNT)
+    const onLoadEarlier = vi.fn()
+    const loaded = all.slice(ITEM_COUNT - 50)
+    const { rerender } = render(<TranscriptItems items={loaded} streaming={null} isRunning={false} onLoadEarlier={onLoadEarlier} />)
+    const scroller = screen.getByRole("list", { name: "Transcript" }).parentElement!
+    scrollTo(scroller, 1000)
+
+    fireEvent.click(screen.getByRole("button", { name: "Show earlier" }))
+    expect(onLoadEarlier).toHaveBeenCalledOnce()
+
+    rerender(<TranscriptItems items={all} streaming={null} isRunning={false} />)
+    expect(shownItems()).toHaveLength(50 + PAGE_SIZE)
+    expect(shownItems()[0]).toBe(`item-${ITEM_COUNT - 50 - PAGE_SIZE}`)
+    // Moved by the rows added above, so the row being read stays where it was
+    expect(scroller.scrollTop).toBe(1000 + PAGE_SIZE * ROW_HEIGHT_PX)
+  })
+
+  it("loads one page per tap, also when everything loaded fits one page", () => {
+    const all = transcriptOf(PAGE_SIZE)
+    const onLoadEarlier = vi.fn()
+    const list = (items: typeof all) => <TranscriptItems items={items} streaming={null} isRunning={false} onLoadEarlier={onLoadEarlier} />
+    const { rerender } = render(list(all.slice(50)))
+
+    fireEvent.click(screen.getByRole("button", { name: "Show earlier" }))
+    rerender(list(all))
+    expect(shownItems()).toHaveLength(PAGE_SIZE)
+    expect(onLoadEarlier).toHaveBeenCalledOnce()
+  })
+})

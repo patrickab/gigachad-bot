@@ -86,7 +86,7 @@ class ProjectDocumentList(BaseModel):
 
 
 class WrittenDocument(FileMeta):
-    """The written document, with the stored text when the save named its `base`."""
+    """The written document, with the stored text when a merge made it differ from the text the save sent."""
 
     content: str | None
 
@@ -235,7 +235,7 @@ def write_document(
             key, stored = document_service.create(store, docs, scope, name, req.content.encode()), None
         else:
             key, stored = document_service.write(store, docs, assets, scope, name, req.content, req.base)
-    return WrittenDocument(**file_meta(key).model_dump(), content=None if req.base is None else stored)
+    return WrittenDocument(**file_meta(key).model_dump(), content=None if stored == req.content else stored)
 
 
 @router.post("/write-binary", response_model=FileMeta)

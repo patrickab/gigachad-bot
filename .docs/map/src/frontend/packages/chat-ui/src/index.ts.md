@@ -27,8 +27,8 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/BlockLayer.tsx`](../../../components/content/markdown/BlockLayer.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../../../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/markdown/components.tsx`](../../../components/content/markdown/components.tsx.md)
 - [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](../../../components/content/markdown/selectionToMarkdown.ts.md)
 - [`src/frontend/components/ui/InlineText.tsx`](../../../components/ui/InlineText.tsx.md)

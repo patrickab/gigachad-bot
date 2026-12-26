@@ -121,8 +121,8 @@ def read_shared_content(grant: ShareGrant = Depends(get_grant)) -> Response:
 
 
 @guest_router.get("/{secret}/canvas", response_model=CanvasSnapshot, response_model_exclude_unset=True)
-async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant)) -> dict[str, Any]:
-    return await canvas_snapshot(CanvasMutationStore(_owner_scope(grant)), grant.target.key)
+async def read_shared_canvas(grant: ShareGrant = Depends(get_canvas_grant), *, packed: bool = False) -> dict[str, Any]:
+    return await canvas_snapshot(CanvasMutationStore(_owner_scope(grant)), grant.target.key, packed=packed)
 
 
 @guest_router.post("/{secret}/canvas/mutations", response_model=CanvasRevision)

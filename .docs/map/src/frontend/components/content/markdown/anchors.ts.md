@@ -27,7 +27,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/markdown/Outline.tsx`](Outline.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](../../../features/chat/messages/ChatMessage.tsx.md)
 

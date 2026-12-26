@@ -114,8 +114,8 @@ Facts:
 | [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:124` |
 | [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:121` |
 | [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:120` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:189` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:222-223` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:190` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:223-224` |
 | [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:141-186` |
 | [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:127-137` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:99` |
@@ -163,7 +163,7 @@ M_TRIM_THRESHOLD
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:189` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:190` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -171,7 +171,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:222-223` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:223-224` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]

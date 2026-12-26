@@ -1,11 +1,16 @@
 // Everything the shared markdown display does with a text: HTML, formulas, streams, tables, checkboxes, block editing, links and images.
 import katex from "katex"
 import { useState } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import "@/components/content/markdown/MarkdownRenderer"
 import { composerEditor, draftCaret, draftText, pressKey, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
+import { loadKatex } from "@/components/content/markdown/katex"
+
+// Drawn at once in these tests: KaTeX and the block editor otherwise load on use
+beforeAll(async () => { await Promise.all([loadKatex(), import("@/components/content/markdown/BlockLayer")]) })
 
 async function renderMarkdown(content: string): Promise<HTMLElement> {
   const { container } = render(<LaTeXMarkdown content={content} />)

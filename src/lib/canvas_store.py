@@ -359,3 +359,35 @@ class CanvasMutationStore:
             ).fetchone()[0]
             self._scope.record(connection, kind="document", key=key, operation="write", version=version)
         return revision
+
+
+def _packed_points(points: object) -> list[int] | None:
+    """*points* as one flat list of steps from point to point, None when that would not give back exactly the same numbers."""
+    if not isinstance(points, list):
+        return None
+    steps: list[int] = []
+    last = (0, 0, 0)
+    for point in points:
+        if not isinstance(point, list) or len(point) != 3 or any(type(value) not in (int, float) for value in point):
+            return None
+        x, y, pressure = point
+        current = (round(x * 100), round(y * 100), round(pressure * 1000))
+        if (current[0] / 100, current[1] / 100, current[2] / 1000) != (x, y, pressure):
+            return None
+        steps.extend(now - before for now, before in zip(current, last, strict=True))
+        last = current
+    return steps
+
+
+def with_packed_points(document: dict[str, Any]) -> dict[str, Any]:
+    """A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`.
+
+    - x and y count in hundredths and pressure in thousandths, the precision ink is stored in, as steps from the point before
+    - A stroke with finer points, drawn before ink was rounded, keeps `points`: nothing is lost on the way
+    """
+    strokes = []
+    for stroke in document["strokes"]:
+        packed = _packed_points(stroke.get("points"))
+        rest = {name: value for name, value in stroke.items() if name != "points"}
+        strokes.append(stroke if packed is None else {**rest, "packedPoints": packed})
+    return {**document, "strokes": strokes}

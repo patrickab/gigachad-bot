@@ -25,7 +25,7 @@ from pathspec.patterns.gitignore.spec import GitIgnoreSpecPattern
 from lib.latex import BUILD_DIRECTORY, aux_source_name
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
 log = logging.getLogger(__name__)
 
@@ -175,14 +175,38 @@ def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.D
             yield entry
 
 
-def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dict]:
-    """Folder and file nodes below *directory*, folders without listed files pruned."""
+def _closed_folder(folder: os.DirEntry, inherited: _IgnoreLayers) -> dict | None:
+    """The node of *folder* without its `children`, None when it holds no listed file at any depth.
+
+    `has_tex` tells that a `.tex` file lies directly in it, which its missing children cannot.
+    """
+    entries, layers = _visible_entries(folder.path, inherited)
+    files = [entry.name for entry, is_dir in entries if not is_dir and entry.is_file()]
+    if not files and not any(is_dir and next(walk_files(entry.path, layers), None) for entry, is_dir in entries):
+        return None
+    node: dict = {"name": folder.name, "path": folder.path, "type": "folder"}
+    if any(name.lower().endswith(".tex") for name in files):
+        node["has_tex"] = True
+    return node
+
+
+def build_tree(
+    directory: Path | str, inherited: _IgnoreLayers = (), is_open: Callable[[str], bool] | None = None
+) -> list[dict]:
+    """Folder and file nodes below *directory*, folders without listed files pruned.
+
+    With *is_open*, only the folders whose path it accepts have `children`: the others are not listed.
+    """
     # Folders first, then files, each alphabetical, matches a file browser.
     entries, layers = _visible_entries(directory, inherited)
     children: list[dict] = []
     for entry, is_dir in sorted(entries, key=lambda item: (not item[1], item[0].name.lower())):
-        if is_dir:
-            sub = build_tree(entry.path, layers)
+        if is_dir and is_open is not None and not is_open(entry.path):
+            closed = _closed_folder(entry, layers)
+            if closed is not None:
+                children.append(closed)
+        elif is_dir:
+            sub = build_tree(entry.path, layers, is_open)
             if sub:
                 children.append({"name": entry.name, "path": entry.path, "type": "folder", "children": sub})
         elif entry.is_file():

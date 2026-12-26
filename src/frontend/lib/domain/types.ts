@@ -66,6 +66,8 @@ export function isPlotFigure(value: unknown): value is PlotFigure {
  *  keys this build no longer writes. */
 interface ToolCallDetail {
   costs?: number
+  /** Storage key of the plot's figure; chats saved before it hold the `figure` itself. */
+  figureAsset?: string
   figure?: PlotFigure
   brief?: string
   script?: string

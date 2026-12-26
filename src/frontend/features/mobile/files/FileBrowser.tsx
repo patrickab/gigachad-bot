@@ -1,30 +1,29 @@
 // The phone's files channel (`/m/files`): the mounted folders and the projects, one folder's entries, or one project's documents.
 // - Each folder is its own address, so the phone's back gesture walks up the way the user came down
+// - A folder's listing also holds the entries of the folders in it: tapping one shows them at once, while its own is read
 // - A folder outside the mounted tree (an agent's worktree) is asked for as a worktree of its clone; one the tree cannot show says so
-// - Search ranks every file of the mounts (`listRootFiles`), inside a folder only its own
+// - The host searches every file of the mounts, inside a folder only its own; focusing the field already has it list them
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
 import Link from "next/link"
 import { Bot, ChevronRight, File, FileText, Folder, Image as ImageIcon, Search, Shapes, Sigma, type LucideIcon } from "lucide-react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { useLoaded } from "@/hooks/useLoaded"
+import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { listRootFiles, projectDocumentsResource, projectsResource, rootTreeResource } from "@/lib/client"
+import { onResourcesReset, projectDocumentsResource, projectsResource, rootTreeKey, rootTreeResource, searchRootFiles } from "@/lib/client"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
-import type { FileTreeNode } from "@/lib/domain/files"
+import { isFolderNode, type FileTreeNode, type RootFile } from "@/lib/domain/files"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { opensInWorkbench, workbenchKindOf } from "@/lib/domain/workbench"
-import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { baseName, dirName, isDiskPath, isInside, kindOf, PATH_COLLATOR, relativeIn, shortPath } from "@/lib/paths"
+import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
 import { isCanvasPath } from "../canvas/CanvasList"
 import { MobileScreen } from "../MobileScreen"
 import { canvasHref, diskFileHref, documentHref, fileHref, FILES_HREF, folderHref, newSessionHref, projectHref } from "../routes"
 import { EmptyNote, ICON_BUTTON, LinkRow, SectionHeading } from "../ui"
-
-const MAX_HITS = 60
 
 function iconOf(path: string): LucideIcon {
   if (isCanvasPath(path) || isArchitecturePath(path)) return Shapes
@@ -51,37 +50,49 @@ export function findNode(nodes: readonly FileTreeNode[], path: string): FileTree
 }
 
 function byFolderThenName(left: FileTreeNode, right: FileTreeNode): number {
-  return Number(right.children != null) - Number(left.children != null) || PATH_COLLATOR.compare(left.name, right.name)
+  return Number(isFolderNode(right)) - Number(isFolderNode(left)) || PATH_COLLATOR.compare(left.name, right.name)
 }
-
-const listAllRootFiles = async () => (await listRootFiles()).files
 
 function FileSearch({ folder, children }: { folder: string | null; children: ReactNode }) {
   const [query, setQuery] = useState("")
   const needle = query.trim()
-  const { value: listing, error } = useLoaded(needle ? "all" : null, listAllRootFiles)
-  const hits = useMemo(() => {
-    if (!needle || !listing) return []
-    const files = folder ? listing.filter((file) => isInside(file.path, folder)) : listing
-    return rankByScore(files, (file) => fuzzyPathScore(folder ? relativeIn(folder, file.path) : shortPath(file.path), needle)).slice(0, MAX_HITS)
-  }, [needle, listing, folder])
+  const search = useCallback((text: string, signal: AbortSignal) => searchRootFiles(text, folder, signal), [folder])
+  const { hits, error } = useDebouncedSearch(needle, search)
+  // The hits of the query before stay until those of this one are in
+  const [shown, setShown] = useState<RootFile[] | null>(null)
+  const next = needle ? hits ?? shown : null
+  if (next !== shown) setShown(next)
   return <>
     <label className="sticky top-0 z-10 mx-3 my-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
       <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
       <input type="search" aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)}
+        onFocus={() => { searchRootFiles("", null).catch(() => undefined) }}
         spellCheck={false} autoCapitalize="off" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
     </label>
     {!needle ? children : <>
-      <ErrorText className="px-4 py-2">{error ? errorMessage(error, "Could not list the files") : null}</ErrorText>
-      {!listing && !error && <LoadingPlaceholder />}
-      {hits.map((file) => <LinkRow key={file.path} href={openFileHref(file.path)} icon={iconOf(file.path)} label={file.name} detail={shortPath(dirName(file.path))} />)}
-      {listing && hits.length === 0 && <EmptyNote>No matches</EmptyNote>}
+      <ErrorText className="px-4 py-2">{error}</ErrorText>
+      {!shown && <LoadingPlaceholder />}
+      {shown?.map((file) => <LinkRow key={file.path} href={openFileHref(file.path)} icon={iconOf(file.path)} label={file.name} detail={shortPath(dirName(file.path))} />)}
+      {hits?.length === 0 && !error && <EmptyNote>No matches</EmptyNote>}
     </>}
   </>
 }
 
+/** The listing of the screen before, on whatever folder. */
+const lastListing = createStore<readonly FileTreeNode[] | undefined>(undefined)
+onResourcesReset(() => lastListing.set(undefined))
+
+/** The mounts' tree with the entries of `folder` and of the folders in it. */
+function useListing(folder?: string) {
+  const { value, error } = useResourceOnMount(rootTreeResource(rootTreeKey({ expanded: folder ? [folder] : [] })))
+  useEffect(() => {
+    if (value) lastListing.set(value)
+  }, [value])
+  return { value, error }
+}
+
 export function FilesHome() {
-  const { value: roots, error } = useResourceOnMount(rootTreeResource(""))
+  const { value: roots, error } = useListing()
   const { value: projects } = useResourceOnMount(projectsResource)
   const listed = (projects ?? []).filter((project) => !project.archived)
   return (
@@ -115,16 +126,18 @@ function Breadcrumb({ root, path }: { root: FileTreeNode; path: string }) {
 }
 
 export function FolderScreen({ path }: { path: string }) {
-  const { value: mounted, error } = useResourceOnMount(rootTreeResource(""))
+  const { value: mounted, error } = useListing(path)
+  const previous = useSyncExternalStore(lastListing.subscribe, lastListing.get, lastListing.get)
   const isMounted = mounted === undefined || findNode(mounted, path) !== undefined
+  const known = mounted ?? (previous && findNode(previous, path)?.children ? previous : undefined)
   return isMounted
-    ? <FolderEntries path={path} roots={mounted} error={error} />
+    ? <FolderEntries path={path} roots={known} error={error} />
     : <WorktreeFolder path={path} />
 }
 
 /** A folder the mounts do not hold: shown when it lies in a worktree of one. */
 function WorktreeFolder({ path }: { path: string }) {
-  const { value, error } = useResourceOnMount(rootTreeResource(path))
+  const { value, error } = useResourceOnMount(rootTreeResource(rootTreeKey({ worktrees: [path], expanded: [path] })))
   return <FolderEntries path={path} roots={value} error={error} />
 }
 
@@ -141,7 +154,7 @@ function FolderEntries({ path, roots, error }: { path: string; roots: readonly F
       {!roots && !error && <LoadingPlaceholder />}
       {roots && !folder && <EmptyNote>This folder is not among the mounted ones</EmptyNote>}
       {entries && <FileSearch folder={path}>
-        {entries.map((entry) => entry.children
+        {entries.map((entry) => isFolderNode(entry)
           ? <LinkRow key={entry.path} href={folderHref(entry.path)} icon={Folder} label={entry.name} />
           : <LinkRow key={entry.path} href={openFileHref(entry.path)} icon={iconOf(entry.path)} label={entry.name} trailing={null} />)}
         {entries.length === 0 && <EmptyNote>Empty folder</EmptyNote>}
@@ -165,7 +178,7 @@ export function ProjectScreen({ slug }: { slug: string }) {
         const name = document.name ?? baseName(document.path)
         if (document.children) return <section key={document.path} aria-label={name}>
           <SectionHeading>{name}</SectionHeading>
-          {document.children.toSorted(byFolderThenName).map((node) => node.children
+          {document.children.toSorted(byFolderThenName).map((node) => isFolderNode(node)
             ? <LinkRow key={node.path} href={folderHref(node.path)} icon={Folder} label={node.name} />
             : <LinkRow key={node.path} href={openFileHref(node.path)} icon={iconOf(node.path)} label={node.name} />)}
         </section>

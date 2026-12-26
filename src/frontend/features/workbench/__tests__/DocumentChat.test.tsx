@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
   archiveThread: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
   fetchThread: vi.fn<(threadId: string) => Promise<ThreadSummary>>(),
-  fetchThreadItems: vi.fn<(threadId: string) => Promise<TranscriptItem[]>>(),
+  fetchThreadItems: vi.fn<(threadId: string) => Promise<{ items: TranscriptItem[]; earlier: { before: string; toolNames: string[] } | null }>>(),
   fetchThreadHistory: vi.fn<(threadId: string) => Promise<{ items: ThreadItem[] }>>(),
   fetchThreadCheckpoints: vi.fn(async () => []),
   fetchThreadPending: vi.fn(async () => []),
@@ -113,7 +113,7 @@ beforeEach(() => {
     const imported = importedHistories.has(threadId) ? { harness: "pi", sessionId: "s", importedAt: "2026-01-01T00:00:00Z" } : null
     return { ...threadSummary({ id: threadId, cwd: MARKDOWN_CWD }), imported } as ThreadSummary
   })
-  api.fetchThreadItems.mockImplementation(async (threadId) => (userMessageThreads.has(threadId) ? [USER_ITEM] : []))
+  api.fetchThreadItems.mockImplementation(async (threadId) => ({ items: userMessageThreads.has(threadId) ? [USER_ITEM] : [], earlier: null }))
   api.fetchThreadHistory.mockImplementation(async (threadId) => ({ items: importedHistories.get(threadId) ?? [] }))
   api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD }))
   api.prepareWorkbench.mockImplementation(async (path) => ({ path }))
@@ -145,7 +145,7 @@ describe("Opening a file's chat", () => {
 
     await vi.waitFor(() => expect(leadShown()).toBe("File: notes.md"))
     expect(fetch.mock.calls.map(([url]) => new URL(url, window.location.href).pathname)).toEqual(["/api/workbench/chat"])
-    expect(api.fetchThreadItems).toHaveBeenCalledExactlyOnceWith("t1")
+    expect(api.fetchThreadItems).toHaveBeenCalledExactlyOnceWith("t1", {})
   })
 
   it.each([
@@ -153,6 +153,7 @@ describe("Opening a file's chat", () => {
     ["a thread with a user message", () => userMessageThreads.add("t1"), "none"],
     ["an imported thread whose history holds one", () => importedHistories.set("t1", [{ kind: "user", itemId: "history:1", text: "hi", images: [], contextLabels: [] }]), "none"],
     ["an imported thread without one in its history", () => importedHistories.set("t1", []), "File: notes.md"],
+    ["a thread whose loaded page holds none but leaves turns out", () => api.fetchThreadItems.mockResolvedValue({ items: [], earlier: { before: "i1", toolNames: [] } }), "none"],
   ])("leads the first prompt of %s accordingly", async (_case, arrange, expected) => {
     arrange()
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)

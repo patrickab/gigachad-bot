@@ -8,7 +8,7 @@
 import { syntaxTree } from "@codemirror/language"
 import { type EditorState, type Extension, RangeSetBuilder, StateField } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view"
-import katex from "katex"
+import { formulaSource, katexIfLoaded, loadKatex } from "@/components/content/markdown/katex"
 import { singleDollarEnd } from "@/components/content/markdown/math"
 
 /** Markdown syntax nodes whose text is code, never math. */
@@ -89,10 +89,17 @@ class MathWidget extends WidgetType {
     return other.tex === this.tex && other.isDisplay === this.isDisplay
   }
 
-  toDOM(): HTMLElement {
+  toDOM(view: EditorView): HTMLElement {
     const element = document.createElement("span")
     element.className = this.isDisplay ? "cm-liveMath cm-liveMath-display" : "cm-liveMath"
-    katex.render(this.tex, element, { throwOnError: false, displayMode: this.isDisplay })
+    const katex = katexIfLoaded()
+    const draw = (loaded: NonNullable<typeof katex>) => loaded.render(this.tex, element, { throwOnError: false, displayMode: this.isDisplay })
+    if (katex) {
+      draw(katex)
+    } else {
+      element.textContent = formulaSource(this.tex, this.isDisplay)
+      loadKatex().then((loaded) => { draw(loaded); view.requestMeasure() }, () => {})
+    }
     return element
   }
 
