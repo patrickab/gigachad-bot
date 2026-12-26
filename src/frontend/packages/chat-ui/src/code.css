@@ -14,8 +14,7 @@
 @layer utilities {
   .gc-code-plain,
   .gc-diagram,
-  .gc-diagram-pending,
-  .gc-markmap {
+  .gc-diagram-pending {
     margin-block: 0.75rem;
   }
 }
@@ -154,18 +153,18 @@
   color: var(--ink-subtle);
 }
 
-.gc-diagram {
-  display: flex;
-  justify-content: center;
-  overflow-x: auto;
+/* Drawn at natural size: the host's frame scales it */
+.gc-mermaid svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.gc-diagram svg {
-  max-width: 100%;
-  height: auto;
-}
-
-.gc-markmap {
-  overflow: hidden;
-  border-radius: var(--radius-md);
+/* A point at the map's origin, everything lies around it. `svg` outranks markmap's own stylesheet */
+svg.gc-markmap {
+  --markmap-font: 400 15px/20px var(--font-sans);
+  display: block;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
 }

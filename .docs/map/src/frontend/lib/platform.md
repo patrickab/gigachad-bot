@@ -63,7 +63,7 @@ export const OWN_WHEEL_ATTRIBUTE
 ```
 
 Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
-Set by `useWheelGestures` and chat-ui's `MarkmapDiagram`, read by this platform's wheel handler.
+Set by `useWheelGestures`, read by this platform's wheel handler.
 
 **`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:42` · constant · ×1 files · ×1 uses
 

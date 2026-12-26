@@ -137,17 +137,17 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×141 | ×396 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×142 | ×397 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×61 | ×87 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×43 | ×71 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×22 | ×93 |  | `src/frontend/lib/domain/types.ts:19-38` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×20 | ×71 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×74 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×70 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:17-24` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×50 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×19 | ×50 |  | `src/frontend/lib/client/state/liveThread.ts:62-73` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×19 | ×67 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×18 | ×26 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×18 | ×26 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
@@ -216,7 +216,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Transcript`](lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×9 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:30` |
 | [`attachmentTraits`](lib/domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:19-25` |
 | [`capturePointerDrag`](lib/pointer.ts.md#interface-capturePointerDrag) | function | ×6 | ×9 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-43` |
-| [`fileContentOf`](lib/domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:46-53` |
+| [`fileContentOf`](lib/domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:54-61` |
 | [`inkColor`](lib/drawing.ts.md#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected… | `src/frontend/lib/drawing.ts:33-35` |
 | [`isArchitecturePath`](lib/domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×6 | ×8 | Any `.c4` source in a project's workspace, nested folders included: `graph/&lt;slug>/backend/api.c4`. | `src/frontend/lib/domain/architecturePaths.ts:6` |
 | [`projectDocumentsResource`](lib/client/state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×6 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
@@ -494,6 +494,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`WIDGET_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:385` |
 | [`WorkAction`](lib/factory-answers/answers.ts.md#interface-WorkAction) | type | ×2 | ×3 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/answers.ts:618` |
 | [`WorkKind`](lib/factory-answers/answers.ts.md#interface-WorkKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:601` |
+| [`ZoomAnchor`](lib/domain/viewport.ts.md#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:14` |
 | [`abbreviatePath`](lib/paths.ts.md#interface-abbreviatePath) | function | ×2 | ×4 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`activeThemeName`](lib/palette.ts.md#interface-activeThemeName) | function | ×2 | ×2 |  | `src/frontend/lib/palette.ts:22-25` |
 | [`addFileRoot`](lib/client/api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:46-48` |
@@ -516,6 +517,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`bendPoint`](lib/domain/edgeBend.ts.md#interface-bendPoint) | constant | ×2 | ×2 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeBend.ts:27` |
 | [`bendPoint`](lib/domain/edgeBend.ts.md#interface-bendPoint) | re-export | ×2 | ×2 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`buildHistoryFile`](lib/domain/historyFile.ts.md#interface-buildHistoryFile) | function | ×2 | ×2 | Inverse of `parseHistoryFile`. | `src/frontend/lib/domain/historyFile.ts:11-13` |
+| [`cameraToOffset`](lib/domain/viewport.ts.md#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
 | [`cascadeDelete`](lib/client/api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:90-94` |
 | [`cascadeDelete`](lib/client/api/chat.ts.md#interface-cascadeDelete) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`codemodeScriptOf`](lib/domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:491-494` |
@@ -577,7 +579,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`nestedCallDepths`](lib/domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:505-509` |
 | [`nestedCallState`](lib/domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:499-502` |
 | [`newestWidgets`](lib/domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:440-443` |
-| [`offsetToCamera`](lib/domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
+| [`offsetToCamera`](lib/domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×3 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
 | [`owedLeads`](lib/workbenchLead.ts.md#interface-owedLeads) | constant | ×2 | ×5 |  | `src/frontend/lib/workbenchLead.ts:20` |
 | [`parseFiles`](lib/client/api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:97-101` |
 | [`parseFiles`](lib/client/api/uploads.ts.md#interface-parseFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -864,7 +866,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ZETTELKASTEN_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-ZETTELKASTEN_UI_PART_TOOL) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:400` |
 | [`ZettelkastenNote`](lib/client/api/zettelkasten.ts.md#interface-ZettelkastenNote) | type | ×1 | ×1 | A note with its Markdown text. | `src/frontend/lib/client/api/zettelkasten.ts:8` |
 | [`ZettelkastenNote`](lib/client/api/zettelkasten.ts.md#interface-ZettelkastenNote) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ZoomAnchor`](lib/domain/viewport.ts.md#interface-ZoomAnchor) | type | ×1 | ×1 |  | `src/frontend/lib/domain/viewport.ts:14` |
 | [`addDocument`](lib/client/api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addDocument`](lib/client/api/documents.ts.md#interface-addDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addProjectCard`](lib/client/api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:42-45` |
@@ -897,7 +898,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`cacheHitRateOf`](lib/client/state/threadUsage.ts.md#interface-cacheHitRateOf) | function | ×1 | ×1 | Share of the prompt tokens served from cache, null while there are none. | `src/frontend/lib/client/state/threadUsage.ts:57-60` |
 | [`callPluginAction`](lib/client/api/plugins.ts.md#interface-callPluginAction) | function | ×1 | ×1 | The JSON result of `action`; starts the plugin's server when it is not running. | `src/frontend/lib/client/api/plugins.ts:19-22` |
 | [`callPluginAction`](lib/client/api/plugins.ts.md#interface-callPluginAction) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/index.ts:11` |
-| [`cameraToOffset`](lib/domain/viewport.ts.md#interface-cameraToOffset) | function | ×1 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
 | [`cancelSignIn`](lib/client/api/logins.ts.md#interface-cancelSignIn) | function | ×1 | ×1 | Resolves once the sign-in has ended; one cancelled at the last moment can still be `done`. | `src/frontend/lib/client/api/logins.ts:32-34` |
 | [`cancelSignIn`](lib/client/api/logins.ts.md#interface-cancelSignIn) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:11` |
 | [`canvasLead`](lib/workbenchLead.ts.md#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/lib/workbenchLead.ts:34-36` |
@@ -1321,6 +1321,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`watchThreadWorkspace`](lib/client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:32` |
 | [`watchThreadWorkspace`](lib/client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:90-104` |
 | [`withoutFileLead`](lib/workbenchLead.ts.md#interface-withoutFileLead) | function | ×1 | ×1 | `text` without the `File:`, `Project:`, `Canvas:`, `Text:` or `Templates:` lines a lead put in front of a first… | `src/frontend/lib/workbenchLead.ts:39-41` |
+| [`withoutToolHeading`](lib/domain/fileContent.ts.md#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:45-47` |
 | [`workbenchLead`](lib/workbenchLead.ts.md#interface-workbenchLead) | function | ×1 | ×1 | The lead of `chat`: the `named` lines naming the file, then a ready PDF text's `Text:` line, then the LaTeX template… | `src/frontend/lib/workbenchLead.ts:44-49` |
 | [`worktreesKey`](lib/client/state/resources.ts.md#interface-worktreesKey) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`worktreesKey`](lib/client/state/resources.ts.md#interface-worktreesKey) | constant | ×1 | ×2 | The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. | `src/frontend/lib/client/state/resources.ts:108` |
@@ -1337,7 +1338,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×141 files · ×396 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×142 files · ×397 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1373,11 +1374,15 @@ Return the last segment of a slash-separated path.
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×20 files · ×71 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×22 files · ×74 uses
 
 ```ts
 export interface Point
 ```
+
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×21 files · ×70 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](lib/domain/edgeBend.ts.md#interface-Point)
 
 **`callFactory`** · `src/frontend/lib/client/api/factory.ts:17-24` · function · ×20 files · ×34 uses
 
@@ -1407,10 +1412,6 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/live
 ```ts
 export interface LiveThreadState
 ```
-
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×19 files · ×67 uses
-
-Defined in [`src/frontend/lib/domain/edgeBend.ts`](lib/domain/edgeBend.ts.md#interface-Point)
 
 **`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×18 files · ×26 uses
 
@@ -1878,7 +1879,7 @@ Captures the pointer on `handle` and reports its moves until release, cancel or 
 - `pageCursor` shows that cursor on the whole page and locks text selection while dragging; without it the page stays untouched
 - The returned function stops the drag early (e.g. on unmount) without calling `onEnd`
 
-**`fileContentOf`** · `src/frontend/lib/domain/fileContent.ts:46-53` · function · ×6 files · ×6 uses
+**`fileContentOf`** · `src/frontend/lib/domain/fileContent.ts:54-61` · function · ×6 files · ×6 uses
 
 ```ts
 export function fileContentOf(path: string, text: string): FileContent
@@ -3761,6 +3762,12 @@ What the owner may do to the node now through `brainstorm.call`. `edit_links`: o
 export type WorkKind
 ```
 
+**`ZoomAnchor`** · `src/frontend/lib/domain/viewport.ts:14` · type · ×2 files · ×2 uses
+
+```ts
+export type ZoomAnchor
+```
+
 **`abbreviatePath`** · `src/frontend/lib/paths.ts:19-23` · function · ×2 files · ×4 uses
 
 ```ts
@@ -3898,6 +3905,14 @@ export function buildHistoryFile(filename: string, slug: string | null): string
 ```
 
 Inverse of `parseHistoryFile`.
+
+**`cameraToOffset`** · `src/frontend/lib/domain/viewport.ts:17-22` · function · ×2 files · ×3 uses
+
+```ts
+export function cameraToOffset(camera: InfiniteViewportCamera, viewport: ViewportSize): Point
+```
+
+Screen offset of the world origin for a camera centered on `centerX/centerY`.
 
 **`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:90-94` · function · ×2 files · ×2 uses
 
@@ -4297,7 +4312,7 @@ export function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidge
 
 The newest version of every widget, by id.
 
-**`offsetToCamera`** · `src/frontend/lib/domain/viewport.ts:25-31` · function · ×2 files · ×4 uses
+**`offsetToCamera`** · `src/frontend/lib/domain/viewport.ts:25-31` · function · ×2 files · ×3 uses
 
 ```ts
 export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera
@@ -5600,7 +5615,7 @@ export const OWN_WHEEL_ATTRIBUTE
 ```
 
 Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
-Set by `useWheelGestures` and chat-ui's `MarkmapDiagram`, read by this platform's wheel handler.
+Set by `useWheelGestures`, read by this platform's wheel handler.
 
 **`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:55-62` · interface · ×1 files · ×6 uses
 
@@ -6242,12 +6257,6 @@ A note with its Markdown text.
 
 Defined in [`src/frontend/lib/client/api/zettelkasten.ts`](lib/client/api/zettelkasten.ts.md#interface-ZettelkastenNote)
 
-**`ZoomAnchor`** · `src/frontend/lib/domain/viewport.ts:14` · type · ×1 files · ×1 uses
-
-```ts
-export type ZoomAnchor
-```
-
 **`addDocument`** · `src/frontend/lib/client/api/documents.ts:33-35` · function · ×1 files · ×1 uses
 
 ```ts
@@ -6437,14 +6446,6 @@ The JSON result of `action`; starts the plugin's server when it is not running.
 **`callPluginAction`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/plugins.ts`](lib/client/api/plugins.ts.md#interface-callPluginAction)
-
-**`cameraToOffset`** · `src/frontend/lib/domain/viewport.ts:17-22` · function · ×1 files · ×3 uses
-
-```ts
-export function cameraToOffset(camera: InfiniteViewportCamera, viewport: ViewportSize): Point
-```
-
-Screen offset of the world origin for a camera centered on `centerX/centerY`.
 
 **`cancelSignIn`** · `src/frontend/lib/client/api/logins.ts:32-34` · function · ×1 files · ×1 uses
 
@@ -9041,6 +9042,14 @@ export function withoutFileLead(text: string): string
 ```
 
 `text` without the `File:`, `Project:`, `Canvas:`, `Text:` or `Templates:` lines a lead put in front of a first message, so chat titles show the request.
+
+**`withoutToolHeading`** · `src/frontend/lib/domain/fileContent.ts:45-47` · function · ×1 files · ×1 uses
+
+```ts
+export function withoutToolHeading(text: string): string
+```
+
+A diagram tool's document without its heading, for a view that has no room for it.
 
 **`workbenchLead`** · `src/frontend/lib/workbenchLead.ts:44-49` · function · ×1 files · ×1 uses
 

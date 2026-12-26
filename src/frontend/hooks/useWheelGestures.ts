@@ -38,8 +38,10 @@ function isOverScrollableContent(target: Element): boolean {
 }
 
 /** Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks must be stable: a new one starts a new gesture. */
-export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, ignoreTarget, onPan, onZoom }: {
+export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, isZoomOnly = false, ignoreTarget, onPan, onZoom }: {
   isEnabled?: boolean
+  /** Leaves a wheel without ctrl to the page around the surface, which then keeps scrolling. */
+  isZoomOnly?: boolean
   /** A wheel over a target for which this returns true belongs to something nested and is left alone. */
   ignoreTarget?: (target: Element) => boolean
   onPan: (delta: Point) => void
@@ -51,6 +53,7 @@ export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnab
     let isMouse = false
     let lastEventMs = -Infinity
     const handleWheel = (event: WheelEvent) => {
+      if (isZoomOnly && !event.ctrlKey) return
       if (ignoreTarget?.(event.target as Element)) return
       if (!event.ctrlKey && isOverScrollableContent(event.target as Element)) return
       // Neither the page nor a canvas around this surface takes the wheel too
@@ -77,5 +80,5 @@ export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnab
       box.removeEventListener("wheel", handleWheel, { capture: true })
       box.removeAttribute(OWN_WHEEL_ATTRIBUTE)
     }
-  }, [boxRef, isEnabled, ignoreTarget, onPan, onZoom])
+  }, [boxRef, isEnabled, isZoomOnly, ignoreTarget, onPan, onZoom])
 }

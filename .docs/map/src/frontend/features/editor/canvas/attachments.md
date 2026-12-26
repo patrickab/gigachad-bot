@@ -36,6 +36,7 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 - [`src/frontend/components/ui/`](../../../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../../../components/ui/snap-view.md)
 - [`src/frontend/contexts/`](../../../contexts.md)
+- [`src/frontend/features/editor/`](../../editor.md)
 - [`src/frontend/features/editor/architecture/`](../architecture.md)
 - [`src/frontend/features/editor/canvas/`](../canvas.md)
 - [`src/frontend/features/editor/canvas/selection/`](selection.md)

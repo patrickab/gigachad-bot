@@ -1181,6 +1181,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── DiagramLine.tsx               The one line of a diagram connection, drawn along given points inside a feature's React Flow edge type.
 │   │   │   │   ├── DiagramSurface.css            React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and connection…
 │   │   │   │   ├── DiagramSurface.tsx            The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls.
+│   │   │   │   ├── PictureFrame.css              The frame of a drawn diagram (`PictureFrame.tsx`), which sets its height and moves the layer in it.
+│   │   │   │   ├── PictureFrame.tsx              The frame around a drawn mermaid diagram or mind map: never wider than its text, panned and zoomed like the drawing…
 │   │   │   │   ├── nestedNodes.ts                Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs.
 │   │   │   │   ├── useConnectionRoutes.ts        Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive
 │   │   │   │   ├── useDiagramDetail.ts           How much a diagram card should show at the current zoom. DiagramSurface keeps the level in a context, so a card…
@@ -1809,6 +1811,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── hooks/                                Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
 │   │   │   ├── useAsyncAction.ts                 React hook that runs an async action and tracks whether it is pending and why it last failed
 │   │   │   ├── useBusyCount.ts                   React hook that reports busy while at least one of several overlapping async tasks is running
+│   │   │   ├── useCameraGestures.ts              How a hand moves the camera of a pannable, zoomable surface: the drawing canvas and the diagrams in messages.
 │   │   │   ├── useConnectionState.ts             React hooks that tell components how healthy the backend connection is and whether the backend is down
 │   │   │   ├── useDebouncedSave.ts               React hooks that delay an action until input goes quiet, and autosave a value on that basis
 │   │   │   ├── useDebouncedSearch.ts             React hook that runs a search once typing pauses and returns only the hits of the current query
@@ -1988,6 +1991,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │           ├── MermaidDiagram.tsx        Draws a mermaid code fence as a diagram in the app's colors.
 │   │   │           ├── Turn.tsx                  Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons.
 │   │   │           ├── code.css                  Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
+│   │   │           ├── diagramFrame.ts           What a diagram hands to the frame its host shows it in. The host owns size, pan and zoom, the package only draws.
 │   │   │           ├── fenceCode.ts              Markdown code fences for the package's diagram blocks and the app's copy and quote code.
 │   │   │           ├── grammars/                 Syntax-highlighting grammars for code languages that the app's highlighter does not ship itself.
 │   │   │           │   └── likec4.tmLanguage.json  Syntax-highlighting grammar for LikeC4, the language of the app's architecture diagrams.
@@ -2244,6 +2248,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── feynman.md                            Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps.
 │   │   ├── quick-overview.md                     Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic.
 │   │   └── tutor.md                              Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn.
+│   ├── thread/                                   ?
+│   │   └── diagrams.md                           ?
 │   └── workbench/                                Instructions for the AI agents that work beside an open document in the app, one prompt per document type.
 │       ├── canvas.md                             Instructions for the agent that answers questions about a whiteboard canvas beside it.
 │       ├── latex.md                              Instructions for the agent that edits a LaTeX project beside its live PDF: papers, slide decks and letters.

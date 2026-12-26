@@ -3,12 +3,14 @@
 
 import { loadFileViewerText } from "@/lib/client"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
-import { fileContentOf } from "@/lib/domain/fileContent"
+import { fileContentOf, withoutToolHeading } from "@/lib/domain/fileContent"
 import type { PlotFigure } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useLoaded } from "@/hooks/useLoaded"
+import { ARTIFACT_FILL, isToolArtifact } from "@/features/editor/useEditorView"
+import { cn } from "@/lib/utils"
 
 // A document attachment is a read-only view of a generated chat artifact — a Mermaid
 // or markmap note rendered through the shared markdown renderer, or a Plotly figure
@@ -61,6 +63,7 @@ export function CanvasDocumentAttachment({ path, hostScale, plotFrame }: {
       </div>
     )
   }
-  // Markdown can hold a markmap, which is its own viewport and magnifies with the canvas.
-  return <div className="h-full overflow-auto p-3 text-[12px]"><HostScaleContext.Provider value={hostScale}><LaTeXMarkdown content={state.content} /></HostScaleContext.Provider></div>
+  // A generated diagram is its own viewport: it takes the window and magnifies with the canvas. Those of an ordinary note stay in its text.
+  const isArtifact = isToolArtifact(path, state.content)
+  return <div className={cn("h-full overflow-auto p-3 text-[12px]", isArtifact && ARTIFACT_FILL)}><HostScaleContext.Provider value={isArtifact ? hostScale : 1}><LaTeXMarkdown content={withoutToolHeading(state.content)} /></HostScaleContext.Provider></div>
 }
