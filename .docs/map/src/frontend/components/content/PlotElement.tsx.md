@@ -38,7 +38,9 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/VisualActions.tsx`](VisualActions.tsx.md)
 - [`src/frontend/components/content/plotTheme.ts`](plotTheme.ts.md)
+- [`src/frontend/components/content/visualFiles.ts`](visualFiles.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/hooks/useTwoFingerGesture.ts`](../../hooks/useTwoFingerGesture.ts.md)
@@ -55,17 +57,18 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/notebook/outputRenderers.tsx`](../../features/notebook/outputRenderers.tsx.md)
+- [`src/frontend/features/pi/ThreadPlot.tsx`](../../features/pi/ThreadPlot.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotElement`](#interface-PlotElement) | constant | ×8 | ×10 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
-| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:51-55` |
+| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:94-252` |
+| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:53-57` |
 
 <a id="interface-PlotElement"></a>
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:83-219` · constant · ×8 files · ×10 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:94-252` · constant · ×9 files · ×11 uses
 
 ```tsx
 export const PlotElement
@@ -77,7 +80,7 @@ Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults 
 
 <a id="interface-hasFormula"></a>
 
-**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:51-55` · function · ×0 files · ×0 uses
+**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:53-57` · function · ×0 files · ×0 uses
 
 ```tsx
 export function hasFormula(figurePart: unknown): boolean

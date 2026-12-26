@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
-import { waveContractName, waveContracts, writeWaveContract } from "./contracts.ts";
+import { decisionsFactText, decisionsOfFact, waveContractName, waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
 import { expectError, failure, RUN, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
@@ -40,6 +40,14 @@ beforeEach(() => {
     memories: { "run/contract/api/answer": ["{ok}"], "run/contract/api/errors/codes": ["400 and 404"], "map/other": ["not a contract"] },
     docs: { "run/contract/core.md": "core rules", "run/contract/one.md": "one document" },
   });
+});
+
+test("decisions keep their line breaks, also lines that look like the fact's own marks", () => {
+  const decisions = ["The lines for factory.yaml:\n- a: 1\n\n  Why: b\n    deeper", "SECOND"];
+
+  const text = decisionsFactText(decisions.map((decision) => ({ decision, reason: "FIRST-LINE\n- SECOND-LINE" })));
+
+  expect(decisionsOfFact(text)).toEqual(decisions);
 });
 
 describe("reading a contract", () => {

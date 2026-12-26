@@ -41,6 +41,7 @@ Facts:
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 - [`genai-host/src/tools/host.ts`](host.ts.md)
+- [`genai-host/src/tools/plot.ts`](plot.ts.md)
 - [`genai-host/src/tools/plugins.ts`](plugins.ts.md)
 - [`genai-host/src/tools/runners.ts`](runners.ts.md)
 - [`genai-host/src/tools/widget.ts`](widget.ts.md)
@@ -50,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendError`](#interface-BackendError) | class | ×8 | ×12 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
+| [`BackendError`](#interface-BackendError) | class | ×9 | ×14 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
 | [`threadPath`](#interface-threadPath) | function | ×5 | ×12 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:77-79` |
 | [`BackendRequest`](#interface-BackendRequest) | type | ×4 | ×6 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:48-52` |
 | [`createBackendRequest`](#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:54-65` |
@@ -61,7 +62,7 @@ Facts:
 
 <a id="interface-BackendError"></a>
 
-**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×8 files · ×12 uses
+**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×9 files · ×14 uses
 
 ```ts
 export class BackendError extends Error

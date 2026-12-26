@@ -141,6 +141,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Notes connect by `[[name]]` links and by tags. A note shows its tags and the notes that link to it; a click on a tag finds every note with it.
 - The search takes regular expressions separated by spaces, which must all match: `#raft /databases` is the tag and the folder, `#raft|/databases` either. Agents search the same way.
 - The zettelkasten window shows every folder with its notes, or all notes as a graph of their links, each dot larger the longer its text. Search, read, edit, move and delete notes there, and create, rename and delete folders. It floats and snaps. New and revised notes are marked until opened.
+- Save on a plot, diagram or mind map keeps it in the project or globally. Insert puts a saved one into a canvas, a Markdown or LaTeX document or a note.
 - The notes are plain Markdown files in `~/zettelkasten`, its folders one level of directories, with a YAML header and links as Obsidian reads them: edit and sort them with any tool. They belong to the machine's owner, like memory.
 
 ## Memory

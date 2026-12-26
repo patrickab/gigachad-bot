@@ -1,4 +1,5 @@
-// Which link and image addresses of a text without a folder of its own may leave it: the last step after Streamdown's sanitizer.
+// Which link and image addresses of a text may leave it: the last step after Streamdown's sanitizer.
+// - A text whose images load from its own folder has only its links checked (`rehypeSafeLinks`)
 // - The sanitizer has already dropped dangerous schemes, so a scheme that is left is safe for a link
 // - Document-relative addresses would resolve against the app's own page, `//host` leaves for another site: both show as blocked
 // - An `<a id>` or `<a name>` without `href` is a jump target (anchors.ts), not a link, whatever it holds: no address is left to block,
@@ -46,31 +47,38 @@ function blocked(properties: HastNode["properties"], children: HastNode[]): Hast
   return { type: "element", tagName: "span", properties, children }
 }
 
-function checkedNode(node: HastNode): HastNode {
+function checkedLink(node: HastNode): HastNode {
+  const properties = node.properties ?? {}
+  if (node.tagName !== "a" || isJumpTarget(node)) return node
+  if (isSafeLink(properties.href)) {
+    Object.assign(properties, { target: "_blank", rel: "noopener noreferrer" })
+    return node
+  }
+  return blocked({ title: `Blocked URL: ${properties.href}`, className: BLOCKED_LINK_CLASS }, [...node.children ?? [], { type: "text", value: " [blocked]" }])
+}
+
+function checkedImage(node: HastNode): HastNode {
   const properties = node.properties ?? {}
   if (properties.srcSet !== undefined && !isSafeImageSet(properties.srcSet)) delete properties.srcSet
-  if (node.tagName === "a") {
-    if (isJumpTarget(node)) return node
-    if (isSafeLink(properties.href)) {
-      Object.assign(properties, { target: "_blank", rel: "noopener noreferrer" })
-      return node
-    }
-    return blocked({ title: `Blocked URL: ${properties.href}`, className: BLOCKED_LINK_CLASS }, [...node.children ?? [], { type: "text", value: " [blocked]" }])
-  }
   if (node.tagName === "img" && !isSafeImage(properties.src)) {
     return blocked({ className: BLOCKED_IMAGE_CLASS }, [{ type: "text", value: `[Image blocked: ${properties.alt || "No description"}]` }])
   }
   return node
 }
 
-function checkAddresses(parent: HastNode): void {
+function checkNodes(parent: HastNode, checked: (node: HastNode) => HastNode): void {
   parent.children?.forEach((child, index, siblings) => {
-    checkAddresses(child)
-    siblings[index] = checkedNode(child)
+    checkNodes(child, checked)
+    siblings[index] = checked(child)
   })
 }
 
 /** Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. */
 export function rehypeSafeAddresses() {
-  return checkAddresses
+  return (tree: HastNode) => checkNodes(tree, (node) => checkedLink(checkedImage(node)))
+}
+
+/** Rehype plugin: `rehypeSafeAddresses` for links alone, where the host resolves the images. */
+export function rehypeSafeLinks() {
+  return (tree: HastNode) => checkNodes(tree, checkedLink)
 }

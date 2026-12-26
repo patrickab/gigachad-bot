@@ -12,10 +12,11 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
+import { VisualOutputs } from "@/components/content/VisualActions"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
-import { StepGroup, TranscriptItemView } from "./transcriptParts"
+import { StepGroup, TranscriptItemView, TranscriptThreadContext } from "./transcriptParts"
 import { transcriptRows } from "./transcriptRows"
 
 const PAGE_SIZE = 200
@@ -35,7 +36,13 @@ export function TranscriptList({ threadId }: { threadId: string }) {
   const { items, streaming, status } = useThreadSelector(threadId, selectTranscript)
   const hasEarlier = useWholeTranscript(threadId)
   const loadEarlier = hasEarlier ? () => { void liveThread(threadId).loadEarlier() } : undefined
-  return <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} />
+  return (
+    <TranscriptThreadContext value={threadId}>
+      <VisualOutputs>
+        <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} />
+      </VisualOutputs>
+    </TranscriptThreadContext>
+  )
 }
 
 interface TranscriptItemsProps {

@@ -13,16 +13,17 @@
 "use client"
 
 import Link from "next/link"
-import { memo, useState, type ReactNode } from "react"
+import { createContext, memo, use, useState, type ReactNode } from "react"
 import { ArrowDownToLine, ChevronRight, Factory, Loader2, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { WholeOutput } from "@/components/content/WholeOutput"
 import { FactoryNoticeBody } from "@/features/pi/FactoryNoticeRows"
+import { ThreadPlot } from "@/features/pi/ThreadPlot"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import { factoryNoticesLabel, factoryNoticesOf } from "@/lib/domain/factoryNotices"
 import {
-  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState, type ShortenedOutput,
+  codemodeScriptOf, injectedContextLabel, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState, type ShortenedOutput,
 } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
 import { threadHref } from "../routes"
@@ -202,8 +203,12 @@ function HarnessItemView({ item }: { item: Extract<ThreadItem, { kind: "harness"
   return <div className="text-sm text-ink-muted"><LaTeXMarkdown content={text} compact /></div>
 }
 
-/** A UI-only part: a `!` shell run as its command and output, any other part as its content's text. */
+/** The thread whose items are drawn: a plot's figure is read from it. */
+export const TranscriptThreadContext = createContext<string | null>(null)
+
+/** A UI-only part: a `!` shell run as its command and output, a plot as its figure, any other part as its content's text. */
 function UiPartView({ part }: { part: UiPartItem }) {
+  const threadId = use(TranscriptThreadContext)
   const { content } = part
   const shellRun = part.tool === SHELL_UI_PART_TOOL ? shellRunOf(content) : null
   if (shellRun) {
@@ -218,6 +223,8 @@ function UiPartView({ part }: { part: UiPartItem }) {
   if (widget) return <ShownCard kind="widget" id={widget.widget} title={widget.title} />
   const preview = part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(content) : null
   if (preview) return <ShownCard kind="file" id={preview.file} title={preview.title} />
+  const plotTitle = part.tool === PLOT_UI_PART_TOOL ? plotTitleOf(content) : null
+  if (plotTitle && threadId) return <ThreadPlot threadId={threadId} callId={part.callId} title={plotTitle} />
   const widgetError = part.tool === WIDGET_ERROR_UI_PART_TOOL ? widgetErrorOf(content) : null
   if (widgetError) return <p className="text-xs text-ink-muted">Script error in {widgetError.title}: {widgetError.message}</p>
   const text = typeof content === "string" ? content : JSON.stringify(content, null, 2)

@@ -1,6 +1,6 @@
 // What a user does with findings of the Findings panel: select, fix, dismiss and reopen them, and start the explainer's clean-up.
 // - `useFindingActions` holds the state for one panel; rows and headings reach it through `FindingActionsContext`
-// - Works on refs, as a collapsed section has no more; only Fix reads details, fresh when it is pressed
+// - Works on refs, as a collapsed section has no more
 // - A dismissal waits in `UndoDeleteContext` under each `findingKey`: the panel hides findings while they are pending there
 // - The backend writes one exploration after another, so a refused write can be half done: every refusal reads the panel again
 "use client"
@@ -10,7 +10,7 @@ import { Check, EyeOff, Minus } from "lucide-react"
 import { Dialog } from "@/components/ui/Dialog"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { DISMISSAL_WORDING, useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { dismissFindings, readFindingDetails, reopenFindings, startFindingsCleanUp, type FindingRef, type FindingsPanel } from "@/lib/client"
+import { dismissFindings, reopenFindings, startFindingsCleanUp, type FindingRef, type FindingsPanel } from "@/lib/client"
 import { cn, describeError } from "@/lib/utils"
 import { fixMessage } from "./fixMessage"
 
@@ -40,7 +40,7 @@ interface FindingActions {
   /** Whether the finding's details are unfolded; kept here so that a finding that moves or comes back stays open. */
   isUnfolded: (finding: FindingRef) => boolean
   setUnfolded: (finding: FindingRef, isUnfolded: boolean) => void
-  /** A Fix or Reopen is on its way. */
+  /** A Reopen is on its way. */
   isBusy: boolean
   fix: (findings: readonly FindingRef[]) => void
   /** Asks for the reason first. */
@@ -101,10 +101,10 @@ export function useFindingActions({ repo, onFix, onDismissed, readAgain }: {
     isUnfolded: (finding) => unfoldedKeys.has(findingKey(finding)),
     setUnfolded: (finding, isUnfolded) => setUnfoldedKeys((keys) => withKeys(keys, [finding], isUnfolded)),
     isBusy,
-    fix: (findings) => void attempt(`Could not read ${describeFindings(findings)}`, async () => {
-      onFix(fixMessage(await readFindingDetails(repo, findings.map(refOf))))
+    fix: (findings) => {
+      onFix(fixMessage(findings))
       setSelectedKeys((keys) => withKeys(keys, findings, false))
-    }),
+    },
     dismiss: setDismissing,
     reopen: (finding) => void attempt(`Could not reopen ${describeFindings([finding])}`, async () => {
       await reopenFindings(repo, [refOf(finding)])

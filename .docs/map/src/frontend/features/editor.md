@@ -43,6 +43,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts. |
 | [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | The right side panel of a tab, beside the chat: shows opened files, pinned tabs and other side content. |
 | [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | File finder window: fuzzy search, folder browsing and a preview of the highlighted file. |
+| [`InsertVisual.tsx`](editor/InsertVisual.tsx.md)                   | The picker that puts a saved visual (`VisualActions.tsx`) into the text being edited: a plot as a still image, a… |
 | [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle. |
 | [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | Loads the OCR panel on demand, since it opens only after an OCR drawing. |
 | [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view. |
@@ -112,7 +113,10 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` |
 | [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` |
 | [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:147-150` |
+| [`InsertVisual`](editor/InsertVisual.tsx.md#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:37-80` |
+| [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×2 | ×2 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
 | [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×3 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
+| [`loadDiagram`](editor/InsertVisual.tsx.md#interface-loadDiagram) | function | ×2 | ×2 | The Markdown of the saved diagram at `path`. | `src/frontend/features/editor/InsertVisual.tsx:33-35` |
 | [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:22-25` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:102-337` |
 | [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that give a diagram its container's whole height (`PictureFrame`) instead of its size in a chat, below the… | `src/frontend/features/editor/useEditorView.ts:19` |
@@ -136,7 +140,6 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`LazyPdfAssistant`](editor/pdf/LazyPdfAssistant.ts.md#interface-LazyPdfAssistant) | constant | ×1 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put the PDF assistant and its chat in the start page's… | `src/frontend/features/editor/pdf/LazyPdfAssistant.ts:6-9` |
 | [`LazySharedCanvas`](editor/canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
 | [`NO_NOTES`](editor/diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
-| [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×1 | ×1 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
 | [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:49` |
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:362-371` |
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
@@ -151,7 +154,9 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:13-16` |
 | [`locateNote`](editor/diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:24-26` |
+| [`storeDiagramImage`](editor/clipboardPaste.ts.md#interface-storeDiagramImage) | function | ×1 | ×1 | Store the diagram *fence* as a PDF next to the LaTeX file at *path*, like `storePlotImage`, named after *name*. | `src/frontend/features/editor/clipboardPaste.ts:28-30` |
 | [`storeOldScratch`](editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Store the old scratch canvas as `Scratch &lt;date>` under the general canvases. | `src/frontend/features/editor/canvas/oldScratch.ts:20-29` |
+| [`storePlotImage`](editor/clipboardPaste.ts.md#interface-storePlotImage) | function | ×1 | ×1 | Store the saved plot *plot* as a still image next to the document at *path*, like `storeClipboardImage`. | `src/frontend/features/editor/clipboardPaste.ts:23-25` |
 | [`useDocumentTitle`](editor/snapViews.tsx.md#interface-useDocumentTitle) | function | ×1 | ×1 | Name of a document as the sidebar shows it. | `src/frontend/features/editor/snapViews.tsx:22-25` |
 | [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:46-105` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held… | `src/frontend/features/editor/FilePanel.tsx:137-139` |
@@ -275,11 +280,33 @@ export function usePanelTabShown(id: string): boolean
 
 Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
 
+**`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:37-80` · function · ×2 files · ×2 uses
+
+```tsx
+export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps)
+```
+
+**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×2 files · ×2 uses
+
+```ts
+export type NeovimCommand
+```
+
+What the app asks of a running session.
+
 **`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-38` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const canvasView
 ```
+
+**`loadDiagram`** · `src/frontend/features/editor/InsertVisual.tsx:33-35` · function · ×2 files · ×2 uses
+
+```tsx
+export async function loadDiagram(path: string): Promise<string>
+```
+
+The Markdown of the saved diagram at `path`.
 
 **`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:22-25` · function · ×2 files · ×2 uses
 
@@ -514,14 +541,6 @@ export const LazySharedCanvas
 export const NO_NOTES: ReviewNote[]
 ```
 
-**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×1 files · ×1 uses
-
-```ts
-export type NeovimCommand
-```
-
-What the app asks of a running session.
-
 **`NeovimSelection`** · `src/frontend/features/editor/NeovimEditor.tsx:49` · type · ×1 files · ×1 uses
 
 ```tsx
@@ -633,6 +652,14 @@ export function openAgentTerminal(threadId: string)
 
 Open the active tab's terminal on the running processes of agent thread `threadId`.
 
+**`storeDiagramImage`** · `src/frontend/features/editor/clipboardPaste.ts:28-30` · function · ×1 files · ×1 uses
+
+```ts
+export async function storeDiagramImage(path: string, name: string, fence: string): Promise<StoredImage>
+```
+
+Store the diagram *fence* as a PDF next to the LaTeX file at *path*, like `storePlotImage`, named after *name*.
+
 **`storeOldScratch`** · `src/frontend/features/editor/canvas/oldScratch.ts:20-29` · function · ×1 files · ×1 uses
 
 ```ts
@@ -644,6 +671,14 @@ Store the old scratch canvas as `Scratch <date>` under the general canvases.
 - It leaves `localStorage` only once the server stored it: a failure, or another tab storing it at the same moment
   under the same name, keeps it for the next start
 - A text that is no canvas stays untouched
+
+**`storePlotImage`** · `src/frontend/features/editor/clipboardPaste.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export async function storePlotImage(path: string, plot: string): Promise<StoredImage>
+```
+
+Store the saved plot *plot* as a still image next to the document at *path*, like `storeClipboardImage`.
 
 **`useDocumentTitle`** · `src/frontend/features/editor/snapViews.tsx:22-25` · function · ×1 files · ×1 uses
 

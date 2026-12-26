@@ -22,13 +22,14 @@ The user's zettelkasten, a folder of notes on the host, through the backend rela
 | [`markZettelkastenNoteRead`](#interface-markZettelkastenNoteRead) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/zettelkasten.ts:19-21` |
 | [`zettelkastenNote`](#interface-zettelkastenNote) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/zettelkasten.ts:15-17` |
 | [`ZettelkastenNote`](#interface-ZettelkastenNote) | type | ×1 | ×1 | A note with its Markdown text. | `src/frontend/lib/client/api/zettelkasten.ts:8` |
-| [`createZettelkastenFolder`](#interface-createZettelkastenFolder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/zettelkasten.ts:42-44` |
-| [`deleteZettelkastenFolder`](#interface-deleteZettelkastenFolder) | function | ×1 | ×1 | Delete an empty folder; one that holds anything is refused. | `src/frontend/lib/client/api/zettelkasten.ts:51-53` |
+| [`createZettelkastenFolder`](#interface-createZettelkastenFolder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/zettelkasten.ts:47-49` |
+| [`deleteZettelkastenFolder`](#interface-deleteZettelkastenFolder) | function | ×1 | ×1 | Delete an empty folder; one that holds anything is refused. | `src/frontend/lib/client/api/zettelkasten.ts:56-58` |
 | [`deleteZettelkastenNote`](#interface-deleteZettelkastenNote) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/zettelkasten.ts:23-25` |
 | [`editZettelkastenNote`](#interface-editZettelkastenNote) | function | ×1 | ×1 | Replace a note's whole file, header included; refused when it no longer is `replaced`, the `source` it was read with. | `src/frontend/lib/client/api/zettelkasten.ts:28-30` |
-| [`moveZettelkastenNote`](#interface-moveZettelkastenNote) | function | ×1 | ×1 | Move a note into `folder`, "" for unsorted. | `src/frontend/lib/client/api/zettelkasten.ts:33-35` |
-| [`renameZettelkastenFolder`](#interface-renameZettelkastenFolder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/zettelkasten.ts:46-48` |
-| [`zettelkastenFolders`](#interface-zettelkastenFolders) | function | ×1 | ×1 | The names of all folders, the empty ones too. | `src/frontend/lib/client/api/zettelkasten.ts:38-40` |
+| [`moveZettelkastenNote`](#interface-moveZettelkastenNote) | function | ×1 | ×1 | Move a note into `folder`, "" for unsorted. | `src/frontend/lib/client/api/zettelkasten.ts:38-40` |
+| [`renameZettelkastenFolder`](#interface-renameZettelkastenFolder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/zettelkasten.ts:51-53` |
+| [`storeZettelkastenPlot`](#interface-storeZettelkastenPlot) | function | ×1 | ×1 | Store the saved plot *plot* as a still image for the notes, resolving to the Markdown that shows it in any of them. | `src/frontend/lib/client/api/zettelkasten.ts:33-35` |
+| [`zettelkastenFolders`](#interface-zettelkastenFolders) | function | ×1 | ×1 | The names of all folders, the empty ones too. | `src/frontend/lib/client/api/zettelkasten.ts:43-45` |
 | [`zettelkastenNotes`](#interface-zettelkastenNotes) | function | ×1 | ×2 | The notes that hold every word of `query`, the last changed first; all of them for an empty one. | `src/frontend/lib/client/api/zettelkasten.ts:11-13` |
 
 <a id="interface-ZettelkastenEntry"></a>
@@ -69,7 +70,7 @@ A note with its Markdown text.
 
 <a id="interface-createZettelkastenFolder"></a>
 
-**`createZettelkastenFolder`** · `src/frontend/lib/client/api/zettelkasten.ts:42-44` · function · ×1 files · ×1 uses
+**`createZettelkastenFolder`** · `src/frontend/lib/client/api/zettelkasten.ts:47-49` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createZettelkastenFolder(folder: string): Promise<void>
@@ -77,7 +78,7 @@ export async function createZettelkastenFolder(folder: string): Promise<void>
 
 <a id="interface-deleteZettelkastenFolder"></a>
 
-**`deleteZettelkastenFolder`** · `src/frontend/lib/client/api/zettelkasten.ts:51-53` · function · ×1 files · ×1 uses
+**`deleteZettelkastenFolder`** · `src/frontend/lib/client/api/zettelkasten.ts:56-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteZettelkastenFolder(folder: string): Promise<void>
@@ -105,7 +106,7 @@ Replace a note's whole file, header included; refused when it no longer is `repl
 
 <a id="interface-moveZettelkastenNote"></a>
 
-**`moveZettelkastenNote`** · `src/frontend/lib/client/api/zettelkasten.ts:33-35` · function · ×1 files · ×1 uses
+**`moveZettelkastenNote`** · `src/frontend/lib/client/api/zettelkasten.ts:38-40` · function · ×1 files · ×1 uses
 
 ```ts
 export async function moveZettelkastenNote(name: string, folder: string): Promise<void>
@@ -115,15 +116,25 @@ Move a note into `folder`, "" for unsorted.
 
 <a id="interface-renameZettelkastenFolder"></a>
 
-**`renameZettelkastenFolder`** · `src/frontend/lib/client/api/zettelkasten.ts:46-48` · function · ×1 files · ×1 uses
+**`renameZettelkastenFolder`** · `src/frontend/lib/client/api/zettelkasten.ts:51-53` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renameZettelkastenFolder(folder: string, to: string): Promise<void>
 ```
 
+<a id="interface-storeZettelkastenPlot"></a>
+
+**`storeZettelkastenPlot`** · `src/frontend/lib/client/api/zettelkasten.ts:33-35` · function · ×1 files · ×1 uses
+
+```ts
+export async function storeZettelkastenPlot(plot: string): Promise<string>
+```
+
+Store the saved plot *plot* as a still image for the notes, resolving to the Markdown that shows it in any of them.
+
 <a id="interface-zettelkastenFolders"></a>
 
-**`zettelkastenFolders`** · `src/frontend/lib/client/api/zettelkasten.ts:38-40` · function · ×1 files · ×1 uses
+**`zettelkastenFolders`** · `src/frontend/lib/client/api/zettelkasten.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
 export async function zettelkastenFolders(signal?: AbortSignal): Promise<string[]>

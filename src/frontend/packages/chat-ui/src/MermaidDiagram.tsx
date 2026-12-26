@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
 import type { DiagramFrame } from "./diagramFrame.ts"
 import { fenceCode } from "./fenceCode.ts"
-import { roleColor } from "./themeColors.ts"
+import { roleColor, type RoleColor } from "./themeColors.ts"
 
 const SOURCE_REST_MS = 150
 
@@ -23,8 +23,8 @@ export function useDrawDelayMs(code: string): number {
   return code === mountedCode ? 0 : SOURCE_REST_MS
 }
 
-/** mermaid's color variables from the active theme, without the unresolved ones: mermaid then keeps its own default. */
-function mermaidColors(): Record<string, string> {
+/** mermaid's color variables from `roleColor`, without the unresolved ones: mermaid then keeps its own default. */
+function mermaidColors(roleColor: RoleColor): Record<string, string> {
   const ink = roleColor("--ink")
   const inkMuted = roleColor("--ink-muted")
   const inkSubtle = roleColor("--ink-subtle")
@@ -59,7 +59,8 @@ function mermaidColors(): Record<string, string> {
 // ponytail: mutex serializes mermaid renders, it's a singleton that corrupts on concurrent calls
 let mermaidQueue = Promise.resolve()
 
-function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, signal: AbortSignal): Promise<string> {
+/** `code` as an SVG in the colors of `colorOf`; `id` must be fresh. Rejects when mermaid cannot draw it. */
+export function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, signal: AbortSignal, colorOf: RoleColor = roleColor): Promise<string> {
   const job = mermaidQueue.then(async () => {
     // Loaded on the first diagram: mermaid is large and most messages have none.
     const [{ default: mermaid }, { math }] = await Promise.all([import("mermaid"), import("@mermaid-js/plugin-math")])
@@ -78,7 +79,7 @@ function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, sign
       fontFamily: font ? `${font}, system-ui, sans-serif` : "system-ui, sans-serif",
       logLevel: "fatal",
       // darkMode steers the colors mermaid derives itself
-      themeVariables: { darkMode: theme === "dark", ...mermaidColors(), fontSize: "14px" },
+      themeVariables: { darkMode: theme === "dark", ...mermaidColors(colorOf), fontSize: "14px" },
     })
     await mermaid.parse(code)
     const { svg } = await mermaid.render(id, code)
@@ -89,7 +90,7 @@ function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, sign
 }
 
 /** The size mermaid laid the diagram out for, from the drawing's `viewBox`. */
-function naturalSize(svg: string): { width: number; height: number } {
+export function naturalSize(svg: string): { width: number; height: number } {
   const [, width, height] = /viewBox="\S+ \S+ (\S+) (\S+)"/.exec(svg) ?? []
   if (!Number(width) || !Number(height)) throw new Error("mermaid's drawing has no size")
   return { width: Number(width), height: Number(height) }

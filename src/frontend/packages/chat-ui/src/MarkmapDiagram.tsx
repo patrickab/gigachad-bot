@@ -20,7 +20,7 @@ import { roleColor } from "./themeColors.ts"
 /** Room around the nodes for fold points and lines, which markmap does not count. */
 const MAP_MARGIN = 12
 /** markmap's color variables and the role each takes. An unresolved role leaves markmap's default. */
-const MARKMAP_COLOR_ROLES = {
+export const MARKMAP_COLOR_ROLES = {
   "--markmap-text-color": "--ink",
   "--markmap-code-color": "--ink",
   "--markmap-code-bg": "--surface-elevated",
@@ -29,7 +29,18 @@ const MARKMAP_COLOR_ROLES = {
 
 type Bounds = NonNullable<DiagramFrameProps["bounds"]>
 
-function mapBounds({ state: { rect } }: Markmap): Bounds {
+/**
+ * markmap, loaded on the first map: it and its d3 are large and most messages have none.
+ *
+ * It takes KaTeX from `window`. Without one it fetches its own from a CDN and shows formulas as their source until then
+ */
+export async function loadMarkmap() {
+  const [{ Transformer }, { Markmap }, { default: katex }] = await Promise.all([import("markmap-lib"), import("markmap-view"), import("katex")])
+  Object.assign(window, { katex })
+  return { Transformer, Markmap }
+}
+
+export function mapBounds({ state: { rect } }: Markmap): Bounds {
   return { x: rect.x1 - MAP_MARGIN, y: rect.y1 - MAP_MARGIN, width: rect.x2 - rect.x1 + 2 * MAP_MARGIN, height: rect.y2 - rect.y1 + 2 * MAP_MARGIN }
 }
 
@@ -45,8 +56,7 @@ export function MarkmapDiagram({ code, theme, Frame }: { code: string; theme: Co
     let cancelled = false
     const timer = setTimeout(async () => {
       try {
-        // Loaded on the first map: markmap and its d3 are large and most messages have none.
-        const [{ Transformer }, { Markmap }] = await Promise.all([import("markmap-lib"), import("markmap-view")])
+        const { Transformer, Markmap } = await loadMarkmap()
         const svg = svgRef.current
         if (cancelled || !svg) return
         for (const [variable, role] of Object.entries(MARKMAP_COLOR_ROLES)) svg.style.setProperty(variable, roleColor(role) ?? "")

@@ -827,6 +827,15 @@ async def get_ui_parts(thread_id: OwnedThread, ui_parts: UiParts) -> UiPartsAnsw
     return UiPartsAnswer(parts=[UiPartView.of(part) for part in parts])
 
 
+@http_router.get("/{thread_id}/plots/{call_id}")
+async def get_plot(thread_id: OwnedThread, call_id: str, ui_parts: UiParts) -> dict[str, JsonValue]:
+    """The Plotly figure of a plot the agent showed, which the list of parts leaves out."""
+    figure = await asyncio.to_thread(ui_parts.figure, thread_id, call_id)
+    if not isinstance(figure, dict):
+        raise HTTPException(status_code=404, detail="Plot not found")
+    return figure
+
+
 @http_router.get("/{thread_id}/widgets/{widget_id}/page", response_class=HTMLResponse)
 async def get_widget_page(thread_id: OwnedThread, widget_id: str, ui_parts: UiParts) -> HTMLResponse:
     """A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app."""

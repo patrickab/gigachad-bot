@@ -9,6 +9,7 @@ import type {
   OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
+import type { PlotFigure } from "@/lib/domain/types"
 import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
 import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
@@ -327,4 +328,10 @@ export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Prom
 export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void> {
   const path = { thread_id: threadId, widget_id: widget }
   await dataOf(apiClient.POST("/api/threads/{thread_id}/widgets/{widget_id}/errors", { params: { path }, body: { message } }))
+}
+
+/** The figure of a plot the thread's agent showed, by the id of its part. */
+export function fetchThreadPlot(threadId: ThreadId, callId: string): Promise<PlotFigure> {
+  const path = { thread_id: threadId, call_id: callId }
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/plots/{call_id}", { params: { path } })) as Promise<PlotFigure>
 }

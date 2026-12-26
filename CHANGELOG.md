@@ -2,6 +2,29 @@
 
 # 2026-12-26
 
+## feat(plots): agents draw plots; save, copy and insert visuals anywhere
+
+*Interactive session*
+
+- Agents can draw interactive plots right in the chat, on the phone too. They look at a draft first and improve it before you see it
+- Plots, diagrams and mind maps have Copy and Save buttons
+- Saved ones can be inserted into canvases, Markdown documents, zettelkasten notes and LaTeX, there as sharp PDFs
+- Zettelkasten notes show images
+- Fix in the Findings panel sends just the finding numbers, and the agent closes the findings when it is done
+
+<details><summary>What changed</summary>
+
+- New tool `show_plot` on gigachad's tool server, with drafts drawn in Chrome through choreographer
+- Plot scripts no longer fail over a missing print line, and Plotly's errors reach the agent shortened to what matters
+- Plots use the app's own tones instead of hard black and white
+- Mind maps show formulas at once and no longer load KaTeX from the internet
+- Web links in Markdown files and notebook output open in a new tab, links that lead nowhere show as blocked
+- Factory decisions may have several lines, and a wave stops with the error as its reason when a turn fails the same way twice
+- `factory/gates.sh --reuse` shows git's own error and goes on without reuse
+- Live previews run on their worktree's own Python packages
+
+</details>
+
 ## fix(desktop): show plain sRGB colors on Windows like on Linux
 
 *Interactive session*

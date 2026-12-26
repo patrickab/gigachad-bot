@@ -199,7 +199,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`WorkbenchList`](features/mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
 | [`appendComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` |
 | [`canvasName`](features/mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` |
-| [`chatUnsaved`](features/chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:63` |
+| [`chatUnsaved`](features/chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:62` |
 | [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
 | [`diagramView`](features/editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](features/editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
@@ -211,7 +211,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`moveComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×1 | ×1 | Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` |
 | [`newChatDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` |
 | [`nextTab`](features/navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×2 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
-| [`normalizeMessageAttachments`](features/chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:69-72` |
+| [`normalizeMessageAttachments`](features/chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:39-42` |
 | [`parsePresentQuery`](features/latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | The presentation window a `/present` query string describes, null when it is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
 | [`pluginView`](features/plugins/snapPluginView.tsx.md#interface-pluginView) | constant | ×1 | ×1 | A plugin's page; its `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:8-16` |
 | [`projectOfMovedFile`](features/navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note. A file on disk names none and stays in `currentSlug`. | `src/frontend/features/navigation/tabs.ts:43-46` |
@@ -222,9 +222,9 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
 | [`useCanvasDocument`](features/mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` |
 | [`useChatConfig`](features/chat/useChatConfig.ts.md#interface-useChatConfig) | function | ×1 | ×1 | The model and prompt config every tab shares. | `src/frontend/features/chat/useChatConfig.ts:22-26` |
-| [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:49-182` |
+| [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:49-181` |
 | [`useChatSession`](features/mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
-| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:76-289` |
+| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:75-281` |
 | [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:49-65` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:16-51` |
 | [`useFreePanelFront`](features/editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×1 | ×1 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
@@ -1083,7 +1083,7 @@ export function canvasName(nameOrPath: string): string
 
 A canvas's name as listed: its display name without the `.canvas` extension.
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:63` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:62` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
@@ -1179,7 +1179,7 @@ export function nextTab(config?: Partial<TabConfig>): Tab
 
 A fresh chat tab with `config` over the default tab config.
 
-**`normalizeMessageAttachments`** · `src/frontend/features/chat/attachments.ts:69-72` · function · ×1 files · ×1 uses
+**`normalizeMessageAttachments`** · `src/frontend/features/chat/attachments.ts:39-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function normalizeMessageAttachments(msg: Message, chatId: string | null, slug: string | null): Message
@@ -1267,7 +1267,7 @@ export function useChatConfig()
 
 The model and prompt config every tab shares.
 
-**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:49-182` · function · ×1 files · ×1 uses
+**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:49-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatPersistence({
@@ -1297,7 +1297,7 @@ Save a tab's chat: explicit save-as, quick save, and autosaves once it has a his
 export function useChatSession(historyFile: string): ChatSession
 ```
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:76-289` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:75-281` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -1320,14 +1320,14 @@ export function useChatTurns({
   /** The chat's saved history has not arrived, also after a failed load. */
   historyLoading: boolean
   track: <T>(work: () => Promise<T>) => Promise<T>
-  save: (messages: Message[], usage: Usage, ready?: Promise<unknown>) => Promise<void>
+  save: (messages: Message[], usage: Usage) => Promise<void>
 })
 ```
 
-Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
+Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal.
 
 - `track` counts a send as busy while its attachments are read and extracted
-- `save` writes the file the chat has by then (a no-op without one), once `ready` is settled; it rejects when it fails
+- `save` writes the file the chat has by then (a no-op without one); it rejects when it fails
 - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
   goes through. The tab reports a failed branch or save there too (`setTurnError`)
 

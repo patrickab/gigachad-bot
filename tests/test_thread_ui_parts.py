@@ -201,3 +201,16 @@ def test_a_widgets_script_error_goes_to_the_agent_once_per_version(pool, alice):
     for number in range(5):
         client.post("/api/threads/mine/widgets/w1/errors", json={"message": f"error {number}"})
     assert len(ui_parts.take_pending_context("mine")) == 3
+
+
+def test_a_plots_figure_is_read_apart_from_the_parts(alice, bob) -> None:
+    figure = {"data": [{"y": [1, 2]}], "layout": {}}
+    plot = {**OLDER_PART, "tool": "show_plot", "content": {"title": "Sine", "script": None, "figure": figure}}
+    assert _post_part("mine", plot) == 204
+
+    client = _client(alice)
+    (part,) = client.get("/api/threads/mine/ui-parts").json()["parts"]
+    assert part["content"] == {"title": "Sine", "script": None}
+    assert client.get("/api/threads/mine/plots/call-1").json() == figure
+    assert client.get("/api/threads/other/plots/call-1").status_code == 404
+    assert _client(bob).get("/api/threads/mine/plots/call-1").status_code == 404

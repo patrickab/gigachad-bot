@@ -16,6 +16,7 @@ Provides:
 ## Imported by
 
 - [`src/frontend/app/m/canvas/page.tsx`](../../app/m/canvas/page.tsx.md)
+- [`src/frontend/components/content/VisualActions.tsx`](../content/VisualActions.tsx.md)
 - [`src/frontend/components/content/passages/PassageCards.tsx`](../content/passages/PassageCards.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
@@ -108,11 +109,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×88 | ×278 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×89 | ×280 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×88 files · ×278 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×89 files · ×280 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

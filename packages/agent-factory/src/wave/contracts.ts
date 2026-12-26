@@ -49,17 +49,19 @@ export type WaveDecision = { decision: string; reason: string };
 const DECISION_MARK = "- ";
 const REASON_MARK = "\n  Why: ";
 
+/** Every further line of a decision or reason is indented deeper than both marks, so none of them is read as a mark. */
+const FURTHER_LINE = "\n    ";
+const indented = (text: string) => text.replaceAll("\n", FURTHER_LINE);
+
 /** The text of a wave contract's `decisions` fact: `- <decision>` then `  Why: <reason>` per entry. */
 export function decisionsFactText(entries: readonly WaveDecision[]): string {
-  const multilineEntry = entries.find(({ decision, reason }) => `${decision}${reason}`.includes("\n"));
-  if (multilineEntry) throw new Error(`A decision and its reason are one line each, got a line break in: ${multilineEntry.decision}`);
-  return entries.map(({ decision, reason }) => `${DECISION_MARK}${decision}${REASON_MARK}${reason}`).join("\n");
+  return entries.map(({ decision, reason }) => `${DECISION_MARK}${indented(decision)}${REASON_MARK}${indented(reason)}`).join("\n");
 }
 
 /** The decision texts of a `decisions` fact written by `decisionsFactText`, without their reasons. */
 export function decisionsOfFact(text: string): string[] {
   const entries = `\n${text}`.split(`\n${DECISION_MARK}`).slice(1);
-  return entries.map((entry) => entry.split(REASON_MARK)[0]!);
+  return entries.map((entry) => entry.split(REASON_MARK)[0]!.replaceAll(FURTHER_LINE, "\n"));
 }
 
 export function isContractName(name: string): boolean {

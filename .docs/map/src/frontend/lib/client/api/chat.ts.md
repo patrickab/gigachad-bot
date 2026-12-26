@@ -43,7 +43,6 @@ Facts:
 | [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:97` |
 | [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:55-59` |
 | [`cascadeDelete`](#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:90-94` |
-| [`fetchPlotFigure`](#interface-fetchPlotFigure) | function | ×2 | ×2 | The figure of a plot stored as the sandbox file `assetPath`, which never changes. | `src/frontend/lib/client/api/chat.ts:36-38` |
 | [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:106-109` |
 | [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:112-115` |
 | [`ChatSearchHit`](#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:103` |
@@ -51,6 +50,7 @@ Facts:
 | [`createBranch`](#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:82-84` |
 | [`createChatStream`](#interface-createChatStream) | function | ×1 | ×1 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:50-53` |
+| [`fetchPlotFigure`](#interface-fetchPlotFigure) | function | ×1 | ×1 | The figure of a plot stored as the sandbox file `assetPath`, which never changes. | `src/frontend/lib/client/api/chat.ts:36-38` |
 | [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:45-47` |
 | [`mergeBranch`](#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:86-88` |
 | [`moveHistoryItem`](#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:78-80` |
@@ -81,16 +81,6 @@ export async function loadChatHistory(filename: string): Promise<ChatHistory>
 ```ts
 export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
 ```
-
-<a id="interface-fetchPlotFigure"></a>
-
-**`fetchPlotFigure`** · `src/frontend/lib/client/api/chat.ts:36-38` · function · ×2 files · ×2 uses
-
-```ts
-export async function fetchPlotFigure(assetPath: string): Promise<PlotFigure>
-```
-
-The figure of a plot stored as the sandbox file `assetPath`, which never changes.
 
 <a id="interface-listAllChats"></a>
 
@@ -159,6 +149,16 @@ export async function fetchBranchMeta(signal?: AbortSignal): Promise<Record<stri
 ```
 
 An unreadable chat's entry is `{}`: callers read every field optionally.
+
+<a id="interface-fetchPlotFigure"></a>
+
+**`fetchPlotFigure`** · `src/frontend/lib/client/api/chat.ts:36-38` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchPlotFigure(assetPath: string): Promise<PlotFigure>
+```
+
+The figure of a plot stored as the sandbox file `assetPath`, which never changes.
 
 <a id="interface-listChatHistories"></a>
 

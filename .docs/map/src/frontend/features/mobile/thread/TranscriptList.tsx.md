@@ -32,6 +32,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/VisualActions.tsx`](../../../components/content/VisualActions.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](transcriptParts.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptRows.ts`](transcriptRows.ts.md)
@@ -47,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:50-186` |
-| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:34-39` |
+| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:57-193` |
+| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:35-46` |
 
 <a id="interface-TranscriptItems"></a>
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:50-186` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:57-193` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)
@@ -62,7 +63,7 @@ The scrolling items themselves, also for a transcript that is only read (a facto
 
 <a id="interface-TranscriptList"></a>
 
-**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:34-39` · function · ×1 files · ×1 uses
+**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:35-46` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptList({ threadId }: { threadId: string })

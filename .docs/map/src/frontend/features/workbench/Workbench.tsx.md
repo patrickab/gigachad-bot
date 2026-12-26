@@ -50,6 +50,7 @@ Facts:
 
 - [`src/frontend/features/latex/LatexComments.tsx`](../latex/LatexComments.tsx.md)
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](../latex/LatexWorkbench.tsx.md)
+- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 
 ## Interfaces
@@ -60,7 +61,7 @@ Facts:
 | [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×2 | ×2 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:40-57` |
 | [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:75-97` |
 | [`WorkbenchComments`](#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:60-65` |
-| [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×0 | ×0 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:31-37` |
+| [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×1 | ×1 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:31-37` |
 
 <a id="interface-Workbench"></a>
 
@@ -112,7 +113,7 @@ Where the comments on the workbench's files go: its chat.
 
 <a id="interface-WorkbenchEditorActions"></a>
 
-**`WorkbenchEditorActions`** · `src/frontend/features/workbench/Workbench.tsx:31-37` · interface · ×0 files · ×0 uses
+**`WorkbenchEditorActions`** · `src/frontend/features/workbench/Workbench.tsx:31-37` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchEditorActions

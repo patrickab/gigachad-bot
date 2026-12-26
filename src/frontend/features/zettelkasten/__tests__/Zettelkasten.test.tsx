@@ -1,9 +1,9 @@
 /** The zettelkasten shows notes by folder and finds them, moves them and changes folders, opens one as read, follows the links between notes, and leaves `[[…]]` in code alone. */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import "@/components/content/markdown/MarkdownRenderer"
 import { ApiError } from "@/lib/client"
-import { linkPairs, withNoteLinks } from "../noteLinks"
+import { linkPairs, withNoteImages, withNoteLinks } from "../noteLinks"
 import { Zettelkasten } from "../Zettelkasten"
 
 const api = vi.hoisted(() => ({
@@ -17,7 +17,10 @@ const api = vi.hoisted(() => ({
   markZettelkastenNoteRead: vi.fn(async () => {}),
   deleteZettelkastenNote: vi.fn(async () => {}),
   editZettelkastenNote: vi.fn(async () => {}),
+  storeZettelkastenPlot: vi.fn(async () => "![](imgs/sine-1.png)"),
 }))
+const documents = vi.hoisted(() => ({ listAllDocuments: vi.fn(async () => [{ path: "project/p/document/Sine.plot.json", name: "Sine.plot.json" }]), listNotes: vi.fn(async () => []) }))
+vi.mock("@/lib/client/api/documents", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api/documents")>(), ...documents }))
 vi.mock("@/lib/client/api/zettelkasten", () => api)
 vi.mock("@/contexts/UndoDeleteContext", () => ({
   useUndoDelete: () => ({ schedule: (_key: string, _label: string, run: () => Promise<void>) => void run(), pending: () => false }),
@@ -169,4 +172,50 @@ it("turns note links into Markdown links outside code only", () => {
   expect(withNoteLinks("[[raft]] and [[no|text]]", titleOf)).toBe("[Raft](#zettelkasten/raft) and [text](#zettelkasten/no)")
   for (const code of ["`[[raft]]`", "```mermaid\nA[[raft]]\n```", "```\n[[raft]]"]) expect(withNoteLinks(code, titleOf)).toBe(code)
   expect(withNoteLinks("```\n[[raft]]\n```\n[[raft]]", titleOf)).toBe("```\n[[raft]]\n```\n[Raft](#zettelkasten/raft)")
+})
+
+it("reads the zettelkasten's own images through the backend, not those in code or from elsewhere", () => {
+  const shown = "/api/pi/zettelkasten/image?name=sine-1.png"
+  expect(withNoteImages("![](imgs/sine-1.png)")).toBe(`![](${shown})`)
+  expect(withNoteImages("![A wave](imgs/sine-1.png)")).toBe(`![A wave](${shown})`)
+  for (const untouched of ["`![](imgs/sine-1.png)`", "```\n![](imgs/sine-1.png)\n```", "![](https://a.example/imgs/sine-1.png)", "![](imgs/../secret.png)"]) {
+    expect(withNoteImages(untouched)).toBe(untouched)
+  }
+})
+
+it.each([
+  ["at the end while no cursor was placed", 0, "---\ntitle: CRDTs\n---\n\nFirst\nSecond\n\n![](imgs/sine-1.png)\n"],
+  ["at the end when the cursor is in the header", 6, "---\ntitle: CRDTs\n---\n\nFirst\nSecond\n\n![](imgs/sine-1.png)\n"],
+  ["below the line of the cursor", 25, "---\ntitle: CRDTs\n---\n\nFirst\n\n![](imgs/sine-1.png)\n\nSecond\n"],
+])("inserts a saved plot %s", async (_where, cursor, expected) => {
+  api.zettelkastenNote.mockResolvedValue({ ...entry("crdt", "CRDTs"), body: "First", source: "---\ntitle: CRDTs\n---\n\nFirst\nSecond\n" })
+  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
+  const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })
+  text.setSelectionRange(cursor, cursor)
+  fireEvent.click(screen.getByRole("button", { name: "Insert plot or diagram" }))
+  fireEvent.click(await screen.findByText("Sine"))
+  await waitFor(() => expect(text.value).toBe(expected))
+  expect(api.storeZettelkastenPlot).toHaveBeenCalledWith("project/p/document/Sine.plot.json")
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+})
+
+it("saves and inserts more only once a plot is inserted, and a plot that arrives after Cancel does not bring the dropped text back", async () => {
+  let arrive = (_reference: string) => {}
+  api.storeZettelkastenPlot.mockImplementationOnce(() => new Promise<string>((resolve) => { arrive = resolve }))
+  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
+  fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
+  fireEvent.click(screen.getByRole("button", { name: "Insert plot or diagram" }))
+  fireEvent.click(await screen.findByText("Sine"))
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true))
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Insert plot or diagram" }).disabled).toBe(true)
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+  await act(async () => arrive("![](imgs/late.png)"))
+
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
+  const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })
+  await waitFor(() => expect(text.value).toContain("title: CRDTs"))
+  expect(text.value).not.toContain("late.png")
+  expect(text.value).not.toContain("mine")
 })

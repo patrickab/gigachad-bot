@@ -3,6 +3,7 @@
 
 import { useRef, useState, type ReactNode } from "react"
 import { FileType, ImageIcon, Network, Pencil, PenLine, Plus, SquarePen, X } from "lucide-react"
+import { isDiagramPath, isPlotPath, visualTitle } from "@/components/content/visualFiles"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -60,6 +61,7 @@ function FileButton({ icon, name, onClick }: { icon: ReactNode; name: string; on
 export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentDeleted }: CanvasAddMenuProps) {
   const { ref: menuRef, open, toggle, close } = useMenuPopover({ escape: false })
   const docs = useResource(null, slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
+  const globalDocs = useResource(null, notesResource, open && slug !== undefined) ?? NO_DOCUMENTS
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const cancelRename = useRef(false)
   const renameInputRef = useRef<HTMLInputElement>(null)
@@ -71,6 +73,8 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
   const images = slug ? docs.filter((d) => d.mime.startsWith("image/")) : []
   const pdfs = slug ? docs.filter((d) => d.mime === "application/pdf") : []
   const documents = docs.filter((d) => d.path.endsWith(".md") || d.path.endsWith(".plot.json")).filter((d) => !deletePending(deleteKey(d.path)))
+  // Loose notes are listed whole outside a project already
+  const globalVisuals = slug ? globalDocs.filter(({ path }) => isPlotPath(path) || isDiagramPath(path)) : []
   // A canvas window collaborates on a stored canvas, one on disk would never load
   const canvases = slug && depth === 0 ? docs.filter((d) => d.path.endsWith(".canvas") && !isDiskPath(d.path) && d.path !== docPath) : []
 
@@ -158,6 +162,11 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
                   </button>
                 </div>
               ))}
+            </Section>
+          )}
+          {globalVisuals.length > 0 && (
+            <Section title="Global">
+              {globalVisuals.map(({ path, name }) => <FileButton key={path} icon={<FileType className="h-3 w-3 shrink-0 text-ink-faint" />} name={visualTitle(name)} onClick={pick(() => onAddDocument(path))} />)}
             </Section>
           )}
           <Section>

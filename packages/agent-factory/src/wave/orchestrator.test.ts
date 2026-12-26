@@ -2,7 +2,7 @@
  * The orchestrator's turns (`orchestrator.ts`): the messages they are given and the brief. The agent is played in the test
  * process (`in-process-agents-test-kit.ts`), but for the last test, whose turns run on harness-bridge's fake native Pi.
  */
-import { beforeEach, expect } from "bun:test";
+import { beforeEach, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
@@ -20,7 +20,7 @@ import { lockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
-import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
+import { appendWaveEvent, appendWaveSync, createWave, readWave, wavePokePath } from "./wave-store.ts";
 import { fakePiPrompt, outsideReply, readFileToolCall, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { runWave } from "./wave-runner.ts";
@@ -30,6 +30,7 @@ import { surroundingsText } from "../views/plan-answer.ts";
 import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, decisionsFactText, waveContractName, writeWaveContract } from "./contracts.ts";
+import * as orchestrationClosing from "./orchestration-closing.ts";
 import { recordOrchestration } from "./orchestration-closing.ts";
 import { relayReason } from "./wave-build.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
@@ -508,6 +509,23 @@ test("an orchestrating wave without a reachable engine ends blocked with that re
   const { fold, events } = await readWave(id);
   expect([fold.stage, events.findLast((event) => event.kind === "stage")]).toMatchObject(["blocked", { reason: "infra", detail: expect.stringContaining("cannot be reached") }]);
 });
+
+test("a turn that throws the same error twice in a row blocks the wave with that error", async () => {
+  const { id } = await orchestrateableWave("GOAL", []);
+  const record = spyOn(orchestrationClosing, "recordOrchestration").mockRejectedValue(new Error("STORE-BROKEN"));
+  // The runner looks again only after its poll: the pokes spare the test that wait.
+  const pokes = setInterval(() => writeFileSync(wavePokePath(id), ""), 50);
+  try {
+    await runWave(id);
+
+    const { fold, events } = await readWave(id);
+    expect([fold.stage, events.findLast((event) => event.kind === "stage")]).toMatchObject(["blocked", { reason: "infra", detail: expect.stringContaining("STORE-BROKEN") }]);
+    expect(record).toHaveBeenCalledTimes(2);
+  } finally {
+    clearInterval(pokes);
+    record.mockRestore();
+  }
+}, 30_000);
 
 test("a report too long for a turn is cut in its middle, and the orchestrator reads it whole with its read tool", async () => {
   agents.isolated();

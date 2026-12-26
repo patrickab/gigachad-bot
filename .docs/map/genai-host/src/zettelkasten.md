@@ -28,17 +28,17 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`canBeFolder`](zettelkasten/store.ts.md#interface-canBeFolder) | function | ×1 | ×1 | Whether a note can go into `name`: a folder there is, or a name a new one can get. | `genai-host/src/zettelkasten/store.ts:80-83` |
-| [`handleZettelkasten`](zettelkasten/routes.ts.md#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:43-53` |
-| [`listNotes`](zettelkasten/store.ts.md#interface-listNotes) | function | ×1 | ×2 | Every note, the last changed first. | `genai-host/src/zettelkasten/store.ts:69-71` |
+| [`canBeFolder`](zettelkasten/store.ts.md#interface-canBeFolder) | function | ×1 | ×1 | Whether a note can go into `name`: a folder there is, or a name a new one can get. | `genai-host/src/zettelkasten/store.ts:85-88` |
+| [`handleZettelkasten`](zettelkasten/routes.ts.md#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:52-62` |
+| [`listNotes`](zettelkasten/store.ts.md#interface-listNotes) | function | ×1 | ×2 | Every note, the last changed first. | `genai-host/src/zettelkasten/store.ts:74-76` |
 | [`noteIn`](zettelkasten/writeRequest.ts.md#interface-noteIn) | function | ×1 | ×1 | The note in the model's answer, undefined when it does not start with a title or holds nothing below its summary. | `genai-host/src/zettelkasten/writeRequest.ts:45-50` |
-| [`saveNote`](zettelkasten/store.ts.md#interface-saveNote) | function | ×1 | ×1 | Store a new note as unread and return its name, made from its title; a taken name gets a number. Its folder is created… | `genai-host/src/zettelkasten/store.ts:135-143` |
-| [`searchNotes`](zettelkasten/store.ts.md#interface-searchNotes) | function | ×1 | ×1 | The notes that match every term of `query`; terms are separated by spaces, matches in path, tags or title come first. | `genai-host/src/zettelkasten/store.ts:104-116` |
+| [`saveNote`](zettelkasten/store.ts.md#interface-saveNote) | function | ×1 | ×1 | Store a new note as unread and return its name, made from its title; a taken name gets a number. Its folder is created… | `genai-host/src/zettelkasten/store.ts:140-148` |
+| [`searchNotes`](zettelkasten/store.ts.md#interface-searchNotes) | function | ×1 | ×1 | The notes that match every term of `query`; terms are separated by spaces, matches in path, tags or title come first. | `genai-host/src/zettelkasten/store.ts:109-121` |
 | [`sortNote`](zettelkasten/sortNote.ts.md#interface-sortNote) | function | ×1 | ×1 | The tags for `note` and its folder, an existing or a new one: `named` when the user named one, "" when `ask` gave none. | `genai-host/src/zettelkasten/sortNote.ts:14-25` |
 | [`writeRequest`](zettelkasten/writeRequest.ts.md#interface-writeRequest) | function | ×1 | ×1 |  | `genai-host/src/zettelkasten/writeRequest.ts:11-42` |
-| [`zettelkastenDir`](zettelkasten/store.ts.md#interface-zettelkastenDir) | constant | ×1 | ×1 | "ZK" is short for zettelkasten, German for a box of linked notes. | `genai-host/src/zettelkasten/store.ts:66` |
+| [`zettelkastenDir`](zettelkasten/store.ts.md#interface-zettelkastenDir) | constant | ×1 | ×1 | "ZK" is short for zettelkasten, German for a box of linked notes. | `genai-host/src/zettelkasten/store.ts:71` |
 
-**`canBeFolder`** · `genai-host/src/zettelkasten/store.ts:80-83` · function · ×1 files · ×1 uses
+**`canBeFolder`** · `genai-host/src/zettelkasten/store.ts:85-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function canBeFolder(name: string): Promise<boolean>
@@ -46,7 +46,7 @@ export async function canBeFolder(name: string): Promise<boolean>
 
 Whether a note can go into `name`: a folder there is, or a name a new one can get.
 
-**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:43-53` · function · ×1 files · ×1 uses
+**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:52-62` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleZettelkasten(request: Request, url: URL): Promise<Response | undefined>
@@ -54,7 +54,7 @@ export async function handleZettelkasten(request: Request, url: URL): Promise<Re
 
 The answer to a `/zettelkasten/*` request, `undefined` for any other path.
 
-**`listNotes`** · `genai-host/src/zettelkasten/store.ts:69-71` · function · ×1 files · ×2 uses
+**`listNotes`** · `genai-host/src/zettelkasten/store.ts:74-76` · function · ×1 files · ×2 uses
 
 ```ts
 export async function listNotes(): Promise<NoteEntry[]>
@@ -70,7 +70,7 @@ export function noteIn(answer: string): NoteText | undefined
 
 The note in the model's answer, undefined when it does not start with a title or holds nothing below its summary.
 
-**`saveNote`** · `genai-host/src/zettelkasten/store.ts:135-143` · function · ×1 files · ×1 uses
+**`saveNote`** · `genai-host/src/zettelkasten/store.ts:140-148` · function · ×1 files · ×1 uses
 
 ```ts
 export function saveNote(text: NoteText, { folder = "", tags = [] }: { folder?: string; tags?: string[] } = {}): Promise<string>
@@ -78,7 +78,7 @@ export function saveNote(text: NoteText, { folder = "", tags = [] }: { folder?: 
 
 Store a new note as unread and return its name, made from its title; a taken name gets a number. Its folder is created when it is missing.
 
-**`searchNotes`** · `genai-host/src/zettelkasten/store.ts:104-116` · function · ×1 files · ×1 uses
+**`searchNotes`** · `genai-host/src/zettelkasten/store.ts:109-121` · function · ×1 files · ×1 uses
 
 ```ts
 export async function searchNotes(query: string): Promise<NoteEntry[]>
@@ -104,7 +104,7 @@ The tags for `note` and its folder, an existing or a new one: `named` when the u
 export function writeRequest({ topic, focus, others }: NoteRequest): string
 ```
 
-**`zettelkastenDir`** · `genai-host/src/zettelkasten/store.ts:66` · constant · ×1 files · ×1 uses
+**`zettelkastenDir`** · `genai-host/src/zettelkasten/store.ts:71` · constant · ×1 files · ×1 uses
 
 ```ts
 export const zettelkastenDir

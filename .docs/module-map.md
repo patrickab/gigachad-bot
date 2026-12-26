@@ -186,6 +186,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
 │   │   │   ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
 │   │   │   ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
+│   │   │   ├── plot.ts                           The `show_plot` tool of gigachad's MCP tool server: a named, interactive Plotly figure in the thread.
 │   │   │   ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
 │   │   │   ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
 │   │   │   ├── process.ts                        The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
@@ -1204,6 +1205,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
 │   │   │   │   ├── PlotElement.tsx               Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
+│   │   │   │   ├── VisualActions.tsx             Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
 │   │   │   │   ├── WholeOutput.tsx               The whole text of a tool output, for the opened part of a tool row (desktop and phone).
 │   │   │   │   ├── markdown/                     Styles, rendering rules, copying and in-place editing for markdown shown in the app.
 │   │   │   │   │   ├── BlockLayer.tsx            Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time.
@@ -1252,7 +1254,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── pdfjsWorker.ts            Tells the PDF library where to load its background worker and image decoders from.
 │   │   │   │   │   ├── usePdfPageWindow.ts       Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
 │   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer by buttons, keeping the view's center in place, or Ctrl/Cmd + wheel, keeping the cursor's point.
-│   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
+│   │   │   │   ├── plotTheme.ts                  Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
+│   │   │   │   └── visualFiles.ts                How a saved visual is told from other documents: by the ending of its file name (`VisualActions.tsx` stores them).
 │   │   │   ├── diagram/                          Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections.
 │   │   │   │   ├── DiagramCard.css               Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent.
 │   │   │   │   ├── DiagramCard.tsx               The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it…
@@ -1427,6 +1430,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── EditorViewSwitch.tsx          The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts.
 │   │   │   │   ├── FilePanel.tsx                 The right side panel of a tab, beside the chat: shows opened files, pinned tabs and other side content.
 │   │   │   │   ├── FileViewer.tsx                File finder window: fuzzy search, folder browsing and a preview of the highlighted file.
+│   │   │   │   ├── InsertVisual.tsx              The picker that puts a saved visual (`VisualActions.tsx`) into the text being edited: a plot as a still image, a…
 │   │   │   │   ├── LazyDocumentEditor.ts         Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle.
 │   │   │   │   ├── LazyOCRPanel.ts               Loads the OCR panel on demand, since it opens only after an OCR drawing.
 │   │   │   │   ├── NeovimEditor.tsx              Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
@@ -1774,6 +1778,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ShellOutput.tsx               Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.
 │   │   │   │   ├── SubagentMessages.tsx          Shows messages from subagents and other sessions in the transcript as folded one-line cards.
 │   │   │   │   ├── ThreadAsk.tsx                 A question about a passage, answered at the passage: by a hidden thread of its own (`open`), so the chat is untouched.
+│   │   │   │   ├── ThreadPlot.tsx                A plot the thread's agent showed (tool `show_plot`): drawn in the transcript under its name.
 │   │   │   │   ├── ThreadPreviewPanel.tsx        The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.
 │   │   │   │   ├── ThreadTranscript.tsx          Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 │   │   │   │   ├── ThreadView.tsx                The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
@@ -1789,7 +1794,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── Finding.tsx               One finding of the Findings panel: its row, its explanation below it, and its details once opened.
 │   │   │   │   │   ├── FindingActions.tsx        What a user does with findings of the Findings panel: select, fix, dismiss and reopen them, and start the explainer's…
 │   │   │   │   │   ├── FindingSections.tsx       The sections of the Findings panel, drawn from one answer of the backend (contract findings-panel).
-│   │   │   │   │   └── fixMessage.ts             The message that asks the agent to fix findings of the Findings panel, as Markdown for the user to read and send.
+│   │   │   │   │   └── fixMessage.ts             The message that asks the agent to fix findings of the Findings panel, for the user to add how and to send.
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
 │   │   │   │   ├── piModels.ts                   How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it…
@@ -1870,6 +1875,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── workbench/                        The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
 │   │   │   │   ├── DocumentChat.tsx              The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
 │   │   │   │   ├── FileChat.tsx                  The agent chat beside a file that is only viewed, such as a PDF or a canvas.
+│   │   │   │   ├── InsertIntoDocument.tsx        The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of…
 │   │   │   │   ├── LazyWorkbench.ts              Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
 │   │   │   │   ├── MarkdownWorkbench.tsx         The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
 │   │   │   │   ├── NotebookWorkbench.tsx         The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
@@ -2074,6 +2080,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │           ├── Turn.tsx                  Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons.
 │   │   │           ├── code.css                  Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
 │   │   │           ├── diagramFrame.ts           What a diagram hands to the frame its host shows it in. The host owns size, pan and zoom, the package only draws.
+│   │   │           ├── diagramPrint.ts           Draws a mermaid or markmap fence once more for paper: as SVG text in the light theme's colors on white, whatever theme…
 │   │   │           ├── fenceCode.ts              Markdown code fences for the package's diagram blocks and the app's copy and quote code.
 │   │   │           ├── grammars/                 Syntax-highlighting grammars for code languages that the app's highlighter does not ship itself.
 │   │   │           │   └── likec4.tmLanguage.json  Syntax-highlighting grammar for LikeC4, the language of the app's architecture diagrams.
@@ -2110,6 +2117,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── chat_cleanup.py                   Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
 │       │   ├── image_paths.py                    Loads the images a user uploaded to a chat so they can be sent along with a prompt.
 │       │   ├── non_user_prompts.py               System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+│       │   ├── plot_image.py                     Still images of visuals: a Plotly figure as the PNG an agent checks it by or the PDF for a LaTeX document, a diagram as…
+│       │   ├── plots.py                          Draw a Plotly figure from a Python script an agent wrote, in the disposable sandbox.
 │       │   ├── pyproject.toml                    ?
 │       │   ├── research.py                       Configure and execute GPT-Researcher runs, its chat models served by genai-host's gateway.
 │       │   ├── sandbox_plot.py                   Create interactive Plotly figures through the fast or persistent sandbox path.

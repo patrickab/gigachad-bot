@@ -135,7 +135,7 @@ function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDraw
   }
   const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug, true))
   return workbenchKindOf(item.path) === "latex"
-    ? <LazyLatexWorkbench key={sessionKey} {...props} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
+    ? <LazyLatexWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
     : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
 }
 

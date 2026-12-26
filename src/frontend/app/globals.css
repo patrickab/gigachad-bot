@@ -677,3 +677,8 @@ code {
 [data-chat-column] > [data-turn-key]:not([data-turn-end]) > .gc-turn {
   content-visibility: auto;
 }
+
+/* Plotly fills the active and the pointed-at menu button with a fixed near-white that no layout option changes */
+.js-plotly-plot rect[style*="rgb(244, 250, 255)"] {
+  fill: var(--chart-grid) !important;
+}

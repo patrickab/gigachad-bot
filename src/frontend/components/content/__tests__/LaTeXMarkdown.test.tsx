@@ -482,6 +482,16 @@ describe("LaTeXMarkdown addresses", () => {
     expect(link?.rel).toBe("noopener noreferrer")
   })
 
+  it("checks links also where the images come from the document's folder", () => {
+    const content = "[web](https://example.com) [file](other.md) ![mesh](mesh.png)"
+    const { container } = render(<LaTeXMarkdown content={content} imageDirectory="/home/me/nb" />)
+
+    const links = [...container.querySelectorAll("a")].map(({ textContent, target, rel }) => [textContent, target, rel])
+    expect(links).toEqual([["web", "_blank", "noopener noreferrer"]])
+    expect(container.querySelector("[title='Blocked URL: other.md']")?.textContent).toBe("file [blocked]")
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(fileViewerRawUrl("/home/me/nb/mesh.png"))
+  })
+
   it.each(["id", "name"])("keeps an anchor with %s and no address as jump target, a stripped link without one is blocked", (attribute) => {
     const jumped: Element[] = []
     Element.prototype.scrollIntoView = function (this: Element) { jumped.push(this) }

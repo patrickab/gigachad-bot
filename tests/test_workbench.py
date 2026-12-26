@@ -660,3 +660,87 @@ def test_images_are_pasted_into_existing_tex_and_markdown_files_inside_the_roots
     assert paste(client, folder / "missing.tex").status_code == 404
     assert paste(client, outside).status_code == 403
     assert paste(client, pdf).status_code == 400
+
+
+@pytest.fixture
+def drawn(monkeypatch):
+    """The image formats asked for; the images are faked."""
+    formats = []
+
+    async def render(figure, image_format):
+        formats.append(image_format)
+        return f"{image_format} of {figure['data']}".encode()
+
+    monkeypatch.setattr(workbench_route.plot_image, "render", render)
+    return formats
+
+
+def insert_plot(client, path, plot="note/Größe: Sine.plot.json"):
+    return client.post("/api/workbench/plot", json={"path": str(path), "plot": plot})
+
+
+def test_a_saved_plot_goes_into_a_latex_project_as_pdf(client, root, docs, drawn, clock):
+    docs.write_bytes("note/Größe: Sine.plot.json", b'{"data": []}')
+    folder = tex_project(root)
+
+    stored = insert_plot(client, folder / "sections" / "intro.tex").json()
+
+    assert drawn == ["pdf"]
+    assert stored["reference"] == r"\includegraphics[width=\linewidth]{imgs/groe-sine-20260102-030405.pdf}"
+    assert (folder / "imgs" / "groe-sine-20260102-030405.pdf").read_bytes() == b"pdf of []"
+
+
+def test_a_saved_plot_goes_into_a_markdown_file_as_png(client, root, docs, drawn, clock):
+    docs.write_bytes("note/Größe: Sine.plot.json", b'{"data": []}')
+    plan = root / "markdown" / "thesis" / "plan" / "plan.md"
+    plan.parent.mkdir(parents=True)
+    plan.write_text("", encoding="utf-8")
+
+    assert insert_plot(client, plan).json()["reference"] == "![](imgs/groe-sine-20260102-030405.png)"
+    assert drawn == ["png"]
+
+
+def test_a_plot_on_disk_is_inserted_from_inside_the_roots_only(client, root, vault, tmp_path, drawn, clock):
+    source = tex_project(root) / "sections" / "intro.tex"
+    for folder in (vault, tmp_path):
+        (folder / "Sine.plot.json").write_text('{"data": []}', encoding="utf-8")
+
+    assert insert_plot(client, source, str(tmp_path / "Sine.plot.json")).status_code == 403
+    assert insert_plot(client, source, str(vault / "gone.plot.json")).status_code == 404
+    assert drawn == []
+    stored = insert_plot(client, source, str(vault / "Sine.plot.json")).json()
+    assert stored["reference"] == r"\includegraphics[width=\linewidth]{imgs/sine-20260102-030405.pdf}"
+
+
+@pytest.mark.parametrize(
+    ("plot", "content", "status"),
+    [("note/a.md", b"{}", 400), ("note/gone.plot.json", None, 404), ("note/list.plot.json", b"[]", 422)],
+)
+def test_what_is_no_saved_plot_is_refused_before_anything_is_drawn(client, root, docs, drawn, plot, content, status):
+    if content is not None:
+        docs.write_bytes(plot, content)
+    folder = tex_project(root)
+
+    assert insert_plot(client, folder / "sections" / "intro.tex", plot).status_code == status
+    assert drawn == []
+    assert not (folder / "imgs").exists()
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "size"),
+    [(900, 300, r"\linewidth"), (280, 200, r"0.50\linewidth"), (280, 1000, r"0.34\linewidth")],
+    ids=["wide", "small", "tall"],
+)
+def test_a_diagram_goes_into_a_latex_project_as_a_pdf_that_fits_the_page(client, root, clock, monkeypatch, width, height, size):
+    async def print_diagram(svg, width, height):
+        return svg.encode()
+
+    monkeypatch.setattr(workbench_route.plot_image, "print_diagram", print_diagram)
+    folder = tex_project(root)
+    body = {"path": str(folder / "sections" / "intro.tex"), "name": "My Flow", "svg": "<svg/>", "width": width, "height": height}
+
+    stored = client.post("/api/workbench/diagram", json=body).json()
+
+    assert stored["reference"] == rf"\includegraphics[width={size}]{{imgs/my-flow-20260102-030405.pdf}}"
+    assert (folder / "imgs" / "my-flow-20260102-030405.pdf").read_bytes() == b"<svg/>"
+    assert client.post("/api/workbench/diagram", json=body | {"width": 0}).status_code == 422

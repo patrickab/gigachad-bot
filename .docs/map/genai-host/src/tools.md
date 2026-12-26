@@ -46,6 +46,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`index.ts`](tools/index.ts.md)                     | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |
 | [`intercom.ts`](tools/intercom.ts.md)               | Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages. |
 | [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
+| [`plot.ts`](tools/plot.ts.md)                       | The `show_plot` tool of gigachad's MCP tool server: a named, interactive Plotly figure in the thread. |
 | [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
 | [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
 | [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |

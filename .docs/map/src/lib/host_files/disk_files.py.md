@@ -26,11 +26,11 @@ Writes of file-root files that tell the user's other devices.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiskFiles`](#interface-DiskFiles) | class | ×6 | ×10 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
+| [`DiskFiles`](#interface-DiskFiles) | class | ×6 | ×13 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 
 <a id="interface-DiskFiles"></a>
 
-**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×6 files · ×10 uses
+**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×6 files · ×13 uses
 
 ```python
 class DiskFiles

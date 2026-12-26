@@ -22,6 +22,7 @@ Host code execution: `host_access_only` on every route.
 """
 
 import asyncio
+import base64
 from collections.abc import Awaitable
 from datetime import datetime
 from itertools import islice
@@ -31,17 +32,19 @@ import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
-from backend.routes.deps import Secrets, get_file_roots, get_thread_imports, get_thread_owners
+from backend.routes.deps import Secrets, get_document_store, get_file_roots, get_thread_imports, get_thread_owners, saved_plot
 import config
+from lib.assistant import plot_image
 from lib.foundation import git
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_walk import walk_files
 from lib.model_access import genai_host
+from lib.storage.data_store import DataStore
 from lib.threads import engine, pi_pastes, repository_index, user_threads
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadOwners
@@ -254,6 +257,12 @@ class ZettelkastenMove(ZettelkastenNoteName):
     folder: str
 
 
+class ZettelkastenPlot(BaseModel):
+    """The key of a saved plot."""
+
+    plot: str
+
+
 class ZettelkastenFolderName(BaseModel):
     folder: str
 
@@ -266,6 +275,27 @@ class ZettelkastenFolderRename(ZettelkastenFolderName):
 async def get_zettelkasten_notes(query: str = "") -> list[genai_host.ZettelkastenEntry] | JSONResponse:
     """The zettelkasten's notes that match every regular expression in *query*, all of them without one."""
     return await _relayed_store(genai_host.zettelkasten_notes(query))
+
+
+@http_router.post("/zettelkasten/plot", response_model=genai_host.ZettelkastenImage)
+async def post_zettelkasten_plot(
+    request: ZettelkastenPlot, docs: DataStore = Depends(get_document_store), roots: FileRoots = Depends(get_file_roots)
+) -> genai_host.ZettelkastenImage | JSONResponse:
+    """Store a saved plot as a still image in the zettelkasten; the caller puts its reference into a note."""
+    name, figure = await asyncio.to_thread(saved_plot, request.plot, docs, roots)
+    with http_errors((plot_image.PlotImageFailed, 422, None)):
+        image = await plot_image.render(figure, "png")
+    file_name = f"{plot_image.file_stem(name)}-{datetime.now():%Y%m%d-%H%M%S}.png"
+    return await _relayed_store(genai_host.zettelkasten_save_image(file_name, base64.b64encode(image).decode()))
+
+
+@http_router.get("/zettelkasten/image", response_class=Response)
+async def get_zettelkasten_image(name: str) -> Response:
+    """The PNG *name* of the zettelkasten's `imgs` folder."""
+    answer = await _relayed_store(genai_host.zettelkasten_image(name))
+    if isinstance(answer, JSONResponse):
+        return answer
+    return Response(base64.b64decode(answer.data), media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @http_router.get("/zettelkasten/note", response_model=genai_host.ZettelkastenNote)

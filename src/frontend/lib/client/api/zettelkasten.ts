@@ -29,6 +29,11 @@ export async function editZettelkastenNote(name: string, source: string, replace
   await relayedDataOf(apiClient.POST("/api/pi/zettelkasten/edit", { body: { name, source, replaced } }))
 }
 
+/** Store the saved plot *plot* as a still image for the notes, resolving to the Markdown that shows it in any of them. */
+export async function storeZettelkastenPlot(plot: string): Promise<string> {
+  return (await relayedDataOf(apiClient.POST("/api/pi/zettelkasten/plot", { body: { plot } }))).reference
+}
+
 /** Move a note into `folder`, "" for unsorted. */
 export async function moveZettelkastenNote(name: string, folder: string): Promise<void> {
   await relayedDataOf(apiClient.POST("/api/pi/zettelkasten/move", { body: { name, folder } }))

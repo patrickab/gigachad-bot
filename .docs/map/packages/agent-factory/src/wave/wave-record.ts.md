@@ -136,7 +136,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveFold`](#interface-WaveFold) | interface | ×36 | ×199 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:257-308` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×36 | ×200 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:257-308` |
 | [`waveFinal`](#interface-waveFinal) | constant | ×34 | ×69 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
 | [`WaveFile`](#interface-WaveFile) | interface | ×31 | ×96 |  | `packages/agent-factory/src/wave/wave-record.ts:224-228` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×16 | ×62 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:114-188` |
@@ -183,7 +183,7 @@ Facts:
 
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:257-308` · interface · ×36 files · ×199 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:257-308` · interface · ×36 files · ×200 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration

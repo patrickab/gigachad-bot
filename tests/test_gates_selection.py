@@ -501,6 +501,20 @@ def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, pa
     assert ("passed on these files before" in after_fix) == is_reused
 
 
+def test_without_a_snapshot_of_the_files_every_step_runs_and_the_reason_is_shown(repository_copy, passed_run) -> None:
+    unreadable = repository_copy / "unreadable.txt"
+    unreadable.write_text("")
+    unreadable.chmod(0)
+    try:
+        run = gates_result(repository_copy, "--dry-run", "--reuse", PYTEST_SAMPLE)
+    finally:
+        unreadable.unlink()
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "unreadable.txt" in run.stderr
+    assert "passed on these files before" not in run.stdout
+
+
 def test_a_pass_does_not_count_for_other_installed_python_packages(repository_copy, passed_run, tmp_path) -> None:
     """The main checkout's packages follow uv.lock only after the landing."""
     package = tmp_path / "newer-1.0.dist-info"
@@ -1218,7 +1232,7 @@ def test_a_run_books_a_suite_for_most_of_a_large_suite_and_nothing_without_tests
 
 @pytest.mark.parametrize(("path", "use"), [("tests/support/stores.py", "suite"), ("src/lib/foundation/llm_json.py", "probe")])
 def test_an_affected_run_books_a_suite_when_it_reaches_most_of_one(repository_copy, install_factory, path, use) -> None:
-    python_tests = sorted((repository_copy / "tests").glob("test_*.py"))
+    python_tests = sorted([*repository_copy.glob("tests/test_*.py"), *repository_copy.glob("src/lib/*/tests/test_*.py")])
     if use == "suite":
         for test_file in python_tests[: len(python_tests) * 2 // 3]:
             test_file.write_text(f"import tests.support.stores\n{test_file.read_text()}")

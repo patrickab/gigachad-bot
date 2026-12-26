@@ -8,6 +8,8 @@ The frame around a drawn mermaid diagram or mind map: never wider than its text,
 
 ## Imports
 
+- [`src/frontend/components/content/VisualActions.tsx`](../content/VisualActions.tsx.md)
+- [`src/frontend/components/content/visualFiles.ts`](../content/visualFiles.ts.md)
 - [`src/frontend/components/diagram/PictureFrame.css`](PictureFrame.css.md)
 - [`src/frontend/contexts/HostScaleContext.ts`](../../contexts/HostScaleContext.ts.md)
 - [`src/frontend/hooks/useCameraGestures.ts`](../../hooks/useCameraGestures.ts.md)
@@ -24,11 +26,11 @@ The frame around a drawn mermaid diagram or mind map: never wider than its text,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PictureFrame`](#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:44-233` |
+| [`PictureFrame`](#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:59-259` |
 
 <a id="interface-PictureFrame"></a>
 
-**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:44-233` · function · ×1 files · ×2 uses
+**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:59-259` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PictureFrame({ source, bounds, children }: DiagramFrameProps)

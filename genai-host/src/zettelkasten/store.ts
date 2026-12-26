@@ -18,9 +18,11 @@
  *   sync files directly: a file without a header is a note too, and header entries gigachad does not know are kept.
  *   Opening a note leaves the rest of its header as it is
  * - `edit` replaces a note only while it still has the content the caller read, so no change made to the file meanwhile is lost
+ * - Images lie together in `imgs`, which is no folder of notes. A note names one as `imgs/<file>` whatever its own folder,
+ *   so moving it breaks nothing; Obsidian resolves that from the vault's root too
  * - Changes run one after another within this process
  */
-import { mkdir, readdir, rename, rm, rmdir, stat, utimes } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, utimes, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
@@ -33,6 +35,9 @@ const NOTE_SUFFIX = ".md";
 const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 const UNREAD_LINE = /^unread:[ \t]*true[ \t]*(?:#.*)?\r?\n/m;
 const MAX_NAME_LENGTH = 80;
+const IMAGE_FOLDER = "imgs";
+/** Needs no escaping in a Markdown link. */
+const IMAGE_NAME = /^[a-z0-9][a-z0-9-]*\.png$/;
 const TAG = /^[\p{L}\p{N}_][\p{L}\p{N}\p{M}_/-]*$/u;
 /** Code, whose brackets are no links, or a note link with its target. The app draws links by the same rule (`noteLinks.ts`). */
 const CODE_OR_LINK = /(^|\n)(`{3,}|~{3,})[\s\S]*?(?:\n\2|$(?![\s\S]))|(`+)(?!`)[\s\S]*?[^`]\3(?!`)|\[\[([^\]|\n]+)(?:\|[^\]\n]+)?\]\]/g;
@@ -73,7 +78,7 @@ export async function listNotes(): Promise<NoteEntry[]> {
 /** Every folder by name, the empty ones too. */
 export async function listFolders(): Promise<string[]> {
   const entries = await entriesOf(zettelkastenDir());
-  return entries.filter((entry) => entry.isDirectory() && NAME.test(entry.name)).map(({ name }) => name).sort((a, b) => a.localeCompare(b));
+  return entries.filter((entry) => entry.isDirectory() && NAME.test(entry.name) && entry.name !== IMAGE_FOLDER).map(({ name }) => name).sort((a, b) => a.localeCompare(b));
 }
 
 /** Whether a note can go into `name`: a folder there is, or a name a new one can get. */
@@ -82,7 +87,7 @@ export async function canBeFolder(name: string): Promise<boolean> {
   return isNewFolderName(name) && !(await isTakenByFile(name));
 }
 
-const isNewFolderName = (name: string): boolean => name.length <= MAX_NAME_LENGTH && NEW_FOLDER_NAME.test(name);
+const isNewFolderName = (name: string): boolean => name.length <= MAX_NAME_LENGTH && NEW_FOLDER_NAME.test(name) && name.toLowerCase() !== IMAGE_FOLDER;
 
 const isTakenByFile = async (name: string): Promise<boolean> =>
   (await entriesOf(zettelkastenDir())).some((entry) => entry.name === name && !entry.isDirectory());
@@ -212,6 +217,31 @@ export function deleteFolder(name: string): Promise<void> {
       throw error;
     });
   });
+}
+
+/** Store the PNG `data` (base64) as `name` and return the Markdown that shows it in any note. */
+export async function saveImage(name: string, data: string): Promise<{ reference: string }> {
+  const path = imagePath(name);
+  await mkdir(join(zettelkastenDir(), IMAGE_FOLDER), { recursive: true });
+  await writeFile(path, Buffer.from(data, "base64"), { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "EEXIST") throw new ZettelkastenError("conflict", `There already is an image ${name}.`);
+    throw error;
+  });
+  return { reference: `![](${IMAGE_FOLDER}/${name})` };
+}
+
+/** The image `name` as base64. */
+export async function readImage(name: string): Promise<{ data: string }> {
+  const content = await readFile(imagePath(name)).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") throw new ZettelkastenError("not_found", `There is no image ${name}.`);
+    throw error;
+  });
+  return { data: content.toString("base64") };
+}
+
+function imagePath(name: string): string {
+  if (!IMAGE_NAME.test(name)) throw new ZettelkastenError("invalid", `"${name}" cannot name an image.`);
+  return join(zettelkastenDir(), IMAGE_FOLDER, name);
 }
 
 let lastChange: Promise<unknown> = Promise.resolve();

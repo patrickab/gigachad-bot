@@ -341,10 +341,12 @@ function PickerList<T>({
 }
 
 /** Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest. */
-export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
+export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, disabled, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
   triggerLabel: string
   triggerContent: ReactNode
   triggerClassName?: string
+  /** The trigger opens nothing. */
+  disabled?: boolean
   placement?: "above" | "below"
   panelClassName?: string
   /** Set when the caller opens the picker itself, e.g. from a shortcut. */
@@ -361,6 +363,7 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
     triggerLabel={triggerLabel}
     triggerContent={triggerContent}
     triggerClassName={triggerClassName}
+    disabled={disabled}
     label={list.label}
     placement={placement}
     portal={list.renderPreview ? "docked" : "trigger"}

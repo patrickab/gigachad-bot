@@ -280,6 +280,7 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/secrets", None),
     ("POST", "/secrets/r1", {"value": "hunter2"}),
     ("GET", "/ui-parts", None),
+    ("GET", "/plots/call-1", None),
     ("GET", "/widgets/w1/page", None),
     ("POST", "/widgets/w1/errors", {"message": "boom"}),
     ("POST", "/side-questions", None),

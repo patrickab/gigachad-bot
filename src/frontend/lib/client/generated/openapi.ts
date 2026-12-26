@@ -1314,6 +1314,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workbench/plot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Plot
+         * @description Store a saved plot as a still image beside the file, like a pasted one, and say how to reference it.
+         *
+         *     - A LaTeX file gets a PDF, whose lines and texts stay sharp in print, a Markdown file a PNG
+         *     - The image does not follow later changes of the plot; inserting again stores another one
+         *     - A figure that cannot be drawn answers 422
+         */
+        post: operations["post_plot_api_workbench_plot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workbench/diagram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Diagram
+         * @description Store a diagram the app has drawn as a PDF for a LaTeX file, like a plot, and say how to reference it.
+         *
+         *     A small diagram stays small and a tall one fits the page: its share of the line's width follows its size.
+         */
+        post: operations["post_diagram_api_workbench_diagram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workbench/chat": {
         parameters: {
             query?: never;
@@ -2572,6 +2618,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pi/zettelkasten/plot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Plot
+         * @description Store a saved plot as a still image in the zettelkasten; the caller puts its reference into a note.
+         */
+        post: operations["post_zettelkasten_plot_api_pi_zettelkasten_plot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zettelkasten Image
+         * @description The PNG *name* of the zettelkasten's `imgs` folder.
+         */
+        get: operations["get_zettelkasten_image_api_pi_zettelkasten_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pi/zettelkasten/note": {
         parameters: {
             query?: never;
@@ -3574,6 +3660,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/plots/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plot
+         * @description The Plotly figure of a plot the agent showed, which the list of parts leaves out.
+         */
+        get: operations["get_plot_api_threads__thread_id__plots__call_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/widgets/{widget_id}/page": {
         parameters: {
             query?: never;
@@ -4166,6 +4272,46 @@ export interface paths {
         put?: never;
         /** Post Plugin Call */
         post: operations["post_plugin_call_api_internal_tools_plugins_call_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/plots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Plot
+         * @description The Plotly figure the script draws.
+         */
+        post: operations["post_plot_api_internal_tools_plots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/plots/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Plot Image
+         * @description The figure as the image its agent checks it by.
+         */
+        post: operations["post_plot_image_api_internal_tools_plots_image_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5227,6 +5373,22 @@ export interface components {
             url: string;
             /** Expiresat */
             expiresAt?: string | null;
+        };
+        /**
+         * DiagramInsertion
+         * @description The drawing `svg` of the diagram `name`, `width` by `height` CSS pixels, goes into the LaTeX file `path`.
+         */
+        DiagramInsertion: {
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /** Svg */
+            svg: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
         };
         /** DialogAnswerBody */
         DialogAnswerBody: {
@@ -6565,6 +6727,33 @@ export interface components {
             id?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /** PlotImage */
+        PlotImage: {
+            /** Data */
+            data: string;
+        };
+        /** PlotImageRequest */
+        PlotImageRequest: {
+            /** Figure */
+            figure: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /**
+         * PlotInsertion
+         * @description The saved plot `plot` (a document key) goes into the workbench file `path`.
+         */
+        PlotInsertion: {
+            /** Path */
+            path: string;
+            /** Plot */
+            plot: string;
+        };
+        /** PlotScript */
+        PlotScript: {
+            /** Script */
+            script: string;
         };
         /** PluginAction */
         PluginAction: {
@@ -8520,6 +8709,14 @@ export interface components {
             /** To */
             to: string;
         };
+        /**
+         * ZettelkastenImage
+         * @description An image stored for the notes; `reference` is the Markdown that shows it in any of them.
+         */
+        ZettelkastenImage: {
+            /** Reference */
+            reference: string;
+        };
         /** ZettelkastenMove */
         ZettelkastenMove: {
             /** Name */
@@ -8561,6 +8758,14 @@ export interface components {
         ZettelkastenNoteName: {
             /** Name */
             name: string;
+        };
+        /**
+         * ZettelkastenPlot
+         * @description The key of a saved plot.
+         */
+        ZettelkastenPlot: {
+            /** Plot */
+            plot: string;
         };
     };
     responses: never;
@@ -11187,6 +11392,80 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_post_image_api_workbench_image_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredImage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_plot_api_workbench_plot_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlotInsertion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredImage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_diagram_api_workbench_diagram_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagramInsertion"];
             };
         };
         responses: {
@@ -13931,6 +14210,76 @@ export interface operations {
             };
         };
     };
+    post_zettelkasten_plot_api_pi_zettelkasten_plot_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenPlot"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenImage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zettelkasten_image_api_pi_zettelkasten_image_get: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_zettelkasten_note_api_pi_zettelkasten_note_get: {
         parameters: {
             query: {
@@ -15847,6 +16196,44 @@ export interface operations {
             };
         };
     };
+    get_plot_api_threads__thread_id__plots__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                call_id: string;
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_widget_page_api_threads__thread_id__widgets__widget_id__page_get: {
         parameters: {
             query?: never;
@@ -16992,6 +17379,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginCallResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_plot_api_internal_tools_plots_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlotScript"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["JsonValue"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_plot_image_api_internal_tools_plots_image_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlotImageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlotImage"];
                 };
             };
             /** @description Validation Error */

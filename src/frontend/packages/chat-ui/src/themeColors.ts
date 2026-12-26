@@ -33,3 +33,9 @@ export function roleColor(token: string): string | undefined {
   if (alpha === OPAQUE_ALPHA) return `rgb(${red}, ${green}, ${blue})`
   return `rgba(${red}, ${green}, ${blue}, ${(alpha / OPAQUE_ALPHA).toFixed(3)})`
 }
+
+/** Gives a role's color, like `roleColor`. */
+export type RoleColor = (token: string) => string | undefined
+
+/** `roleColor` of the light theme on white paper, whatever theme is active. */
+export const paperColor: RoleColor = (token) => token === "--paper" ? "rgb(255, 255, 255)" : roleColor(token.replace(/^--/, "--gc-light-"))

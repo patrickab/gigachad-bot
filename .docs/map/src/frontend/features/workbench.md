@@ -27,6 +27,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | ----------------------------------------------------------------- | --- |
 | [`DocumentChat.tsx`](workbench/DocumentChat.tsx.md)               | The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads. |
 | [`FileChat.tsx`](workbench/FileChat.tsx.md)                       | The agent chat beside a file that is only viewed, such as a PDF or a canvas. |
+| [`InsertIntoDocument.tsx`](workbench/InsertIntoDocument.tsx.md)   | The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of… |
 | [`LazyWorkbench.ts`](workbench/LazyWorkbench.ts.md)               | Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle. |
 | [`MarkdownWorkbench.tsx`](workbench/MarkdownWorkbench.tsx.md)     | The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side. |
 | [`NotebookWorkbench.tsx`](workbench/NotebookWorkbench.tsx.md)     | The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat. |
@@ -71,6 +72,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | --- | --- | --- | --- | --- | --- |
 | [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×2 | ×4 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
 | [`workbenchView`](workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` |
+| [`InsertIntoDocument`](workbench/InsertIntoDocument.tsx.md#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:18-49` |
 | [`LazyFileChat`](workbench/LazyWorkbench.ts.md#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
 | [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start… | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
@@ -93,6 +95,18 @@ Report what went wrong in `source`, null once its next attempt worked.
 
 ```tsx
 export const workbenchView
+```
+
+**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:18-49` · function · ×1 files · ×1 uses
+
+```tsx
+export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {
+  path: string
+  /** The project whose saved visuals are offered beside the global ones, null for a file outside any. */
+  projectSlug: string | null
+  editor: WorkbenchEditorActions
+  onNotice: ReportNotice
+})
 ```
 
 **`LazyFileChat`** · `src/frontend/features/workbench/LazyWorkbench.ts:16-19` · constant · ×1 files · ×2 uses

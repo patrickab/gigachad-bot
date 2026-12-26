@@ -23,6 +23,7 @@ Coordinate workspace snapshots and durable rich sandbox outputs.
 - [`src/backend/routes/chat.py`](../../backend/routes/chat.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/lib/assistant/chat_cleanup.py`](chat_cleanup.py.md)
+- [`src/lib/assistant/plots.py`](plots.py.md)
 - [`src/lib/assistant/sandbox_plot.py`](sandbox_plot.py.md)
 - [`src/lib/assistant/tool_context.py`](tool_context.py.md)
 - [`src/lib/assistant/tools.py`](tools.py.md)
@@ -35,12 +36,12 @@ Coordinate workspace snapshots and durable rich sandbox outputs.
 | [`PLOTLY_MEDIA_TYPE`](#interface-PLOTLY_MEDIA_TYPE) | constant | ×3 | ×3 |  | `src/lib/assistant/sandbox_service.py:54` |
 | [`PROMPT_MAX_LEN`](#interface-PROMPT_MAX_LEN) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_service.py:47` |
 | [`SANDBOX_PLOT_SCOPE`](#interface-SANDBOX_PLOT_SCOPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_service.py:53` |
+| [`SCRIPT_TIMEOUT_SECONDS`](#interface-SCRIPT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_service.py:48` |
 | [`SandboxRuntimeState`](#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/assistant/sandbox_service.py:106-112` |
 | [`WORKSPACE_AGENT_SCOPE`](#interface-WORKSPACE_AGENT_SCOPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_service.py:52` |
 | [`KNOWN_SANDBOX_SCOPES`](#interface-KNOWN_SANDBOX_SCOPES) | constant | ×0 | ×0 |  | `src/lib/assistant/sandbox_service.py:55` |
 | [`MAX_INLINE_TEXT_CHARS`](#interface-MAX_INLINE_TEXT_CHARS) | constant | ×0 | ×0 |  | `src/lib/assistant/sandbox_service.py:51` |
 | [`MAX_OUTPUTS`](#interface-MAX_OUTPUTS) | constant | ×0 | ×0 |  | `src/lib/assistant/sandbox_service.py:50` |
-| [`SCRIPT_TIMEOUT_SECONDS`](#interface-SCRIPT_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/assistant/sandbox_service.py:48` |
 | [`SandboxOutputRecord`](#interface-SandboxOutputRecord) | class | ×0 | ×0 |  | `src/lib/assistant/sandbox_service.py:62-68` |
 | [`SandboxServiceError`](#interface-SandboxServiceError) | class | ×0 | ×0 |  | `src/lib/assistant/sandbox_service.py:58-59` |
 | [`SandboxToolResult`](#interface-SandboxToolResult) | class | ×0 | ×0 | One workspace-agent run; its JSON dump is the stored run record result. | `src/lib/assistant/sandbox_service.py:71-103` |
@@ -88,6 +89,14 @@ PROMPT_MAX_LEN
 SANDBOX_PLOT_SCOPE
 ```
 
+<a id="interface-SCRIPT_TIMEOUT_SECONDS"></a>
+
+**`SCRIPT_TIMEOUT_SECONDS`** · `src/lib/assistant/sandbox_service.py:48` · constant · ×1 files · ×1 uses
+
+```python
+SCRIPT_TIMEOUT_SECONDS
+```
+
 <a id="interface-SandboxRuntimeState"></a>
 
 **`SandboxRuntimeState`** · `src/lib/assistant/sandbox_service.py:106-112` · class · ×1 files · ×1 uses
@@ -128,14 +137,6 @@ MAX_INLINE_TEXT_CHARS
 
 ```python
 MAX_OUTPUTS
-```
-
-<a id="interface-SCRIPT_TIMEOUT_SECONDS"></a>
-
-**`SCRIPT_TIMEOUT_SECONDS`** · `src/lib/assistant/sandbox_service.py:48` · constant · ×0 files · ×0 uses
-
-```python
-SCRIPT_TIMEOUT_SECONDS
 ```
 
 <a id="interface-SandboxOutputRecord"></a>

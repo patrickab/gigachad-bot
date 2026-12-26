@@ -218,7 +218,7 @@ export type ThreadItem = ItemBase & (
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
   | { kind: "harness"; harness: string; type: string; payload: Json }
   /** Output a tool published for people only (`UiPart`), shown at its time. */
-  | { kind: "uiPart"; tool: string; at: string; content: Json }
+  | { kind: "uiPart"; callId: string; tool: string; at: string; content: Json }
 )
 
 /**
@@ -384,6 +384,12 @@ export function shellRunOf(content: unknown): ShellRun | null {
 /** The tool whose UI-only parts are widgets: HTML pages the agent shows the user. */
 export const WIDGET_UI_PART_TOOL = "show_widget"
 export const PREVIEW_UI_PART_TOOL = "show_preview"
+export const PLOT_UI_PART_TOOL = "show_plot"
+
+/** The name of the plot a part's content shows, null for any other content; the figure is read apart (`fetchThreadPlot`). */
+export function plotTitleOf(content: unknown): string | null {
+  return isRecord(content) && typeof content.title === "string" ? content.title : null
+}
 
 /** A file of the thread's working directory the agent showed, by its absolute path. */
 export interface ShownFilePreview {

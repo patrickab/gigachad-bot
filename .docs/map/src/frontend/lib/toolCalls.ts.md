@@ -26,7 +26,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/chat/attachments.ts`](../features/chat/attachments.ts.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../features/chat/toolRenderers.tsx.md)
 - [`src/frontend/lib/chatTurn.ts`](chatTurn.ts.md)
 
@@ -34,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolPayload`](#interface-toolPayload) | function | ×3 | ×3 | The only place a tool name is read. Another citing tool joins the `sources` case. | `src/frontend/lib/toolCalls.ts:18-45` |
+| [`toolPayload`](#interface-toolPayload) | function | ×2 | ×2 | The only place a tool name is read. Another citing tool joins the `sources` case. | `src/frontend/lib/toolCalls.ts:18-45` |
 
 <a id="interface-toolPayload"></a>
 
-**`toolPayload`** · `src/frontend/lib/toolCalls.ts:18-45` · function · ×3 files · ×3 uses
+**`toolPayload`** · `src/frontend/lib/toolCalls.ts:18-45` · function · ×2 files · ×2 uses
 
 ```ts
 export function toolPayload(call: ToolCallRecord): ToolPayload
