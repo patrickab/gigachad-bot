@@ -45,7 +45,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](util.ts.md)
 
@@ -57,12 +57,11 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/base/machine-sampler-runner.ts`](machine-sampler-runner.ts.md)
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
-- [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
-- [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
+- [`packages/agent-factory/src/pool/launch-record.ts`](../pool/launch-record.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](../stats/insights-machine.ts.md)
 - [`packages/agent-factory/src/stats/insights-roles.ts`](../stats/insights-roles.ts.md)
@@ -85,7 +84,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`recordRunFact`](#interface-recordRunFact) | function | ×15 | ×19 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:259-265` |
+| [`recordRunFact`](#interface-recordRunFact) | function | ×14 | ×17 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:259-265` |
 | [`RunFacts`](#interface-RunFacts) | type | ×9 | ×16 |  | `packages/agent-factory/src/base/run-facts.ts:86-101` |
 | [`LaunchFact`](#interface-LaunchFact) | type | ×4 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:37-46` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×4 | ×7 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
@@ -113,7 +112,7 @@ Facts:
 
 <a id="interface-recordRunFact"></a>
 
-**`recordRunFact`** · `packages/agent-factory/src/base/run-facts.ts:259-265` · function · ×15 files · ×19 uses
+**`recordRunFact`** · `packages/agent-factory/src/base/run-facts.ts:259-265` · function · ×14 files · ×17 uses
 
 ```ts
 export async function recordRunFact(input: RunFactInput): Promise<void>

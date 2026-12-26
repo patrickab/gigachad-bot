@@ -1,7 +1,7 @@
 /**
  * Agent records (contract agent-records): one record per launch of an agent, in its caller's log
  * `<factory home>/agents/<callerKey>.jsonl`, so a reader finds an agent's sessions from records, not from a role's paths.
- * - Written only by the two launch points before `startAgent`: `runTaskCommand` (`runner.ts`) and `runRoleChildOnce`
+ * - Written only by the two launch points before the agent's first turn: `runTaskCommand` (`runner.ts`) and `runRoleChildOnce`
  *   (`role-child.ts`); a rerun or follow-up in the same session appends another record
  * - `handleRecords` is the one lookup of an agent by its handle (or a unique id prefix of it)
  * - `sessionFile` is the one finder of a session's file and `sessionEntries` its one reader, for launchers and readers alike
@@ -9,7 +9,7 @@
  *   factory session id -> the engine session ids of its engine threads, oldest first, for read-only roles and coders alike;
  *   a one-run role's session gains a thread per run, a coder's keeps one
  * - A write reads and replaces the file under `thread.json.lock`: sessions of one dir record from several processes
- * - Light on purpose: the runner, the reviewer child, the pi-slot host and the scripts load it; no views, waves or scouts
+ * - Light on purpose: the runner, the reviewer child and the scripts load it; no views, waves or scouts
  */
 import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -17,7 +17,7 @@ import type { SessionId } from "harness-bridge";
 import type { AgentRole } from "./agent-roles.ts";
 import type { AgentSession } from "./agent-contexts.ts";
 import { withLock } from "../base/lock.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { FactoryError, ifMissing, jsonLines, readJsonl, writeAtomic } from "../base/util.ts";
 
 /** `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the CLI). */

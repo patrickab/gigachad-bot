@@ -25,7 +25,8 @@
 //   stop, and `pendingMessages` is what the agent will still read: nothing. A follow-up that is starting is stopped
 //   too: cancelled before it reaches Pi (`Sessions.cancelTurnStart`), or aborted once Pi accepted its prompt. A
 //   cancelled turn awaits `interrupted` from here only once it ended, so after the session's announcement. The turn
-//   is marked `isInterruptRequested` first, so injected context and steers stay out of a run being stopped
+//   is marked `isInterruptRequested` first, so injected context and steers stay out of a run being stopped. A Pi that
+//   does not stop the turn in time is ended (`LiveSession.stopWithinLimit`)
 //   - Arrival order counts: on a running turn, interrupt, steer and follow-up act without a read before (reads finish
 //     in any order), so a message sent after the stop is neither dropped by it nor read in the stopped turn
 //   - Trap: Pi may still prepare a steer it was given (an extension's slow `input` handler) when the opening was
@@ -211,9 +212,11 @@ export class TurnControl {
     }
     const live = this.sessions.liveSessionOf(id);
     if (live !== undefined) {
-      // Pi's abort leaves its queues for the next run: emptied first, nothing is read after the stop.
-      await live.inEventOrder(() => this.emptyPiQueue(live));
-      await live.abortTurn();
+      await live.stopWithinLimit(async () => {
+        // Pi's abort leaves its queues for the next run: emptied first, nothing is read after the stop.
+        await live.inEventOrder(() => this.emptyPiQueue(live));
+        await live.abortTurn();
+      });
     }
     await running.result;
   }

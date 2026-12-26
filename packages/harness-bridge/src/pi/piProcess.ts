@@ -17,7 +17,7 @@
 // - stderr goes to the service's own stderr (its log)
 // - Resource usage: each process starts in a systemd scope of its own (`systemd-run`, which execs it, so pid and
 //   process group stay), whose control group counts it and all it starts, except what moves to a unit of its own. The
-//   scope lies in the starter's slice. Only a starter under the user's service manager can do that; else, or when
+//   scope lies in the launch's slice, else in the starter's. Only a starter under the user's service manager can do that; else, or when
 //   `systemd-run` or `systemctl` fails, the process starts plainly and its figures are null.
 //   Trap: the scope takes the process out of the starter's unit, so limits set on that unit (not its slice) miss it,
 //   and so does its end. The unit's `KillMode` says what that end must do:
@@ -214,7 +214,7 @@ export class PiProcess {
 }
 
 /** The unit this process lies in, as far as the scopes it starts depend on it. */
-type Starter = { unit: string; sliceGroup: string; isEndedWithItsGroup: boolean };
+type Starter = { unit: string; sliceGroup: string; userManagerGroup: string; isEndedWithItsGroup: boolean };
 
 /** `null` when no scope can be started here; asked once, by the first launch. */
 let starter: Starter | null | undefined;
@@ -228,14 +228,17 @@ function inOwnScope(launch: PiLaunch): { launch: PiLaunch; scopeUnit: string | n
   if (starter === undefined) starter = findStarter(launch);
   if (starter === null) return { launch, scopeUnit: null };
   const scopeUnit = newScopeUnit();
-  if (starter.isEndedWithItsGroup) groupsEndingWithThisProcess.push(join(starter.sliceGroup, scopeUnit));
+  const sliceGroup = launch.slice === undefined ? starter.sliceGroup : namedSliceGroup(launch.slice, starter);
+  if (starter.isEndedWithItsGroup) groupsEndingWithThisProcess.push(join(sliceGroup, scopeUnit));
   return { launch: scopedLaunch(launch, scopeUnit, starter), scopeUnit };
 }
 
 function findStarter({ cwd, env }: PiLaunch): Starter | null {
   const group = controlGroupOf("self");
-  const isUnderUserManager = group?.includes(`/user@${process.getuid?.()}.service/`) === true;
+  const userManager = `/user@${process.getuid?.()}.service`;
+  const isUnderUserManager = group?.includes(`${userManager}/`) === true;
   if (!isUnderUserManager) return null;
+  const userManagerGroup = group!.slice(0, group!.indexOf(userManager)) + userManager;
   const unit = basename(group!);
   const isUnit = /\.(service|scope)$/.test(unit);
   const query = ["--user", "show", "--property=KillMode", "--value", unit];
@@ -243,9 +246,16 @@ function findStarter({ cwd, env }: PiLaunch): Starter | null {
   const isEndedWithItsGroup = KILL_MODES_ENDING_THE_GROUP.includes(killMode ?? "");
   const isSpared = KILL_MODES_SPARING_THE_GROUP.includes(killMode ?? "");
   if (isUnit && !isEndedWithItsGroup && !isSpared) return null;
-  const found = { unit, sliceGroup: dirname(group!), isEndedWithItsGroup };
+  const found = { unit, sliceGroup: dirname(group!), userManagerGroup, isEndedWithItsGroup };
   const probe = scopedLaunch({ command: "true", args: [], cwd, env }, newScopeUnit(), found);
   return runSystemd(probe) === null ? null : found;
+}
+
+/** The control group of `slice`: systemd nests `a-b.slice` in `a.slice`, below the user manager's group. */
+function namedSliceGroup(slice: string, { userManagerGroup }: Starter): string {
+  const parts = slice.replace(/\.slice$/, "").split("-");
+  const nestedSlices = parts.map((_, depth) => `${parts.slice(0, depth + 1).join("-")}.slice`);
+  return join(userManagerGroup, ...nestedSlices);
 }
 
 function newScopeUnit(): string {
@@ -255,7 +265,8 @@ function newScopeUnit(): string {
 function scopedLaunch(launch: PiLaunch, scopeUnit: string, { unit, isEndedWithItsGroup }: Starter): PiLaunch {
   const endedWithStarter = isEndedWithItsGroup ? [`--property=BindsTo=${unit}`] : [];
   // Without `--expand-environment=no` systemd-run rewrites `$$` and `${NAME}` in Pi's arguments.
-  const options = ["--user", "--scope", "--quiet", "--collect", "--slice-inherit", "--expand-environment=no"];
+  const slice = launch.slice === undefined ? "--slice-inherit" : `--slice=${launch.slice}`;
+  const options = ["--user", "--scope", "--quiet", "--collect", slice, "--expand-environment=no"];
   options.push(`--unit=${scopeUnit}`);
   return {
     ...launch,

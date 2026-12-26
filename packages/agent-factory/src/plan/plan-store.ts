@@ -14,7 +14,7 @@ import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { create } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";

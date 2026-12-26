@@ -10,6 +10,7 @@ Provides:
 - Proof that a tool call is followed by its result with the same call id and the right error flag
 - Proof that item ids are unique in the session and stable across reads
 - Proof that paging yields every item once in the same order
+- Proof that `skip` leaves out the first items, and that a negative one or one with a cursor rejects `invalid_input`
 
 State:
 - Two sessions played once before the tests and only read by them
@@ -34,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerTranscriptSuite`](#interface-registerTranscriptSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/transcript.ts:24-134` |
+| [`registerTranscriptSuite`](#interface-registerTranscriptSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/transcript.ts:25-147` |
 
 <a id="interface-registerTranscriptSuite"></a>
 
-**`registerTranscriptSuite`** · `packages/harness-bridge/src/conformance/transcript.ts:24-134` · function · ×1 files · ×1 uses
+**`registerTranscriptSuite`** · `packages/harness-bridge/src/conformance/transcript.ts:25-147` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerTranscriptSuite(subject: ConformanceSubject): void

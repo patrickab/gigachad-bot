@@ -6,18 +6,18 @@
 # agents: the agent configuration, all empty here. `<factoryHome>/agents.yaml`
 # sets the same keys at its top level, each replacing the value here whole.
 # Paths are absolute or "~/".
-#   extensions: pi `-e` sources after the factory entry, in load order:
+#   extensions: pi `-e` sources of every agent's thread after its shell guard, in load order:
 #     "npm:<package>", "builtin:<name>" or a path
 #   readingTools: loaded tools every reading role sees beside its own list
 #   hiddenTools: tools no role sees
 #   prompts: role -> fragment files leading its system prompt, in order
 #   fastPrompts: the same for a fast-lane system prompt (coder, documenter)
 # agents.yaml alone also takes (never set here):
-#   engine: the machine's Pi engine (harness-bridge's connectPi), absent: no engine, agents run on Pi in pi-slot hosts
-#     agents: required, true or false; true runs agents as engine threads (else only the tool server and supervisor
-#       threads use the engine)
-#     agentDir, stateDir, piCommand: optional, connectPi's defaults (PI_CODING_AGENT_DIR or ~/.pi/agent,
-#       <agentDir>/harness-bridge, [pi]); the defaults share the engine service of gigachad's genai-host
+#   engine: the machine's Pi engine (harness-bridge's connectPi), which every agent runs on as a thread. Absent: the
+#     engine service already running at the default place, which the factory never starts; with the key it starts the
+#     service when none runs
+#     agentDir, stateDir, piCommand: each optional; defaults: the dir holding the factory home (~/.pi/agent),
+#       <agentDir>/harness-bridge, [pi]; these share the engine service of gigachad's genai-host
 #   harnesses: tier -> harness id of the engine threads the factory starts, e.g. { small: pi-bare };
 #     optional, also per tier; a tier not named runs on pi-bare, the only harness the Pi engine serves
 models:

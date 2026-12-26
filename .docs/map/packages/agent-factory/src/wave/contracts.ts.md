@@ -45,8 +45,8 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -57,15 +57,17 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/actions/actions-contracts.ts`](../actions/actions-contracts.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
-- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
+- [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](in-process-agents-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
@@ -82,9 +84,10 @@ Facts:
 | [`contractsByStability`](#interface-contractsByStability) | function | ×3 | ×4 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:134-140` |
 | [`readContract`](#interface-readContract) | function | ×3 | ×4 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:98-119` |
 | [`waveContractName`](#interface-waveContractName) | function | ×3 | ×3 | The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet. | `packages/agent-factory/src/wave/contracts.ts:491-493` |
+| [`WaveDecision`](#interface-WaveDecision) | type | ×2 | ×3 | One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. | `packages/agent-factory/src/wave/contracts.ts:41` |
+| [`writePlanContract`](#interface-writePlanContract) | function | ×2 | ×2 | The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it. | `packages/agent-factory/src/wave/contracts.ts:504-506` |
 | [`writeWaveContract`](#interface-writeWaveContract) | function | ×2 | ×2 | The orchestrator's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; the wave lists it… | `packages/agent-factory/src/wave/contracts.ts:496-501` |
 | [`ContractFacts`](#interface-ContractFacts) | type | ×1 | ×1 | A contract's facts: path in the store -> text. | `packages/agent-factory/src/wave/contracts.ts:38` |
-| [`WaveDecision`](#interface-WaveDecision) | type | ×1 | ×3 | One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. | `packages/agent-factory/src/wave/contracts.ts:41` |
 | [`applyContract`](#interface-applyContract) | function | ×1 | ×1 | `contracts.apply`: one memory-store op on one fact of the contract `name` of the store `plan`, under the contracts… | `packages/agent-factory/src/wave/contracts.ts:451-468` |
 | [`changesNote`](#interface-changesNote) | function | ×1 | ×1 | The changed parts, each with its old and new text, under `firstLine`. | `packages/agent-factory/src/wave/contracts.ts:194-201` |
 | [`contractChanges`](#interface-contractChanges) | function | ×1 | ×1 | The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff. | `packages/agent-factory/src/wave/contracts.ts:210-219` |
@@ -98,7 +101,6 @@ Facts:
 | [`stampOf`](#interface-stampOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:125-128` |
 | [`waveContracts`](#interface-waveContracts) | function | ×1 | ×1 | The contracts of a wave declared with `contracts` (undefined: none, nothing is read). `core` comes first when the store… | `packages/agent-factory/src/wave/contracts.ts:393-406` |
 | [`withContractsLock`](#interface-withContractsLock) | function | ×1 | ×1 | Runs `act` holding the contracts lock (waits for another holder up to `LOCK_WAIT_MS`). | `packages/agent-factory/src/wave/contracts.ts:276-278` |
-| [`writePlanContract`](#interface-writePlanContract) | function | ×1 | ×1 | The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it. | `packages/agent-factory/src/wave/contracts.ts:504-506` |
 | [`AppliedContract`](#interface-AppliedContract) | type | ×0 | ×0 | What `contracts.apply` answers: the changed parts, the fact an op added or edited, and who was told. | `packages/agent-factory/src/wave/contracts.ts:377-387` |
 | [`WAVE_CONTRACT_PREFIX`](#interface-WAVE_CONTRACT_PREFIX) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/contracts.ts:33` |
 | [`contractsPrefix`](#interface-contractsPrefix) | function | ×0 | ×0 | The contracts part of a coder's first message: the referenced facts in full, the wave's other contracts with their read… | `packages/agent-factory/src/wave/contracts.ts:143-158` |
@@ -154,6 +156,26 @@ export function waveContractName(tag: string): string
 
 The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet.
 
+<a id="interface-WaveDecision"></a>
+
+**`WaveDecision`** · `packages/agent-factory/src/wave/contracts.ts:41` · type · ×2 files · ×3 uses
+
+```ts
+export type WaveDecision
+```
+
+One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it.
+
+<a id="interface-writePlanContract"></a>
+
+**`writePlanContract`** · `packages/agent-factory/src/wave/contracts.ts:504-506` · function · ×2 files · ×2 uses
+
+```ts
+export async function writePlanContract(plan: string, name: string, op: unknown): Promise<AppliedContract>
+```
+
+The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it.
+
 <a id="interface-writeWaveContract"></a>
 
 **`writeWaveContract`** · `packages/agent-factory/src/wave/contracts.ts:496-501` · function · ×2 files · ×2 uses
@@ -173,16 +195,6 @@ export type ContractFacts
 ```
 
 A contract's facts: path in the store -> text.
-
-<a id="interface-WaveDecision"></a>
-
-**`WaveDecision`** · `packages/agent-factory/src/wave/contracts.ts:41` · type · ×1 files · ×3 uses
-
-```ts
-export type WaveDecision
-```
-
-One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it.
 
 <a id="interface-applyContract"></a>
 
@@ -313,16 +325,6 @@ export async function withContractsLock<T>(act: () => Promise<T>): Promise<T>
 ```
 
 Runs `act` holding the contracts lock (waits for another holder up to `LOCK_WAIT_MS`).
-
-<a id="interface-writePlanContract"></a>
-
-**`writePlanContract`** · `packages/agent-factory/src/wave/contracts.ts:504-506` · function · ×1 files · ×1 uses
-
-```ts
-export async function writePlanContract(plan: string, name: string, op: unknown): Promise<AppliedContract>
-```
-
-The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it.
 
 <a id="interface-AppliedContract"></a>
 

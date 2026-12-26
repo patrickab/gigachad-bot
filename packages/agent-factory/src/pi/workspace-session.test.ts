@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../actions/namespaces.ts";
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";

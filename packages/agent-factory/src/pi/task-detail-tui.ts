@@ -9,7 +9,7 @@
 import { getMarkdownTheme, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { Markdown, matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { TreeRow, WaveView } from "../answers.ts";
-import { factoryCall } from "./tool.ts";
+import { factoryCall } from "../actions/factory-call.ts";
 import { readArchitectLog } from "../plan/architect.ts";
 import { architectDetail, orchestratorDetail, reviewerDetail, taskDetail } from "../views/task-detail.ts";
 import type { WaveTaskReview } from "../wave/wave-record.ts";

@@ -21,7 +21,7 @@ import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { line, Log, record, text } from "memory-store";
 import { CONTEXT_PART_KINDS, TASK_ROLES, type AgentType, type CommandFact, type ContextPartKind, type GateKind, type MachineSample, type MachineUsage, type MapCoverage, type ProviderEventKind, type Tier, type UsageSubject } from "../answers.ts";
-import { factoryHome } from "./settings.ts";
+import { factoryHome } from "./home.ts";
 import { memoryStoreRoot } from "./store.ts";
 import { errorText, ifMissing, jsonLines, readJsonl, writeAtomic } from "./util.ts";
 

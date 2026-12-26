@@ -5,7 +5,7 @@
  * - `agentSessionEntries` is the one reader of a session's entries: its file's entries (a Pi session's whole file, a
  *   thread coder's task log of factory entries) merged in time order with every thread of the session
  *   (`sessionThreads`) mapped to Pi message entries. Without an engine, or a thread the engine lost, the file's only
- * - `piMessages` maps one turn: one assistant message per model request (reasoning, text and tool calls, with that
+ * - `answeredMessages` maps one turn: one assistant message per model request (reasoning, text and tool calls, with that
  *   request's usage, stop reason and times), user messages and tool results. The factory tool server's `mcp__` prefix is
  *   stripped, as Pi names its tools; native items and the calls a tool made itself are dropped, as Pi's session holds
  *   none (`ThreadFollower` still ends each such call with a `tool_execution_end`, as Pi does)
@@ -14,6 +14,10 @@
  * - `ThreadFollower` delivers a run's Pi events while it goes on, each once, and writes the run facts a Pi agent's process
  *   writes itself (prices, context changes, failed tool calls); provider events come from its observer (`recordLaunch`),
  *   which reads each event's `at`. A compaction shows in the live events only: the transcript keeps none
+ * - A dialog an extension opens in a followed thread is cancelled, as the task runner does on Pi: nobody can answer it,
+ *   and its turn would wait without end
+ * - A follower reads only what is new (`ThreadReader`). It relies on the conversation only growing while followed: the
+ *   factory never rewinds such a thread
  * - `askThread` asks a session's thread outside its conversation (harness-bridge `btw`: the thread's whole context on
  *   cached input). No transcript holds what that cost, so it goes to `<session id>.btw.jsonl` in the session's dir as
  *   Pi `usage` entries, which `agentSessionEntries` merges in
@@ -22,7 +26,7 @@
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type Json, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
+import type { PiEvent } from "../pool/launch-record.ts";
 import { viewEngine } from "../base/engine.ts";
 import { recordRunFact, type TokenPrices } from "../base/run-facts.ts";
 import { recordToolFailure } from "./tool-failures.ts";
@@ -36,11 +40,10 @@ export const SERVER_TOOL_PREFIX = `mcp__${TOOL_SERVER_NAME}__`;
 
 type Entry = Record<string, unknown>;
 
-/** Every item of the thread's transcript, oldest first, over all its pages. */
-export async function transcriptItems(engine: Engine, thread: SessionId): Promise<TranscriptItem[]> {
-  const items: TranscriptItem[] = [];
-  let page = await engine.transcript(thread);
-  items.push(...page.items);
+/** The thread's transcript items after the first `skip`, oldest first, over all their pages. */
+export async function transcriptItems(engine: Engine, thread: SessionId, skip = 0): Promise<TranscriptItem[]> {
+  let page = await engine.transcript(thread, { skip });
+  const items = [...page.items];
   while (page.nextCursor !== null) {
     page = await engine.transcript(thread, { cursor: page.nextCursor });
     items.push(...page.items);
@@ -95,14 +98,16 @@ function answerBlock(item: AnswerItem): Json {
 
 export const bareToolName = (name: string): string => (name.startsWith(SERVER_TOOL_PREFIX) ? name.slice(SERVER_TOOL_PREFIX.length) : name);
 
+/** An answer of the model that the running turn holds back until its request ended. */
+const isUnrequested = (item: TranscriptItem, requests: readonly ModelRequest[]): boolean =>
+  isAnswerItem(item) && !isNestedItem(item) && requestOf(item, requests) === undefined;
+
 /**
- * A turn's transcript items and model requests as Pi messages, oldest first. A failed turn ends with an assistant error,
- * also when no request failed, so `rateLimitError` (`role-child.ts`) reads it as on Pi.
- *
- * `result`: null for a turn still running, which ends before the first answer whose request has not ended.
- * `model`: of the answers no request tells of.
+ * A turn's transcript items and model requests as Pi messages, oldest first. `items` may be a later part of the turn:
+ * `toolNames` then holds the calls of the earlier parts. An open turn ends before the first answer whose request has not
+ * ended. `model`: of the answers no request tells of.
  */
-export function piMessages(items: readonly TranscriptItem[], requests: readonly ModelRequest[], result: TurnResult | null, model: string): TurnMessage[] {
+export function answeredMessages(items: readonly TranscriptItem[], requests: readonly ModelRequest[], isOpen: boolean, model: string, toolNames: Map<string, string>): TurnMessage[] {
   const ownItems = items.filter((item) => !isNestedItem(item));
   const contents = new Map<ModelRequest, Json[]>(requests.map((request) => [request, []]));
   const requestsWithItems = new Set(ownItems.filter(isAnswerItem).map((item) => requestOf(item, requests)));
@@ -111,7 +116,6 @@ export function piMessages(items: readonly TranscriptItem[], requests: readonly 
   const addEmptyRequestsBefore = (time: number) => {
     while (emptyRequests.length > 0 && Date.parse(emptyRequests[0].startedAt) < time) messages.push(requestMessage(emptyRequests.shift()!, []));
   };
-  const toolNames = new Map<string, string>();
   const addedRequests = new Set<ModelRequest>();
   for (const item of ownItems) {
     const timestamp = Date.parse(item.at);
@@ -125,7 +129,7 @@ export function piMessages(items: readonly TranscriptItem[], requests: readonly 
     if (item.type === "tool_call") toolNames.set(item.callId, bareToolName(item.name));
     const request = requestOf(item, requests);
     if (request === undefined) {
-      if (result === null) return messages;
+      if (isOpen) return messages;
       messages.push({ message: assistantMessage(model, [answerBlock(item)], item.type === "tool_call" ? "toolUse" : "stop", timestamp), endedAt: timestamp });
       continue;
     }
@@ -134,12 +138,19 @@ export function piMessages(items: readonly TranscriptItem[], requests: readonly 
     addedRequests.add(request);
   }
   addEmptyRequestsBefore(Infinity);
-  const lastAnswer = messages.findLast(({ message }) => message.role === "assistant");
-  if (result?.status === "failed" && lastAnswer?.message.stopReason !== "error") {
-    const lastAt = messages.at(-1)?.endedAt ?? Date.now();
-    messages.push({ message: { ...assistantMessage(model, [], "error", lastAt), errorMessage: result.message }, endedAt: lastAt });
-  }
   return messages;
+}
+
+const isAnswer = ({ message }: TurnMessage): boolean => message.role === "assistant";
+
+/**
+ * A failed turn's `messages` end with an assistant error, added when no request failed, so `rateLimitError`
+ * (`role-child.ts`) reads it as on Pi.
+ */
+function withFailure(messages: TurnMessage[], result: TurnResult | null, model: string): TurnMessage[] {
+  if (result?.status !== "failed" || messages.findLast(isAnswer)?.message.stopReason === "error") return messages;
+  const lastAt = messages.at(-1)?.endedAt ?? Date.now();
+  return [...messages, { message: { ...assistantMessage(model, [], "error", lastAt), errorMessage: result.message }, endedAt: lastAt }];
 }
 
 /**
@@ -163,9 +174,9 @@ function piEvents(messages: readonly TurnMessage[], previousRequest: ModelReques
   });
 }
 
-/** Every model request of the thread's conversation, oldest first, over all its pages. */
-export async function modelRequests(engine: Engine, thread: SessionId): Promise<ModelRequest[]> {
-  let page = await engine.modelRequests(thread);
+/** The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. */
+export async function modelRequests(engine: Engine, thread: SessionId, skip = 0): Promise<ModelRequest[]> {
+  let page = await engine.modelRequests(thread, { skip });
   const requests = [...page.items];
   while (page.nextCursor !== null) {
     page = await engine.modelRequests(thread, { cursor: page.nextCursor });
@@ -194,24 +205,81 @@ function sideItems(items: readonly TranscriptItem[]): SideItem[] {
   });
 }
 
+/** Items the engine lists after the conversation's: they give no message and do not count towards a read position. */
+const isServiceItem = (item: TranscriptItem): boolean => item.type === "status" || item.type === "notice";
+
+/** Stands for the result of an earlier turn whose messages are only counted. */
+const UNREAD_RESULT: TurnResult = { status: "completed", usage: null };
+
+interface ReadOptions {
+  /** The last turn stays open until its result is told (`ended`), whether or not the session still runs. */
+  isFollowing?: boolean;
+  ended?: EndedTurn;
+  /** What is read now was delivered by others: earlier turns are not awaited. */
+  isSkipping?: boolean;
+}
+
 /**
- * The thread's messages over all its turns, and what it shows beside them. Its last turn is open while its session runs,
- * for a follower until it holds the turn's result (`ended`).
+ * Reads a thread's messages over all its turns, and what it shows beside them, each read going on where the one before
+ * stopped. The last turn is open while its session runs; what it holds back is read again.
  */
-async function readThread(engine: Engine, thread: SessionId, { isFollowing = false, ended }: { isFollowing?: boolean; ended?: EndedTurn } = {}): Promise<{ messages: ThreadMessage[]; sides: SideItem[] }> {
-  const summary = await engine.getSession(thread);
-  // The requests first: the items of each one listed are then in the transcript.
-  const requests = Map.groupBy(await modelRequests(engine, thread), (request) => request.turn);
-  const items = await transcriptItems(engine, thread);
-  const turns = Map.groupBy(items, (item) => item.turn);
-  const lastTurn = [...turns.keys()].at(-1);
-  const messages: ThreadMessage[] = [];
-  for (const [turn, turnItems] of turns) {
-    const isOpen = turn === lastTurn && turn !== ended?.turn && (isFollowing || summary.status === "running");
-    const result = turn === ended?.turn ? ended.result : isOpen ? null : await engine.awaitTurn(turn);
-    messages.push(...piMessages(turnItems, requests.get(turn) ?? [], result, summary.model).map((message) => ({ ...message, turn })));
+class ThreadReader {
+  readonly #engine: Engine;
+  readonly #thread: SessionId;
+  readonly #toolNames = new Map<string, string>();
+  readonly #readTurns = new Set<TurnId>();
+  #itemCount = 0;
+  #requestCount = 0;
+  /** The last turn read, which the next read may go on with: its last answer and last message, for `withFailure`. */
+  #lastTurn: { turn: TurnId; tail: TurnMessage[] } | undefined;
+
+  constructor(engine: Engine, thread: SessionId) {
+    this.#engine = engine;
+    this.#thread = thread;
   }
-  return { messages, sides: sideItems(items) };
+
+  async read({ isFollowing = false, ended, isSkipping = false }: ReadOptions = {}): Promise<{ messages: ThreadMessage[]; sides: SideItem[] }> {
+    const { model, status } = await this.#engine.getSession(this.#thread);
+    // The requests first: the items of each one listed are then in the transcript.
+    const requests = await modelRequests(this.#engine, this.#thread, this.#requestCount);
+    const items = (await transcriptItems(this.#engine, this.#thread, this.#itemCount)).filter((item) => !isServiceItem(item));
+    const turns = new Map<TurnId, TranscriptItem[]>(this.#lastTurn && [[this.#lastTurn.turn, []]]);
+    for (const item of items) {
+      // An injected context may name an earlier turn, which must not pass for the last one. A turn it opens counts.
+      if (item.type === "context_injected" && this.#readTurns.has(item.turn)) continue;
+      if (!turns.has(item.turn)) turns.set(item.turn, []);
+      turns.get(item.turn)!.push(item);
+    }
+    const lastTurn = [...turns.keys()].at(-1);
+    // An earlier turn had ended before the items were read, so only a second read surely lists all its requests.
+    const endedTurnRequests = turns.size > 1 ? await modelRequests(this.#engine, this.#thread, this.#requestCount) : requests;
+
+    const messages: ThreadMessage[] = [];
+    let heldItem: TranscriptItem | undefined;
+    for (const [turn, turnItems] of turns) {
+      const isLast = turn === lastTurn;
+      const isEndTold = turn === ended?.turn;
+      const isOpen = isLast && !isEndTold && (isFollowing || status === "running");
+      let result: TurnResult | null = null;
+      if (isEndTold) result = ended!.result;
+      else if (!isOpen) result = isSkipping && !isLast ? UNREAD_RESULT : await this.#engine.awaitTurn(turn);
+
+      const turnRequests = (isLast ? requests : endedTurnRequests).filter((request) => request.turn === turn);
+      const earlier = this.#lastTurn?.turn === turn ? this.#lastTurn.tail : [];
+      const answered = answeredMessages(turnItems, turnRequests, isOpen, model, this.#toolNames);
+      const turnMessages = withFailure([...earlier, ...answered], result, model);
+      messages.push(...turnMessages.slice(earlier.length).map((message) => ({ ...message, turn })));
+      if (isOpen) heldItem = turnItems.find((item) => isUnrequested(item, turnRequests));
+      if (isLast) {
+        const tail = [turnMessages.findLast(isAnswer), turnMessages.at(-1)].filter((message) => message !== undefined);
+        this.#lastTurn = { turn, tail };
+      }
+    }
+    for (const turn of turns.keys()) this.#readTurns.add(turn);
+    this.#requestCount += messages.filter((message) => message.request !== undefined).length;
+    this.#itemCount += heldItem === undefined ? items.length : items.indexOf(heldItem);
+    return { messages, sides: sideItems(items) };
+  }
 }
 
 /**
@@ -226,7 +294,14 @@ export async function agentSessionEntries(session: AgentSession): Promise<Entry[
   // A view has no log of its own; the engine's absence is logged by the runs that need it.
   const engine = await viewEngine();
   if (engine === null) return fileEntries;
-  const threadEntries = (await Promise.all(threads.map((thread) => threadEntriesOf(engine, thread)))).flat();
+  let threadEntries: Entry[];
+  try {
+    threadEntries = (await Promise.all(threads.map((thread) => threadEntriesOf(engine, thread)))).flat();
+  } catch (error) {
+    // A connection made before the engine went down: the same as no engine, so views and retries still answer.
+    if (error instanceof EngineError && error.code === "unavailable") return fileEntries;
+    throw error;
+  }
   const askedEntries = await readJsonl<Entry>(askedUsagePath(session));
   const timeOf = (entry: Entry) => Date.parse(String(entry.timestamp));
   return [...fileEntries, ...threadEntries, ...askedEntries].sort((a, b) => timeOf(a) - timeOf(b));
@@ -267,7 +342,7 @@ export async function recordAskedUsage(session: AgentSession, modelId: string, u
  */
 async function threadEntriesOf(engine: Engine, thread: SessionId): Promise<Entry[]> {
   try {
-    const { messages } = await readThread(engine, thread);
+    const { messages } = await new ThreadReader(engine, thread).read();
     let latest = 0;
     return messages.map(({ turn, message, endedAt }, index) => {
       latest = Math.max(latest, endedAt);
@@ -290,7 +365,7 @@ type ContextChange = { at: string; tool: string; beforeTokens: number | null; tu
 /** Whom the run facts of a followed thread are about: the factory session, and the role and plan of its agent. */
 export type FollowedAgent = { session: string; role: string; plan: string | null };
 
-/** The run facts a Pi agent's process records itself (`pi/factory-agent.ts`), derived from a thread's messages. */
+/** The run facts a Pi agent's process records itself, derived from a thread's messages. */
 class ThreadRunFacts {
   readonly #agent: FollowedAgent;
   readonly #prices = new Map<string, Partial<TokenPrices>>();
@@ -401,8 +476,12 @@ export class ThreadFollower {
   readonly #onEvent: FollowOptions["onEvent"];
   readonly #facts: ThreadRunFacts;
   readonly #events: AsyncIterator<EngineEvent>;
-  readonly #seenSideIds = new Set<string>();
-  #deliveredCount = 0;
+  readonly #reader: ThreadReader;
+  /** What was read and is not delivered yet: a failed delivery is tried again with the next read. */
+  readonly #undeliveredMessages: ThreadMessage[] = [];
+  readonly #undeliveredSides: SideItem[] = [];
+  /** A side item may be read again, with a turn's held back answers. */
+  readonly #readSideIds = new Set<string>();
   #lastRequest: ModelRequest | undefined;
   /** The events delivered since the last run ended. */
   #runEvents: PiEvent[] = [];
@@ -420,12 +499,15 @@ export class ThreadFollower {
     this.#onEvent = onEvent;
     this.#facts = new ThreadRunFacts(agent);
     this.#events = engine.events({ session: thread })[Symbol.asyncIterator]();
+    this.#reader = new ThreadReader(engine, thread);
   }
 
   static async follow(engine: Engine, thread: SessionId, options: FollowOptions): Promise<ThreadFollower> {
     const follower = new ThreadFollower(engine, thread, options);
     if (!options.isNewThread) await follower.#skipPresent();
     follower.#watching = follower.#watch().catch((error: unknown) => console.error(`factory: following the thread ${thread}: ${errorText(error)}`));
+    // Those opened before the events were watched.
+    for (const { requestId } of await engine.pendingDialogs(thread)) await follower.#cancelDialog(requestId);
     return follower;
   }
 
@@ -443,10 +525,9 @@ export class ThreadFollower {
   }
 
   async #skipPresent(): Promise<void> {
-    const { messages, sides } = await readThread(this.#engine, this.#thread);
-    this.#deliveredCount = messages.length;
+    const { messages, sides } = await this.#reader.read({ isSkipping: true });
     this.#lastRequest = messages.findLast((message) => message.request !== undefined)?.request;
-    for (const item of sides) this.#seenSideIds.add(item.id);
+    for (const item of sides) this.#readSideIds.add(item.id);
     this.#facts.seed(messages);
     const { usedTokens } = await this.#engine.contextUsage(this.#thread);
     this.#usedTokens = usedTokens || null;
@@ -458,12 +539,22 @@ export class ThreadFollower {
       const event = step.value;
       if (event.type === "activity" && event.activity?.kind === "compacting") this.#isCompacting = true;
       if (event.type === "context.usage") this.#takeContextSize(event.usage.usedTokens, event.at)?.catch(logFailure);
+      if (event.type === "dialog.requested") this.#cancelDialog(event.request.requestId).catch(logFailure);
       if (!isThreadNews(event) || this.#isReadQueued) continue;
       this.#isReadQueued = true;
       this.#enqueue(() => {
         this.#isReadQueued = false;
         return this.#deliverNews();
       }).catch(logFailure);
+    }
+  }
+
+  async #cancelDialog(requestId: string): Promise<void> {
+    try {
+      await this.#engine.answerDialog(requestId, { cancelled: true });
+    } catch (error) {
+      // Ended in the meantime, by its turn or by the other of the two places that cancel.
+      if (!(error instanceof EngineError && error.code === "not_found")) throw error;
     }
   }
 
@@ -488,23 +579,29 @@ export class ThreadFollower {
 
   /** Delivers what of the thread was not delivered yet. */
   async #deliverNews(ended?: EndedTurn): Promise<void> {
-    const { messages, sides } = await readThread(this.#engine, this.#thread, { isFollowing: true, ended });
-    const newSides = sides.filter((item) => !this.#seenSideIds.has(item.id));
-    for (const message of messages.slice(this.#deliveredCount)) {
-      await this.#takeSideItems(newSides, message.endedAt);
+    const { messages, sides } = await this.#reader.read({ isFollowing: true, ended });
+    this.#undeliveredMessages.push(...messages);
+    for (const item of sides) {
+      if (this.#readSideIds.has(item.id)) continue;
+      this.#readSideIds.add(item.id);
+      this.#undeliveredSides.push(item);
+    }
+    while (this.#undeliveredMessages.length > 0) {
+      const message = this.#undeliveredMessages[0];
+      await this.#takeSideItems(message.endedAt);
       await this.#facts.takeMessage(message);
       for (const event of piEvents([message], this.#lastRequest)) await this.#deliver(event);
       this.#lastRequest = message.request ?? this.#lastRequest;
-      this.#deliveredCount += 1;
+      this.#undeliveredMessages.shift();
     }
-    await this.#takeSideItems(newSides, Infinity);
+    await this.#takeSideItems(Infinity);
   }
 
-  /** Takes those made by `time` out of `items`: a nested call ends before the result of the call that made it. */
-  async #takeSideItems(items: SideItem[], time: number): Promise<void> {
+  /** Takes the side items made by `time`: a nested call ends before the result of the call that made it. */
+  async #takeSideItems(time: number): Promise<void> {
+    const items = this.#undeliveredSides;
     while (items.length > 0 && Date.parse(items[0].at) <= time) {
       const item = items.shift()!;
-      this.#seenSideIds.add(item.id);
       await this.#facts.takeSideItem(item);
       if (item.type !== "tool_result") continue;
       const { callId, name, isError, output, at } = item;

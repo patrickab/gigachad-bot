@@ -7,7 +7,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { closeEngine } from "../base/engine.ts";
 import { withLock } from "../base/lock.ts";
-import { factoryHome, repoDirName } from "../base/settings.ts";
+import { factoryHome, repoDirName } from "../base/home.ts";
 import { errorText } from "../base/util.ts";
 import { syncDependents, type SyncHooks } from "../central/central.ts";
 import { landedCommits, syncedPlans, syncRecords } from "../plan/sync-facts.ts";

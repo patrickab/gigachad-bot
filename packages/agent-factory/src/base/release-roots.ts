@@ -1,0 +1,52 @@
+/**
+ * Which release of the factory runs: the release links and the factory roots runners start from.
+ * - A factory root is the absolute folder of the factory's package in one release (contract release-starts): a new
+ *   runner starts from `currentFactoryRoot`, a runner of a wave's task from the live wave runner's (`taskFactoryRoot`),
+ *   read from that process's command line
+ * - The release links lie in `releasesDir` (`home.ts`); `src/release.ts` writes them
+ * - Imports `lock.ts`, so `lock.ts` and `machine-sampler.ts` never import this module
+ */
+import { realpathSync } from "node:fs";
+import { readFile, readlink, realpath } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { releasesDir, waveLockPath } from "./home.ts";
+import { lockRunner } from "./lock.ts";
+import { ifMissing } from "./util.ts";
+
+/** What the link `name` (`current`, `previous`) points at, relative to the releases folder: `<commit>` or `<commit>/<package dir>`. */
+export const linkTarget = (name: string): Promise<string | null> => ifMissing(readlink(join(releasesDir(), name)), null);
+
+/** The commit the link `name` (`current`, `previous`) points at, null without one. */
+export async function linkedCommit(name: string): Promise<string | null> {
+  return (await linkTarget(name))?.split("/")[0] ?? null;
+}
+
+/** The factory root of the running code. */
+export const ownFactoryRoot: string = realpathSync(join(import.meta.dirname, "..", ".."));
+
+/** The factory root of the current release, also when its folder is gone (the start then fails naming it); without a `current` link the running code's. */
+export async function currentFactoryRoot(): Promise<string> {
+  const target = await linkTarget("current");
+  if (target === null) return ownFactoryRoot;
+  const root = resolve(releasesDir(), target);
+  return ifMissing(realpath(root), root);
+}
+
+/** The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. */
+export async function taskFactoryRoot(wave: string | null): Promise<string> {
+  const waveRoot = wave === null ? null : await liveWaveRoot(wave);
+  return waveRoot ?? (await currentFactoryRoot());
+}
+
+/** The entry of a wave's runner below its factory root. */
+export const WAVE_RUNNER_ENTRY = "src/wave/wave-runner.ts";
+
+/** The factory root the wave's live runner was started from, by its command line; null without one. */
+async function liveWaveRoot(wave: string): Promise<string | null> {
+  const pid = await lockRunner(waveLockPath(wave), wave);
+  if (pid === null) return null;
+  const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
+  const entrySuffix = `/${WAVE_RUNNER_ENTRY}`;
+  const entry = commandLine.split("\0").find((argument) => argument.endsWith(entrySuffix));
+  return entry?.slice(0, -entrySuffix.length) ?? null;
+}

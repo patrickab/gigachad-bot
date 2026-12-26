@@ -17,7 +17,8 @@ import { unlockFile } from "../base/lock.ts";
 import { checkedOutBranch } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { requireModels } from "../base/models.ts";
-import { loadSettings, resolveSettings, taskCoderTier } from "../base/settings.ts";
+import { loadSettings } from "../base/config.ts";
+import { resolveSettings, taskCoderTier } from "../base/settings.ts";
 import { readFactoryStates } from "../task/session-inbox.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
@@ -114,9 +115,11 @@ export async function namedTaskId({ id, wave, key }: TaskName, action: string): 
   return (await findWaveTask(wave, nameInWave)).task.id;
 }
 
-/** Throws the task's refusal of `action`. */
-export async function requireAction(record: TaskRecord, view: TaskView, action: TaskActionName): Promise<void> {
-  const refused = refusal(view, action, await taskWave(record));
+/** Throws the task's refusal of `action`. `isWaveResuming`: its blocked wave is being retried and counts as building. */
+export async function requireAction(record: TaskRecord, view: TaskView, action: TaskActionName, isWaveResuming = false): Promise<void> {
+  let wave = await taskWave(record);
+  if (isWaveResuming && wave !== null && wave !== "removed") wave = { ...wave, startsTasks: true };
+  const refused = refusal(view, action, wave);
   if (refused !== null) throw refused;
 }
 
@@ -187,10 +190,10 @@ export async function pokeWaveOf(record: TaskRecord, env?: RunnerEnv): Promise<v
  * `/factory retry` to its session and the wait until its runner started. Throws the refusal, or that the runner did not
  * start, as a `FactoryError`. `waves.retry` retries its interrupted tasks through it and pokes the wave once.
  */
-export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv): Promise<void> {
+export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv, isWaveResuming = false): Promise<void> {
   // An interrupted task is set right by the session's start (`resumeTask`) before the retry runs; one without a state
   // never started: it gets its start command again.
-  const statesBefore = await withTaskLock(record, (view) => requireAction(record, view, "tasks.retry"), async (view) => {
+  const statesBefore = await withTaskLock(record, (view) => requireAction(record, view, "tasks.retry", isWaveResuming), async (view) => {
     const { count } = await readFactoryStates(record.sessionDir, record.sessionId);
     await sendToRestingTask(record, view.state === null ? await taskStart(record) : "/factory retry", env);
     return count;

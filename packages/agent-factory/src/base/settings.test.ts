@@ -3,7 +3,9 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promis
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ModelRole, StoredSettings, TaskRole, Tier } from "../answers.ts";
-import { agentConfig, checkSettings, committedSettings, factoryExtensions, factoryHome, loadDefaults, registeredRepos, registerRepo, resolveSettings, roleModel, taskCoderTier, threadHarness } from "./settings.ts";
+import { agentConfig, checkSettings, factoryExtensions, loadDefaults, resolveSettings, roleModel, taskCoderTier, threadHarness } from "./settings.ts";
+import { committedSettings } from "./config.ts";
+import { factoryHome, registeredRepos, registerRepo } from "./home.ts";
 import { FactoryError } from "./util.ts";
 import { commitSettings, git, GIT_ENV, restoreEnv } from "../task/core-test-kit.ts";
 
@@ -164,11 +166,11 @@ test("a key of the machine file replaces the shipped value whole; the others sta
   });
 });
 
-test("engine takes agents and the optional Pi engine dirs and command, a ~/ path expanded", async () => {
-  await writeAgentsFile("engine:\n  agents: false\n");
-  expect(agentConfig().engine).toEqual({ agents: false });
-  await writeAgentsFile("engine:\n  agents: true\n  agentDir: ~/pi\n  stateDir: /state\n  piCommand: [bun, fake-pi.ts]\n");
-  expect(agentConfig().engine).toEqual({ agents: true, agentDir: join(homedir(), "pi"), stateDir: "/state", piCommand: ["bun", "fake-pi.ts"] });
+test("engine takes the optional Pi engine dirs and command, a ~/ path expanded", async () => {
+  await writeAgentsFile("engine: {}\n");
+  expect(agentConfig().engine).toEqual({});
+  await writeAgentsFile("engine:\n  agentDir: ~/pi\n  stateDir: /state\n  piCommand: [bun, fake-pi.ts]\n");
+  expect(agentConfig().engine).toEqual({ agentDir: join(homedir(), "pi"), stateDir: "/state", piCommand: ["bun", "fake-pi.ts"] });
 });
 
 test("threadHarness: the harness agents.yaml names for a role's tier; pi-bare for a tier it leaves out and without the key or the file", async () => {
@@ -187,11 +189,10 @@ test("an unknown key or a relative path in the machine file fails naming the fil
     ["extensions: [lens/index.ts]\n", "extensions"],
     ["fastPrompts:\n  coder: [rules/core.md]\n", "fastPrompts.coder"],
     ["hiddenTools: read\n", "hiddenTools"],
-    ["engine:\n  agents: yes please\n", "engine.agents"],
-    ["engine:\n  stateDir: /state\n", "engine.agents"],
-    ["engine:\n  agents: true\n  url: http://127.0.0.1:8310\n", "engine: url"],
-    ["engine:\n  agents: true\n  piCommand: []\n", "engine.piCommand"],
-    ["engine:\n  agents: true\n  agentDir: pi\n", "engine.agentDir"],
+    ["engine:\n  agents: true\n", "engine: agents"],
+    ["engine:\n  url: http://127.0.0.1:8310\n", "engine: url"],
+    ["engine:\n  piCommand: []\n", "engine.piCommand"],
+    ["engine:\n  agentDir: pi\n", "engine.agentDir"],
     ["harnesses: pi-bare\n", "harnesses must be a map of tier"],
     ["harnesses:\n  scout: pi-bare\n", "harnesses must be a map of tier"],
     ["harnesses:\n  small: 1\n", "harnesses must be a map of tier"],
@@ -212,14 +213,14 @@ test("an npm extension of a launched session, whose own agent dir has no npm fol
   await mkdir(launched, { recursive: true });
   await symlink(join(agentDir, "factory"), join(launched, "factory"));
   process.env.PI_CODING_AGENT_DIR = launched;
-  expect(factoryExtensions().slice(1)).toEqual([await realpath(installed)]);
+  expect(factoryExtensions()).toEqual([await realpath(installed)]);
 });
 
 test("a configured extension that is not installed or does not exist makes factoryExtensions throw naming it", async () => {
   const installed = join(agentDir, "npm", "node_modules", "installed-extension");
   await mkdir(installed, { recursive: true });
   await writeAgentsFile(`extensions: ["npm:installed-extension", "builtin:codemode", ${JSON.stringify(installed)}]\n`);
-  expect(factoryExtensions().slice(1)).toEqual([installed, "builtin:codemode", installed]);
+  expect(factoryExtensions()).toEqual([installed, "builtin:codemode", installed]);
   for (const missing of ["npm:missing-extension", join(agentDir, "missing.ts")]) {
     await writeAgentsFile(`extensions: [${JSON.stringify(missing)}]\n`);
     expect(() => factoryExtensions()).toThrow(missing);

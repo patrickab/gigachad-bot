@@ -35,15 +35,13 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/context-launcher.ts`](context-launcher.ts.md)
-- [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
-- [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/agents/thread-agent.ts`](thread-agent.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROLES_DIR`](#interface-ROLES_DIR) | constant | ×2 | ×2 | The read-only roles' role files (harness-bridge's role file format) and the files they load as context. | `packages/agent-factory/src/agents/prompts.ts:16` |
 | [`SCOUT_MEMORY_SECTION`](#interface-SCOUT_MEMORY_SECTION) | constant | ×2 | ×2 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:146` |
 | [`CODER_REQUEST_LINE`](#interface-CODER_REQUEST_LINE) | constant | ×1 | ×1 | The line every coder's first message ends with. | `packages/agent-factory/src/agents/prompts.ts:135` |
 | [`MAP_READ_LINE`](#interface-MAP_READ_LINE) | constant | ×1 | ×4 | The line every role's map parts carry. | `packages/agent-factory/src/agents/prompts.ts:132` |
@@ -54,24 +52,15 @@ Facts:
 | [`PROMPT_DOCUMENTER`](#interface-PROMPT_DOCUMENTER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/prompts.ts:87-92` |
 | [`PROMPT_FAST_LANE`](#interface-PROMPT_FAST_LANE) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/prompts.ts:123-129` |
 | [`PROMPT_ORCHESTRATOR`](#interface-PROMPT_ORCHESTRATOR) | constant | ×1 | ×1 | The orchestrator's role, its way of cutting tasks and the shape of a task, then the choice of a task's tier. | `packages/agent-factory/src/agents/prompts.ts:104-108` |
-| [`PROMPT_READ_ONLY_SHELL`](#interface-PROMPT_READ_ONLY_SHELL) | constant | ×1 | ×4 | The roles that never write: their `bash` refuses a writing command (`pi/read-only-bash.ts`), this says why. Every… | `packages/agent-factory/src/agents/prompts.ts:121` |
+| [`PROMPT_READ_ONLY_SHELL`](#interface-PROMPT_READ_ONLY_SHELL) | constant | ×1 | ×4 | The roles that never write: their `bash` refuses a writing command (`base/read-only-bash.ts`), this says why. Every… | `packages/agent-factory/src/agents/prompts.ts:121` |
 | [`PROMPT_REVIEWER`](#interface-PROMPT_REVIEWER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/prompts.ts:94` |
 | [`PROMPT_SCOUT`](#interface-PROMPT_SCOUT) | constant | ×1 | ×1 | The scout's role, how it works and its report's shape. | `packages/agent-factory/src/agents/prompts.ts:117` |
+| [`ROLES_DIR`](#interface-ROLES_DIR) | constant | ×1 | ×1 | The read-only roles' role files (harness-bridge's role file format) and the files they load as context. | `packages/agent-factory/src/agents/prompts.ts:16` |
 | [`SCOUT_BRIEF_INSTRUCTION`](#interface-SCOUT_BRIEF_INSTRUCTION) | constant | ×1 | ×1 | The scout's closing line, the last part of its first message. | `packages/agent-factory/src/agents/prompts.ts:156` |
 | [`SCOUT_REPORT_BUDGETS`](#interface-SCOUT_REPORT_BUDGETS) | constant | ×1 | ×1 | The report budget of each scout length: it follows the questions, so `PROMPT_SCOUT` stays a shared cache prefix. | `packages/agent-factory/src/agents/prompts.ts:149-153` |
 | [`SCOUT_REPORT_HEAD_COUNT`](#interface-SCOUT_REPORT_HEAD_COUNT) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/prompts.ts:144` |
 | [`SCOUT_REPORT_SECTIONS`](#interface-SCOUT_REPORT_SECTIONS) | constant | ×1 | ×2 | The scout report's sections in order, as `PROMPT_SCOUT` asks for them. The first `SCOUT_REPORT_HEAD_COUNT` form its… | `packages/agent-factory/src/agents/prompts.ts:141` |
 | [`PROMPT_ESCALATE_DISPROPORTIONATE`](#interface-PROMPT_ESCALATE_DISPROPORTIONATE) | constant | ×0 | ×0 | One wording for the roles that turn requirements into work: the orchestrator, the architect and the coder. | `packages/agent-factory/src/agents/prompts.ts:26-27` |
-
-<a id="interface-ROLES_DIR"></a>
-
-**`ROLES_DIR`** · `packages/agent-factory/src/agents/prompts.ts:16` · constant · ×2 files · ×2 uses
-
-```ts
-export const ROLES_DIR
-```
-
-The read-only roles' role files (harness-bridge's role file format) and the files they load as context.
 
 <a id="interface-SCOUT_MEMORY_SECTION"></a>
 
@@ -176,7 +165,7 @@ The orchestrator's role, its way of cutting tasks and the shape of a task, then 
 export const PROMPT_READ_ONLY_SHELL
 ```
 
-The roles that never write: their `bash` refuses a writing command (`pi/read-only-bash.ts`), this says why. Every
+The roles that never write: their `bash` refuses a writing command (`base/read-only-bash.ts`), this says why. Every
 read-only role file loads it as a context file.
 
 <a id="interface-PROMPT_REVIEWER"></a>
@@ -196,6 +185,16 @@ export const PROMPT_SCOUT
 ```
 
 The scout's role, how it works and its report's shape.
+
+<a id="interface-ROLES_DIR"></a>
+
+**`ROLES_DIR`** · `packages/agent-factory/src/agents/prompts.ts:16` · constant · ×1 files · ×1 uses
+
+```ts
+export const ROLES_DIR
+```
+
+The read-only roles' role files (harness-bridge's role file format) and the files they load as context.
 
 <a id="interface-SCOUT_BRIEF_INSTRUCTION"></a>
 

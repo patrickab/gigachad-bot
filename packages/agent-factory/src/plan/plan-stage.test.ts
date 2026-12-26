@@ -1,6 +1,6 @@
 /**
- * The wave runner's plan stage (`plan-stage.ts`), run by `runWave` over real git repos with the fake `pi` of
- * `wave-test-kit.ts`.
+ * The wave runner's plan stage (`plan-stage.ts`), run by `runWave` over real git repos, its agents played by
+ * `in-process-agents-test-kit.ts`.
  */
 import { afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

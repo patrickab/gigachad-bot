@@ -1,6 +1,7 @@
 /**
  * A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`), a coder's handover
- * (`handOver`), a message its done task refused (`noteUndelivered`), and the wave runner's side of a task's launch (`launchSpec`).
+ * (`handOver`), a message its done task refused (`noteUndelivered`), the wave runner's side of a task's launch (`launchSpec`),
+ * and what a task's run takes from and gives its wave, on both hosts (`taskRunWave`, `retitleTask`).
  * - Every change is an `update` event in the wave's log, checked and appended under its log lock
  * - A handover is appended to a pending task's text as read under the lock; a `tasks.update` that gives a new text
  *   replaces the whole text, its handovers included
@@ -18,16 +19,58 @@ import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
 import type { Tier, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
-import { readTask } from "../task/tasks.ts";
+import { readTask, writeTask } from "../task/tasks.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
-import { checkTaskBody, taskMarkdown, type StructuredBody, type TextBody } from "../task/task-shape.ts";
-import { changesNote, contractChanges } from "./contracts.ts";
+import { checkTaskBody, taskMarkdown, testFiles, type StructuredBody, type TextBody } from "../task/task-shape.ts";
+import { changesNote, contractChanges, withContractsLock } from "./contracts.ts";
 import { messageTask as deliverMessage, type RunnerEnv } from "../task/launch.ts";
 import type { TaskRecord } from "../task/tasks.ts";
-import { waveClosed, waveFinal, type FoldedTask, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { waveClosed, waveFinal, type FoldedTask, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { liveWaveRunners, pokeWave, appendWaveEvents, listWaves, readWave, findWave } from "./wave-store.ts";
 import { checkFileOverlaps, checkTaskGraph, isOpenTask, startsTasks } from "./wave-tasks.ts";
+
+/**
+ * The wave of the task `record` (null: none) and why the task's merge must not land now
+ * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
+ * onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
+ * no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
+ * merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
+ * holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
+ * in the run facts.
+ */
+export async function taskRunWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null> {
+  if (record.wave === null) return null;
+  const id = record.wave;
+  let file: WaveFile;
+  try {
+    file = await readWave(id);
+  } catch (error) {
+    if (error instanceof FactoryError && error.code === "not_found") return { id, mergeRefusal: `its wave ${short(id)} is removed: nothing more reaches its branch`, testFiles: [], key: null, plan: null };
+    throw error;
+  }
+  const { stage, branch, reviewBegan, tasks, plan } = file.fold;
+  const waveTask = tasks.find((task) => task.id === record.id);
+  const files = waveTask === undefined ? [] : testFiles(waveTask);
+  const identity = { key: waveTask?.key ?? null, plan };
+  if (!reviewBegan) return { id, mergeRefusal: null, testFiles: files, ...identity };
+  return { id, mergeRefusal: `its wave ${short(id)} is ${stage}, its review began: nothing more reaches its branch ${branch} (the reviewed tree is what merges); give the work to the wave with waves.add`, testFiles: files, ...identity };
+}
+
+/** Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. */
+export async function retitleTask(taskId: string, title: string): Promise<void> {
+  // Read and written under the contracts lock, as every change of a started task's record: no stamp or note is lost.
+  const record = await withContractsLock(async () => {
+    const found = await readTask(taskId);
+    await writeTask({ ...found, title });
+    return found;
+  });
+  if (record.wave === null) return;
+  await appendWaveEvents(record.wave, (fold) => {
+    const task = fold.tasks.find((candidate) => candidate.id === record.id);
+    return task === undefined ? null : [{ kind: "update", key: task.key, title }];
+  });
+}
 
 /**
  * The runner is about to launch the pending task `key`: records a `launch` event and resolves with its spec as folded

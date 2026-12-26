@@ -65,7 +65,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-notices.ts`](../actions/actions-notices.ts.md)
-- [`packages/agent-factory/src/pi/notifier.ts`](../pi/notifier.ts.md)
+- [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 
 ## Interfaces
 

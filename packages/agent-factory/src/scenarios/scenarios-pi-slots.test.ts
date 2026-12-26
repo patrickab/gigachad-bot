@@ -1,4 +1,4 @@
-/** Pi-slots end to end (`scenario-kit.ts`): the cap queues a task, and a full pool evicts its least recently used free slot. */
+/** Pi-slots, the work folders of thread agents, end to end (`scenario-kit.ts`): the cap queues a task, and a full pool evicts its least recently used free slot. */
 import { expect } from "bun:test";
 import { existsSync } from "node:fs";
 import { lookPiSlots, type PiSlot } from "../pool/pi-slots.ts";

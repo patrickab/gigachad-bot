@@ -34,7 +34,6 @@ Facts:
 
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
-- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)

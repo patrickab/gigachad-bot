@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { proofsOfCommit, proofView, targetGate } from "../central/central.ts";
 import { syncMovedTarget } from "./target-moved-runner.ts";

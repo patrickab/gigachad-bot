@@ -1,6 +1,6 @@
 /**
  * `useKeptCliSpecs()`, called once at the top of a test file: the plugin reads its tools' specs from a CLI child at
- * every registration (`cliJsonSync` in `tool.ts`), each loading the whole core. The file's first read per command, and
+ * every registration (`cliJsonSync` in `register-factory-tool.ts`), each loading the whole core. The file's first read per command, and
  * role for the `factory` tool's (`--tool-spec`), runs that child, its later ones answer the same: a spec's only other
  * input is the code on disk
  */

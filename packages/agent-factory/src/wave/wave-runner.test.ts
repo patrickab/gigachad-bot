@@ -1,8 +1,8 @@
 /**
  * The wave runner over real git repos in a temp dir: the wave's tasks are records whose sessions say `done`, their
  * work commits on the wave's central branch. `runWave` and the approving reviewer run in this process
- * (`in-process-agents-test-kit.ts`); the tests that call `isolated` start real detached runners, whose reviewer is the
- * fake `pi` in a real host.
+ * (`in-process-agents-test-kit.ts`); the tests that call `isolated` start real detached runners, whose reviewer is a
+ * thread on harness-bridge's fake native Pi.
  */
 import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -18,17 +18,21 @@ import { lookWave } from "./wave-views.ts";
 import { runWave } from "./wave-runner.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
-import type { WaveView } from "../answers.ts";
+import { TIERS, type WaveView } from "../answers.ts";
+import { busyUntilAborted, fakePiPrompt, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
-useInProcessAgents();
+/** A model the fake Pi harness offers. */
+const FAKE_PI_MODEL_ID = "fake/echo";
+
+const agents = useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 
-// Reviews wait for a file, not on a sleep: a pi-slot's warm pi keeps the environment it started with, so a later
-// review in the same slot would still see a sleep the test has since removed.
+// Reviews wait for a file, not on a sleep: an agent's process may keep the environment it started with, so a later
+// review would still see a sleep the test has since removed.
 const reviewGate = () => join(caseDir, "review-gate");
 const holdReviews = () => (process.env.FAKE_REVIEW_GATE = reviewGate());
 const openReviews = () => writeFileSync(reviewGate(), "");
@@ -177,21 +181,24 @@ describe("a final wave whose plan has no record in the brainstorm", () => {
 describe("a runner stopped from outside", () => {
   test("SIGTERM while it reviews leaves the wave interrupted, not blocked: nothing recorded, the review folder released; a resume reviews again", async () => {
     runners.isolated();
-    const repo = await waveRepo();
-    holdReviews();
+    agents.isolated();
+    const models = Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID]));
+    const repo = await waveRepo(undefined, "done", { models });
+    // The reviewer's thread gets the wave's request in its prompt, which scripts its turn.
+    const askReviewer = (...steps: string[]) => appendWaveEvent(WAVE(), { kind: "update", request: fakePiPrompt(...steps) });
+    const reviewStarted = join(caseDir, "review-started");
+    await askReviewer(writeFileToolCall(reviewStarted, ""), busyUntilAborted());
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
     expect(await pokeWave(WAVE())).toBe(true);
-    await until(() => noted("reviewing").length > 0);
+    await until(() => existsSync(reviewStarted));
     const [pid] = await liveWaveRunners(WAVE());
     process.kill(pid, "SIGTERM");
     await until(async () => (await liveWaveRunners(WAVE())).length === 0);
     const wave = await getWave();
     expect([wave.stage, wave.reason, wave.interrupted, wave.reviews, wave.actions.includes("waves.retry")]).toEqual(["reviewing", null, true, [], true]);
     expect(await waveHeldSlots()).toEqual([]);
-    const resumed = runWave(WAVE());
-    await until(() => noted("reviewing").length === 2);
-    openReviews();
-    expect(await resumed).toBe(0);
+    await askReviewer(reply(JSON.stringify({ findings: [] })));
+    expect(await runWave(WAVE())).toBe(0);
     expect((await getWave()).stage).toBe("merged");
     expectLandedAsOne(repo, "init");
   }, 30_000);

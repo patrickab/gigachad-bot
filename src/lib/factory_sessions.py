@@ -4,6 +4,9 @@
   live session root, never an engine-created thread's file) that no user owns, that the engine knows under its file's
   id and that was created at least `ADOPTION_GRACE_SECONDS` ago becomes the owner's thread (`ThreadOwners.adopt`,
   which announces it to every worker)
+- Never a factory agent's session, which the factory names in its record `<factory home>/agent-threads` (contract
+  factory-agent-threads), one session id per line: those adopted before they were in it are hidden from lists, still
+  owned (`ThreadOwners.hide_factory_agents`). An unreadable record means nothing is adopted or hidden that round
 - The files are looked at first and the engine is asked per session left to adopt, so a sweep with none, the usual
   one, makes no engine call. A session moved from the retired engine answers under its old thread id: never adopted
 - Engine-created threads are never adopted: development and production share one engine but not a database, so an
@@ -26,12 +29,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING
 
 from config import pi_agent_dir, session_owner_login
 from lib import engine
+from lib.factory_changes import factory_home
 from lib.thread_imports import terminal_sessions
 from lib.thread_owners import ThreadOwners, created_thread_ids
 
@@ -44,12 +49,13 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 30
+AGENT_THREADS_FILE = "agent-threads"
 # A create, fork or side question registers its thread right after the engine made it; adoption waits this long.
 ADOPTION_GRACE_SECONDS = 60
 
 # Why the last sweep found no owner, once warned about; None while the owner resolves.
 _warned_owner_problem: str | None = None
-# Why the last adoption could not read the record of created threads, once warned about; None while it reads.
+# Why the last adoption could not read a record of sessions to leave out, once warned about; None while both read.
 _warned_record_problem: str | None = None
 
 
@@ -77,33 +83,60 @@ def _owner(pool: ConnectionPool) -> UUID | None:
     return None
 
 
-def _created_thread_ids() -> set[str] | None:
-    """The record of created threads; None, warned once per reason, while it cannot be read."""
+@dataclass(frozen=True)
+class _RecordedSessions:
+    """The session ids of the two records: threads a backend created and threads of factory agents."""
+
+    created: set[str]
+    factory_agents: set[str]
+
+
+def _factory_agent_ids() -> set[str]:
+    """The ids in the factory's record; empty when there is none yet, `OSError` when it exists but cannot be read."""
+    try:
+        return set((factory_home() / AGENT_THREADS_FILE).read_text().split())
+    except FileNotFoundError:
+        return set()
+
+
+def _recorded_sessions() -> _RecordedSessions | None:
+    """Both records; None, warned once per reason, while one cannot be read."""
     global _warned_record_problem
     try:
-        created = created_thread_ids()
+        recorded = _RecordedSessions(created_thread_ids(), _factory_agent_ids())
     except OSError as exc:
         problem = f"{type(exc).__name__}: {exc}"
         if problem != _warned_record_problem:
-            log.warning("Adoption skipped until the record of created threads reads: %s", problem)
+            log.warning("Adoption skipped until the records of created and factory agent threads read: %s", problem)
             _warned_record_problem = problem
         return None
     _warned_record_problem = None
-    return created
+    return recorded
 
 
 async def sweep(pool: ConnectionPool) -> int:
-    """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted."""
+    """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted.
+
+    Factory agent sessions are left out, and those the owner already has are hidden from lists.
+    """
     owner = await asyncio.to_thread(_owner, pool)
     if owner is None:
         return 0
-    created = await asyncio.to_thread(_created_thread_ids)
-    if created is None:
+    recorded = await asyncio.to_thread(_recorded_sessions)
+    if recorded is None:
         return 0
     owners = ThreadOwners(pool, owner)
     listings = await asyncio.to_thread(terminal_sessions, terminal_session_roots())
+    agent_files = {
+        listing.header.session_id: listing.path
+        for listing in listings
+        if listing.header.session_id in recorded.factory_agents
+    }
+    if hidden_count := await asyncio.to_thread(owners.hide_factory_agents, agent_files):
+        log.info("Hid %d factory agent sessions", hidden_count)
     registered = await asyncio.to_thread(owners.registered)
-    candidate_ids = {listing.header.session_id for listing in listings} - created - registered
+    session_ids = {listing.header.session_id for listing in listings}
+    candidate_ids = session_ids - recorded.created - recorded.factory_agents - registered
     sessions = await _known_sessions(candidate_ids)
     created_before = datetime.now(UTC) - timedelta(seconds=ADOPTION_GRACE_SECONDS)
     adoptable = [

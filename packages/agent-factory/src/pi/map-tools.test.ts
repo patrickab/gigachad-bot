@@ -9,7 +9,8 @@ import { snapshotCommit } from "../base/git.ts";
 import { readMapUse } from "../agents/map-use.ts";
 import { runCommand } from "../base/run.ts";
 import { writtenLog } from "../agents/scouts.ts";
-import { mapToolContext, registerMapTools, type MapAgent, type MapToolContext } from "./map-tools.ts";
+import { mapToolContext, type MapAgent, type MapToolContext } from "../actions/map-tools.ts";
+import { registerMapTools } from "./map-tools.ts";
 
 useCoreFixture();
 

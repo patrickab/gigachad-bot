@@ -56,10 +56,10 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/actions/namespaces.ts`](../actions/namespaces.ts.md)
+- [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](decisions.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notified.ts`](notified.ts.md)
-- [`packages/agent-factory/src/pi/notifier.ts`](../pi/notifier.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 

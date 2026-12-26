@@ -1,18 +1,25 @@
 # `packages/agent-factory/src/wave/in-process-agents-test-kit.ts`
 
-Test helper that plays a wave's reviewer and orchestrator inside the test process instead of real Pi hosts.
+Test helper that plays reviewer, orchestrator and architect agents as threads on a stand-in engine in the test process.
 
-Starting a Pi host costs test time that a test about wave behaviour does not need. It replaces only the start of an agent in a slot's host, so the rest of the launch stays real.
+A real engine and tool server cost test time that a test about the factory's behaviour does not need. Only the engine and the tool server's grants are stood in, so the factory's own launch of an agent, its records and its handoff run for real.
 
 Consumes:
-- The Pi host's `startAgent`, which it replaces
-- The fake Pi's notes and knobs of the core test kit
+- harness-bridge's Engine interface, as far as a read-only role child and the thread views call it
+- The knobs and the note log of the core test kit
+- The real effects of an orchestrator's closing and of contract_write: both need a plan store
 
 Provides:
-- Scripted reviewer and orchestrator runs, with a switch back to the real host for one test
+- Scripted reviewer, orchestrator and architect threads on a stand-in engine in the test process
+- isolated(): one test runs its threads on a fake Pi engine with a real tool server
+- unreachable(): one test gets an engine no process can reach, so a detached runner cannot start its agent
+- useFakePiModels(repo): puts every model tier of a repository on the model the fake Pi engine offers
 
 Facts:
-- It plays Pi-way agents only, and only those started in the test process: a detached wave runner starts real hosts
+- Detached runners have no stand-in: without isolated() they fail to start their agent
+- A stand-in role that gets no factory tools (the committer) is sent its turn without a thread record and fails: use isolated()
+- The process's engine connection, otherwise pinned to the first engine reached, is closed at each test's start and end: a runner the last test waited out may connect again after that test's close
+- A played thread calls no tool and notes model and thinking level once, at its creation
 
 ## Directory
 
@@ -20,34 +27,47 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
-- [`packages/agent-factory/src/base/session-move.ts`](../base/session-move.ts.md)
-- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
+- [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InProcessAgents`](#interface-InProcessAgents) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:27-30` |
-| [`useInProcessAgents`](#interface-useInProcessAgents) | function | ×0 | ×0 | Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else… | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:36-48` |
+| [`InProcessAgents`](#interface-InProcessAgents) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:49-54` |
+| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:248-254` |
+| [`useInProcessAgents`](#interface-useInProcessAgents) | function | ×0 | ×0 | Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else… | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:60-100` |
 
 <a id="interface-InProcessAgents"></a>
 
-**`InProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:27-30` · interface · ×0 files · ×0 uses
+**`InProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:49-54` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface InProcessAgents
 ```
 
+<a id="interface-useFakePiModels"></a>
+
+**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:248-254` · function · ×0 files · ×0 uses
+
+```ts
+export function useFakePiModels(repo: string): void
+```
+
+Commits to `repo` that every tier is the model of the engine `isolated` gives.
+
 <a id="interface-useInProcessAgents"></a>
 
-**`useInProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:36-48` · function · ×0 files · ×0 uses
+**`useInProcessAgents`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:60-100` · function · ×0 files · ×0 uses
 
 ```ts
 export function useInProcessAgents(): InProcessAgents
 ```
 
 Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else
-the runners that wait for them never end. The stand-in stays until the file's end, for what those runners still start.
+the runners that wait for them never end. The stand-ins stay until the file's end, for what those runners still start.

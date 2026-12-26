@@ -1,128 +1,273 @@
 /**
- * Plays the wave's read-only agents inside the test process: a pi-slot's host and its Pi cost some 0.4 s of CPU per test,
- * for a test that only looks at what an agent is told or what the wave does with its answer.
- * - Replaces `startAgent` (`pool/pi-slot-host.ts`) alone: the reading folder, the composed prompts, the launch records and
- *   the session file stay the factory's own
- * - Plays the fake `pi`'s reviewer (it approves everything) and orchestrator (`core-test-kit.ts`) with the same notes for
- *   `noted`, and these of its knobs: `FAKE_REVIEW_GATE`, `FAKE_ORCHESTRATION` (a plain summary), `FAKE_ORCHESTRATOR_REPLY`,
- *   `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`. It refuses the others it knows of, and every other role
- * - Reaches only agents started in the test process: a detached wave runner starts real hosts
- * - `isolated` gives a test the real host and the fake `pi`; `agents/role-child.test.ts` covers the host's failures
+ * Plays the wave's read-only agents inside the test process, as threads: a real engine and its tool server cost seconds
+ * per test, for a test that only looks at what an agent is told or what the wave does with its answer.
+ * - Stood in: the engine (`connectPi`) and the tool server's grants; the reading folder, prompts, launch and thread
+ *   records and the handoff stay the factory's own
+ * - Plays a reviewer (it approves unless a verdict knob says otherwise) and an orchestrator, which ends with the
+ *   summary or JSON of `$FAKE_ORCHESTRATION`, and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
+ *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`,
+ *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
+ *   architect
+ * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
+ *   effect of `contract_write` and hands off `done`; a list gives one handoff per turn (the last repeats). Without it,
+ *   it hands off nothing
+ * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision unless
+ *   `FAKE_ORCHESTRATION` names its own
+ * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
+ * - `isolated` gives a test a fake Pi engine of its own with its tool server; its turns play what their prompt scripts
+ * - Trap: a process pins its engine connection, so each test's end closes it
+ * - `unreachable` gives a test an engine no process can reach: a detached runner cannot start its agent
+ * - `useFakePiModels` puts every tier of a repository on the isolated engine's model
  */
 import { afterAll, afterEach, beforeEach, spyOn } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { sessionFile } from "../agents/agent-runs.ts";
-import { noted } from "../task/core-test-kit.ts";
-import { moveSession, sessionFolder } from "../base/session-move.ts";
-import { FactoryError } from "../base/util.ts";
-import * as host from "../pool/pi-slot-host.ts";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { EngineError, type Engine, type HarnessId, type Json, type McpServer, type ModelId, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
+import * as harnessPi from "harness-bridge/pi";
+import type { ToolServer } from "harness-bridge/tools";
+import * as toolServer from "../agents/tool-server.ts";
+import { TIERS } from "../answers.ts";
+import { ARCHITECT_PLAN_ENV } from "../plan/architect.ts";
+import { writePlanContract } from "./contracts.ts";
+import { closeEngine } from "../base/engine.ts";
+import * as settings from "../base/settings.ts";
+import { commitSettings, fakePiEngine, noted, stopToolServer, type FakePiEngine } from "../task/core-test-kit.ts";
 
 const GATE_POLL_MS = 10;
-const USAGE = { input: 100, output: 10, cacheRead: 5, cacheWrite: 1, cost: { total: 0.5 } };
-const UNPLAYED_KNOBS = ["FAKE_PI_GATE", "FAKE_REVIEW_SLEEP", "FAKE_REVIEW_WRITE"];
+const USAGE = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 5, cacheWriteTokens: 1, costUsd: 0.5 };
+const VERDICT_FINDINGS: Record<string, Json[]> = {
+  approve: [],
+  reject: [{ file: "x.txt", line: 1, severity: "major", text: "x is wrong" }, { file: "x.txt", line: null, severity: "minor", text: "style" }],
+};
+const FAKE_PI_MODEL_ID = "fake/echo";
+const CLOSING_LISTS = ["deviations", "owner_changes", "follow_ups", "limits"];
+const NO_OUTPUT = "the played agent gave no structured output";
 
 type Values = Record<string, string | undefined>;
 
 export interface InProcessAgents {
-  /** Until the test ends, agents run in the real host with the fake `pi`. */
+  /** Until the test ends, agents run as threads of a fake Pi engine. */
   isolated(): void;
+  /** Until the test ends, a detached process finds no engine it can reach. */
+  unreachable(): void;
 }
 
 /**
  * Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else
- * the runners that wait for them never end. The stand-in stays until the file's end, for what those runners still start.
+ * the runners that wait for them never end. The stand-ins stay until the file's end, for what those runners still start.
  */
 export function useInProcessAgents(): InProcessAgents {
-  const { startAgent: startInHost } = host;
-  let isIsolated = false;
+  const { connectPi } = harnessPi;
+  const { toolServerFor, revokeThread } = toolServer;
+  let isolatedEngine: FakePiEngine | null = null;
   let testEnd = new AbortController();
-  beforeEach(() => {
-    isIsolated = false;
+  const standIn = standInEngine(() => testEnd.signal);
+  const spies: { mockRestore(): void }[] = [];
+  beforeEach(async () => {
+    // A runner the last test waited out may have connected after that test closed the engine.
+    await closeEngine();
+    isolatedEngine = null;
     testEnd = new AbortController();
-    spyOn(host, "startAgent").mockImplementation((lease, assignment) => (isIsolated ? startInHost(lease, assignment) : startInProcess(lease, assignment, testEnd.signal)));
+    spies.push(
+      spyOn(harnessPi, "connectPi").mockImplementation(async (options) => (isolatedEngine ? connectPi(options) : standIn)),
+      spyOn(toolServer, "toolServerFor").mockImplementation(async (grant) => (isolatedEngine ? toolServerFor(grant) : standInToolServer())),
+      spyOn(toolServer, "revokeThread").mockImplementation(async (thread) => (isolatedEngine ? revokeThread(thread) : rmSync(toolServer.threadRecordPath(thread), { force: true }))),
+    );
   });
-  afterEach(() => testEnd.abort());
-  afterAll(() => spyOn(host, "startAgent").mockRestore());
-  return { isolated: () => void (isIsolated = true) };
-}
-
-async function startInProcess(lease: host.HostLease, assignment: host.Assignment, testEnd: AbortSignal): Promise<host.AgentRun> {
-  const values: Values = { ...process.env, ...assignment.values };
-  if (values.FAKE_PI_EXIT === "1") throw new FactoryError("failed", "the played agent exits at once");
-  const unplayed = Object.keys(values).find((name) => UNPLAYED_KNOBS.includes(name) || name.startsWith("FAKE_VERDICT_"));
-  if (unplayed !== undefined) throw new Error(`an agent in the test process does not play $${unplayed}: call isolated() for the fake pi`);
-  if (assignment.role !== "reviewer" && assignment.role !== "orchestrator") throw new Error(`no ${assignment.role} is played in the test process: call isolated() for the fake pi`);
-
-  noteSwitches(assignment, await openSession(assignment.session, lease.slot.dir));
-  const stop = new AbortController();
-  const stopped = AbortSignal.any([stop.signal, testEnd]);
-  const played = play(assignment, values, stopped);
-  const ended = played.then((): host.RunEnd => ({ kind: stopped.aborted ? "cancelled" : "settled", error: null }));
-  const refuseInput = () => {
-    throw new Error("an agent in the test process takes no message after its first: call isolated() for the fake pi");
-  };
+  afterEach(async () => {
+    testEnd.abort();
+    await closeEngine();
+    if (isolatedEngine === null) return;
+    await stopToolServer();
+    await isolatedEngine.stop();
+  });
+  afterAll(() => spies.forEach((spy) => spy.mockRestore()));
   return {
-    events: async function* () {
-      yield* await played;
+    unreachable: () => {
+      const notADirectory = join(dirname(process.env.FAKE_PI_LOG as string), "engine-state");
+      writeFileSync(notADirectory, "");
+      mkdirSync(dirname(settings.agentConfigPath()), { recursive: true });
+      writeFileSync(settings.agentConfigPath(), Bun.YAML.stringify({ engine: { stateDir: notADirectory } }));
     },
-    message: refuseInput,
-    reply: refuseInput,
-    idle: () => ended,
-    abort: () => stop.abort(),
-    close: async () => {
-      stop.abort();
-      await ended;
-      await lease.release();
+    isolated: () => {
+      // The folder of the case, in either fixture.
+      isolatedEngine = fakePiEngine(dirname(process.env.FAKE_PI_LOG as string));
+      mkdirSync(dirname(settings.agentConfigPath()), { recursive: true });
+      writeFileSync(settings.agentConfigPath(), isolatedEngine.agentsYaml());
     },
   };
 }
 
-/** The path of the session file, as the host leaves it: pointed at the slot, written with only its header when missing. */
-async function openSession(session: host.Assignment["session"], slotDir: string): Promise<string> {
-  mkdirSync(session.dir, { recursive: true });
-  const existing = await sessionFile(session);
-  await moveSession(session, existing, slotDir);
-  if (existing !== null) return existing;
-  const header = { type: "session", version: 3, id: session.id, timestamp: new Date().toISOString(), cwd: sessionFolder(session) };
-  const path = join(session.dir, `2026-01-01T00-00-00-000Z_${session.id}.jsonl`);
-  writeFileSync(path, `${JSON.stringify(header)}\n`);
-  return path;
+/** A grant that reaches no server: the played agents call no tool. */
+function standInToolServer(): ToolServer {
+  const grant = { mcpServer: {} as McpServer, bind: async () => {}, revoke: async () => {} };
+  return { name: toolServer.TOOL_SERVER_NAME, issue: () => grant } as Partial<ToolServer> as ToolServer;
 }
+
+interface Thread {
+  model: ModelId;
+  items: TranscriptItem[];
+  requests: ModelRequest[];
+  isRunning: boolean;
+  stop: AbortController;
+  lastTurn: Promise<TurnResult> | null;
+}
+
+/** What the played agent answers a turn with. */
+type Answer = { result: TurnResult; text?: string };
 
 const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG as string, `${kind} ${JSON.stringify(value)}\n`);
 
-/** Notes the session, model and thinking level the host switches its pi to. */
-function noteSwitches({ agent }: host.Assignment, sessionPath: string): void {
-  note("rpc", { type: "switch_session", sessionPath });
-  const [provider, ...modelId] = agent.model.split("/");
-  note("rpc", { type: "set_model", provider, modelId: modelId.join("/") });
-  if (agent.thinking !== null) note("rpc", { type: "set_thinking_level", level: agent.thinking });
+/** The part of the engine a read-only role child and the views of its thread call. */
+function standInEngine(testEnd: () => AbortSignal): Engine {
+  const threads = new Map<SessionId, Thread>();
+  const turns = new Map<TurnId, Promise<TurnResult>>();
+  const threadOf = (id: SessionId): Thread => {
+    const thread = threads.get(id);
+    if (thread === undefined) throw new EngineError("not_found", `no thread ${id}`);
+    return thread;
+  };
+  const engine: Partial<Engine> = {
+    harnesses: async () => [{ id: "pi-bare" as HarnessId, label: "stand-in", capabilities: new Set(["structuredOutput" as const]), models: [] }],
+    createSession: async ({ model, thinking }) => {
+      const id = randomUUID() as SessionId;
+      threads.set(id, { model, items: [], requests: [], isRunning: false, stop: new AbortController(), lastTurn: null });
+      const [provider, ...modelId] = model.split("/");
+      note("rpc", { type: "set_model", provider, modelId: modelId.join("/") });
+      if (thinking !== undefined) note("rpc", { type: "set_thinking_level", level: thinking });
+      return { id } as Awaited<ReturnType<Engine["createSession"]>>;
+    },
+    send: async (id, { message, outputSchema }) => {
+      const thread = threadOf(id);
+      const prompt = message.map((part) => (part.type === "text" ? part.text : "")).join("");
+      const record = await toolServer.readThreadRecord(id);
+      if (record === null) throw new Error(`the thread ${id} was sent a turn without its record`);
+      const values: Values = { ...process.env, ...record.values };
+      refuseUnplayed(record.role, values);
+
+      const turn = randomUUID() as TurnId;
+      const startedAt = new Date().toISOString();
+      thread.items.push({ id: randomUUID(), turn, at: startedAt, type: "user", content: [{ type: "text", text: prompt }] });
+      thread.stop = new AbortController();
+      thread.isRunning = true;
+      const stop = AbortSignal.any([thread.stop.signal, testEnd()]);
+      const answered = play(id, record, prompt, values, outputSchema, stop).then((answer) => {
+        addAnswer(thread, turn, startedAt, answer);
+        return answer.result;
+      });
+      turns.set(turn, answered);
+      thread.lastTurn = answered;
+      return turn;
+    },
+    awaitTurn: (turn) => turns.get(turn)!,
+    interrupt: async (id) => {
+      const thread = threadOf(id);
+      thread.stop.abort();
+      await thread.lastTurn;
+    },
+    getSession: async (id) => {
+      const { model, isRunning } = threadOf(id);
+      return { id, model, status: isRunning ? "running" : "idle" } as Awaited<ReturnType<Engine["getSession"]>>;
+    },
+    transcript: async (id, options) => ({ items: threadOf(id).items.slice(options?.skip ?? 0), nextCursor: null }),
+    modelRequests: async (id, options) => ({ items: threadOf(id).requests.slice(options?.skip ?? 0), nextCursor: null }),
+    events: () => ({ [Symbol.asyncIterator]: () => ({ next: async () => ({ done: true as const, value: undefined }) }) }),
+    attachHooks: async () => {},
+    pendingMessages: async () => [],
+    pendingDialogs: async () => [],
+    contextUsage: async () => ({ usedTokens: 0, windowTokens: null }),
+    resourceUsage: async () => null,
+    handoff: async () => ({ status: "failed", reason: "output_missing", message: NO_OUTPUT, usage: null }),
+    close: async () => {},
+  };
+  return engine as Engine;
 }
 
-/** The run's events: none when it was stopped while its gate was closed. */
-async function play({ role, message, session }: host.Assignment, values: Values, stop: AbortSignal): Promise<host.PiEvent[]> {
+function refuseUnplayed(role: string, values: Values): void {
+  if (values.FAKE_PI_EXIT === "1") throw new EngineError("unavailable", "the played agent exits at once");
+  if (role !== "reviewer" && role !== "orchestrator" && role !== "architect") throw new Error(`no ${role} is played in the test process`);
+}
+
+/** Puts the turn's one model request into the thread; an interrupted turn made none. */
+function addAnswer(thread: Thread, turn: TurnId, startedAt: string, { result, text }: Answer): void {
+  thread.isRunning = false;
+  if (result.status === "interrupted") return;
+  const endedAt = new Date().toISOString();
+  if (text !== undefined) thread.items.push({ id: randomUUID(), turn, at: endedAt, type: "assistant", text });
+  const isProviderError = result.status === "failed" && result.reason === "error";
+  const failure = isProviderError ? { outcome: "failed" as const, error: result.message } : { outcome: "answered" as const };
+  thread.requests.push({ turn, model: thread.model, startedAt, endedAt, usage: USAGE, costsUsd: null, callIds: [], ...failure });
+}
+
+async function play(thread: SessionId, { role, workspace }: toolServer.ThreadRecord, prompt: string, values: Values, outputSchema: object | undefined, stop: AbortSignal): Promise<Answer> {
   const limitedCalls = noted<{ role: string }>("rate_limited").filter((call) => call.role === role).length;
   if (limitedCalls < Number(values.FAKE_RATE_LIMIT ?? 0)) {
-    note("rate_limited", { sessionId: session.id, role });
-    return [{ type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage: "429 rate_limit_error", usage: USAGE } }];
+    note("rate_limited", { sessionId: thread, role });
+    return { result: { status: "failed", reason: "error", message: "429 rate_limit_error" } };
   }
-  const key = /Review task (\S+)/.exec(message)?.[1] ?? "wave";
+  if (role === "architect") return playArchitect(prompt, values);
+  const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
   note("reviewing", key);
   const gate = values.FAKE_REVIEW_GATE;
   while (gate !== undefined && !existsSync(gate) && !stop.aborted) await Bun.sleep(GATE_POLL_MS);
-  if (stop.aborted) return [];
+  if (stop.aborted) return { result: { status: "interrupted" } };
 
-  note("reviewed", { key, prompt: message, role });
-  const summary = role === "orchestrator" ? values.FAKE_ORCHESTRATION : undefined;
-  const reply = role === "orchestrator" ? values.FAKE_ORCHESTRATOR_REPLY : undefined;
-  const closing = summary === undefined ? { toolName: "submit_verdict", details: { findings: [] } } : { toolName: "orchestration_done", details: { summary } };
-  const content = reply === undefined ? {} : { content: [{ type: "text", text: reply }] };
-  return [
-    { type: "agent_start" },
-    { type: "session", id: session.id },
-    { type: "tool_execution_end", toolName: closing.toolName, isError: false, result: { details: closing.details } },
-    { type: "message_end", message: { role: "assistant", ...content, usage: USAGE } },
-    { type: "agent_settled", aborted: false },
-  ];
+  if (values.FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FAKE_REVIEW_WRITE), "edited by the reviewer\n");
+  const findings = role === "reviewer" ? playedFindings(key, values) : [];
+  const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
+  note("reviewed", { key, prompt, role, diff, base: values.FACTORY_BASE });
+  const output = role === "reviewer" ? { findings } : orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
+  const text = role === "orchestrator" ? values.FAKE_ORCHESTRATOR_REPLY : undefined;
+  if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
+  return { result: { status: "completed", output, usage: USAGE }, text };
+}
+
+/** The architect's turn: its contracts written, then the turn's handoff; see the header. */
+async function playArchitect(prompt: string, values: Values): Promise<Answer> {
+  const turnIndex = noted("architecting").length;
+  note("architecting", { prompt });
+  if (values.FAKE_ARCHITECT === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT } };
+  const { contracts, done } = JSON.parse(values.FAKE_ARCHITECT) as { contracts: { name: string; op: unknown }[]; done: Json };
+  for (const { name, op } of contracts) await writePlanContract(values[ARCHITECT_PLAN_ENV]!, name, op);
+  const output = Array.isArray(done) ? done[Math.min(turnIndex, done.length - 1)]! : done;
+  return { result: { status: "completed", output, usage: USAGE } };
+}
+
+/** The findings of the next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */
+function playedFindings(key: string, values: Values): Json[] {
+  const verdicts = (values[`FAKE_VERDICT_${key}`] ?? "approve").split(" ");
+  const reviewedCount = noted<{ key: string }>("reviewed").filter((call) => call.key === key).length;
+  const verdict = verdicts[Math.min(reviewedCount, verdicts.length - 1)]!;
+  const findings = VERDICT_FINDINGS[verdict];
+  if (findings === undefined) throw new Error(`an agent in the test process does not play the verdict ${verdict}`);
+  return findings;
+}
+
+/** Commits to `repo` that every tier is the model of the engine `isolated` gives. */
+export function useFakePiModels(repo: string): void {
+  const modelsPath = join(dirname(settings.agentConfigPath()), "models.yaml");
+  // Only one of the two fixtures writes the file.
+  const models = existsSync(modelsPath) ? (Bun.YAML.parse(readFileSync(modelsPath, "utf8")) as string[]) : Object.values(settings.loadDefaults().models);
+  writeFileSync(modelsPath, Bun.YAML.stringify([...models, FAKE_PI_MODEL_ID]));
+  commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
+}
+
+/**
+ * The orchestrator's handoff for the turn's schema; without `FAKE_ORCHESTRATION` it closes nothing.
+ * A turn that may leave the plan as it is wraps the closing (`done`, `closing`); one that must close has no output then.
+ */
+function orchestratorOutput(orchestration: string | undefined, outputSchema: object | undefined): Json | undefined {
+  const isClosingOptional = outputSchema !== undefined && "properties" in outputSchema && "done" in (outputSchema.properties as object);
+  const closing = orchestration === undefined ? undefined : closingParams(orchestration);
+  if (!isClosingOptional) return closing;
+  return closing === undefined ? { done: "" } : { done: "", closing };
+}
+
+/** `orchestration_done`'s params from the knob: a plain summary, or a JSON object of them with plain strings as internal entries. */
+function closingParams(orchestration: string): Json {
+  const given = (orchestration.startsWith("{") ? JSON.parse(orchestration) : { summary: orchestration }) as Record<string, Json>;
+  const entry = (value: Json) => (typeof value === "string" ? { text: value, audience: "internal" } : value);
+  const lists = Object.fromEntries(CLOSING_LISTS.map((name) => [name, ((given[name] ?? []) as Json[]).map(entry)]));
+  return { decisions: [{ decision: "played", reason: "played" }], ...given, ...lists };
 }

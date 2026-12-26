@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The contract between a consumer's tools, the tool server and the code that starts sessions
+- Two optional tool fields: a listing per role (`listingFor`) and ordered calls within a thread (`inOrder`)
 
 Invariants:
 - Only a result's text and images reach the model; UI-only content goes to the consumer
@@ -42,21 +43,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:99-114` |
-| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:116-123` |
+| [`ToolServer`](#interface-ToolServer) | interface | ×3 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:106-121` |
+| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:123-130` |
 | [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:31` |
-| [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:72-77` |
-| [`Tool`](#interface-Tool) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:33-40` |
-| [`ToolContext`](#interface-ToolContext) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:42-54` |
-| [`ToolResult`](#interface-ToolResult) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:56-64` |
+| [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:79-84` |
+| [`Tool`](#interface-Tool) | type | ×1 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:33-47` |
+| [`ToolContext`](#interface-ToolContext) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:49-61` |
+| [`ToolResult`](#interface-ToolResult) | type | ×1 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:63-71` |
 | [`ToolServerOptions`](#interface-ToolServerOptions) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:10-29` |
-| [`UiOnlyPart`](#interface-UiOnlyPart) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:79-91` |
-| [`WakeContext`](#interface-WakeContext) | type | ×1 | ×1 | A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts no… | `packages/harness-bridge/src/tools/types.ts:97` |
-| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:66-70` |
+| [`UiOnlyPart`](#interface-UiOnlyPart) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:86-98` |
+| [`WakeContext`](#interface-WakeContext) | type | ×1 | ×1 | A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts no… | `packages/harness-bridge/src/tools/types.ts:104` |
+| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:73-77` |
 
 <a id="interface-ToolServer"></a>
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:99-114` · interface · ×3 files · ×3 uses
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:106-121` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ToolServer
@@ -64,7 +65,7 @@ export interface ToolServer
 
 <a id="interface-ToolGrant"></a>
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:116-123` · type · ×2 files · ×3 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:123-130` · type · ×2 files · ×3 uses
 
 ```ts
 export type ToolGrant
@@ -80,7 +81,7 @@ export type FixedToken
 
 <a id="interface-ThreadItemPart"></a>
 
-**`ThreadItemPart`** · `packages/harness-bridge/src/tools/types.ts:72-77` · type · ×1 files · ×2 uses
+**`ThreadItemPart`** · `packages/harness-bridge/src/tools/types.ts:79-84` · type · ×1 files · ×2 uses
 
 ```ts
 export type ThreadItemPart
@@ -88,7 +89,7 @@ export type ThreadItemPart
 
 <a id="interface-Tool"></a>
 
-**`Tool`** · `packages/harness-bridge/src/tools/types.ts:33-40` · type · ×1 files · ×2 uses
+**`Tool`** · `packages/harness-bridge/src/tools/types.ts:33-47` · type · ×1 files · ×3 uses
 
 ```ts
 export type Tool
@@ -96,7 +97,7 @@ export type Tool
 
 <a id="interface-ToolContext"></a>
 
-**`ToolContext`** · `packages/harness-bridge/src/tools/types.ts:42-54` · type · ×1 files · ×2 uses
+**`ToolContext`** · `packages/harness-bridge/src/tools/types.ts:49-61` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolContext
@@ -104,7 +105,7 @@ export type ToolContext
 
 <a id="interface-ToolResult"></a>
 
-**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:56-64` · type · ×1 files · ×2 uses
+**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:63-71` · type · ×1 files · ×3 uses
 
 ```ts
 export type ToolResult
@@ -120,7 +121,7 @@ export type ToolServerOptions
 
 <a id="interface-UiOnlyPart"></a>
 
-**`UiOnlyPart`** · `packages/harness-bridge/src/tools/types.ts:79-91` · type · ×1 files · ×1 uses
+**`UiOnlyPart`** · `packages/harness-bridge/src/tools/types.ts:86-98` · type · ×1 files · ×1 uses
 
 ```ts
 export type UiOnlyPart
@@ -128,7 +129,7 @@ export type UiOnlyPart
 
 <a id="interface-WakeContext"></a>
 
-**`WakeContext`** · `packages/harness-bridge/src/tools/types.ts:97` · type · ×1 files · ×1 uses
+**`WakeContext`** · `packages/harness-bridge/src/tools/types.ts:104` · type · ×1 files · ×1 uses
 
 ```ts
 export type WakeContext
@@ -139,7 +140,7 @@ no turn on an idle session, unless its harness cannot take context while idle.
 
 <a id="interface-ToolImage"></a>
 
-**`ToolImage`** · `packages/harness-bridge/src/tools/types.ts:66-70` · type · ×0 files · ×0 uses
+**`ToolImage`** · `packages/harness-bridge/src/tools/types.ts:73-77` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolImage

@@ -5,6 +5,4 @@
 name: coder
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, write, edit, bash, grep, find, ls]
-serverTools:
-  factory: [factory, feedback, map_read, map_write, factory_ask_supervisor, factory_note, app, browser]
 ---

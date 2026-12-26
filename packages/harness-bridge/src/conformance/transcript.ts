@@ -1,10 +1,11 @@
 // Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their
-// results, and pages that together yield every item once; an unknown session rejects `not_found`.
+// results, and pages that together yield every item once, also after skipped ones; an unknown session rejects
+// `not_found`.
 // Items the suite does not name (e.g. `native`) may sit between the ones it checks.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { EngineError, type AgentDefinition, type SessionId, type TranscriptItem, type TurnId } from "harness-bridge";
 
-import { useEngine, type ConformanceSubject } from "./subject";
+import { rejectionOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const SESSION_SETUP_TIMEOUT_MS = 4 * TURN_TIMEOUT_MS;
@@ -117,6 +118,18 @@ export function registerTranscriptSuite(subject: ConformanceSubject): void {
         page = await engine().transcript(session, { cursor: page.nextCursor, limit: PAGE_LIMIT });
       }
       expect(paged).toEqual(whole.items);
+    });
+
+    test("skip leaves out the first items, a cursor goes on from there, and the two together reject invalid_input", async () => {
+      const { items } = await engine().transcript(session);
+      const first = await engine().transcript(session, { skip: 1, limit: PAGE_LIMIT });
+      const rest = await engine().transcript(session, { cursor: first.nextCursor! });
+      expect([...first.items, ...rest.items]).toEqual(items.slice(1));
+      expect(await engine().transcript(session, { skip: 0 })).toEqual({ items, nextCursor: null });
+      expect(await engine().transcript(session, { skip: items.length + 1 })).toEqual({ items: [], nextCursor: null });
+      for (const options of [{ skip: -1 }, { skip: 1, cursor: first.nextCursor! }]) {
+        expect(await rejectionOf(engine().transcript(session, options))).toMatchObject({ code: "invalid_input" });
+      }
     });
 
     test("an unknown session rejects not_found", async () => {

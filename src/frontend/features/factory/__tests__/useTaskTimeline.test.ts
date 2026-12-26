@@ -33,7 +33,7 @@ const ENTRIES: FactoryTimelineEntry[] = [
   entry("round", { round: 2, trigger: "gates" }),
   entry("state", { state: "running", round: 2, reason: "gates" }),
   gate(2, 0),
-  entry("review", { round: 2, status: "ok", approved: true, findings: [], model: "haiku", sessionFile: "/r.jsonl", usage: USAGE, wallMs: 4000 }),
+  entry("review", { round: 2, status: "ok", approved: true, findings: [], model: "haiku", usage: USAGE, wallMs: 4000 }),
   entry("state", { state: "merging", round: 2, reason: "approved" }),
   entry("merge", { ok: true, commit: "0123456789abcdef", error: "", depsSynced: false }),
   entry("state", { state: "done", round: 2, reason: "merged" }),
@@ -64,7 +64,7 @@ describe("groupTimeline", () => {
   })
 
   it("sums the usage of every review as the core counts it: uncached input", () => {
-    const review = (round: number) => entry("review", { round, status: "ok", approved: false, findings: [], model: "haiku", sessionFile: "", usage: USAGE, wallMs: 1 })
+    const review = (round: number) => entry("review", { round, status: "ok", approved: false, findings: [], model: "haiku", usage: USAGE, wallMs: 1 })
     expect(groupTimeline([review(1), review(2)]).review).toEqual({ input: 2 * USAGE.input, output: 2 * USAGE.output, cost: 0.5 })
   })
 

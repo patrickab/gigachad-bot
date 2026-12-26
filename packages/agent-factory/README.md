@@ -26,7 +26,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **central branch** | Forks from a target (the repository's target branch or another central branch), collects work, is kept up with the target and lands on it as a whole: a plan, a wave and a workspace each have one. How the three differ: "What plans, waves and workspaces differ in" |
 | **central worktree** | The folder where a central branch is checked out: a plan's lies outside the pi-slots, a workspace's is its `path`, shared by all sessions working in it; a wave has none |
 | **task worktree** | One coder's own copy, on the task's branch; it merges into the central branch, or for a lone task into the target. No central branch itself |
-| **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
+| **thread** | An agent run in the Pi engine; every agent of the factory is one ([Agents are engine threads](#agents-are-engine-threads)) |
 
 ## Invariants every step keeps
 
@@ -192,8 +192,28 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
 - On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
-- Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs new waves' agents and agents outside a wave on it: a wave keeps the way it was declared with, a session the way it began, and a thread agent fails when the engine cannot be reached. Without the key the tool server uses the Pi service that already runs at the default place, never starting or replacing it
+- A running engine service (harness-bridge's Pi engine), or the key `engine` in `<home>/agents.yaml`; an agent fails when the engine cannot be reached
+  - Without the key: the service that already runs at the default place (`<agent dir>/harness-bridge`, gigachad's) is used, never started or replaced
+  - With it: `engine: {agentDir?, stateDir?, piCommand?}`, `connectPi`'s defaults for what is left out; the service of those places is started detached when none runs
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
+
+## Agents are engine threads
+
+Every coder, documenter, reviewer, orchestrator, architect, scout and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
+
+- the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
+- the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
+- a `factory` tool answer above 20 KB with its middle removed and the full text in a file the result names
+- as a reviewer, a fresh thread for every review, with earlier verdicts as text
+
+A task or wave that ran on a Pi process goes on in a new thread, whose first message holds its request or brief and then the message at hand.
+
+**Back to a release with Pi processes** (`cd packages/agent-factory`):
+
+- `bun src/release.ts rollback <repo>` while that release is still `previous`, i.e. one promotion lies between
+- `rollback` is a stopgap: the next factory landing on master that changes this package, or a catch-up with another host's, promotes master's thread release again, and any second promotion replaces `previous`
+- Lasting, and the only way once `previous` is another release: land a revert on master (it may conflict with later work); that landing promotes it, with no promote by hand
+- No command goes further back than `previous`: `promote` only moves forward. An older release's 30 days installed (`RELEASE_KEPT_MS`, longer while in use) only keep its processes and waves running
 
 ## Where state lives
 
@@ -232,15 +252,15 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 
-`defaults.yaml`'s `agents` sets the extensions every factory pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
+`defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 
-Role files `roles/<role>.role.md` hold a reading role's fixed prompt (shared by Pi and threads), read-only built-in tools, served `factory` tools and `handoff` schema. A thread gets the system prompt, extensions and tools of its role's Pi process (`src/agents/thread-agent.ts`); no place file applies.
+Role files `roles/<role>.role.md` hold a reading role's fixed prompt and built-in tools. A role's tools are changed in its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format in the TypeScript schema beside the code that takes the answer. What a thread starts with: `src/agents/thread-agent.ts`.
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
-**Coder threads** (`engine.agents` true):
-- `roles/coder.role.md` holds the coder's and documenter's built-in and served tools (no prompt, no `handoff`); `harnesses` in `agents.yaml` (tier → harness; Pi: `pi-bare` only)
-- The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline, all as on Pi
+**Coder threads**:
+- `roles/coder.role.md` holds the coder's and documenter's built-in tools (no prompt); `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
+- The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline
 - `ask` and `note` go to the task's outbox, drained at each run end; an ask ends the turn and rests the task until answered
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)
 
@@ -249,7 +269,7 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
-- Notices (`src/pi/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
+- Notices (`src/actions/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
 
 **Engine session without a binding** (a coding thread that started factory work):
 - Its own Pi process delivers its notices while it runs, as in a terminal

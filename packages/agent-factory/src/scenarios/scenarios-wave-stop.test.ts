@@ -54,35 +54,41 @@ import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   const results: string[] = [];
+  /** The minor finding reaches no fix task: a later review can only have it from the earlier verdict. */
+  const rejection = verdict({ file: "b.txt", severity: "major", text: "WRITE e.txt" }, { file: "b.txt", severity: "minor", text: "MINOR-OF-REVIEW-1" });
   scenario(
-    "S9 a wave runner stopped mid-review: the notifier retries it once, which lands it; no resumed review sees an earlier review's tool output",
-    ({ role, prompt }) => (role === "reviewer" ? [{ name: "read_diff", args: {} }] : prompt.includes("WRITE b.txt") ? [write("b.txt", "DIFF-SECRET\n")] : undefined),
+    "S9 a wave runner stopped mid-review: the notifier retries it once, which lands it; a later review gets the earlier verdict, never an earlier review's diff",
+    (call) => {
+      if (call.role === "reviewer") return [{ name: "read_diff", args: {} }];
+      return call.prompt.includes("WRITE b.txt") ? [write("b.txt", "DIFF-SECRET\n")] : writesNamed(call);
+    },
     async (c) => {
       await c.act("repos.add");
       const before = c.git("rev-parse", "main");
       const { wave } = await c.act("waves.start", { tag: "s9", title: "feat: wave", request: "review", tasks: [{ key: "x", title: "feat: add b", request: "WRITE b.txt" }] });
-      await c.until(() => results.length > 0);
+      // The first review rejects, the review of the fixed wave is held.
+      await c.until(() => results.length > 1);
       await terminate(wave.id);
       // The notifier retries the interrupted wave itself, once.
-      await c.until(() => c.notices.length > 0);
+      await c.until(() => events(c.notices).includes(`retry:${wave.id}`));
       release();
       await c.wait({ wave: wave.id });
       expect((await c.act("waves.get", { id: wave.id })).wave.stage).toBe("merged");
       expect([c.git("rev-parse", "main~1"), c.git("show", "main:b.txt")]).toEqual([before, "DIFF-SECRET"]);
-      await c.until(() => c.notices.length > 1);
-      expect(events(c.notices)).toEqual([`retry:${wave.id}`, `wave:${wave.id}:merged`]);
-      // The review cut short and its retry (no fit pass for a one-task wave): the retry resumes the session with the
-      // earlier tool result (read_diff), never its text.
-      expect(results.every((result) => result.includes("DIFF-SECRET"))).toBe(true);
-      const reviews = c.calls.filter((call) => call.role === "reviewer").map((call) => (JSON.parse(call.request) as { messages: { role: string }[] }).messages);
-      expect(reviews.map((messages) => messages.filter((message) => message.role === "tool").length)).toEqual([0, 1]);
-      for (const messages of reviews) expect(JSON.stringify(messages)).not.toContain("DIFF-SECRET");
+      await c.until(() => events(c.notices).includes(`wave:${wave.id}:merged`));
+      // The fix task's quiet line is left out: it is not told on every run.
+      expect(events(c.notices).filter((event) => !event.endsWith(":fix"))).toEqual([`retry:${wave.id}`, `wave:${wave.id}:merged`]);
+      // The rejected review, the one cut short and its retry: each of the later two starts afresh.
+      const reviewStarts = c.calls.filter((call) => call.role === "reviewer").map((call) => call.request);
+      expect(reviewStarts.map((request) => request.includes("MINOR-OF-REVIEW-1"))).toEqual([false, true, true]);
+      for (const request of reviewStarts) expect(request).not.toContain("DIFF-SECRET");
     },
     {
       afterTool: async ({ role, prompt }) => {
         if (role !== "reviewer") return undefined;
         results.push(prompt);
-        if (results.length > 1) return verdict();
+        if (results.length === 1) return rejection;
+        if (results.length > 2) return verdict();
         await held;
         return undefined;
       },

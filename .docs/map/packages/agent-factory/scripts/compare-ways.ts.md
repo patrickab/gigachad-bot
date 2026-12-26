@@ -28,11 +28,19 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/agent-contexts.ts`](../src/agents/agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../src/agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/metrics.ts`](../src/agents/metrics.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](../src/agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](../src/agents/session-figures.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../src/agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../src/answers.ts.md)
+- [`packages/agent-factory/src/base/config.ts`](../src/base/config.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../src/base/run-facts.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](../src/base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../src/base/util.ts.md)
 - [`packages/agent-factory/src/core.ts`](../src/core.ts.md)
+- [`packages/agent-factory/src/pool/launch-record.ts`](../src/pool/launch-record.ts.md)
+- [`packages/agent-factory/src/task/reviewer.ts`](../src/task/reviewer.ts.md)
+- [`packages/agent-factory/src/wave/contracts.ts`](../src/wave/contracts.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../src/wave/orchestrator.ts.md)

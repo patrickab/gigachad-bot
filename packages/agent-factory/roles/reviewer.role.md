@@ -4,42 +4,6 @@
 name: reviewer
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, grep, find, ls, bash]
-serverTools:
-  factory: [factory, read_diff, app, browser, scout, feedback, notify_supervisor]
-# The submit_verdict parameters (VERDICT_PARAMS, src/pi/reviewer-tool.ts): a thread ends with them as its handoff.
-handoff:
-  type: object
-  properties:
-    findings:
-      type: array
-      description: "Every problem found, an empty list when the change is fine"
-      items:
-        type: object
-        properties:
-          file: { type: string, minLength: 1, description: "Path relative to the repository root" }
-          line: { type: [integer, "null"], description: "Line in the new version of the file, null when no single line applies" }
-          severity:
-            type: string
-            enum: [blocker, major, minor]
-            description: "blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects"
-          text: { type: string, minLength: 1, description: "What breaks and why, one or two sentences" }
-          unchanged: { type: boolean, description: "true when this finding is that the file is missing from the change or unchanged: the factory checks it against the change's paths" }
-        required: [file, line, severity, text]
-        additionalProperties: false
-    ui_checks:
-      type: array
-      description: "The UI checks run in the running preview; they never reject on their own: a failing one also needs a blocker finding"
-      items:
-        type: object
-        properties:
-          check: { type: string, minLength: 1, description: "What was exercised in the preview: a UI check the review lists, under its name, or one you chose" }
-          result: { type: string, enum: [passed, failed, not_checked], description: "passed, failed, or not_checked when it could not be run" }
-          screenshot: { type: string, description: "Absolute path of the screenshot of a failing check: required when result is failed" }
-          detail: { type: string, description: "What was seen, or why it was not checked" }
-        required: [check, result]
-        additionalProperties: false
-  required: [findings]
-  additionalProperties: false
 ---
 ## Factory reviewer
 

@@ -3,7 +3,7 @@
  * becomes the factory's supervisor: `grants.issue`, `grants.bind`, `grants.revoke` of an MCP grant of the tool server
  * (`agents/tool-server.ts`). No view, so no agent role is offered them; called as `factory <action> '<json>' --call`.
  */
-import { arr, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { arr, oneOf, opt, str } from "harness-bridge/schema";
 import { bindGrant, issueGrant, revokeGrant, revokeSession } from "../agents/tool-server.ts";
 import { FactoryError } from "../base/util.ts";
 import { action, namespace } from "./action.ts";

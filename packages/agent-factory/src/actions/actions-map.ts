@@ -1,5 +1,5 @@
 /** The map namespace: `map.agentView`, what an agent of a role sees of a repository's map (`agentMapView`), part by part with token estimates. */
-import { oneOf, opt } from "@earendil-works/pi-schema";
+import { oneOf, opt } from "harness-bridge/schema";
 import { action, namespace, REPO, repoPath } from "./action.ts";
 import { agentMapView } from "../agents/context-map.ts";
 import { MAP_VIEW_ROLES } from "../answers.ts";

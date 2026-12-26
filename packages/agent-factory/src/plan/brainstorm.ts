@@ -23,7 +23,7 @@ import { choice, line, lines, Log, number, priority, record, Role, schema, text,
 import { BRAINSTORM_RECORDS, type BrainstormLog, type BrainstormLook, type BrainstormRecordName, FEEDBACK_KINDS } from "../answers.ts";
 import { withLock } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { FactoryError, writeAtomic } from "../base/util.ts";
 import { requirePlanLinks } from "./plan-links.ts";
 

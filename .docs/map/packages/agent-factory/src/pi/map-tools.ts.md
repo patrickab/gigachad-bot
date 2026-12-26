@@ -1,31 +1,19 @@
 # `packages/agent-factory/src/pi/map-tools.ts`
 
-The tools with which agents read and write the repository's map of directory overviews and file notes
+Offers a Pi session the tools that read and write the repository's map.
 
-The map is a stored description of what each directory and file is for, so agents need not explore the code again every time. These tools give agents access to it, tie each write to the agent that made it, and log how the map is used so its worth can be measured.
+The tools themselves are defined with the factory's actions, which agent threads use too. This registers them in Pi: reading and writing for a task's session, reading alone for a supervisor's.
 
 Consumes:
-- The memory-store package's repo map: views, writes, staleness checks and the reader and writer rules, embedded unchanged
-- From its caller: the map store, commit, author, plan and session, asked at every call
+- The map tools' specifications
+- From its caller: the store, commit, author, plan and session, asked at every call
 
 Provides:
-- `map_read` and `map_write` for Pi sessions, and Pi-free specifications of both for the agent tool table
-- A supervisor's read-only `map_read` on its checkout at HEAD, which logs nothing
-- Map-use log lines for directory reads and for writes, those the map refuses included, when the agent's plan has a store; a call that fits no mode logs nothing
-- A scout's accepted writes in its written log
-
-Invariants:
-- Store, commit and author never come from the model
-- A `map_write` call must carry the fields of exactly one mode, else nothing is written
-- A caller with a list of writable directories is refused any other directory's overview; file notes are not limited by it
-- In a batch a refused note blocks no other, and answer and map-use lines keep the given order
+- `map_read` and `map_write` for a task's Pi session
+- A supervisor's read-only `map_read` on its checkout at HEAD, which can register hidden
 
 Facts:
-- Notes are checked against the working tree, while views are read at the context's commit
-- A batch is checked against one read of the working tree; when that read fails, the call is an error and every note is logged as refused
-- A batch is refused as a whole, with nothing logged, when it is empty, too long or names a file twice
-- A batch with refused notes is not an error result: the refusals stand in its text and details
-- A batch's map-use lines are recorded together after all its notes are written
+- A thrown error of a tool is turned into an error result naming the tool
 
 ## Directory
 
@@ -33,14 +21,11 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
-- [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
-- [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
 
 ## Imported by
 
-- [`packages/agent-factory/src/pi/agent-tools.ts`](agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
@@ -49,96 +34,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mapToolContext`](#interface-mapToolContext) | function | ×2 | ×4 | The map context of the repository `cwd` is a checkout of, at `commit`. | `packages/agent-factory/src/pi/map-tools.ts:64-66` |
-| [`registerSupervisorMapRead`](#interface-registerSupervisorMapRead) | function | ×2 | ×2 | A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD; no plan, so nothing is… | `packages/agent-factory/src/pi/map-tools.ts:360-362` |
-| [`MAP_TOOL_SPECS`](#interface-MAP_TOOL_SPECS) | constant | ×1 | ×2 | The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. | `packages/agent-factory/src/pi/map-tools.ts:324-345` |
-| [`MapTool`](#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/map-tools.ts:72` |
-| [`MapToolContext`](#interface-MapToolContext) | type | ×1 | ×6 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/pi/map-tools.ts:57` |
-| [`registerMapTools`](#interface-registerMapTools) | function | ×1 | ×1 | Registers the map tools `names`; `context` is asked at every call. | `packages/agent-factory/src/pi/map-tools.ts:353-355` |
-| [`MAP_TOOLS`](#interface-MAP_TOOLS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/map-tools.ts:47` |
-| [`MapAgent`](#interface-MapAgent) | type | ×0 | ×0 | Who calls the map tools: its role, the author its writes name, its plan (null: none) and pi session. | `packages/agent-factory/src/pi/map-tools.ts:51` |
-| [`MapToolName`](#interface-MapToolName) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/map-tools.ts:48` |
-
-<a id="interface-mapToolContext"></a>
-
-**`mapToolContext`** · `packages/agent-factory/src/pi/map-tools.ts:64-66` · function · ×2 files · ×4 uses
-
-```ts
-export async function mapToolContext(cwd: string, commit: string, agent: MapAgent): Promise<MapToolContext>
-```
-
-The map context of the repository `cwd` is a checkout of, at `commit`.
+| [`registerSupervisorMapRead`](#interface-registerSupervisorMapRead) | function | ×2 | ×2 | A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD. | `packages/agent-factory/src/pi/map-tools.ts:50-52` |
+| [`registerMapTools`](#interface-registerMapTools) | function | ×1 | ×1 | Registers the map tools `names`; `context` is asked at every call. | `packages/agent-factory/src/pi/map-tools.ts:43-45` |
 
 <a id="interface-registerSupervisorMapRead"></a>
 
-**`registerSupervisorMapRead`** · `packages/agent-factory/src/pi/map-tools.ts:360-362` · function · ×2 files · ×2 uses
+**`registerSupervisorMapRead`** · `packages/agent-factory/src/pi/map-tools.ts:50-52` · function · ×2 files · ×2 uses
 
 ```ts
 export function registerSupervisorMapRead(pi: ExtensionAPI, exposure: ToolExposure = "direct"): void
 ```
 
-A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD; no plan, so nothing is logged.
-
-<a id="interface-MAP_TOOL_SPECS"></a>
-
-**`MAP_TOOL_SPECS`** · `packages/agent-factory/src/pi/map-tools.ts:324-345` · constant · ×1 files · ×2 uses
-
-```ts
-export const MAP_TOOL_SPECS
-```
-
-The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too.
-
-<a id="interface-MapTool"></a>
-
-**`MapTool`** · `packages/agent-factory/src/pi/map-tools.ts:72` · type · ×1 files · ×1 uses
-
-```ts
-export type MapTool<Params, Context>
-```
-
-<a id="interface-MapToolContext"></a>
-
-**`MapToolContext`** · `packages/agent-factory/src/pi/map-tools.ts:57` · type · ×1 files · ×6 uses
-
-```ts
-export type MapToolContext
-```
-
-`writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded.
+A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD.
 
 <a id="interface-registerMapTools"></a>
 
-**`registerMapTools`** · `packages/agent-factory/src/pi/map-tools.ts:353-355` · function · ×1 files · ×1 uses
+**`registerMapTools`** · `packages/agent-factory/src/pi/map-tools.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerMapTools(pi: ExtensionAPI, names: readonly MapToolName[], context: MapContextOf): void
 ```
 
 Registers the map tools `names`; `context` is asked at every call.
-
-<a id="interface-MAP_TOOLS"></a>
-
-**`MAP_TOOLS`** · `packages/agent-factory/src/pi/map-tools.ts:47` · constant · ×0 files · ×0 uses
-
-```ts
-export const MAP_TOOLS
-```
-
-<a id="interface-MapAgent"></a>
-
-**`MapAgent`** · `packages/agent-factory/src/pi/map-tools.ts:51` · type · ×0 files · ×0 uses
-
-```ts
-export type MapAgent
-```
-
-Who calls the map tools: its role, the author its writes name, its plan (null: none) and pi session.
-
-<a id="interface-MapToolName"></a>
-
-**`MapToolName`** · `packages/agent-factory/src/pi/map-tools.ts:48` · type · ×0 files · ×0 uses
-
-```ts
-export type MapToolName
-```

@@ -52,9 +52,10 @@
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
     resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
-  - `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed. On every worker:
-    a registered or adopted thread, an archived read-only import (`lib.thread_owners.thread_changes`) and a change of
-    a thread's secret requests, each announced through Postgres by its own write
+  - `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed, or that a factory
+    agent's thread left the lists. On every worker:
+    a registered, adopted or hidden thread, an archived read-only import (`lib.thread_owners.thread_changes`) and a
+    change of a thread's secret requests, each announced through Postgres by its own write
   - Only on the sockets of this process: after a route changed a summary in the engine or deleted a thread, and for the
     `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
     announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is open) the
@@ -630,9 +631,13 @@ def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
     return any(thread_id in connection.subscriptions for connection in _connections_by_user.get(user_id, ()))
 
 
+def _is_change_announced_to(user_id: UUID, thread_id: str) -> bool:
+    return ThreadOwners(deps.get_postgres_pool(), user_id).is_change_announced(thread_id)
+
+
 async def _announce_to_owner(thread_id: str) -> None:
     for user_id in _users_with_sockets():
-        if await asyncio.to_thread(_is_listed_for, user_id, thread_id):
+        if await asyncio.to_thread(_is_change_announced_to, user_id, thread_id):
             announce_changed(user_id, thread_id)
 
 

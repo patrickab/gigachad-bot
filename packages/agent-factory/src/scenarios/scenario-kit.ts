@@ -1,29 +1,36 @@
 /**
  * The scenario kit: a factory run end to end in a temp dir of its own. Real git, the real runners, the real `pi` with
  * the real plugin; only the model is faked, by a local OpenAI-compatible server that answers from the scenario's script.
+ * The agents are threads of an engine of the case's own, with its tool server.
  *
  * - `scenario(name, script, body)`: a `test` whose body gets a `Case`: its dir, a repo, `act` (= `callAction` with the
  *   repo as cwd and the case's origin), `until` (the notifier looks before each check) and `wait` (`tasks.wait`), both
  *   until the scenario's deadline (`SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS`), the notices its origin got, the model calls seen. The environment
  *   (`PI_CODING_AGENT_DIR`, `HOME`, `GIGACHAD_MACHINE_FILE`, git identity, `PI_OFFLINE`) is the case's while the body runs, restored after; its
- *   runners are stopped and the server closed
+ *   runners, tool server and engine service (which ends its Pi processes) are stopped and the server closed
  * - A scenario waits with `wait` and `until`, never for a fixed shorter time: the scenarios run beside each other, and on
  *   a busy machine one cold start of a runner and its `pi` passes 30 s
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); any
- *   other asks the script, with the role (`reviewer` when `submit_verdict` is offered), the text of the last message and
- *   the request. A script that returns nothing ends the turn
+ *   other asks the script, with the role (`reviewer` when `submit_verdict` or `read_diff` is offered), the text of the
+ *   last message and the request. A script that returns nothing ends the turn
+ * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`,
+ *   and has no `submit_verdict`: its reviewer's call of it is answered as the JSON text the thread hands off
  */
-import { registerRepo } from "../base/settings.ts";
+import { registerRepo } from "../base/home.ts";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
-import { git, removeHome, setMachine, stopPiSlotHosts, until } from "../task/core-test-kit.ts";
+import { git, removeHome, restoreEnv, setMachine, stopToolServer, until } from "../task/core-test-kit.ts";
+import { stopService } from "../../../harness-bridge/src/pi/client.ts";
+import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
+import { closeEngine } from "../base/engine.ts";
+import { VERDICT_TOOL } from "../task/reviewer.ts";
 import { liveRunners, stopRunners } from "../task/launch.ts";
 import { writeStore, type StoreSeed } from "../base/store-test-kit.ts";
 import type { Notice } from "../notify/notify.ts";
-import { startNotifier } from "../pi/notifier.ts";
+import { startNotifier } from "../actions/notifier.ts";
 import { listTasks } from "../task/tasks.ts";
 import { liveWaveRunners, stopWaveRunners, listWaves } from "../wave/wave-store.ts";
 
@@ -61,10 +68,11 @@ export interface Case {
 /** Only ends a scenario that hangs: one that takes 45 s passes 105 s on a machine loaded five times over its cores. */
 const SCENARIO_TIMEOUT_MS = 300_000;
 /**
- * Time a scenario keeps after its last wait for its cleanup: `stopAll` gives each live runner up to 10 s to end after
- * SIGTERM (`stopProcesses`), then `removeHome` deletes the case's dir.
+ * Time a scenario keeps after its last wait for its cleanup: `stopAll` gives each live runner and the tool server up to
+ * 10 s to end after SIGTERM (`stopProcesses`) and stops the engine service with its Pi processes, then `removeHome`
+ * deletes the case's dir.
  */
-const CLEANUP_MARGIN_MS = 15_000;
+const CLEANUP_MARGIN_MS = 45_000;
 /** The least `timeoutMs` `tasks.wait` takes (`WAIT_TIMEOUT_MS`). */
 const MIN_WAIT_MS = 1000;
 
@@ -78,7 +86,13 @@ const FAKE_MODEL_SETTINGS = "settings:\n  models: { mini: fake/m, small: fake/m,
  * not the one the user runs.
  */
 const isUsersPiDir = (dir: string): boolean => basename(dir) !== "shims" && !dir.endsWith("node_modules/.bin") && existsSync(join(dir, "pi"));
-const PI_DIR = (process.env.PATH ?? "").split(":").find(isUsersPiDir);
+const PI_DIR = findUsersPiDir();
+
+function findUsersPiDir(): string {
+  const dir = (process.env.PATH ?? "").split(":").find(isUsersPiDir);
+  if (dir === undefined) throw new Error("no `pi` on PATH to run the scenarios with");
+  return dir;
+}
 
 export const write = (path: string, content: string): ToolCall => ({ name: "write", args: { path, content } });
 export const bash = (command: string): ToolCall => ({ name: "bash", args: { command } });
@@ -100,6 +114,19 @@ function lastText(messages: { role: string; content: unknown }[]): string {
   return Array.isArray(content) ? content.map((part: { text?: string }) => part.text ?? "").join("") : "";
 }
 
+const isReviewerOffered = (offered: Set<string>): boolean => offered.has(VERDICT_TOOL) || offered.has(`${SERVER_TOOL_PREFIX}read_diff`);
+
+/** `reply` in the terms of the request: tools under the names it offers, a verdict it offers no tool for as text. */
+function asOffered(reply: Reply, offered: Set<string>): Reply {
+  if (typeof reply === "string") return reply;
+  const handoff = reply.find((tool) => tool.name === VERDICT_TOOL && !offered.has(VERDICT_TOOL));
+  if (handoff !== undefined) return JSON.stringify(handoff.args);
+  return reply.map((tool) => {
+    const serverName = `${SERVER_TOOL_PREFIX}${tool.name}`;
+    return offered.has(serverName) ? { ...tool, name: serverName } : tool;
+  });
+}
+
 function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
   let n = 0;
   const chunk = (delta: unknown, finish: string | null) =>
@@ -109,14 +136,15 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
     async fetch(request) {
       const text = await request.text();
       const body = JSON.parse(text) as { messages: { role: string; content: unknown }[]; tools?: { function: { name: string } }[] };
-      const call = { role: (body.tools ?? []).some((tool) => tool.function.name === "submit_verdict") ? "reviewer" : "coder", prompt: lastText(body.messages), request: text } as const;
+      const offered = new Set((body.tools ?? []).map((tool) => tool.function.name));
+      const call = { role: isReviewerOffered(offered) ? "reviewer" : "coder", prompt: lastText(body.messages), request: text } as const;
       let reply: Reply | undefined;
       if (body.messages.at(-1)?.role === "tool") reply = await afterTool?.(call);
       else {
         calls.push(call);
         reply = await script(call);
       }
-      reply ??= "done";
+      reply = asOffered(reply ?? "done", offered);
       const events =
         typeof reply === "string"
           ? [chunk({ role: "assistant", content: reply }, null), chunk({}, "stop")]
@@ -140,11 +168,20 @@ export async function terminate(id: string): Promise<void> {
   for (const pid of pids) process.kill(pid, "SIGTERM");
 }
 
-async function stopAll(): Promise<void> {
-  // Wave runners first: they would start tasks while the tasks' runners stop.
-  for (const wave of await listWaves({ scope: "all" })) await stopWaveRunners(wave.declaration.id);
-  for (const record of await listTasks()) await stopRunners(record);
-  await stopPiSlotHosts();
+/**
+ * Stops all the case started, each before what it uses: runners, then the tool server, then the engine service.
+ * `closeEngine` also lets the next case connect: the test process keeps one engine connection, to the last case's engine.
+ */
+async function stopAll(engineStateDir: string): Promise<void> {
+  try {
+    // Wave runners first: they would start tasks while the tasks' runners stop.
+    for (const wave of await listWaves({ scope: "all" })) await stopWaveRunners(wave.declaration.id);
+    for (const record of await listTasks()) await stopRunners(record);
+  } finally {
+    await closeEngine();
+    await stopToolServer();
+    await stopService(engineStateDir);
+  }
 }
 
 export interface Setup {
@@ -177,10 +214,13 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       mkdirSync(join(agent, "factory"), { recursive: true });
       writeFileSync(
         join(agent, "models.json"),
-        JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${server.port}/v1`, api: "openai-completions", apiKey: "local", models: [{ id: "m", name: "m", reasoning: false, input: ["text"], cost: { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }, contextWindow: 100000, maxTokens: 1000 }] } } }),
+        JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${server.port}/v1`, api: "openai-completions", apiKey: "local", models: [{ id: "m", name: "m", reasoning: true, input: ["text"], cost: { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }, contextWindow: 100000, maxTokens: 1000 }] } } }),
       );
       writeFileSync(join(agent, "settings.json"), JSON.stringify({ defaultProvider: "fake", defaultModel: "m", packages: [ROOT] }));
       writeFileSync(join(agent, "factory", "models.yaml"), "- fake/m\n");
+      const engineStateDir = join(dir, "engine");
+      const engine = { agentDir: agent, stateDir: engineStateDir, piCommand: [join(PI_DIR, "pi")] };
+      writeFileSync(join(agent, "factory", "agents.yaml"), Bun.YAML.stringify({ engine }));
       Object.assign(process.env, {
         HOME: dir,
         PI_CODING_AGENT_DIR: agent,
@@ -195,7 +235,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       setMachine({}, dir);
       // The real `pi` first; never the real `agent-worktree`: the factory makes the worktree with git.
       const worktreeTool = dirname(Bun.which("agent-worktree") ?? "/nonexistent/x");
-      process.env.PATH = [PI_DIR ?? "", ...(process.env.PATH ?? "").split(":")].filter((path) => path !== "" && path !== worktreeTool).join(":");
+      process.env.PATH = [PI_DIR, ...(process.env.PATH ?? "").split(":")].filter((path) => path !== "" && path !== worktreeTool).join(":");
       process.env.MEMORY_STORE_ROOT = join(dir, "stores");
       writeStore(join(dir, "stores"), "plan", setup.store ?? { memories: {}, docs: {} });
       const addRepo = async (name: string): Promise<string> => {
@@ -229,11 +269,13 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
         });
       } finally {
         notifier.stop();
-        await stopAll();
-        server.stop(true);
-        for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
-        Object.assign(process.env, saved);
-        removeHome(dir);
+        try {
+          await stopAll(engineStateDir);
+        } finally {
+          server.stop(true);
+          restoreEnv(saved);
+          removeHome(dir);
+        }
       }
     },
     SCENARIO_TIMEOUT_MS,

@@ -274,7 +274,7 @@ describe("waves", () => {
       };
       const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
       try {
-        writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+        writeFileSync(agentConfigPath(), pi.agentsYaml());
         const taskReviewLast = await launchHangingReviewer("task-review");
         expect((await getWave(id)).silentSince).toBe(taskReviewLast);
 

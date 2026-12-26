@@ -1,4 +1,4 @@
-/** Starting and deleting a task (`launch.ts`) with real git and the kit's fake `pi`; only `launchTask` starts real runners. */
+/** Starting and deleting a task (`launch.ts`) with real git; only `launchTask` starts real runners, whose coders are threads of the fake Pi engine. */
 import { describe, expect, test } from "bun:test";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
@@ -7,7 +7,10 @@ import { caseDir, fakeRecord, git, ID_1, makeRepo, runnerEnded, until, useCoreFi
 import { deleteTask, launchTask, stackCommit, taskInboxPath } from "./launch.ts";
 import { runCommand } from "../base/run.ts";
 import { listTasks, tasksDir, taskStart, writeTask } from "./tasks.ts";
+import { sessionThread } from "../agents/agent-runs.ts";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 
 /** A repo with `factory.yaml` committed as `config` (none: null). */
@@ -23,6 +26,8 @@ function repoWith(config: string | null, name = "repo"): string {
 describe("launchTask", () => {
   test("a branch on the base commit and the record; the task still targets its branch", async () => {
     const repo = makeRepo();
+    agents.isolated();
+    useFakePiModels(repo);
     git(repo, "checkout", "--quiet", "-b", "feature");
     writeFileSync(join(repo, "f.txt"), "f\n");
     git(repo, "add", "-A");
@@ -42,10 +47,14 @@ describe("launchTask", () => {
     expect([record.tag, record.plan, record.wave]).toEqual([userInfo().username, null, null]);
     expect(await listTasks()).toEqual([record]);
     await until(() => runnerEnded(record));
+    expect(await sessionThread({ dir: record.sessionDir, id: record.sessionId })).not.toBeNull();
   });
 
   test("the record holds no start command; its start file existed before it", async () => {
-    const record = await launchTask({ repo: makeRepo(), target: "main", title: "Add b", request: "add b.txt" });
+    const repo = makeRepo();
+    agents.isolated();
+    useFakePiModels(repo);
+    const record = await launchTask({ repo, target: "main", title: "Add b", request: "add b.txt" });
 
     const [listed] = await listTasks();
     expect(listed).not.toHaveProperty("start");
@@ -63,7 +72,7 @@ describe("launchTask", () => {
 
   test("a start whose agent cannot run leaves neither the branch nor the record", async () => {
     const repo = makeRepo();
-    process.env.FAKE_PI_EXIT = "1";
+    agents.unreachable();
     await expect(launchTask({ repo, target: "main", title: "Broken", request: "r" })).rejects.toThrow();
     expect(git(repo, "branch", "--list", "broken-*")).toBe("");
     expect(await listTasks()).toEqual([]);

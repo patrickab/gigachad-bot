@@ -13,7 +13,6 @@ import {
   readMachineStalled,
   readMemoryAvailableBytes,
   stalledShare,
-  trackMemoryPeak,
   unitsInGroup,
   usageBetween,
 } from "./control-group.ts";
@@ -69,10 +68,6 @@ describe("usageBetween", () => {
   ])("is unknown where %s side is", (_side, first, last) => {
     expect(usageBetween(first, last)).toEqual(UNKNOWN);
   });
-});
-
-test("the memory peak of a group that is gone is unknown", () => {
-  expect(trackMemoryPeak(join(dir, "gone")).end()).toBeNull();
 });
 
 describe("stalled time and memory", () => {

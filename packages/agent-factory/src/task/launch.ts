@@ -19,7 +19,10 @@ import type { Settings, State, StoredSettings, TaskRole, ThinkingLevel, Tier } f
 import { git, mergeTrees, primaryCheckout, removeWorktree, worktreePath } from "../base/git.ts";
 import { inboxReadPath, lastFactoryState, readFactoryStates, readInboxOffset, takeInboxLine, withdrawInboxLine } from "./session-inbox.ts";
 import { runCommand, type Exec } from "../base/run.ts";
-import { factoryHome, loadSettings, repoDirName, resolveSettings, roleTier, taskCoderTier, taskFactoryRoot } from "../base/settings.ts";
+import { factoryHome, repoDirName } from "../base/home.ts";
+import { loadSettings } from "../base/config.ts";
+import { resolveSettings, roleTier, taskCoderTier } from "../base/settings.ts";
+import { taskFactoryRoot } from "../base/release-roots.ts";
 import { isFinal, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";

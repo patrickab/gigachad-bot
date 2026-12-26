@@ -4,34 +4,6 @@
 name: architect
 defaults: { harness: pi-bare, model: set-per-run }
 tools: [read, grep, find, ls, bash]
-serverTools:
-  factory: [map_read, contract_write]
-# The `architect_done` parameters (ARCHITECT_DONE_PARAMS, src/pi/reviewer-tool.ts): keep both in step.
-handoff:
-  type: object
-  properties:
-    decisions:
-      type: array
-      minItems: 1
-      description: "Your decisions, each with the reason a later reader needs not to undo it"
-      items:
-        type: object
-        properties: { decision: { type: string }, reason: { type: string } }
-        required: [decision, reason]
-        additionalProperties: false
-    specifications:
-      type: array
-      description: "Per specification: its id (`specification-<n>`) and the names of the contracts it provides and consumes"
-      items:
-        type: object
-        properties:
-          specification: { type: string }
-          provides: { type: array, items: { type: string } }
-          consumes: { type: array, items: { type: string } }
-        required: [specification, provides, consumes]
-        additionalProperties: false
-  required: [decisions, specifications]
-  additionalProperties: false
 ---
 ## Factory architect
 

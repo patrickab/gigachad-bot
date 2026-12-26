@@ -14,6 +14,8 @@
 //   answers), `finalText` the turn's last non-blank assistant item: from the events when this follower saw the turn
 //   start, else from the transcript. `continue` sends the message, queued behind a turn that started meanwhile;
 //   `stop` interrupts, which drops every pending message and stops a follow-up that started from the queue
+// - `onFollowLost`: called when following gives up because the service stays out of reach, after the run ends already
+//   taken were handled; no further run end is reported
 // - `onUsage`: calls never overlap and coalesce to the latest update; updates from before the registration are not
 //   reported. `context` holds the update's used tokens (the run's latest message, also one still streaming), and
 //   the window `contextUsage` answers where the capability is declared, else none. `stop` interrupts the run unless
@@ -356,6 +358,7 @@ class SessionFollower {
     this.startUsagePolling();
     let failedAttempts = 0;
     let isReopenNeeded = false;
+    let lostError: EngineError | undefined;
     while (!this.isStopped) {
       try {
         if (isReopenNeeded) {
@@ -370,14 +373,25 @@ class SessionFollower {
         failedAttempts = 0;
         this.take(step.value);
       } catch (error) {
-        if (this.isStopped || !isResumable(error) || failedAttempts === MAX_RESUME_ATTEMPTS) break;
+        if (this.isStopped || !isResumable(error)) break;
+        if (failedAttempts === MAX_RESUME_ATTEMPTS) {
+          if (error.code === "unavailable") lostError = error;
+          break;
+        }
         failedAttempts += 1;
         if (error.code === "cursor_expired") this.cursor = undefined;
         else await Bun.sleep(RESUME_PAUSE_MS);
         isReopenNeeded = true;
       }
     }
+    if (lostError !== undefined) await this.reportLoss(lostError);
     this.stop();
+  }
+
+  private async reportLoss(error: EngineError): Promise<void> {
+    await this.runEndReports;
+    if (this.isStopped) return;
+    await ignoringFailure(Promise.resolve(this.hooks.onFollowLost?.(error)));
   }
 
   private take(event: EngineEvent): void {

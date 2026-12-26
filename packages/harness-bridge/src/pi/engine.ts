@@ -4,6 +4,8 @@
 // - `capabilities` is the union of the built-in operation groups' declarations (`PI_BARE_CAPABILITIES`); every
 //   operation a group serves is called as it is, a method an older running service lacks rejects `outdated` there
 //   (`client.ts`)
+// - A listing's `skip` crosses the wire as the offset cursor the service pages by, so a running service from before
+//   the option serves it too
 // - `send` joins the text parts of the message into Pi's prompt and passes its image parts and output schema through
 // - `events` of a session scope rejects `not_found` for an unknown session at its first `next()`; the service's event
 //   log knows no sessions, so the check is a `getSession` made beside the subscription. Its iteration ends right after
@@ -36,6 +38,7 @@ import {
   type ModelId,
   type ModelRequest,
   type Page,
+  type PageOptions,
   type PendingMessage,
   type ResourceUsage,
   type RunHooks,
@@ -188,12 +191,12 @@ export class PiEngine implements Engine {
     return this.connection.call<TurnUsage>(TURN_CONTROL_METHODS.sessionUsage, { id });
   }
 
-  transcript(id: SessionId, opts: { cursor?: Cursor; limit?: number } = {}): Promise<Page<TranscriptItem>> {
-    return this.connection.call<Page<TranscriptItem>>(SESSION_METHODS.transcript, { id, ...opts });
+  async transcript(id: SessionId, opts: PageOptions = {}): Promise<Page<TranscriptItem>> {
+    return this.connection.call<Page<TranscriptItem>>(SESSION_METHODS.transcript, { id, ...wirePageOf(opts) });
   }
 
-  modelRequests(id: SessionId, opts: { cursor?: Cursor; limit?: number } = {}): Promise<Page<ModelRequest>> {
-    return this.connection.call<Page<ModelRequest>>(MODEL_REQUEST_METHODS.modelRequests, { id, ...opts });
+  async modelRequests(id: SessionId, opts: PageOptions = {}): Promise<Page<ModelRequest>> {
+    return this.connection.call<Page<ModelRequest>>(MODEL_REQUEST_METHODS.modelRequests, { id, ...wirePageOf(opts) });
   }
 
   resourceUsage(id: SessionId): Promise<ResourceUsage | null> {
@@ -299,6 +302,16 @@ function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): stri
 
 const HANDOFF_REQUEST =
   "Hand off your work now: the complete result of your last task, for a reader who has not seen this conversation.";
+
+/** The page as the service takes it: `skip` as the cursor it stands for. */
+function wirePageOf({ skip, ...page }: PageOptions): { cursor?: Cursor; limit?: number } {
+  if (skip === undefined) return page;
+  const isCount = Number.isInteger(skip) && skip >= 0;
+  if (!isCount || page.cursor !== undefined) {
+    throw new EngineError("invalid_input", `A page takes a cursor or a skip of 0 or more, got skip ${skip} and cursor ${page.cursor}`);
+  }
+  return { ...page, cursor: String(skip) as Cursor };
+}
 
 /** A message's texts, one per line, and its images; `invalid_input` for one that holds neither. */
 function wireMessageOf(message: UserContent[]): Pick<BtwInput, "text" | "images"> {

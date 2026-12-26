@@ -1,17 +1,17 @@
 /**
  * The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map and
  * the store's contracts, writes the contracts between the specifications (`contract_write`) and ends with
- * `architect_done`: its decisions and per specification the contracts it provides and consumes (`pi/reviewer-tool.ts`,
- * switched by `ARCHITECT_PLAN_ENV`).
- * - On Pi the tool checks and answers them in its details; on an engine thread they are the turn's typed handoff (the role
- *   file's schema), checked here by the `recordArchitecture` the runner entry passes in (this tier may not import `pi/`)
+ * `architect_done`: its decisions and per specification the contracts it provides and consumes.
+ * - They are the turn's typed handoff (`ARCHITECT_DONE_PARAMS`), checked here by the `recordArchitecture`
+ *   (`architecture-result.ts`) the runner entry passes in; a refused one goes back to the thread
+ *   (`RoleLaunch.takeHandoff`) before the turn fails
  * - Asked by the plan record's `architect: yes` (`architectPending`); `startArchitect` starts its detached runner
  *   (`architect-runner.ts`) as a job of `src/base/job.ts` (`architectJob`, id: the store, the origin a runner argument),
  *   which holds `<architectDir>/lock`; a job is ended when its latest turn has an `end`
  * - A turn whose runner died has no `end` (`cutOffTurns`): the due plans' sweep (`plan-due.ts`) starts the architect again
  *   until `MAX_CUT_OFF_TURNS` in a row were cut off, then the plan reads stuck (`plan-standing.ts`)
  * - Its records live in `<factory home>/architects/<store URI-encoded>/`: `log.jsonl` (turns and their ends), one
- *   directory per turn (its fresh Pi session and `brief.md`), `lock` and `runner.log`
+ *   directory per turn (its fresh session and `brief.md`), `lock` and `runner.log`
  * - Every append to a log rewrites the empty marker `architects/<store URI-encoded>.changed`: the notifier watches
  *   `architectsDir()` alone, so one watch hears every store
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
@@ -27,17 +27,19 @@ import { isBusy } from "../base/util.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
+import type { Json } from "harness-bridge";
 import { Log, record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
-import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome, loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
+import { loadSettings } from "../base/config.ts";
+import { resolveSettings, roleTier } from "../base/settings.ts";
 import { ls } from "../base/store.ts";
 import { ROLES } from "../agents/agent-roles.ts";
+import { ARCHITECT_DONE_PARAMS, ARCHITECT_DONE_TOOL } from "./architecture-result.ts";
 
 export const ARCHITECT_PLAN_ENV = ROLES.architect.planValue;
-export const ARCHITECT_DONE_TOOL = "architect_done";
 
 type Decision = { decision: string; reason: string };
 type ArchitectDone = { decisions: Decision[]; specifications: SpecificationContracts[] };
@@ -151,17 +153,6 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
   return composedPrompt(context);
 }
 
-type ArchitectOutputEvent = { type?: string; toolName?: string; isError?: boolean; result?: { details?: ArchitectDone } };
-
-/** The details of the last successful `architect_done` in the child's events, null when none. */
-function architectDone(events: readonly PiEvent[]): ArchitectDone | null {
-  let done: ArchitectDone | null = null;
-  for (const event of events as ArchitectOutputEvent[]) {
-    if (event.type === "tool_execution_end" && event.toolName === ARCHITECT_DONE_TOOL && !event.isError) done = event.result?.details ?? null;
-  }
-  return done;
-}
-
 type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; origin: string | null };
 
 /** One turn: its directory, reading folder and child; the done call's details, or why it failed. */
@@ -175,22 +166,25 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const agent: AgentLaunch = { tier, model: settings.models[tier], thinking: "medium" };
   const values = { [ARCHITECT_PLAN_ENV]: input.plan };
   const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
+  let architecture: ArchitectDone | null = null;
+  const takeHandoff = async (handoff: Json) => {
+    architecture = await recordArchitecture(input.plan, handoff as ArchitectDone);
+  };
   const run = await withRoleSlot(slotRequest, async (slot) => {
     const briefFile = join(dir, "brief.md");
     const sessionId = crypto.randomUUID();
     const brief = await architectBrief(input, slot.dir, sessionId);
     await writeFile(briefFile, brief.text);
     const prompt = `The plan needs your architecture: its brief is in ${briefFile}, read it with the read tool.`;
-    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, waveWay: null, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false };
+    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, outputSchema: ARCHITECT_DONE_PARAMS, takeHandoff };
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
   if (run === null) return "the architect got no reading folder";
   if (run.end.kind !== "settled") return `the architect's run ended ${run.end.kind}: ${run.end.error}`;
   if (run.edited.length > 0) return `the architect changed its worktree (${run.edited.join(", ")})`;
-  // The thread's handoff is already valid against the role file's schema, which mirrors the tool's parameters.
-  if (run.handoff !== null) return await recordArchitecture(input.plan, run.handoff as ArchitectDone);
-  return architectDone(run.events) ?? `the architect ended without ${ARCHITECT_DONE_TOOL}`;
+  if (run.refusal !== undefined) return run.refusal;
+  return architecture ?? `the architect ended without ${ARCHITECT_DONE_TOOL}`;
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */

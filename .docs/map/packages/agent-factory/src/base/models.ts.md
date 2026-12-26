@@ -28,6 +28,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](util.ts.md)
 
@@ -43,17 +44,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`requireModels`](#interface-requireModels) | function | ×3 | ×4 | Refuses (`refused`, one sentence) when the list is empty or a given model is not on it, naming it by its key (a role or… | `packages/agent-factory/src/base/models.ts:51-59` |
-| [`loadModels`](#interface-loadModels) | function | ×1 | ×2 | A missing or empty file is `[]`. An invalid file throws an `Error` naming the file. | `packages/agent-factory/src/base/models.ts:31-40` |
-| [`modelsCommand`](#interface-modelsCommand) | function | ×1 | ×1 | `/factory models [add &lt;id> \| remove &lt;id> \| set &lt;id> ...]`; no args lists them. Reports through `ctx.ui.notify`. | `packages/agent-factory/src/base/models.ts:84-117` |
-| [`saveModels`](#interface-saveModels) | function | ×1 | ×1 | Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept), writes atomically. | `packages/agent-factory/src/base/models.ts:43-45` |
-| [`MODEL_ID`](#interface-MODEL_ID) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/models.ts:12` |
-| [`ModelsCommandContext`](#interface-ModelsCommandContext) | interface | ×0 | ×0 | What `modelsCommand` uses of Pi's command context (`ExtensionCommandContext` fits it). | `packages/agent-factory/src/base/models.ts:62-70` |
-| [`modelsPath`](#interface-modelsPath) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/models.ts:18-20` |
+| [`requireModels`](#interface-requireModels) | function | ×3 | ×4 | Refuses (`refused`, one sentence) when the list is empty or a given model is not on it, naming it by its key (a role or… | `packages/agent-factory/src/base/models.ts:52-60` |
+| [`loadModels`](#interface-loadModels) | function | ×1 | ×2 | A missing or empty file is `[]`. An invalid file throws an `Error` naming the file. | `packages/agent-factory/src/base/models.ts:32-41` |
+| [`modelsCommand`](#interface-modelsCommand) | function | ×1 | ×1 | `/factory models [add &lt;id> \| remove &lt;id> \| set &lt;id> ...]`; no args lists them. Reports through `ctx.ui.notify`. | `packages/agent-factory/src/base/models.ts:85-118` |
+| [`saveModels`](#interface-saveModels) | function | ×1 | ×1 | Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept), writes atomically. | `packages/agent-factory/src/base/models.ts:44-46` |
+| [`MODEL_ID`](#interface-MODEL_ID) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/models.ts:13` |
+| [`ModelsCommandContext`](#interface-ModelsCommandContext) | interface | ×0 | ×0 | What `modelsCommand` uses of Pi's command context (`ExtensionCommandContext` fits it). | `packages/agent-factory/src/base/models.ts:63-71` |
+| [`modelsPath`](#interface-modelsPath) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/models.ts:19-21` |
 
 <a id="interface-requireModels"></a>
 
-**`requireModels`** · `packages/agent-factory/src/base/models.ts:51-59` · function · ×3 files · ×4 uses
+**`requireModels`** · `packages/agent-factory/src/base/models.ts:52-60` · function · ×3 files · ×4 uses
 
 ```ts
 export async function requireModels(models: Record<string, string | undefined>): Promise<void>
@@ -64,7 +65,7 @@ role or a tier). A key without a model passes.
 
 <a id="interface-loadModels"></a>
 
-**`loadModels`** · `packages/agent-factory/src/base/models.ts:31-40` · function · ×1 files · ×2 uses
+**`loadModels`** · `packages/agent-factory/src/base/models.ts:32-41` · function · ×1 files · ×2 uses
 
 ```ts
 export async function loadModels(): Promise<string[]>
@@ -74,7 +75,7 @@ A missing or empty file is `[]`. An invalid file throws an `Error` naming the fi
 
 <a id="interface-modelsCommand"></a>
 
-**`modelsCommand`** · `packages/agent-factory/src/base/models.ts:84-117` · function · ×1 files · ×1 uses
+**`modelsCommand`** · `packages/agent-factory/src/base/models.ts:85-118` · function · ×1 files · ×1 uses
 
 ```ts
 export async function modelsCommand(args: string, ctx: ModelsCommandContext): Promise<void>
@@ -84,7 +85,7 @@ export async function modelsCommand(args: string, ctx: ModelsCommandContext): Pr
 
 <a id="interface-saveModels"></a>
 
-**`saveModels`** · `packages/agent-factory/src/base/models.ts:43-45` · function · ×1 files · ×1 uses
+**`saveModels`** · `packages/agent-factory/src/base/models.ts:44-46` · function · ×1 files · ×1 uses
 
 ```ts
 export async function saveModels(models: string[]): Promise<void>
@@ -94,7 +95,7 @@ Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept
 
 <a id="interface-MODEL_ID"></a>
 
-**`MODEL_ID`** · `packages/agent-factory/src/base/models.ts:12` · constant · ×0 files · ×0 uses
+**`MODEL_ID`** · `packages/agent-factory/src/base/models.ts:13` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MODEL_ID
@@ -102,7 +103,7 @@ export const MODEL_ID
 
 <a id="interface-ModelsCommandContext"></a>
 
-**`ModelsCommandContext`** · `packages/agent-factory/src/base/models.ts:62-70` · interface · ×0 files · ×0 uses
+**`ModelsCommandContext`** · `packages/agent-factory/src/base/models.ts:63-71` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ModelsCommandContext
@@ -112,7 +113,7 @@ What `modelsCommand` uses of Pi's command context (`ExtensionCommandContext` fit
 
 <a id="interface-modelsPath"></a>
 
-**`modelsPath`** · `packages/agent-factory/src/base/models.ts:18-20` · function · ×0 files · ×0 uses
+**`modelsPath`** · `packages/agent-factory/src/base/models.ts:19-21` · function · ×0 files · ×0 uses
 
 ```ts
 export function modelsPath(): string

@@ -8,11 +8,13 @@ import { appendPlanEvent } from "../plan/plan-state.ts";
 import { expectError, git, until } from "../task/core-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { conflictTask } from "./wave-fixes.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { isRetryDue } from "./wave-retry.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, eachWave, getWave, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 
+useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 

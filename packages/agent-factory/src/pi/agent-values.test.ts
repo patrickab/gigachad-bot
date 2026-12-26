@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_VALUE_NAMES, ASSIGNMENT_ENV, agentValue, agentValues, isFactoryPi } from "./agent-values.ts";
+import { AGENT_VALUE_NAMES, ASSIGNMENT_ENV, agentValue, agentValues } from "../actions/agent-values.ts";
 
 const NAME = AGENT_VALUE_NAMES[1]!;
 const dir = mkdtempSync(join(tmpdir(), "agent-values-"));
@@ -38,7 +38,6 @@ describe("agentValue and agentValues", () => {
     process.env[NAME] = "from-env";
     expect(agentValue(NAME)).toBeUndefined();
     expect(agentValues()).toEqual({});
-    expect(isFactoryPi()).toBe(true);
   });
 
   test("a malformed file throws naming the path", () => {
@@ -47,11 +46,10 @@ describe("agentValue and agentValues", () => {
     expect(() => agentValue(NAME)).toThrow(file);
   });
 
-  test("without ASSIGNMENT_ENV there is no value and no factory pi", () => {
+  test("without ASSIGNMENT_ENV there is no value", () => {
     delete process.env[ASSIGNMENT_ENV];
     process.env[NAME] = "from-env";
     expect(agentValue(NAME)).toBeUndefined();
     expect(agentValues()).toEqual({});
-    expect(isFactoryPi()).toBe(false);
   });
 });

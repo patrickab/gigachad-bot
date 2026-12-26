@@ -1,5 +1,5 @@
 /** The insights namespace: `insights`, the waves' tables aggregated (`stats/insights.ts`, contracts insights-answer and insights-sections); its card is `insightsCard`. */
-import { opt, str } from "@earendil-works/pi-schema";
+import { opt, str } from "harness-bridge/schema";
 import { action, namespace, WAVE_ID } from "./action.ts";
 import { insights } from "../stats/insights.ts";
 import { insightsCard } from "../views/cards.ts";

@@ -20,6 +20,12 @@ export type Cursor = Brand<"Cursor">;
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonSchema = { [key: string]: Json };
 export type Page<T> = { items: T[]; nextCursor: Cursor | null };
+/**
+ * Where a page of a listing starts: at the first entry, after a returned `cursor`, or after the first `skip` entries
+ * (none are left when the listing holds no more). `nextCursor` goes on from the page's end in each case. `cursor` and
+ * `skip` together, or a `skip` that is no whole number of 0 or more, reject `invalid_input`.
+ */
+export type PageOptions = { cursor?: Cursor; skip?: number; limit?: number };
 
 export type ErrorCode =
   | "unsupported"
@@ -104,6 +110,11 @@ export type PiExtras = {
   settingsKeys?: string[];
   /** Turns Pi's built-in codemode tool on for the session. Default: off. */
   codemode?: boolean;
+  /**
+   * systemd user slice (`a-b.slice`) the session's Pi process runs in, with all it starts. Where the engine starts no
+   * scope for a process, it is ignored. Default: the slice of the engine's service.
+   */
+  slice?: string;
 };
 
 /** Top-level agent dir files a thread's harness owns itself: never copied in from the caller. */
@@ -651,6 +662,11 @@ export type RunHooks = {
     decide(call: ToolCallRequest): Awaitable<ToolDecision>;
   };
   onRunEnd?(run: RunEnd): Awaitable<RunEndDecision>;
+  /**
+   * The engine stopped following the session because it cannot be reached, so no further run end is reported; the calls
+   * of `onRunEnd` have returned. Needs `onRunEnd` or `onUsage`.
+   */
+  onFollowLost?(error: EngineError): Awaitable<void>;
   onUsage?(usage: RunUsage): Awaitable<UsageDecision>;
   afterStep?(step: RunStep): Awaitable<StepDecision>;
 };
@@ -746,7 +762,7 @@ export interface Engine {
    * comes once, when the request ended, before the result items of its calls and before `turn.ended`.
    * Capability `modelRequests`.
    */
-  modelRequests(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<ModelRequest>>;
+  modelRequests(id: SessionId, opts?: PageOptions): Promise<Page<ModelRequest>>;
   /** null: no process of the session runs. Capability `resourceUsage`. */
   resourceUsage(id: SessionId): Promise<ResourceUsage | null>;
   /**
@@ -758,7 +774,7 @@ export interface Engine {
    * - A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`
    */
   events(scope: { session: SessionId } | { all: true }, from?: Cursor): AsyncIterable<EngineEvent>;
-  transcript(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>>;
+  transcript(id: SessionId, opts?: PageOptions): Promise<Page<TranscriptItem>>;
   image(id: ImageId): Promise<Uint8Array>;
   contextUsage(id: SessionId): Promise<ContextUsage>;
   checkpoints(id: SessionId): Promise<Checkpoint[]>;

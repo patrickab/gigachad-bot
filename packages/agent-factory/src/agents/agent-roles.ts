@@ -1,13 +1,13 @@
 /**
- * The one role table: `ROLES` holds per agent role its launch contexts, its tools, its Pi extension and its plan
- * value; every role list of the factory derives from it, so a new role is one row plus its tools module.
+ * The one role table: `ROLES` holds per agent role its launch contexts, its tools and its plan value; every role list of the factory derives from it, so a new role is one row plus its tools module.
  * - `compose` (`context-launcher.ts`) renders a row's context parts after the role's configured fragment files
- *   (`agentConfig().prompts`/`fastPrompts`); `pi/factory-agent.ts` loads its extension
+ *   (`agentConfig().prompts`/`fastPrompts`)
  * - A row's key order is `AGENT_ROLES`' order
  * - A read-only role's system prompt starts with its role file's text (`roles/`, read by `prompts.ts`) and then the
- *   read-only shell rules. An engine thread gets the whole composed prompt and these rows' tools (`thread-agent.ts`)
+ *   read-only shell rules. An engine thread gets the whole composed prompt and these rows' tools (`thread-agent.ts`):
+ *   a row is the one list of a role's tools, on Pi and on a thread
  * - Imports only `node:`, `prompts.ts`, `settings.ts` (the agent configuration) and types: the scout
- *   runner, the coder's pi and the pi-slot host load it
+ *   runner and the coder's pi load it
  * - Tool names are literals: the modules registering them import the launchers, which import this module
  * - Which extensions load and which of their tools readers see or nobody sees is configuration (`agentConfig`), not code
  */
@@ -27,7 +27,7 @@ import {
   PROMPT_SCOUT,
   SCOUT_BRIEF_INSTRUCTION,
 } from "./prompts.ts";
-import { agentConfig, factoryExtensions } from "../base/settings.ts";
+import { agentConfig } from "../base/settings.ts";
 
 /**
  * - `actions`: the `factory` tool's actions the role may call; literals (`as const`, `satisfies`), which `actions/factory-tool.ts` checks are actions
@@ -44,7 +44,6 @@ export interface RoleTools {
 /**
  * - `fastSystem`: the system prompt of a fast-lane task, for the roles a task runs as
  * - `firstMessages`: the first message per context role: the role's own, plus a message kind where it differs
- * - `extension`: the factory extension module `pi/factory-agent.ts` runs for the role; absent: the role has no factory tool
  * - `planValue`: the agent value naming the role's plan store; without one, a coder kind's plan is its task's
  */
 export interface RoleRow {
@@ -52,7 +51,6 @@ export interface RoleRow {
   fastSystem?: readonly ContextPart[];
   firstMessages: Readonly<Record<string, readonly ContextPart[]>>;
   tools: RoleTools;
-  extension?: string;
   planValue?: string;
 }
 
@@ -66,7 +64,7 @@ const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading:
 const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, WRITER_INSTRUCTIONS, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
 const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES];
 
-// `bash` is behind the read-only guard of these roles (`pi/read-only-bash.ts`)
+// `bash` is behind the read-only guard of these roles (`base/read-only-bash.ts`)
 const READING_AND_BASH_TOOLS = ["read", "grep", "find", "ls", "bash"];
 // pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short
 export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_query"];
@@ -92,27 +90,20 @@ const REVIEWER_TOOLS = {
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 
-// `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is no path.
-const piModule = (file: string): string => join(import.meta.dirname, "..", "pi", file);
-const CODER_EXTENSION = piModule("index.ts");
-const REVIEWER_EXTENSION = piModule("reviewer-tool.ts");
 const REVIEW_PLAN_VALUE = "FACTORY_REVIEW_PLAN";
 
 export const ROLES = {
-  // The repository's coder role prompt reaches coder and documenter as Pi's `factory_role` section (pi/index.ts), not from here.
   coder: {
     system: [PROMPT_CODER, REPOSITORY_RULES],
     fastSystem: [PROMPT_FAST_LANE, REPOSITORY_RULES],
     firstMessages: { coder: TASK_FIRST },
     tools: EDITING_TOOLS,
-    extension: CODER_EXTENSION,
   },
   documenter: {
     system: [PROMPT_DOCUMENTER, REPOSITORY_RULES],
     fastSystem: [PROMPT_FAST_LANE, REPOSITORY_RULES],
     firstMessages: { documenter: TASK_FIRST },
     tools: EDITING_TOOLS,
-    extension: CODER_EXTENSION,
   },
   reviewer: {
     system: REVIEWER_SYSTEM,
@@ -140,7 +131,6 @@ export const ROLES = {
       ],
     },
     tools: REVIEWER_TOOLS,
-    extension: REVIEWER_EXTENSION,
     planValue: REVIEW_PLAN_VALUE,
   },
   scout: {
@@ -159,7 +149,6 @@ export const ROLES = {
       ],
     },
     tools: SCOUT_TOOLS,
-    extension: piModule("scout-map-write.ts"),
     planValue: "FACTORY_SCOUT_PLAN",
   },
   orchestrator: {
@@ -182,7 +171,6 @@ export const ROLES = {
       ],
     },
     tools: ORCHESTRATOR_TOOLS,
-    extension: REVIEWER_EXTENSION,
     planValue: "FACTORY_ORCHESTRATOR_PLAN",
   },
   architect: {
@@ -199,7 +187,6 @@ export const ROLES = {
       ],
     },
     tools: ARCHITECT_TOOLS,
-    extension: REVIEWER_EXTENSION,
     planValue: "FACTORY_ARCHITECT_PLAN",
   },
   committer: {
@@ -273,6 +260,14 @@ export const SUPERVISOR_TOOLS = {
   otherTools: "every-loaded",
 } satisfies RoleTools;
 
+/** The names under which a role answers its turn: a thread hands it off by its output schema, so no tool serves them. */
+const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done"];
+
+/** The factory tools a thread of `role` is granted from the tool server. */
+export function threadServerTools(role: AgentRole): string[] {
+  return ROLES[role].tools.factoryTools.filter((tool) => !ANSWER_TOOLS.includes(tool));
+}
+
 /** The tools and `factory` actions a role may use. */
 export function roleTools(role: ToolRole): RoleTools {
   if (role === "supervisor") return SUPERVISOR_TOOLS;
@@ -282,16 +277,14 @@ export function roleTools(role: ToolRole): RoleTools {
 }
 
 export const AGENT_ROLE_ENV = "FACTORY_AGENT_ROLE";
-export const VISIBILITY_TOOL = "factory_visibility";
 
 /** The one cache retention of every agent's pi. */
 export const CACHE_RETENTION: "short" | "long" = "short";
 
-/** Every tool a factory extension registers. */
+/** Every factory tool. */
 export const FACTORY_TOOLS: ReadonlySet<string> = new Set([
   ...AGENT_ROLES.flatMap((role) => ROLES[role].tools.factoryTools),
   ...SUPERVISOR_TOOLS.factoryTools,
-  VISIBILITY_TOOL,
 ]);
 
 /** The subset of `loaded` that the role's model sees; the configured hidden tools never. */
@@ -302,10 +295,4 @@ export function visibleTools(role: AgentRole, loaded: readonly string[]): string
   const everyLoaded = (name: string) => !FACTORY_TOOLS.has(name) && !PRUNING_TOOLS.includes(name) && isShown(name);
   const visibleOthers = otherTools === "every-loaded" ? loaded.filter(everyLoaded) : [...new Set([...otherTools, ...readingTools])].filter(isShown);
   return [...factoryTools.filter((name) => loaded.includes(name)), ...visibleOthers];
-}
-
-/** The pi argv part every factory pi gets: only the factory's extensions, no context files, skills, prompts or themes. */
-export function extensionArgs(): string[] {
-  const extensionFlags = factoryExtensions().flatMap((source) => ["-e", source]);
-  return ["-ne", ...extensionFlags, "--no-context-files", "--no-skills", "--no-prompt-templates", "--no-themes"];
 }

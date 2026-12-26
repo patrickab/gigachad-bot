@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The change recorded the way Pi records it, and the session's new summary, announced
+- Appending entries to a session file as Pi would, also used by the live session for the record of an interrupted turn
 
 Invariants:
 - With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
@@ -21,7 +22,7 @@ Facts:
 - A change that arrives while a turn is still starting waits until the turn's Pi process holds the whole file, not for the turn's end; a process already running may still be replaced until then
 - For a process started while waiting for the lock, the change calls liveSessionHoldingFile of the sessions, since writeThroughPi takes the lock itself and would deadlock
 - Without a process or a running turn none is started: the next one reads the change from the file
-- The entries appended directly hang on the file's last entry
+- The entries appended directly hang on the file's last entry, on a new line also when a killed Pi left the last one unfinished
 
 ## Directory
 
@@ -32,10 +33,13 @@ Facts:
 - [`packages/harness-bridge/src/pi/catalogue.ts`](../catalogue.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
+- [`packages/harness-bridge/src/pi/service/sessionFiles.ts`](sessionFiles.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
+- [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 
 ## Imported by
 
+- [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/rename.ts`](rename.ts.md)
 
@@ -43,12 +47,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:31-45` |
-| [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:24-29` |
+| [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:34-48` |
+| [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:27-32` |
+| [`appendToSessionFile`](#interface-appendToSessionFile) | function | ×1 | ×1 | Appends `payloads` as Pi would, on a line of their own also after a line a killed Pi left unfinished. | `packages/harness-bridge/src/pi/service/recordedChange.ts:61-78` |
 
 <a id="interface-applyRecordedChange"></a>
 
-**`applyRecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:31-45` · function · ×2 files · ×2 uses
+**`applyRecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:34-48` · function · ×2 files · ×2 uses
 
 ```ts
 export async function applyRecordedChange(
@@ -60,8 +65,22 @@ export async function applyRecordedChange(
 
 <a id="interface-RecordedChange"></a>
 
-**`RecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:24-29` · type · ×1 files · ×1 uses
+**`RecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:27-32` · type · ×1 files · ×1 uses
 
 ```ts
 export type RecordedChange
 ```
+
+<a id="interface-appendToSessionFile"></a>
+
+**`appendToSessionFile`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:61-78` · function · ×1 files · ×1 uses
+
+```ts
+export async function appendToSessionFile(
+  sessionFiles: SessionFileCache,
+  file: string,
+  payloads: RecordedChange["entries"],
+): Promise<void>
+```
+
+Appends `payloads` as Pi would, on a line of their own also after a line a killed Pi left unfinished.

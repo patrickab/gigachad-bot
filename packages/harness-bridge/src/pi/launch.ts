@@ -28,6 +28,7 @@
 // - Trap: bwrap stays as Pi's parent, in Pi's process group, and would die of the group's SIGTERM at once, passing for
 //   Pi's exit while Pi still shuts down. So bwrap ignores SIGTERM (`env --ignore-signal`), Pi does not, and bwrap exits
 //   with Pi
+// - A definition's `PiExtras.slice` is handed on as the launch's, for `piProcess.ts` to place the process in
 // - It starts no Pi: the caller spawns the returned description
 // Works with `definition.ts` (resolving the setup) and `agentDir.ts` (the session's agent dir).
 import { execFile } from "node:child_process";
@@ -102,7 +103,14 @@ export type PiLaunchInput = {
 /** How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. */
 export type ToolGate = { alsoTools: string[] };
 
-export type PiLaunch = { command: string; args: string[]; env: Record<string, string>; cwd: string };
+export type PiLaunch = {
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+  cwd: string;
+  /** The systemd slice of the process's scope; `undefined`: the starter's. */
+  slice?: string;
+};
 
 /** The running service's own copies of the engine's extensions. */
 export function engineExtensionPaths(stateDir: string): Record<keyof typeof ENGINE_EXTENSION_FILES, string> {
@@ -141,8 +149,10 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const [command, ...commandArguments] = input.piCommand;
   if (command === undefined) throw new EngineError("invalid_input", "The Pi command is empty");
   const sessionArguments = ["--mode", "rpc", "--session", input.sessionFile];
-  const setupArguments =
-    input.setup === undefined ? ["--agent-dir", input.userAgentDir] : await preparedSetupArguments(input, input.setup);
+  const setup =
+    input.setup === undefined
+      ? { args: ["--agent-dir", input.userAgentDir], slice: undefined }
+      : await preparedSetup(input, input.setup);
   const gateExtensions = input.toolGate === undefined ? [] : [engineExtensionPaths(input.stateDir).toolHook];
   const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
   const environment = definedValues(input.environment ?? process.env);
@@ -150,9 +160,10 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
     input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
   const launch: PiLaunch = {
     command,
-    args: [...commandArguments, ...sessionArguments, ...modelArguments(input), ...setupArguments, ...extensionArguments],
+    args: [...commandArguments, ...sessionArguments, ...modelArguments(input), ...setup.args, ...extensionArguments],
     env: { ...environment, ...gateEnvironment },
     cwd: input.workspace,
+    slice: setup.slice,
   };
   return input.isReadOnly === true ? withReadOnlyWorkspace(launch) : launch;
 }
@@ -190,15 +201,15 @@ function modelArguments({ model, thinking }: PiLaunchInput): string[] {
   return ["--provider", provider, "--model", modelId, ...thinkingArguments];
 }
 
-/** Rebuilds the session's agent dir and system prompt file from `setup`; the arguments that load exactly it. */
-async function preparedSetupArguments(input: PiLaunchInput, setup: AgentDefinition): Promise<string[]> {
+/** Builds the session's launch files and answers what of `setup` the launch passes on. */
+async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Promise<{ args: string[]; slice?: string }> {
   const definition = await resolvePiDefinition(setup);
   const paths = sessionLaunchPaths(input.stateDir, input.sessionId);
   await buildSessionAgentDir(paths.agentDir, input.userAgentDir, definition);
   await mkdir(dirname(paths.systemPromptFile), { recursive: true });
   // A file, because Pi would read prompt text that happens to name an existing file.
   await writeFile(paths.systemPromptFile, definition.systemPrompt === "" ? EMPTY_SYSTEM_PROMPT : definition.systemPrompt);
-  return [
+  const args = [
     "--agent-dir",
     paths.agentDir,
     ...BARE_PI_FLAGS,
@@ -212,6 +223,7 @@ async function preparedSetupArguments(input: PiLaunchInput, setup: AgentDefiniti
     ...definitionExtensions(definition).flatMap((extension) => ["--extension", extension]),
     ...toolArguments(definition),
   ];
+  return { args, slice: definition.slice };
 }
 
 function definitionExtensions(definition: ResolvedPiDefinition): string[] {

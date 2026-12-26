@@ -1,13 +1,14 @@
 /**
  * The one step into the CLI of a factory root (contract release-starts): a fresh process with that root's code.
- * - `runCliChild` serves the plugin, which calls its own release's CLI (`pi/tool.ts`), and `startInRelease`, by which a
+ * - `runCliChild` serves the plugin, which calls its own release's CLI (`actions/factory-call.ts`), and `startInRelease`, by which a
  *   starting action does its work in the release the start runs on
  * - Releases of different ages call each other here: `src/cli.ts <action> - --call`, its params and its answer stay
  *   readable for older callers
  */
 import { join, relative } from "node:path";
 import { RELEASE_NAME } from "./release-users.ts";
-import { ownFactoryRoot, releasesDir } from "./settings.ts";
+import { ownFactoryRoot } from "./release-roots.ts";
+import { releasesDir } from "./home.ts";
 import { onPath, type RunnerEnv } from "./spawn.ts";
 import { errorLine, FactoryError, type FactoryErrorCode, type FactoryErrorDetail } from "./util.ts";
 

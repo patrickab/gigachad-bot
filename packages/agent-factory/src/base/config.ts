@@ -4,18 +4,23 @@
  * is held to.
  * - `preview` belongs to the backend and is not read here; `review_preview` is the factory's own (contract review-preview)
  * - `settings` is checked strictly against the repo settings (`settings.ts`), so a wrong key fails the branch's launch
- *   and gates; the settings that apply are read from the default branch by `settings.ts`, not from here
+ *   and gates; the settings that apply are read from the default branch (`committedSettings`), not from the base commit
+ * - A repo's stored settings are the `settings` section of its `factory.yaml` committed at its default branch's tip
+ *   (`committedSettings`), read through harness-bridge's default-branch rule (the one its place resolver uses): the
+ *   working tree and other branches never count
  * - A merge's tree with conflict markers never holds them in `factory.yaml` (`mergedTreeWithConfigOf`): its readers would
  *   refuse the file, and one side's settings have to hold for whoever resolves the conflict
  * - Rendered map files (repo-map's `isRenderedPath`) are always protected: a render lands only as its own commit after a
  *   landing (`land-hook.ts`), never on a task branch
  */
 import { join } from "node:path";
+import { defaultBranch, readCommittedFile } from "harness-bridge";
 import { isRenderedPath } from "memory-store/repo-map";
+import type { SettingsSource, StoredSettings } from "../answers.ts";
 import { git, treeWithFileOf } from "./git.ts";
 import { timedOut, type Exec } from "./run.ts";
 import { checkSettings } from "./settings.ts";
-import { errorText, isRecord, outputTail } from "./util.ts";
+import { errorText, FactoryError, isRecord, outputTail } from "./util.ts";
 
 export interface FactoryConfig {
   /**
@@ -256,4 +261,33 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
     return content === undefined ? undefined : rolePromptText(content) || undefined;
   };
   return { config: yaml === undefined ? parseFactoryConfig(undefined) : parseFactoryYaml(yaml), prompts: { coder: await prompt(ROLE_PATHS.coder), reviewer: await prompt(ROLE_PATHS.reviewer) } };
+}
+
+/** A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. */
+export type CommittedSettings = { stored: StoredSettings; source: SettingsSource | null };
+
+/**
+ * The `settings` section of `factory.yaml` at the tip of `repo`'s default branch; `{}` without a default branch, the
+ * file or the section. Throws `invalid` naming the key when the committed file is wrong.
+ */
+export async function committedSettings(repo: string): Promise<CommittedSettings> {
+  const tip = await defaultBranch(repo);
+  if (tip === null) return { stored: {}, source: null };
+  const text = await readCommittedFile(repo, tip.commit, join(repo, CONFIG_PATH));
+  if (text === null) return { stored: {}, source: null };
+  const where = `${CONFIG_PATH} on ${tip.branch} (${tip.commit.slice(0, 7)})`;
+  let parsed: unknown;
+  try {
+    parsed = Bun.YAML.parse(text);
+    parseFactoryConfig(parsed);
+  } catch (error) {
+    throw new FactoryError("invalid", `${where}: ${errorText(error)}`);
+  }
+  const stored = checkSettings(isRecord(parsed) ? parsed.settings : undefined, `${where}: settings`);
+  return { stored, source: { path: CONFIG_PATH, ...tip } };
+}
+
+/** `committedSettings` without its source: what every reader of a repo's settings resolves over. */
+export async function loadSettings(repo: string): Promise<StoredSettings> {
+  return (await committedSettings(repo)).stored;
 }

@@ -35,13 +35,14 @@ import type { SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
 import { readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
-import { loadTaskFiles, protectedPaths, type FactoryConfig } from "../base/config.ts";
+import { loadTaskFiles, protectedPaths, type FactoryConfig, loadSettings } from "../base/config.ts";
 import { connectEngine } from "../base/engine.ts";
 import { conflictMarkerFiles, git, isAncestor, snapshotCommit, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { procAlive } from "../base/lock.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
-import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
+import { resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
 import { followLanding, isPublished, landCentral } from "../central/central.ts";
@@ -258,7 +259,7 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
   const settings = resolveSettings([await loadSettings(record.repo)]);
   const slotRequest = { repo: record.repo, commit: snapshot, owner: caller, child: true, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, (slot) =>
-    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, waveWay: null, diff, fallbackTitle: record.title, settings, log: (text) => console.error(text), cancelled: () => false }),
+    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, diff, fallbackTitle: record.title, settings, log: (text) => console.error(text), cancelled: () => false }),
   );
   if (run === null) return commitMessageFallback(record.title);
   const cost = { role: "committer" as const, usd: run.usage.cost, at: new Date().toISOString() };

@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { caseDir, git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { procStart } from "../base/lock.ts";
+import { join } from "node:path";
+import { caseDir, folderStateDir, git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { releaseApps, serveApp } from "./app-claims.ts";
 import { acquireSlot, lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type PiSlot, type SlotLease, type SlotOwner } from "./pi-slots.ts";
@@ -124,19 +123,15 @@ describe("acquireSlot on temp git repositories", () => {
     await holder.release();
   });
 
-  test("at the cap a free slot of another repository is evicted, its host ended", async () => {
+  test("at the cap a free slot of another repository is evicted", async () => {
     setMachine({ agentSlots: 1 });
     const repoA = makeRepo(true, "a");
     const repoB = makeRepo(true, "b");
     const slotA = (await acquire(repoA, { kind: "task", id: "t1" }))!;
     await slotA.release();
-    const host = Bun.spawn(["sleep", "600"]);
-    mkdirSync(dirname(slotA.slot.hostLock), { recursive: true });
-    writeFileSync(slotA.slot.hostLock, `${host.pid} ${await procStart(host.pid)}\n`);
 
     const slotB = (await acquire(repoB, { kind: "task", id: "t2" }))!;
 
-    expect(await host.exited).not.toBe(0);
     expect(existsSync(slotA.slot.dir)).toBe(false);
     expect(git(repoA, "worktree", "list")).not.toContain(slotA.slot.dir);
     expect((await lookPiSlots()).slots.map(({ slot }) => slot.repo)).toEqual([slotB.slot.repo]);
@@ -150,7 +145,7 @@ describe("acquireSlot on temp git repositories", () => {
     const slotA = (await acquire(repoA, { kind: "scout", id: "s1" }))!;
     await serveApp(runCommand, slotA.slot.dir, "claim", "main");
     // Its holder dies: the lease is gone, the owner still written.
-    rmSync(join(dirname(dirname(slotA.slot.hostLock)), "lease"));
+    rmSync(join(folderStateDir(slotA.slot), "lease"));
 
     await acquire(repoB, { kind: "task", id: "t2" });
 
@@ -249,7 +244,7 @@ describe("acquireSlot on temp git repositories", () => {
     const repo = makeRepo(true, "a");
     const { slot, release } = (await acquire(repo, { kind: "task", id: "t1" }))!;
     await release();
-    const slotStateDir = dirname(dirname(slot.hostLock));
+    const slotStateDir = folderStateDir(slot);
     const stateFile = join(slotStateDir, "slot.json");
     writeFileSync(stateFile, JSON.stringify({ ...JSON.parse(readFileSync(stateFile, "utf8")), owner: null, pinned: true }));
 

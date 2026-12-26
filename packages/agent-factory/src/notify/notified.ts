@@ -8,7 +8,7 @@
  */
 import { join } from "node:path";
 import type { Notice } from "./notify.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { line, Log, record } from "memory-store";
 
 const BY = "factory";

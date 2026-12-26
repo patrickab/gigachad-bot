@@ -9,14 +9,17 @@
 //   `parentId` as Pi appends them; the next process reads them from the file. No process is started
 // - The catalogue learns of it on its next read: `announceSession` refreshes the grown file and announces
 //   `session.updated`
-// Used by the operation groups `modelSwitch.ts` and `rename.ts`.
-import { appendFile } from "node:fs/promises";
+// Used by the operation groups `modelSwitch.ts` and `rename.ts`; `liveSession.ts` appends through `appendToSessionFile`
+// the record of a turn whose Pi it ended.
+import { appendFile, stat } from "node:fs/promises";
 
 import type { SessionSummary } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import type { PiEntry } from "../sessionFile";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
+import type { SessionFileCache } from "./sessionFiles";
 import type { Sessions } from "./sessions";
 
 const ENTRY_ID_LENGTH = 8;
@@ -50,12 +53,18 @@ export async function applyRecordedChange(
  */
 async function applyWithoutKnownProcess(sessions: Sessions, session: CatalogueEntry, change: RecordedChange): Promise<void> {
   const hasStartedMeanwhile = sessions.liveSessionOf(session.id) !== undefined;
-  if (!hasStartedMeanwhile) return appendToSessionFile(sessions, session, change.entries);
+  if (!hasStartedMeanwhile) return appendToSessionFile(sessions.sessionFiles, session.file, change.entries);
   await change.throughPi(await sessions.liveSessionHoldingFile(session.id));
 }
 
-async function appendToSessionFile(sessions: Sessions, session: CatalogueEntry, payloads: RecordedChange["entries"]): Promise<void> {
-  const { entries } = await sessions.sessionFiles.read(session.file);
+/** Appends `payloads` as Pi would, on a line of their own also after a line a killed Pi left unfinished. */
+export async function appendToSessionFile(
+  sessionFiles: SessionFileCache,
+  file: string,
+  payloads: RecordedChange["entries"],
+): Promise<void> {
+  const { entries, wholeLineBytes } = await sessionFiles.read(file);
+  const { size } = await stat(file);
   const usedEntryIds = new Set(entries.map((entry) => entry.id));
   let parentId = entries.at(-1)?.id ?? null;
   const lines: string[] = [];
@@ -64,7 +73,8 @@ async function appendToSessionFile(sessions: Sessions, session: CatalogueEntry, 
     lines.push(`${JSON.stringify({ type, id, parentId, timestamp: new Date().toISOString(), ...fields })}\n`);
     parentId = id;
   }
-  await appendFile(session.file, lines.join(""));
+  const lineBreak = size > wholeLineBytes ? "\n" : "";
+  await appendFile(file, lineBreak + lines.join(""));
 }
 
 /** A fresh 8-hex entry id not in `usedEntryIds`, added to it. */

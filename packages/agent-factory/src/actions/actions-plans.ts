@@ -6,7 +6,7 @@
  *   release-starts), and without `plan` how every due plan is (`startDuePlans`, contract plan-starts), also by the
  *   backend's sweep; without a view it is offered to no agent
  */
-import { arr, bool, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
 import { MODEL_ROLES, type ModelRole, type PlanAnswer, type PlanSpecification, type SpecificationState, type WaveStage, type WaveState, type WaveTaskState, type WorkLink } from "../answers.ts";
 import { lineNotice, notice } from "../views/cards.ts";

@@ -29,7 +29,7 @@ import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
 import { commandName, runMeasured, type MeasuredOptions, type MeasuredResult } from "../base/machine-usage.ts";
 import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { factoryHome } from "../base/home.ts";
 import { ifMissing, isBusy, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
 
