@@ -982,7 +982,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - A `setAgent` or a compaction inside the same turn does not drop the widget: until the next turn, reported parts may describe the previous setup or the context before the compaction
 - A session without a stored setup (started in a terminal) has its parts named by the widget alone; without one, all its tokens count as `conversation`
 - A compaction (also one in a running Pi process) drops `contextUsage` to 0 used tokens until the next assistant message reports usage
-- The model list, asked of Pi once per service: a model added to Pi later shows once the service was restarted or replaced
+- The model list, asked of Pi once per service, as it starts: a model added to Pi later shows once the service was restarted or replaced
 
 **Setup and models**
 - `extras.idleCommand` of a Pi setup is checked but does nothing on the Pi engine: it is never sent, and a setup naming it is not refused either
