@@ -31,7 +31,7 @@ What they are for: `.docs/planning.md`, "Messages". What a pool guarantees: [`me
 - One holder: the tool server's process (`src/agents/message-host.ts`). Every other process uses the one client, `src/agents/message-client.ts`; a kind of pool's own functions call neither the client nor the pool tool, they would wait for themselves
 - One home of pool names and post addresses: `src/agents/messages.ts`. Nothing else assembles these strings
 - Messages are kept in the pools only: no second copy and no second inbox. A task runner's inbox file carries the factory's own words (`/factory` commands, contract notes, review commands), never an agent's, supervisor's or owner's message
-- A coder's messages: the task's runner alone fetches and confirms them (`src/task/coder-inbox.ts`; the exception is `src/wave/older-coders.ts`) and alone writes the task log; others say something with `src/wave/coder-delivery.ts`. Whether a question pauses is asked of the pools, never derived from the tool call
+- A coder's messages: the task's host alone fetches and confirms them (`src/task/coder-inbox.ts`; the exception is `src/wave/older-coders.ts`) and alone writes the task log. The host is its runner or the user's Pi that holds the task's lock (`src/pi/task-session.ts`), never both. Others say something with `src/wave/coder-delivery.ts`. Whether a question pauses is asked of the pools, never derived from the tool call
 - A new kind of pool: its name and address forms in `src/agents/messages.ts`, a `PoolKind` added to `MESSAGE_KINDS` (`src/plan/message-kinds.ts`); the host stays as it is. Its members are computed at each call, never stored
 
 #### Takeover code of the switch from the old coder tools

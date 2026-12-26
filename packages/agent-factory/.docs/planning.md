@@ -351,6 +351,14 @@ For the orchestrator:
 - A coder's question that a turn left open, with no question of its own to the supervisor since, is noted to the supervisor, once per question
 - The wave leaves `building` only once a turn got every message its coders sent
 
+A task worked in a user's own Pi, not by a runner (`src/pi/task-session.ts`):
+
+- The Pi holds the task's lock while it runs, merges or waits for an answer. Any other rest, the session's end, or a run that does not start within 30 seconds releases it
+- While it holds the lock, messages reach the coder in that Pi and no runner starts. `tasks.cancel` answers `busy`, as does `tasks.retry`, which for a task waiting for an answer is refused as always. The way out is `/factory cancel` in the Pi, or closing it
+- An answer typed into the paused Pi counts as the owner's
+- If the task went on in another process since the session was opened, the Pi refuses typed messages and asks to open the session again
+- An `ask` without `default` beside other tool calls pauses the task at the run's end. While the question is open, the tool calls of the next step are refused
+
 Code: the pools' members `src/plan/message-kinds.ts` and `src/plan/coder-kind.ts`, their holder `src/agents/message-host.ts`, the coder's side `src/task/coder-inbox.ts` and `src/wave/coder-delivery.ts`.
 
 ## Worked example
