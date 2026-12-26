@@ -71,7 +71,7 @@ Facts:
 | [`useHarnessCapabilities`](#interface-useHarnessCapabilities) | function | ×24 | ×24 | Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.… | `packages/harness-bridge/src/conformance/subject.ts:269-283` |
 | [`rejectionOf`](#interface-rejectionOf) | function | ×15 | ×32 | The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. | `packages/harness-bridge/src/conformance/subject.ts:54-63` |
 | [`textMessage`](#interface-textMessage) | function | ×7 | ×25 | A user message of one text part. | `packages/harness-bridge/src/conformance/subject.ts:49-51` |
-| [`readEvents`](#interface-readEvents) | function | ×6 | ×18 |  | `packages/harness-bridge/src/conformance/subject.ts:293-312` |
+| [`readEvents`](#interface-readEvents) | function | ×6 | ×19 |  | `packages/harness-bridge/src/conformance/subject.ts:293-312` |
 | [`ConformanceScenarios`](#interface-ConformanceScenarios) | type | ×5 | ×6 | The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that… | `packages/harness-bridge/src/conformance/subject.ts:90-154` |
 | [`transcriptOf`](#interface-transcriptOf) | function | ×5 | ×10 |  | `packages/harness-bridge/src/conformance/subject.ts:65-67` |
 | [`isAssistantItemAdded`](#interface-isAssistantItemAdded) | function | ×4 | ×5 |  | `packages/harness-bridge/src/conformance/subject.ts:85-87` |
@@ -143,7 +143,7 @@ A user message of one text part.
 
 <a id="interface-readEvents"></a>
 
-**`readEvents`** · `packages/harness-bridge/src/conformance/subject.ts:293-312` · function · ×6 files · ×18 uses
+**`readEvents`** · `packages/harness-bridge/src/conformance/subject.ts:293-312` · function · ×6 files · ×19 uses
 
 ```ts
 export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader

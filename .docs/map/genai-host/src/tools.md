@@ -4,7 +4,9 @@ The tools gigachad gives its agents (browser, terminal, web search, secrets, mem
 
 Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools. The directory also serves the live picture of an agent's browser to the user, who can take over control.
 
-At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`, which the host fulfils through the engine connection it is given; what a tool asks of the backend it asks itself, naming the route, over the one request function in `backend.ts`. The host also ends browsers and terminal processes: idle browsers after a while, both when their thread is deleted. Both outlive genai-host where it can reach systemd's user manager and are ended at its shutdown elsewhere. Terminal records, browser logins, bound tokens and the finding categories each thread was shown lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
+At start, `host.ts` launches one tool server with the tool modules listed in `index.ts` and the `intercom`, through which sessions message each other. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`, which the host fulfils through the engine connection it is given; what a tool asks of the backend it asks itself, naming the route, over the one request function in `backend.ts`. The host also ends browsers and terminal processes: idle browsers after a while, both when their thread is deleted. Both outlive genai-host where it can reach systemd's user manager and are ended at its shutdown elsewhere. Terminal records, browser logins, bound tokens, messages between sessions and the finding categories each thread was shown lie on disk, so after a restart the agents keep their tools, still get their messages and still hear when a process ends. Secrets the user typed in are held in memory and are lost with it.
+
+For the `intercom`, `intercom.ts` only says who can be messaged; harness-bridge stores and delivers the messages. What a deleted session never received goes back to its sender. When the stored messages cannot be opened, the tool server does not start.
 
 A finding is a problem an agent noticed in a repository while working on something else. `findings.ts` stores it in that repository's log in the memory store, without the backend, through the same library the factory's agents report with. Unless the report repeats a finding that was dismissed or found not real, it then has the agent factory look for findings waiting to be explained, without waiting for that; a failure there is only logged.
 
@@ -41,8 +43,8 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
 | [`findings.ts`](tools/findings.ts.md)               | The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals. |
-| [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
-| [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask, reply, read. |
+| [`index.ts`](tools/index.ts.md)                     | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |
+| [`intercom.ts`](tools/intercom.ts.md)               | Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages. |
 | [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
 | [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
 | [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
@@ -74,8 +76,8 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:32-45` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:48-67` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:20` |
-| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:45` |
-| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:91-98` |
+| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:51` |
+| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:98-105` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:121-125` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
 | [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:54-65` |
@@ -83,7 +85,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
 | [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:130-132` |
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:142-149` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:100-174` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:107-184` |
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:77-79` |
 | [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:79` |
 
@@ -134,7 +136,7 @@ The data of one browser stream socket; its id is the control holder id it takes 
 export const PLUGIN_TOOLS: readonly string[]
 ```
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:45` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:51` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
@@ -142,7 +144,7 @@ export const TOOL_SERVER_STATE_PATH
 
 The bound-token state file `startToolHost` uses by default.
 
-**`ToolHost`** · `genai-host/src/tools/host.ts:91-98` · type · ×1 files · ×2 uses
+**`ToolHost`** · `genai-host/src/tools/host.ts:98-105` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -200,7 +202,7 @@ export async function runningTerminal(session: SessionId, socketPath = DEFAULT_O
 
 Where the running processes of `session` can be attached to, null when none runs.
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:100-174` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:107-184` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

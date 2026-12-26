@@ -31,6 +31,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`connectors/`](src/connectors.md)                  | Defines connectors, the MCP servers agents name, and gives them to agent threads and to the sign-in flow. |
 | [`library/`](src/library.md)                        | Keeps the agents, skills and connectors the owner installed, in every version, and offers them to agent threads. |
 | [`logins/`](src/logins.md)                          | Defines what anything needing a login must offer, so that one sign-in flow serves model providers, connectors and more. |
+| [`messagePools/`](src/messagePools.md)              | Lets agents that work together message each other: stores the messages, delivers them and gives agents the tool. |
 | [`pi/`](src/pi.md)                                  | The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent. |
 | [`places/`](src/places.md)                          | Works out an agent thread's full setup by merging global, role, project, agent and per-thread settings. |
 | [`roles/`](src/roles.md)                            | Loads reusable agent descriptions (roles) from files and runs them as agent sessions that return a result. |

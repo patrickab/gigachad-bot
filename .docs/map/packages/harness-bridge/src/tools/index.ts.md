@@ -7,7 +7,7 @@ Provides:
 - The public surface of `harness-bridge/tools`: the server's creation and its types
 
 Invariants:
-- Built on the engine contract only: importing it loads no engine adapter
+- Importing it loads no engine adapter
 
 Facts:
 - The MCP handling, token store and event streams are internal and not exported
