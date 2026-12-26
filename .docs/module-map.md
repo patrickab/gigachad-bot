@@ -213,11 +213,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── vendorConnectors.ts               The hand-picked catalogue of connectors: remote MCP servers that the vendor of a service runs itself and that programs…
 │   │   └── tsconfig.json                         ?
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
-│   │   ├── .docs/                                Hand-written explanation of how plans, goals and waves work together in the agent factory.
+│   │   ├── .docs/                                Hand-written explanations of the agent factory's large features: planning, and the branches where work collects.
+│   │   │   ├── central-worktree.md               Explains where factory work collects before it lands: central branches, their worktrees, syncs and workspaces.
 │   │   │   └── planning.md                       ?
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
 │   │   ├── AGENTS.md                             The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
-│   │   ├── README.md                             Explains what the agent factory is: its concepts, single tasks, repository settings, installation and stored state.
+│   │   ├── README.md                             Explains what the agent factory is: architecture in one picture, features, terms, settings, installation, stored state.
 │   │   ├── VIEWS.md                              Specifies how factory events and progress are shown: to programs as JSON, to agents as text, to people as cards.
 │   │   ├── bunfig.toml                           Configures the Bun test runner to load the factory's shared test setup before every test file.
 │   │   ├── defaults.yaml                         Sets the default AI model of each tier, and the tier each factory agent role runs on.
@@ -551,6 +552,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── route.ts                          Decides which engine runs each chat completion: Anthropic models on OMP when present, all others on Pi.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the completion-bridge package and its tests.
 │   ├── harness-bridge/                           Package through which apps configure, run and follow coding agents without depending on one agent program.
+│   │   ├── .docs/                                Hand-written explanation of how agents message each other through harness-bridge's message pools.
+│   │   │   └── message-pools.md                  Explains message pools: how agents that work together message each other, what is guaranteed, what a host provides.
 │   │   ├── .gitignore                            Keeps the installed dependencies of the harness-bridge package out of git.
 │   │   ├── AGENTS.md                             Rules for coding agents that change harness-bridge, the layer between the apps and the agent engine.
 │   │   ├── README.md                             Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them.

@@ -8,6 +8,7 @@ Consumes:
 - The code locations it names for each decision gate (where a model, tier, thinking level or stage is chosen): moving one of those functions makes the list wrong
 - The command lines of the CLI, the wave runner and the task runner, which it lists as interfaces between releases
 - The runner entries under src/, which it lists by path with who starts them
+- The table of `CentralRules` fields in `.docs/central-worktree.md`, which it requires to change with those fields
 
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
@@ -19,6 +20,7 @@ Provides:
 - The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
 - The interfaces through which one release (the factory's code as one landed commit) starts work in another, and the rule to change them additively
 - The test policy: few tests, through the surface users rely on, faking only boundaries the factory does not own
+- Which document of the package to read before a change of planning or of central branches and workspaces, and to keep current with it
 
 Invariants:
 - What lands on a target holds the target's tip and passed the gates on exactly that tree (a task's or chat's one commit, a wave's or plan's merge commit); only `workspaces.land` with `skipGates` lands ungated, and the rendered map and changelog join a landing after its gates

@@ -62,7 +62,10 @@
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory_client/`, `src/frontend/features/factory/`, `factory.yaml` |
 | `packages/agent-factory/.docs/planning.md` | How the factory's plans, goals, links and waves work together: what waits for what, who decides what, a worked example. Before planning work with the factory or changing how waves and plans start, wait, merge or land; keep it current with that code |
+| `packages/agent-factory/README.md` | What the agent factory is: its architecture in one picture, its features with their documents, terms, `factory.yaml` keys, state on disk. First, when you are new to the factory |
+| `packages/agent-factory/.docs/central-worktree.md` | Central branches and worktrees, target sync, workspaces, and how plans, waves and workspaces differ. Before changing `src/central-worktree/` or `src/workspace/` of the factory; keep it current with that code |
 | `packages/merge-queue/README.md` | Merging into a branch: the queue per target, batches, the guarded move, state shared with older releases |
+| `packages/harness-bridge/.docs/message-pools.md` | How agents message each other: pools, members, inboxes, delivery and its guarantees, what a host provides. Before changing `src/messagePools/` of harness-bridge or the intercom, or giving other agents a pool; keep it current with that code |
 | `packages/agent-catalogues/README.md` | The store's sources of agents, skills and connectors: adding a marketplace, a connector or another kind of source |
 | `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
