@@ -2,7 +2,7 @@
 
 Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
 
-An exploration is one search for problems in a repository, a finding one problem in it, proposed by a finder and settled by a judge or an explainer, an agent that also explains it to a person; a resolution says what became of it afterwards. The field descriptions double as the instructions agents read in the generated tool.
+An exploration is one search for problems in a repository, a finding one problem in it, proposed by a finder and settled by an explainer, an agent that also explains it to a person; a resolution says what became of it afterwards. The field descriptions double as the instructions agents read in the generated tool.
 
 Consumes:
 - The log primitive's contract: it runs `validate` on a write and refuses a missing required field itself, while a blank one passes it
