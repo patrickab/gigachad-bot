@@ -138,7 +138,7 @@
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
 #     (scripts/sync-factory-answers.sh --check)
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
-# - The root package.json is a bun workspace of genai-host, packages/* and src/c4: one bun.lock and one node_modules at the root.
+# - The root package.json is a bun workspace of genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
 #   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the

@@ -68,6 +68,7 @@
 | `packages/merge-queue/README.md` | Merging into a branch: the queue per target, batches, the guarded move, state shared with older releases |
 | `packages/harness-bridge/.docs/message-pools.md` | How agents message each other: pools, members, inboxes, delivery and its guarantees, what a host provides. Before changing `src/messagePools/` of harness-bridge or the intercom, or giving other agents a pool; keep it current with that code |
 | `packages/agent-catalogues/README.md` | The store's sources of agents, skills and connectors: adding a marketplace, a connector or another kind of source |
+| `perf/README.md` | Performance records: what is recorded and never, storage and retention, finding a bottleneck, benchmarks, adding a measurement. Before measuring or changing `perf/`; keep it current with that code |
 | `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |
 | `templates/latex/AGENTS.md` | The LaTeX presentation template sets |
 
