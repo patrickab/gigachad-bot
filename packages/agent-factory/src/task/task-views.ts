@@ -23,7 +23,7 @@ import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries, readSessionEntries, threadActivityPath } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/home.ts";
 import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type Snapshot, type Spent } from "./state.ts";
-import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
+import { indexedTasks, listTasks, tagInGroup, tasksWithIds, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
 import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
@@ -532,6 +532,8 @@ async function isCurrentTask(record: TaskRecord, listedWaveIds: ReadonlySet<stri
 
 /** The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. */
 export async function tasksIn(repo: string | undefined, tag: string | undefined): Promise<TaskRecord[]> {
-  const records = await listTasks(repo);
-  return tag === undefined ? records : records.filter((record) => tagInGroup(record.tag, tag));
+  if (repo === undefined && tag === undefined) return listTasks();
+  const chosen = (await indexedTasks()).filter((task) => (repo === undefined || task.repo === repo) && (tag === undefined || tagInGroup(task.tag, tag)));
+  const records = await tasksWithIds(chosen.map((task) => task.id));
+  return [...records.values()];
 }
