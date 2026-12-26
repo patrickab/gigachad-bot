@@ -5,7 +5,7 @@ Runs one Pi process: sends it JSON commands, passes on its events, measures its 
 The Pi service starts one such process per live session, and one to list models. It speaks Pi's RPC mode, one JSON record per line on stdin and stdout. Where possible the process runs in a systemd scope of its own, so that the CPU, memory and tasks of one session and its tools can be told apart from the service and other sessions.
 
 Consumes:
-- A launch description: command, arguments, environment and folder
+- A launch description: command, arguments, environment, folder and optionally the slice of its scope
 - Pi's RPC mode, where a response repeats the id of its command
 - `systemd-run` and the user's service manager for a scope per process, and that scope's cgroup v2 files for the figures
 - `systemctl show` for the `KillMode` of the unit the starting process lies in
@@ -15,7 +15,7 @@ Provides:
 - Every other record as an event, in the order Pi wrote them
 - A close that waits for Pi's own exit and signals the whole process group only when Pi still runs after a second
 - Resource figures of the process and everything it started that stays in its scope: null once it exited, each figure null when it cannot be read
-- A scope that ends with the starter's unit only where that unit ends its whole group
+- A scope in the launch's slice, else in the starter's, that ends with the starter's unit only where that unit ends its whole group
 
 Invariants:
 - Open requests are rejected only after stdout was drained or 500 ms passed since the exit, so a response written just before the exit still arrives
@@ -25,10 +25,12 @@ Invariants:
 
 State:
 - The child process, its open requests by id and the event listeners
-- The starter's unit, slice and whether scopes can be started are asked once per process, by the first launch
+- The starter's unit, slice, user manager group and whether scopes can be started are asked once per process, by the first launch
 - The control groups of the scopes to kill when this process exits
 
 Facts:
+- A named slice replaces `--slice-inherit`; the kill at exit builds its control group path below the user manager's group by systemd's dash nesting (`a-b.slice` lies in `a.slice`)
+- Without a scope a launch's slice is ignored and the process starts plainly
 - A scope is used only when the starter lies under `user@<uid>.service`; else, or when `systemctl` or the `systemd-run` probe fails or the unit's `KillMode` is unknown, the process starts plainly and its figures are null
 - `KillMode` `process` or `none`: the scope has no dependency on the unit; `control-group` or `mixed`: it is `BindsTo` the unit, which covers stop, kill and crash
 - systemd passes no restart to a scope, so under a group-ending unit the starter also writes `cgroup.kill` on its scopes when it exits; a starter killed with SIGKILL during a restart leaves detached children

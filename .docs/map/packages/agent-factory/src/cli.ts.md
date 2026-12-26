@@ -3,7 +3,7 @@
 The `factory` command: runs any factory action from the shell and answers as text or JSON.
 Entry: The `factory` command line
 
-It puts every action of the factory core on the command line. The Pi plugin runs the factory actions its tools and notices need through it too, as separate processes, and a process of an older release has the work of its starts done through it.
+It puts every action of the factory core on the command line. The Pi plugin and the agents' tools run the factory actions they need through it too, as separate processes, and a process of an older release has the work of its starts done through it.
 
 Consumes:
 - The action table and dispatcher of the factory core
@@ -26,7 +26,7 @@ Invariants:
 - A role that borrows folders needs an agent value naming whom it works for: without one `factory borrow` refuses it
 
 Facts:
-- A scout on Pi has its id only in the assignment file; the command copies it into its own environment before an action, where the refusal of a scout's scout looks, since the actions may not import the Pi directory
+- A scout thread's id is only among its agent values; the command copies it into its own environment before an action, where the refusal of a scout's scout looks
 - `--call` checks no role: a call that must respect the caller's role goes through `--tool`
 - The first SIGINT sets the abort signal handed to the action, needed because waiting for tasks can block for an hour; an action that does not read the signal runs on, and `--view` gets none
 - An action without a text view prints JSON even without `--json`
@@ -40,13 +40,13 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/action.ts`](actions/action.ts.md)
+- [`packages/agent-factory/src/actions/agent-values.ts`](actions/agent-values.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](agents/scouts.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](base/engine.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
 - [`packages/agent-factory/src/core.ts`](core.ts.md)
-- [`packages/agent-factory/src/pi/agent-values.ts`](pi/agent-values.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](pool/core-budget.ts.md)
 - [`packages/agent-factory/src/task/prepare-branch.ts`](task/prepare-branch.ts.md)

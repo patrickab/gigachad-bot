@@ -34,7 +34,7 @@ Facts:
 
 - [`packages/agent-factory/src/agents/metrics.ts`](../agents/metrics.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)

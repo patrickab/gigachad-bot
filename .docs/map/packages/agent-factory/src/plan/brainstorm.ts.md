@@ -55,8 +55,8 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/plan-links.ts`](plan-links.ts.md)
@@ -65,8 +65,9 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](../actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/brainstorm-session.ts`](../pi/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](feedback.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
@@ -88,9 +89,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Brainstorm`](#interface-Brainstorm) | type | ×9 | ×26 |  | `packages/agent-factory/src/plan/brainstorm.ts:321-336` |
 | [`findBrainstorm`](#interface-findBrainstorm) | function | ×7 | ×7 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:400-402` |
+| [`brainstormSession`](#interface-brainstormSession) | function | ×5 | ×6 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:429-437` |
 | [`lookBrainstorm`](#interface-lookBrainstorm) | function | ×5 | ×5 | Every log of the brainstorm as the user sees it. | `packages/agent-factory/src/plan/brainstorm.ts:453-457` |
-| [`brainstormSession`](#interface-brainstormSession) | function | ×4 | ×6 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:429-437` |
-| [`openBrainstorm`](#interface-openBrainstorm) | function | ×3 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:394-397` |
+| [`openBrainstorm`](#interface-openBrainstorm) | function | ×4 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:394-397` |
 | [`requireBrainstorm`](#interface-requireBrainstorm) | function | ×3 | ×3 | The brainstorm of `repo`, its writes as `origin`'s like `openBrainstorm`'s; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:405-408` |
 | [`sessionsOf`](#interface-sessionsOf) | function | ×3 | ×4 | The sessions a record's values name; none for a record older than the field. | `packages/agent-factory/src/plan/brainstorm.ts:80-82` |
 | [`markBrainstormSession`](#interface-markBrainstormSession) | function | ×2 | ×2 | Make `origin` a factory session of the brainstorm of `repo`, with each log's last seq as its baseline; a later call… | `packages/agent-factory/src/plan/brainstorm.ts:420-426` |
@@ -123,6 +124,16 @@ export function findBrainstorm(repo: string): Brainstorm | null
 
 The brainstorm of `repo`, or null when it has no brainstorm store.
 
+<a id="interface-brainstormSession"></a>
+
+**`brainstormSession`** · `packages/agent-factory/src/plan/brainstorm.ts:429-437` · function · ×5 files · ×6 uses
+
+```ts
+export function brainstormSession(origin: string): BrainstormMark | null
+```
+
+The brainstorm `origin` opened, null for an ordinary session.
+
 <a id="interface-lookBrainstorm"></a>
 
 **`lookBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:453-457` · function · ×5 files · ×5 uses
@@ -133,19 +144,9 @@ export async function lookBrainstorm(brainstorm: Brainstorm): Promise<Brainstorm
 
 Every log of the brainstorm as the user sees it.
 
-<a id="interface-brainstormSession"></a>
-
-**`brainstormSession`** · `packages/agent-factory/src/plan/brainstorm.ts:429-437` · function · ×4 files · ×6 uses
-
-```ts
-export function brainstormSession(origin: string): BrainstormMark | null
-```
-
-The brainstorm `origin` opened, null for an ordinary session.
-
 <a id="interface-openBrainstorm"></a>
 
-**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:394-397` · function · ×3 files · ×5 uses
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:394-397` · function · ×4 files · ×5 uses
 
 ```ts
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>

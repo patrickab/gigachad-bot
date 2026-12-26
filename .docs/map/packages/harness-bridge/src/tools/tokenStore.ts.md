@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The grant behind a token, or nothing for an unknown, unbound or revoked one
+- The tokens a session's revocation dropped, so the server can end their waiting calls
 
 Invariants:
 - An issued token resolves to nothing until it is bound to a session
@@ -43,7 +44,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/tokenStore.ts:15` |
-| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20-97` |
+| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20-99` |
 | [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:14` |
 
 <a id="interface-ResolvedToken"></a>
@@ -56,7 +57,7 @@ export type ResolvedToken
 
 <a id="interface-TokenStore"></a>
 
-**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:20-97` · class · ×1 files · ×1 uses
+**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:20-99` · class · ×1 files · ×1 uses
 
 ```ts
 export class TokenStore

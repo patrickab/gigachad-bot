@@ -60,11 +60,11 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
+- [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
+- [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
-- [`packages/agent-factory/src/pi/brainstorm-session.ts`](../pi/brainstorm-session.ts.md)
-- [`packages/agent-factory/src/pi/scout-tool.ts`](../pi/scout-tool.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](view-rows.ts.md)
 
 ## Interfaces

@@ -28,6 +28,7 @@ Facts:
 - Closing the engine ends this connection's run hooks; the service and its sessions keep running
 - `createSession` and `setAgent` with a `toolLimit` call service methods of their own, so an older service rejects `outdated` instead of giving the agent every tool
 - A session with `afterStep` is created through a method of the step hook group, so an older, still busy service rejects `outdated` instead of creating it without the hook
+- A listing's `skip` is sent as the offset cursor the service pages by, so a running service from before the option serves it; the refusal of a bad `skip` happens here
 
 ## Directory
 
@@ -70,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:92-292` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:95-295` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:92-292` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:95-295` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

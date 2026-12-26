@@ -1,4 +1,4 @@
-# `packages/agent-factory/src/pi/thread-supervisors.ts`
+# `packages/agent-factory/src/actions/thread-supervisors.ts`
 
 Delivers factory notices to engine threads from outside their Pi process, as context added to the thread
 
@@ -34,15 +34,15 @@ Facts:
 
 ## Directory
 
-- [`packages/agent-factory/src/pi/`](../pi.md)
+- [`packages/agent-factory/src/actions/`](../actions.md)
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/notifier.ts`](notifier.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
-- [`packages/agent-factory/src/pi/notifier.ts`](notifier.ts.md)
 
 ## Imported by
 
@@ -52,14 +52,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startEngineSessionDelivery`](#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:143-189` |
-| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:133-141` |
-| [`EngineSessionDeliveryOptions`](#interface-EngineSessionDeliveryOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:37-40` |
-| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:32-35` |
+| [`startEngineSessionDelivery`](#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:143-189` |
+| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:133-141` |
+| [`EngineSessionDeliveryOptions`](#interface-EngineSessionDeliveryOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:37-40` |
+| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:32-35` |
 
 <a id="interface-startEngineSessionDelivery"></a>
 
-**`startEngineSessionDelivery`** · `packages/agent-factory/src/pi/thread-supervisors.ts:143-189` · function · ×1 files · ×1 uses
+**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:143-189` · function · ×1 files · ×1 uses
 
 ```ts
 export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> }
@@ -67,7 +67,7 @@ export function startEngineSessionDelivery({ engine, onError }: EngineSessionDel
 
 <a id="interface-startThreadSupervisors"></a>
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:133-141` · function · ×1 files · ×1 uses
+**`startThreadSupervisors`** · `packages/agent-factory/src/actions/thread-supervisors.ts:133-141` · function · ×1 files · ×1 uses
 
 ```ts
 export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptions): { stop(): Promise<void> }
@@ -75,7 +75,7 @@ export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptio
 
 <a id="interface-EngineSessionDeliveryOptions"></a>
 
-**`EngineSessionDeliveryOptions`** · `packages/agent-factory/src/pi/thread-supervisors.ts:37-40` · interface · ×0 files · ×0 uses
+**`EngineSessionDeliveryOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:37-40` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineSessionDeliveryOptions
@@ -83,7 +83,7 @@ export interface EngineSessionDeliveryOptions
 
 <a id="interface-ThreadSupervisorsOptions"></a>
 
-**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/pi/thread-supervisors.ts:32-35` · interface · ×0 files · ×0 uses
+**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:32-35` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSupervisorsOptions

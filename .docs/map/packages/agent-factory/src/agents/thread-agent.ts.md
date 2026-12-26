@@ -34,8 +34,12 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agent-roles.ts.md)
+- [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/control-group.ts`](../base/control-group.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by
@@ -47,12 +51,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:36-39` |
-| [`threadAgent`](#interface-threadAgent) | function | ×2 | ×2 | Makes the definition of a thread of `roleFile` that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:42-46` |
+| [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×2 | The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. | `packages/agent-factory/src/agents/thread-agent.ts:71-76` |
+| [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:65-68` |
+| [`threadAgent`](#interface-threadAgent) | function | ×2 | ×2 | Makes a thread's definition that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:99-104` |
+| [`threadModel`](#interface-threadModel) | function | ×2 | ×2 | The harness, model and thinking level a thread of `agent` starts with. | `packages/agent-factory/src/agents/thread-agent.ts:79-88` |
+
+<a id="interface-loadThreadRole"></a>
+
+**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:71-76` · function · ×2 files · ×2 uses
+
+```ts
+export async function loadThreadRole(role: AgentRole): Promise<Role>
+```
+
+The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools.
 
 <a id="interface-rangedReadDecision"></a>
 
-**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:36-39` · function · ×2 files · ×2 uses
+**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:65-68` · function · ×2 files · ×2 uses
 
 ```ts
 export function rangedReadDecision(call: ToolCallRequest): ToolDecision
@@ -62,10 +78,20 @@ Allows a call, an unranged `read` ranged from the file start.
 
 <a id="interface-threadAgent"></a>
 
-**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:42-46` · function · ×2 files · ×2 uses
+**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:99-104` · function · ×2 files · ×2 uses
 
 ```ts
-export async function threadAgent(role: AgentRole, systemPrompt: string, roleFile: Role): Promise<(agent: AgentDefinition) => AgentDefinition>
+export async function threadAgent(role: AgentRole, systemPrompt: string): Promise<(agent: AgentDefinition) => AgentDefinition>
 ```
 
-Makes the definition of a thread of `roleFile` that of the factory's `role` with `systemPrompt`.
+Makes a thread's definition that of the factory's `role` with `systemPrompt`.
+
+<a id="interface-threadModel"></a>
+
+**`threadModel`** · `packages/agent-factory/src/agents/thread-agent.ts:79-88` · function · ×2 files · ×2 uses
+
+```ts
+export async function threadModel(engine: Pick<Engine, "harnesses">, agent: AgentLaunch): Promise<{ harness: HarnessId; model: ModelId; thinking?: ThinkingLevel }>
+```
+
+The harness, model and thinking level a thread of `agent` starts with.

@@ -36,10 +36,9 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
+- [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
-- [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
-- [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](cards.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](view-rows.ts.md)
 
@@ -47,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryToolError`](#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:68-71` |
+| [`factoryToolError`](#interface-factoryToolError) | function | ×3 | ×4 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:68-71` |
 | [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:63-65` |
 | [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
 | [`scrubAround`](#interface-scrubAround) | function | ×1 | ×1 | `scrub`, keeping the path of each of `files` (a path, maybe with words around it) as `keepPaths` does. | `packages/agent-factory/src/views/agent-view.ts:30-37` |
 
 <a id="interface-factoryToolError"></a>
 
-**`factoryToolError`** · `packages/agent-factory/src/views/agent-view.ts:68-71` · function · ×4 files · ×5 uses
+**`factoryToolError`** · `packages/agent-factory/src/views/agent-view.ts:68-71` · function · ×3 files · ×4 uses
 
 ```ts
 export function factoryToolError(error: unknown): string

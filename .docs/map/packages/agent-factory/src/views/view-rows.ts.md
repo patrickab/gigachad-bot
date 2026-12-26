@@ -53,8 +53,8 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
-- [`packages/agent-factory/src/pi/notifier.ts`](../pi/notifier.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](tree-input.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](view-fixtures.ts.md)

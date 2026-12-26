@@ -10,7 +10,7 @@ Consumes:
 - For a read-only session: `bwrap` and GNU `env` on the launch environment's `PATH`, and unprivileged user namespaces
 
 Provides:
-- A launch description the process wrapper spawns
+- A launch description the process wrapper spawns, with the definition's `PiExtras.slice` for the wrapper to place the process in
 - The paths of a session's launch files below `<stateDir>/launch/<sessionId>/`
 - A read-only launch that never runs writable: without a working bubblewrap it rejects `unavailable`, naming it
 
@@ -58,18 +58,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. | `packages/harness-bridge/src/pi/launch.ts:103` |
-| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×10 |  | `packages/harness-bridge/src/pi/launch.ts:105` |
-| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. | `packages/harness-bridge/src/pi/launch.ts:140-158` |
-| [`copyEngineExtensions`](#interface-copyEngineExtensions) | function | ×1 | ×1 | Copies the engine's extensions into `stateDir`; only the service holding its socket may, once, as it starts. | `packages/harness-bridge/src/pi/launch.ts:118-124` |
-| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 | The environment without its unset variables, as a Pi process takes it. | `packages/harness-bridge/src/pi/launch.ts:253-256` |
-| [`engineExtensionPaths`](#interface-engineExtensionPaths) | function | ×1 | ×1 | The running service's own copies of the engine's extensions. | `packages/harness-bridge/src/pi/launch.ts:108-115` |
-| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 | Where a session with a setup keeps its launch files below `stateDir`. | `packages/harness-bridge/src/pi/launch.ts:131-137` |
-| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:76-100` |
+| [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.beforeTool` gave it. | `packages/harness-bridge/src/pi/launch.ts:104` |
+| [`PiLaunch`](#interface-PiLaunch) | type | ×1 | ×10 |  | `packages/harness-bridge/src/pi/launch.ts:106-113` |
+| [`buildPiLaunch`](#interface-buildPiLaunch) | function | ×1 | ×1 | The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. | `packages/harness-bridge/src/pi/launch.ts:148-169` |
+| [`copyEngineExtensions`](#interface-copyEngineExtensions) | function | ×1 | ×1 | Copies the engine's extensions into `stateDir`; only the service holding its socket may, once, as it starts. | `packages/harness-bridge/src/pi/launch.ts:126-132` |
+| [`definedValues`](#interface-definedValues) | function | ×1 | ×1 | The environment without its unset variables, as a Pi process takes it. | `packages/harness-bridge/src/pi/launch.ts:265-268` |
+| [`engineExtensionPaths`](#interface-engineExtensionPaths) | function | ×1 | ×1 | The running service's own copies of the engine's extensions. | `packages/harness-bridge/src/pi/launch.ts:116-123` |
+| [`sessionLaunchPaths`](#interface-sessionLaunchPaths) | function | ×1 | ×1 | Where a session with a setup keeps its launch files below `stateDir`. | `packages/harness-bridge/src/pi/launch.ts:139-145` |
+| [`PiLaunchInput`](#interface-PiLaunchInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/launch.ts:77-101` |
 
 <a id="interface-ToolGate"></a>
 
-**`ToolGate`** · `packages/harness-bridge/src/pi/launch.ts:103` · type · ×4 files · ×6 uses
+**`ToolGate`** · `packages/harness-bridge/src/pi/launch.ts:104` · type · ×4 files · ×6 uses
 
 ```ts
 export type ToolGate
@@ -79,7 +79,7 @@ How a session created with `beforeTool` is gated: `alsoTools` as `RunHooks.befor
 
 <a id="interface-PiLaunch"></a>
 
-**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:105` · type · ×1 files · ×10 uses
+**`PiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:106-113` · type · ×1 files · ×10 uses
 
 ```ts
 export type PiLaunch
@@ -87,7 +87,7 @@ export type PiLaunch
 
 <a id="interface-buildPiLaunch"></a>
 
-**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:140-158` · function · ×1 files · ×1 uses
+**`buildPiLaunch`** · `packages/harness-bridge/src/pi/launch.ts:148-169` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch>
@@ -97,7 +97,7 @@ The launch of the session's Pi process; with a setup it first rebuilds the sessi
 
 <a id="interface-copyEngineExtensions"></a>
 
-**`copyEngineExtensions`** · `packages/harness-bridge/src/pi/launch.ts:118-124` · function · ×1 files · ×1 uses
+**`copyEngineExtensions`** · `packages/harness-bridge/src/pi/launch.ts:126-132` · function · ×1 files · ×1 uses
 
 ```ts
 export async function copyEngineExtensions(stateDir: string): Promise<void>
@@ -107,7 +107,7 @@ Copies the engine's extensions into `stateDir`; only the service holding its soc
 
 <a id="interface-definedValues"></a>
 
-**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:253-256` · function · ×1 files · ×1 uses
+**`definedValues`** · `packages/harness-bridge/src/pi/launch.ts:265-268` · function · ×1 files · ×1 uses
 
 ```ts
 export function definedValues(environment: Record<string, string | undefined>): Record<string, string>
@@ -117,7 +117,7 @@ The environment without its unset variables, as a Pi process takes it.
 
 <a id="interface-engineExtensionPaths"></a>
 
-**`engineExtensionPaths`** · `packages/harness-bridge/src/pi/launch.ts:108-115` · function · ×1 files · ×1 uses
+**`engineExtensionPaths`** · `packages/harness-bridge/src/pi/launch.ts:116-123` · function · ×1 files · ×1 uses
 
 ```ts
 export function engineExtensionPaths(stateDir: string): Record<keyof typeof ENGINE_EXTENSION_FILES, string>
@@ -127,7 +127,7 @@ The running service's own copies of the engine's extensions.
 
 <a id="interface-sessionLaunchPaths"></a>
 
-**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:131-137` · function · ×1 files · ×1 uses
+**`sessionLaunchPaths`** · `packages/harness-bridge/src/pi/launch.ts:139-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { agentDir: string; systemPromptFile: string }
@@ -137,7 +137,7 @@ Where a session with a setup keeps its launch files below `stateDir`.
 
 <a id="interface-PiLaunchInput"></a>
 
-**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:76-100` · type · ×0 files · ×0 uses
+**`PiLaunchInput`** · `packages/harness-bridge/src/pi/launch.ts:77-101` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiLaunchInput

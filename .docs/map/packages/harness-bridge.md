@@ -2,7 +2,7 @@
 
 Package through which apps configure, run and follow coding agents without depending on one agent program.
 
-gigachad-bot runs its agent threads through it; the agent factory runs its agents through it only when the machine's settings turn that on and the engine can be reached, and otherwise on Pi processes of its own. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
+gigachad-bot runs its agent threads through it, and the agent factory runs each of its agents as such a thread. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
 
 For a thread, the package merges global, role, project and per-thread settings into one agent setup. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
 
@@ -36,6 +36,8 @@ For a thread, the package merges global, role, project and per-thread settings i
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/`](agent-factory/scripts.md)
+- [`packages/agent-factory/src/scenarios/`](agent-factory/src/scenarios.md)
 - [`packages/agent-factory/src/task/`](agent-factory/src/task.md)
 - [`src/frontend/lib/domain/`](../src/frontend/lib/domain.md)
 
@@ -43,9 +45,9 @@ For a thread, the package merges global, role, project and per-thread settings i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×1 | ×1 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
+| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:250-261` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×1 files · ×1 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:250-261` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>

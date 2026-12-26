@@ -23,8 +23,8 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)

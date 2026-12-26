@@ -37,9 +37,9 @@ Facts:
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](git.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](run.ts.md)
-- [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
 
 ## Imported by
 

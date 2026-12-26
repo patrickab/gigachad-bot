@@ -33,7 +33,6 @@ A look starts when a notifier starts, when it hears a change in the factory's re
 ## Imported by
 
 - [`packages/agent-factory/src/actions/`](actions.md)
-- [`packages/agent-factory/src/pi/`](pi.md)
 - [`packages/agent-factory/src/scenarios/`](scenarios.md)
 - [`packages/agent-factory/src/views/`](views.md)
 

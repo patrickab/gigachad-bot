@@ -33,8 +33,6 @@ Facts:
 
 - [`packages/agent-factory/scripts/compare-ways.ts`](../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/cli.ts`](cli.ts.md)
-- [`packages/agent-factory/src/pi/notifier.ts`](pi/notifier.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](pi/tool.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](wave/wave-test-kit.ts.md)
@@ -44,11 +42,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`callAction`](actions/namespaces.ts.md#interface-callAction) | re-export | ×4 | ×8 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
-| [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | re-export | ×2 | ×3 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | re-export | ×2 | ×9 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
 | [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | re-export | ×1 | ×6 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
-| [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | re-export | ×1 | ×1 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`TaskView`](answers.ts.md#interface-TaskView) | re-export | ×1 | ×2 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/core.ts:9` |
+| [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
+| [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`ActionSpec`](actions/action.ts.md#interface-ActionSpec) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/action.ts | `packages/agent-factory/src/core.ts:8` |
 | [`CallOptions`](actions/namespaces.ts.md#interface-CallOptions) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`FactoryErrorCode`](base/util.ts.md#interface-FactoryErrorCode) | re-export | ×0 | ×0 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
@@ -64,12 +62,6 @@ Facts:
 
 Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-callAction)
 
-<a id="interface-ActionResult"></a>
-
-**`ActionResult`** · `packages/agent-factory/src/core.ts:6` · re-export · ×2 files · ×3 uses
-
-Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-ActionResult)
-
 <a id="interface-FactoryError"></a>
 
 **`FactoryError`** · `packages/agent-factory/src/core.ts:7` · re-export · ×2 files · ×9 uses
@@ -82,17 +74,23 @@ Defined in [`packages/agent-factory/src/base/util.ts`](base/util.ts.md#interface
 
 Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-ACTIONS)
 
-<a id="interface-ActionName"></a>
-
-**`ActionName`** · `packages/agent-factory/src/core.ts:6` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-ActionName)
-
 <a id="interface-TaskView"></a>
 
 **`TaskView`** · `packages/agent-factory/src/core.ts:9` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/answers.ts`](answers.ts.md#interface-TaskView)
+
+<a id="interface-ActionName"></a>
+
+**`ActionName`** · `packages/agent-factory/src/core.ts:6` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-ActionName)
+
+<a id="interface-ActionResult"></a>
+
+**`ActionResult`** · `packages/agent-factory/src/core.ts:6` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-ActionResult)
 
 <a id="interface-ActionSpec"></a>
 
