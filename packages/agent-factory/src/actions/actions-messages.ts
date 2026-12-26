@@ -12,7 +12,8 @@ import { identifyCaller } from "./calling-agent.ts";
 import { card } from "../base/card.ts";
 import { scrub } from "../views/agent-view.ts";
 import { FactoryError, plural } from "../base/util.ts";
-import { newestLivePlanId, readPlanMessages, resolveRecipient, sendPlanMessage, supervisedPlanIds, type MessageSenderParty, type PlanMessage } from "../notify/plan-messages.ts";
+import { readPlanMessages, resolveRecipient, sendPlanMessage, type MessageSenderParty, type PlanMessage } from "../notify/plan-messages.ts";
+import { livePlans, supervisedPlans } from "../plan/plan-supervisors.ts";
 import { requireBrainstorm } from "../plan/brainstorm.ts";
 
 /** Who calls, and the primary checkout of the repository whose brainstorm the call is about. */
@@ -29,8 +30,8 @@ async function callingParty(repo: string | undefined, context: ActionContext): P
       return { repo: brainstormRepo, party: { kind: "planner", run: identity.run } };
     case "supervisor": {
       const brainstorm = requireBrainstorm(brainstormRepo);
-      const plan = await newestLivePlanId(brainstorm, await supervisedPlanIds(brainstorm, identity.session));
-      return { repo: brainstormRepo, party: { kind: "supervisor", session: identity.session, plan } };
+      const live = await livePlans(brainstorm, await supervisedPlans(brainstorm, identity.session));
+      return { repo: brainstormRepo, party: { kind: "supervisor", session: identity.session, plan: live.at(-1)?.id ?? null } };
     }
   }
 }
@@ -38,7 +39,8 @@ async function callingParty(repo: string | undefined, context: ActionContext): P
 /** The messages the caller sent and those to it (a supervisor's plans, the planner), newest first. */
 async function messagesOf({ repo, party }: Caller): Promise<PlanMessage[]> {
   const brainstorm = requireBrainstorm(repo);
-  const supervised = new Set(party.kind === "supervisor" ? await supervisedPlanIds(brainstorm, party.session) : []);
+  const supervisedRecords = party.kind === "supervisor" ? await supervisedPlans(brainstorm, party.session) : [];
+  const supervised = new Set(supervisedRecords.map((plan) => plan.id));
   const isSentByCaller = ({ from }: PlanMessage) =>
     (from.kind === "supervisor" && party.kind === "supervisor" && from.session === party.session) ||
     (from.kind === "architect" && party.kind === "architect" && from.plan === party.plan) ||

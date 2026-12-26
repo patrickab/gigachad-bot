@@ -24,17 +24,17 @@
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
- * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
+ * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { choice, line, lines, Log, number, priority, record, Role, schema, text, type Field, type Item, type RecordType, type RecordWrite } from "memory-store";
 import { BRAINSTORM_RECORDS, type BrainstormLog, type BrainstormLook, type BrainstormRecordName, FEEDBACK_KINDS } from "../answers.ts";
 import { withLock } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { factoryHome } from "../base/home.ts";
-import { FactoryError, writeAtomic } from "../base/util.ts";
+import { FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 import { linkFaults } from "../wave-graph/goal-links.ts";
 
 /** How a value of `field` is written, e.g. `an array of single-line strings`. */
@@ -454,9 +454,14 @@ function createBrainstorm(repo: string, origin: string | null, approvalTarget: A
   return brainstorm;
 }
 
+/** An empty file per repository whose brainstorm was opened, named by its URI-encoded path: a store's name holds only the last part of it. */
+const openedDirectory = (): string => join(factoryHome(), "brainstorms");
+
 /** The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as that session's. */
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm> {
   await mkdir(runDirectory(repo), { recursive: true });
+  await mkdir(openedDirectory(), { recursive: true });
+  await writeFile(join(openedDirectory(), encodeURIComponent(repo)), "");
   return brainstormOf(repo, origin ?? null);
 }
 
@@ -474,10 +479,12 @@ export function requireBrainstorm(repo: string): Brainstorm {
 /** `seqs`: each log's last seq when the session opened the brainstorm; absent in marks written before it was stored. */
 export type BrainstormMark = { repo: string; store: string; seqs?: Record<BrainstormRecordName, number> };
 
+const marksDirectory = (): string => join(factoryHome(), "brainstorm-sessions");
+
 /** The mark of a factory session: keyed by origin, so it survives reloads and branches of the session. */
 function markPath(origin: string): string {
   if (origin === "" || origin === "." || origin === "..") throw new FactoryError("invalid", `"${origin}" is no session id`);
-  return join(factoryHome(), "brainstorm-sessions", `${encodeURIComponent(origin)}.json`);
+  return join(marksDirectory(), `${encodeURIComponent(origin)}.json`);
 }
 
 /** Make `origin` a factory session of the brainstorm of `repo`, with each log's last seq as its baseline; a later call overwrites: a session works with the brainstorm it opened last. */
@@ -498,6 +505,15 @@ export function brainstormSession(origin: string): BrainstormMark | null {
   } catch (error) {
     throw new FactoryError("invalid", `the brainstorm session mark ${path} is corrupt: ${(error as Error).message}`);
   }
+}
+
+/** Every brainstorm opened on this machine that still has its store. One opened last by an older release, which kept no record of it, is found through the session marks. */
+export async function openedBrainstorms(): Promise<Brainstorm[]> {
+  const openedRepos = (await ifMissing(readdir(openedDirectory()), [])).map(decodeURIComponent);
+  const markFiles = (await ifMissing(readdir(marksDirectory()), [])).filter((name) => name.endsWith(".json"));
+  const marks = markFiles.map((name) => brainstormSession(decodeURIComponent(name.slice(0, -".json".length))));
+  const repos = new Set([...openedRepos, ...marks.flatMap((mark) => mark?.repo ?? [])]);
+  return [...repos].flatMap((repo) => findBrainstorm(repo) ?? []);
 }
 
 /** The log's live items, highest priority first (stable, so equal priorities keep add order). */

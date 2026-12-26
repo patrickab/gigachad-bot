@@ -11,8 +11,9 @@
 import type { Action, Item } from "memory-store";
 import { errorText, FactoryError } from "../base/util.ts";
 import { requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
+import { livePlans } from "../plan/plan-supervisors.ts";
 import { goalLinksOf } from "../wave-graph/goal-links.ts";
-import { newestLivePlanId, sendPlanMessage } from "./plan-messages.ts";
+import { sendPlanMessage } from "./plan-messages.ts";
 
 /** A value before the run's first write that changed it and after its last one. */
 type Change<Value> = { before: Value; after: Value };
@@ -124,16 +125,16 @@ function linesByPlan(changes: ReadonlyMap<string, GoalChange>): Map<string, stri
 
 async function tellPlan(brainstorm: Brainstorm, planName: string, lines: readonly string[], run: string): Promise<void> {
   const records = await brainstorm.logs.plan.state();
-  const namesakeIds = records.filter((record) => record.plan_name === planName).map((record) => record.id);
-  const plan = await newestLivePlanId(brainstorm, namesakeIds);
-  if (plan === null) throw new FactoryError("not_found", `no live plan ${planName}`);
+  const namesakes = records.filter((record) => record.plan_name === planName);
+  const plan = (await livePlans(brainstorm, namesakes)).at(-1);
+  if (plan === undefined) throw new FactoryError("not_found", `no live plan ${planName}`);
 
   const text = [
     `The planner changed the graph of your plan ${planName}:`,
     ...lines,
     "To object: change it back with `graph.apply`, or write to `planner` (`messages.send`), who reads it at its next run.",
   ].join("\n");
-  await sendPlanMessage({ repo: brainstorm.repo, from: { kind: "planner", run }, to: { kind: "plan", plan }, text });
+  await sendPlanMessage({ repo: brainstorm.repo, from: { kind: "planner", run }, to: { kind: "plan", plan: plan.id }, text });
 }
 
 /** Tells the supervisor of each plan that run `run` changed what changed there and why; none changed: tells nobody. `log`: the runner's log. */

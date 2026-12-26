@@ -4,10 +4,9 @@
  * the files `<factoryHome>/messages/<encoded primary checkout>.jsonl`, one append-only `Log` per repository.
  * - A delivery is the claim of `planMessageKey(id)` in `notified.jsonl` (`notified.ts`); the log of messages stores none
  * - A message to a plan names the plan record, never a session: its supervisor is looked up when it is delivered
- * - A live plan is one whose standing (`plan/plan-standing.ts`) is neither landed nor cancelled; that, and which
- *   session supervises a plan, are decided here only
+ * - Which plans are live and which session supervises one is said by `plan/plan-supervisors.ts`
  * - Message ids are unique across repositories, as all of them share the delivery keys
- * Consumes the brainstorm and plan standings (`plan/`); has the tool server run after a send so that it delivers.
+ * Consumes the brainstorm and the plans' supervisors (`plan/`); has the tool server run after a send so that it delivers.
  */
 import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
@@ -16,9 +15,8 @@ import { Log, record, type Item } from "memory-store";
 import { ensureToolServer } from "../agents/tool-server.ts";
 import { factoryHome } from "../base/home.ts";
 import { errorText, FactoryError } from "../base/util.ts";
-import type { BrainstormLook } from "../answers.ts";
-import { findBrainstorm, lookBrainstorm, sessionsOf, type Brainstorm } from "../plan/brainstorm.ts";
-import { planStandings, planStoreWaves } from "../plan/plan-standing.ts";
+import { findBrainstorm, itemsByPriority } from "../plan/brainstorm.ts";
+import { livePlans, supervisorOf } from "../plan/plan-supervisors.ts";
 import { claimNotices, readDelivered, type Sending } from "./notified.ts";
 
 /** Who can be addressed; `plan`: a plan record's id. */
@@ -87,20 +85,13 @@ export async function readPlanMessages(repo: string): Promise<PlanMessage[]> {
   return messages.map((message) => withDelivery(message, delivered));
 }
 
-/** The ids of the brainstorm's plans that are neither landed nor cancelled. */
-async function livePlanIds(brainstorm: Brainstorm, look: BrainstormLook): Promise<Set<string>> {
-  const standings = await planStandings(brainstorm, look, await planStoreWaves(look));
-  const isLive = (id: string) => !["done", "cancelled"].includes(standings.get(id)!.state);
-  return new Set(look.logs.plan.items.map(({ id }) => id).filter(isLive));
-}
-
 /** The plans of the repository's brainstorm; null without a brainstorm. */
 async function findPlans(repo: string): Promise<Plans | null> {
   const brainstorm = findBrainstorm(repo);
   if (brainstorm === null) return null;
-  const look = await lookBrainstorm(brainstorm);
-  const records = new Map(look.logs.plan.items.map((item) => [item.id, item as Item]));
-  return { records, liveIds: await livePlanIds(brainstorm, look) };
+  const plans: Item[] = await itemsByPriority(brainstorm.logs.plan);
+  const live = await livePlans(brainstorm, plans);
+  return { records: new Map(plans.map((plan) => [plan.id, plan])), liveIds: new Set(live.map((plan) => plan.id)) };
 }
 
 async function requirePlans(repo: string): Promise<Plans> {
@@ -110,22 +101,6 @@ async function requirePlans(repo: string): Promise<Plans> {
 }
 
 const planName = (plan: Item): string => String(plan.plan_name);
-
-/** The session that supervises the plan: the one the factory starts it as. */
-const supervisorOf = (plan: Item): string | undefined => sessionsOf(plan)[0];
-
-/** The ids of the plans `session` supervises, in the order they were added. */
-export async function supervisedPlanIds(brainstorm: Brainstorm, session: string): Promise<string[]> {
-  const plans = await brainstorm.logs.plan.state();
-  return plans.filter((plan) => supervisorOf(plan) === session).map((plan) => plan.id);
-}
-
-/** The last of `planIds` that is live; null when none is. Judges no plan for an empty list. */
-export async function newestLivePlanId(brainstorm: Brainstorm, planIds: readonly string[]): Promise<string | null> {
-  if (planIds.length === 0) return null;
-  const liveIds = await livePlanIds(brainstorm, await lookBrainstorm(brainstorm));
-  return planIds.findLast((id) => liveIds.has(id)) ?? null;
-}
 
 const liveIdsNamed = ({ records, liveIds }: Plans, name: string): string[] => [...liveIds].filter((id) => planName(records.get(id)!) === name);
 

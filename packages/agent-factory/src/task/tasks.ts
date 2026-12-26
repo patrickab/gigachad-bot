@@ -138,7 +138,18 @@ export async function readTask(id: string): Promise<TaskRecord> {
     if (record.id !== id) throw new Error(`id ${String(record.id)} is not the file's name`);
     return record;
   } catch (error) {
-    throw new Error(`${path}: ${errorText(error)}`);
+    throw new Error(`${path}: ${errorText(error)}`, { cause: error });
+  }
+}
+
+/** The task's record; null only when none is stored. Any other failure throws as `readTask`. */
+export async function readStoredTask(id: string): Promise<TaskRecord | null> {
+  try {
+    return await readTask(id);
+  } catch (error) {
+    const cause = (error as Error).cause as NodeJS.ErrnoException | undefined;
+    if (cause?.code === "ENOENT") return null;
+    throw error;
   }
 }
 
