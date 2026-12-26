@@ -1,19 +1,24 @@
 /**
- * Tells the supervisor of each plan a planner run changed what changed there, why and how to object (contract
- * planner-run), as one plan message per plan. Reads the changes from the specification log alone, where each write of
+ * Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts
+ * planner-run and pool-inboxes), as one message of the repository's pool from the planner's address. Reads the changes from the specification log alone, where each write of
  * `plan/graph-apply.ts` for a planner has the author `planner` and ends its reason with its run; there is no second
  * record of them.
  * - A change is the net difference the run's own writes made: what it changed back, and what others wrote, is none
  * - Writes with consecutive seqs are compared as one, so that the writes of a batch are judged on their end state
- * - A moved goal is told to both plans; a plan that cannot be told goes to `log` and keeps no other from its message
- * Sends through `plan-messages.ts`; reads links by the rules of `wave-graph/goal-links.ts`.
+ * - A moved goal is told to both plans; what cannot be told goes to `log` and keeps nothing else from being told
+ * - A message's id is derived from run and supervisor, so that a repeated report stores none twice
+ * Sends through `agents/message-client.ts` to who `plan/plan-supervisors.ts` names; reads links by the rules of
+ * `wave-graph/goal-links.ts`.
  */
+import { createHash } from "node:crypto";
+import type { MessageId } from "harness-bridge/message-pools";
 import type { Action, Item } from "memory-store";
+import { postMessage } from "../agents/message-client.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
-import { livePlans } from "../plan/plan-supervisors.ts";
+import { livePlans, supervisorOf } from "../plan/plan-supervisors.ts";
 import { goalLinksOf } from "../wave-graph/goal-links.ts";
-import { sendPlanMessage } from "./plan-messages.ts";
 
 /** A value before the run's first write that changed it and after its last one. */
 type Change<Value> = { before: Value; after: Value };
@@ -123,27 +128,59 @@ function linesByPlan(changes: ReadonlyMap<string, GoalChange>): Map<string, stri
   return plans;
 }
 
-async function tellPlan(brainstorm: Brainstorm, planName: string, lines: readonly string[], run: string): Promise<void> {
+/** The session that supervises the live plan named `planName`; names are not unique, so the latest such plan. */
+async function supervisorOfPlanNamed(brainstorm: Brainstorm, planName: string): Promise<string> {
   const records = await brainstorm.logs.plan.state();
   const namesakes = records.filter((record) => record.plan_name === planName);
   const plan = (await livePlans(brainstorm, namesakes)).at(-1);
   if (plan === undefined) throw new FactoryError("not_found", `no live plan ${planName}`);
-
-  const text = [
-    `The planner changed the graph of your plan ${planName}:`,
-    ...lines,
-    "To object: change it back with `graph.apply`, or write to `planner` (`messages.send`), who reads it at its next run.",
-  ].join("\n");
-  await sendPlanMessage({ repo: brainstorm.repo, from: { kind: "planner", run }, to: { kind: "plan", plan: plan.id }, text });
+  const session = supervisorOf(plan);
+  if (session === undefined) throw new FactoryError("refused", `no session supervises plan ${plan.id}`);
+  return session;
 }
 
-/** Tells the supervisor of each plan that run `run` changed what changed there and why; none changed: tells nobody. `log`: the runner's log. */
+/** The same id for the same run and supervisor, in the form of a UUID as the pools demand. */
+function reportId(run: string, session: string): MessageId {
+  const hex = createHash("sha256").update(JSON.stringify([run, session])).digest("hex");
+  const groups = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)];
+  return groups.join("-") as MessageId;
+}
+
+async function tellSupervisor(repo: string, session: string, planTexts: readonly string[], run: string): Promise<void> {
+  const text = [
+    "The planner changed the graph of your plans:",
+    ...planTexts,
+    "To object: change it back with `graph.apply`, or write to `planner` (`factory_message`), who reads it at its next run.",
+  ].join("\n");
+  await postMessage({
+    id: reportId(run, session),
+    kind: "message",
+    pool: poolName({ kind: "repository", repo }),
+    from: postAddress({ role: "planner", repo }),
+    to: postAddress({ role: "supervisor", session }),
+    text,
+  });
+}
+
+/** Tells each supervisor of the plans run `run` changed what changed there and why; none changed: tells nobody. `log`: the runner's log. */
 export async function reportPlannerChanges(repo: string, run: string, log: (text: string) => void): Promise<void> {
   const brainstorm = requireBrainstorm(repo);
   const changes = runChanges(await brainstorm.logs.specification.since(0), run);
+
+  const planTextsBySession = new Map<string, string[]>();
   for (const [planName, lines] of linesByPlan(changes)) {
-    await tellPlan(brainstorm, planName, lines, run).catch((error: unknown) =>
-      log(`planner run ${run}: the supervisor of plan ${planName} was not told: ${errorText(error)}`),
+    try {
+      const session = await supervisorOfPlanNamed(brainstorm, planName);
+      const planText = [`Plan ${planName}:`, ...lines].join("\n");
+      planTextsBySession.set(session, [...(planTextsBySession.get(session) ?? []), planText]);
+    } catch (error) {
+      log(`planner run ${run}: the supervisor of plan ${planName} was not told: ${errorText(error)}`);
+    }
+  }
+
+  for (const [session, planTexts] of planTextsBySession) {
+    await tellSupervisor(brainstorm.repo, session, planTexts, run).catch((error: unknown) =>
+      log(`planner run ${run}: the supervisor session ${session} was not told: ${errorText(error)}`),
     );
   }
 }

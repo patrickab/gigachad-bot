@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
+import type { MessageId } from "harness-bridge/message-pools";
 import { arr, obj, str, type Static } from "harness-bridge/schema";
 import { Log, record } from "memory-store";
 import { sessionThread } from "../agents/agent-runs.ts";
@@ -75,7 +76,8 @@ export type PlannerRun = {
   result: PlannerDone | null;
 };
 
-export type PlannerEnd = { state: "done"; result: PlannerDone } | { state: "failed"; error: string };
+/** `messageIds`: the pool messages a done run's brief held; missing in an end of an older release. */
+export type PlannerEnd = { state: "done"; result: PlannerDone; messageIds?: MessageId[] } | { state: "failed"; error: string };
 type PlannerEvent =
   | ({ kind: "run" } & Pick<PlannerRun, "id" | "plans" | "request" | "origin">)
   | ({ kind: "end"; id: string } & PlannerEnd);
@@ -146,6 +148,12 @@ function plannerRuns({ id: repo, record: events, state: jobState }: Job<StoredPl
 /** The latest planner run of the repository; null before its first. */
 export async function readPlannerRun(repo: string): Promise<PlannerRun | null> {
   return plannerRuns(await readJob(plannerJob, repo)).at(-1) ?? null;
+}
+
+/** Ids of the pool messages the done runs of the repository have read. */
+export async function messageIdsOfDoneRuns(repo: string): Promise<Set<MessageId>> {
+  const events = await readPlannerEvents(repo);
+  return new Set(events.flatMap((event) => (event.kind === "end" && event.state === "done" ? (event.messageIds ?? []) : [])));
 }
 
 /** Every run `origin` started, in any repository; a repository whose records do not read is skipped. */

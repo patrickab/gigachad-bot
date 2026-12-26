@@ -1,29 +1,36 @@
 /**
  * What a planner run changed, told to the supervisors (`planner-report.ts`): batches written by `applyGraph` over draft
- * plans in the wave fixture's home. A stand-in listens on the tool server's socket, so a send starts no process.
+ * plans in the wave fixture's home. The messages are stored by a host opened in the test process.
  */
 import { afterEach, expect } from "bun:test";
 import { mkdirSync } from "node:fs";
-import { createServer, type Server } from "node:net";
 import { join } from "node:path";
+import type { Engine } from "harness-bridge";
+import { pendingMessages, pointClientAt } from "../agents/message-client.ts";
+import { openMessageHost, type MessageHost } from "../agents/message-host.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { applyGraph, type GraphChange } from "../plan/graph-apply.ts";
 import { readGraph } from "../plan/graph.ts";
+import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { addGoal, caseDir, useWaveFixture } from "../wave/wave-test-kit.ts";
-import { readPlanMessages, type MessageSenderParty } from "./plan-messages.ts";
 import { reportPlannerChanges } from "./planner-report.ts";
 
 const test = useWaveFixture();
 
-let toolServer: Server | undefined;
-afterEach(() => void toolServer?.close());
+let host: MessageHost | undefined;
+afterEach(async () => {
+  pointClientAt(null);
+  await host?.close();
+});
 
 async function world() {
   process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-  const { dir, socket } = toolServerPaths();
+  const { dir } = toolServerPaths();
   mkdirSync(dir, { recursive: true });
-  toolServer = createServer().listen(socket);
+  host = await openMessageHost({ kinds: MESSAGE_KINDS, engine: {} as Engine, stateDir: dir });
+  pointClientAt(host);
   const repo = join(caseDir, "repo");
   mkdirSync(repo);
   const brainstorm = await openBrainstorm(repo);
@@ -44,12 +51,16 @@ async function world() {
 const link = (goal: string, to: string, reason = "needs it"): GraphChange => ({ op: "link", goal, to, reason });
 const unlink = (goal: string, to: string, reason = "no longer needs it"): GraphChange => ({ op: "unlink", goal, to, reason });
 
-test("each plan a run changed gets one message with its own changes, whatever plan cannot be told", async () => {
+const told = async (session: string) => (await pendingMessages(postAddress({ role: "supervisor", session }))).map(({ message }) => message);
+
+test("each changed plan's supervising session is told once, one message for several plans of one supervisor", async () => {
   const { repo, draft, goal, apply } = await world();
   const orphan = await draft("orphan", []);
-  const [alpha, gamma] = [await draft("alpha"), await draft("gamma")];
-  for (const name of ["beta", "quiet", "other"]) await draft(name);
+  await draft("alpha", ["session-of-both"]);
+  const gamma = await draft("gamma", ["session-of-both"]);
+  for (const name of ["delta", "beta", "quiet", "other"]) await draft(name);
   const upstream = await goal("beta");
+  const ofDelta = await goal("delta");
   const linked = await goal("alpha");
   const moved = await goal("alpha", [upstream]);
   const changedBack = await goal("quiet");
@@ -57,21 +68,23 @@ test("each plan a run changed gets one message with its own changes, whatever pl
   const ofOtherRun = await goal("other");
 
   await apply("run-1", [link(unsupervised, upstream), link(linked, upstream, "uses its API"), unlink(moved, upstream), link(changedBack, upstream)]);
+  await apply("run-1", [link(ofDelta, upstream)]);
   await apply("run-2", [link(ofOtherRun, upstream)]);
   await apply("run-1", [{ op: "move", goal: moved, plan: gamma, reason: "built there" }, unlink(changedBack, upstream)]);
   const logged: string[] = [];
   await reportPlannerChanges(repo, "run-1", (text) => logged.push(text));
+  await reportPlannerChanges(repo, "run-1", () => {});
 
-  const messages = await readPlanMessages(repo);
-  const goals = [upstream, linked, moved, changedBack, unsupervised, ofOtherRun];
-  const toldGoals = messages.map(({ to, from, text }) => [to, from, goals.filter((id) => text.includes(id))]);
-  const from: MessageSenderParty = { kind: "planner", run: "run-1" };
-  expect(toldGoals).toEqual([
-    [{ kind: "plan", plan: alpha }, from, [upstream, linked, moved]],
-    [{ kind: "plan", plan: gamma }, from, [upstream, moved]],
-  ]);
-  expect(messages[0]!.text).toContain("uses its API");
-  expect(messages[1]!.text).toContain("built there");
+  const goals = [upstream, ofDelta, linked, moved, changedBack, unsupervised, ofOtherRun];
+  const toldGoals = async (session: string) => (await told(session)).map(({ text }) => goals.filter((id) => text.includes(id)));
+  expect(await toldGoals("session-of-both")).toEqual([[upstream, linked, moved]]);
+  expect(await toldGoals("session-of-delta")).toEqual([[upstream, ofDelta]]);
+  expect(await toldGoals("session-of-quiet")).toEqual([]);
+  expect(await toldGoals("session-of-other")).toEqual([]);
+
+  const [message] = await told("session-of-both");
+  expect(message).toMatchObject({ pool: poolName({ kind: "repository", repo }), from: postAddress({ role: "planner", repo }) });
+  for (const part of ["uses its API", "built there", "Plan alpha", "Plan gamma"]) expect(message!.text).toContain(part);
   expect(logged).toHaveLength(1);
-  expect(logged[0]).toContain(orphan);
+  expect(logged[0]).toContain("orphan");
 });

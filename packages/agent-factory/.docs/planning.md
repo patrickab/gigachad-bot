@@ -281,7 +281,7 @@ Who may change what. The factory knows the caller's role from its session, not f
 It reads the graph, the goals of the asked plans and the code, and removes, adds and moves so that more is built at the same time. A supervisor calls it (`planner.start`, `planner.get`) when several open plans block each other. Nothing starts it by itself, and nothing waits for it.
 
 - **It works on its own**: it asks nobody, and changes the graph directly with `graph.apply`
-- **Each changed plan is told** by a message with the changes, their reasons and how to object, also after a run that failed. After a run whose process died this may be missing
+- **Each supervisor of a changed plan is told** by one message of the repository pool with the changes, their reasons and how to object, also after a run that failed. After a run whose process died this may be missing
 - **It only proposes** what it may not do, e.g. splitting a goal, and names goals that contradict each other for the owner
 - **Its end** is told to the session that started it; a start from the command line tells nobody
 - **A run** is a fresh session on the model tier of the architect, in a copy of the branch checked out in the repository. It must not change code: a run that does counts as failed
