@@ -9,8 +9,8 @@ const MAIN_PATH = join(import.meta.dir, "..", "cli", "main.ts");
 const EXPLORATION = "shop/explorations/locking";
 const START = { goal: "Find lost writes", yardstick: "A user loses data", repository: "shop" };
 const PROPOSAL = {
-  title: "Lock leaks", kind: "bug", area: "store", file: "src/store.ts", line: 42, evidence: "no `finally`, \"never\" freed",
-  proposed_change: "add a finally", expected_gain: "no blocked writes", added_complexity: "none", rank: "high",
+  title: "Lock leaks", category: "bug", impact: "high", problem: "no `finally`, \"never\" freed",
+  evidence: [{ file: "src/store.ts", line: 42 }, { command: "ls *.lock", output: "a.lock" }],
 };
 const CONFIRMED = { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" };
 
@@ -95,15 +95,17 @@ test("start, add, list, judge and report", async () => {
   const started = await exploration(["start", EXPLORATION, "--data", JSON.stringify(START)]);
   expect(started).toEqual({ exitCode: 0, stdout: expect.stringContaining(EXPLORATION), stderr: "" });
   expect(await exploration(["add", EXPLORATION], PROPOSAL)).toEqual({ exitCode: 0, stdout: "add finding-1 seq 1\n", stderr: "" });
-  expect((await exploration(["list", EXPLORATION, "--rank", "high", "--status", "proposed"])).stdout).toContain("finding-1");
-  expect((await exploration(["list", EXPLORATION, "--rank", "critical"])).stdout).not.toContain("finding-1");
-  expect((await exploration(["list", EXPLORATION, "finding-1"])).stdout).toContain(PROPOSAL.evidence);
+  const { stdout: index } = await exploration(["list", EXPLORATION, "--impact", "high", "--category", "bug", "--status", "proposed"]);
+  expect(index).toMatch(/^finding-1 .*places: src\/store\.ts:42, ls \*\.lock$/m);
+  expect((await exploration(["list", EXPLORATION, "--impact", "critical"])).stdout).not.toContain("finding-1");
+  const { stdout: shown } = await exploration(["list", EXPLORATION, "finding-1"]);
+  for (const text of [PROPOSAL.problem, JSON.stringify(PROPOSAL.evidence)]) expect(shown).toContain(text);
 
   const judge = (seq: string, data: unknown) => exploration(["judge", EXPLORATION, "finding-1", "--seq", seq], data);
   expect((await judge("1", CONFIRMED)).stdout).toBe("edit finding-1 seq 2\n");
   const outdated = await judge("1", { status: "rejected", status_reason: "not seen" });
   expect(outdated).toEqual({ exitCode: 1, stdout: "", stderr: expect.stringMatching(/^error: /) });
-  expect((await judge("2", { rank: "critical" })).stdout).toBe("edit finding-1 seq 3\n");
+  expect((await judge("2", { impact: "critical" })).stdout).toBe("edit finding-1 seq 3\n");
 
   const report = await exploration(["report", EXPLORATION]);
   expect(report.exitCode).toBe(0);
@@ -113,7 +115,8 @@ test("start, add, list, judge and report", async () => {
 
 const failures: [string, string[], unknown][] = [
   ["a second start", ["start", EXPLORATION], START],
-  ["a refused finding", ["add", EXPLORATION], { ...PROPOSAL, rank: "low" }],
+  ["a refused finding", ["add", EXPLORATION], { ...PROPOSAL, impact: "low" }],
+  ["a finding without evidence", ["add", EXPLORATION], { ...PROPOSAL, evidence: [] }],
   ["data that is no object", ["add", EXPLORATION], [PROPOSAL]],
   ["data that is no JSON", ["add", EXPLORATION, "--data", "{"], undefined],
   ["no exploration at the path", ["report", "absent"], undefined],
@@ -125,7 +128,7 @@ test.each(failures)("exit 1: %s", async (_name, argv, data) => {
 
 const usageErrors: string[][] = [
   [], ["frobnicate"], ["report"], ["report", "a", "b"], ["judge", "a", "--seq", "1"], ["judge", "a", "finding-1"],
-  ["judge", "a", "finding-1", "--seq", "last"], ["add", "a", "--rank", "high"], ["list", "a", "--bogus"],
+  ["judge", "a", "finding-1", "--seq", "last"], ["add", "a", "--impact", "high"], ["list", "a", "--rank", "high"], ["list", "a", "--bogus"],
 ];
 test.each(usageErrors)("exit 2: %p", async (...argv) => {
   expect(await exploration(argv)).toEqual({ exitCode: 2, stdout: "", stderr: expect.stringMatching(/^usage:/) });

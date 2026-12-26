@@ -3,7 +3,7 @@
  * - `add`, `list` and `judge` run the tool a finder or judge gets from `index.ts`, so shell and tool meet the same
  *   refusals and answers
  * - `settle`, `close` and `reopen` have no tool: they call the library of `index.ts`, for many findings in one append
- * - Data is one JSON object, never a flag per field: evidence holds backticks and quotes, which break in a shell
+ * - Data is one JSON object, never a flag per field: a problem holds backticks and quotes, which break in a shell
  */
 import { parseArgs } from "node:util";
 import { MemoryStoreError } from "../plugin-kit.ts";
@@ -15,7 +15,7 @@ import {
 const USAGE = `usage:
   memory-store [--root <dir>] exploration start <exploration> [--data <json>]
   memory-store [--root <dir>] exploration add <exploration> [--data <json>]
-  memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>] [--all]
+  memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--impact <impact>] [--category <category>] [--area <area>] [--status <status>] [--all]
   memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
   memory-store [--root <dir>] exploration settle <exploration> <finding id>... --commit <commit> --reason <text> [--obsolete]
   memory-store [--root <dir>] exploration close <exploration> <finding id>... --reason <text>
@@ -29,9 +29,10 @@ ones and what waits for a judge. list counts everything unresolved, rejected fin
   --root <dir>    root directory (default: MEMORY_STORE_ROOT or ~/.pi/memory_store)
   --data <json>   start, add, judge: one JSON object (default: stdin, best as a quoted heredoc) with
                     start: goal, yardstick, repository
-                    add:   title, kind, area, file, line, evidence, proposed_change, expected_gain,
-                           added_complexity, rank, and for a finding about a boundary: boundary
-                    judge: status with status_reason, gain, complexity, rank, duplicate_of
+                    add:   title, category, impact, problem, evidence, optionally area, and for a finding
+                           about a boundary: boundary. evidence is a list with at least one entry, each
+                           {"file", "line"} or {"command", "input" and/or "output"}
+                    judge: status with status_reason, gain, complexity, impact, duplicate_of
   --all           list, report: resolved findings too, not only the unresolved ones
   --commit <c>    settle: the commit the findings were checked at
   --reason <text> settle, close: why, the same for every finding named
@@ -43,8 +44,8 @@ export const EXPLORATION_OPTIONS = {
   root: { type: "string" },
   data: { type: "string" },
   seq: { type: "string" },
-  rank: { type: "string" },
-  kind: { type: "string" },
+  impact: { type: "string" },
+  category: { type: "string" },
   area: { type: "string" },
   status: { type: "string" },
   commit: { type: "string" },
@@ -117,13 +118,13 @@ const COMMANDS: Record<string, Command> = {
     run: async (invocation) => callTool("finder", invocation, { op: "add", data: await readData(invocation) }),
   },
   list: {
-    findingIds: [0, 1], options: ["rank", "kind", "area", "status", "all"],
+    findingIds: [0, 1], options: ["impact", "category", "area", "status", "all"],
     run: async (invocation) => {
-      const { rank, kind, area, status } = invocation.values;
+      const { impact, category, area, status } = invocation.values;
       const [id] = invocation.findingIds;
       // A finding asked for by its id is shown whatever its state.
       const all = id === undefined ? invocation.values.all : undefined;
-      return callTool("finder", invocation, { op: "list", id, data: { rank, kind, area, status, all } });
+      return callTool("finder", invocation, { op: "list", id, data: { impact, category, area, status, all } });
     },
   },
   judge: {

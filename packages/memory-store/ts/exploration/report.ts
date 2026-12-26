@@ -1,14 +1,16 @@
 /**
- * The report of an exploration: its confirmed findings as Markdown by rank and area, its rejected ones as one line each.
- * Confirmed map errors stand in a section of their own, so that the ranks hold only findings about the code. So do
- * findings with a boundary, together per boundary whatever their rank, so that work can be planned per boundary.
+ * The report of an exploration: its confirmed findings as Markdown by impact and area, its rejected ones as one line each.
+ * Confirmed map errors stand in a section of their own, so that the impacts hold only findings about the code. So do
+ * findings with a boundary, together per boundary whatever their impact, so that work can be planned per boundary.
  * Resolved findings are left out unless all are asked for; the counts always cover them.
- * The overview is the short form to decide from: every open finding on one line by kind and priority, then what waits
+ * The overview is the short form to decide from: every open finding on one line by category and priority, then what waits
  * for a judge, was settled or was closed.
- * Pure: `records.ts` gives the types, the order of ranks and statuses, what is resolved and what is due for a judge, the caller the items.
+ * A proposed change, expected gain and added complexity stand only on findings stored in the old format.
+ * Pure: `records.ts` gives the types, the order of categories and statuses, what is resolved and what is due for a judge, the caller the items.
  *
  * The texts come from models, so nothing in them may reach past their own finding:
  * - A multi-line text stands in a block quote, whose end closes every heading, list and fence opened inside it
+ * - The input and output of a command stand there as code, fenced longer than any fence inside them
  * - Raw HTML ignores that end (an open comment hides the rest of the page), so every `<` outside code is escaped
  * - The app's renderer reads text between two `$` as a formula, so every `$` outside code is escaped too
  * - Where code is has to be certain: `quoted` moves fences to the start of their line, out of any list that could end
@@ -16,7 +18,10 @@
  * - A link is parsed before code, so a backtick in its target would shift every later pair: only links whose target is
  *   plain and complete stay links
  */
-import { FINDING_KINDS, isJudgementDue, isResolved, LEVELS, RANKS, STATUSES, type Exploration, type Finding } from "./records.ts";
+import {
+  evidencePlace, EXPLORATION_CATEGORIES, isJudgementDue, isResolved, isSeenBy, LEVELS, STATUSES, type Exploration, type Finding,
+} from "./records.ts";
+import { IMPACTS, type Evidence } from "./report-tool.ts";
 
 const BOUNDARY_SEPARATOR = " | ";
 const LINE_BREAK = /\r\n|\r|\n/;
@@ -76,27 +81,53 @@ function inline(source: string): string {
   return escapedLine(folded(source));
 }
 
-function location(finding: Finding): string {
-  const place = `${folded(finding.file)}:${finding.line}`;
+function shownPlace(entry: Evidence): string {
+  const place = folded(evidencePlace(entry));
   return place.includes("`") ? escapedLine(place) : `\`${place}\``;
+}
+
+/** The clearest place of a finding, as a list with one entry; none for an imported finding without evidence. */
+function firstPlace({ evidence }: Finding): string[] {
+  return evidence.slice(0, 1).map(shownPlace);
 }
 
 function labelled(label: string, source: string): string {
   return `**${label}**\n\n${quoted(source)}`;
 }
 
+/** A text as code inside a block quote, every character kept. */
+function quotedCode(source: string): string {
+  const longestBacktickRun = Math.max(0, ...[...source.matchAll(/`+/g)].map(([run]) => run.length));
+  const fence = "`".repeat(Math.max(3, longestBacktickRun + 1));
+  return [fence, ...source.split(LINE_BREAK), fence].map((shown) => `> ${shown}`.trimEnd()).join("\n");
+}
+
+/** What went into a command and came out of it; nothing for a line of a file, whose place says it all. */
+function commandBlocks(entry: Evidence): string[] {
+  if ("file" in entry) return [];
+  const parts = [["Input", entry.input], ["Output", entry.output]] as const;
+  return parts.flatMap(([label, source]) => (source === undefined ? [] : [`**${label}** of ${shownPlace(entry)}\n\n${quotedCode(source)}`]));
+}
+
+/** The categories `findings` have: those of an exploration in their order, then all others by name. */
+function categoriesOf(findings: readonly Finding[]): string[] {
+  const used = new Set(findings.map(({ category }) => category));
+  const known: string[] = EXPLORATION_CATEGORIES.filter((category) => used.has(category));
+  const others = [...used].filter((category) => !known.includes(category)).toSorted();
+  return [...known, ...others];
+}
+
 /**
- * One line per kind among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.
+ * One line per category among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.
  * With `showsConfirmed` also how many of the unresolved ones are confirmed, which are the open findings.
  */
-export function kindCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[] {
-  return FINDING_KINDS.flatMap((kind) => {
-    const ofKind = counted.filter((finding) => finding.kind === kind);
-    if (ofKind.length === 0) return [];
-    const unresolved = ofKind.filter((finding) => !isResolved(finding, findings));
+export function categoryCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[] {
+  return categoriesOf(counted).map((category) => {
+    const ofCategory = counted.filter((finding) => finding.category === category);
+    const unresolved = ofCategory.filter((finding) => !isResolved(finding, findings));
     const confirmedCount = unresolved.filter((finding) => finding.status === "confirmed").length;
     const confirmed = showsConfirmed ? ` (${confirmedCount} confirmed)` : "";
-    return [`- ${kind}: ${unresolved.length} unresolved${confirmed}, ${ofKind.length - unresolved.length} resolved`];
+    return `- ${inline(category)}: ${unresolved.length} unresolved${confirmed}, ${ofCategory.length - unresolved.length} resolved`;
   });
 }
 
@@ -113,7 +144,7 @@ function head(exploration: Exploration, findings: readonly Finding[]): string[] 
     [
       `- Repository: ${inline(exploration.repository)}`,
       `- Findings: ${counts.join(", ")}`,
-      ...kindCounts(findings, findings, { showsConfirmed: true }),
+      ...categoryCounts(findings, findings, { showsConfirmed: true }),
     ].join("\n"),
     labelled("Goal", exploration.goal),
     labelled("Yardstick", exploration.yardstick),
@@ -123,16 +154,21 @@ function head(exploration: Exploration, findings: readonly Finding[]): string[] 
 const hasBoundary = (finding: Finding): boolean => finding.boundary.length > 0;
 
 function findingSection(finding: Finding): string[] {
-  const rankEntry = hasBoundary(finding) ? `- Rank: ${finding.rank}\n` : "";
+  const impactEntry = hasBoundary(finding) ? `- Impact: ${finding.impact}\n` : "";
+  const placesEntry = finding.evidence.length > 0 ? `\n- Evidence: ${finding.evidence.map(shownPlace).join(", ")}` : "";
   const assessmentEntry = finding.gain && finding.complexity ? `\n- Gain: ${finding.gain}, complexity: ${finding.complexity}` : "";
   const resolutionEntry = finding.resolution ? `\n- Resolution: ${outcome(finding)}` : "";
+  const oldProposal = [
+    ["Proposed change", finding.proposed_change],
+    ["Expected gain", finding.expected_gain],
+    ["Added complexity", finding.added_complexity],
+  ] as const;
   return [
     `#### ${finding.id}: ${inline(finding.title)}`,
-    `${rankEntry}- Kind: ${finding.kind}\n- Place: ${location(finding)}${assessmentEntry}${resolutionEntry}`,
-    labelled("Evidence", finding.evidence),
-    labelled("Proposed change", finding.proposed_change),
-    labelled("Expected gain", finding.expected_gain),
-    labelled("Added complexity", finding.added_complexity),
+    `${impactEntry}- Category: ${inline(finding.category)}${placesEntry}${assessmentEntry}${resolutionEntry}`,
+    labelled("Problem", finding.problem),
+    ...finding.evidence.flatMap(commandBlocks),
+    ...oldProposal.flatMap(([label, source]) => (source === "" ? [] : [labelled(label, source)])),
     labelled("Status reason", finding.status_reason),
   ];
 }
@@ -143,14 +179,14 @@ function sectionByArea(heading: string, findings: readonly Finding[]): string[] 
   const areas = [...new Set(findings.map((finding) => finding.area))].toSorted((a, b) => a.localeCompare(b, "en"));
   const areaSections = areas.flatMap((area) => {
     const inArea = findings.filter((finding) => finding.area === area);
-    return [`### ${inline(area)}`, ...inArea.flatMap(findingSection)];
+    return [`### ${inline(area) || "No area"}`, ...inArea.flatMap(findingSection)];
   });
   return [`## ${heading}`, ...areaSections];
 }
 
-function rankSection(rank: Finding["rank"], codeFindings: readonly Finding[]): string[] {
-  const heading = `${rank.charAt(0).toUpperCase()}${rank.slice(1)}`;
-  return sectionByArea(heading, codeFindings.filter((finding) => finding.rank === rank));
+function impactSection(impact: Finding["impact"], codeFindings: readonly Finding[]): string[] {
+  const heading = `${impact.charAt(0).toUpperCase()}${impact.slice(1)}`;
+  return sectionByArea(heading, codeFindings.filter((finding) => finding.impact === impact));
 }
 
 /** Orders folders, and boundaries as `boundaryName` writes them, so that a folder comes right before those inside it. */
@@ -166,8 +202,8 @@ function boundaryName(finding: Finding): string {
   return [...new Set(finding.boundary)].toSorted(byPath).join(BOUNDARY_SEPARATOR);
 }
 
-function byRank(left: Finding, right: Finding): number {
-  return RANKS.indexOf(left.rank) - RANKS.indexOf(right.rank);
+function byImpact(left: Finding, right: Finding): number {
+  return IMPACTS.indexOf(left.impact) - IMPACTS.indexOf(right.impact);
 }
 
 function decouplingSection(findings: readonly Finding[]): string[] {
@@ -175,7 +211,7 @@ function decouplingSection(findings: readonly Finding[]): string[] {
   const boundaries = [...new Set(findings.map(boundaryName))].toSorted(byPath);
   const boundarySections = boundaries.flatMap((boundary) => {
     const aboutBoundary = findings.filter((finding) => boundaryName(finding) === boundary);
-    return [`### ${inline(boundary)}`, ...aboutBoundary.toSorted(byRank).flatMap(findingSection)];
+    return [`### ${inline(boundary)}`, ...aboutBoundary.toSorted(byImpact).flatMap(findingSection)];
   });
   return ["## Decoupling", ...boundarySections];
 }
@@ -185,7 +221,8 @@ function rejectedSection(rejected: readonly Finding[]): string[] {
   // The id comes first: a title starting with a list or heading marker would be one at the start of a list item.
   const entries = rejected.map((finding) => {
     const resolution = finding.resolution ? ` [${outcome(finding)}]` : "";
-    return `- ${finding.id}: ${inline(finding.title)} (${location(finding)}): ${inline(finding.status_reason)}${resolution}`;
+    const place = firstPlace(finding).map((shown) => ` (${shown})`);
+    return `- ${finding.id}: ${inline(finding.title)}${place}: ${inline(finding.status_reason)}${resolution}`;
   });
   return ["## Rejected", entries.join("\n")];
 }
@@ -194,13 +231,13 @@ function rejectedSection(rejected: readonly Finding[]): string[] {
 export function reportMarkdown(exploration: Exploration, findings: readonly Finding[], { all = false } = {}): string {
   const listed = all ? findings : findings.filter((finding) => !isResolved(finding, findings));
   const confirmed = listed.filter((finding) => finding.status === "confirmed");
-  const mapErrors = confirmed.filter((finding) => finding.kind === "map error");
+  const mapErrors = confirmed.filter((finding) => finding.category === "map error");
   const decouplingFindings = confirmed.filter(hasBoundary);
-  const codeFindings = confirmed.filter((finding) => finding.kind !== "map error" && !hasBoundary(finding));
+  const codeFindings = confirmed.filter((finding) => finding.category !== "map error" && !hasBoundary(finding));
   const rejected = listed.filter((finding) => finding.status === "rejected");
   const blocks = [
     ...head(exploration, findings),
-    ...RANKS.flatMap((rank) => rankSection(rank, codeFindings)),
+    ...IMPACTS.flatMap((impact) => impactSection(impact, codeFindings)),
     ...decouplingSection(decouplingFindings),
     ...sectionByArea("Map errors", mapErrors),
     ...rejectedSection(rejected),
@@ -208,7 +245,7 @@ export function reportMarkdown(exploration: Exploration, findings: readonly Find
   return `${blocks.join("\n\n")}\n`;
 }
 
-/** The most valuable of one rank first: the higher gain, then the lower complexity; one not assessed comes last. */
+/** The most valuable of one impact first: the higher gain, then the lower complexity; one not assessed comes last. */
 function byPriority(left: Finding, right: Finding): number {
   const gainOrder = ({ gain }: Finding): number => (gain ? LEVELS.indexOf(gain) : LEVELS.length);
   const complexityOrder = ({ complexity }: Finding): number => (complexity ? -LEVELS.indexOf(complexity) : 1);
@@ -217,16 +254,17 @@ function byPriority(left: Finding, right: Finding): number {
 
 const shortId = (finding: Finding): string => finding.id.replace("finding-", "");
 
-/** The findings as one list per rank, the most valuable first. */
+/** The findings as one list per impact, the most valuable first. */
 function priorityLists(findings: readonly Finding[]): string[] {
-  return RANKS.flatMap((rank) => {
-    const ofRank = findings.filter((finding) => finding.rank === rank).toSorted(byPriority);
-    if (ofRank.length === 0) return [];
-    const entries = ofRank.map((finding) => {
-      const assessment = finding.gain && finding.complexity ? `gain ${finding.gain}, complexity ${finding.complexity}, ` : "";
-      return `- **${shortId(finding)}** ${inline(finding.title)} (${assessment}${location(finding)})`;
+  return IMPACTS.flatMap((impact) => {
+    const ofImpact = findings.filter((finding) => finding.impact === impact).toSorted(byPriority);
+    if (ofImpact.length === 0) return [];
+    const entries = ofImpact.map((finding) => {
+      const assessment = finding.gain && finding.complexity ? [`gain ${finding.gain}`, `complexity ${finding.complexity}`] : [];
+      const details = [...assessment, ...firstPlace(finding)].join(", ");
+      return `- **${shortId(finding)}** ${inline(finding.title)}${details === "" ? "" : ` (${details})`}`;
     });
-    return [`#### ${rank}`, entries.join("\n")];
+    return [`#### ${impact}`, entries.join("\n")];
   });
 }
 
@@ -235,19 +273,19 @@ function lineSection(heading: string, findings: readonly Finding[], note: (findi
   return [`## ${heading} (${findings.length})`, findings.map((finding) => `- ${finding.id}: ${inline(finding.title)}${note(finding)}`).join("\n")];
 }
 
-/** The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed; with `sessions` only what these recorded. */
+/** The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed; with `sessions` only what these recorded or saw again. */
 export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[], { sessions }: { sessions?: readonly string[] } = {}): string {
   // A duplicate's original may be another session's, so states are read against all findings
-  const listed = sessions === undefined ? findings : findings.filter(({ session }) => sessions.includes(session));
+  const listed = sessions === undefined ? findings : findings.filter((finding) => isSeenBy(finding, sessions));
   const open = listed.filter((finding) => finding.status === "confirmed" && !isResolved(finding, findings));
   const unjudged = listed.filter((finding) => isJudgementDue(finding, findings));
   const closed = listed.filter((finding) => finding.resolution === "dropped");
   const settled = listed.filter((finding) => finding.resolution && finding.resolution !== "dropped");
   const countOf = (status: Finding["status"]): number => listed.filter((finding) => finding.status === status).length;
 
-  const openSections = FINDING_KINDS.flatMap((kind) => {
-    const ofKind = open.filter((finding) => finding.kind === kind);
-    return ofKind.length === 0 ? [] : [`### ${kind} (${ofKind.length})`, ...priorityLists(ofKind)];
+  const openSections = categoriesOf(open).flatMap((category) => {
+    const ofCategory = open.filter((finding) => finding.category === category);
+    return [`### ${inline(category)} (${ofCategory.length})`, ...priorityLists(ofCategory)];
   });
   const withOutcome = (finding: Finding): string => ` (${outcome(finding)})`;
   const blocks = [

@@ -1,13 +1,14 @@
 /**
  * The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined
- * with their plans' feedback, the orchestrators' views, the tree and agents table (`treeInput`, `view-rows.ts`) and
+ * with their reported findings, the orchestrators' views, the tree and agents table (`treeInput`, `view-rows.ts`) and
  * the session's brainstorm (`brainstormAnswer`); its workspaces are the tree input's, so answer and tree agree.
  * - A wave removed while a listing reads is left out, one this release cannot read too: the tree's `unknown` names it
  * - Each part of a listing and each source it reads is computed on first use, so a part not asked for costs nothing
  */
-import { ANSWER_VERSIONS, WAVES_LIST_FULL_PARTS, type BrainstormAnswer, type BrainstormLook, type OrchestratorView, type Unknown, type WaveListRow, type WavesListAnswer, type WavesListPart, type WavesListParts, type WavesListPartsAnswer, type WaveView } from "../answers.ts";
+import { ANSWER_VERSIONS, WAVES_LIST_FULL_PARTS, type BrainstormAnswer, type BrainstormLook, type OrchestratorView, type Unknown, type WaveFinding, type WaveListRow, type WavesListAnswer, type WavesListPart, type WavesListParts, type WavesListPartsAnswer, type WaveView } from "../answers.ts";
 import { brainstormSession, findBrainstorm, sessionBrainstormLook } from "../plan/brainstorm.ts";
-import { waveFeedback } from "../plan/feedback.ts";
+import { readReportedFindings } from "memory-store/exploration";
+import { basename } from "node:path";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { FactoryError } from "../base/util.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
@@ -18,7 +19,18 @@ import { agentTable, factoryTree, LISTED_WINDOW, sessionCost, type RunsInput, ty
 import { namedOnce, openWorkspaces, runsInput, treeInput } from "./tree-input.ts";
 import { brainstormAnswer } from "./brainstorm-answer.ts";
 
-/** `waves.get`'s answer: the wave's view with its contracts, feedback, task reviews and each task's request and files, its agents and what their numbers could not know. */
+/**
+ * The findings reported for a wave, out of the log of its repository. `repo` is the wave's primary checkout: its folder
+ * name is the log's, without asking git, so a wave whose repository is gone still shows.
+ */
+export async function waveFindings({ id, repo }: { id: string; repo: string }): Promise<WaveFinding[]> {
+  const reported = await readReportedFindings(basename(repo));
+  return reported
+    .filter((finding) => finding.wave === id)
+    .map(({ id, category, impact, title, task }) => ({ id, category, impact, title, task: task || null }));
+}
+
+/** `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know. */
 export async function waveDetail(id: string) {
   const file = await findWave(id);
   const { view, agents, unknown } = await lookWave(file.declaration.id, (await listReadableWaves({ scope: "open" })).waves);
@@ -28,7 +40,7 @@ export async function waveDetail(id: string) {
     const { files } = folded;
     return { ...task, request: taskMarkdown(folded), ...(files === undefined ? {} : { files }) };
   });
-  return { wave: { ...view, tasks, taskReviews: fold.taskReviews, contracts: fold.contracts ?? [], feedback: await waveFeedback(file.declaration.plan, view.id) }, agents, unknown };
+  return { wave: { ...view, tasks, taskReviews: fold.taskReviews, contracts: fold.contracts ?? [], findings: await waveFindings(file.declaration) }, agents, unknown };
 }
 
 /** What `waves.list` narrows its listing by; `repo` a primary checkout. */

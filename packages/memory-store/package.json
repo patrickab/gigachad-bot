@@ -11,6 +11,7 @@
     "./user-memory": "./ts/user_memory/index.ts",
     "./changelog": "./ts/changelog/index.ts",
     "./exploration": "./ts/exploration/index.ts",
+    "./report-finding": "./ts/exploration/report-tool.ts",
     "./repo-map": "./ts/repo_map/index.ts",
     "./slot-pool": "./ts/slot-pool.ts"
   },

@@ -750,6 +750,27 @@ test("a tool's listing follows the token's role", async () => {
   expect((await client.listTools()).tools).toEqual([{ name: "alpha", description: "for worker", inputSchema: { type: "object" } }]);
 });
 
+test("each thread of one role gets its own asynchronous listing; a fixed token's listing gets no session", async () => {
+  const tool: Tool = {
+    ...recordingTool("alpha"),
+    listingFor: async (_role, session) => ({
+      description: `for ${session ?? "no session"}`,
+      inputSchema: { type: "object", title: session ?? "no session" },
+    }),
+  };
+  const { server } = await startServer({ tools: [tool] });
+  const listed = async (token: string, headers?: Record<string, string>) =>
+    (await (await connectClient(server, token, headers)).listTools()).tools;
+  const listing = (session: string) => [
+    { name: "alpha", description: `for ${session}`, inputSchema: { type: "object" as const, title: session } },
+  ];
+
+  for (const session of ["thread-a", "thread-b"]) {
+    expect(await listed(await boundToken(server, ["alpha"], session as SessionId))).toEqual(listing(session));
+  }
+  expect(await listed(FIXED_TOKEN, { "Harness-Bridge-Session": SESSION })).toEqual(listing("no session"));
+});
+
 describe("calls of tools marked inOrder", () => {
   let effects: Json[];
 

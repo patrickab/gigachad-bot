@@ -34,8 +34,8 @@ export type Tool = {
   description: string;
   /** A JSON Schema of type `object`; listed to the harness, not checked by the kit. */
   inputSchema: JsonSchema;
-  /** What a token of `role` is listed instead of `description` and `inputSchema`. */
-  listingFor?(role: string): Pick<Tool, "description" | "inputSchema">;
+  /** What the thread `session`, of role `role`, is listed instead of `description` and `inputSchema`; `session` undefined for a fixed token. */
+  listingFor?(role: string, session: SessionId | undefined): ToolListing | Promise<ToolListing>;
   /**
    * The calls one thread makes of the tools marked so run one after another, in the order its client numbered them,
    * although they arrive in any order (./callOrder.ts).
@@ -43,6 +43,8 @@ export type Tool = {
   inOrder?: boolean;
   call(input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult>;
 };
+
+export type ToolListing = Pick<Tool, "description" | "inputSchema">;
 
 export type ToolContext = {
   /** Issued token: the engine session it is bound to. Fixed token: the id the caller named. */

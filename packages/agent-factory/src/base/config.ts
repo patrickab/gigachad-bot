@@ -7,6 +7,8 @@
  *   the factory's own (contract review-preview)
  * - `settings` is checked strictly against the repo settings (`settings.ts`), so a wrong key fails the branch's launch
  *   and gates; the settings that apply are read from the default branch (`committedSettings`), not from the base commit
+ * - `categories_findings` replaces the default finding categories of the repo's agents; like the settings it applies as
+ *   committed on the default branch (`committedFindingCategories`)
  * - A repo's stored settings are the `settings` section of its `factory.yaml` committed at its default branch's tip
  *   (`committedSettings`), read through harness-bridge's default-branch rule (the one its place resolver uses): the
  *   working tree and other branches never count
@@ -18,6 +20,7 @@
 import { join } from "node:path";
 import { defaultBranch, readCommittedFile } from "harness-bridge";
 import { arr, bool, compile, int, nullable, obj, opt, type Schema, str, unknown, unsafe, type Validator } from "harness-bridge/schema";
+import type { FindingCategories } from "memory-store/report-finding";
 import { isRenderedPath } from "memory-store/repo-map";
 import type { SettingsSource, StoredSettings } from "../answers.ts";
 import { git, treeWithFileOf } from "./git.ts";
@@ -67,6 +70,8 @@ export interface FactoryConfig {
   review_preview?: ReviewPreview;
   /** The apps agents may claim (`pool/app-claims.ts`): present when `app_slots` names the command and `preview.apps` an app. */
   app_slots?: AppSlots;
+  /** The finding categories of the repo's agents, in place of the defaults (`memory-store/report-finding`); absent when not set. */
+  categories_findings?: FindingCategories;
 }
 
 /** `command`: the pool's argv, its action and options appended; `apps`: each app's name and description. */
@@ -135,6 +140,8 @@ const KEYS: Record<string, { schema: Schema; default?: unknown }> = {
   preview: { schema: unknown() },
   review_preview: { schema: obj({ start: ARGV, stop: ARGV, user_visible: ARGV, ready_timeout_s: opt(nullable(int({ minimum: 1 }))) }) },
   app_slots: { schema: ARGV },
+  // Checked by `parseFindingCategories`.
+  categories_findings: { schema: unknown() },
   // Checked by `checkSettings`.
   settings: { schema: unknown() },
 };
@@ -150,6 +157,7 @@ type Declared = Pick<FactoryConfig, "protected" | "push" | "render_map" | "chang
   preview?: unknown;
   review_preview?: Omit<ReviewPreview, "ready_timeout_s"> & { ready_timeout_s?: number | null };
   app_slots?: string[];
+  categories_findings?: unknown;
   settings?: unknown;
 };
 
@@ -175,13 +183,21 @@ function parseAppSlots(command: string[], preview: unknown): AppSlots {
   return { command, apps: Object.fromEntries(apps) as Record<string, string> };
 }
 
+function parseFindingCategories(declared: unknown): FindingCategories {
+  const entries = isRecord(declared) ? Object.entries(declared) : [];
+  const isNamedSentence = ([name, sentence]: [string, unknown]) => name.trim() !== "" && typeof sentence === "string" && sentence.trim() !== "";
+  const isCategoryMap = entries.length > 0 && entries.every(isNamedSentence);
+  if (!isCategoryMap) throw new Error("factory.yaml: categories_findings must map at least one category name to one sentence");
+  return Object.fromEntries(entries) as FindingCategories;
+}
+
 function argvStrings(lists: ArgvLists | undefined): string[][] {
   return (lists ?? []).map((argv) => argv.map(String));
 }
 
 /** `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. */
 export function parseFactoryConfig(raw: unknown): FactoryConfig {
-  const { hooks, gates, merge_gates, task_gates, preview, review_preview, app_slots, settings, ...flags } = declaredDocument(raw);
+  const { hooks, gates, merge_gates, task_gates, preview, review_preview, app_slots, categories_findings, settings, ...flags } = declaredDocument(raw);
   checkSettings(settings, "factory.yaml: settings");
   return {
     ...flags,
@@ -191,6 +207,7 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig {
     task_gates: argvStrings(task_gates),
     ...(review_preview === undefined ? {} : { review_preview: { ...review_preview, ready_timeout_s: review_preview.ready_timeout_s ?? DEFAULT_PREVIEW_READY_TIMEOUT_S } }),
     ...(app_slots === undefined ? {} : { app_slots: parseAppSlots(app_slots, preview) }),
+    ...(categories_findings === undefined ? {} : { categories_findings: parseFindingCategories(categories_findings) }),
   };
 }
 
@@ -257,24 +274,35 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
 export type CommittedSettings = { stored: StoredSettings; source: SettingsSource | null };
 
 /**
- * The `settings` section of `factory.yaml` at the tip of `repo`'s default branch; `{}` without a default branch, the
- * file or the section. Throws `invalid` naming the key when the committed file is wrong.
+ * `factory.yaml` at the tip of `repo`'s default branch; null without a default branch or the file. Throws `invalid`
+ * naming the key when the committed file is wrong.
  */
-export async function committedSettings(repo: string): Promise<CommittedSettings> {
+async function committedConfig(repo: string) {
   const tip = await defaultBranch(repo);
-  if (tip === null) return { stored: {}, source: null };
+  if (tip === null) return null;
   const text = await readCommittedFile(repo, tip.commit, join(repo, CONFIG_PATH));
-  if (text === null) return { stored: {}, source: null };
+  if (text === null) return null;
   const where = `${CONFIG_PATH} on ${tip.branch} (${tip.commit.slice(0, 7)})`;
-  let parsed: unknown;
   try {
-    parsed = Bun.YAML.parse(text);
-    parseFactoryConfig(parsed);
+    const document: unknown = Bun.YAML.parse(text);
+    return { tip, where, document, config: parseFactoryConfig(document) };
   } catch (error) {
     throw new FactoryError("invalid", `${where}: ${errorText(error)}`);
   }
-  const stored = checkSettings(isRecord(parsed) ? parsed.settings : undefined, `${where}: settings`);
+}
+
+/** The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section. */
+export async function committedSettings(repo: string): Promise<CommittedSettings> {
+  const committed = await committedConfig(repo);
+  if (committed === null) return { stored: {}, source: null };
+  const { tip, where, document } = committed;
+  const stored = checkSettings(isRecord(document) ? document.settings : undefined, `${where}: settings`);
   return { stored, source: { path: CONFIG_PATH, ...tip } };
+}
+
+/** The `categories_findings` of the committed `factory.yaml` (`committedConfig`); undefined when not set. */
+export async function committedFindingCategories(repo: string): Promise<FindingCategories | undefined> {
+  return (await committedConfig(repo))?.config.categories_findings;
 }
 
 /** `committedSettings` without its source: what every reader of a repo's settings resolves over. */

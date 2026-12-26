@@ -144,7 +144,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 
 ## `factory.yaml`
 
-The repository's contract with the factory, read from a target-branch commit, `settings` from the default branch's tip. Example: `src/base/factory.template.yaml`.
+The repository's contract with the factory, read from a target-branch commit, `settings` and `categories_findings` from the default branch's tip. Example: `src/base/factory.template.yaml`.
 
 | Key | What |
 |---|---|
@@ -160,6 +160,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream, on the same landings as `after_land` (default `true`) |
 | `render_map` | landings commit the rendered map, a wave's and a workspace's only on the default branch (default `true`) |
 | `changelog` | landings add to `CHANGELOG.md` (default `false`) |
+| `categories_findings` | what agents may report as a finding, name to one sentence; replaces the defaults `security`, `data-loss`, `performance`, `friction`. A role file's `categories_findings_additional` adds to either; a name in both fails the agent's launch |
 | `review_preview`, `preview` | the app the final review checks live if a `user_visible` path changed (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300), run in a pi-slot borrowed at the reviewed commit; clients only |
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
@@ -207,6 +208,7 @@ Every coder, documenter, reviewer, orchestrator, architect, scout and committer 
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
 - a `factory` tool answer above 20 KB with its middle removed and the full text in a file the result names
 - as a reviewer, a fresh thread for every review, with earlier verdicts as text
+- in every role but the committer the tool `report_finding`: what the agent noticed goes, with its task, wave, plan and commit, to the repository's exploration `<repository>/explorations/reported`. Its categories are those of the launch (`categories_findings`)
 
 A task or wave that ran on a Pi process goes on in a new thread, whose first message holds its request or brief and then the message at hand.
 

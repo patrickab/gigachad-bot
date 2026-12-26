@@ -30,6 +30,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import type { FindingCategories } from "memory-store/report-finding";
 import { lockFile, lockHeld, lockHolderPid, procStart, startRunner } from "../base/lock.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
@@ -75,8 +76,9 @@ export type DeliveryRecord = { session: string; pid: number; start: string };
 /**
  * The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
  * `factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
+ * `findingCategories`: what the agent may report a finding as; absent on a thread of an older release.
  */
-export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string };
+export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string; findingCategories?: FindingCategories };
 
 /** The tool server's files: control socket, kit state, kept port, pid lock and log. */
 export function toolServerPaths() {

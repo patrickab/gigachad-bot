@@ -26,7 +26,7 @@ import { BYTES_PER_GIB, orUnknown, UNKNOWN, unmeasuredText } from "./insights-ma
 import { planSpecifications } from "../plan/plan-store.ts";
 import { planStageFields, planStageText, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
 import { planPoints, type Point } from "../plan/plan-points.ts";
-import { waveFeedback } from "../plan/feedback.ts";
+import { waveFindings } from "../views/wave-answers.ts";
 import { readMapUse, writeMapReport, type MapReport, type MapUseEntry } from "../agents/map-use.ts";
 import { type OrchestrationClosing, orchestratorHome } from "../wave/orchestrator.ts";
 import { CONTRACT_DIR, decisionsOfFact } from "../wave/contracts.ts";
@@ -367,8 +367,8 @@ export async function planReport(store: string) {
     figures.waves.map(async ({ wave, report }) => {
       const taskIds = new Map(wave.fold.tasks.map((task) => [task.key, task.started ? task.id : null]));
       const tasks = await Promise.all(report.tasks.map(async (task) => ({ ...task, questions: await questionsOf(taskIds.get(task.key) ?? null) })));
-      const feedback = (await waveFeedback(wave.declaration.plan, wave.declaration.id)).length;
-      return { ...report, specifications: servedSpecifications(wave.fold.specifications, specifications), feedback, tasks };
+      const findings = (await waveFindings(wave.declaration)).length;
+      return { ...report, specifications: servedSpecifications(wave.fold.specifications, specifications), findings, tasks };
     }),
   );
   const waveRuns = figures.waves.flatMap((wave) => wave.runs);
@@ -620,8 +620,8 @@ async function planSummary(store: string, waves: readonly WaveFile[], toolFailur
   const closings = waves.map(orchestratorClosing);
   const migrations = (await Promise.all(waves.map(migrationLines))).flat();
   const decisions = (await Promise.all(waves.map((wave) => waveDecisions(store, wave)))).flat();
-  const feedback = (await Promise.all(waves.map((wave) => waveFeedback(store, wave.declaration.id)))).flat();
-  const feedbackFriction = feedback.length === 0 ? [] : [`feedback: ${countText(feedback.map((entry) => entry.kind))}`];
+  const findings = (await Promise.all(waves.map((wave) => waveFindings(wave.declaration)))).flat();
+  const findingFriction = findings.length === 0 ? [] : [`findings: ${countText(findings.map((finding) => finding.category))}`];
   const toolFriction = toolFailures.length === 0 ? [] : [`tool failures: ${toolFailureText(toolFailures)}`];
   const sections: CardSection[] = [
     { title: "deviations", items: closings.flatMap((closing) => closing.deviations) },
@@ -631,7 +631,7 @@ async function planSummary(store: string, waves: readonly WaveFile[], toolFailur
     { title: "migrations", items: migrations },
     { title: "follow-ups", items: closings.flatMap((closing) => closing.follow_ups) },
     { title: "decisions", items: [...new Set(decisions)] },
-    { title: "frictions", items: [...feedbackFriction, ...toolFriction] },
+    { title: "frictions", items: [...findingFriction, ...toolFriction] },
     { title: "open points", items: openPoints.map(pointItem) },
   ];
   return sections.filter((section) => section.items.length > 0);

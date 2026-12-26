@@ -43,6 +43,24 @@ describe("review_preview", () => {
   });
 });
 
+describe("categories_findings", () => {
+  test("is read as a map of name to sentence; absent without the key", () => {
+    expect(parseFactoryYaml("categories_findings:\n  style: Code reads badly.\n").categories_findings).toEqual({ style: "Code reads badly." });
+    expect(parseFactoryYaml("gates: []\n").categories_findings).toBeUndefined();
+  });
+
+  test.each([
+    ["empty map", {}],
+    ["blank name", { " ": "A sentence." }],
+    ["blank sentence", { style: " " }],
+    ["sentence of another type", { style: 3 }],
+    ["list", ["style"]],
+    ["null", null],
+  ])("an invalid value (%s) throws", (_name, categories_findings) => {
+    expect(() => parseFactoryConfig({ categories_findings })).toThrow(/^factory\.yaml: categories_findings/);
+  });
+});
+
 describe("parseFactoryConfig", () => {
   test("an unknown top-level key is an error (a misspelt task_gates), the backend's preview is not", () => {
     expect(() => parseFactoryConfig({ task_gate: [["x"]] })).toThrow();

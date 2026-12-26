@@ -128,11 +128,14 @@ function createMcpServer(caller: McpCaller, side: McpServerSide, turn: Turn | un
   const server = new Server({ name: side.name, version: SERVER_VERSION }, { capabilities: { tools: {} } });
   const granted = grantedTools(caller, side);
 
-  server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: granted.map((tool) => {
-      const { description, inputSchema } = tool.listingFor?.(caller.token.role) ?? tool;
-      return { name: tool.name, description, inputSchema: inputSchema as { type: "object" } };
-    }),
+  const issuedSession = caller.token.kind === "issued" ? caller.token.session : undefined;
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: await Promise.all(
+      granted.map(async (tool) => {
+        const { description, inputSchema } = (await tool.listingFor?.(caller.token.role, issuedSession)) ?? tool;
+        return { name: tool.name, description, inputSchema: inputSchema as { type: "object" } };
+      }),
+    ),
   }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<CallToolResult> => {

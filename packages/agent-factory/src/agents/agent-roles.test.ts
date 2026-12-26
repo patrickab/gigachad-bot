@@ -11,14 +11,14 @@ import { restoreEnv } from "../base/base-test-kit.ts";
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
 const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
-  reviewer: ["read", "grep", "find", "ls", "bash", "factory", "read_diff", "app", "browser", "scout", "feedback", "notify_supervisor", "submit_verdict"],
-  scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write"],
-  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "feedback", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
-  architect: ["read", "grep", "find", "ls", "bash", "map_read", "contract_write", "architect_done"],
+  reviewer: ["read", "grep", "find", "ls", "bash", "factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
+  scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
+  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
+  architect: ["read", "grep", "find", "ls", "bash", "map_read", "contract_write", "report_finding", "architect_done"],
   committer: ["read", "grep", "find", "ls"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
-const EDITING_FACTORY_TOOLS = ["factory", "feedback", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"];
+const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"];
 const OTHER_ROLES_FACTORY_TOOLS = ["submit_verdict", "orchestration_done", "git", "read_diff", "contract_write"];
 const PI_TOOLS = ["read", "grep", "find", "ls", "bash", "edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", "agent_browser", ...READING_TOOLS];
 const NEVER_FOR_READERS = ["edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", ...HIDDEN_TOOLS, "agent_browser"];
@@ -58,6 +58,12 @@ test.each([...AGENT_ROLES])("visibleTools(%s) with configured reading and hidden
 test.each([...AGENT_ROLES].filter((role) => !EDITING_ROLES.includes(role)))("visibleTools(%s) without a machine file shows no extension tool", (role) => {
   const visible = visibleTools(role, LOADED);
   expect(new Set(visible)).toEqual(new Set(TODAYS_TOOLS[role]));
+});
+
+test("every role but the committer is granted report_finding, none feedback", () => {
+  const rolesWith = (tool: string) => AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool));
+  expect(rolesWith("report_finding").sort()).toEqual(["architect", "coder", "documenter", "orchestrator", "reviewer", "scout"]);
+  expect(rolesWith("feedback")).toEqual([]);
 });
 
 test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is offered it", async (role) => {

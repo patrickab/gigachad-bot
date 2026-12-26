@@ -22,13 +22,14 @@ import type { ExplorePassOptions } from "./types.ts";
 const { run: judgeFindings, plan: planJudgement } = judgePass;
 
 const OPEN_SCOUT = "open-scout";
-const CONFIRMED = { status: "confirmed", reason: "seen in the source", rank: "medium", gain: "medium", complexity: "small" };
-const REJECTED = { status: "rejected", reason: "a caller guards it", rank: "medium" };
+const CONFIRMED = { status: "confirmed", reason: "seen in the source", impact: "medium", gain: "medium", complexity: "small" };
+const REJECTED = { status: "rejected", reason: "a caller guards it", impact: "medium" };
 
 const PROPOSAL: FindingProposal = {
-  title: "Lock leaks", kind: "structure", area: "src/store", file: "src/store/lock.ts", line: 1, evidence: "no `finally`",
-  proposed_change: "add a finally", expected_gain: "no blocked writes", added_complexity: "none", rank: "high", boundary: [],
+  title: "Lock leaks", category: "structure", impact: "high", area: "src/store", problem: "no `finally`",
+  evidence: [{ file: "src/store/lock.ts", line: 1 }], boundary: [],
 };
+const shownIn = (file: string): Partial<FindingProposal> => ({ evidence: [{ file, line: 1 }] });
 
 type Judgement = Record<string, unknown>;
 
@@ -73,9 +74,9 @@ afterEach(() => {
 });
 
 describe("judgeFindings", () => {
-  test("verdicts set status, reason, final rank and the link of a duplicate", async () => {
+  test("verdicts set status, reason, final impact and the link of a duplicate", async () => {
     const [confirmed, rejected, duplicate] = await propose({}, {}, {});
-    const duplicateJudgement = { status: "duplicate", reason: "the same lock", rank: "high", duplicate_of: confirmed };
+    const duplicateJudgement = { status: "duplicate", reason: "the same lock", impact: "high", duplicate_of: confirmed };
     scoutPlan = { first: { [confirmed]: CONFIRMED, [rejected]: REJECTED, [duplicate]: duplicateJudgement } };
 
     const outcome = await judgeFindings(options());
@@ -83,9 +84,9 @@ describe("judgeFindings", () => {
     expect(outcome).toMatchObject({ confirmed: [confirmed], rejected: [rejected], duplicates: [duplicate], unjudged: [] });
     expect(outcome.scoutRuns).toHaveLength(1);
     expect(await storedFindings()).toMatchObject([
-      { id: confirmed, status: "confirmed", status_reason: CONFIRMED.reason, rank: "medium" },
-      { id: rejected, status: "rejected", status_reason: REJECTED.reason, rank: "medium" },
-      { id: duplicate, status: "duplicate", status_reason: "the same lock", rank: "high", duplicate_of: confirmed },
+      { id: confirmed, status: "confirmed", status_reason: CONFIRMED.reason, impact: "medium" },
+      { id: rejected, status: "rejected", status_reason: REJECTED.reason, impact: "medium" },
+      { id: duplicate, status: "duplicate", status_reason: "the same lock", impact: "high", duplicate_of: confirmed },
     ]);
   });
 
@@ -113,7 +114,7 @@ describe("judgeFindings", () => {
 
   test("a report with a fault in its form settles nothing, and the retry does", async () => {
     const [first, second] = await propose({}, {});
-    scoutPlan = { first: { [first]: REJECTED, [second]: { ...CONFIRMED, rank: "low" } }, retry: { [first]: CONFIRMED, [second]: CONFIRMED } };
+    scoutPlan = { first: { [first]: REJECTED, [second]: { ...CONFIRMED, impact: "low" } }, retry: { [first]: CONFIRMED, [second]: CONFIRMED } };
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [first, second], rejected: [], unjudged: [] });
   });
@@ -121,7 +122,7 @@ describe("judgeFindings", () => {
   test("a duplicate of a finding the store or the same report rejects is judged on its own by the retry", async () => {
     const [rejectedBefore, rejectedNow, ofStored, ofReported] = await propose({}, {}, {}, {});
     await settleFindings(exploration, [{ id: rejectedBefore, status: "rejected", status_reason: "no" }], "judge", { root: store.root });
-    const duplicateOf = (original: string) => ({ status: "duplicate", reason: "the same lock", rank: "high", duplicate_of: original });
+    const duplicateOf = (original: string) => ({ status: "duplicate", reason: "the same lock", impact: "high", duplicate_of: original });
     scoutPlan = {
       first: { [rejectedNow]: REJECTED, [ofStored]: duplicateOf(rejectedBefore), [ofReported]: duplicateOf(rejectedNow) },
       retry: { [ofStored]: CONFIRMED, [ofReported]: CONFIRMED },
@@ -139,7 +140,7 @@ describe("judgeFindings", () => {
     beforeEach(async () => {
       const fillers = await propose(...Array.from({ length: 9 }, () => ({ area: "src/a" })));
       [duplicate, original] = await propose({ area: "src/a" }, { area: "src/b" });
-      const duplicateJudgement = { status: "duplicate", reason: "the same lock", rank: "high", duplicate_of: original };
+      const duplicateJudgement = { status: "duplicate", reason: "the same lock", impact: "high", duplicate_of: original };
       const fillerJudgements = Object.fromEntries(fillers.map((id) => [id, CONFIRMED]));
       plan = {
         first: { ...fillerJudgements, [duplicate]: duplicateJudgement, [original]: REJECTED },
@@ -199,7 +200,7 @@ describe("judgeFindings", () => {
   });
 
   test("a judge settles no finding outside its group", async () => {
-    const [own, foreign] = await propose({}, { file: "docs/a.md" });
+    const [own, foreign] = await propose({}, shownIn("docs/a.md"));
     scoutPlan = { first: { [own]: [{ ...CONFIRMED }, { ...REJECTED, id: foreign }] } };
 
     expect(await judgeFindings(options({ scope: ["src"] }))).toMatchObject({ confirmed: [own], rejected: [], unjudged: [] });
@@ -207,7 +208,9 @@ describe("judgeFindings", () => {
   });
 
   test("settled findings and those outside the scope are given to no judge", async () => {
-    const [settled, outside, open] = await propose({}, { file: "src/storefront.ts" }, {});
+    // One shown by a command alone lies where its area does
+    const byCommand = { evidence: [{ command: "ls *.lock", output: "a.lock" }] };
+    const [settled, outside, open] = await propose({}, shownIn("src/storefront.ts"), byCommand);
     await settleFindings(exploration, [{ id: settled, status: "rejected", status_reason: "no" }], "judge", { root: store.root });
     scoutPlan = { first: { [open]: CONFIRMED } };
 

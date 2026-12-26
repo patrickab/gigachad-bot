@@ -2,9 +2,12 @@
  * What every scout of an exploring run is told about findings, how its findings are read, where they are kept and which
  * are known already.
  *
- * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDINGS_FORM, a judge RANK_RULES
+ * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDINGS_FORM, a judge IMPACT_RULES
  * - MAP_RULES goes to every scout of the workflow, decoupling and judge passes, not to a checking scout, which corrects pages
- * - The options named in the texts and the check of an entry come from the exploration plugin's record, so they cannot differ
+ * - The options named in the texts and the check of an entry come from the exploration plugin's record, so they cannot
+ *   differ. The record takes any category and no area: that a scout's finding has one of the listed categories and an area
+ *   is checked here
+ * - A finder says what is wrong, never what to change: the judge weighs gain and complexity
  * - An exploration lies below the map's store as a memory_store of its own; one name is one exploration, continued by every run
  * - A finder is pointed to a file of the known findings of all explorations, written once per pass into the run's work
  *   directory; one exploration that cannot be read fails the run
@@ -14,7 +17,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  FINDING_KINDS, findingProposal, RANKS, readFindings, startExploration, type Finding, type FindingProposal,
+  evidencePlace, EXPLORATION_CATEGORIES, findingProposal, IMPACTS, readFindings, startExploration, type Finding, type FindingProposal,
 } from "memory-store/exploration";
 import { MemoryStoreError, splitPath } from "../../plugin-kit.ts";
 import { listAt } from "../scouting/report-block.ts";
@@ -32,19 +35,19 @@ export const EXPLORATION_YARDSTICK = [
   "For separation of concerns: each file and folder has one purpose that one line of the module map can state, owns its state and rules, and is used only through its public interface, so that a reader finds the place of a change from the map without opening neighbouring folders.",
 ].join(" ");
 
-const RANK_MEANINGS: Record<(typeof RANKS)[number], string> = {
+const IMPACT_MEANINGS: Record<(typeof IMPACTS)[number], string> = {
   critical: "data loss, a security hole, or a bottleneck that slows the whole system",
   high: "a clear gain in a frequently used path, one abstraction that replaces several copies, or a separation that lets a frequently changed part be understood and changed on its own",
   medium: "a real but local gain at little added complexity",
 };
 
-export const RANK_RULES: readonly string[] = [
-  "Ranks, by the impact the evidence shows, not by the worst case one can imagine:",
-  ...RANKS.map((rank) => `- \`${rank}\`: ${RANK_MEANINGS[rank]}`),
-  "- Low impact is not recorded. Between two ranks take the lower one",
+export const IMPACT_RULES: readonly string[] = [
+  "Impact, as the evidence shows it, not the worst case one can imagine:",
+  ...IMPACTS.map((impact) => `- \`${impact}\`: ${IMPACT_MEANINGS[impact]}`),
+  "- Low impact is not recorded. Between two impacts take the lower one",
 ];
 
-const KIND_MEANINGS: Record<(typeof FINDING_KINDS)[number], string> = {
+const CATEGORY_MEANINGS: Record<(typeof EXPLORATION_CATEGORIES)[number], string> = {
   bug: "the code does something other than what its callers or users rely on: lost or wrong data, a race, a swallowed error, an unhandled input that really occurs",
   security: "someone reaches data or actions they should not: a missing check, an injection, an exposed secret. Name the secret's place, never quote its value",
   performance:
@@ -62,10 +65,10 @@ export const FINDING_RULES: readonly string[] = [
   "",
   `Yardstick: ${EXPLORATION_YARDSTICK}`,
   "",
-  "Kinds, and what to look for:",
-  ...FINDING_KINDS.map((kind) => `- \`${kind}\`: ${KIND_MEANINGS[kind]}`),
+  "Categories, and what to look for:",
+  ...EXPLORATION_CATEGORIES.map((category) => `- \`${category}\`: ${CATEGORY_MEANINGS[category]}`),
   "",
-  ...RANK_RULES,
+  ...IMPACT_RULES,
   "",
   "Before you record one:",
   "- Prove it from code that executes: name the path from its trigger (a request, a user's action, a job, a start) to the line that goes wrong, and quote the lines",
@@ -74,15 +77,14 @@ export const FINDING_RULES: readonly string[] = [
   "- For structure the proof is the code on each side: name the files, quote the lines, and name a usual change that has to touch them all",
   "- For performance say how often the path runs and what the cost grows with. State a number only when you measured it or counted it in the source",
   "- Search the whole repository for the same problem and for a place that solves it already",
-  "  - An existing solution is the proposed change: name its file",
-  "  - The same problem in several places is one finding: `file` and `line` show the clearest place, the evidence lists the others",
-  "- Weigh the change honestly: the gain is what gets better for users, for the running system or for the next change, the added complexity what the change costs in code, concepts and upkeep",
+  "  - Name the file of an existing solution in `problem`",
+  "  - The same problem in several places is one finding: `evidence` lists them all, the clearest first",
+  "- Say what is wrong and whom it costs what, not how to change it: the judge weighs what a change gains and adds",
   "- `area` is the deepest directory of the repository that holds all code concerned, written as its path (`.` for the root), so that findings of one part get the same word",
   "",
-  "A decoupling finding is one of kind `structure` about a line to draw or restore between parts. It names:",
-  "- in `evidence`: the concerns that are mixed, and the files on each side",
-  "- in `proposed_change`: the boundary, that is what moves where and what the public interface is",
-  "- in `expected_gain`: what becomes easier to change or to find",
+  "A decoupling finding is one of category `structure` about a line to draw or restore between parts. It names:",
+  "- in `problem`: the concerns that are mixed, and the usual change that has to touch both sides",
+  "- in `evidence`: the lines on each side",
   "- in `boundary`: for each side the deepest folder that holds that side's files, at least two different ones. When one folder is to be split, the folders its parts would live in",
   "",
   "Not a finding:",
@@ -111,30 +113,28 @@ export const MAP_RULES: readonly string[] = [
 
 const EXAMPLE_FINDING: Omit<FindingProposal, "boundary"> = {
   title: "Listing threads reads every transcript whole to show its title",
-  kind: "performance",
+  category: "performance",
+  impact: "high",
   area: "src/threads",
-  file: "src/threads/list.ts",
-  line: 42,
-  evidence:
+  problem:
     "GET /threads calls listThreads, which runs `await readFile(transcript)` for every thread (src/threads/list.ts:42) and uses only the first line. The sidebar requests it on every focus; the cost grows with the size of all transcripts.",
-  proposed_change: "Keep the title in the thread's index entry, as src/chats/index.ts:18 does for chats, and read it from there.",
-  expected_gain: "The list no longer depends on the length of the transcripts, in a path every user runs many times a day.",
-  added_complexity: "One more field in the index entry, written where the title is set.",
-  rank: "high",
+  evidence: [
+    { file: "src/threads/list.ts", line: 42 },
+    { command: "wc -c data/threads/*.jsonl | tail -1", output: "48210334 total" },
+  ],
 };
 
 const EXAMPLE_DECOUPLING_FINDING: FindingProposal = {
   title: "The rules for renaming a project live in its route as well as in the project store",
-  kind: "structure",
+  category: "structure",
+  impact: "medium",
   area: "src",
-  file: "src/routes/projects.ts",
-  line: 88,
-  evidence:
+  problem:
     "Request handling and the project's rules are mixed: renameProject checks the name and rewrites the index itself (src/routes/projects.ts:88, `await writeIndex(projects)`), while src/projects/store.ts:31 holds the same check for creating one. A new rule for names has to change both.",
-  proposed_change: "Move the check and the write into `renameProject` of src/projects/store.ts; the route only parses the request and calls it.",
-  expected_gain: "Rules about projects change in one folder, and the route can be read without knowing the index.",
-  added_complexity: "One more exported function of the store; the route loses its access to the index.",
-  rank: "medium",
+  evidence: [
+    { file: "src/routes/projects.ts", line: 88 },
+    { file: "src/projects/store.ts", line: 31 },
+  ],
   boundary: ["src/routes", "src/projects"],
 };
 
@@ -148,9 +148,12 @@ export const FINDINGS_FORM: readonly string[] = [
   "- `findings` is always there, `[]` when there is nothing to record",
   "- Every entry has all fields of the first example, none blank; one fault refuses the whole block",
   "- `boundary` is the only optional field: a list of at least two different folders relative to the repository's root, only on a decoupling finding. No other field is allowed",
-  `- \`kind\`: one of ${FINDING_KINDS.join(", ")}; \`rank\`: one of ${RANKS.join(", ")}`,
-  "- `file`: one path relative to the repository's root; `line`: a whole number from 1, the line of that file itself (look it up with `grep -n`)",
-  "- `title`, `area` and `file` are one line each; the other texts may be Markdown, with quotes and line breaks escaped as JSON asks",
+  `- \`category\`: one of ${EXPLORATION_CATEGORIES.join(", ")}; \`impact\`: one of ${IMPACTS.join(", ")}`,
+  "- `problem`: what happens, when and for whom, with the lines quoted that prove it; it may be Markdown, with quotes and line breaks escaped as JSON asks",
+  "- `evidence`: at least one entry, each of one of these two forms:",
+  "  - `file` and `line`: one path relative to the repository's root, and a whole number from 1, the line of that file itself (look it up with `grep -n`)",
+  "  - `command` with `input`, `output` or both: a command you ran and what it was given or printed, cut to what matters",
+  "- `title` and `area` are one line each",
   "",
 ];
 
@@ -160,6 +163,16 @@ export function findingsAt(value: unknown, place: string): FindingProposal[] {
 }
 
 function findingAt(entry: unknown, place: string): FindingProposal {
+  const finding = proposalAt(entry, place);
+  const categories: readonly string[] = EXPLORATION_CATEGORIES;
+  if (!categories.includes(finding.category)) {
+    throw new Error(`${place}: field category must be one of ${categories.join(", ")}, got ${JSON.stringify(finding.category)}`);
+  }
+  if (finding.area.trim() === "") throw new Error(`${place}: field area must not be blank`);
+  return finding;
+}
+
+function proposalAt(entry: unknown, place: string): FindingProposal {
   try {
     return findingProposal(entry);
   } catch (error) {
@@ -180,7 +193,7 @@ export async function knownFindingsRules(store: ResolvedStore, workDirectory: st
     "## Findings already known",
     "",
     `The findings recorded in this and in earlier explorations of the repository are in \`${listPath}\`, one per line:`,
-    "`file:line | kind | title | exploration finding-id | verdict`, for a resolved one followed by `| outcome at commit`.",
+    "`places | category | title | exploration finding-id | verdict`, for a resolved one followed by `| outcome at commit`. A place is `file:line` or a command.",
     "",
     "- Before you record a finding, search that file for the files and folders you are about to report on; do not read it whole",
     "- A known finding is not recorded again, whether it is open, rejected or dropped on purpose",
@@ -221,8 +234,9 @@ async function readKnownFindings(store: ResolvedStore, name: string): Promise<Fi
 }
 
 function knownFindingLine(exploration: string, finding: Finding): string {
-  const { file, line, kind, title, id, status, resolution, resolved_commit } = finding;
-  const fields = [`${file}:${line}`, kind, title, `${exploration} ${id}`, status];
+  const { evidence, category, title, id, status, resolution, resolved_commit } = finding;
+  const places = evidence.map(evidencePlace).join(", ").replace(/\s+/g, " ");
+  const fields = [places, category, title, `${exploration} ${id}`, status];
   if (resolution) fields.push(`${resolution} at ${resolved_commit}`);
   return fields.join(" | ");
 }

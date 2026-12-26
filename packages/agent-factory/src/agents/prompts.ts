@@ -68,8 +68,7 @@ const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's i
   - At the hard limit the factory stops the round and asks for your handoff: write it then as text, with no further work and no tool calls (they are refused)
   - That handoff takes the form of the \`Handoff\` report (what you found that the request did not say, contract deviations and why, what a later task should not repeat) plus the state of each file and the next steps
 - **Messages**: a message to you starts with a line naming its sender (\`From the supervisor:\` or \`From your orchestrator:\`), then its text
-- **Notes** (\`factory_note\` tool): a point you leave to another task, a contract change request with its exact shape, an open risk
-- **Feedback** (\`feedback\` tool): one call per problem with the request, the contract, the tools or the environment that cost runtime or context`;
+- **Notes** (\`factory_note\` tool): a point you leave to another task, a contract change request with its exact shape, an open risk`;
 
 export const PROMPT_CODER = `## Factory coder
 

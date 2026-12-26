@@ -12,15 +12,14 @@ import type { ResolvedStore } from "../store.ts";
 import { explorationPath, FINDINGS_FORM, findingsAt, knownFindingsRules, openRunExploration } from "./findings.ts";
 
 const ENTRY = {
-  title: "Lock leaks", kind: "bug", area: "src/store", file: "src/store/lock.ts", line: 42, evidence: "no `finally`",
-  proposed_change: "add a finally", expected_gain: "no blocked writes", added_complexity: "none", rank: "high",
+  title: "Lock leaks", category: "bug", impact: "high" as const, area: "src/store", problem: "no `finally`",
+  evidence: [{ file: "src/store/lock.ts", line: 42 }, { command: "ls *.lock", output: "a.lock" }],
 };
 
 describe("findingsAt", () => {
   test("reads a list, with and without a boundary, an empty one too", () => {
-    const decouplingEntry = { ...ENTRY, kind: "structure", boundary: ["src/store", "src/routes"] };
-    const proposals = [{ ...ENTRY, boundary: [] }, decouplingEntry] as ReturnType<typeof findingsAt>;
-    expect(findingsAt([ENTRY, decouplingEntry], "findings")).toEqual(proposals);
+    const decouplingEntry = { ...ENTRY, category: "structure", boundary: ["src/store", "src/routes"] };
+    expect(findingsAt([ENTRY, decouplingEntry], "findings")).toEqual([{ ...ENTRY, boundary: [] }, decouplingEntry]);
     expect(findingsAt([], "findings")).toEqual([]);
   });
 
@@ -31,13 +30,16 @@ describe("findingsAt", () => {
 
   const { evidence: _evidence, ...entryWithoutEvidence } = ENTRY;
   const refused: [string, unknown, RegExp][] = [
-    ["a wrong kind", { ...ENTRY, kind: "typo" }, /kind/],
-    ["a wrong rank", { ...ENTRY, rank: "low" }, /rank/],
-    ["line 0", { ...ENTRY, line: 0 }, /line/],
-    ["a line given as text", { ...ENTRY, line: "42" }, /line/],
-    ["a blank field", { ...ENTRY, expected_gain: " \n" }, /expected_gain/],
-    ["a missing field", entryWithoutEvidence, /evidence/],
-    ["a boundary with one folder", { ...ENTRY, kind: "structure", boundary: ["src/store"] }, /boundary/],
+    ["a category no scout was asked for", { ...ENTRY, category: "typo" }, /category/],
+    ["a wrong impact", { ...ENTRY, impact: "low" }, /impact/],
+    ["no area", { ...ENTRY, area: undefined }, /area/],
+    ["a blank area", { ...ENTRY, area: " " }, /area/],
+    ["a blank field", { ...ENTRY, problem: " \n" }, /problem/],
+    ["no evidence", entryWithoutEvidence, /evidence/],
+    ["an empty list of evidence", { ...ENTRY, evidence: [] }, /evidence/],
+    ["a line given as text", { ...ENTRY, evidence: [{ file: "src/store/lock.ts", line: "42" }] }, /evidence\[0\].*line/],
+    ["a proposed change", { ...ENTRY, proposed_change: "add a finally" }, /proposed_change/],
+    ["a boundary with one folder", { ...ENTRY, category: "structure", boundary: ["src/store"] }, /boundary/],
     ["an unknown field", { ...ENTRY, effort: "small" }, /effort/],
     ["a verdict of its own", { ...ENTRY, status: "confirmed" }, /status/],
     ["an entry that is no object", "Lock leaks", /object/],
@@ -97,9 +99,9 @@ describe("the run's exploration", () => {
 
     expect(rules.join("\n")).toContain(join(store.root!, "known-findings.txt"));
     expect((await deliveredList()).trimEnd().split("\n")).toEqual([
-      "src/store/lock.ts:42 | bug | Lock leaks | first finding-1 | proposed",
-      "src/store/lock.ts:42 | bug | Cache grows | first finding-3 | proposed | fixed at abc1234",
-      "src/store/lock.ts:42 | bug | Lock leaks | second finding-1 | proposed",
+      "src/store/lock.ts:42, ls *.lock | bug | Lock leaks | first finding-1 | proposed",
+      "src/store/lock.ts:42, ls *.lock | bug | Cache grows | first finding-3 | proposed | fixed at abc1234",
+      "src/store/lock.ts:42, ls *.lock | bug | Lock leaks | second finding-1 | proposed",
     ]);
   });
 

@@ -2,6 +2,7 @@
  * Prints a markdown report of the size of every factory tool, per agent role and for the supervisor.
  * - Size of a tool = characters of `name` + `description` + `JSON.stringify(parameters)`
  * - A role's tools are read from the agent tool table, the supervisor's through a stand-in pi; no model
+ * - `report_finding` is measured with the default categories; a repository's own ones change its size
  * - Runs in a temp HOME, agent dir and repo it removes at the end
  * - `brainstorm` is left out: it registers only with a brainstorm store or a marked session
  * Run: `bun scripts/tool-sizes.ts`; the report goes to stdout, no file is written (redirect it to keep one)
@@ -11,6 +12,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { AgentRole } from "../src/agents/agent-roles.ts";
 
 interface RegisteredTool {
   name: string;
@@ -83,14 +85,15 @@ function measure(names: readonly string[], tools: Map<string, RegisteredTool>): 
 async function measureRoles(): Promise<RoleReport[]> {
   const { AGENT_ROLES, threadServerTools } = await import("../src/agents/agent-roles.ts");
   const { AGENT_TOOLS } = await import("../src/actions/agent-tools.ts");
-  return AGENT_ROLES.map((role) => {
+  const roleReport = async (role: AgentRole): Promise<RoleReport> => {
     const listed = new Map<string, RegisteredTool>();
     for (const tool of AGENT_TOOLS.filter((candidate) => threadServerTools(role).includes(candidate.name))) {
-      const { description, parameters } = tool.listingFor?.(role) ?? tool;
+      const { description, parameters } = (await tool.listingFor?.(role, undefined)) ?? tool;
       listed.set(tool.name, { name: tool.name, description, parameters });
     }
     return { role, tools: measure(threadServerTools(role), listed) };
-  });
+  };
+  return Promise.all(AGENT_ROLES.map(roleReport));
 }
 
 async function measureSupervisor(): Promise<RoleReport> {

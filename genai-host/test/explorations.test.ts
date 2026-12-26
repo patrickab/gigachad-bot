@@ -1,6 +1,6 @@
 /** The Findings view's routes: the explorations of a repository, the overview of one, and the refusal of an unknown one. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { addFindings, startExploration } from "memory-store/exploration";
+import { addFindings, reportFinding, startExploration } from "memory-store/exploration";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,12 +28,20 @@ test("lists a repository's explorations and shows the overview of one", async ()
 
 test("a session's request answers only explorations holding a finding it recorded", async () => {
   await addFindings("shop/explorations/locking", [{
-    title: "Lock leaks", kind: "bug", area: "store", file: "store.ts", line: 1, evidence: "e", proposed_change: "p", expected_gain: "g",
-    added_complexity: "none", rank: "high", boundary: [],
+    title: "Lock leaks", category: "bug", impact: "high", area: "store", problem: "p", evidence: [{ file: "store.ts", line: 1 }], boundary: [],
   }], "scout:1", { root });
   expect((await get("/explorations?repository=shop&session=absent&session=other")).body).toEqual({ explorations: [] });
   expect((await get("/explorations/overview?path=shop/explorations/locking&session=absent")).body.markdown).toContain("0 found");
   expect((await get("/explorations/overview?path=shop/explorations/locking")).body.markdown).toContain("1 found");
+});
+
+test("a finding a factory agent reported is listed and shown when only the chat of its plan is asked for", async () => {
+  await reportFinding("shop", {
+    title: "The gate hides its log", category: "friction", impact: "high", problem: "p", evidence: [{ file: "gates.sh", line: 1 }],
+  }, { session: "factory-coder", chat: "plan-chat", by: "coder" }, { root });
+  expect((await get("/explorations?repository=shop&session=plan-chat")).body).toEqual({ explorations: ["shop/explorations/reported"] });
+  const { body } = await get("/explorations/overview?path=shop/explorations/reported&session=plan-chat");
+  expect(body.markdown).toContain("The gate hides its log");
 });
 
 test("an unknown exploration is 404, any other path is not answered here", async () => {

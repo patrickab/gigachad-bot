@@ -368,9 +368,8 @@ describe("repo-map populate", () => {
     repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
     const earlier = await openRunExploration(await resolveStore(repositoryDir), "earlier");
     const finding = {
-      title: "Known already", kind: "bug", area: "src", file: "src/b.ts", line: 1, evidence: "Evidence.",
-      proposed_change: "Change.", expected_gain: "Gain.", added_complexity: "None.", rank: "high", boundary: [] as string[],
-    } as const;
+      title: "Known already", category: "bug", impact: "high" as const, area: "src", problem: "Problem.", evidence: [{ file: "src/b.ts", line: 1 }], boundary: [],
+    };
     await addFindings(earlier, [finding], "scout", { root: join(world, "store") });
 
     const result = await runCli([repositoryDir, "--explore", "trial"]);
@@ -669,7 +668,7 @@ function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string 
       return items.some(isOmitted) ? "" : blockReport(findingsBy(kind, params));
     case "judge": {
       const judgedIds = items.filter((id) => !isOmitted(id));
-      return blockReport({ judgements: judgedIds.map((id) => ({ id, status: "confirmed", reason: "Seen.", rank: "high", gain: "high", complexity: "small" })) });
+      return blockReport({ judgements: judgedIds.map((id) => ({ id, status: "confirmed", reason: "Seen.", impact: "high", gain: "high", complexity: "small" })) });
     }
   }
 }
@@ -678,8 +677,7 @@ function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string 
 function findingsBy(kind: string, params: ScoutParams): Record<string, unknown> {
   if (!params.concern.includes('"findings"')) return {};
   const finding = {
-    title: `Found by ${kind}`, kind: "bug", area: "src", file: "src/a.ts", line: 1, evidence: "Evidence.",
-    proposed_change: "Change.", expected_gain: "Gain.", added_complexity: "None.", rank: "high",
+    title: `Found by ${kind}`, category: "bug", impact: "high", area: "src", problem: "Problem.", evidence: [{ file: "src/a.ts", line: 1 }],
   };
   return { findings: [finding] };
 }

@@ -273,6 +273,10 @@ You review the change; you do not edit it.
   - A cycle: `RoleError` `invalid` with an issue starting `include:` that names the chain
 - `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both, as before
 - `name`: each file's own, matching its file stem as before; `handoff`: the nearest along the chain wins
+- `categories_findings_additional`: a map of finding category to one sentence, a key of role files only (a place file refuses it)
+  - The chain's maps add up; `loadRole` answers `Role.categoriesFindingsAdditional`, absent when no file sets the key
+  - `RoleError` `invalid`: the same name in two files of the chain, a blank name or sentence, an empty map, a value that is no map
+  - The bridge only reads and checks it: its meaning is the caller's
 - `worktree`: a role file at any position of the chain can carry it (see "Place file format"); `loadRole` answers `Role.worktree` as the chain's nearest value, absent when no file of the chain sets it
   - `loadRole` only reports it: the caller decides about a workspace; a place or the thread can override it (see "Merge rules")
 - `hide`: removes items of the base (and of lower places, i.e. the global file), by the rules above
@@ -807,7 +811,8 @@ What a tool gets and returns:
 | `ToolResult.isError` | Marks the result as failed; `false` when left out |
 
 - A `call` that throws answers `isError: true` with the error's message as text
-- `Tool.listingFor(role)`, when set, is the description and input schema a token of that role is listed
+- `Tool.listingFor(role, session)`, when set, gives the description and input schema a token is listed, at once or as a promise
+  - `session`: the engine session an issued token is bound to; `undefined` for a fixed token
 - `Tool.inOrder`: the calls one thread makes of the tools marked so run one after another, in the order the model wrote them
   - They arrive in any order; the JSON-RPC ids keep the order, which relies on a client numbering its requests consecutively in send order, as Pi's does
   - Unmarked tools and other threads never wait; a marked call waits at most 2 s for a missing id and 60 s for a running call

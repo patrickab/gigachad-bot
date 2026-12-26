@@ -4,7 +4,7 @@
  * - An item is open from `recordStartedScout` until `settleScout` fills its `settlement` in one append
  * - One log holds the scouts of all explorations of the repository; `readScoutLog` answers those of one, while a scout id
  *   is unique over the whole log
- * - Holds only which scout worked on what: findings, ranks and statuses live in the exploration itself
+ * - Holds only which scout worked on what: findings, impacts and statuses live in the exploration itself
  * - Consumes ts/scouting/job-log.ts, which keeps the log; provides the records to ./recorded-jobs.ts and the exploration
  *   passes
  */

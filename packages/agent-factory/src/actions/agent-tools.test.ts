@@ -1,34 +1,44 @@
 /** The role tools of the agent tool table and the orchestrator's closing, against a wave written into the core fixture. */
-import { join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { readReportedFindings } from "memory-store/exploration";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { describe, expect, test } from "bun:test";
-import { callAction } from "../core.ts";
 import { noticeInputs } from "../views/tree-input.ts";
 import { assignAgentValues } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import type { PlanState, WaveView } from "../answers.ts";
+import type { PlanState } from "../answers.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { decisionsOfFact } from "../wave/contracts.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../wave/orchestration-closing.ts";
-import { AGENT_TOOLS } from "./agent-tools.ts";
+import { AGENT_TOOLS, type AgentToolResult } from "./agent-tools.ts";
+import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
 
 useCoreFixture();
 
 /** Runs the table's tool `name` as the agent holding `values`. */
-async function call(values: Record<string, string>, name: string, params: Record<string, unknown>) {
+async function call(values: Record<string, string>, name: string, params: Record<string, unknown>, cwd = "/reviews") {
   const unassign = assignAgentValues(values);
   try {
     const tool = AGENT_TOOLS.find((candidate) => candidate.name === name)!;
-    return await tool.execute(params, { cwd: "/reviews", sessionId: "reviewer-session", signal: new AbortController().signal });
+    return await tool.execute(params, { cwd, sessionId: "reviewer-session", signal: new AbortController().signal });
   } finally {
     unassign();
   }
 }
 
 const reviewerValues = (wave: string, task: string | null, plan: string | null) => ({ FACTORY_REVIEW_WAVE: wave, FACTORY_REVIEW_TASK: task ?? "", FACTORY_REVIEW_PLAN: plan ?? "" });
+
+/** Writes the thread record of `session`, by default a reviewer's; answers its workspace. */
+function writeThread(session: string, fields: Partial<ThreadRecord>): string {
+  const workspace = makeRepo();
+  mkdirSync(dirname(threadRecordPath(session)), { recursive: true });
+  writeFileSync(threadRecordPath(session), JSON.stringify({ role: "reviewer", systemPrompt: "", values: {}, startedAt: 0, workspace, ...fields }));
+  return workspace;
+}
 
 const ORIGIN = "supervisor-of-reviewer-test";
 
@@ -42,17 +52,22 @@ async function heldWave(): Promise<{ id: string; release: () => Promise<void> }>
 }
 
 describe("role tools", () => {
-  test("feedback in the fit pass (no task) is the wave's: stored with task null and listed by waves.get", async () => {
-    const { plan } = await approvedPlanStore(makeRepo(true, "fit-feedback-repo"));
+  test("feedback in the fit pass (no task) is stored as a friction finding of its wave, also when the categories lack friction", async () => {
+    const repo = makeRepo(true, "fit-feedback-repo");
+    const { plan } = await approvedPlanStore(repo);
     const id = crypto.randomUUID();
     await createWave({ id, repo: plan.repo, tag: "rt/fb", plan: plan.plan, title: "wave", request: "r", branch: "main-rt-fb", target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
-    const result = await call(reviewerValues(id, null, plan.plan), "feedback", { kind: "context", what: "the fit pass read every task's diff again" });
+    const values = reviewerValues(id, null, plan.plan);
+    writeThread("reviewer-session", { values, findingCategories: { speed: "A user waits." } });
+
+    const result = await call(values, "feedback", { kind: "context", what: "the fit pass read every task's diff again" }, repo);
+
     expect(result.isError).toBe(false);
-    const { wave } = (await callAction("waves.get", { id })) as { wave: WaveView };
-    expect(wave.feedback).toEqual([{ kind: "context", what: "the fit pass read every task's diff again", cost: null, suggestion: null, task: null, wave: id, role: "reviewer" }]);
+    expect(await readReportedFindings(basename(repo))).toMatchObject([{ category: "friction", impact: "medium", title: "the fit pass read every task's diff again", task: "", wave: id, plan: plan.plan }]);
+    expect(await (await openBrainstorm(repo)).logs.feedback.state()).toEqual([]);
   });
 
-  type Orchestrator = { run(name: string, params: Record<string, unknown>): ReturnType<typeof call>; close(params: unknown): ReturnType<typeof recordOrchestration> };
+  type Orchestrator = { run(name: string, params: Record<string, unknown>, cwd?: string): ReturnType<typeof call>; close(params: unknown): ReturnType<typeof recordOrchestration> };
   /** An orchestrated wave of `plan` (its store under the fixture's root), or of a bare store "plan-adv" without a plan record. */
   async function withOrchestratedWave(body: (orchestrator: Orchestrator, root: string, id: string) => Promise<void>, plan?: PlanState): Promise<void> {
     const root = plan === undefined ? join(caseDir, "adv-stores") : process.env.MEMORY_STORE_ROOT!;
@@ -65,7 +80,7 @@ describe("role tools", () => {
     Object.assign(process.env, env);
     try {
       const orchestrator: Orchestrator = {
-        run: (name, params) => call(env, name, params),
+        run: (name, params, cwd) => call(env, name, params, cwd),
         close: (params) => recordOrchestration(params as OrchestrationDoneParams, { wave: id, plan: store }),
       };
       await body(orchestrator, root, id);
@@ -130,19 +145,19 @@ describe("role tools", () => {
     });
   });
 
-  test("the orchestrator's feedback lands in the plan's brainstorm, from its plan record; orchestration_done's decisions only in the wave's contract", async () => {
+  test("the orchestrator's feedback lands in the repository's findings; orchestration_done's decisions only in the wave's contract", async () => {
     const repo = makeRepo(true, "returns-repo");
-    const { plan, planId } = await approvedPlanStore(repo);
-    await withOrchestratedWave(async (orchestrator, root) => {
-      await orchestrator.run("feedback", { kind: "context", what: "read much" });
+    const { plan } = await approvedPlanStore(repo);
+    await withOrchestratedWave(async (orchestrator, root, id) => {
+      writeThread("reviewer-session", { role: "orchestrator", values: { FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_PLAN: plan.plan } });
+      await orchestrator.run("feedback", { kind: "context", what: "read much" }, repo);
       const decisions = [
         { decision: "parser owns tokens", reason: "one home per enum" },
         { decision: "no cache", reason: "files change often" },
       ];
       await orchestrator.close({ summary: "s", decisions });
       const brainstorm = await openBrainstorm(repo);
-      const fromOf = async (log: { state(): Promise<{ from: string[] }[]> }) => (await log.state()).map((item) => item.from);
-      expect(await fromOf(brainstorm.logs.feedback)).toEqual([[planId]]);
+      expect(await readReportedFindings(basename(repo))).toMatchObject([{ title: "read much", wave: id }]);
       expect(await brainstorm.logs.decision.state()).toEqual([]);
       const stored = readStore(root, plan.plan).memories["run/contract/wave-team-w-1/decisions"]!;
       expect(decisionsOfFact(stored[0]!)).toEqual(decisions.map(({ decision }) => decision));
@@ -180,5 +195,45 @@ describe("role tools", () => {
     } finally {
       await release();
     }
+  });
+});
+
+describe("report_finding", () => {
+  const SESSION = "finding-thread";
+  const CATEGORIES = { style: "Code reads badly.", speed: "A user waits." };
+  const REPORT = { category: "style", impact: "medium", title: "t", problem: "p", evidence: [{ file: "a.txt", line: 1 }] };
+  const reportFinding = AGENT_TOOLS.find((tool) => tool.name === "report_finding")!;
+
+  test.each<[string, Partial<ThreadRecord>, string[]]>([
+    ["the categories of its record", { findingCategories: CATEGORIES }, ["style", "speed"]],
+    ["the factory's defaults when an older release launched it", {}, ["security", "data-loss", "performance", "friction"]],
+  ])("a thread is listed and held to %s", async (_name, fields, names) => {
+    const cwd = writeThread(SESSION, fields);
+    const { description, parameters } = await reportFinding.listingFor!("reviewer", SESSION);
+    expect(parameters).toMatchObject({ properties: { category: { enum: names } } });
+    for (const name of names) expect(description).toContain(`${name}: `);
+
+    const report = (params: object) => reportFinding.execute({ ...REPORT, ...params }, { cwd, sessionId: SESSION, signal: new AbortController().signal });
+    expect((await report({ category: names[0] })).isError).toBe(false);
+    const refused = await report({ category: "other" });
+    expect(refused.isError).toBe(true);
+    for (const name of names) expect(refused.text).toContain(name);
+    expect(await report({ category: names[0], evidence: [] })).toMatchObject({ isError: true, text: expect.stringContaining("evidence") });
+  });
+
+  test("a thread an older release granted feedback can still call it", async () => {
+    const { plan } = await approvedPlanStore(makeRepo(true, "old-thread-repo"));
+    const workspace = writeThread(SESSION, { role: "orchestrator", values: { FACTORY_ORCHESTRATOR_WAVE: "wave-1", FACTORY_ORCHESTRATOR_PLAN: plan.plan } });
+    // The child the tool server runs a call in: it refuses a tool outside the role's.
+    const child = Bun.spawn(["bun", join(import.meta.dir, "..", "agent-call.ts"), "feedback", "--session", SESSION], {
+      env: process.env,
+      stdin: new Blob([JSON.stringify({ kind: "context", what: "read much" })]),
+      stdout: "pipe",
+      stderr: "inherit",
+    });
+    const answer = (await new Response(child.stdout).json()) as AgentToolResult;
+
+    expect(answer.isError).toBe(false);
+    expect(await readReportedFindings(basename(workspace))).toMatchObject([{ title: "read much", wave: "wave-1" }]);
   });
 });

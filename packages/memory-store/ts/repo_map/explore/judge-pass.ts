@@ -1,6 +1,6 @@
 /**
  * The judge pass: scouts that found nothing themselves try to refute each finding whose judgement is due in the current
- * source and settle it as confirmed, rejected or duplicate, with a reason and its final rank. Due are proposed findings
+ * source and settle it as confirmed, rejected or duplicate, with a reason and its final impact. Due are proposed findings
  * and duplicates whose original is rejected.
  *
  * - Consumes ./recorded-jobs.ts (recorded scouts, one retry), the rule texts of ./findings.ts, the block's readers of
@@ -20,7 +20,9 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { COMPLEXITY_SCALE, GAIN_SCALE, isJudgementDue, LEVELS, RANKS, readFindings, settleFindings, type Finding, type FindingVerdict } from "memory-store/exploration";
+import {
+  COMPLEXITY_SCALE, evidencePlace, GAIN_SCALE, IMPACTS, isJudgementDue, LEVELS, readFindings, settleFindings, type Finding, type FindingVerdict,
+} from "memory-store/exploration";
 import { MemoryStoreError } from "../../plugin-kit.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
@@ -29,7 +31,7 @@ import { effortLines, leftOverText, pathListLines, plannedGroupLines, scoutFailu
 import type { ScoutRequest } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { EXPLORATION_GOAL, EXPLORATION_YARDSTICK, MAP_RULES, RANK_RULES } from "./findings.ts";
+import { EXPLORATION_GOAL, EXPLORATION_YARDSTICK, IMPACT_RULES, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";
 import type {
   AcceptedReport,
@@ -79,7 +81,7 @@ async function judgeFindings(options: ExplorePassOptions): Promise<JudgeOutcome>
   const settledFindings = findings.filter((finding) => involvedIds.has(finding.id) && !stillDue.includes(finding));
   const idsWithStatus = (status: Finding["status"]): string[] => settledFindings.filter((finding) => finding.status === status).map(({ id }) => id);
   const missedReasons = new Map([...collected.missed, ...judged.missed]);
-  const unjudgedFindings = stillDue.filter(({ id, file }) => missedReasons.has(id) && isInScope(file, scope));
+  const unjudgedFindings = stillDue.filter((finding) => missedReasons.has(finding.id) && concernsScope(finding, scope));
   return {
     confirmed: idsWithStatus("confirmed"),
     rejected: idsWithStatus("rejected"),
@@ -164,7 +166,7 @@ function dueFindings(findings: readonly Finding[]): Finding[] {
  * - Within an area, findings about one boundary stay next to each other
  */
 function judgeGroups(due: readonly Finding[], scope: readonly string[]): string[][] {
-  const candidates = due.filter(({ file }) => isInScope(file, scope));
+  const candidates = due.filter((finding) => concernsScope(finding, scope));
   const areas = [...new Set(candidates.map(({ area }) => area))].sort();
   const areaChunks = areas.flatMap((area) => {
     const findingsOfArea = candidates.filter((finding) => finding.area === area);
@@ -173,6 +175,13 @@ function judgeGroups(due: readonly Finding[], scope: readonly string[]): string[
     return chunksOf(orderedFindings.map(({ id }) => id), MAX_FINDINGS_PER_JUDGE);
   });
   return joinNeighbours(areaChunks, MAX_FINDINGS_PER_JUDGE);
+}
+
+/** Whether a file that shows the finding lies in the scope; for one shown by commands alone its area counts. */
+function concernsScope({ evidence, area }: Finding, scope: readonly string[]): boolean {
+  const files = evidence.flatMap((entry) => ("file" in entry ? [entry.file] : []));
+  const paths = files.length > 0 ? files : [area];
+  return paths.some((path) => isInScope(path, scope));
 }
 
 /** Joins neighbouring chunks, each kept whole, as long as they hold at most `size` items together. */
@@ -295,7 +304,7 @@ function judgementAt(value: unknown, place: string): FindingVerdict {
     id: textAt(judgement.id, `${place}.id`),
     status: choiceAt(judgement.status, `${place}.status`, VERDICT_STATUSES),
     status_reason: textAt(judgement.reason, `${place}.reason`),
-    rank: choiceAt(judgement.rank, `${place}.rank`, RANKS),
+    impact: choiceAt(judgement.impact, `${place}.impact`, IMPACTS),
     ...(judgement.gain == null ? {} : { gain: choiceAt(judgement.gain, `${place}.gain`, LEVELS) }),
     ...(judgement.complexity == null ? {} : { complexity: choiceAt(judgement.complexity, `${place}.complexity`, LEVELS) }),
   };
@@ -324,7 +333,7 @@ async function prepareRequest(
     ...MAP_RULES,
     ...REFUTING_RULES,
     ...VERDICT_RULES,
-    ...RANK_RULES,
+    ...IMPACT_RULES,
     "",
     ...REPORT_RULES,
   ].join("\n");
@@ -335,30 +344,26 @@ function findingText(finding: Finding): string {
   return [
     `===== ${finding.id} =====`,
     `title: ${finding.title}`,
-    `kind: ${finding.kind}`,
+    `category: ${finding.category}`,
     `area: ${finding.area}`,
-    `place: ${finding.file}:${finding.line}`,
-    `rank given by the finder: ${finding.rank}`,
+    `impact given by the finder: ${finding.impact}`,
     ...(finding.boundary.length > 0 ? [`boundary: ${boundaryLabel(finding)}`] : []),
     "",
-    `evidence:\n${finding.evidence}`,
+    `problem:\n${finding.problem}`,
     "",
-    `proposed change:\n${finding.proposed_change}`,
+    `evidence:\n${finding.evidence.map((entry) => `- ${JSON.stringify(entry)}`).join("\n")}`,
     "",
-    `expected gain:\n${finding.expected_gain}`,
-    "",
-    `added complexity:\n${finding.added_complexity}`,
-    "",
+    ...(finding.proposed_change === "" ? [] : [`proposed change:\n${finding.proposed_change}`, ""]),
   ].join("\n");
 }
 
-const INDEX_HEADER = ["id", "status", "kind", "area", "boundary", "title", "place"].join("\t");
+const INDEX_HEADER = ["id", "status", "category", "area", "boundary", "title", "places"].join("\t");
 
 function indexLines(findings: readonly Finding[]): string[] {
   return findings.map((finding) => {
-    const place = `${finding.file}:${finding.line}`;
+    const places = finding.evidence.map(evidencePlace).join(", ").replace(/\s+/g, " ");
     const status = shownStatus(finding, findings);
-    return [finding.id, status, finding.kind, finding.area, boundaryLabel(finding) || "-", finding.title, place].join("\t");
+    return [finding.id, status, finding.category, finding.area, boundaryLabel(finding) || "-", finding.title, places].join("\t");
   });
 }
 
@@ -404,11 +409,12 @@ function retryLines(findingIds: readonly string[], missedBefore: ReadonlyMap<str
 const REFUTING_RULES = [
   "## How to refute",
   "",
-  "- Open the named lines as they are now, then the code that calls them and the code they call. The quotes in the evidence can be outdated or cut short",
+  "- Open the named lines as they are now, then the code that calls them and the code they call. The quotes in the problem can be outdated or cut short",
+  "- Evidence can name a command with its input or output. Run it again only when it changes nothing, else check the code behind it",
   "- Look for what the finder missed: a guard in a caller, a cache, a lock, a limit on the size, a comment that gives the reason and that the code bears out",
   "- Check how often the path really runs and how large its input really gets: follow it back to its trigger (a request, a user's action, a job, a start)",
-  "- Check the proposed change: does it remove the problem, does the repository have a solution already, what else would have to change",
-  "- Weigh the gain you could verify against the complexity the change adds in code, concepts and upkeep. The finder's own weighing is a claim like the others",
+  "- Finders do not say what to change; an older finding can still hold a proposal, which is a claim like the others. Think of the simplest change that removes the problem: does the repository have a solution already, what else would have to change",
+  "- Weigh the gain you could verify against the complexity that change adds in code, concepts and upkeep",
   "- A `map error`: read the page as it is stored now with `map_read`, and compare it with the source. When the page no longer says it, reject the finding",
   "- A finding with a boundary:",
   "  - Read the code on both sides, and who uses each side from outside",
@@ -423,7 +429,7 @@ const VERDICT_RULES = [
   "- `confirmed`: you saw the evidence in the current source yourself, and the gain outweighs the added complexity",
   "- `rejected`: anything else that is no duplicate, among it:",
   "  - The problem does not exist, no longer exists, or no path in this repository leads to it",
-  "  - Much added complexity for a small gain, or a gain below the lowest rank. A small gain from a small change can stay",
+  "  - Much added complexity for a small gain, or a gain below the lowest impact. A small gain from a small change can stay",
   "  - A split that only makes files smaller, adds a layer that merely passes calls on, or separates things that always change together",
   "- `duplicate`: another finding names the same problem, also in other words or at another place, so that one change settles both",
   "  - Compare each of yours with your others and with the whole index; open the place of a candidate from the index before you decide",
@@ -434,7 +440,7 @@ const VERDICT_RULES = [
   "  - A `rejected` finding or a duplicate is never the original: for a duplicate take the finding it points to, for a rejected one judge yours on its own",
   "- The reason says what you checked and what decided it, with file and line, so that a reader needs no second look",
   "",
-  "Give each finding its final rank by these rules, whatever the finder said, also when you reject it or call it a duplicate:",
+  "Give each finding its final impact by these rules, whatever the finder said, also when you reject it or call it a duplicate:",
   "",
 ];
 
@@ -443,15 +449,15 @@ const REPORT_RULES = [
   "```json",
   "{",
   '  "judgements": [',
-  '    { "id": "finding-3", "status": "confirmed", "reason": "src/threads/list.ts:42 reads each transcript whole; its only caller, src/routes/threads.ts:18, has no cache and runs on every focus.", "rank": "high", "gain": "high", "complexity": "small" },',
-  '    { "id": "finding-7", "status": "duplicate", "reason": "The same read as in finding-3, seen from the route.", "rank": "high", "duplicate_of": "finding-3" }',
+  '    { "id": "finding-3", "status": "confirmed", "reason": "src/threads/list.ts:42 reads each transcript whole; its only caller, src/routes/threads.ts:18, has no cache and runs on every focus.", "impact": "high", "gain": "high", "complexity": "small" },',
+  '    { "id": "finding-7", "status": "duplicate", "reason": "The same read as in finding-3, seen from the route.", "impact": "high", "duplicate_of": "finding-3" }',
   "  ]",
   "}",
   "```",
   "",
   "- `judgements` holds each of your findings exactly once and no other finding",
-  `- \`status\`: one of ${VERDICT_STATUSES.join(", ")}; \`rank\`: always, one of ${RANKS.join(", ")}`,
-  `- \`gain\` and \`complexity\`: your own weighing of the change, each one of ${LEVELS.join(", ")}; required with \`confirmed\`, which is refused for a small gain at high complexity`,
+  `- \`status\`: one of ${VERDICT_STATUSES.join(", ")}; \`impact\`: always, one of ${IMPACTS.join(", ")}`,
+  `- \`gain\` and \`complexity\`: your own weighing of the simplest change that solves it, each one of ${LEVELS.join(", ")}; required with \`confirmed\`, which is refused for a small gain at high complexity`,
   `  - \`gain\`: ${GAIN_SCALE}`,
   `  - \`complexity\`: ${COMPLEXITY_SCALE}`,
   "- `reason` is never blank",

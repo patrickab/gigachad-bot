@@ -146,6 +146,15 @@ test("a coder's thread is listed its own factory actions and an orchestrator's t
   }
 });
 
+test("two threads of one role are each listed report_finding with the categories of their own record", async () => {
+  for (const name of ["style", "speed"]) {
+    const session = `session-finding-${name}`;
+    await writeThreadRecord(session, { role: "scout", values: {}, findingCategories: { [name]: "What belongs here." } });
+    const [listed] = await listMcpTools(await boundEntry("scout", ["report_finding"], session));
+    expect(listed).toMatchObject({ name: "report_finding", inputSchema: { properties: { category: { enum: [name] } } } });
+  }
+});
+
 test("two dependent calls of one thread sent together take effect in order while another thread's call does not wait", async () => {
   const launchRoot = join(root, "recording-release");
   const effects = join(root, "call-effects");

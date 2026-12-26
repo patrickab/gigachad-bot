@@ -1,6 +1,6 @@
 /**
  * The exploration library: what each role's tool may write, which writes are refused, starting one, loading whole
- * reports of findings and verdicts, and resolving and reopening findings.
+ * reports of findings and verdicts, resolving and reopening findings, and findings stored in the old format.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
@@ -14,9 +14,11 @@ import {
 const EXPLORATION = "shop/explorations/locking";
 const START = { goal: "Find lost writes", yardstick: "A user loses data", repository: "shop" };
 const PROPOSAL = {
-  title: "Lock leaks", kind: "bug", area: "store", file: "src/store.ts", line: 42, evidence: "no `finally`",
-  proposed_change: "add a finally", expected_gain: "no blocked writes", added_complexity: "none", rank: "high",
+  title: "Lock leaks", category: "bug", impact: "high" as const, area: "store", problem: "no `finally`", evidence: [{ file: "src/store.ts", line: 42 }],
 };
+const REQUIRED_FIELDS = ["title", "category", "impact", "problem", "evidence"];
+/** Evidence for a finding at another line than PROPOSAL's. */
+const atLine = (line: number) => ({ evidence: [{ file: "src/store.ts", line }] });
 
 let root: string;
 beforeEach(async () => {
@@ -48,19 +50,34 @@ async function expectRefused(write: () => Promise<{ text: string; isError: boole
 }
 
 const refusedAdds: [string, Record<string, unknown>][] = [
-  ...Object.keys(PROPOSAL).map((field): [string, Record<string, unknown>] => [field, { [field]: undefined }]),
-  ["evidence", { evidence: " \n\t" }],
+  ...REQUIRED_FIELDS.map((field): [string, Record<string, unknown>] => [field, { [field]: undefined }]),
+  ["problem", { problem: " \n\t" }],
   ["title", { title: "" }],
-  ["rank", { rank: "low" }],
-  ["kind", { kind: "typo" }],
-  ["line", { line: 0 }],
-  ["line", { line: 1.5 }],
+  ["impact", { impact: "low" }],
+  ["category", { category: " " }],
+  ["evidence", { evidence: "src/store.ts:42" }],
+  ["evidence", { evidence: [] }],
+  ["evidence", { evidence: [{}] }],
+  ["evidence", { evidence: ["src/store.ts:42"] }],
+  ["evidence", { evidence: [{ file: "src/store.ts", line: 1 }, { file: "src/store.ts", line: 0 }] }],
+  ["evidence", { evidence: [{ file: "src/store.ts", line: 1.5 }] }],
+  ["evidence", { evidence: [{ file: "src/store.ts" }] }],
+  ["evidence", { evidence: [{ file: " ", line: 1 }] }],
+  ["evidence", { evidence: [{ file: "/src/store.ts", line: 1 }] }],
+  ["evidence", { evidence: [{ file: "src/../../store.ts", line: 1 }] }],
+  ["evidence", { evidence: [{ file: "src/store.ts", line: 1, note: "here" }] }],
+  ["evidence", { evidence: [{ command: "ls" }] }],
+  ["evidence", { evidence: [{ command: "ls", output: 3 }] }],
+  ["evidence", { evidence: [{ command: " ", output: "a" }] }],
+  ["evidence", { evidence: [{ command: "ls", output: "a", file: "src/store.ts", line: 1 }] }],
+  ["session", { session: "mine" }],
+  ["proposed_change", { proposed_change: "add a finally" }],
   ["status", { status: "confirmed" }],
   ["status_reason", { status_reason: "sure" }],
-  ["boundary", { kind: "structure", boundary: ["src/store"] }],
-  ["boundary", { kind: "structure", boundary: ["src/store", "src/store"] }],
-  ["boundary", { kind: "structure", boundary: ["src/store", " "] }],
-  ["boundary", { kind: "bug", boundary: ["src/store", "src/routes"] }],
+  ["boundary", { category: "structure", boundary: ["src/store"] }],
+  ["boundary", { category: "structure", boundary: ["src/store", "src/store"] }],
+  ["boundary", { category: "structure", boundary: ["src/store", " "] }],
+  ["boundary", { category: "bug", boundary: ["src/store", "src/routes"] }],
 ];
 test.each(refusedAdds)("an add is refused naming %s: %p", async (field, fields) => {
   await add();
@@ -75,7 +92,7 @@ const refusedVerdicts: [string, Record<string, unknown>][] = [
   ["duplicate_of", { status: "duplicate", status_reason: "same" }],
   ["duplicate_of", { status: "duplicate", status_reason: "same", duplicate_of: "finding-9" }],
   ["duplicate_of", { status: "duplicate", status_reason: "same", duplicate_of: "finding-1" }],
-  ["evidence", { evidence: "rewritten by the judge" }],
+  ["evidence", { evidence: [{ file: "src/other.ts", line: 1 }] }],
 ];
 test.each(refusedVerdicts)("a verdict is refused naming %s: %p", async (field, verdict) => {
   await add();
@@ -92,13 +109,13 @@ test("a new verdict needs its own reason, and keeps the finding from being propo
 
 test("a finder's tool cannot edit", async () => {
   await add();
-  await expectRefused(() => call("finder", { op: "edit", id: "finding-1", based_on_seq: 1, data: { rank: "medium" } }), "edit");
+  await expectRefused(() => call("finder", { op: "edit", id: "finding-1", based_on_seq: 1, data: { impact: "medium" } }), "edit");
 });
 
-test("a judge sets status, reason, rank and the finding it duplicates", async () => {
+test("a judge sets status, reason, impact and the finding it duplicates", async () => {
   await add();
   await add();
-  const verdict = { status: "duplicate", status_reason: "same lock", rank: "medium", duplicate_of: "finding-1" };
+  const verdict = { status: "duplicate", status_reason: "same lock", impact: "medium", duplicate_of: "finding-1" };
   expect(await judge("finding-2", 2, verdict)).toEqual({ text: "edit finding-2 seq 3", isError: false });
   const shown = await shownInFull("finding-2");
   for (const value of Object.values(verdict)) expect(shown).toContain(value);
@@ -111,14 +128,14 @@ test("a finding cannot be marked a duplicate of one that is itself a duplicate",
   await expectRefused(() => judge("finding-2", 2, { status: "duplicate", status_reason: "same lock", duplicate_of: "finding-1" }), "duplicate_of");
 });
 
-test("a duplicate's rank stays editable after the finding it names became a duplicate, its link does not", async () => {
+test("a duplicate's impact stays editable after the finding it names became a duplicate, its link does not", async () => {
   await add();
   await add();
   await add();
   await judge("finding-1", 1, { status: "duplicate", status_reason: "same lock", duplicate_of: "finding-2" });
   await judge("finding-2", 2, { status: "duplicate", status_reason: "same lock", duplicate_of: "finding-3" });
   await expectRefused(() => judge("finding-1", 4, { duplicate_of: "finding-2" }), "duplicate_of");
-  expect(await judge("finding-1", 4, { rank: "medium" })).toEqual({ text: "edit finding-1 seq 6", isError: false });
+  expect(await judge("finding-1", 4, { impact: "medium" })).toEqual({ text: "edit finding-1 seq 6", isError: false });
 });
 
 const proposalOf = (fields: Partial<FindingProposal> = {}): FindingProposal => findingProposal({ ...PROPOSAL, ...fields });
@@ -126,17 +143,24 @@ const addAll = (proposals: FindingProposal[]) => addFindings(EXPLORATION, propos
 const settleAll = (verdicts: FindingVerdict[]) => settleFindings(EXPLORATION, verdicts, "judge-1", { root });
 
 test("the same proposals added twice leave one finding each", async () => {
-  const proposals = [proposalOf(), proposalOf({ line: 43 }), proposalOf({ kind: "structure" }), proposalOf()];
+  const [first, second] = [{ file: "src/a.ts", line: 1 }, { command: "ls", output: "a" }];
+  const proposals = [
+    proposalOf(), proposalOf(atLine(43)), proposalOf({ category: "structure" }), proposalOf(),
+    // The same places in another order
+    proposalOf({ title: "Two places", evidence: [first, second] }), proposalOf({ title: "Two places", evidence: [second, first] }),
+  ];
   const added = await addAll(proposals);
-  expect(added.map(({ id, line, kind }) => [id, line, kind])).toEqual([["finding-1", 42, "bug"], ["finding-2", 43, "bug"], ["finding-3", 42, "structure"]]);
-  expect(await addAll([...proposals, proposalOf({ title: "Lock blocks" })])).toMatchObject([{ id: "finding-4", title: "Lock blocks", status: "proposed", by: "scout-1" }]);
-  expect(await readFindings(EXPLORATION, { root })).toHaveLength(4);
+  expect(added).toMatchObject([
+    { id: "finding-1", ...PROPOSAL }, { id: "finding-2", ...atLine(43) }, { id: "finding-3", category: "structure" }, { id: "finding-4", evidence: [first, second] },
+  ]);
+  expect(await addAll([...proposals, proposalOf({ title: "Lock blocks" })])).toMatchObject([{ id: "finding-5", title: "Lock blocks", status: "proposed", by: "scout-1" }]);
+  expect(await readFindings(EXPLORATION, { root })).toHaveLength(5);
 });
 
 test("a structure finding keeps its boundary, from a finder's tool and from a report", async () => {
-  const structure = { kind: "structure" as const, boundary: ["src/store", "src/routes"] };
+  const structure = { category: "structure", boundary: ["src/store", "src/routes"] };
   expect((await add(structure)).isError).toBe(false);
-  await addAll([proposalOf({ ...structure, line: 43 })]);
+  await addAll([proposalOf({ ...structure, ...atLine(43) })]);
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([structure, structure]);
 });
 
@@ -153,14 +177,14 @@ test("a missing boundary reads as [], also of a finding stored before the field 
 });
 
 test("one faulty proposal adds none", async () => {
-  await expect(addAll([proposalOf(), { ...proposalOf(), line: 0 }])).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("line") });
+  await expect(addAll([proposalOf(), { ...proposalOf(), evidence: [] }])).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("evidence") });
   expect(await readFindings(EXPLORATION, { root })).toEqual([]);
 });
 
 test("settling applies the valid verdicts and answers the refused ones with their reason", async () => {
-  await addAll([1, 2, 3, 4].map((line) => proposalOf({ line })));
+  await addAll([1, 2, 3, 4].map((line) => proposalOf(atLine(line))));
   const refused = await settleAll([
-    { id: "finding-1", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small", rank: "medium", duplicate_of: undefined },
+    { id: "finding-1", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small", impact: "medium", duplicate_of: undefined },
     { id: "finding-2", status: "rejected", status_reason: " " },
     { id: "finding-3", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-1" },
     { id: "finding-4", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-3" },
@@ -172,9 +196,9 @@ test("settling applies the valid verdicts and answers the refused ones with thei
     { id: "finding-9", refusal: expect.stringContaining("finding-9") },
   ]);
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([
-    { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small", rank: "medium", by: "judge-1" },
+    { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small", impact: "medium", by: "judge-1" },
     { status: "proposed" },
-    { status: "duplicate", duplicate_of: "finding-1", rank: "high" },
+    { status: "duplicate", duplicate_of: "finding-1", impact: "high" },
     { status: "proposed" },
   ]);
 });
@@ -188,7 +212,7 @@ test("a verdict on a finding that has one already changes nothing and is not ref
 });
 
 test("a duplicate of a rejected finding takes a new verdict, one of a confirmed finding stays as it is", async () => {
-  await addAll([1, 2, 3, 4].map((line) => proposalOf({ line })));
+  await addAll([1, 2, 3, 4].map((line) => proposalOf(atLine(line))));
   const ofRejected: FindingVerdict = { id: "finding-3", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-1" };
   await settleAll([
     ofRejected,
@@ -287,8 +311,56 @@ test("a finding stored before resolutions existed reads as open, and can be judg
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "confirmed", resolution: "fixed" }]);
 });
 
+/** A finding as it was stored before categories, impacts and entries of evidence existed. */
+const OLD_FINDING = {
+  title: "Lock leaks", kind: "bug", area: "store", file: "src/store.ts", line: 42, evidence: "no `finally`",
+  proposed_change: "add a finally", expected_gain: "no blocked writes", added_complexity: "none", rank: "high",
+};
+const OLD_AS_READ = {
+  category: "bug", impact: "high", problem: "no `finally`", evidence: [{ file: "src/store.ts", line: 42 }], proposed_change: "add a finally",
+  chat: "", commit: "", imported_from: "", boundary: [],
+};
+const JUDGED = { status: "confirmed", status_reason: "reproduced", rank: "critical", gain: "high", complexity: "small" };
+const FIXED = { resolution: "fixed", resolved_commit: "abc1234", resolved_on: "2026-01-03", resolution_reason: "closed" };
+
+/** Writes one line per action, all in the old format. */
+async function storeOldLog(...actions: { op: string; id: string; data: Record<string, unknown> }[]): Promise<void> {
+  const logLines = actions.map((action, index) => JSON.stringify({ seq: index + 1, at: `2026-01-0${index + 1}T00:00:00.000Z`, by: "old", ...action }));
+  await writeFile(join(root, EXPLORATION, "findings.jsonl"), logLines.map((logLine) => `${logLine}\n`).join(""));
+}
+
+test("a finding stored in the old format reads in the present shape with its judgement and resolution", async () => {
+  await storeOldLog(
+    { op: "add", id: "finding-1", data: { ...OLD_FINDING, status: "proposed", status_reason: "", duplicate_of: "", session: "session-1" } },
+    { op: "edit", id: "finding-1", data: JUDGED },
+    { op: "edit", id: "finding-1", data: FIXED },
+  );
+  const { rank: _rank, ...verdict } = JUDGED;
+  const [finding] = await readFindings(EXPLORATION, { root });
+  expect(finding).toMatchObject({ ...OLD_AS_READ, ...verdict, ...FIXED, impact: "critical" });
+  expect(finding!.sightings).toEqual([{ session: "session-1", chat: "", task: "", date: "2026-01-03T00:00:00.000Z" }]);
+  for (const oldName of ["kind", "rank", "file", "line"]) expect(finding).not.toHaveProperty(oldName);
+  expect(await listExplorations("shop", { root, sessions: ["session-1"] })).toEqual([EXPLORATION]);
+});
+
+test("a finding stored in the old format can be judged, closed and reopened, and is not added again", async () => {
+  await storeOldLog({ op: "add", id: "finding-1", data: { ...OLD_FINDING, status: "proposed", status_reason: "", duplicate_of: "" } });
+  const stored = await findingsFile();
+  expect(await addAll([proposalOf()])).toEqual([]);
+
+  expect((await judge("finding-1", 1, { impact: "medium" })).isError).toBe(false);
+  expect(await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "seen", gain: "high", complexity: "small" }])).toEqual([]);
+  await resolve("finding-1", { resolution: "dropped", commit: undefined });
+  const judged = { ...OLD_AS_READ, impact: "medium", status: "confirmed", gain: "high" };
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ ...judged, resolution: "dropped" }]);
+  await reopen("finding-1");
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ ...judged, resolution: null }]);
+  expect((await findingsFile()).startsWith(stored)).toBe(true);
+  expect(await shownInFull("finding-1")).not.toContain("undefined");
+});
+
 test("duplicates of a resolved finding, also through a chain, are neither listed nor due until it is reopened", async () => {
-  await addAll([1, 2, 3].map((line) => proposalOf({ line })));
+  await addAll([1, 2, 3].map((line) => proposalOf(atLine(line))));
   await settleAll([{ id: "finding-2", status: "duplicate", status_reason: "same", duplicate_of: "finding-1" }]);
   await judge("finding-1", 1, { status: "duplicate", status_reason: "same", duplicate_of: "finding-3" });
   // A duplicate of a rejected finding is due for judgement while it is open.
@@ -307,13 +379,13 @@ test("duplicates of a resolved finding, also through a chain, are neither listed
   expect(await dueIds()).toEqual(["finding-1"]);
 });
 
-test("list narrows by rank, kind, area and status", async () => {
+test("list narrows by impact, category, area and status", async () => {
   await add();
-  await add({ rank: "critical", kind: "security", area: "login" });
+  await add({ impact: "critical", category: "security", area: "login" });
   await judge("finding-2", 2, { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" });
-  for (const filter of [{ rank: "critical" }, { kind: "security" }, { area: "login" }, { status: "confirmed" }]) {
+  for (const filter of [{ impact: "critical" }, { category: "security" }, { area: "login" }, { status: "confirmed" }]) {
     const { text } = await call("finder", { op: "list", data: filter });
-    expect(text).toContain("finding-2");
+    expect(text).toMatch(/^finding-2 .*\| places: src\/store\.ts:42$/m);
     expect(text).not.toContain("finding-1");
   }
 });

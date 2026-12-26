@@ -273,6 +273,51 @@ describe("the worktree setting of a chain", () => {
   });
 });
 
+describe("the additional finding categories of a chain", () => {
+  const roleWith = (name: string, fields: string) => `---\nname: ${name}\n${fields}---\n`;
+  const categories = (map: string) => `categories_findings_additional: ${map}\n`;
+
+  test("a role and its include chain add up their categories", async () => {
+    await writeRole("category-base.role.md", roleWith("category-base", categories("{ style: Hard to read. }") + VALID_DEFAULTS));
+    const fields = `include: category-base.role.md\n${categories("{ cost: Too expensive. }")}`;
+    const path = await writeRole("category-top.role.md", roleWith("category-top", fields));
+
+    const role = await loadRole(path);
+
+    expect(role.categoriesFindingsAdditional).toEqual({ style: "Hard to read.", cost: "Too expensive." });
+  });
+
+  test("the same name twice in the chain is refused, naming it", async () => {
+    await writeRole("twice-base.role.md", roleWith("twice-base", categories("{ style: Hard to read. }") + VALID_DEFAULTS));
+    const fields = `include: twice-base.role.md\n${categories("{ style: Ugly. }")}`;
+    const path = await writeRole("twice-top.role.md", roleWith("twice-top", fields));
+
+    const error = await loadError(path);
+
+    expect([error.code, error.path]).toEqual(["invalid", path]);
+    expect(error.message).toContain("categories_findings_additional.style");
+  });
+
+  const refused: { case: string; map: string; named: string }[] = [
+    { case: "a blank name", map: '{ " ": Hard to read. }', named: "categories_findings_additional" },
+    { case: "a blank sentence", map: '{ style: " " }', named: "categories_findings_additional.style" },
+    { case: "a sentence that is no string", map: "{ style: 1 }", named: "categories_findings_additional.style" },
+    { case: "a list", map: "[style]", named: "categories_findings_additional" },
+    { case: "a string", map: "style", named: "categories_findings_additional" },
+    { case: "an empty map", map: "{}", named: "categories_findings_additional" },
+  ];
+
+  test.each(refused.map((entry, index) => ({ ...entry, index })))("$case is refused, naming the field", async ({ map, named, index }) => {
+    const name = `category-bad-${index}`;
+    const path = await writeRole(`${name}.role.md`, roleWith(name, categories(map) + VALID_DEFAULTS));
+
+    const error = await loadError(path);
+
+    expect([error.code, error.path]).toEqual(["invalid", path]);
+    expect(error.message).toContain(named);
+  });
+});
+
 describe("broken role files reject RoleError", () => {
   type BrokenRole = { case: string; fileName: string; content: string };
   const frontmatter = (name: string, fields: string) => `---\nname: ${name}\n${fields}---\nBody\n`;

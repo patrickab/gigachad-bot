@@ -4,6 +4,10 @@
  * - A tool reads its agent values (`agent-values.ts`) from the thread record at each call; `cwd` and `sessionId` come
  *   from the call, never from the model. A tool several roles share tells them apart by those values (`childRole`)
  * - A throw inside a tool is an `isError` result naming the tool
+ * - `report_finding` is listed with the categories of the thread's record, which its calls are checked against
+ *   (`plan/report-finding.ts`)
+ * - `feedback` is granted to no role: it serves the threads an older release granted it, also when their call runs here
+ *   (`isToolOfRole`), and stores a friction finding (`plan/report-finding.ts`)
  * - `factory` here is the thread's: its role is the thread record's, and `listingFor` lists each role the description
  *   and schema of its actions; the CLI child refuses an action outside the caller's role and scopes the orchestrator to
  *   its wave
@@ -30,6 +34,7 @@
 import { readFileSync } from "node:fs";
 import { arr, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "harness-bridge/schema";
 import { headCommit } from "memory-store/repo-map";
+import { findingCategories } from "memory-store/report-finding";
 import { readScout } from "../agents/scouts.ts";
 import { ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
@@ -52,7 +57,8 @@ import { readDiffText } from "../task/reviewer.ts";
 import { factoryToolError } from "../views/agent-view.ts";
 import { writePlanContract, writeWaveContract } from "../wave/contracts.ts";
 import { noteToSupervisor } from "../wave/wave-store.ts";
-import { FEEDBACK_SPEC, recordFeedback, type FeedbackContext, type FeedbackParams } from "../plan/feedback.ts";
+import { FEEDBACK_SPEC, FEEDBACK_TOOL as FEEDBACK_TOOL_NAME, type FeedbackParams } from "../plan/feedback.ts";
+import { reportFindingTool, reportThreadFeedback, reportThreadFinding, threadFindingCategories } from "../plan/report-finding.ts";
 import { GIT_TOOL } from "./git-tool.ts";
 import { MAP_TOOL_SPECS, mapToolContext, taskMapContext, type MapTool, type MapToolContext } from "./map-tools.ts";
 import { createScoutTracker, REVIEW_SCOUT, reviewScoutCall } from "./scout-tool.ts";
@@ -62,9 +68,11 @@ import { AGENT_VALUE, agentChildEnv, agentValue, isScoutPi, type AgentValueName 
 export type AgentToolCall = { cwd: string; sessionId: string; signal: AbortSignal };
 export type AgentToolResult = { text: string; isError: boolean };
 
+export type AgentToolListing = { description: string; parameters: Schema };
+
 /**
  * `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder`
- * serve the tool server only (`harness-bridge/tools`).
+ * serve the tool server only (`harness-bridge/tools`); `session` is undefined when no thread asks.
  */
 export interface AgentTool {
   name: string;
@@ -72,7 +80,7 @@ export interface AgentTool {
   description: string;
   promptSnippet: string;
   parameters: Schema;
-  listingFor?(role: string): { description: string; parameters: Schema };
+  listingFor?(role: string, session: string | undefined): AgentToolListing | Promise<AgentToolListing>;
   inOrder?: boolean;
   // Method syntax: a tool names its own parameter type.
   execute(params: Record<string, unknown>, call: AgentToolCall): Promise<AgentToolResult>;
@@ -123,12 +131,6 @@ function childRole(): ChildRole {
   if (agentValue(AGENT_VALUE.orchestratorPlan) && agentValue(AGENT_VALUE.orchestratorWave)) return "orchestrator";
   if (agentValue(AGENT_VALUE.architectPlan)) return "architect";
   return "reviewer";
-}
-
-/** Whose feedback a role child's is: an orchestrator's is its wave's own. */
-function roleFeedbackContext(role: ChildRole): FeedbackContext {
-  if (role === "orchestrator") return { task: null, wave: orchestratorIds.wave, plan: orchestratorIds.plan };
-  return { task: reviewerIds.task, wave: reviewerIds.wave, plan: reviewerIds.plan };
 }
 
 /** `read()` once, on first use. */
@@ -417,15 +419,19 @@ const CODER_NOTE_TOOL: AgentTool = {
 
 const FEEDBACK_TOOL: AgentTool = {
   ...FEEDBACK_SPEC,
-  async execute(params: FeedbackParams) {
-    const task = await threadTask();
-    if (task !== null) {
-      const { text, isError } = await recordFeedback(params, task.role ?? "coder", async () => ({ task: task.id, wave: task.wave, plan: task.plan }));
-      return { text, isError };
-    }
-    const role = childRole();
-    const { text, isError } = await recordFeedback(params, role, async () => roleFeedbackContext(role));
-    return { text, isError };
+  async execute(params: FeedbackParams, { cwd, sessionId }) {
+    return { text: await reportThreadFeedback(params, sessionId, cwd), isError: false };
+  },
+};
+
+const defaultFindingCategories = findingCategories({ isFactoryAgent: true });
+const REPORT_FINDING: AgentTool = {
+  ...reportFindingTool(defaultFindingCategories),
+  async listingFor(_role, session) {
+    return reportFindingTool(session === undefined ? defaultFindingCategories : await threadFindingCategories(session));
+  },
+  async execute(params, { cwd, sessionId }) {
+    return { text: await reportThreadFinding(params, sessionId, cwd), isError: false };
   },
 };
 
@@ -450,13 +456,11 @@ const SCOUT_TOOL: AgentTool = {
   },
 };
 
-type FactorySpec = { description: string; parameters: Schema };
-
-const factorySpecs = new Map<string, FactorySpec>();
+const factorySpecs = new Map<string, AgentToolListing>();
 
 /** The description and schema of the `factory` tool a session of `role` gets. */
-function factorySpec(role: string): FactorySpec {
-  const spec = factorySpecs.get(role) ?? cliJsonSync<FactorySpec>(["--tool-spec"], { ...agentChildEnv(), [AGENT_VALUE.agentRole]: role });
+function factorySpec(role: string): AgentToolListing {
+  const spec = factorySpecs.get(role) ?? cliJsonSync<AgentToolListing>(["--tool-spec"], { ...agentChildEnv(), [AGENT_VALUE.agentRole]: role });
   factorySpecs.set(role, spec);
   return spec;
 }
@@ -560,6 +564,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   GIT_TOOL,
   THREAD_FACTORY_TOOL,
   FEEDBACK_TOOL,
+  REPORT_FINDING,
   SCOUT_TOOL,
   CONTRACT_WRITE_TOOL,
   ASK_SUPERVISOR_TOOL,
@@ -573,9 +578,13 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
 
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[] = [SUPERVISOR_FACTORY_TOOL, SUPERVISOR_BRAINSTORM_TOOL].map(withBrainstormDigest).map(guarded);
 
-/** Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. */
+/**
+ * Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent
+ * role has `feedback`: only a thread an older release granted it can call it.
+ */
 export function isToolOfRole(role: string, tool: string): boolean {
   if (role !== "supervisor" && !Object.hasOwn(ROLES, role)) return false;
+  if (tool === FEEDBACK_TOOL_NAME) return role !== "supervisor";
   const { factoryTools, otherTools } = roleTools(role as ToolRole);
   return factoryTools.includes(tool) || (Array.isArray(otherTools) && otherTools.includes(tool));
 }

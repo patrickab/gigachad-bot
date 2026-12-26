@@ -188,7 +188,7 @@ export const PLANS = namespace({
         "- `coldResumes {role, count, extraCost}[]`: per role with any, requests sent after the prompt cache expired and their extra cost in dollars",
         "- `toolFailures {role, count, probes, failures {at, role, agent, tool, action, error}[]}[]`: per role with any, failed tool calls oldest first and the count of probes (a bash exit 1 printing nothing, an ls/cat or read of a missing path), which are no failures; the supervisor's are those of the sessions that declared the plan or its waves, while the waves ran",
         "- `specifications {id, title, cost, waves}[]`: per specification of the plan its waves and summed cost; a wave serving several counts whole in each",
-        "- `waves[]`: id, tag, stage, orchestrator {output, cost, launches}, reviewer {launches}, scouts {id, concern, agent}[], cost, timeMs per stage, reviews, rejections with cited files, timeouts, flaky, specifications, feedback count",
+        "- `waves[]`: id, tag, stage, orchestrator {output, cost, launches}, reviewer {launches}, scouts {id, concern, agent}[], cost, timeMs per stage, reviews, rejections with cited files, timeouts, flaky, specifications, findings count",
         "- `waves[].tasks[]`: key, state (pending before it started), cost, rounds, timeMs, timeouts, flaky, questions, agents (coder and reviewer launches)",
         "- `points {open, closed}`: the open points with kind, place, wave and task; the count of closed ones",
         "- `summary {title, items}[]`: the details the landing card only counts, sections with items only: each wave's last closing (deviations, owner changes, breaking changes, limits, follow-ups), migrations, each distinct decision, frictions, open points",

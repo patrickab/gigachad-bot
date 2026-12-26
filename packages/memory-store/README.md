@@ -154,28 +154,44 @@ What agents find when they search a repository for problems, each finding judged
 - `startExploration` creates it and refuses one that exists; `explorationTool` gives an agent the tool of its role; `renderReport` answers the report
 - For a caller that loads findings and verdicts itself, without an agent's tool:
   - `findingProposal` checks one proposed finding from unknown data
-  - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, kind, file and line)
+  - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, category and places of evidence)
   - `readFindings` answers all findings in the order added
   - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is, except a duplicate whose original is rejected (`isJudgementDue`)
-- Every added finding records the agent session it was found for (`session`, from `MEMORY_STORE_SESSION`, else `PI_SESSION_ID`); `listExplorations` and `renderOverview` take `sessions` to show only theirs. Older findings have none
-- Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its rank and which finding it duplicates
+- A finding says what is wrong and shows it: `category`, `impact` (critical, high or medium), `title`, `problem` and `evidence`, at least one line of a file (`file`, `line`) or command (`command` with `input`, `output` or both). It proposes no change
+  - Findings stored in an older format (`kind`, `rank`, `file`, `line`, a text as `evidence`) read in the present shape and can still be judged, closed and reopened; their lines are never rewritten. The change they proposed stays in the report
+  - The log takes any category; which ones are allowed is checked by who reports. An exploration's are in `EXPLORATION_CATEGORIES`
+- Every added finding records the agent session it was found for (`session`, from `MEMORY_STORE_SESSION`, else `PI_SESSION_ID`); `listExplorations` and `renderOverview` take `sessions`, agent sessions or chats, to show only what these recorded or saw again. Older findings have none
+- Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its impact and which finding it duplicates
 - To confirm a finding a judge gives its `gain` and `complexity` (high, medium or small); a small gain at high complexity is refused
 - A finding is **open** once confirmed, until it has a **resolution**, which stands beside its verdict: `resolveFindings` marks many at once, all or none, as settled (`fixed`, `obsolete`) or closed (`dropped`: not wanted), with a reason, the date and, unless dropped, the commit it was checked at; `reopenFindings` takes it away
   - A duplicate of a resolved finding, also through a chain, is resolved with it (`isResolved`)
   - A resolved finding is not due for judgement
-  - The report, `list` and the `list` op of the tools show unresolved findings, whatever their verdict, and resolved ones too on request (`--all`, in a tool `data: {"all": true}`); they count unresolved and resolved per kind
+  - The report, `list` and the `list` op of the tools show unresolved findings, whatever their verdict, and resolved ones too on request (`--all`, in a tool `data: {"all": true}`); they count unresolved and resolved per category
 - One log for scouts, judges and what follows: every line stays, so the state of each phase can be read from it. `renderOverview` answers it by phase, the open findings by priority; the app's Findings panel shows it
-- The report shows confirmed findings in full, by rank and area, and rejected ones in one line each; proposed and duplicate ones only count
-- `boundary` on a finding of kind `structure` names the folders between which a line is to be drawn, at least two, in any order
-- Two groups of confirmed findings stand after the ranks instead of under them:
-  - Those with a `boundary` under `## Decoupling`, one heading per set of folders, the highest rank first and each with its rank, so that work can be planned per boundary
-  - Those of kind `map error` under `## Map errors`, so the ranks hold only findings about the code
+- The report shows confirmed findings in full, by impact and area, and rejected ones in one line each; proposed and duplicate ones only count
+- `boundary` on a finding of category `structure` names the folders between which a line is to be drawn, at least two, in any order
+- Two groups of confirmed findings stand after the impacts instead of under them:
+  - Those with a `boundary` under `## Decoupling`, one heading per set of folders, the highest impact first and each with its impact, so that work can be planned per boundary
+  - Those of category `map error` under `## Map errors`, so the impacts hold only findings about the code
 - Fields, their options and the rules a write must keep are in `ts/exploration/records.ts`
+- **Reported findings**: what agents notice while working on something else goes into one exploration per repository, `<repository>/explorations/reported`, created by the first report. It is read, judged and closed like any other
+  - `reportFinding` stores a report with its origin (session, chat, task, wave, plan, commit) or counts it as one more of the finding's `sightings`. `reportAnswer` is the text for the agent
+  - A repeat has the same category, title and evidence places. What it does depends on the finding it repeats; a duplicate stands for its original:
+
+    | The held finding is | The repeat |
+    |---|---|
+    | open | is counted, the higher impact wins |
+    | dropped or rejected | is counted and answered with the reason, the finding stays closed |
+    | fixed or obsolete | is stored as a new finding: the problem is back |
+
+  - `importFindings` takes findings over from another source, each once by its `imported_from`, and never counts them as repeats of each other
+  - `readReportedFindings` answers them all, `categoryNumbers` counts them per category and state, without duplicates
+  - `outdatedFindings` names those whose evidence files have other contents at HEAD than at the finding's commit, or whose commit git no longer has. It is computed on reading and needs git 2.42 or newer
 
 ```
 memory-store [--root <dir>] exploration start <exploration> [--data <json>]
 memory-store [--root <dir>] exploration add <exploration> [--data <json>]
-memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>] [--all]
+memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--impact <impact>] [--category <category>] [--area <area>] [--status <status>] [--all]
 memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
 memory-store [--root <dir>] exploration settle <exploration> <finding id>... --commit <commit> --reason <text> [--obsolete]
 memory-store [--root <dir>] exploration close <exploration> <finding id>... --reason <text>
@@ -191,9 +207,9 @@ memory-store [--root <dir>] exploration report <exploration> [--all]
 
 ```bash
 memory-store exploration add my-project/explorations/locking <<'JSON'
-{"title": "Lock leaks when the write throws", "kind": "bug", "area": "store", "file": "src/store.ts", "line": 42,
- "evidence": "`unlock()` is not in a `finally`", "proposed_change": "Release the lock in a `finally`",
- "expected_gain": "A failed write no longer blocks later ones", "added_complexity": "None", "rank": "high"}
+{"title": "Lock leaks when the write throws", "category": "bug", "impact": "high", "area": "store",
+ "problem": "`unlock()` is not in a `finally`: after a failed write every later one waits forever",
+ "evidence": [{"file": "src/store.ts", "line": 42}, {"command": "ls *.lock", "output": "store.lock"}]}
 JSON
 # add finding-1 seq 1
 memory-store exploration judge my-project/explorations/locking finding-1 --seq 1 <<'JSON'

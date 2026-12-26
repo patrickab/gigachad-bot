@@ -20,7 +20,8 @@ import { readMapReport, recordMapUse, type MapReport, type MapUse } from "../age
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
 import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
-import { storeFeedback } from "../plan/feedback.ts";
+import { reportFinding } from "memory-store/exploration";
+import { repoStoreName } from "memory-store/repo-map";
 import { appendPoints } from "../plan/plan-points.ts";
 
 useCoreFixture();
@@ -285,7 +286,13 @@ test("plans.report and run/report.md hold the plan's summary: the last closings,
   await writePlanContract(store, waveContractName("plan/w1"), decisionsFact(["DECISION-A"]));
   await writePlanContract(store, waveContractName("plan/w1"), decisionsFact(["DECISION-A", "DECISION-B"]));
   await writePlanContract(store, waveContractName("plan/w2"), decisionsFact(["DECISION-B", "DECISION-C"]));
-  for (const what of ["slow", "slower"]) await storeFeedback(store, { kind: "runtime", what, cost: null, suggestion: null, task: null, wave: plain, role: "coder" });
+  const repository = await repoStoreName(repo);
+  const report = (title: string, category: string, wave: string) =>
+    reportFinding(repository, { category, impact: "medium", title, problem: "p", evidence: [{ command: title, output: "o" }] }, { session: "s", wave, by: "coder" });
+  await report("slow", "friction", plain);
+  await report("slower", "friction", plain);
+  await report("leak", "security", orchestrated);
+  await report("elsewhere", "friction", crypto.randomUUID());
   const point = (id: string, state: "open" | "closed", file: string | null) => ({ id, kind: "risk" as const, state, text: `text-${id}`, file, line: file === null ? null : 7, waveId: orchestrated, wave: "plan/w1", task: null, why: null });
   await appendPoints(store, [point("p1", "open", "src/a.ts"), point("p2", "closed", null)]);
 
@@ -297,11 +304,12 @@ test("plans.report and run/report.md hold the plan's summary: the last closings,
     { title: "migrations", items: ["run once at deploy: bun scripts/migrate-x.ts"] },
     { title: "follow-ups", items: ["FOLLOW-NEW"] },
     { title: "decisions", items: ["DECISION-A", "DECISION-B", "DECISION-C"] },
-    { title: "frictions", items: ["feedback: runtime 2"] },
+    { title: "frictions", items: ["findings: security 1, friction 2"] },
     { title: "open points", items: ["risk: text-p1 (src/a.ts:7)"] },
   ];
-  const { summary } = (await callAction("plans.report", { plan: store })) as { summary: unknown };
+  const { summary, waves } = (await callAction("plans.report", { plan: store })) as { summary: unknown; waves: unknown };
   expect(summary).toEqual(expected);
+  expect(waves).toMatchObject([{ findings: 1 }, { findings: 2 }]);
   await writePlanReport(store);
   const document = readFileSync(join(memoryStoreRoot(), store, "run", "report.md"), "utf8");
   for (const item of expected.flatMap((section) => section.items)) expect(document).toContain(`- ${item}\n`);

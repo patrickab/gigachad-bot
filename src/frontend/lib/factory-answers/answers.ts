@@ -206,16 +206,13 @@ export type Usage = { input: number; output: number; cacheRead: number; cacheWri
 /** A limit a step ran into: what timed out, after how long. */
 export type Timeout = { what: string; ms: number };
 export const FEEDBACK_KINDS = ["runtime", "context", "request", "contract", "tools", "environment", "communication"] as const;
-export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
-export interface FeedbackEntry {
-  kind: FeedbackKind;
-  what: string;
-  cost: string | null;
-  suggestion: string | null;
-  /** Null: the wave's own (its reviewer's fit pass). */
+/** A reported finding as a wave shows it; `task` null: not a task's. */
+export interface WaveFinding {
+  id: string;
+  category: string;
+  impact: "critical" | "high" | "medium";
+  title: string;
   task: string | null;
-  wave: string | null;
-  role: string;
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
@@ -478,8 +475,8 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
    */
   silentSince: string | null;
   actions: string[];
-  /** What the agents reported (`feedback.ts`), oldest first; only `waves.get` reads the store. */
-  feedback?: FeedbackEntry[];
+  /** The findings reported for this wave, oldest first; only `waves.get` reads them. */
+  findings?: WaveFinding[];
 }
 /** Wall time in ms. Parallel tasks sum, so the parts may exceed `total` (from its first `building` to its end or now). */
 export type WaveTime = { coding: number; gates: number; review: number; merge: number; waiting: number; total: number };

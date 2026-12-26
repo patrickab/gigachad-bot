@@ -293,7 +293,7 @@ describe("waves", () => {
     const report = (await callAction("plans.report", { plan: plan.plan }, { cwd: repo })) as { cost: number; orchestrator: { cost: number }; waves: { tag: string; cost: number }[] };
     const costOf = (tag: string) => report.waves.find((wave) => wave.tag === tag)?.cost;
     expect([costOf(first.tag), costOf(second.tag), report.orchestrator.cost, report.cost]).toEqual([1.5, 0.25, 1.75, 1.75]);
-    for (const wave of report.waves) expect(wave).toMatchObject({ feedback: 0, rejections: [], timeouts: 0 });
+    for (const wave of report.waves) expect(wave).toMatchObject({ findings: 0, rejections: [], timeouts: 0 });
   });
 
   test("plans.finish lands the central branch on the repository's branch, rebased onto a moved target", async () => {
