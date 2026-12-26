@@ -9,11 +9,11 @@ Consumes:
 - The calling session's id, recorded as the author of the change
 
 Provides:
-- A decision card listing the changes and the tasks and orchestrators they reached
+- A decision card listing the changes and the tasks and orchestrators they reached, and a written document's new version
 
 Facts:
 - In a wave with an orchestrator only the orchestrator is told, never its coders directly
-- A one-document contract takes only a whole-document write
+- A one-document contract takes only a whole-document write, which needs the version of the text it replaces
 - A contract the plan does not hold is created by an add or a whole-document write; an update or retire of one fails
 
 ## Directory
@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONTRACTS`](#interface-CONTRACTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-contracts.ts:12-49` |
+| [`CONTRACTS`](#interface-CONTRACTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-contracts.ts:12-51` |
 
 <a id="interface-CONTRACTS"></a>
 
-**`CONTRACTS`** · `packages/agent-factory/src/actions/actions-contracts.ts:12-49` · constant · ×1 files · ×1 uses
+**`CONTRACTS`** · `packages/agent-factory/src/actions/actions-contracts.ts:12-51` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CONTRACTS

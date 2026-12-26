@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - A pending task may start once every task it waits for, directly or through others, is done or has passed (its own review, or its round when it has none); those that passed need not be merged yet
 - Validated specs with unique keys, no waiting cycle, conventional titles and a fresh task id each
+- The one check of a task's files value (an array of non-empty paths, which may be empty), for declared and changed tasks
 - A refusal of tasks whose declared files overlap without one waiting for the other; a task without a files list is not checked
 - The one rule of which tasks are open (neither done nor cancelled), which the callers of the overlap check filter by
 - The order left to a task when a pending one it waits for is cancelled: what that one waited for, looking through cancelled tasks
@@ -65,16 +66,17 @@ Facts:
 | [`startsTasks`](#interface-startsTasks) | constant | ×5 | ×7 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:36` |
 | [`isOpenTask`](#interface-isOpenTask) | function | ×4 | ×4 | Whether the task may still change files: neither `done` nor `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:30-33` |
 | [`stackOf`](#interface-stackOf) | function | ×4 | ×4 | The stack of the task `key`: the tasks it reaches through `after`, transitively, that are not `done`, predecessors… | `packages/agent-factory/src/wave/wave-tasks.ts:70-86` |
-| [`validateTaskSpecs`](#interface-validateTaskSpecs) | function | ×3 | ×5 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:177-206` |
+| [`validateTaskSpecs`](#interface-validateTaskSpecs) | function | ×3 | ×5 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:183-210` |
 | [`waveTaskState`](#interface-waveTaskState) | function | ×3 | ×8 | A wave task's state: `pending` before it started (`cancelled` when dropped), `running` once started but before its… | `packages/agent-factory/src/wave/wave-tasks.ts:24-27` |
-| [`checkFileOverlaps`](#interface-checkFileOverlaps) | function | ×2 | ×3 | Refuses tasks that may change the same file in parallel: two of `tasks` (the wave's open ones, `isOpenTask`) with… | `packages/agent-factory/src/wave/wave-tasks.ts:224-238` |
-| [`checkTaskGraph`](#interface-checkTaskGraph) | function | ×2 | ×2 | Checks that the wave's tasks wait only for other tasks of the wave and not in a cycle; a cycle is named from the first… | `packages/agent-factory/src/wave/wave-tasks.ts:244-259` |
+| [`checkFileOverlaps`](#interface-checkFileOverlaps) | function | ×2 | ×3 | Refuses tasks that may change the same file in parallel: two of `tasks` (the wave's open ones, `isOpenTask`) with… | `packages/agent-factory/src/wave/wave-tasks.ts:228-242` |
+| [`checkTaskGraph`](#interface-checkTaskGraph) | function | ×2 | ×2 | Checks that the wave's tasks wait only for other tasks of the wave and not in a cycle; a cycle is named from the first… | `packages/agent-factory/src/wave/wave-tasks.ts:248-263` |
 | [`readyForReview`](#interface-readyForReview) | function | ×2 | ×2 | Every task, started or pending, is `done` or `cancelled`, and at least one is `done`. | `packages/agent-factory/src/wave/wave-tasks.ts:160-163` |
 | [`stuckKeys`](#interface-stuckKeys) | function | ×2 | ×2 | The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started task… | `packages/agent-factory/src/wave/wave-tasks.ts:148-157` |
 | [`unreachableKeys`](#interface-unreachableKeys) | function | ×2 | ×2 | The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is… | `packages/agent-factory/src/wave/wave-tasks.ts:108-122` |
 | [`afterWithout`](#interface-afterWithout) | function | ×1 | ×1 | The `after` of `task` once the pending task `cancelledKey` it names is cancelled: what that one waited for takes its… | `packages/agent-factory/src/wave/wave-tasks.ts:128-141` |
 | [`allCancelled`](#interface-allCancelled) | function | ×1 | ×1 | The wave has tasks and every one of them is `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:166-168` |
 | [`passedReview`](#interface-passedReview) | function | ×1 | ×1 | What a task that passed goes on with, `merging` or `reviewing`: its last review when that approved, for a task without… | `packages/agent-factory/src/wave/wave-tasks.ts:53-64` |
+| [`requireFileList`](#interface-requireFileList) | function | ×1 | ×1 | A task's `files` value, named `where`: an array of non-empty paths, else `invalid`. | `packages/agent-factory/src/wave/wave-tasks.ts:173-176` |
 | [`startableKeys`](#interface-startableKeys) | function | ×1 | ×1 | The keys of tasks not yet started (nor dropped) whose stack has passed its review, in declaration order. | `packages/agent-factory/src/wave/wave-tasks.ts:39-46` |
 | [`strandedKeys`](#interface-strandedKeys) | function | ×1 | ×1 | The started tasks, neither `done` nor `cancelled`, whose stack holds a `cancelled` task or a key no task has; in… | `packages/agent-factory/src/wave/wave-tasks.ts:89-102` |
 | [`TaskRounds`](#interface-TaskRounds) | type | ×0 | ×0 | The current round of each started task by wave task key; a key missing or null means it is not known. | `packages/agent-factory/src/wave/wave-tasks.ts:21` |
@@ -122,7 +124,7 @@ first. The walk stops at a `done` task; a key no task has is part of the stack. 
 
 <a id="interface-validateTaskSpecs"></a>
 
-**`validateTaskSpecs`** · `packages/agent-factory/src/wave/wave-tasks.ts:177-206` · function · ×3 files · ×5 uses
+**`validateTaskSpecs`** · `packages/agent-factory/src/wave/wave-tasks.ts:183-210` · function · ×3 files · ×5 uses
 
 ```ts
 export function validateTaskSpecs(raw: unknown, existing: readonly { key: string; after?: readonly string[] }[] = []): WaveTaskEntry[]
@@ -144,7 +146,7 @@ A wave task's state: `pending` before it started (`cancelled` when dropped), `ru
 
 <a id="interface-checkFileOverlaps"></a>
 
-**`checkFileOverlaps`** · `packages/agent-factory/src/wave/wave-tasks.ts:224-238` · function · ×2 files · ×3 uses
+**`checkFileOverlaps`** · `packages/agent-factory/src/wave/wave-tasks.ts:228-242` · function · ×2 files · ×3 uses
 
 ```ts
 export function checkFileOverlaps(tasks: readonly FilesTask[]): void
@@ -155,7 +157,7 @@ Refuses tasks that may change the same file in parallel: two of `tasks` (the wav
 
 <a id="interface-checkTaskGraph"></a>
 
-**`checkTaskGraph`** · `packages/agent-factory/src/wave/wave-tasks.ts:244-259` · function · ×2 files · ×2 uses
+**`checkTaskGraph`** · `packages/agent-factory/src/wave/wave-tasks.ts:248-263` · function · ×2 files · ×2 uses
 
 ```ts
 export function checkTaskGraph(tasks: readonly { key: string; after?: readonly string[] }[]): void
@@ -229,6 +231,16 @@ export function passedReview(fold: WaveFold, task: FoldedTask, states: TaskState
 What a task that passed goes on with, `merging` or `reviewing`: its last review when that approved, for a task without
 a review of its own its last `task_pass`; else null. With `rounds`, one of an earlier round than the task's current one
 does not count: its tree is outdated.
+
+<a id="interface-requireFileList"></a>
+
+**`requireFileList`** · `packages/agent-factory/src/wave/wave-tasks.ts:173-176` · function · ×1 files · ×1 uses
+
+```ts
+export function requireFileList(files: unknown, where: string): void
+```
+
+A task's `files` value, named `where`: an array of non-empty paths, else `invalid`.
 
 <a id="interface-startableKeys"></a>
 

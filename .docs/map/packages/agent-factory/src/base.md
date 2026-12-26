@@ -95,22 +95,22 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×100 | ×349 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×100 | ×352 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×75 | ×178 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×56 | ×282 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×56 | ×284 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
 | [`git`](base/git.ts.md#interface-git) | function | ×44 | ×191 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
-| [`short`](base/util.ts.md#interface-short) | function | ×43 | ×185 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`short`](base/util.ts.md#interface-short) | function | ×43 | ×186 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×37 | ×41 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×36 | ×100 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×28 | ×53 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×28 | ×35 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`AGENT_VALUE`](base/agent-values.ts.md#interface-AGENT_VALUE) | constant | ×26 | ×108 |  | `packages/agent-factory/src/base/agent-values.ts:13-53` |
-| [`card`](base/card.ts.md#interface-card) | function | ×24 | ×78 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
+| [`card`](base/card.ts.md#interface-card) | function | ×24 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
 | [`oneLine`](base/util.ts.md#interface-oneLine) | function | ×21 | ×40 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×18 | ×31 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
-| [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×18 | ×47 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`withLock`](base/lock.ts.md#interface-withLock) | re-export | ×18 | ×20 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`Exec`](base/run.ts.md#interface-Exec) | type | ×17 | ×55 |  | `packages/agent-factory/src/base/run.ts:87` |
+| [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×17 | ×45 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`nonEmpty`](base/util.ts.md#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`plural`](base/util.ts.md#interface-plural) | function | ×15 | ×54 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`FactoryCard`](base/card.ts.md#interface-FactoryCard) | interface | ×13 | ×59 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-64` |
@@ -121,7 +121,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×12 | ×15 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:259-265` |
 | [`unlockFile`](base/lock.ts.md#interface-unlockFile) | re-export | ×12 | ×19 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`memoryStoreRoot`](base/store.ts.md#interface-memoryStoreRoot) | function | ×11 | ×16 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
-| [`outputTail`](base/util.ts.md#interface-outputTail) | function | ×11 | ×15 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
+| [`outputTail`](base/util.ts.md#interface-outputTail) | function | ×11 | ×16 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`FactoryConfig`](base/config.ts.md#interface-FactoryConfig) | interface | ×10 | ×20 |  | `packages/agent-factory/src/base/config.ts:31-75` |
 | [`currentFactoryRoot`](base/release-roots.ts.md#interface-currentFactoryRoot) | function | ×10 | ×14 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
 | [`lockHeld`](base/lock.ts.md#interface-lockHeld) | re-export | ×10 | ×13 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -140,8 +140,10 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`checkedOutBranch`](base/git.ts.md#interface-checkedOutBranch) | function | ×7 | ×7 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:53-58` |
 | [`snapshotCommit`](base/git.ts.md#interface-snapshotCommit) | function | ×7 | ×8 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:263-267` |
 | [`startInRelease`](base/release-call.ts.md#interface-startInRelease) | function | ×7 | ×10 | Does the work of the starting `action` in the release at `root`: `startHere` when that is the running code, else that… | `packages/agent-factory/src/base/release-call.ts:67-72` |
+| [`CommandResult`](base/run.ts.md#interface-CommandResult) | interface | ×6 | ×11 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`byId`](base/util.ts.md#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:168-177` |
 | [`closeEngine`](base/engine.ts.md#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:69-74` |
+| [`duration`](base/util.ts.md#interface-duration) | function | ×6 | ×27 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`isSandboxCall`](base/run.ts.md#interface-isSandboxCall) | function | ×6 | ×8 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
 | [`kiloTokens`](base/util.ts.md#interface-kiloTokens) | function | ×6 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
 | [`lockFile`](base/lock.ts.md#interface-lockFile) | re-export | ×6 | ×6 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -153,10 +155,8 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`timedOut`](base/run.ts.md#interface-timedOut) | function | ×6 | ×6 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:101-104` |
 | [`treeDiff`](base/git.ts.md#interface-treeDiff) | function | ×6 | ×7 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:428-440` |
 | [`CardRow`](base/card.ts.md#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:9` |
-| [`CommandResult`](base/run.ts.md#interface-CommandResult) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`TaskDiff`](base/git.ts.md#interface-TaskDiff) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/git.ts:418-425` |
 | [`agentChildEnv`](base/agent-values.ts.md#interface-agentChildEnv) | function | ×5 | ×7 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/base/agent-values.ts:101-105` |
-| [`duration`](base/util.ts.md#interface-duration) | function | ×5 | ×26 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`isAssistantEnd`](base/pi-events.ts.md#interface-isAssistantEnd) | constant | ×5 | ×5 |  | `packages/agent-factory/src/base/pi-events.ts:13` |
 | [`onPath`](base/spawn.ts.md#interface-onPath) | function | ×5 | ×6 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
 | [`waveLockPath`](base/home.ts.md#interface-waveLockPath) | function | ×5 | ×11 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
@@ -349,7 +349,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×100 files · ×349 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×100 files · ×352 uses
 
 ```ts
 export class FactoryError extends Error
@@ -363,7 +363,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×56 files · ×282 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×56 files · ×284 uses
 
 ```ts
 export const runCommand: Exec
@@ -379,7 +379,7 @@ export async function git(exec: Exec, cwd: string, args: string[], env?: Record<
 
 Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when git fails.
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×43 files · ×185 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×43 files · ×186 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -414,7 +414,7 @@ The environment of the runners a caller starts (`process.env` when it gives none
 export const AGENT_VALUE
 ```
 
-**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×24 files · ×78 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×24 files · ×79 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -438,18 +438,18 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
 
 Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise.
 
-**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×18 files · ×47 uses
-
-```ts
-export function isRecord(value: unknown): value is Record<string, unknown>
-```
-
 **`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×18 files · ×20 uses
 
 **`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×17 files · ×55 uses
 
 ```ts
 export type Exec
+```
+
+**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×17 files · ×45 uses
+
+```ts
+export function isRecord(value: unknown): value is Record<string, unknown>
 ```
 
 **`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×15 files · ×27 uses
@@ -517,7 +517,7 @@ export function memoryStoreRoot(): string
 
 Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`.
 
-**`outputTail`** · `packages/agent-factory/src/base/util.ts:69-71` · function · ×11 files · ×15 uses
+**`outputTail`** · `packages/agent-factory/src/base/util.ts:69-71` · function · ×11 files · ×16 uses
 
 ```ts
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string
@@ -666,6 +666,12 @@ export async function startInRelease<Result>(root: string, action: string, param
 
 Does the work of the starting `action` in the release at `root`: `startHere` when that is the running code, else that release's CLI.
 
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:71-85` · interface · ×6 files · ×11 uses
+
+```ts
+export interface CommandResult
+```
+
 **`byId`** · `packages/agent-factory/src/base/util.ts:168-177` · function · ×6 files · ×6 uses
 
 ```ts
@@ -681,6 +687,14 @@ export async function closeEngine(): Promise<void>
 ```
 
 Ends this process's connection, if it made one; the engine service and its threads stay.
+
+**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×6 files · ×27 uses
+
+```ts
+export function duration(ms: number): string
+```
+
+Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
 
 **`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:35-37` · function · ×6 files · ×8 uses
 
@@ -767,12 +781,6 @@ The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCK
 export type CardRow
 ```
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:71-85` · interface · ×5 files · ×10 uses
-
-```ts
-export interface CommandResult
-```
-
 **`TaskDiff`** · `packages/agent-factory/src/base/git.ts:418-425` · interface · ×5 files · ×10 uses
 
 ```ts
@@ -786,14 +794,6 @@ export function agentChildEnv(): Record<string, string | undefined>
 ```
 
 The environment of a child process an extension starts: the pi's own, its agent values from the assignment.
-
-**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×5 files · ×26 uses
-
-```ts
-export function duration(ms: number): string
-```
-
-Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
 
 **`isAssistantEnd`** · `packages/agent-factory/src/base/pi-events.ts:13` · constant · ×5 files · ×5 uses
 

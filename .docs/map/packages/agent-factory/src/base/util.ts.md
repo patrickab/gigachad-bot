@@ -229,24 +229,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×108 | ×368 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×108 | ×371 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×82 | ×188 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×43 | ×185 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`short`](#interface-short) | function | ×43 | ×186 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×34 | ×66 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×33 | ×41 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×40 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
-| [`isRecord`](#interface-isRecord) | function | ×20 | ×58 |  | `packages/agent-factory/src/base/util.ts:57-59` |
+| [`isRecord`](#interface-isRecord) | function | ×19 | ×56 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`plural`](#interface-plural) | function | ×15 | ×54 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`isBusy`](#interface-isBusy) | re-export | ×14 | ×16 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`outputTail`](#interface-outputTail) | function | ×13 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
+| [`outputTail`](#interface-outputTail) | function | ×13 | ×24 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
 | [`dollars`](#interface-dollars) | function | ×8 | ×30 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:133-135` |
 | [`readJsonl`](#interface-readJsonl) | function | ×7 | ×16 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:138-140` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:168-177` |
+| [`duration`](#interface-duration) | function | ×6 | ×27 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`kiloTokens`](#interface-kiloTokens) | function | ×6 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
-| [`duration`](#interface-duration) | function | ×5 | ×26 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`jsonLines`](#interface-jsonLines) | re-export | ×5 | ×6 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×4 | ×3 |  | `packages/agent-factory/src/base/util.ts:26` |
 | [`cacheHitRate`](#interface-cacheHitRate) | function | ×4 | ×4 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:154-158` |
@@ -265,7 +265,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×108 files · ×368 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×108 files · ×371 uses
 
 ```ts
 export class FactoryError extends Error
@@ -283,7 +283,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×43 files · ×185 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×43 files · ×186 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -311,7 +311,7 @@ One line: each newline with the whitespace around it becomes one space (git outp
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×20 files · ×58 uses
+**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×19 files · ×56 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>
@@ -339,7 +339,7 @@ export function plural(count: number, word: string): string
 
 <a id="interface-outputTail"></a>
 
-**`outputTail`** · `packages/agent-factory/src/base/util.ts:69-71` · function · ×13 files · ×23 uses
+**`outputTail`** · `packages/agent-factory/src/base/util.ts:69-71` · function · ×13 files · ×24 uses
 
 ```ts
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string
@@ -395,6 +395,16 @@ export function byId<T>(items: readonly T[], idOf: (item: T) => string, id: unkn
 
 The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`.
 
+<a id="interface-duration"></a>
+
+**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×6 files · ×27 uses
+
+```ts
+export function duration(ms: number): string
+```
+
+Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
+
 <a id="interface-kiloTokens"></a>
 
 **`kiloTokens`** · `packages/agent-factory/src/base/util.ts:128-130` · function · ×6 files · ×11 uses
@@ -404,16 +414,6 @@ export function kiloTokens(tokens: number): string
 ```
 
 `115k`.
-
-<a id="interface-duration"></a>
-
-**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×5 files · ×26 uses
-
-```ts
-export function duration(ms: number): string
-```
-
-Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
 
 <a id="interface-jsonLines"></a>
 

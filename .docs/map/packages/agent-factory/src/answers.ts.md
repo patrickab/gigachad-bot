@@ -192,7 +192,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveView`](#interface-WaveView) | interface | ×21 | ×64 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-482` |
+| [`WaveView`](#interface-WaveView) | interface | ×21 | ×63 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:427-482` |
 | [`WaveStage`](#interface-WaveStage) | type | ×20 | ×43 |  | `packages/agent-factory/src/answers.ts:348` |
 | [`State`](#interface-State) | type | ×19 | ×42 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:23` |
 | [`TaskView`](#interface-TaskView) | interface | ×19 | ×66 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/answers.ts:230-306` |
@@ -233,7 +233,7 @@ Facts:
 | [`MachineSample`](#interface-MachineSample) | type | ×4 | ×9 | The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory… | `packages/agent-factory/src/answers.ts:948-958` |
 | [`MergeData`](#interface-MergeData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:73-81` |
 | [`ReviewData`](#interface-ReviewData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:135-147` |
-| [`StateData`](#interface-StateData) | interface | ×4 | ×6 |  | `packages/agent-factory/src/answers.ts:148-152` |
+| [`StateData`](#interface-StateData) | interface | ×4 | ×7 |  | `packages/agent-factory/src/answers.ts:148-152` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×3 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/answers.ts:83-85` |
 | [`TaskTime`](#interface-TaskTime) | type | ×4 | ×11 | Where a task's time went, ms, each null when its source recorded nothing; the parts need not sum to its duration. | `packages/agent-factory/src/answers.ts:1034-1051` |
 | [`Timeout`](#interface-Timeout) | type | ×4 | ×8 | A limit a step ran into: what timed out, after how long. | `packages/agent-factory/src/answers.ts:206` |
@@ -402,7 +402,7 @@ Facts:
 
 <a id="interface-WaveView"></a>
 
-**`WaveView`** · `packages/agent-factory/src/answers.ts:427-482` · interface · ×21 files · ×64 uses
+**`WaveView`** · `packages/agent-factory/src/answers.ts:427-482` · interface · ×21 files · ×63 uses
 
 ```ts
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "isQueued" | "base" | "contracts">
@@ -789,7 +789,7 @@ export interface ReviewData
 
 <a id="interface-StateData"></a>
 
-**`StateData`** · `packages/agent-factory/src/answers.ts:148-152` · interface · ×4 files · ×6 uses
+**`StateData`** · `packages/agent-factory/src/answers.ts:148-152` · interface · ×4 files · ×7 uses
 
 ```ts
 export interface StateData

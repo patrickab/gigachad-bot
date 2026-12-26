@@ -9,11 +9,13 @@ Consumes:
 
 Provides:
 - The closing's schema, used as a thread's output schema
-- The checks of a closing and the decisions fact in the wave's own contract
+- The checks of a closing, and one `decisions` fact in the wave's own contract holding those of the latest closing
 - The decision schema and check the architect's answer shares
 
 Facts:
 - A refused closing leaves the thread's turn unclosed
+- A closing replaces the decisions, so it must state all that still hold; further facts under `decisions`, as an earlier release left them, are retired
+- The same decisions again change no text, so no wave or coder is told of a contract change
 
 ## Directory
 
@@ -42,7 +44,7 @@ Facts:
 | [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×8 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:15` |
 | [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:37` |
 | [`decisionEntries`](#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:59-66` |
-| [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/wave/orchestration-closing.ts:72-83` |
+| [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and stores its decisions in the wave's own contract; answers the… | `packages/agent-factory/src/wave/orchestration-closing.ts:82-89` |
 
 <a id="interface-DECISION"></a>
 
@@ -88,11 +90,11 @@ export function decisionEntries(decisions: WaveDecision[], tool: string): WaveDe
 
 <a id="interface-recordOrchestration"></a>
 
-**`recordOrchestration`** · `packages/agent-factory/src/wave/orchestration-closing.ts:72-83` · function · ×1 files · ×1 uses
+**`recordOrchestration`** · `packages/agent-factory/src/wave/orchestration-closing.ts:82-89` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordOrchestration(params: OrchestrationDoneParams, ids: { wave: string; plan: string }): Promise<OrchestrationClosing>
 ```
 
-`orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers
+`orchestration_done`'s effect: checks the closing and stores its decisions in the wave's own contract; answers
 the closing. Throws `invalid` for a blank summary, an entry without a valid audience or an incomplete decision.

@@ -19,6 +19,7 @@ Facts:
 - A file without an extension, dotfiles included, is read with `#` comments
 - A block comment that does not close within the read limit counts as no header
 - Only a shebang line and blank lines may precede the header; any code before it hides it
+- A Python docstring counts bare or with an `r`/`R` prefix; a bytes or f-string is no header
 
 ## Directory
 
@@ -44,13 +45,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 |  | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:17` |
-| [`isMissingFileError`](#interface-isMissingFileError) | function | ×3 | ×4 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` |
-| [`paragraphLine`](#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:107-115` |
+| [`isMissingFileError`](#interface-isMissingFileError) | function | ×3 | ×4 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:152-154` |
+| [`paragraphLine`](#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:109-117` |
 | [`HEADER_READ_BYTES`](#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | A header comment cut off by this limit has no closing mark and counts as none. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:16` |
-| [`fileHead`](#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:145-147` |
-| [`headerComment`](#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:128-136` |
-| [`headerLine`](#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:139-142` |
-| [`readHeadersAt`](#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:160-172` |
+| [`fileHead`](#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:147-149` |
+| [`headerComment`](#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:130-138` |
+| [`headerLine`](#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:141-144` |
+| [`readHeadersAt`](#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:162-174` |
 
 <a id="interface-MAX_LINE_CHARS"></a>
 
@@ -62,7 +63,7 @@ export const MAX_LINE_CHARS
 
 <a id="interface-isMissingFileError"></a>
 
-**`isMissingFileError`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` · function · ×3 files · ×4 uses
+**`isMissingFileError`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:152-154` · function · ×3 files · ×4 uses
 
 ```ts
 export function isMissingFileError(error: unknown): boolean
@@ -72,7 +73,7 @@ Whether `error` says a file is missing on disk or is no regular file (a director
 
 <a id="interface-paragraphLine"></a>
 
-**`paragraphLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:107-115` · function · ×2 files · ×2 uses
+**`paragraphLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:109-117` · function · ×2 files · ×2 uses
 
 ```ts
 export function paragraphLine(text: string): string
@@ -92,7 +93,7 @@ A header comment cut off by this limit has no closing mark and counts as none.
 
 <a id="interface-fileHead"></a>
 
-**`fileHead`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:145-147` · function · ×1 files · ×1 uses
+**`fileHead`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:147-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function fileHead(bytes: Uint8Array): string
@@ -102,7 +103,7 @@ The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `
 
 <a id="interface-headerComment"></a>
 
-**`headerComment`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:128-136` · function · ×1 files · ×1 uses
+**`headerComment`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:130-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function headerComment(filePath: string, content: string): string | undefined
@@ -112,7 +113,7 @@ The whole text of the comment at the top of the file: its lines without comment 
 
 <a id="interface-headerLine"></a>
 
-**`headerLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:139-142` · function · ×1 files · ×1 uses
+**`headerLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:141-144` · function · ×1 files · ×1 uses
 
 ```ts
 export function headerLine(filePath: string, content: string): string | undefined
@@ -122,7 +123,7 @@ The one line of the comment at the top of the file `filePath` with `content`: it
 
 <a id="interface-readHeadersAt"></a>
 
-**`readHeadersAt`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:160-172` · function · ×1 files · ×1 uses
+**`readHeadersAt`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:162-174` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readHeadersAt(
