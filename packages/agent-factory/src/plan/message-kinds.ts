@@ -1,40 +1,32 @@
 /**
  * Who is in the factory's message pools `repository`, `plan` and `orchestrator` (contracts factory-pools, pool-inboxes
- * and pools-build), computed at each call from the plans, the links between goals and the waves: nothing is stored.
+ * and pools-build), computed at each call from the plans, the links between goals and the waves: nothing is stored. The
+ * pools of the coders have a module of their own, `coder-kind.ts`.
  * - Whatever cannot be read rejects; only what was removed counts as gone
  * - Wave ids are unique on the machine, ids of plans and goals in one brainstorm only. So the brainstorm of a `plan` pool
  *   is that of the wave asking or asked about, never found from the pool's name
  * - The pool of an ended wave has no members, yet its supervisor stays reachable there: the wave's last message to it
  *   must not go back
- * - A replaced orchestrator thread has no seat; a thread its session does not name yet has just started and has one
  * - `onStored` holds up every later message of the machine: it records, and never posts or asks the pools
- * Consumes `plan-supervisors.ts` (who supervises, which plans are live), `wave/wave-links.ts` (chains of links) and
- * `wave/wave-questions.ts`. Provides `MESSAGE_KINDS` to the tool server's process and `supervisorIn` to the delivery.
+ * Consumes `plan-supervisors.ts` (who a session is, who supervises, which plans are live), `wave/wave-links.ts` (chains
+ * of links) and `wave/wave-questions.ts`. Provides `MESSAGE_KINDS` to the tool server's process and `supervisorIn` to the delivery.
  */
-import type { SessionId } from "harness-bridge";
 import type { Address, PoolMember, PoolMessage, Seat, Standing } from "harness-bridge/message-pools";
 import type { Item } from "memory-store";
-import { sessionThreads } from "../agents/agent-runs.ts";
 import { messageData, parsePool, parsePost, poolName, postAddress, type PoolKind } from "../agents/messages.ts";
-import { readThreadRecord } from "../agents/tool-server.ts";
-import { AGENT_VALUE } from "../base/agent-values.ts";
-import { FactoryError } from "../base/util.ts";
-import { readStoredTask } from "../task/tasks.ts";
 import type { LinkChains } from "../wave-graph/goal-links.ts";
-import { orchestratorHome } from "../wave/orchestrator.ts";
 import { openWaveChains } from "../wave/wave-links.ts";
 import { recordOrchestratorAnswer, recordOrchestratorQuestion } from "../wave/wave-questions.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, readWave } from "../wave/wave-store.ts";
 import { findBrainstorm, openedBrainstorms, requireBrainstorm, sessionsOf, type Brainstorm } from "./brainstorm.ts";
+import { coderKind } from "./coder-kind.ts";
 import { readPlanState } from "./plan-state.ts";
-import { livePlans, planOfStore, supervisedPlans, supervisorOf, waveSupervisorLookup } from "./plan-supervisors.ts";
-import { readPlannerRun } from "./planner.ts";
+import { livePlans, planOfStore, seatHolder, supervisedPlans, supervisorIn, supervisorOf, unlessRemoved, waveSupervisorLookup } from "./plan-supervisors.ts";
+
+export { supervisorIn };
 
 type PlanWave = WaveFold & { plan: string };
-
-/** What a session is for the pools; null: an agent without a seat. */
-type SeatHolder = { role: "supervisor" } | { role: "orchestrator"; wave: string } | { role: "planner"; repo: string } | null;
 
 /** The records and open waves of the brainstorm a wave belongs to. */
 type WaveSurroundings = { plans: readonly Item[]; specifications: readonly Item[]; openWaves: readonly PlanWave[] };
@@ -47,16 +39,6 @@ const hasOrchestrator = (wave: WaveFold): wave is PlanWave => isOfPlan(wave) && 
 const orchestratorAddress = (wave: string) => postAddress({ role: "orchestrator", wave });
 const supervisorAddress = (pool: string) => postAddress({ role: "supervisor", pool });
 
-/** What `read` answers, null when what it names was removed. */
-async function unlessRemoved<T>(read: Promise<T>): Promise<T | null> {
-  try {
-    return await read;
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
-}
-
 /** The wave `id` when it has an orchestrator, ended or not; null for any other. */
 async function orchestratedWave(id: string): Promise<PlanWave | null> {
   const wave = (await unlessRemoved(readWave(id)))?.fold;
@@ -67,36 +49,6 @@ async function orchestratedWave(id: string): Promise<PlanWave | null> {
 async function openPlanWaves(): Promise<PlanWave[]> {
   const folds = (await listWaves({ scope: "open" })).map((wave) => wave.fold);
   return folds.filter(isOfPlan).filter((wave) => !waveFinal(wave.stage));
-}
-
-async function seatHolder(session: SessionId): Promise<SeatHolder> {
-  const thread = await readThreadRecord(session);
-  if (thread === null) return { role: "supervisor" };
-
-  const { role, values } = thread;
-  const wave = values[AGENT_VALUE.orchestratorWave];
-  if (role === "orchestrator" && wave !== undefined) {
-    const { dir, sessionId } = orchestratorHome(wave);
-    const threads = await sessionThreads({ dir, id: sessionId });
-    const isReplaced = threads.includes(session) && threads.at(-1) !== session;
-    return isReplaced ? null : { role, wave };
-  }
-  const repo = values[AGENT_VALUE.plannerRepo];
-  if (role === "planner" && repo !== undefined) {
-    const run = await readPlannerRun(repo);
-    const isCurrentRun = run?.id === values[AGENT_VALUE.plannerRun] && run?.endedAt === null;
-    return isCurrentRun ? { role, repo } : null;
-  }
-  return null;
-}
-
-/** The session that supervises in the private pool `pool` now, null when nobody does. Rejects when it cannot be found out. */
-export async function supervisorIn(pool: string): Promise<string | null> {
-  const ref = parsePool(pool);
-  if (ref !== null && "task" in ref) return (await readStoredTask(ref.task))?.origin ?? null;
-  if (ref === null || !("wave" in ref)) throw new FactoryError("invalid", `${pool} is no private pool: expected orchestrator/<wave>, coder/<wave>/<key> or coder/<task>`);
-  const wave = (await unlessRemoved(readWave(ref.wave)))?.fold;
-  return wave === undefined ? null : waveSupervisorLookup()(wave);
 }
 
 // The repository pool
@@ -348,4 +300,4 @@ async function recordInWave(wave: string, message: PoolMessage): Promise<void> {
 }
 
 /** Every kind of pool of the factory, in the order an agent's pools are listed. */
-export const MESSAGE_KINDS: readonly PoolKind[] = [orchestratorKind, planKind, repositoryKind];
+export const MESSAGE_KINDS: readonly PoolKind[] = [orchestratorKind, coderKind, planKind, repositoryKind];
