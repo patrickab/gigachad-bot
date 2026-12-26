@@ -42,7 +42,8 @@ The client starts the service with the launch settings and finds its socket by t
 | [`ServiceMethod`](wire/protocol.ts.md#interface-ServiceMethod) | type | ×4 | ×10 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
 | [`TURN_LEFT_WITHOUT_END`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END) | constant | ×4 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/wire/operations.ts:321-325` |
 | [`ToolGate`](wire/operations.ts.md#interface-ToolGate) | type | ×4 | ×6 | What a session with a `beforeTool` hook is created with. | `packages/harness-bridge/src/pi/wire/operations.ts:63` |
-| [`LineSplitter`](wire/protocol.ts.md#interface-LineSplitter) | class | ×3 | ×3 | Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:125-134` |
+| [`defaultSessionsDir`](wire/paths.ts.md#interface-defaultSessionsDir) | function | ×4 | ×5 | The directory of the session files a Pi service serves for `agentDir` when the consumer names none: Pi's own. | `packages/harness-bridge/src/pi/wire/paths.ts:35-37` |
+| [`LineSplitter`](wire/protocol.ts.md#interface-LineSplitter) | class | ×3 | ×3 | Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:127-136` |
 | [`NextAskInput`](wire/operations.ts.md#interface-NextAskInput) | type | ×3 | ×5 | `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/wire/operations.ts:241` |
 | [`SESSION_METHODS`](wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×3 | ×12 | What the sessions themselves answer, in no operation group. | `packages/harness-bridge/src/pi/wire/operations.ts:81-89` |
 | [`STEP_HOOK_METHODS`](wire/operations.ts.md#interface-STEP_HOOK_METHODS) | constant | ×3 | ×8 | What `runHooks.ts` calls for `afterStep`; `nextStep` answers `null` when no step came within the long poll. | `packages/harness-bridge/src/pi/wire/operations.ts:257-262` |
@@ -51,7 +52,7 @@ The client starts the service with the launch settings and finds its socket by t
 | [`COMMAND_METHODS`](wire/operations.ts.md#interface-COMMAND_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:120-123` |
 | [`CONTEXT_USAGE_METHODS`](wire/operations.ts.md#interface-CONTEXT_USAGE_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:131-134` |
 | [`CORE_METHODS`](wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:40-46` |
-| [`ClientFrame`](wire/protocol.ts.md#interface-ClientFrame) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:67-70` |
+| [`ClientFrame`](wire/protocol.ts.md#interface-ClientFrame) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:69-72` |
 | [`CreateSessionInput`](wire/operations.ts.md#interface-CreateSessionInput) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:65-76` |
 | [`DIALOG_METHODS`](wire/operations.ts.md#interface-DIALOG_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:113-116` |
 | [`EventScope`](wire/protocol.ts.md#interface-EventScope) | type | ×2 | ×13 | Which events a subscription gets: one session's, or the all-scope events of every session (`service/eventLog.ts`). | `packages/harness-bridge/src/pi/wire/protocol.ts:22` |
@@ -70,22 +71,22 @@ The client starts the service with the launch settings and finds its socket by t
 | [`SEARCH_METHODS`](wire/operations.ts.md#interface-SEARCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:209-211` |
 | [`SESSION_DELETION_METHODS`](wire/operations.ts.md#interface-SESSION_DELETION_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:230-232` |
 | [`SET_AGENT_METHODS`](wire/operations.ts.md#interface-SET_AGENT_METHODS) | constant | ×2 | ×6 | The `WithConnectors` pair is `createSession` and `setAgent` of a definition with an `McpServer` that has `signIn` or… | `packages/harness-bridge/src/pi/wire/operations.ts:146-150` |
-| [`ServiceFrame`](wire/protocol.ts.md#interface-ServiceFrame) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:72-75` |
-| [`ServiceLaunch`](wire/serviceLaunch.ts.md#interface-ServiceLaunch) | type | ×2 | ×7 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:16-21` |
-| [`ServicePaths`](wire/paths.ts.md#interface-ServicePaths) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/paths.ts:17-26` |
-| [`ServiceSettings`](wire/serviceLaunch.ts.md#interface-ServiceSettings) | type | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-13` |
+| [`ServiceFrame`](wire/protocol.ts.md#interface-ServiceFrame) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:74-77` |
+| [`ServiceLaunch`](wire/serviceLaunch.ts.md#interface-ServiceLaunch) | type | ×2 | ×5 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:18-23` |
+| [`ServicePaths`](wire/paths.ts.md#interface-ServicePaths) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/paths.ts:18-27` |
+| [`ServiceSettings`](wire/serviceLaunch.ts.md#interface-ServiceSettings) | type | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-15` |
 | [`SetAgentInput`](wire/operations.ts.md#interface-SetAgentInput) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:140` |
 | [`StepAsk`](wire/operations.ts.md#interface-StepAsk) | type | ×2 | ×4 | A step waiting for its decision. | `packages/harness-bridge/src/pi/wire/operations.ts:254` |
 | [`TOOL_HOOK_METHODS`](wire/operations.ts.md#interface-TOOL_HOOK_METHODS) | constant | ×2 | ×6 | What `runHooks.ts` calls for `beforeTool`; `nextCall` answers `null` when no call came within the long poll. | `packages/harness-bridge/src/pi/wire/operations.ts:247-251` |
 | [`TOOL_LIMIT_METHODS`](wire/operations.ts.md#interface-TOOL_LIMIT_METHODS) | constant | ×2 | ×8 | `createSession` and `setAgent` of a definition that limits tools; inputs and outputs as without a limit. The… | `packages/harness-bridge/src/pi/wire/operations.ts:156-161` |
 | [`TURN_CONTROL_METHODS`](wire/operations.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×2 | ×14 |  | `packages/harness-bridge/src/pi/wire/operations.ts:103-111` |
 | [`ToolCallAsk`](wire/operations.ts.md#interface-ToolCallAsk) | type | ×2 | ×4 | A call waiting for its decision. | `packages/harness-bridge/src/pi/wire/operations.ts:244` |
-| [`decodeFrameOrNull`](wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×2 | ×2 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:84-91` |
-| [`encodeFrame`](wire/protocol.ts.md#interface-encodeFrame) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:79-81` |
-| [`isInside`](wire/paths.ts.md#interface-isInside) | function | ×2 | ×3 | Whether `path` is `directory` or lies below it, by path alone (symlinks are not followed). | `packages/harness-bridge/src/pi/wire/paths.ts:45-49` |
+| [`decodeFrameOrNull`](wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×2 | ×2 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:86-93` |
+| [`encodeFrame`](wire/protocol.ts.md#interface-encodeFrame) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:81-83` |
+| [`isInside`](wire/paths.ts.md#interface-isInside) | function | ×2 | ×3 | Whether `path` is `directory` or lies below it, by path alone (symlinks are not followed). | `packages/harness-bridge/src/pi/wire/paths.ts:51-55` |
 | [`piBareCapabilities`](wire/operations.ts.md#interface-piBareCapabilities) | function | ×2 | ×2 | The capabilities of `pi-bare` with the built-in groups and `extraGroups`. | `packages/harness-bridge/src/pi/wire/operations.ts:310-312` |
 | [`readSourceFingerprint`](wire/sourceFingerprint.ts.md#interface-readSourceFingerprint) | function | ×2 | ×2 | Reads the sources anew at each call; throws when one cannot be read. | `packages/harness-bridge/src/pi/wire/sourceFingerprint.ts:15-24` |
-| [`servicePaths`](wire/paths.ts.md#interface-servicePaths) | function | ×2 | ×5 |  | `packages/harness-bridge/src/pi/wire/paths.ts:33-42` |
+| [`servicePaths`](wire/paths.ts.md#interface-servicePaths) | function | ×2 | ×5 |  | `packages/harness-bridge/src/pi/wire/paths.ts:39-48` |
 | [`BtwInput`](wire/operations.ts.md#interface-BtwInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:234` |
 | [`Delivery`](wire/operations.ts.md#interface-Delivery) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:96` |
 | [`ForkInput`](wire/operations.ts.md#interface-ForkInput) | type | ×1 | ×3 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/wire/operations.ts:224` |
@@ -99,14 +100,14 @@ The client starts the service with the launch settings and finds its socket by t
 | [`RunUsageQuery`](wire/operations.ts.md#interface-RunUsageQuery) | type | ×1 | ×1 | `after`: the version of the last answer the caller read; without it the call answers at once. | `packages/harness-bridge/src/pi/wire/operations.ts:181` |
 | [`SearchInput`](wire/operations.ts.md#interface-SearchInput) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:207` |
 | [`SendInput`](wire/operations.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:98` |
-| [`ServiceInfo`](wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:48-56` |
+| [`ServiceInfo`](wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:48-58` |
 | [`SessionInput`](wire/operations.ts.md#interface-SessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:54` |
 | [`SetModelInput`](wire/operations.ts.md#interface-SetModelInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:125` |
 | [`WireImage`](wire/operations.ts.md#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:91` |
 | [`WireMessage`](wire/operations.ts.md#interface-WireMessage) | type | ×1 | ×1 | A message as it crosses the wire: its text parts joined, its image parts as they are. | `packages/harness-bridge/src/pi/wire/operations.ts:94` |
-| [`decodeEngineError`](wire/protocol.ts.md#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:115-119` |
-| [`defaultStateDir`](wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 | The state dir a Pi service uses for `agentDir` when the consumer names none. | `packages/harness-bridge/src/pi/wire/paths.ts:29-31` |
-| [`encodeEngineError`](wire/protocol.ts.md#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:110-113` |
+| [`decodeEngineError`](wire/protocol.ts.md#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:117-121` |
+| [`defaultStateDir`](wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 | The state dir a Pi service uses for `agentDir` when the consumer names none. | `packages/harness-bridge/src/pi/wire/paths.ts:30-32` |
+| [`encodeEngineError`](wire/protocol.ts.md#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:112-115` |
 | [`servedMethods`](wire/operations.ts.md#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/wire/operations.ts:315-318` |
 
 **`OPERATIONS`** · `packages/harness-bridge/src/pi/wire/operations.ts:280-307` · constant · ×27 files · ×27 uses
@@ -141,7 +142,15 @@ export type ToolGate
 
 What a session with a `beforeTool` hook is created with.
 
-**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:125-134` · class · ×3 files · ×3 uses
+**`defaultSessionsDir`** · `packages/harness-bridge/src/pi/wire/paths.ts:35-37` · function · ×4 files · ×5 uses
+
+```ts
+export function defaultSessionsDir(agentDir: string): string
+```
+
+The directory of the session files a Pi service serves for `agentDir` when the consumer names none: Pi's own.
+
+**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:127-136` · class · ×3 files · ×3 uses
 
 ```ts
 export class LineSplitter
@@ -204,7 +213,7 @@ export const CONTEXT_USAGE_METHODS
 export const CORE_METHODS
 ```
 
-**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:67-70` · type · ×2 files · ×4 uses
+**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:69-72` · type · ×2 files · ×4 uses
 
 ```ts
 export type ClientFrame
@@ -329,13 +338,13 @@ export const SET_AGENT_METHODS
 The `WithConnectors` pair is `createSession` and `setAgent` of a definition with an `McpServer` that has `signIn` or
 `isOnDemand`, whatever else it holds; inputs and outputs as without one.
 
-**`ServiceFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:72-75` · type · ×2 files · ×3 uses
+**`ServiceFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:74-77` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServiceFrame
 ```
 
-**`ServiceLaunch`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:16-21` · type · ×2 files · ×7 uses
+**`ServiceLaunch`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:18-23` · type · ×2 files · ×5 uses
 
 ```ts
 export type ServiceLaunch
@@ -343,13 +352,13 @@ export type ServiceLaunch
 
 How a client starts a service: its settings plus what tests add.
 
-**`ServicePaths`** · `packages/harness-bridge/src/pi/wire/paths.ts:17-26` · type · ×2 files · ×3 uses
+**`ServicePaths`** · `packages/harness-bridge/src/pi/wire/paths.ts:18-27` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServicePaths
 ```
 
-**`ServiceSettings`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-13` · type · ×2 files · ×6 uses
+**`ServiceSettings`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-15` · type · ×2 files · ×6 uses
 
 ```ts
 export type ServiceSettings
@@ -400,7 +409,7 @@ export type ToolCallAsk
 
 A call waiting for its decision.
 
-**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:84-91` · function · ×2 files · ×2 uses
+**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:86-93` · function · ×2 files · ×2 uses
 
 ```ts
 export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line: string): Frame | null
@@ -408,13 +417,13 @@ export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line
 
 The frame a line holds, or `null` for a line that is no JSON.
 
-**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:79-81` · function · ×2 files · ×2 uses
+**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:81-83` · function · ×2 files · ×2 uses
 
 ```ts
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string
 ```
 
-**`isInside`** · `packages/harness-bridge/src/pi/wire/paths.ts:45-49` · function · ×2 files · ×3 uses
+**`isInside`** · `packages/harness-bridge/src/pi/wire/paths.ts:51-55` · function · ×2 files · ×3 uses
 
 ```ts
 export function isInside(path: string, directory: string): boolean
@@ -438,7 +447,7 @@ export function readSourceFingerprint(extraModules: readonly string[] = []): str
 
 Reads the sources anew at each call; throws when one cannot be read.
 
-**`servicePaths`** · `packages/harness-bridge/src/pi/wire/paths.ts:33-42` · function · ×2 files · ×5 uses
+**`servicePaths`** · `packages/harness-bridge/src/pi/wire/paths.ts:39-48` · function · ×2 files · ×5 uses
 
 ```ts
 export function servicePaths(stateDir: string): ServicePaths
@@ -531,7 +540,7 @@ export type SearchInput
 export type SendInput
 ```
 
-**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:48-56` · type · ×1 files · ×3 uses
+**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:48-58` · type · ×1 files · ×3 uses
 
 ```ts
 export type ServiceInfo
@@ -563,13 +572,13 @@ export type WireMessage
 
 A message as it crosses the wire: its text parts joined, its image parts as they are.
 
-**`decodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:115-119` · function · ×1 files · ×1 uses
+**`decodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:117-121` · function · ×1 files · ×1 uses
 
 ```ts
 export function decodeEngineError(error: EncodedEngineError): EngineError
 ```
 
-**`defaultStateDir`** · `packages/harness-bridge/src/pi/wire/paths.ts:29-31` · function · ×1 files · ×1 uses
+**`defaultStateDir`** · `packages/harness-bridge/src/pi/wire/paths.ts:30-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function defaultStateDir(agentDir: string): string
@@ -577,7 +586,7 @@ export function defaultStateDir(agentDir: string): string
 
 The state dir a Pi service uses for `agentDir` when the consumer names none.
 
-**`encodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:110-113` · function · ×1 files · ×2 uses
+**`encodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:112-115` · function · ×1 files · ×2 uses
 
 ```ts
 export function encodeEngineError(error: EngineError): EncodedEngineError

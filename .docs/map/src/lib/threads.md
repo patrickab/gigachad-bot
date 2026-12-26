@@ -49,6 +49,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 
 ## Imported by
 
+- [`factory/`](../../factory.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 
@@ -56,7 +57,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×6 | ×11 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
 | [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:85-86` |
 | [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:140-141` |
@@ -107,7 +108,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:203-209` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:95-98` |
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×6 files · ×11 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×7 files · ×12 uses
 
 ```python
 class ThreadOwners

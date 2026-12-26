@@ -2,7 +2,7 @@
 
 The background service that runs Pi agent sessions and serves them to applications over a local socket.
 
-Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes, and a client that reconnects with the cursor of its last event gets the stored events it missed, or `cursor_expired` when the cursor is from before a removal of idle session logs. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one that owns it, until that one's shutdown is complete.
+Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a process of its own, by default detached, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes or the application asked for a service that ends with its process group, and a client that reconnects with the cursor of its last event gets the stored events it missed, or `cursor_expired` when the cursor is from before a removal of idle session logs. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one that owns it, until that one's shutdown is complete.
 
 The server holds the shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers the handlers of its methods there; the methods themselves are declared in the sibling directory `wire/`. A message that starts a turn goes through turn control, which holds what the agent has not read yet, to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; a steer read during a running turn goes from turn control straight to the Pi process; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations are read from Pi's session files, or from the live session while a turn runs, and the event log keeps their items as events too; agent setups, archive and pin marks, tool gates and the list of running turns are files in the state directory, while pending messages, open dialogs and unread injected context are held in memory and lost on a restart. MCP servers over http that need a login are reached through `connectorRelay.ts`, a loopback server that adds the login to each request; every Pi process gets a token of its own for it, which ends with the process. After a crash of the service, `lifecycle.ts` ends the turns recorded as running before any client is answered; a turn whose start never reached the session file gets no end event.
 
@@ -71,7 +71,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 
 ## Entry points
 
-- [`packages/harness-bridge/src/pi/service/main.ts`](service/main.ts.md) — Pi service process, launched detached by the engine's client
+- [`packages/harness-bridge/src/pi/service/main.ts`](service/main.ts.md) — Pi service process, launched by the engine's client
 
 ## Imports from
 

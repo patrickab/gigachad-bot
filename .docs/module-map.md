@@ -128,6 +128,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── preview.sh                                Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings.
 │   ├── preview_factory.py                        The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only…
 │   ├── preview_findings.ts                       Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged…
+│   ├── preview_seed.py                           Fills a claimed app before its processes start, so that a UI check finds a repository, a document and an agent thread.
 │   └── suite_times.py                            Measures how long each test suite of a check run takes and prints a report of the slowest tests and files.
 ├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
 │   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
@@ -2231,7 +2232,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/harness-bridge/src/conformance/index.ts`](map/packages/harness-bridge/src/conformance/index.ts.md) — `harness-bridge/conformance`: the test kit an engine adapter's own tests run
 - [`packages/harness-bridge/src/index.ts`](map/packages/harness-bridge/src/index.ts.md) — Main entry of the package: engine contract, agents, roles, places, skills, connectors, library and login kinds
 - [`packages/harness-bridge/src/pi/index.ts`](map/packages/harness-bridge/src/pi/index.ts.md) — Package entry `harness-bridge/pi`: `connectPi` opens the Pi engine
-- [`packages/harness-bridge/src/pi/service/main.ts`](map/packages/harness-bridge/src/pi/service/main.ts.md) — Pi service process, launched detached by the engine's client
+- [`packages/harness-bridge/src/pi/service/main.ts`](map/packages/harness-bridge/src/pi/service/main.ts.md) — Pi service process, launched by the engine's client
 - [`packages/harness-bridge/src/tools/index.ts`](map/packages/harness-bridge/src/tools/index.ts.md) — The tool server kit, imported as `harness-bridge/tools`
 - [`packages/memory-store/apps/repo-map-explorer/src/main.rs`](map/packages/memory-store/apps/repo-map-explorer/src/main.rs.md) — The repo-map explorer desktop app
 - [`packages/memory-store/ts/changelog/index.ts`](map/packages/memory-store/ts/changelog/index.ts.md) — Library import `memory-store/changelog`

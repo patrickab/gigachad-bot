@@ -44,6 +44,7 @@ The backend and its other libraries share these modules, so that rules such as h
 
 ## Imported by
 
+- [`factory/`](../../factory.md)
 - [`scripts/`](../../scripts.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
@@ -67,7 +68,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×13 | ×22 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×10 | ×15 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:49-50` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
-| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×6 | ×14 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
+| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×7 | ×17 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
 | [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:64-69` |
@@ -164,7 +165,7 @@ Replace *path* with *content*, False instead when *unless* holds after the write
 
 *path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
 
-**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×6 files · ×14 uses
+**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×7 files · ×17 uses
 
 ```python
 def git_text(

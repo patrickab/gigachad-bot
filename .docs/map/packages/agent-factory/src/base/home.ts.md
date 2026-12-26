@@ -68,7 +68,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×42 | ×50 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`factoryHome`](#interface-factoryHome) | function | ×42 | ×49 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
 | [`waveLockPath`](#interface-waveLockPath) | function | ×6 | ×12 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
 | [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
@@ -78,7 +78,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×42 files · ×50 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×42 files · ×49 uses
 
 ```ts
 export function factoryHome(): string

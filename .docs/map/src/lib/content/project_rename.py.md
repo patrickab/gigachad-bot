@@ -22,14 +22,15 @@ Rewrite stored references in one transaction: rename a project, or relocate one 
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`PostgresProjectRenamer`](#interface-PostgresProjectRenamer) | class | ×2 | ×3 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/content/project_rename.py:343-402` |
-| [`PostgresProjectRenamer`](#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`CONTENT_NAMESPACES`](#interface-CONTENT_NAMESPACES) | constant | ×0 | ×0 |  | `src/lib/content/project_rename.py:53` |
 | [`HISTORY_FIELDS`](#interface-HISTORY_FIELDS) | constant | ×0 | ×0 |  | `src/lib/content/project_rename.py:51` |
 | [`JSON_SUFFIXES`](#interface-JSON_SUFFIXES) | constant | ×0 | ×0 |  | `src/lib/content/project_rename.py:56` |
@@ -43,6 +44,18 @@ Rewrite stored references in one transaction: rename a project, or relocate one 
 | [`renamed_documents`](#interface-renamed_documents) | function | ×0 | ×0 | Yield `(source_key, target_key, content)` for each document row the rename changes. | `src/lib/content/project_rename.py:226-252` |
 | [`rewritable`](#interface-rewritable) | function | ×0 | ×0 |  | `src/lib/content/project_rename.py:63-64` |
 
+<a id="interface-PostgresProjectRenamer"></a>
+
+**`PostgresProjectRenamer`** · `src/lib/content/project_rename.py:255-340` · class · ×2 files · ×3 uses
+
+```python
+class PostgresProjectRenamer
+```
+
+Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
+
+Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
+
 <a id="interface-PostgresKeyRelocator"></a>
 
 **`PostgresKeyRelocator`** · `src/lib/content/project_rename.py:343-402` · class · ×1 files · ×1 uses
@@ -52,18 +65,6 @@ class PostgresKeyRelocator
 ```
 
 Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction.
-
-<a id="interface-PostgresProjectRenamer"></a>
-
-**`PostgresProjectRenamer`** · `src/lib/content/project_rename.py:255-340` · class · ×1 files · ×2 uses
-
-```python
-class PostgresProjectRenamer
-```
-
-Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
-
-Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
 
 <a id="interface-CONTENT_NAMESPACES"></a>
 

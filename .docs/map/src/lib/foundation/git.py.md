@@ -43,6 +43,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/backend/routes/file_git.py`](../../backend/routes/file_git.py.md)
 - [`src/backend/routes/file_roots.py`](../../backend/routes/file_roots.py.md)
@@ -67,7 +68,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`GitError`](#interface-GitError) | class | ×11 | ×21 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:49-50` |
-| [`git_text`](#interface-git_text) | function | ×7 | ×15 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
+| [`git_text`](#interface-git_text) | function | ×8 | ×18 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:111-123` |
 | [`run_git`](#interface-run_git) | function | ×4 | ×7 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/foundation/git.py:29-46` |
 | [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:102-108` |
@@ -88,7 +89,7 @@ A git command failed, with git's own message (or the timeout/OS error).
 
 <a id="interface-git_text"></a>
 
-**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×7 files · ×15 uses
+**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×8 files · ×18 uses
 
 ```python
 def git_text(

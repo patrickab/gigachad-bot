@@ -121,12 +121,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×55 | ×274 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`runCommand`](#interface-runCommand) | constant | ×55 | ×273 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
 | [`Exec`](#interface-Exec) | type | ×20 | ×101 |  | `packages/agent-factory/src/base/run.ts:87` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:101-104` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×12 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×5 | ×7 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
-| [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:196-226` |
+| [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:196-226` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:92-94` |
 | [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:48-51` |
 | [`CommandOptions`](#interface-CommandOptions) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/run.ts:58-69` |
@@ -139,7 +139,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×55 files · ×274 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×55 files · ×273 uses
 
 ```ts
 export const runCommand: Exec
@@ -185,7 +185,7 @@ Whether a sandbox calls: the call answers from what is recorded and leaves catch
 
 <a id="interface-CommandRunner"></a>
 
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:196-226` · class · ×3 files · ×4 uses
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:196-226` · class · ×4 files · ×5 uses
 
 ```ts
 export class CommandRunner

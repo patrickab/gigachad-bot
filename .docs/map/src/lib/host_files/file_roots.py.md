@@ -18,6 +18,7 @@ Access seam for file roots: directories of Attachment-compatible files.
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../../backend/routes/documents.py.md)
 - [`src/backend/routes/file_attach.py`](../../backend/routes/file_attach.py.md)
@@ -44,12 +45,12 @@ Access seam for file roots: directories of Attachment-compatible files.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×21 | ×84 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
+| [`FileRoots`](#interface-FileRoots) | class | ×22 | ×85 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
 | [`folders_shown`](#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×21 files · ×84 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×22 files · ×85 uses
 
 ```python
 class FileRoots

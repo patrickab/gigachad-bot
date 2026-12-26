@@ -15,6 +15,7 @@ Single seam for all chat-file I/O, validation, indexing, and cleanup.
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/histories.py`](../../backend/routes/histories.py.md)
@@ -26,7 +27,7 @@ Single seam for all chat-file I/O, validation, indexing, and cleanup.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | class | ×5 | ×19 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
+| [`ChatStore`](#interface-ChatStore) | class | ×6 | ×20 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
 | [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/content/chat_store.py:36` |
 | [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:39-40` |
 | [`_is_chat_key`](#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
@@ -38,7 +39,7 @@ Single seam for all chat-file I/O, validation, indexing, and cleanup.
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/lib/content/chat_store.py:93-611` · class · ×5 files · ×19 uses
+**`ChatStore`** · `src/lib/content/chat_store.py:93-611` · class · ×6 files · ×20 uses
 
 ```python
 class ChatStore
