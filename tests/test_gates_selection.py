@@ -1,6 +1,7 @@
 """Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, which
 skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, how
-it books cores, the test times a full run records, and that ty and the import rules refuse what they are there for.
+it books cores, how it handles an incomplete node_modules, the test times a full run records, and that ty and the import
+rules refuse what they are there for.
 
 Runs in the copy of this working tree of tests/support/gates.py. Runs of named tests are in tests/test_gates_named_runs.py.
 """
@@ -387,6 +388,15 @@ def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(se
 MANY_ERRORS = 60
 
 
+def link_installed_packages(packages: Path, installed: Path, *besides: str) -> None:
+    """A whole install in folder *packages*: links to each package of *installed*, *besides* excepted."""
+    packages.mkdir(parents=True)
+    for package in installed.iterdir():
+        is_state_of_a_tool = package.name.startswith(".") and package.name != ".bin"
+        if not is_state_of_a_tool and package.name not in besides:
+            (packages / package.name).symlink_to(package)
+
+
 @contextmanager
 def fake_typescript(repository_copy: Path, body: str) -> Iterator[None]:
     """Packages whose TypeScript compiler does what *body* says, whatever it checks."""
@@ -394,7 +404,9 @@ def fake_typescript(repository_copy: Path, body: str) -> Iterator[None]:
     linked_packages = root_packages.readlink()
     root_packages.unlink()
     for packages in (root_packages, frontend_packages):
+        link_installed_packages(packages, REPOSITORY / packages.relative_to(repository_copy), "typescript-7")
         (packages / "typescript-7/bin").mkdir(parents=True)
+        (packages / "typescript-7/package.json").write_text("{}")
         fake_command(packages / "typescript-7/bin", "tsc", body)
     yield
     shutil.rmtree(root_packages)
@@ -753,13 +765,12 @@ def install_layout_package(packages: Path, origin: str) -> None:
 
 @pytest.fixture
 def root_packages(repository_copy: Path) -> Iterator[Path]:
-    """The root's node_modules as a folder of its own, with a package `layout` beside what the types step needs."""
+    """The root's node_modules as a folder of its own, with a package `layout` beside the installed ones."""
     packages = repository_copy / "node_modules"
     linked_packages = packages.readlink()
     packages.unlink()
+    link_installed_packages(packages, linked_packages)
     install_layout_package(packages, "root")
-    for name in ("typescript-7", "@typescript", "@types", "undici-types"):
-        (packages / name).symlink_to(linked_packages / name)
     yield packages
     shutil.rmtree(packages)
     packages.symlink_to(linked_packages)
@@ -821,6 +832,95 @@ def test_a_missing_root_install_is_a_broken_environment_for_the_diagram_service(
     sample.unlink()
     absent_packages.rename(root_packages)
     assert run.returncode == 75, run.stdout + run.stderr
+
+
+def empty_package(package: Path) -> None:
+    package.unlink()
+    package.mkdir()
+
+
+def install_former_version(package: Path) -> None:
+    empty_package(package)
+    (package / "package.json").write_text('{"version": "0.0.1"}')
+
+
+@pytest.fixture
+def worktree(repository_copy: Path, tmp_path: Path) -> Iterator[Path]:
+    """A worktree with a whole install of its own, whose change reaches the diagram service's types alone."""
+    worktree = tmp_path / "worktree"
+    git(repository_copy, "worktree", "add", "-q", "--detach", str(worktree))
+    link_installed_packages(worktree / "node_modules", REPOSITORY / "node_modules")
+    change_files(worktree, "src/c4/server.ts")
+    yield worktree
+    git(repository_copy, "worktree", "remove", "--force", str(worktree))
+
+
+def fake_install(worktree: Path, body: str) -> None:
+    """Lets `bun install` of a run in *worktree* do what *body* says."""
+    home = worktree.parent / "home"
+    home.mkdir()
+    fake_command(home, "bun", f'[[ $1 == install ]] || exec {shutil.which("bun")} "$@"\n{body}')
+
+
+PACKAGE_FAULTS = pytest.mark.parametrize(
+    ("package", "damage"),
+    [("typescript-7", empty_package), ("zod", Path.unlink), ("merge-queue", Path.unlink)],
+    ids=["emptied package", "absent package", "missing workspace link"],
+)
+
+
+@PACKAGE_FAULTS
+def test_a_worktree_repairs_an_incomplete_install(worktree, package, damage) -> None:
+    damaged = worktree / "node_modules" / package
+    damage(damaged)
+    fake_install(worktree, f"rm -rf {damaged}; ln -s {REPOSITORY}/node_modules/{package} {damaged}")
+
+    run = gates_result(worktree, "--changed", "types")
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert (damaged / "package.json").is_file()
+
+
+@PACKAGE_FAULTS
+@pytest.mark.parametrize("install", ["exit 1", "exit 0"], ids=["failed install", "install without effect"])
+def test_an_incomplete_install_nothing_repairs_is_a_broken_environment(worktree, package, damage, install) -> None:
+    damage(worktree / "node_modules" / package)
+    fake_install(worktree, install)
+
+    run = gates_result(worktree, "--changed", "types")
+
+    assert run.returncode == 75, run.stdout + run.stderr
+    assert f"node_modules/{package}" in run.stdout
+    assert "bun install --frozen-lockfile`" in run.stdout
+
+
+@PACKAGE_FAULTS
+def test_the_main_checkout_reports_an_incomplete_install_and_leaves_it(repository_copy, root_packages, package, damage) -> None:
+    damage(root_packages / package)
+    change_files(repository_copy, "src/c4/server.ts")
+
+    run = gates_result(repository_copy, "--changed", "types")
+    undo_changes(repository_copy)
+
+    assert run.returncode == 75, run.stdout + run.stderr
+    assert f"node_modules/{package}" in run.stdout
+    assert "packages.lock bun install --frozen-lockfile`" in run.stdout
+    assert not (root_packages / package / "package.json").exists()
+
+
+@pytest.mark.parametrize("has_main_same_version", [False, True], ids=["copied before main's install", "main past the lockfile"])
+def test_a_worktree_installs_when_its_copy_is_older_than_the_main_checkouts(
+    worktree, root_packages, has_main_same_version
+) -> None:
+    install_former_version(worktree / "node_modules/zod")
+    if has_main_same_version:
+        install_former_version(root_packages / "zod")
+    fake_install(worktree, 'touch "$HOME/installed"')
+
+    run = gates_result(worktree, "--changed", "types")
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert (worktree.parent / "home/installed").exists() != has_main_same_version
 
 
 PYTEST_TIMES = """

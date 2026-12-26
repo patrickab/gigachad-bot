@@ -104,12 +104,13 @@ test(
       await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall("b.txt", "b\n"), reply("added b"), asideAnswer) });
       await until(() => existsSync(`${heldBy}.asked`), STATE_WAIT_MS);
       expect(JSON.stringify(await agentSessionEntries(session))).not.toContain(COMMIT_MESSAGE_ASK);
-      await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall("c.txt", "c\n"), reply("added c")) });
+      await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall(".factory-scratch/probe.txt", "probe\n"), writeFileToolCall("c.txt", "c\n"), reply("added c")) });
       writeFileSync(heldBy, "");
       await settles(record, "done");
 
       expect(git(repo, "show", "main:b.txt")).toBe("b");
       expect(git(repo, "show", "main:c.txt")).toBe("c");
+      expect(git(repo, "ls-tree", "-r", "--name-only", "main")).not.toContain(".factory-scratch");
       expect(git(repo, "show", "main:CHANGELOG.md")).toContain("- ASIDE-ENTRY");
       // The ask the message joined is in the conversation; the one after its round was answered aside again.
       const [beforeLastReply, afterLastReply] = splitAtLast(JSON.stringify(await agentSessionEntries(session)), "added c");

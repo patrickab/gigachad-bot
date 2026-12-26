@@ -125,10 +125,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×59 | ×292 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`runCommand`](#interface-runCommand) | constant | ×59 | ×294 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
 | [`Exec`](#interface-Exec) | type | ×20 | ×106 |  | `packages/agent-factory/src/base/run.ts:87` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×13 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:101-104` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×12 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×6 | ×8 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:196-226` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:92-94` |
@@ -143,7 +143,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×59 files · ×292 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×59 files · ×294 uses
 
 ```ts
 export const runCommand: Exec
@@ -159,6 +159,14 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 export type Exec
 ```
 
+<a id="interface-CommandResult"></a>
+
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:71-85` · interface · ×7 files · ×13 uses
+
+```ts
+export interface CommandResult
+```
+
 <a id="interface-timedOut"></a>
 
 **`timedOut`** · `packages/agent-factory/src/base/run.ts:101-104` · function · ×7 files · ×7 uses
@@ -168,14 +176,6 @@ export function timedOut(what: string, ms: number): string
 ```
 
 Records that `what` ran into its limit `ms`; answers it as text for the step's error.
-
-<a id="interface-CommandResult"></a>
-
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:71-85` · interface · ×6 files · ×12 uses
-
-```ts
-export interface CommandResult
-```
 
 <a id="interface-isSandboxCall"></a>
 

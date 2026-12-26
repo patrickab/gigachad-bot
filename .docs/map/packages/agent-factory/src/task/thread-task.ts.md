@@ -19,6 +19,7 @@ Provides:
 - The Pi-shaped events of the coder's runs for the runner, each once, while they go on
 - A message refused because the wave's task is done is handed to the wave as a note
 - A block reason starting `engine: ` for a task that lost the engine, and the test the wave uses to find such tasks
+- The coder's scratch folder, which git ignores, in the leased slot before any run
 
 Invariants:
 - Only this process writes the task log, and synchronously, so an entry is on disk before any reader is told of it
@@ -82,6 +83,7 @@ Facts:
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](output-limits.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/session-inbox.ts`](session-inbox.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](tasks.ts.md)
@@ -98,14 +100,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isEngineBlock`](#interface-isEngineBlock) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:111-113` |
-| [`ENGINE_REASON_PREFIX`](#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:109` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:169-215` |
-| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:131-158` |
+| [`isEngineBlock`](#interface-isEngineBlock) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:113-115` |
+| [`ENGINE_REASON_PREFIX`](#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:111` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:171-217` |
+| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:133-160` |
 
 <a id="interface-isEngineBlock"></a>
 
-**`isEngineBlock`** · `packages/agent-factory/src/task/thread-task.ts:111-113` · function · ×2 files · ×2 uses
+**`isEngineBlock`** · `packages/agent-factory/src/task/thread-task.ts:113-115` · function · ×2 files · ×2 uses
 
 ```ts
 export function isEngineBlock(task: { state: State | null; reason: string | null; running: boolean }): boolean
@@ -113,7 +115,7 @@ export function isEngineBlock(task: { state: State | null; reason: string | null
 
 <a id="interface-ENGINE_REASON_PREFIX"></a>
 
-**`ENGINE_REASON_PREFIX`** · `packages/agent-factory/src/task/thread-task.ts:109` · constant · ×1 files · ×1 uses
+**`ENGINE_REASON_PREFIX`** · `packages/agent-factory/src/task/thread-task.ts:111` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ENGINE_REASON_PREFIX
@@ -123,7 +125,7 @@ Starts the reason of a task blocked because it lost the engine.
 
 <a id="interface-runThreadTask"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:169-215` · function · ×1 files · ×1 uses
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:171-217` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number>
@@ -134,7 +136,7 @@ left its rest, sending the inbox's lines meanwhile; resolves with the runner's e
 
 <a id="interface-ThreadTaskInput"></a>
 
-**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:131-158` · interface · ×0 files · ×0 uses
+**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:133-160` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadTaskInput

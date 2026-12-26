@@ -44,6 +44,8 @@ export function fenced(text: string | null | undefined, lang = ""): string | und
 export const row = (label: string, text: string | null | undefined | false): CardRow[] => (typeof text === "string" && text !== "" ? [{ label, text }] : []);
 /** What a runner waits for (`waitingForSlot`), empty when nothing. */
 export const slotWait = (kind: SlotWait | undefined): string => (kind === undefined ? "" : kind === "cores" ? "waits for cores" : "waits for a pi-slot");
+/** The tasks a building wave can never start, empty in any other stage and when there are none. */
+export const neverStarting = ({ stage, unreachable }: WaveView): string => (stage === "building" ? (unreachable?.join(", ") ?? "") : "");
 
 /** The actions valid now, the last row of a card an agent acts on. */
 const next = (actions: readonly string[]): CardRow => ({ label: "next", text: actions.length === 0 ? "none, it runs" : actions.join(", ") });
@@ -220,7 +222,7 @@ export function waveNoticeCard(view: WaveView, title: string, tone: CardTone, ch
       ...row("interrupted", view.interrupted && `${view.stage}, no runner lives`),
       ...row("why", [view.reason, isMultilineDetail(view) ? null : view.detail].filter((part) => part !== null).join(": ")),
       ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
-      ...row("can never start", view.stage === "building" && view.unreachable?.join(", ")),
+      ...row("can never start", neverStarting(view)),
       ...row("scouts", view.scouts.map((scout) => `${short(scout.id)} ${scout.state}`).join(", ")),
       ...row("review", reviewText(view)),
       ...row("gates failed", failedGateOf(view)?.phase),
@@ -253,7 +255,7 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
       ...row("why", [view.reason, multiline ? null : view.detail].filter((part) => part !== null).join(": ")),
       ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
       ...row("stacked on", view.stackedOn.map(short).join(", ")),
-      ...row("can never start", view.stage === "building" && view.unreachable?.join(", ")),
+      ...row("can never start", neverStarting(view)),
       ...row("scouts", view.scouts.map((scout) => `${scout.concern} ${scout.state}${scout.usage === null ? "" : ` ${dollars(scout.usage.cost)}`}`).join(", ")),
       // Parts under half a minute left out; no row before the wave built for one.
       ...row("time", view.time.total >= 30_000 && Object.entries(view.time).filter(([key, ms]) => key === "total" || ms >= 30_000).map(([key, ms]) => `${key} ${duration(ms)}`).join(" · ")),

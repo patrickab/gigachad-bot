@@ -8,6 +8,11 @@
  * - `<git dir>/pi-slot.packages.json` records per package directory the lockfile hash its `node_modules` matches:
  *   a snapshot is cloned again once it differs from the checkout's lockfile; `hooks.after_create` runs after any clone,
  *   after a drop, and in a new folder that cloned nothing
+ * - A primary with `.git/packages.lock` (installs there hold it exclusively, by convention) is cloned under that lock,
+ *   shared. Its `node_modules` may still lag behind its lockfile, so the folder then installs bun and npm packages itself
+ *   from its own lockfile: every one when it is prepared, only the cloned ones at a refresh. Without the file the clone is
+ *   trusted to match the primary's lockfile
+ * - A package directory leaves the record before it is cloned: a clone, install or hook that fails is done anew next time
  * - Preparing and refreshing look at the same package directories, the record's and the primary's current ones: a
  *   `node_modules` the primary no longer has is dropped from the slot folder too
  * - The record marks a slot folder: `refreshSlotPackages` (a gate run, a preview start) refreshes only a folder that
@@ -25,7 +30,7 @@ import { abortLeftoverRebase, git, nulList, removeWorktree } from "../base/git.t
 import type { WaveDependency } from "../answers.ts";
 import { runAfterCreate } from "../base/config.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
-import { runCommand } from "../base/run.ts";
+import { type CommandResult, runCommand } from "../base/run.ts";
 import { onPath } from "../base/spawn.ts";
 import { errorText, FactoryError, outputTail } from "../base/util.ts";
 
@@ -38,6 +43,17 @@ const PACKAGE_LOCKFILES = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-l
 /** What preparing installs into a slot folder, as `git clean` patterns a reset keeps. */
 const INSTALLED_PATHS = ["/.venv", "node_modules"];
 const PACKAGES_RECORD = "pi-slot.packages.json";
+/** Lockfile to the install that brings an existing `node_modules` to it, in place and without changing the lockfile. */
+const LOCKED_INSTALLS: Record<string, string[]> = {
+  "bun.lock": ["bun", "install", "--frozen-lockfile", "--ignore-scripts"],
+  "package-lock.json": ["npm", "install", "--no-save", "--ignore-scripts", "--prefer-offline", "--no-audit", "--no-fund"],
+};
+/** What bun answers when a manifest asks for other packages than its `bun.lock` records. */
+const BUN_FROZEN_LOCKFILE_REFUSAL = "lockfile is frozen";
+/** How long a clone waits for an install in the primary checkout. */
+const INSTALL_WAIT_SECONDS = 240;
+/** The exit code `flock` is told to answer when that wait ends without the lock. */
+const LOCK_BUSY_EXIT = 75;
 /** How deep agent-worktree looks for a `node_modules` below the primary checkout. */
 const PACKAGE_SEARCH_DEPTH = "4";
 /** The mode of a submodule's entry in git's index. */
@@ -51,11 +67,14 @@ const INDEX_LOCK_POLL_MS = 100;
 /** Package directory (relative, "." for the root) to the sha1 of the lockfile its `node_modules` matches. */
 type PackagesRecord = Record<string, string>;
 
+/** When a folder's packages are brought up to date: when it is prepared, new or reused, or while it is in use. */
+type PackagesOccasion = "new folder" | "reused folder" | "refresh";
+
 export async function prepareSlotFolder(repo: string, dir: string, checkout: SlotCheckout, dependencies?: SlotDependencies): Promise<void> {
   const isNewFolder = await checkOutFolder(repo, dir, checkout, INSTALLED_PATHS);
   await step("remove .venv", () => rm(join(dir, ".venv"), { recursive: true, force: true }));
   await step("agent-venv", () => createOverlayVenv(repo, dir));
-  await step("packages", () => preparePackages(repo, dir, isNewFolder));
+  await step("packages", () => preparePackages(repo, dir, isNewFolder ? "new folder" : "reused folder"));
   await linkSlotDependencies(dir, dependencies);
 }
 
@@ -89,7 +108,7 @@ async function linkSlotDependencies(dir: string, dependencies?: SlotDependencies
 export async function refreshSlotPackages(dir: string): Promise<string[]> {
   const folder = await slotPackagesFolder(dir);
   if (folder === null) return [];
-  return step("packages", () => refreshPackages(folder, false));
+  return step("packages", () => refreshPackages(folder, "refresh"));
 }
 
 export async function removeSlotFolder(repo: string, dir: string): Promise<void> {
@@ -126,7 +145,10 @@ async function retryWhileIndexLocked(action: () => Promise<void>): Promise<void>
 }
 
 async function run(argv: string[], cwd: string): Promise<void> {
-  const result = await runCommand(argv, { cwd });
+  assertSucceeded(argv, await runCommand(argv, { cwd }));
+}
+
+function assertSucceeded(argv: string[], result: CommandResult): void {
   if (result.exitCode !== 0 || result.killed) throw new Error(`${argv.join(" ")}: ${outputTail(result.output)}`);
 }
 
@@ -200,11 +222,16 @@ async function primaryPackageDirs(repo: string): Promise<string[]> {
   return result.stdout.split("\n").filter((line) => line !== "").map((line) => dirname(line).replace(/^\.\//, ""));
 }
 
+/** The name of the package directory's lockfile. */
+function lockfileName(packageDir: string): string | undefined {
+  return PACKAGE_LOCKFILES.find((name) => existsSync(join(packageDir, name)));
+}
+
 /** sha1 of the package directory's lockfile, "" without one. */
 async function lockfileHash(packageDir: string): Promise<string> {
-  const lockfile = PACKAGE_LOCKFILES.map((name) => join(packageDir, name)).find((path) => existsSync(path));
+  const lockfile = lockfileName(packageDir);
   if (lockfile === undefined) return "";
-  return createHash("sha1").update(await readFile(lockfile)).digest("hex");
+  return createHash("sha1").update(await readFile(join(packageDir, lockfile))).digest("hex");
 }
 
 /** A slot folder's primary checkout `repo`, the folder `dir` and where its packages record lives. */
@@ -231,9 +258,9 @@ async function readPackagesRecord(recordPath: string): Promise<PackagesRecord> {
   return existsSync(recordPath) ? JSON.parse(await readFile(recordPath, "utf8")) : {};
 }
 
-async function preparePackages(repo: string, dir: string, isNewFolder: boolean): Promise<void> {
+async function preparePackages(repo: string, dir: string, occasion: PackagesOccasion): Promise<void> {
   const recordPath = join(await git(runCommand, dir, ["rev-parse", "--absolute-git-dir"]), PACKAGES_RECORD);
-  await refreshPackages({ repo, dir, recordPath }, isNewFolder);
+  await refreshPackages({ repo, dir, recordPath }, occasion);
 }
 
 /** The package directories to look at: the record's plus the primary's current ones, so also those the primary gained or lost since; none without `agent-subvol`. */
@@ -243,11 +270,11 @@ async function packageDirsOf(repo: string, record: PackagesRecord): Promise<stri
 }
 
 /** Clones anew each package directory's `node_modules` that the record says no longer matches its lockfile and drops those the primary no longer has; the directories cloned. */
-async function refreshPackages(folder: PackagesFolder, isNewFolder: boolean): Promise<string[]> {
+async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasion): Promise<string[]> {
   const { repo, dir, recordPath } = folder;
   const record = await readPackagesRecord(recordPath);
   const packageDirs = await packageDirsOf(repo, record);
-  const mismatched: string[] = [];
+  const present: string[] = [];
   const cloned: string[] = [];
   let dropped = false;
   for (const packageDir of packageDirs) {
@@ -261,18 +288,30 @@ async function refreshPackages(folder: PackagesFolder, isNewFolder: boolean): Pr
       }
       continue;
     }
-    const checkoutHash = await lockfileHash(join(dir, packageDir));
+    present.push(packageDir);
     const modules = join(dir, packageDir, "node_modules");
-    if (!existsSync(modules) || record[packageDir] !== checkoutHash) {
+    if (!existsSync(modules) || record[packageDir] !== (await lockfileHash(join(dir, packageDir)))) {
       cloned.push(packageDir);
-      await cloneModules(join(repo, packageDir, "node_modules"), modules);
+      delete record[packageDir];
+      await writeFile(recordPath, JSON.stringify(record));
+      await cloneModules(repo, packageDir, modules);
       record[packageDir] = await lockfileHash(join(repo, packageDir));
     }
-    if (record[packageDir] !== checkoutHash) mismatched.push(packageDir);
+  }
+  // After every clone: an install in a workspace root also writes the node_modules of its members
+  if (existsSync(packagesLock(repo))) {
+    for (const packageDir of occasion === "refresh" ? cloned : present) {
+      const isInstalled = await installLockedPackages(join(dir, packageDir));
+      if (isInstalled) record[packageDir] = await lockfileHash(join(dir, packageDir));
+    }
+  }
+  const mismatched: string[] = [];
+  for (const packageDir of present) {
+    if (record[packageDir] !== (await lockfileHash(join(dir, packageDir)))) mismatched.push(packageDir);
   }
   const isNothingCloned = Object.keys(record).length === 0;
   // A snapshot cloned from another directory depth keeps its relative `link:` symlinks broken: the hook must repair them
-  const isHookDue = cloned.length > 0 || dropped || mismatched.length > 0 || (isNewFolder && isNothingCloned);
+  const isHookDue = cloned.length > 0 || dropped || mismatched.length > 0 || (occasion === "new folder" && isNothingCloned);
   if (isHookDue) {
     await runAfterCreate(runCommand, dir);
     for (const packageDir of mismatched) record[packageDir] = await lockfileHash(join(dir, packageDir));
@@ -288,9 +327,35 @@ async function dropModules(modules: string): Promise<void> {
   await rm(modules, { recursive: true, force: true });
 }
 
+/** The file installs in the primary checkout hold a `flock` on, in a repository that follows this convention. */
+const packagesLock = (repo: string): string => join(repo, ".git", "packages.lock");
+
 /** Drops `modules` (a snapshot, or the plain directory `agent-subvol drop` leaves) and clones the primary's anew. */
-async function cloneModules(primaryModules: string, modules: string): Promise<void> {
+async function cloneModules(repo: string, packageDir: string, modules: string): Promise<void> {
+  const primaryModules = join(repo, packageDir, "node_modules");
   await dropModules(modules);
-  await run(["agent-subvol", "ensure", primaryModules], dirname(modules));
-  await run(["agent-subvol", "clone", primaryModules, modules], dirname(modules));
+  await runBetweenInstalls(repo, ["agent-subvol", "ensure", primaryModules], dirname(modules));
+  await runBetweenInstalls(repo, ["agent-subvol", "clone", primaryModules, modules], dirname(modules));
+}
+
+/** Runs `argv` while no install runs in the primary checkout, as far as its installs take `packagesLock`. */
+async function runBetweenInstalls(repo: string, argv: string[], cwd: string): Promise<void> {
+  const lock = packagesLock(repo);
+  if (!existsSync(lock)) return run(argv, cwd);
+  const result = await runCommand(["flock", "-s", "-w", String(INSTALL_WAIT_SECONDS), "-E", String(LOCK_BUSY_EXIT), lock, ...argv], { cwd });
+  if (result.exitCode === LOCK_BUSY_EXIT) throw new Error(`an install in ${repo} still holds ${lock} after ${INSTALL_WAIT_SECONDS} s`);
+  assertSucceeded(argv, result);
+}
+
+/** Brings the `node_modules` of `packageDir` to its lockfile; false when `LOCKED_INSTALLS` has no install for it. */
+async function installLockedPackages(packageDir: string): Promise<boolean> {
+  const install = LOCKED_INSTALLS[lockfileName(packageDir) ?? ""];
+  if (install === undefined) return false;
+  const result = await runCommand(install, { cwd: packageDir });
+  if (result.output.includes(BUN_FROZEN_LOCKFILE_REFUSAL)) {
+    const repair = "a package.json and bun.lock disagree: repair them on the branch with `bun install` and commit bun.lock";
+    throw new Error(`${install.join(" ")}: ${repair}\n${outputTail(result.output)}`);
+  }
+  assertSucceeded(install, result);
+  return true;
 }

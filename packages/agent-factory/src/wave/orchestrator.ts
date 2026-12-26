@@ -25,9 +25,9 @@
  *   so does a wave whose holders ended (the stage's `detail` says why), told its tasks to add what it still lacks
  * - Every turn on a wave opens with what happened since the last one, oldest first (`sinceLastTurn`), before the prompt's
  *   text, so it decides knowing all of it: the supervisor's messages (`untoldMessages`), the changes of the contracts its
- *   wave lists (`untoldContractChanges`, never its own writes), the handoffs of its coders who finished
- *   (`untoldTaskHandoffs`, contract coder-handoffs: once the coder's report holds one, while its gates and review still
- *   run), its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none) and the tests a
+ *   wave lists (`untoldContractChanges`, never its own writes), the whole reports of its coders who finished
+ *   (`untoldTaskHandoffs`, contract coder-handoffs: once a report holds a labelled handoff, while its gates and review
+ *   still run, else once the task is done; one too long for a turn is cut and kept whole in a file, `fittedReport`), its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none) and the tests a
  *   coder at work repeats slowly without a pass (`untoldStuckTests`, contract test-runs); a turn that ran to
  *   its end records all of them told in one `told` event, one cut short or failed gives them again
  * - A coder's question in an orchestrated wave is a turn too (`answerQuestion`): the orchestrator answers it itself with
@@ -238,9 +238,11 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
 /** Heading of what a turn is told before its own text; the role file names it. */
 const SINCE_HEADING = "## Since your last turn (oldest first)";
 
-
-/** The handoff told for a `done` task whose coder's report holds none: the orchestrator still learns that it ended. */
+/** Told for a `done` task whose coder wrote nothing: the orchestrator still learns that it ended. */
 const NO_HANDOFF = "(no handoff)";
+
+/** The most of one coder's report a turn is told: about twice what all but one in a hundred final messages take. */
+const REPORT_MAX_CHARS = 10_000;
 
 /** A started task of the wave with its record and what its session says. */
 type StartedTask = { key: string; title: string; record: TaskRecord; summary: SessionSummary };
@@ -257,9 +259,31 @@ async function startedTasks(fold: WaveFold): Promise<StartedTask[]> {
   return started.flat();
 }
 
+/** What the coder of a `done` task leaves: its last report with a handoff and, when it wrote on after it, its final message. */
+function finalReport({ handoff, lastMessage }: SessionSummary): string {
+  if (lastMessage === null) return NO_HANDOFF;
+  return handoff === null || handoff === lastMessage ? lastMessage : `${handoff}\n\n${lastMessage}`;
+}
+
+/**
+ * The report of the task `key` as a turn is told it: one over `REPORT_MAX_CHARS` loses its middle (a handoff stands at
+ * its end) and is stored whole in the orchestrator's directory, which its `read` tool reaches.
+ */
+async function fittedReport(waveId: string, key: string, report: string): Promise<string> {
+  if (report.length <= REPORT_MAX_CHARS) return report;
+  const reportFile = join(orchestratorHome(waveId).dir, `report-${key}.md`);
+  await writeFile(reportFile, report);
+  const halfChars = REPORT_MAX_CHARS / 2;
+  // A cut can split a surrogate pair.
+  const beginning = report.slice(0, halfChars).toWellFormed();
+  const end = report.slice(-halfChars).toWellFormed();
+  const cutNote = `[Cut here: ${report.length - REPORT_MAX_CHARS} of ${report.length} characters left out, a turn is told at most ${REPORT_MAX_CHARS} of a report. The whole report is in ${reportFile}: read it with the read tool.]`;
+  return [beginning, cutNote, end].join("\n\n");
+}
+
 /**
  * The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-handoffs); `events` its log.
- * A task not cancelled has one once its report holds one, whatever its state; a `done` task without one has `NO_HANDOFF`.
+ * A task not cancelled has one once a report of its coder holds one, whatever its state; a `done` task has `finalReport`.
  */
 function untoldTaskHandoffs(tasks: readonly StartedTask[], events: readonly WaveEvent[]): { key: string; title: string; handoff: string; at: string }[] {
   const handoffs = tasks.map(({ key, title, record, summary }) => {
@@ -267,7 +291,7 @@ function untoldTaskHandoffs(tasks: readonly StartedTask[], events: readonly Wave
     // From the first report: later rounds must not restart the time a handoff has waited.
     const at = summary.handoffAt ?? summary.snapshot?.at ?? record.createdAt;
     if (state === "cancelled") return { key, title, handoff: null, at };
-    const handoff = summary.handoff ?? (state === "done" ? NO_HANDOFF : null);
+    const handoff = state === "done" ? finalReport(summary) : summary.handoff;
     return { key, title, handoff, at };
   });
   return untoldHandoffs(events, handoffs);
@@ -422,6 +446,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const { events } = wave;
     const untold = await untoldItems(wave.fold, events);
     const { messages, contractChanges, handoffs, syncMessages, stuckTests, isEmpty } = untold;
+    const fittedHandoffs = await Promise.all(handoffs.map(async (told) => ({ ...told, handoff: await fittedReport(fold.id, told.key, told.handoff) })));
     // DECISION GATE: Orchestrator tier, model and thinking: factory, by the wave's goal, stored settings and level (orchestratorAgent)
     const agent = await orchestratorAgent(fold);
     await appendWaveEvent(fold.id, { kind: "orchestrator_launch", agent, turn: turn.subject });
@@ -435,7 +460,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
-      const prompt = [...brief, ...sinceLastTurn(untold), turnPrompt.text, "", handoff.ending].join("\n");
+      const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: fittedHandoffs }), turnPrompt.text, "", handoff.ending].join("\n");
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder, ...(turn.questionTask === null ? {} : { [AGENT_VALUE.orchestratorQuestionTask]: turn.questionTask }) };
       const systemMap = { mapIndex: map.inputs.mapIndex };
       const launch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator" as const, handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, outputSchema: handoff.schema, takeHandoff, afterStep: outputNoticeHook() };
@@ -512,7 +537,7 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
   const howToRule = !isRejected && task === null
     ? "Read the output file the detail names and rule with waves.add of a fix task that names the failing tests. What you leave unruled goes to the supervisor."
     : "Rule with tasks.retry (another round, with your message), waves.add with replaces (a new task in place of the blocked one) or waves.add of a fix task. What you leave unruled goes to the supervisor.";
-  const closing = `Then end the turn with ${ORCHESTRATION_DONE_TOOL}, restating its closing in full for the code and the tasks as they stand after this ruling: the deviations, owner changes and breaking changes the wave's code does not contradict, and as decisions the ones this ruling took.`;
+  const closing = `Then end the turn with ${ORCHESTRATION_DONE_TOOL}, restating its closing in full for the code and the tasks as they stand after this ruling: the deviations, owner changes and breaking changes the wave's code does not contradict, and as decisions all that still hold, this ruling's included.`;
   const subject = task === null ? waveSubject : `Task ${task.key} (${task.id}) of wave ${fold.tag} is blocked after its rounds`;
   const prompt = [
     `${subject}; rule on it:`,

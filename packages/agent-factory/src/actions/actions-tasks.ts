@@ -248,7 +248,8 @@ export const TASKS = namespace({
       },
       // A decision only when it answers a question or a block: `actionView` makes it one with the key it answers.
       view: (result, params) => {
-        if ("queued" in result) return { ...decision(waveCard(result.wave, ""), `queued for task ${result.key} of wave ${result.wave.tag}, delivered once it starts`, params.text), kind: "action" };
+        // Not from `waveCard`: it lists every task of the wave.
+        if ("queued" in result) return card("action", "quiet", `queued for task ${result.key} of wave ${result.wave.tag}, delivered once it starts`, { tag: result.wave.tag, id: short(result.wave.id), text: params.text });
         return { ...decision(taskCard(result, ""), `sent to task ${short(result.id)}`, params.text), kind: "action" };
       },
       decides: async (params) => taskCause(await namedTaskId(params, "tasks.message"), true),
@@ -309,16 +310,18 @@ export const TASKS = namespace({
       },
     }),
     "tasks.update": action({
-      summary: "Change a task of a wave: a pending one's title, after, model, review or body, a started one's body",
+      summary: "Change a task of a wave: a pending one's title, after, files, model, review or body, a started one's body",
       help: [
         "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way",
-        "- Give at least one of title, after, model, review or a body field; each given field replaces that field whole",
+        "- Give at least one of title, after, files, model, review or a body field; each given field replaces that field whole",
         "- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid",
-        "- `after`: keys of the same wave; a cycle is invalid, one that leaves two open tasks sharing a file without an order is refused. `model`: a tier, checked against the wave's overrides",
+        "- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides",
+        "- `files`: the repository paths the task changes (a directory ends in /), as in waves.add",
+        "- An `after` or `files` that leaves two open tasks sharing a file without an order is refused",
         "- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)",
         "- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told",
         "- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed",
-        "- Refused: the wave is merged or cancelled; the task was dropped; title, after, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
+        "- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
       ].join("\n"),
       params: {
         id: opt({ ...ID, description: "The task, pending ones too; or name it by wave and key" }),
@@ -326,6 +329,7 @@ export const TASKS = namespace({
         title: opt(str()),
         ...TASK_BODY_PROPERTIES,
         after: opt(arr(str(), { description: "Keys of the same wave" })),
+        files: opt(arr(str(), { description: "Repository paths the task changes; a directory ends in /" })),
         model: opt(oneOf(WAVE_TIERS, { description: "The tier a task's coder runs on" })),
         review: opt(bool({ description: TASK_REVIEW })),
       },
@@ -337,6 +341,7 @@ export const TASKS = namespace({
         const rows = [
           ...(params.title !== undefined ? [{ label: "title", text: params.title }] : []),
           ...(params.after !== undefined ? [{ label: "after", text: params.after.join(", ") || "none" }] : []),
+          ...(params.files !== undefined ? [{ label: "files", text: params.files.join(", ") || "none" }] : []),
           ...(params.model !== undefined ? [{ label: "model", text: params.model }] : []),
           ...(params.review !== undefined ? [{ label: "review", text: params.review ? "before it merges" : "none of its own" }] : []),
           ...(result.told ? [{ label: "coder", text: "told the changed parts" }] : []),

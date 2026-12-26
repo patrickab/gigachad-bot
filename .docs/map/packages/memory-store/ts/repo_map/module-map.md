@@ -50,20 +50,20 @@ The module map is a repository's file tree with one line per file, the overview 
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](module-map/module-lines.ts.md#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 |  | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:17` |
 | [`ModuleTree`](module-map/tree.ts.md#interface-ModuleTree) | interface | ×3 | ×11 |  | `packages/memory-store/ts/repo_map/module-map/tree.ts:40-43` |
-| [`isMissingFileError`](module-map/module-lines.ts.md#interface-isMissingFileError) | function | ×3 | ×4 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` |
+| [`isMissingFileError`](module-map/module-lines.ts.md#interface-isMissingFileError) | function | ×3 | ×4 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:152-154` |
 | [`readTree`](module-map/tree.ts.md#interface-readTree) | function | ×3 | ×3 | Read the whole repository's module tree from the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:84-89` |
 | [`readTreeAt`](module-map/tree.ts.md#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:100-106` |
-| [`paragraphLine`](module-map/module-lines.ts.md#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:107-115` |
+| [`paragraphLine`](module-map/module-lines.ts.md#interface-paragraphLine) | function | ×2 | ×2 | The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:109-117` |
 | [`HEADER_READ_BYTES`](module-map/module-lines.ts.md#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | A header comment cut off by this limit has no closing mark and counts as none. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:16` |
 | [`IGNORE_FILE_NAME`](module-map/tree.ts.md#interface-IGNORE_FILE_NAME) | constant | ×1 | ×1 | The repository's own ignore file, in its root. | `packages/memory-store/ts/repo_map/module-map/tree.ts:22` |
-| [`fileHead`](module-map/module-lines.ts.md#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:145-147` |
-| [`headerComment`](module-map/module-lines.ts.md#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:128-136` |
-| [`headerLine`](module-map/module-lines.ts.md#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:139-142` |
+| [`fileHead`](module-map/module-lines.ts.md#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:147-149` |
+| [`headerComment`](module-map/module-lines.ts.md#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:130-138` |
+| [`headerLine`](module-map/module-lines.ts.md#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:141-144` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:31-33` |
 | [`isTestFile`](module-map/tree.ts.md#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:61-67` |
 | [`playCommand`](module-map/test-support.ts.md#interface-playCommand) | function | ×1 | ×2 | Put a command at `path` that `play` answers within this process; only a call from this process reaches it. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:130-135` |
 | [`readGraphFiles`](module-map/tree.ts.md#interface-readGraphFiles) | function | ×1 | ×1 | Every file of the index minus `.docs/` files and what the repository's .repomapignore excludes, test files included,… | `packages/memory-store/ts/repo_map/module-map/tree.ts:92-97` |
-| [`readHeadersAt`](module-map/module-lines.ts.md#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:160-172` |
+| [`readHeadersAt`](module-map/module-lines.ts.md#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:162-174` |
 
 **`MAX_LINE_CHARS`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:17` · constant · ×3 files · ×4 uses
 
@@ -77,7 +77,7 @@ export const MAX_LINE_CHARS
 export interface ModuleTree
 ```
 
-**`isMissingFileError`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:150-152` · function · ×3 files · ×4 uses
+**`isMissingFileError`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:152-154` · function · ×3 files · ×4 uses
 
 ```ts
 export function isMissingFileError(error: unknown): boolean
@@ -101,7 +101,7 @@ export async function readTreeAt(repositoryDir: string, commit: string): Promise
 
 The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit.
 
-**`paragraphLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:107-115` · function · ×2 files · ×2 uses
+**`paragraphLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:109-117` · function · ×2 files · ×2 uses
 
 ```ts
 export function paragraphLine(text: string): string
@@ -125,7 +125,7 @@ export const IGNORE_FILE_NAME
 
 The repository's own ignore file, in its root.
 
-**`fileHead`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:145-147` · function · ×1 files · ×1 uses
+**`fileHead`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:147-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function fileHead(bytes: Uint8Array): string
@@ -133,7 +133,7 @@ export function fileHead(bytes: Uint8Array): string
 
 The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives them.
 
-**`headerComment`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:128-136` · function · ×1 files · ×1 uses
+**`headerComment`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:130-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function headerComment(filePath: string, content: string): string | undefined
@@ -141,7 +141,7 @@ export function headerComment(filePath: string, content: string): string | undef
 
 The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped.
 
-**`headerLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:139-142` · function · ×1 files · ×1 uses
+**`headerLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:141-144` · function · ×1 files · ×1 uses
 
 ```ts
 export function headerLine(filePath: string, content: string): string | undefined
@@ -181,7 +181,7 @@ export async function readGraphFiles(repositoryDir: string): Promise<string[]>
 
 Every file of the index minus `.docs/` files and what the repository's .repomapignore excludes, test files included, sorted.
 
-**`readHeadersAt`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:160-172` · function · ×1 files · ×1 uses
+**`readHeadersAt`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:162-174` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readHeadersAt(

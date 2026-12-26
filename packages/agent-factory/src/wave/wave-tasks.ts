@@ -169,6 +169,12 @@ export function allCancelled(fold: WaveFold, states: TaskStates): boolean {
 
 // ---- validation ----
 
+/** A task's `files` value, named `where`: an array of non-empty paths, else `invalid`. */
+export function requireFileList(files: unknown, where: string): void {
+  const isPathList = Array.isArray(files) && files.every((path) => typeof path === "string" && path.trim() !== "");
+  if (!isPathList) throw new FactoryError("invalid", `${where} must be an array of repository paths (a directory ends in /)`);
+}
+
 /**
  * Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty
  * title, a body (`checkTaskBody`), `after` naming keys of the wave (existing or added), no cycle, `model` one of `WAVE_TIERS` when
@@ -191,9 +197,7 @@ export function validateTaskSpecs(raw: unknown, existing: readonly { key: string
     if (model !== null && !WAVE_TIERS.includes(model as Tier)) {
       throw invalid(`tasks[${index}].model must be a tier (${WAVE_TIERS.join(", ")}), not ${JSON.stringify(model)}`);
     }
-    if (files !== undefined && !(Array.isArray(files) && files.every((path) => typeof path === "string" && path.trim() !== ""))) {
-      throw invalid(`tasks[${index}].files must be an array of repository paths (a directory ends in /)`);
-    }
+    if (files !== undefined) requireFileList(files, `tasks[${index}].files`);
     if (review !== undefined && typeof review !== "boolean") throw invalid(`tasks[${index}].review must be true or false`);
     keys.add(key);
     if (role !== undefined && !TASK_ROLES.includes(role as TaskRole)) {

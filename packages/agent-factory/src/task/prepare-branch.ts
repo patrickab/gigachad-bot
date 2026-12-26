@@ -4,10 +4,11 @@
  * - A wave's or plan's branch, and one with merge commits of its own, gets the target merged in, never rebased: other
  *   branches hold its commits, and resolved conflicts would return
  * - No git step leaves a checkout half merged: uncommitted changes that do not apply back reset it to before, restored
+ * - A coder's scratch files (`createScratchFolder`) are ignored by git: no commit, diff or list of changed files holds them
  * - Work not to be committed is kept under `refs/factory/tasks/<task id>/unsaved/`; a failed save throws: keep the folder
  */
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import {
@@ -31,6 +32,7 @@ import { isRegisteredWorktree } from "../pool/pi-slots-folder.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { runCommand, type CommandResult, type Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
+import { SCRATCH_FOLDER } from "../agents/prompts.ts";
 import { SCOUT_SNAPSHOT_REFS } from "../agents/scouts.ts";
 import { passed, rebuild, type Task } from "./state.ts";
 import { readTask } from "./tasks.ts";
@@ -38,6 +40,13 @@ import { errorText, FactoryError, outputTail } from "../base/util.ts";
 
 /** A task as a merge takes it, also a wave or a plan landing: its agents play no part in a merge. */
 export type MergedTask = Omit<Task, "agents">;
+
+/** Creates the worktree's scratch folder; its own `.gitignore` ignores everything in it, so no shared git setting changes. */
+export async function createScratchFolder(worktree: string): Promise<void> {
+  const folder = join(worktree, SCRATCH_FOLDER);
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, ".gitignore"), "*\n");
+}
 
 /** Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). */
 export async function prepareTaskBranch(exec: Exec, root: string, task: MergedTask, protectedGlobs: string[], message = task.title): Promise<void> {

@@ -27,7 +27,7 @@ const entries = (description: string, options: { maxItems?: number } = {}) =>
 
 export const ORCHESTRATION_DONE_PARAMS = obj({
   summary: str({ description: "What the wave builds and why, short" }),
-  decisions: arr(DECISION, { minItems: 1, description: "The wave's decisions, each with the reason a later reader needs not to undo it" }),
+  decisions: arr(DECISION, { minItems: 1, description: "Every decision of the wave that still holds, each with the reason a later reader needs not to undo it; they replace those of the closing before" }),
   deviations: entries("Each requirement not met or met differently, with its reason"),
   owner_changes: entries("What the owner sees or does differently and how to try it, one line each"),
   breaking: opt(arr(str(), { description: "Removed or renamed actions, fields, events, stored formats" })),
@@ -65,8 +65,18 @@ export function decisionEntries(decisions: WaveDecision[], tool: string): WaveDe
   return decisions;
 }
 
+/** Makes `decisions` the one fact `decisions` of the wave's own contract, in place of every fact of earlier closings. */
+async function replaceDecisions(decisions: WaveDecision[], ids: { wave: string; plan: string }): Promise<void> {
+  const { tag } = (await findWave(ids.wave)).declaration;
+  const name = waveContractName(tag);
+  const [kept, ...leftovers] = await facts(ids.plan, `${CONTRACT_DIR}/${name}/decisions`);
+  const target = kept === undefined ? { op: "add", description: "The wave's decisions and their reasons" } : { op: "update", id: kept.id };
+  await writeWaveContract(ids.wave, ids.plan, name, { ...target, path: "decisions", text: decisionsFactText(decisions) });
+  for (const { id } of leftovers) await writeWaveContract(ids.wave, ids.plan, name, { op: "retire", path: "decisions", id });
+}
+
 /**
- * `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers
+ * `orchestration_done`'s effect: checks the closing and stores its decisions in the wave's own contract; answers
  * the closing. Throws `invalid` for a blank summary, an entry without a valid audience or an incomplete decision.
  */
 export async function recordOrchestration(params: OrchestrationDoneParams, ids: { wave: string; plan: string }): Promise<OrchestrationClosing> {
@@ -74,10 +84,6 @@ export async function recordOrchestration(params: OrchestrationDoneParams, ids: 
   if (isBlank(summary)) throw new FactoryError("invalid", `${ORCHESTRATION_DONE_TOOL}: summary must not be empty`);
   const closing = closingOf(params);
   const decisions = decisionEntries(params.decisions, ORCHESTRATION_DONE_TOOL);
-  const { tag } = (await findWave(ids.wave)).declaration;
-  const name = waveContractName(tag);
-  const isNewFact = (await facts(ids.plan, `${CONTRACT_DIR}/${name}/decisions`)).length === 0;
-  const description = isNewFact ? { description: "The wave's decisions and their reasons" } : {};
-  await writeWaveContract(ids.wave, ids.plan, name, { op: "add", path: "decisions", ...description, text: decisionsFactText(decisions) });
+  await replaceDecisions(decisions, ids);
   return { summary, ...closing };
 }

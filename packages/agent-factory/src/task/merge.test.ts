@@ -13,10 +13,11 @@ import { readNote, repoStoreName, writeNote } from "memory-store/repo-map";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { abortLeftoverRebase, mergeWithMarkers, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
 import { STACK_SUBJECT } from "./launch.ts";
+import { SCRATCH_FOLDER } from "../agents/prompts.ts";
 import { mergeLandingCommit } from "./landing-commit.ts";
 import { commitMessageFallback } from "./commitmsg.ts";
 import { mergeTask, type MergeInput, type MergeOutcome } from "./merge.ts";
-import { commitRestingWork, rebaseWorktree } from "./prepare-branch.ts";
+import { commitRestingWork, createScratchFolder, rebaseWorktree } from "./prepare-branch.ts";
 import { pool, type Pool } from "memory-store/slot-pool";
 import { MERGE_ATTEMPTS } from "merge-queue";
 import { readRunFacts } from "../base/run-facts.ts";
@@ -174,6 +175,17 @@ describe("taskGit and the task's diff", () => {
 });
 
 describe("commitRestingWork", () => {
+  test("the commit at rest holds the coder's work but nothing of .factory-scratch/", async () => {
+    const worktree = addWorktree("task-scratch");
+    const task = await taskIn(worktree);
+    await createScratchFolder(worktree);
+    writeFileSync(join(worktree, SCRATCH_FOLDER, "probe.ts"), "probe\n");
+    writeFileSync(join(worktree, "new.txt"), "brand new\n");
+    expect(await commitRestingWork(runner.run, worktree, task)).toBeNull();
+    expect(gitIn(worktree, "show", "--name-only", "--format=", "HEAD")).toBe("new.txt");
+    expect(gitIn(worktree, "status", "--porcelain")).toBe("");
+  });
+
   test("commits a stopped task's work but its protected paths; leaves a checkout that is not ready alone", async () => {
     writeFileSync(join(repo(), "factory.yaml"), "gates: []\nprotected: [secret.txt]\n");
     writeFileSync(join(repo(), "secret.txt"), "secret\n");

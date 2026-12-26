@@ -178,6 +178,21 @@ install_frontend_deps() {
     flock "$(git -C "$root" rev-parse --absolute-git-dir)/packages.lock" uv --directory "$root" run --no-sync gigachad-install
 }
 
+# Runs an install into the root's node_modules of the checkout <root> while it holds packages.lock of the checkout's git folder,
+# like factory.yaml's `after_merge`: copies of the main checkout's node_modules wait for it. Production is a worktree with a
+# git folder, and so a lock, of its own: its launchers never wait for the deploy that restarts them.
+# Usage: hold_workspace_packages <root> <command...>
+hold_workspace_packages() {
+    local root=$1 git_folder
+    shift
+    # Nobody copies the packages of a checkout without git.
+    if ! git_folder="$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)"; then
+        "$@"
+        return
+    fi
+    flock "$git_folder/packages.lock" "$@"
+}
+
 # Installs the bun workspace of the repository root (genai-host, packages/* and src/c4: one lockfile, one node_modules)
 # when node_modules is missing or older than a manifest or the lockfile. The launchers of genai-host, the Pi engine and the
 # backend (for the C4 service) call it: a lock on the root package.json keeps two installs from running at once.
@@ -189,7 +204,7 @@ install_workspace_deps() {
     if [[ ! -d "$root/node_modules" || "$root/genai-host/package.json" -nt "$root/node_modules" \
         || "$root/package.json" -nt "$root/node_modules" || "$root/bun.lock" -nt "$root/node_modules" ]]; then
         printf 'Installing workspace deps\n'
-        (cd -- "$root" && bun install --frozen-lockfile)
+        (cd -- "$root" && hold_workspace_packages "$root" bun install --frozen-lockfile)
         touch "$root/node_modules"
     fi
     exec {lock}<&-

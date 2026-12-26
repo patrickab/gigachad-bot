@@ -161,7 +161,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | Key | What |
 |---|---|
 | `hooks.after_create` | argv lists run in every new worktree (install packages) |
-| `hooks.after_merge` | run in the primary checkout after a lockfile-changing merge |
+| `hooks.after_merge` | run in the primary checkout after a lockfile-changing merge. Installs that hold `flock .git/packages.lock` are never copied half done: with that file a pi-slot waits for them and installs its own bun and npm lockfiles |
 | `hooks.after_land` | once per landing of a plan, a lone task, or a wave or workspace on the default branch, detached, in the primary checkout; env `FACTORY_REPO`, `FACTORY_BRANCH`, `FACTORY_COMMIT`, `FACTORY_PLAN`. Its end and a refused push are a notice to the declaring session, for a workspace the `thread` stored by `workspaces.changelog`; without one nobody is told |
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
 | `task_gates` | extra commands at every task's merge, after `gates` |

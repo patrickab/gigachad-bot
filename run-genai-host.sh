@@ -65,7 +65,7 @@ pi_version="$("${GENAI_HOST_PI_BIN:-pi}" --version 2>/dev/null | awk 'END { prin
 sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$workspace_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"
 if [[ -n "$pi_version" && "$pi_version" != "$sdk_version" ]]; then
     printf 'Pi is %s, the Pi SDK %s: installing the SDK of %s\n' "$pi_version" "${sdk_version:-missing}" "$pi_version"
-    (cd -- "$genai_host_dir" && bun add --no-save --exact --minimum-release-age=0 "@earendil-works/pi-coding-agent@$pi_version" "@earendil-works/pi-ai@$pi_version") \
+    (cd -- "$genai_host_dir" && hold_workspace_packages "$workspace_dir" bun add --no-save --exact --minimum-release-age=0 "@earendil-works/pi-coding-agent@$pi_version" "@earendil-works/pi-ai@$pi_version") \
         || printf 'The Pi SDK of %s could not be installed, genai-host runs with %s\n' "$pi_version" "${sdk_version:-none}" >&2
 fi
 
