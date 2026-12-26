@@ -10,16 +10,11 @@
 
 import { Suspense, use, useSyncExternalStore, type ReactNode } from "react"
 import { App } from "./App"
-import { ServerAddressPrompt } from "@/features/settings/ServerAddress"
-import { platform } from "@/lib/platform"
+import { isServerAddressMissing, ServerAddressPrompt } from "@/features/settings/ServerAddress"
 
 /** Choosing an address reloads the app, so the answer never changes while a page lives. */
 const NEVER_CHANGES = () => () => {}
 const NEVER_RESOLVES = new Promise<never>(() => {})
-
-function isServerAddressMissing(): boolean {
-  return platform.kind === "desktop" && platform.serverOrigin() === null
-}
 
 /** Its children, or a suspension that never ends while the desktop app has no server address. */
 function WhenServerAddressChosen({ children }: { children: ReactNode }) {

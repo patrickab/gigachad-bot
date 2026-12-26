@@ -1,0 +1,2 @@
+# The Windows app build runs these from its checkout, where Git would turn the line ends into CRLF
+*.sh text eol=lf

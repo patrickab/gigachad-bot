@@ -43,6 +43,8 @@ Holds the controls with which the user decides which model answers, how much it 
 ## Imported by
 
 - [`src/frontend/app/_components/`](../app/_components.md)
+- [`src/frontend/app/m/`](../app/m.md)
+- [`src/frontend/features/mobile/sessions/`](mobile/sessions.md)
 - [`src/frontend/features/pi/`](pi.md)
 
 ## Interfaces
@@ -55,10 +57,13 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`LazyMachinesWindow`](settings/LazySettings.ts.md#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:27-30` |
 | [`LazyPromptEditor`](settings/LazySettings.ts.md#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:9-12` |
 | [`LazyStoreWindow`](settings/LazySettings.ts.md#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:19-25` |
-| [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:54-67` |
+| [`ServerAddressForm`](settings/ServerAddress.tsx.md#interface-ServerAddressForm) | function | ×1 | ×1 | Address input that stores what the user submits; the app restarts on success. | `src/frontend/features/settings/ServerAddress.tsx:22-52` |
+| [`ServerAddressGate`](settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. | `src/frontend/features/settings/ServerAddress.tsx:60-62` |
+| [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:65-78` |
 | [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:76-303` |
 | [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×4 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`effectiveReasoningEffort`](settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:42-47` |
+| [`isServerAddressMissing`](settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | Whether this is the app before its first server address: nothing may call the backend yet. | `src/frontend/features/settings/ServerAddress.tsx:55-57` |
 | [`useReasoningLevels`](settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:32-34` |
 
 **`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:18-22` · interface · ×3 files · ×10 uses
@@ -99,7 +104,23 @@ export const LazyPromptEditor
 export const LazyStoreWindow
 ```
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:54-67` · function · ×1 files · ×1 uses
+**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:22-52` · function · ×1 files · ×1 uses
+
+```tsx
+export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean })
+```
+
+Address input that stores what the user submits; the app restarts on success.
+
+**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:60-62` · function · ×1 files · ×2 uses
+
+```tsx
+export function ServerAddressGate({ children }: { children: ReactNode })
+```
+
+The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform.
+
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:65-78` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
@@ -140,6 +161,14 @@ Effort actually used for the model, derived so the stored choice survives model 
  - Model can't reason -> `none`, stored effort untouched for the next reasoning model
  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
  - Levels still loading -> stored effort, the backend drops unsupported params
+
+**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:55-57` · function · ×1 files · ×2 uses
+
+```tsx
+export function isServerAddressMissing(): boolean
+```
+
+Whether this is the app before its first server address: nothing may call the backend yet.
 
 **`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:32-34` · function · ×1 files · ×1 uses
 

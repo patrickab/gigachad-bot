@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 from starlette.websockets import WebSocket
 
-from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN
+from config import APP_ORIGINS, CORS_ORIGINS
 from lib.foundation.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
 
 if TYPE_CHECKING:
@@ -122,7 +122,7 @@ def is_trusted_origin(origin: str | None) -> bool:
     """
     if not origin:
         return False
-    if origin == DESKTOP_APP_ORIGIN:
+    if origin in APP_ORIGINS:
         return True
     if "*" not in CORS_ORIGINS:
         return origin in CORS_ORIGINS

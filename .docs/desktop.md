@@ -1,8 +1,9 @@
-# Desktop app (Linux, Tauri 2)
+# The app (Linux, Windows and Android, Tauri 2)
 
 `src/desktop/` wraps the frontend in one native window. The app holds no application logic: in production mode it
 shows the bundled static export (`src/frontend/out`), in dev mode a server's live frontend (see [Modes](#modes)), and
-talks to the server the user chooses at runtime. The frontend's only Tauri-aware code is `src/frontend/lib/platform/`.
+talks to the server the user chooses at runtime. One code base serves all systems: "desktop" in names means this app, on
+Android too, where it opens the phone UI (`/m`) and has prod mode only. The frontend's only Tauri-aware code is `src/frontend/lib/platform/`.
 
 ## What the app grants
 
@@ -16,8 +17,13 @@ talks to the server the user chooses at runtime. The frontend's only Tauri-aware
 | Updater plugin, `plugins.updater` (`pubkey`, one fixed `endpoints` URL) | `src/main.rs`, `tauri.conf.json` | Self-update from the release `desktop-latest`; the plugin itself grants nothing to the webview (no `updater:*`) |
 | App commands `desktop_update_check`, `desktop_update_install` (no arguments), permissions `allow-desktop-update-*` | `src/updates.rs`, `capabilities/default.json` | The frontend's only way to updates; see [Updates](#updates) |
 | App command `desktop_settings_set` (`{ mode?, serverOrigin? }`), permission `allow-desktop-settings-set` | `src/mode.rs`, `capabilities/default.json` | The frontend's only way to change mode and server address; see [Modes](#modes) |
-| Runtime capability `dev-server-origin` for the dev page | `src/mode.rs` | `default.json` covers the bundled page only; see [The dev page's grant](#the-dev-pages-grant) |
+| Runtime capability `dev-server-origin` for the dev page | `src/dev_mode.rs` | `default.json` covers the bundled page only; see [The dev page's grant](#the-dev-pages-grant) |
 
+- The page's origin is `tauri://localhost` on Linux and `https://tauri.localhost` on Windows and Android (`useHttpsScheme`); the
+  backend trusts both (`APP_ORIGINS` in `src/config.py`). A page on `https` cannot call a plain `http://` server except loopback, so the address form refuses one there
+- Android's side is Kotlin: `gen/android/` is committed and edited by hand (manifest, signing, `AppPlugin.kt`), only its ignored
+  files are generated
+- What differs per system lies in `tauri.windows.conf.json` and `tauri.android.conf.json`, merged over `tauri.conf.json`
 - Any other IPC command is refused by the ACL (checked: `plugin:fs|read_file` → "not allowed by ACL")
 - A new plugin or permission goes into the `desktop-app` contract first
 - Downloads use Tauri's default download handling (no dialog/fs plugin)
@@ -42,16 +48,33 @@ talks to the server the user chooses at runtime. The frontend's only Tauri-aware
 From the repository root:
 
 ```sh
-(cd src/frontend && npm run build) && (cd src/desktop && mise exec -- cargo tauri build)
+(cd src/frontend && npm run build) && (cd src/desktop && mise exec -- cargo tauri build --bundles deb)
+(cd src/desktop && mise exec -- ./build-appimage.sh cargo tauri)   # the AppImage, after the export
 ```
 
+- Build the AppImage only through `build-appimage.sh` (CI does too): a plain `cargo tauri build` leaves out the GStreamer
+  plugins, and the page process aborts at the first media element once a server address is stored
+- An AppImage needs at least the glibc it was built with: for another machine, build it on Ubuntu 22.04 as CI does
+- `TAURI_BUILD_CONFIG='{"version":"0.1.<n>"}'` stamps the AppImage: the committed `0.1.0` is replaced by the published
+  release at the first launch
 - The export step rewrites `src/frontend/next-env.d.ts`
   (`.next/dev/types` → `.next/types`); do not commit that change
+- Android, with JDK 21, the Android SDK and NDK 28 or newer (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`) and
+  `rustup target add aarch64-linux-android`:
+
+  ```sh
+  export ANDROID_KEYSTORE=~/.config/gigachad/android-release.jks
+  export ANDROID_KEYSTORE_PASSWORD=$(cat ~/.config/gigachad/android-release.password)
+  (cd src/desktop && mise exec -- cargo tauri android build --apk --target aarch64)   # x86_64 for the emulator
+  ```
+
+- Windows: only on Windows, `cargo tauri build` makes the NSIS installer (CI does)
+- `APP_RELEASE_BUILD=1 npm run build` exports without the type check and with Turbopack's cache: seconds instead of a minute
 - `cargo tauri build` embeds `src/frontend/out` into the binary: it fails when the export is missing, and a changed export
   needs a rebuild
 - `cargo test` in `src/desktop` needs `src/frontend/out` to exist (the build step embeds it); the desktop gate builds
   but does not run the tests
-- Cargo's target directory: `src/desktop/target/` (ignored, as is the generated `src/desktop/gen/`)
+- Cargo's target directory: `src/desktop/target/` (ignored, as is the generated `src/desktop/gen/schemas/`)
 - Output:
   - Binary: `src/desktop/target/release/gigachad-bot`
   - Bundles: `src/desktop/target/release/bundle/deb/GigaChad Bot_0.1.0_amd64.deb` and
@@ -85,7 +108,7 @@ From the repository root:
 
 | Mode | Main window loads | Menu bar | Page origin |
 |---|---|---|---|
-| `prod` (default) | The bundled export | None | `tauri://localhost` |
+| `prod` (default) | The bundled export | None | `tauri://localhost`, on Windows and Android `https://tauri.localhost` |
 | `dev` | The entered server origin's root, after a probe | "Desktop › Switch to production mode" | The server origin itself |
 
 - Dev mode is for a server that serves the frontend and `/api` on one origin (a dev instance's `next dev`): frontend
@@ -95,7 +118,7 @@ From the repository root:
   - A failed probe (unreachable, error status, no HTML such as an API-only backend, timeout) shows an error view with
     the origin, the reason and a "Switch to production mode" link; the reason is also logged on stderr
   - Loading and error views are the Tauri side's own pages; the export has none
-- Every page load (bundled or remote) gets `window.__GIGACHAD_DESKTOP__ = { mode, serverOrigin }` before its scripts
+- Every page load (bundled or remote) gets `window.__GIGACHAD_DESKTOP__ = { mode, serverOrigin, os }` before its scripts
 
 **Where the settings live**
 - `desktop-settings.json` in the app config dir (`{"mode", "serverOrigin"}`), written only by the Tauri side; never in
@@ -122,35 +145,50 @@ From the repository root:
 - `capabilities/default.json` is local only: it grants the bundled page and never a remote one
 - At startup in dev mode only, the app adds a capability for exactly the stored origin and the main window, with the
   same permissions as `default.json` (opener, notification, zoom, update and settings commands); prod adds none
-- The bare origin covers every path on it; no other host, port or scheme (tested in `src/mode.rs`)
+- The bare origin covers every path on it; no other host, port or scheme (tested in `src/dev_mode.rs`)
 - Tauri cannot remove an added capability: the restart on every change is what leaves a previous origin with no grant
 - A permission name that does not resolve panics at startup in dev mode only, so the first dev start is its check
 
 ## Updates
 
-Only the AppImage updates itself, from the rolling GitHub release `desktop-latest` of `patrickab/gigachad-bot`.
+The AppImage, the Windows installer's app and the APK update themselves from the rolling GitHub release `desktop-latest` of
+`patrickab/gigachad-bot`. The `.deb` and the raw binary never do.
+
+| System | Manifest the app reads | Asset | What happens on an update |
+|---|---|---|---|
+| Linux | `latest.json` | `gigachad-bot_<version>_amd64.AppImage` | Replaces the AppImage and relaunches |
+| Windows | `latest-windows.json` | `gigachad-bot_<version>_x64-setup.exe` | The installer runs with a progress bar only, then starts the app; per user, no administrator |
+| Android | `latest-android.json` | `gigachad-bot_<version>_arm64.apk` | Downloads at once, installs once the app was left for a minute; see below |
 
 **In the app**
-- `desktop_update_check` → `{ kind: "none" }` or `{ kind: "available", version }`; `none` also when not running from an AppImage (`.deb` and raw binary never update)
-- `desktop_update_install` checks again, downloads, verifies the signature against the built-in `pubkey`, replaces the AppImage and relaunches
-- Any failure leaves the running version and the AppImage on disk untouched and is logged on stderr (`desktop update <step> failed: <reason>`)
+- `desktop_update_check` → `{ kind: "none" }` or `{ kind: "available", version }`
+- `desktop_update_install` checks again, downloads and installs; on Linux and Windows it verifies the signature against the built-in `pubkey` first
+- Any failure leaves the installed version untouched and is logged (`desktop update <step> failed: <reason>`)
 - Trigger (`src/frontend/lib/platform/desktop.ts`): once per page load with a stored server origin, so at launch and after choosing or changing the address
-  - Silent: no prompt; on `available` a small "Updating…" pill (element id `desktop-updating`) shows and stays until the relaunch
-  - On failure: `console.warn`, the pill goes, the current version keeps running
+  - Silent: no prompt; on `available` a small "Updating…" pill (element id `desktop-updating`) shows while it works
   - Never later in a session, so a running turn is never interrupted; the browser platform has no update path
 - Works in both modes: the dev page holds the update permissions through its runtime grant
 
-**Publishing** (`.github/workflows/desktop.yml`)
-- Runs on every push to `master` touching `src/frontend/**` or `src/desktop/**`, and by `workflow_dispatch`; on `ubuntu-22.04` so the AppImage runs on newer glibc
-- Only this build produces the `.sig`: it turns on `bundle.createUpdaterArtifacts` through `--config`; the committed config leaves it off, since gate and local builds have no private key and would fail
+**Android** (`gen/android/.../AppPlugin.kt`)
+- Installing ends the app, so a downloaded update waits until the app has been away for a minute: a file chooser does not end it
+- Unasked only from Android 12 on and once "Install unknown apps" is allowed for the app: until then Android asks at every update
+- Android itself accepts only an APK signed with the installed one's key, there is no signature of ours to check
+
+**Publishing** (`.github/workflows/desktop.yml`, `.github/scripts/publish-app.sh`)
+- Runs on every push to `master` that touches the frontend, the app or its build, and by `workflow_dispatch`
+- `web` exports the frontend once, the three systems build beside it and each publishes when it is ready
 - Version `0.1.<run_number>`, injected at build time; the committed `tauri.conf.json` version stays the local-build version
-- Replaces the assets of release `desktop-latest` (the tag moves to the built commit): the `.AppImage`, its `.sig`, and `latest.json` (uploaded last)
-- The app reads `https://github.com/patrickab/gigachad-bot/releases/download/desktop-latest/latest.json`, the only endpoint
+  - Never rename the workflow file: the count restarts, and installed apps see no newer version
+- Only this build produces the `.sig`: it turns on `bundle.createUpdaterArtifacts` through `--config`; the committed config leaves it off, since gate and local builds have no private key and would fail
+- `latest.json` stays Linux's alone: AppImages installed before the other systems existed read it
 
 **Signing key**
 - Private key: passwordless, at `~/.config/gigachad/desktop-updater.key` on the host; never in the repository
 - CI reads it from the GitHub secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty) on `patrickab/gigachad-bot`
 - Public key: `plugins.updater.pubkey` in `src/desktop/tauri.conf.json`; it must match the secret, or no installed app accepts an update
+
+- Android: `~/.config/gigachad/android-release.jks` with its password in `android-release.password` beside it; in CI
+  `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Keep a backup: with a new key every phone has to uninstall the app first
 
 **Recovery**
 - An update breaks the app: download the AppImage from the `desktop-latest` release by hand (or an older build you kept), `chmod +x`, replace the installed one
@@ -193,7 +231,8 @@ Observed when launching the build under Xvfb (no GPU):
 |---|---|---|
 | `MESA-EGL: warning: DRI3 error: Could not get DRI3 device` on stderr | No DRI3 on the X server (Xvfb) | Software rendering; harmless, not seen on a desktop session with a GPU |
 | `Notification.permission` reads `default` right at page load, while `plugin:notification\|is_permission_granted` returns `true` | The plugin's shim sets `permission` once its own `is_permission_granted` call resolves | Code reading `permission` during startup sees `default` |
-| `GStreamer element autoaudiosink not found`, then the WebKitWebProcess crashes | GStreamer audio plugins missing (Arch: `gst-plugins-good`, `gst-plugin-pipewire`) | The page crashes; install the plugins |
+| `GStreamer element autoaudiosink not found`, then the WebKitWebProcess crashes | GStreamer audio plugins missing: on the host for the binary and the `.deb` (Arch: `gst-plugins-good`, `gst-plugin-pipewire`), in the bundle for an AppImage, which cannot use the host's | The page crashes; install the plugins, or build the AppImage with `build-appimage.sh` |
+| `Loading failed, error: FormatError` for the ambient video | WebKitGTK does not play it from `tauri://localhost` | The backdrop falls back to the live-drawn sea |
 | `/present` and `/share` fail when opened directly with no stored address | `getApiBase()` throws until an address is chosen | Expected: both pages are reached from inside the app |
 
 Not observed yet (hand check): downloads, the GTK file chooser, the external-link handler, notifications on a real

@@ -2,3 +2,4 @@
 [tools]
 rust = "1.100.1"
 tauri-cli = "2.13.1"
+"github:NixOS/patchelf" = "0.19.3" # linuxdeploy sets the GStreamer plugins' library paths with it

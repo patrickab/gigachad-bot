@@ -68,18 +68,18 @@ Facts:
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×7 | ×9 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:28-30` |
 | [`state_dir`](#interface-state_dir) | function | ×7 | ×10 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
+| [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×2 | ×2 |  | `src/config.py:78` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:20` |
-| [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:77` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:94` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:95` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
 | [`is_production`](#interface-is_production) | function | ×2 | ×3 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:61` |
-| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:98` |
-| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:90` |
-| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:92` |
+| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:99` |
+| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:91` |
+| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:93` |
 | [`allowed_logins`](#interface-allowed_logins) | function | ×1 | ×1 | The Tailscale logins without host access that may use the app, in lower case; empty when unset. | `src/config.py:53-56` |
-| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:80-82` |
+| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:81-83` |
 | [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:69-72` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:48-50` |
@@ -117,20 +117,20 @@ def memory_store_root() -> Path
 
 The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call.
 
+<a id="interface-APP_ORIGINS"></a>
+
+**`APP_ORIGINS`** · `src/config.py:78` · constant · ×2 files · ×2 uses
+
+```python
+APP_ORIGINS
+```
+
 <a id="interface-CORS_ORIGINS"></a>
 
 **`CORS_ORIGINS`** · `src/config.py:20` · constant · ×2 files · ×6 uses
 
 ```python
 CORS_ORIGINS
-```
-
-<a id="interface-DESKTOP_APP_ORIGIN"></a>
-
-**`DESKTOP_APP_ORIGIN`** · `src/config.py:77` · constant · ×2 files · ×2 uses
-
-```python
-DESKTOP_APP_ORIGIN
 ```
 
 <a id="interface-DOCUMENTS"></a>
@@ -143,7 +143,7 @@ DOCUMENTS
 
 <a id="interface-OLLAMA_BASE_URL"></a>
 
-**`OLLAMA_BASE_URL`** · `src/config.py:94` · constant · ×2 files · ×4 uses
+**`OLLAMA_BASE_URL`** · `src/config.py:95` · constant · ×2 files · ×4 uses
 
 ```python
 OLLAMA_BASE_URL
@@ -179,7 +179,7 @@ FACTORY_SANDBOX_VARIABLE
 
 <a id="interface-MINERU_SERVER_URL"></a>
 
-**`MINERU_SERVER_URL`** · `src/config.py:98` · constant · ×1 files · ×2 uses
+**`MINERU_SERVER_URL`** · `src/config.py:99` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU_SERVER_URL
@@ -187,7 +187,7 @@ MINERU_SERVER_URL
 
 <a id="interface-MODEL_DEFAULT_KEYS"></a>
 
-**`MODEL_DEFAULT_KEYS`** · `src/config.py:90` · constant · ×1 files · ×1 uses
+**`MODEL_DEFAULT_KEYS`** · `src/config.py:91` · constant · ×1 files · ×1 uses
 
 ```python
 MODEL_DEFAULT_KEYS
@@ -195,7 +195,7 @@ MODEL_DEFAULT_KEYS
 
 <a id="interface-TEST_MODEL"></a>
 
-**`TEST_MODEL`** · `src/config.py:92` · constant · ×1 files · ×1 uses
+**`TEST_MODEL`** · `src/config.py:93` · constant · ×1 files · ×1 uses
 
 ```python
 TEST_MODEL
@@ -213,7 +213,7 @@ The Tailscale logins without host access that may use the app, in lower case; em
 
 <a id="interface-is_cors_unsafe_for_production"></a>
 
-**`is_cors_unsafe_for_production`** · `src/config.py:80-82` · function · ×1 files · ×1 uses
+**`is_cors_unsafe_for_production`** · `src/config.py:81-83` · function · ×1 files · ×1 uses
 
 ```python
 def is_cors_unsafe_for_production() -> bool

@@ -2,6 +2,27 @@
 
 # 2026-12-26
 
+## feat(desktop): build the app for Linux, Windows and Android
+
+*Interactive session*
+
+- The GigaChad app now comes for Windows and Android as well as Linux, all from the release `desktop-latest`
+- The Linux app no longer crashes once a server address is stored
+- Installed apps update themselves: Linux and Windows at launch, Android after you leave the app
+- On Android the app opens the phone interface and asks for the server address at first start
+- On Windows and Android the app says so when a server address cannot work because it is not https
+
+<details><summary>What changed</summary>
+
+- GitHub builds Linux, Windows and Android side by side, and each publishes on its own
+- App builds reuse caches for the frontend export, Rust and the AppImage
+- The AppImage bundles a fixed list of GStreamer plugins
+- The backend also trusts the origin `https://tauri.localhost`, which Windows and Android use
+- Android releases are signed with their own key, stored as GitHub secrets
+- Signing keys reach only the build steps that sign
+
+</details>
+
 ## test(frontend): end races in findings panel and phone chat tests
 
 *Interactive session*

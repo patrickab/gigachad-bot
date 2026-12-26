@@ -57,4 +57,5 @@ Opening `/m` forwards to the sessions list, the start screen, from which a saved
 - [`src/frontend/features/mobile/sessions/`](../features/mobile/sessions.md)
 - [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
 - [`src/frontend/features/mobile/workbench/`](../features/mobile/workbench.md)
+- [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/lib/`](../lib.md)

@@ -2,6 +2,8 @@
 // serves the same app with hot reload, under `NEXT_PUBLIC_BASE_PATH` in a factory preview.
 // Turbopack bundles both, so a library fix goes into the one `turbopack` block.
 // - deploy/addresses.json lies outside Turbopack's root, so this config hands the browser code the address it needs from it
+// - `APP_RELEASE_BUILD=1` (.github/workflows/desktop.yml) skips the type check, which every change passed before it landed, and keeps
+//   Turbopack's cache in `.next/cache` for the next build
 // - `next dev` needs bun for the machine settings; a build does not read them, the hosted one has no bun
 import { execFileSync } from "node:child_process";
 import { cpSync } from "node:fs";
@@ -31,6 +33,7 @@ for (const [name, source] of Object.entries(PUBLIC_RUNTIME_FILES)) {
   cpSync(source, path.join(frontendDir, "public", name), { recursive: true });
 }
 
+const isAppReleaseBuild = process.env.APP_RELEASE_BUILD === "1";
 const localBackend = addresses.development.backend;
 
 /** The pages other than localhost that may load dev assets: this machine's tailnet, through which Tailscale Serve reaches the dev stack. */
@@ -52,7 +55,8 @@ const nextConfig = {
   reactCompiler: true,
   // The React compiler inside Turbopack instead of in some 20 Node helper processes: a third of the memory and half the CPU
   // of a cold start. A page that fails with a ReferenceError on a class name: vercel/next.js#100376.
-  experimental: { turbopackRustReactCompiler: true },
+  experimental: { turbopackRustReactCompiler: true, turbopackFileSystemCacheForBuild: isAppReleaseBuild },
+  typescript: { ignoreBuildErrors: isAppReleaseBuild },
   // A factory preview is served under a path of the preview gate (factory.yaml sets it), `appPath` reads the same variable.
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   // Inlined into the browser code, for `lib/clientSetup.ts`.
