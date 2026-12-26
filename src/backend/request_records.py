@@ -1,0 +1,198 @@
+"""Records how the backend performs (requests, socket messages, event loop stalls) and starts the records' compaction.
+
+- `RequestRecordsMiddleware` sees every request and socket, so no route records itself. It must be the outermost middleware:
+  bytes are then the ones after compression, and refusals of the inner ones are recorded too
+- Provides the areas `http.request`, `ws.sent` and `loop.stall`, and the trace: a request's `X-Trace-Id`, or a new one, is
+  the current trace while the request runs and stands in its answer. A socket has none, it is not one action
+- A name is a route template, never a path. An answer nothing routed, such as a UI file or a refusal, is `(no route)`
+- An unhandled exception is recorded as status 500: Starlette answers it outside this middleware, without the trace header
+- Socket bytes are the message's before the WebSocket compression, which the server does below ASGI
+- `compact_forever` runs `perf.compact` as a process of its own. All backends may run it: it locks itself
+- Works with `lib.foundation.perf`; `backend.server` adds the middleware and starts the jobs
+"""
+
+import asyncio
+from asyncio.subprocess import DEVNULL, PIPE
+import contextlib
+import os
+from pathlib import Path
+import re
+import sys
+from time import perf_counter
+
+from starlette.datastructures import Headers
+from starlette.requests import ClientDisconnect
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from lib.foundation.background import repeat
+from lib.foundation.perf import Action, Outcome, action, record, tally
+from lib.foundation.process_owner import owned_environment
+
+PROCESS_NAME = "backend"
+TRACE_HEADER = "x-trace-id"
+NO_ROUTE = "(no route)"
+# Frames are written with their type first. Only that place is read: a `type` further in belongs to the content.
+_MESSAGE_TYPE = re.compile(r'\{"type": ?"([A-Za-z][A-Za-z0-9_.-]{0,39})"')
+
+LOOP_TICK_SECONDS = 0.05
+LOOP_STALL_MS = 200
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+COMPACT_COMMAND = ("nice", "-n", "19", sys.executable, "-m", "perf.compact")
+COMPACT_INTERVAL_SECONDS = 60 * 60
+
+
+class RequestRecordsMiddleware:
+    """Record every HTTP answer, and every message sent over a WebSocket."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in ("http", "websocket"):
+            await self.app(scope, receive, send)
+            return
+        # FastAPI leaves the matched route in this dict. Made here, it is shared with the copies of the scope that inner
+        # middlewares pass on, such as `TransferMiddleware` for a gzip request.
+        scope.setdefault("fastapi", {})
+        if scope["type"] == "http":
+            await self._serve_request(scope, receive, send)
+        else:
+            await self.app(scope, receive, _recording_socket_send(scope, send))
+
+    async def _serve_request(self, scope: Scope, receive: Receive, send: Send) -> None:
+        with action(Headers(scope=scope).get(TRACE_HEADER)) as request_action:
+            answer = _Answer(scope, request_action)
+
+            async def send_recorded(message: Message) -> None:
+                if message["type"] == "http.response.start":
+                    message = answer.start(message)
+                await send(message)
+                if message["type"] == "http.response.body":
+                    answer.add_body(message)
+
+            try:
+                await self.app(scope, receive, send_recorded)
+            except (asyncio.CancelledError, ClientDisconnect):
+                answer.finish("cancelled")
+                raise
+            except Exception:
+                answer.fail()
+                raise
+            answer.finish("cancelled")  # without effect unless the app ended before its answer did
+
+
+class _Answer:
+    """The answer to one request, recorded once: at its last byte, an event stream at its first."""
+
+    def __init__(self, scope: Scope, request_action: Action) -> None:
+        self._scope = scope
+        self._action = request_action
+        self._started = perf_counter()
+        self._status: int | None = None
+        self._is_event_stream = False
+        self._byte_count = 0
+        self._is_recorded = False
+
+    def start(self, message: Message) -> Message:
+        """Note the status, return the message with the trace header."""
+        headers = list(message.get("headers", ()))
+        self._status = message["status"]
+        self._is_event_stream = Headers(raw=headers).get("content-type", "").startswith("text/event-stream")
+        return {**message, "headers": [*headers, (TRACE_HEADER.encode(), self._action.trace.encode())]}
+
+    def add_body(self, message: Message) -> None:
+        body = message.get("body", b"")
+        self._byte_count += len(body)
+        is_last = not message.get("more_body", False)
+        if is_last or (self._is_event_stream and body):
+            self.finish(_outcome(self._status or 200))
+
+    def fail(self) -> None:
+        self._status = self._status or 500
+        self.finish("error")
+
+    def finish(self, outcome: Outcome) -> None:
+        if self._is_recorded:
+            return
+        self._is_recorded = True
+        elapsed_ms = (perf_counter() - self._started) * 1000
+        detail: dict[str, int | bool] = {}
+        if self._status is not None:
+            detail["status"] = self._status
+        if self._is_event_stream:
+            detail["stream"] = True
+        record(
+            "http.request",
+            f"{self._scope['method']} {_route_template(self._scope)}",
+            ms=max(0.0, elapsed_ms - self._action.model_ms),  # parallel model waits add up to more than the elapsed time
+            bytes=None if self._is_event_stream else self._byte_count,
+            outcome=outcome,
+            trace=self._action.trace,
+            detail=detail,
+        )
+
+
+def _outcome(status: int) -> Outcome:
+    if status == 304:
+        return "not_modified"
+    if status >= 500:
+        return "error"
+    return "refused" if status >= 400 else "ok"
+
+
+def _route_template(scope: Scope) -> str:
+    """The matched route's path with its parameters' names. `scope["route"]` alone lacks the prefix of an included router."""
+    included = scope["fastapi"].get("effective_route_context")
+    route = getattr(included, "starlette_route", None) or included or scope.get("route")
+    return getattr(route, "path_format", NO_ROUTE)
+
+
+def _recording_socket_send(scope: Scope, send: Send) -> Send:
+    async def send_recorded(message: Message) -> None:
+        await send(message)
+        if message["type"] == "websocket.send":
+            message_type, byte_count = _describe_socket_message(message)
+            tally("ws.sent", f"{_route_template(scope)} {message_type}", byte_count)
+
+    return send_recorded
+
+
+def _describe_socket_message(message: Message) -> tuple[str, int]:
+    """The message's type and size in bytes, without parsing it."""
+    text = message.get("text")
+    if text is None:
+        return "binary", len(message.get("bytes") or b"")
+    byte_count = len(text) if text.isascii() else len(text.encode())
+    found = _MESSAGE_TYPE.match(text)
+    return found[1] if found else "other", byte_count
+
+
+async def watch_event_loop() -> None:
+    """Record every stall of the event loop from `LOOP_STALL_MS` on, short by up to one tick, until cancelled."""
+    while True:
+        started = perf_counter()
+        await asyncio.sleep(LOOP_TICK_SECONDS)
+        stall_ms = (perf_counter() - started - LOOP_TICK_SECONDS) * 1000
+        if stall_ms >= LOOP_STALL_MS:
+            record("loop.stall", PROCESS_NAME, ms=stall_ms)
+
+
+async def compact_forever() -> None:
+    """Compact the days that have ended, now and then regularly."""
+    await repeat(_compact, COMPACT_INTERVAL_SECONDS, "Compacting the performance records failed")
+
+
+async def _compact() -> None:
+    process = await asyncio.create_subprocess_exec(
+        *COMPACT_COMMAND, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stdout=DEVNULL, stderr=PIPE
+    )
+    try:
+        _, errors = await process.communicate()
+    except asyncio.CancelledError:
+        with contextlib.suppress(ProcessLookupError):
+            process.terminate()
+        await process.wait()
+        raise
+    if process.returncode != 0:
+        raise RuntimeError(f"perf.compact ended with status {process.returncode}: {errors.decode(errors='replace')}")
