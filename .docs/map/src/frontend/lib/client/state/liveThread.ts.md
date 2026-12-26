@@ -18,7 +18,7 @@ Provides:
 - Once the reader scrolled up, the next older page is read without being shown, so asking for it shows it at once and the one after it is read
 
 Invariants:
-- Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it
+- Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it, so none is lost or doubled
 - Each kind of read has a generation counter, and an outdated answer is dropped
 - An ended turn is counted into the usage sums when it arrives, not with its batch, so it is never added to sums read after it
 - A waiting retry ends with a newer reload and with the last release, so no timer outlives the holders
@@ -28,15 +28,14 @@ State:
 - A module-level registry of threads; entries stay registered after release, with their state reset
 
 Facts:
-- Events the socket never delivered are not detected: the transcript is read again only on a reload
 - An open dialog is neither read nor kept by a reload: only a dialog event sets it again
 - A reload that failed with a 5xx or without a connection is tried again after 0.5 s, doubled per failure up to 15 s; after a 4xx the thread stays unloaded until another reload succeeds
 - A failed read of UI parts or tool status does not fail the reload: it only sets `error` and is not retried by itself
-- A summary read clears `error` only after a socket error; the error of another failed read stays until a reload succeeds, except an older-page error that a later page read clears
+- A summary read clears `error` only after a socket error; the error of any other failed read stays until a reload succeeds
 - Events are applied in one batch per display frame, so a burst of deltas renders once
 - 409 from checkpoints or pending messages means the harness lacks them and reads as none; a failed context-usage read is ignored
-- Notices show for a fixed duration and come only from live events and tool notices, so a reload never repeats them
-- An imported thread's history is read again on every summary change and shown once every transcript page is loaded
+- Notices show for 6 s and come only from live events, so a reload never repeats them
+- An imported thread's earlier history is read again on every summary change; it holds items for a read-only import, while the engine's transcript holds the whole session of an import that can be continued
 - A new or forked thread is seeded with its summary, so its first view is not empty while the subscription reads
 - UI parts and tool status are kept across reloads and placed again, so they do not wait for their re-read
 - The agent's activity is cleared while the connection is not open; the next subscription brings the current one

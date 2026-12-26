@@ -2,12 +2,15 @@
 // frames, who holds control of it, and the owner's mouse and keyboard input.
 // - One socket per open session; the backend relays it unchanged to genai-host, which relays agent-browser's screencast
 // - Every frame is acked (`{type:"ack", seq}`) once the listener has drawn it: agent-browser paces its frames on the acks
+// - Unless this socket holds control it asks for at most `WATCHING_MAX_FPS` frames per second
+// - While the app is hidden the drawn frame's ack is held, so no further frame comes; it goes out once the app is visible again
 // - Input goes out only while the last `gigachad.status` says this socket holds control; otherwise it is dropped here
 // - Reconnects with capped backoff until `close()`: an upstream restart (1012) or a browser that cannot start (1011, its
 //   reason is reported) is retried; a refusal of the login or thread (1008, 4404) is final
 // - Watching starts no browser: `isRunning` says whether one runs, `start()` starts it. Its idle shutdown closes the socket (1012), and
 //   the next one waits for the agent or `start()`
 // - Its own small reconnect loop rather than `connection.ts`: a browser that fails to start must not mark the whole app offline
+import { isHidden, onForeground } from "../setup"
 import { threadBrowserUrl } from "../urls"
 
 export type BrowserHolder = "agent" | "human"
@@ -61,7 +64,7 @@ export interface BrowserConnection {
 }
 
 export interface ThreadBrowserListener {
-  /** Draw `frame`; it is acked when the returned promise settles, or at once when nothing is returned. */
+  /** Draw `frame`; it counts as drawn when the returned promise settles, or at once when nothing is returned. */
   onFrame(frame: BrowserFrame): void | Promise<void>
   /** The control status; null while disconnected. */
   onStatus(status: BrowserStatus | null): void
@@ -83,6 +86,9 @@ export interface ThreadBrowserSession {
   close(): void
 }
 
+const WATCHING_MAX_FPS = 15
+/** agent-browser's `maxFps` for no limit. */
+const UNLIMITED_FPS = 0
 const INITIAL_BACKOFF_MS = 1_000
 const MAX_BACKOFF_MS = 30_000
 const POLICY_VIOLATION_CODE = 1008
@@ -137,6 +143,8 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
   let viewport: { width: number; height: number } | null = null
   let isStartDue = false
+  /** The drawn frame of the current socket whose ack waits for the app to be visible. */
+  let heldAckSeq: number | undefined
 
   function sendStart(): void {
     if (!isStartDue || !isOpen) return
@@ -152,8 +160,20 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     if (socket && isOpen) socket.send(JSON.stringify(message))
   }
 
-  function ackOnce(current: WebSocket, seq: number): void {
-    if (socket === current && isOpen) current.send(JSON.stringify({ type: "ack", seq }))
+  function sendFrameRate(): void {
+    send({ type: "config", maxFps: isHeldByYou ? UNLIMITED_FPS : WATCHING_MAX_FPS })
+  }
+
+  function ackDrawn(current: WebSocket, seq: number): void {
+    if (socket !== current) return
+    if (isHidden()) heldAckSeq = seq
+    else send({ type: "ack", seq })
+  }
+
+  function sendHeldAck(): void {
+    if (heldAckSeq === undefined || isHidden()) return
+    send({ type: "ack", seq: heldAckSeq })
+    heldAckSeq = undefined
   }
 
   function receive(current: WebSocket, data: unknown): void {
@@ -161,12 +181,14 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     if (message?.type === "frame") {
       const frame = parseFrame(message)
       if (!frame) return
-      const ack = () => ackOnce(current, frame.seq)
+      const ack = () => ackDrawn(current, frame.seq)
       Promise.resolve(listener.onFrame(frame)).then(ack, ack)
     } else if (message?.type === "gigachad.status") {
       const status = parseStatus(message)
       if (!status) return
+      const isControlChanged = status.isHeldByYou !== isHeldByYou
       isHeldByYou = status.isHeldByYou
+      if (isControlChanged) sendFrameRate()
       listener.onStatus(status)
     } else if (message?.type === "tabs") {
       listener.onPages(parsePages(message))
@@ -177,10 +199,12 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     socket = null
     isOpen = false
     isHeldByYou = false
+    heldAckSeq = undefined
     listener.onStatus(null)
     const closeReason = reason || null
     if (FINAL_CLOSE_CODES.has(code)) {
       isClosed = true
+      stopForeground()
       listener.onConnection({ state: "refused", closeReason })
       return
     }
@@ -198,6 +222,8 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       if (socket !== current) return
       isOpen = true
       listener.onConnection({ state: "open", closeReason: null })
+      // genai-host keeps it until a browser runs, so a later start needs no second one
+      sendFrameRate()
       sendViewport()
       sendStart()
     }
@@ -212,6 +238,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     }
   }
 
+  const stopForeground = onForeground(sendHeldAck)
   listener.onConnection({ state: "connecting", closeReason: null })
   connect()
 
@@ -233,6 +260,8 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     close() {
       if (isClosed) return
       isClosed = true
+      stopForeground()
+      heldAckSeq = undefined
       clearTimeout(reconnectTimer)
       const closing = socket
       socket = null

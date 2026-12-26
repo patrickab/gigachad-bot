@@ -1,6 +1,7 @@
 // The live view of an agent's browser over a fake socket.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { clientPlatform, configureClient, type ClientPlatform } from "../../setup"
 import { openThreadBrowser, type BrowserConnection, type BrowserInput, type BrowserPage, type ThreadBrowserSession } from "../threadBrowser"
 
 vi.mock("../../urls", () => ({ threadBrowserUrl: (threadId: string) => `ws://backend/threads/${threadId}/browser` }))
@@ -40,7 +41,12 @@ class FakeSocket {
 
   receive(message: object) { this.onmessage?.({ data: JSON.stringify(message) }) }
 
-  get messages(): Record<string, unknown>[] { return this.sent.map((message) => JSON.parse(message)) }
+  /** What was sent, without the frame rate limits. */
+  get messages(): Record<string, unknown>[] { return this.parsed.filter((message) => message.type !== "config") }
+
+  get frameRates(): unknown[] { return this.parsed.filter((message) => message.type === "config").map((message) => message.maxFps) }
+
+  private get parsed(): Record<string, unknown>[] { return this.sent.map((message) => JSON.parse(message)) }
 }
 
 const CLICK: BrowserInput = { type: "input_mouse", eventType: "mousePressed", x: 10, y: 20, button: "left", clickCount: 1 }
@@ -51,6 +57,15 @@ function frame(seq: number) {
 
 function status(isHeldByYou: boolean) {
   return { type: "gigachad.status", holder: isHeldByYou ? "human" : "agent", isHeldByYou, isAgentActing: false, lastAgentActionAt: null }
+}
+
+const foregroundListeners = new Set<() => void>()
+let isAppHidden = false
+let configuredPlatform: ClientPlatform
+
+function setAppHidden(isHidden: boolean): void {
+  isAppHidden = isHidden
+  if (!isHidden) for (const listener of foregroundListeners) listener()
 }
 
 const sessions: ThreadBrowserSession[] = []
@@ -68,10 +83,21 @@ function open(onFrame: () => void | Promise<void> = () => {}): { session: Thread
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal("WebSocket", FakeSocket)
+  isAppHidden = false
+  configuredPlatform = clientPlatform()
+  configureClient({
+    ...configuredPlatform,
+    isHidden: () => isAppHidden,
+    onForeground(listener) {
+      foregroundListeners.add(listener)
+      return () => foregroundListeners.delete(listener)
+    },
+  })
 })
 
 afterEach(() => {
   for (const session of sessions.splice(0)) session.close()
+  configureClient(configuredPlatform)
   FakeSocket.instances = []
   connections.length = 0
   pages.length = 0
@@ -93,6 +119,53 @@ describe("openThreadBrowser", () => {
     finishDrawing()
     await vi.advanceTimersByTimeAsync(0)
     expect(socket.messages).toEqual([{ type: "ack", seq: 1 }, { type: "ack", seq: 2 }])
+  })
+
+  it("limits the frame rate on open and again after a reconnect", () => {
+    const { socket } = open()
+    socket.receive(status(true))
+    socket.drop(1012)
+    vi.advanceTimersByTime(1000)
+    FakeSocket.instances[1]!.open()
+
+    expect(FakeSocket.instances[1]!.frameRates).toEqual([15])
+  })
+
+  it("lifts the frame rate limit while this socket holds control", () => {
+    const { socket } = open()
+
+    socket.receive(status(true))
+    socket.receive(status(true))
+    socket.receive(status(false))
+
+    expect(socket.frameRates).toEqual([15, 0, 15])
+  })
+
+  it("holds the ack while the app is hidden and sends it once when visible", async () => {
+    const { socket } = open()
+
+    setAppHidden(true)
+    socket.receive(frame(1))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(socket.messages).toEqual([])
+
+    setAppHidden(false)
+    setAppHidden(false)
+    expect(socket.messages).toEqual([{ type: "ack", seq: 1 }])
+  })
+
+  it("drops a held ack with its socket", async () => {
+    const { socket } = open()
+    setAppHidden(true)
+    socket.receive(frame(1))
+    await vi.advanceTimersByTimeAsync(0)
+
+    socket.drop(1012)
+    vi.advanceTimersByTime(1000)
+    FakeSocket.instances[1]!.open()
+    setAppHidden(false)
+
+    expect(FakeSocket.instances[1]!.messages).toEqual([])
   })
 
   it("sends input only while the status says this socket holds control", () => {
