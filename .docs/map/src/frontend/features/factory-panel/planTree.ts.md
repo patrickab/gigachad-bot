@@ -130,7 +130,7 @@ The nodes of `ids` in graph order; never walks the whole graph, which every row 
 **`planTree`** · `src/frontend/features/factory-panel/planTree.ts:268-301` · function · ×1 files · ×1 uses
 
 ```ts
-export function planTree({ plan, specifications, planPoints, points }: PlanTreeSource, graph: PlanTreeGraph): PlanTree
+export function planTree({ plan, specifications, planPoints, pointsByRecord }: PlanTreeSource, graph: PlanTreeGraph): PlanTree
 ```
 
 A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures.
