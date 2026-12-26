@@ -9,6 +9,9 @@
 - Provides `renew_login`: Pi renews one of its logins ahead of time, for the exchange between hosts (`lib.machine_sync.login_sync`)
 - Provides the sign-in calls (`list_logins`, `start_login_flow`, `login_flow`, `answer_login_flow`, `cancel_login_flow`,
   `sign_out`): genai-host's `/logins` routes (contract sign-in). An answered value travels only in the request body
+- Provides the store's calls (`library_items`, `library_item`, `install_library_item`, `add_library_connector`,
+  `remove_library_item`): genai-host's `/library/*` routes (contract library-http); installing downloads, so they wait
+  longer than other calls
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
@@ -52,6 +55,8 @@ from lib.foundation.upstream import (
 DEFAULT_URL = address("development", "genaiHost").url
 # A genai-host answer slower than this is logged, so a stall names its call.
 SLOW_SECONDS = 5.0
+# Above the 90 s after which genai-host ends a download of the store itself.
+LIBRARY_TIMEOUT_SECONDS = 120.0
 
 logger = logging.getLogger(__name__)
 LABEL = "genai-host"
@@ -353,6 +358,73 @@ async def cancel_login_flow(flow_id: str) -> None:
 
 async def sign_out(login: str) -> None:
     await send_request("POST", "/logins/sign-out", json={"login": login})
+
+
+StoreKind = Literal["agent", "skill", "connector"]
+
+
+class StoreItem(ContractModel):
+    kind: StoreKind
+    catalogue: str
+    entry: str
+    name: str
+    description: str
+    source: str
+    group: str | None
+    url: str | None
+    state: Literal["available", "installed", "update_available"]
+    installed_id: str | None
+
+
+class StoreBundleContents(ContractModel):
+    skills: list[str]
+    connectors: list[str]
+
+
+class UnappliedField(ContractModel):
+    field: str
+    text: str
+
+
+class StoreItemDetail(StoreItem):
+    contains: StoreBundleContents
+    unapplied: list[UnappliedField]
+    connection: str | None
+    logins: list[str]
+
+
+class StoreItemPage(ContractModel):
+    items: list[StoreItem]
+    next_cursor: str | None
+    notice: str | None
+
+
+async def library_items(kind: str, source: str | None, query: str | None, cursor: str | None) -> StoreItemPage:
+    """One page of the store's items of *kind*."""
+    optional = {"source": source, "query": query, "cursor": cursor}
+    params: dict[str, str | int] = {"kind": kind}
+    params.update({name: value for name, value in optional.items() if value is not None})
+    return await _request("GET", "/library/items", StoreItemPage, params=params, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail:
+    params: dict[str, str | int] = {"kind": kind, "catalogue": catalogue, "entry": entry}
+    return await _request("GET", "/library/item", StoreItemDetail, params=params, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def install_library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail:
+    body = {"kind": kind, "catalogue": catalogue, "entry": entry}
+    return await _request("POST", "/library/install", StoreItemDetail, json=body, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def add_library_connector(url: str, name: str | None) -> StoreItemDetail:
+    body = {"url": url} if name is None else {"url": url, "name": name}
+    return await _request("POST", "/library/connectors", StoreItemDetail, json=body, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def remove_library_item(installed_id: str) -> None:
+    path = f"/library/items/{quote(installed_id, safe='')}"
+    await send_request("DELETE", path, timeout=LIBRARY_TIMEOUT_SECONDS)
 
 
 async def running_terminal(thread_id: str) -> RunningTerminal | None:

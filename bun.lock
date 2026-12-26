@@ -15,6 +15,7 @@
         "@earendil-works/pi-coding-agent": "*",
         "@mozilla/readability": "^0.6.0",
         "@silvia-odwyer/photon-node": "0.3.4",
+        "agent-catalogues": "workspace:*",
         "completion-bridge": "workspace:*",
         "harness-bridge": "workspace:*",
         "linkedom": "^0.16.0",
@@ -26,6 +27,16 @@
         "@types/bun": "latest",
         "@types/turndown": "^5.0.6",
         "typescript": "^5.8.0",
+      },
+    },
+    "packages/agent-catalogues": {
+      "name": "agent-catalogues",
+      "dependencies": {
+        "harness-bridge": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^5.9.0",
       },
     },
     "packages/agent-factory": {
@@ -377,6 +388,8 @@
     "accepts": ["accepts@2.0.0", "", { "dependencies": { "mime-types": "^3.0.0", "negotiator": "^1.0.0" } }, "sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng=="],
 
     "agent-base": ["agent-base@9.0.0", "", {}, "sha512-TQf59BsZnytt8GdJKLPfUZ54g/iaUL2OWDSFCCvMOhsHduDQxO8xC4PNeyIkVcA5KwL2phPSv0douC0fgWzmnA=="],
+
+    "agent-catalogues": ["agent-catalogues@workspace:packages/agent-catalogues"],
 
     "agent-factory": ["agent-factory@workspace:packages/agent-factory"],
 

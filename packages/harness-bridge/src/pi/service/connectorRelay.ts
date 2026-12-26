@@ -6,16 +6,20 @@
 // - The login comes from `ConnectorCredentials.fetch` (`../connectorLogins.ts`), which also adds the server's own
 //   headers. Only MCP's own headers pass in either direction: never the session's token to the server, never the
 //   server's cookies or its sign-in challenge to Pi. Bodies pass as they come, so streams stay streams
+// - Trap: Bun holds an answer's status and headers back until its first body chunk, so an event stream gets an SSE
+//   comment ahead of the server's events: Pi would take a silent stream for one that never opened
 // - Trap: a server's refusal of the login (401 or 403) must not reach Pi as such, or Pi asks for a sign-in of its own.
 //   A JSON-RPC request gets one sentence as its JSON-RPC error, which Pi hands to the agent; anything else (a
 //   notification, an event stream) gets it as a 403 without a challenge. A failed `fetch` (server unreachable, login
 //   file unreadable): likewise, as a 502, after which Pi tries an event stream again
 // - A 401 can also follow a renewal that failed for a passing reason, so the sentence does not say the login is gone
-// - A stdio server needs no relay: its key joins the environment in the session's `mcp.json`
+// - A stdio server needs no relay: its key joins the environment in the session's `mcp.json`. `hasReplacedKeys` says
+//   when that copy is out of date. A login that cannot be read counts as unchanged: the running Pi keeps its key
 // - It listens from the first http server with a sign-in on, so a service without one opens no port
 // Created by `sessions.ts`, which opens one `ConnectorSession` per Pi process; `launch.ts` puts what `connect` answers
 // into the session's `mcp.json`.
 import { randomBytes } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 import { EngineError, type McpServer } from "harness-bridge";
 
@@ -31,11 +35,14 @@ const JSON_RPC_SERVER_ERROR = -32000;
 /** The headers MCP's HTTP transport uses, besides those starting with `mcp-`. */
 const PASSED_HEADERS: ReadonlySet<string> = new Set(["accept", "content-type", "last-event-id", "retry-after"]);
 const MCP_HEADER_PREFIX = "mcp-";
+const SSE_COMMENT = new TextEncoder().encode(":\n\n");
 
 /** What one Pi process may reach; `close` it once that process is gone. */
 export type ConnectorSession = {
   /** `server`, which has a `signIn`, as the session's `mcp.json` names it. */
   connect(server: McpServer): Promise<McpServer>;
+  /** Whether a stdio server's key is no longer the one `connect` put into its environment; false when unreadable. */
+  hasReplacedKeys(): Promise<boolean>;
   close(): void;
 };
 
@@ -51,13 +58,20 @@ export class ConnectorRelay {
     const token = randomBytes(TOKEN_BYTES).toString("hex");
     const session: OpenSession = { servers: new Map(), closing: new AbortController() };
     this.sessionsByToken.set(token, session);
+    const handedOutKeys: { server: McpServer; keys: Record<string, string> }[] = [];
     return {
       connect: async (server) => {
         if ("command" in server) {
-          return { ...server, env: { ...server.env, ...(await this.credentials.environment(server)) } };
+          const keys = await this.credentials.environment(server);
+          handedOutKeys.push({ server, keys });
+          return { ...server, env: { ...server.env, ...keys } };
         }
         session.servers.set(server.name, server);
         return { ...server, url: `${this.listeningUrl()}/${server.name}`, headers: { Authorization: `Bearer ${token}` } };
+      },
+      hasReplacedKeys: async () => {
+        const isReplaced = handedOutKeys.map(({ server, keys }) => this.isKeyReplaced(server, keys));
+        return (await Promise.all(isReplaced)).includes(true);
       },
       close: () => {
         this.sessionsByToken.delete(token);
@@ -68,6 +82,15 @@ export class ConnectorRelay {
 
   async close(): Promise<void> {
     await this.httpServer?.stop(true);
+  }
+
+  private async isKeyReplaced(server: McpServer, handedOut: Record<string, string>): Promise<boolean> {
+    try {
+      return !isDeepStrictEqual(await this.credentials.environment(server), handedOut);
+    } catch (error) {
+      console.error(`The login of the connector ${server.name} cannot be read: ${reasonOf(error)}`);
+      return false;
+    }
   }
 
   private listeningUrl(): string {
@@ -105,8 +128,18 @@ export class ConnectorRelay {
       const advice = "try again later, and if it still fails, its owner must sign in to it again";
       return failure(body, 403, `The connector "${server.name}" did not accept its login: ${advice}.`);
     }
-    return new Response(answer.body, { status: answer.status, headers: mcpHeaders(answer.headers) });
+    const isEventStream = answer.headers.get("content-type")?.startsWith("text/event-stream");
+    const answerBody = isEventStream && answer.body !== null ? openedAtOnce(answer.body) : answer.body;
+    return new Response(answerBody, { status: answer.status, headers: mcpHeaders(answer.headers) });
   }
+}
+
+/** `events` behind a comment line, which readers of events skip and which sends the answer's headers at once. */
+function openedAtOnce(events: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+  const commentFirst = new TransformStream<Uint8Array, Uint8Array>({
+    start: (controller) => controller.enqueue(SSE_COMMENT),
+  });
+  return events.pipeThrough(commentFirst);
 }
 
 function mcpHeaders(headers: Headers): Headers {

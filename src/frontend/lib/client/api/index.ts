@@ -4,6 +4,7 @@ export { ApiError, currentConnectionPool, leaveConnectionPool } from "../http/re
 export * from "./models"
 export * from "./system"
 export * from "./logins"
+export * from "./library"
 export * from "./chat"
 export * from "./uploads"
 export * from "./fileroots"

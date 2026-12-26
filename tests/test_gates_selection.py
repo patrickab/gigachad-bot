@@ -227,8 +227,9 @@ def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it
 def test_a_changed_package_also_has_the_types_of_its_dependents_checked(selected_steps) -> None:
     steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types", "packages")
 
-    assert type_checked_packages(steps["types"]) == ["packages/agent-factory", "packages/harness-bridge"]
-    assert "packages/agent-factory" not in steps["packages"]
+    dependents = ["packages/agent-catalogues", "packages/agent-factory"]
+    assert type_checked_packages(steps["types"]) == [*dependents, "packages/harness-bridge"]
+    assert not any(dependent in steps["packages"] for dependent in dependents)
 
 
 @pytest.mark.parametrize(

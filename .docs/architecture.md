@@ -266,6 +266,8 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 - genai-host holds no runs: they continue across restarts of genai-host and the backend, and without any client.
 - Thread events resume from a cursor sent as the socket's first frame, never in the URL.
 - A transcript's images travel as ids and are fetched one by one. Only the send that attaches an image carries it as base64.
+- The store (`/library/*`, `genai-host/src/library.ts`) joins the sources of `packages/agent-catalogues`, the machine's one library of installed items (harness-bridge's `openLibrary`), the owner's own agents and connectors added by address. A new source is added in `agent-catalogues` alone.
+  - The routes and the agents a thread can choose use the same library instance (`genai-host/src/engine/agents.ts`). In a preview, marked by `GIGACHAD_PREVIEW_MODEL` or `GIGACHAD_OWN_THREADS_FILE`, it lies in `library/` below `GIGACHAD_TOOLS_STATE_DIR`, else in `~/.local/share/gigachad/library`, which development and production share.
 - Threads of the retired engine keep their ids (`genai-host/src/engine/threadsStore.ts`): moved ones continue as a Pi session under the old id, frozen ones are read-only.
 
 ### Roles and places

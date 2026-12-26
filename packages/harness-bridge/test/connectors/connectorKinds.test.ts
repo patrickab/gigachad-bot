@@ -123,6 +123,24 @@ test("an unknown, a signed out and an expired connector are issues and leave the
   ]);
 });
 
+test("a login that cannot be read withholds its connector alone", async () => {
+  const readable = connector("fine", { connection: { type: "http", url: "https://fine.test" } });
+  const damaged = connector("damaged", { connection: { type: "http", url: "https://damaged.test" } });
+  const logins = memoryLogins({ "https://fine.test": "signed_in" });
+  const readState = logins.state;
+  logins.state = async (asked) => {
+    if (asked.name === "damaged") throw new Error("mcp-auth.json is damaged");
+    return readState(asked);
+  };
+  const { layerKind, loginKind } = connectorKinds({ sources: [memorySource([readable, damaged])], logins });
+
+  const { layer, issues } = await layerKind.apply([{ name: "fine" }, { name: "damaged" }], CONTEXT);
+
+  expect(layer.mcpServers).toMatchObject([{ name: "fine" }]);
+  expect(issues).toMatchObject([{ kind: "missing", name: "damaged" }]);
+  expect(await loginKind.list()).toMatchObject([{ state: "signed_in" }, { state: "signed_out", canSignOut: false }]);
+});
+
 test("the first source that has a name wins for the layer and the login", async () => {
   const first = connector("mail_box", { signIn: { type: "none" }, connection: { type: "http", url: "https://first.test" } });
   const second = connector("mail-box", { connection: { type: "http", url: "https://second.test" } });
@@ -146,7 +164,7 @@ test("an agent fixed to an older version uses the current login only while the c
   expect((await applyRefs([{ name: "wiki", version: "v2" }], sources, logins)).issues).toEqual([]);
   const { layer, issues } = await applyRefs([{ name: "wiki", version: "v1" }], sources, logins);
   expect(layer.mcpServers).toEqual([]);
-  expect(issues).toMatchObject([{ kind: "sign_in", text: expect.stringContaining("earlier version") }]);
+  expect(issues).toMatchObject([{ kind: "missing", text: expect.stringContaining("earlier version") }]);
 });
 
 test.each<[string, Json, number]>([

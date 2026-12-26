@@ -1592,6 +1592,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Items */
+        get: operations["get_items_api_library_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Item */
+        get: operations["get_item_api_library_item_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Install */
+        post: operations["post_install_api_library_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Connector */
+        post: operations["post_connector_api_library_connectors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/items/{installed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Item */
+        delete: operations["delete_item_api_library_items__installed_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fileroots/files": {
         parameters: {
             query?: never;
@@ -4801,6 +4886,13 @@ export interface components {
             /** Output */
             output?: string | null;
         };
+        /** ConnectorAddress */
+        ConnectorAddress: {
+            /** Url */
+            url: string;
+            /** Name */
+            name?: string | null;
+        };
         /**
          * ContextBreakdown
          * @description harness-bridge's `ContextBreakdown`: where the thread's context tokens go.
@@ -7099,6 +7191,96 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** StoreBundleContents */
+        StoreBundleContents: {
+            /** Skills */
+            skills: string[];
+            /** Connectors */
+            connectors: string[];
+        };
+        /** StoreEntry */
+        StoreEntry: {
+            /** Kind */
+            kind: string;
+            /** Catalogue */
+            catalogue: string;
+            /** Entry */
+            entry: string;
+        };
+        /** StoreItem */
+        StoreItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "skill" | "connector";
+            /** Catalogue */
+            catalogue: string;
+            /** Entry */
+            entry: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Group */
+            group: string | null;
+            /** Url */
+            url: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "available" | "installed" | "update_available";
+            /** Installedid */
+            installedId: string | null;
+        };
+        /** StoreItemDetail */
+        StoreItemDetail: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "skill" | "connector";
+            /** Catalogue */
+            catalogue: string;
+            /** Entry */
+            entry: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Group */
+            group: string | null;
+            /** Url */
+            url: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "available" | "installed" | "update_available";
+            /** Installedid */
+            installedId: string | null;
+            contains: components["schemas"]["StoreBundleContents"];
+            /** Unapplied */
+            unapplied: components["schemas"]["UnappliedField"][];
+            /** Connection */
+            connection: string | null;
+            /** Logins */
+            logins: string[];
+        };
+        /** StoreItemPage */
+        StoreItemPage: {
+            /** Items */
+            items: components["schemas"]["StoreItem"][];
+            /** Nextcursor */
+            nextCursor: string | null;
+            /** Notice */
+            notice: string | null;
+        };
         /**
          * StoredImage
          * @description Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX)
@@ -7640,6 +7822,13 @@ export interface components {
         UiPartsAnswer: {
             /** Parts */
             parts: components["schemas"]["UiPartView"][];
+        };
+        /** UnappliedField */
+        UnappliedField: {
+            /** Field */
+            field: string;
+            /** Text */
+            text: string;
         };
         /**
          * UnappliedFieldIssue
@@ -11241,6 +11430,188 @@ export interface operations {
                 "application/json": components["schemas"]["SignOutRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_items_api_library_items_get: {
+        parameters: {
+            query: {
+                kind: string;
+                source?: string | null;
+                query?: string | null;
+                cursor?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_item_api_library_item_get: {
+        parameters: {
+            query: {
+                kind: string;
+                catalogue: string;
+                entry: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_install_api_library_install_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEntry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_connector_api_library_connectors_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorAddress"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_api_library_items__installed_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                installed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

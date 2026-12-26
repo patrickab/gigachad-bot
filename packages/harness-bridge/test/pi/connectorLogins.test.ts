@@ -170,16 +170,18 @@ describe("renewal", () => {
   });
 
   const finalRefusals = [
-    { error: "invalid_grant", status: 400 },
-    { error: "bad_refresh_token", status: 200 }, // GitHub
-    { error: "invalid_refresh_token", status: 200 }, // Slack
+    { reason: "invalid_grant", reply: () => Response.json({ error: "invalid_grant" }, { status: 400 }) },
+    { reason: "invalid_grant with status 500", reply: () => Response.json({ error: "invalid_grant" }, { status: 500 }) },
+    { reason: "bad_refresh_token", reply: () => Response.json({ error: "bad_refresh_token" }) }, // GitHub
+    { reason: "invalid_refresh_token", reply: () => Response.json({ error: "invalid_refresh_token" }) }, // Slack
+    { reason: "a 401 without an error code", reply: () => new Response("refresh token revoked", { status: 401 }) },
   ];
-  for (const { error, status } of finalRefusals) {
-    test(`refused with ${error} ends as expired, and the request answers the server's 401`, async () => {
+  for (const { reason, reply } of finalRefusals) {
+    test(`refused with ${reason} ends as expired, and the request answers the server's 401`, async () => {
       const logins = piConnectorLogins({ agentDir });
       await logins.signIn(browserConnector(), owner());
       server.revokeAccessTokens();
-      server.tokenReply = () => Response.json({ error }, { status });
+      server.tokenReply = reply;
 
       const answer = await logins.fetch(serverOf(browserConnector()), request());
 
@@ -197,6 +199,15 @@ describe("renewal", () => {
 
     expect((await logins.fetch(serverOf(browserConnector()), request())).status).toBe(401);
     expect(await logins.state(browserConnector())).toBe("expired");
+  });
+
+  test("without published metadata goes past a 502 at discovery", async () => {
+    server.isMetadataPublished = false;
+    const logins = piConnectorLogins({ agentDir });
+    await logins.signIn(browserConnector(), owner());
+    server.revokeAccessTokens();
+
+    expect((await logins.fetch(serverOf(browserConnector()), request())).status).toBe(200);
   });
 
   const passingFailures = [

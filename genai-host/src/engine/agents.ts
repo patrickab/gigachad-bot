@@ -5,13 +5,17 @@
  *
  * - Consumes: harness-bridge's registry, its source of the owner's agent files, its library and `piAgentHarness`, whose
  *   global instructions file follows `PI_CODING_AGENT_DIR` of this process; the model aliases of `modelAliases.ts`; the
- *   layer kind `connectors` (contract connectors), which `server.ts` makes together with the connectors' login kind
- * - Provides: `library`; `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
+ *   layer kind `connectors` (contract connectors), which `server.ts` makes together with the connectors' login kind;
+ *   the preview model pin, `GIGACHAD_OWN_THREADS_FILE` and the tool state folder, which place a preview's library
+ * - Provides: `library`, also for the store's routes (`../library.ts`); `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
  *   turn-start refresh (`threadSetup.ts`). `roleDefinition.ts` resolves a thread's place with the agent they answer
  *
  * Invariants:
  * - The ref holds the id and version alone: it enters the config version, which a stored name must not change
+ * - A preview never opens the owner's library: what is tried in its store stays its own. A review preview shows itself
+ *   by its pinned model, a workspace's live preview, which pins none, by its own-threads file
  */
+import { join } from "node:path";
 import {
   createAgentRegistry,
   EngineError,
@@ -27,11 +31,25 @@ import {
   type LayerKind,
 } from "harness-bridge";
 import { piAgentHarness } from "harness-bridge/pi";
+import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { isRecord } from "../json.ts";
+import { toolsStateDir } from "../tools/process.ts";
 import { createModelOf } from "./modelAliases.ts";
 
-/** The agents, skills and connectors installed on this machine; nothing is read until asked. */
-export const library = openLibrary();
+/** Where a preview's genai-host keeps its own library; undefined: the machine's. */
+export function libraryDirectory(
+  previewModel: string | undefined,
+  ownThreadsFile: string | undefined,
+  stateDirectory: string,
+): string | undefined {
+  const isPreview = previewModel !== undefined || Boolean(ownThreadsFile);
+  return isPreview ? join(stateDirectory, "library") : undefined;
+}
+
+/** The agents, skills and connectors installed on this machine, or in this preview; nothing is read until asked. */
+export const library = openLibrary({
+  directory: libraryDirectory(PREVIEW_MODEL, process.env.GIGACHAD_OWN_THREADS_FILE, toolsStateDir),
+});
 
 /** The agent of a thread as the backend stores it; `name` as it was at the thread's start. */
 export type ThreadAgent = { id: string; version: string | null; name: string };

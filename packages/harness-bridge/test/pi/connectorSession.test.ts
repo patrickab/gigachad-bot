@@ -107,6 +107,50 @@ test(
   TEST_TIMEOUT_MS,
 );
 
+test(
+  "a replaced key restarts the session's Pi with it, and the ended process's token opens nothing",
+  async () => {
+    const signIn = { type: "key", environmentVariable: "NOTES_KEY" } as const;
+    const local: Connector = { name: "local", label: "Local", description: "", connection: { type: "stdio", command: "/bin/true", args: [] }, signIn };
+    const agent: AgentDefinition = {
+      systemPrompt: "",
+      tools: [],
+      mcpServers: [
+        { name: "notes", url: connectorServer.openUrl, signIn: { type: "key", header: "x-api-key", prefix: "" } },
+        { name: local.name, command: "/bin/true", args: [], signIn },
+      ],
+      skills: [],
+      contextFiles: [],
+    };
+    await enterKey(local, "first-key");
+    const session = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+    const launchedServers = async () => {
+      const path = join(sessionLaunchPaths(stateDir, session.id).agentDir, "mcp.json");
+      return JSON.parse(await readFile(path, "utf8")).mcpServers;
+    };
+    const runTurn = async () => engine.awaitTurn(await engine.send(session.id, { message: [{ type: "text", text: "Go on" }] }));
+
+    await runTurn();
+    const first = await launchedServers();
+    await enterKey(local, "second-key");
+    await runTurn();
+
+    expect(first.local.env).toEqual({ NOTES_KEY: "first-key" });
+    expect((await launchedServers()).local.env).toEqual({ NOTES_KEY: "second-key" });
+    const withEndedToken = await fetch(first.notes.url, { method: "POST", headers: first.notes.headers, body: "{}" });
+    expect(withEndedToken.status).toBe(401);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+function enterKey(connector: Connector, key: string): Promise<void> {
+  return piConnectorLogins({ agentDir }).signIn(connector, {
+    signal: AbortSignal.timeout(TEST_TIMEOUT_MS),
+    ask: async () => key,
+    show: () => {},
+  });
+}
+
 /** Signs in as an owner whose browser opens the page on this machine. */
 function signIn(connector: Connector): Promise<void> {
   return piConnectorLogins({ agentDir }).signIn(connector, {

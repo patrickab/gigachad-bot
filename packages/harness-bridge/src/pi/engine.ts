@@ -276,14 +276,20 @@ export class PiEngine implements Engine {
 
 /** A method of its own for what an older service would ignore, so it rejects `outdated` instead. */
 function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): ServiceMethod<CreateSessionInput, SessionSummary> {
+  if (hasConnectorServer(agent)) return SET_AGENT_METHODS.createSessionWithConnectors;
   if (hasServerToolList(agent)) return TOOL_LIMIT_METHODS.createSessionWithServerTools;
   if (hasStepHook) return STEP_HOOK_METHODS.createSession;
   return agent.toolLimit === undefined ? SESSION_METHODS.createSession : TOOL_LIMIT_METHODS.createSession;
 }
 
 function setAgentMethod(agent: AgentDefinition): ServiceMethod<SetAgentInput, void> {
+  if (hasConnectorServer(agent)) return SET_AGENT_METHODS.setAgentWithConnectors;
   if (hasServerToolList(agent)) return TOOL_LIMIT_METHODS.setAgentWithServerTools;
   return agent.toolLimit === undefined ? SET_AGENT_METHODS.setAgent : TOOL_LIMIT_METHODS.setAgent;
+}
+
+function hasConnectorServer(agent: AgentDefinition): boolean {
+  return agent.mcpServers.some((server) => server.signIn !== undefined || server.isOnDemand === true);
 }
 
 function hasServerToolList(agent: AgentDefinition): boolean {

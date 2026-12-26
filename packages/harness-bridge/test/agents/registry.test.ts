@@ -87,6 +87,11 @@ const TOOL_LISTS: { title: string; names: string[]; layer: object; unapplied?: s
     names: ["linear/list_issues", "linear/get_issue"],
     layer: { mcpTools: { linear: ["list_issues", "get_issue"] } },
   },
+  {
+    title: "tools of one connector spelled both ways",
+    names: ["mail-box/read_mail", "mail_box/list_mail"],
+    layer: { mcpTools: { "mail-box": ["read_mail", "list_mail"] } },
+  },
   { title: "an unknown name", names: ["read", "juggle"], layer: { tools: ["read"] }, unapplied: "juggle" },
   { title: "a built-in tool nothing provides", names: ["bash"], layer: {}, unapplied: "bash" },
   { title: "an empty list", names: [], layer: {} },

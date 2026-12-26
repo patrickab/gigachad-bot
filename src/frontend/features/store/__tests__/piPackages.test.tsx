@@ -6,8 +6,7 @@ const api = vi.hoisted(() => ({ fetchPiPackages: vi.fn() }))
 vi.mock("@/lib/client/api", () => api)
 
 import { StoreWindow } from "../StoreWindow"
-import { STORE_TABS } from "../storeTabs"
-import { webUrl } from "../piPackages"
+import { PI_PACKAGES_TAB, webUrl } from "../piPackages"
 
 function hit(name: string, monthly: number, date: string) {
   const links = { repository: `git+https://github.com/me/${name}.git` }
@@ -33,7 +32,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 async function openPiPackages() {
-  render(<StoreWindow tabs={STORE_TABS} onClose={() => {}} />)
+  render(<StoreWindow tabs={[PI_PACKAGES_TAB]} onClose={() => {}} />)
   await screen.findByRole("option", { name: /pi-small/ })
 }
 
@@ -94,7 +93,7 @@ describe("Pi packages tab", () => {
       signal.addEventListener("abort", () => reject(signal.reason))
     }))
 
-    render(<StoreWindow tabs={STORE_TABS} onClose={() => {}} />)
+    render(<StoreWindow tabs={[PI_PACKAGES_TAB]} onClose={() => {}} />)
 
     expect(await screen.findByRole("option", { name: /pi-small/ }, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.queryByLabelText("Installed")).toBeNull()

@@ -13,7 +13,9 @@
 //   process, which waits for no turn; the lock is taken by bare id, so a terminal Pi holding the session refuses
 //   nothing either
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SET_AGENT_METHODS`. `toolLimit.ts` serves
-// a definition with a tool limit through `replaceSetup`.
+// a definition with a tool limit through `replaceSetup`. A definition with a connector's server comes through methods
+// of its own, `createSession` included: an older service rejects them `outdated`, where it would reach the server
+// without the login.
 import { isDeepStrictEqual } from "node:util";
 
 import type { AgentDefinition, Json } from "harness-bridge";
@@ -50,6 +52,8 @@ const setAgent: OperationGroup = {
   ...OPERATIONS.setAgent,
   register: ({ service, sessions }) => {
     service.registerMethod(SET_AGENT_METHODS.setAgent, (input) => replaceSetup(sessions, input));
+    service.registerMethod(SET_AGENT_METHODS.createSessionWithConnectors, (input) => sessions.createSession(input));
+    service.registerMethod(SET_AGENT_METHODS.setAgentWithConnectors, (input) => replaceSetup(sessions, input));
   },
 };
 

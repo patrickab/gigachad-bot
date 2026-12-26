@@ -13,7 +13,8 @@
  *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
  *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
  *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account), and
- *   `connector`, the library's connectors, whose layer kind the engine bridge gives to agents (contract connectors)
+ *   `connector`, the library's connectors, whose layer kind the engine bridge gives to agents (contract connectors);
+ *   the store of agents, skills and connectors, `/library/*` (`library.ts`, contract library-http)
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
@@ -35,7 +36,8 @@
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import { connectorKinds, SignInRefused, type SessionId } from "harness-bridge";
+import { openCatalogues } from "agent-catalogues";
+import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
 import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
@@ -47,6 +49,7 @@ import { renewLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { handleExplorations } from "./explorations.ts";
+import { createLibraryRoutes, type LibraryRoutes } from "./library.ts";
 import { createLogins, type Logins } from "./logins.ts";
 import { handleMemory } from "./memory/routes.ts";
 import {
@@ -75,6 +78,8 @@ export type ServerOptions = {
   browserSessions?: BrowserStreamSessions;
   /** Serves `/logins` and the sign-in below it; without it those paths answer 404. */
   logins?: Logins;
+  /** Serves `/library/*`; without it those paths answer 404. */
+  libraryRoutes?: LibraryRoutes;
 };
 
 type SocketData = EngineSocketData | BrowserStreamSocketData;
@@ -148,6 +153,7 @@ export function startServer({
   tools,
   browserSessions,
   logins,
+  libraryRoutes,
 }: ServerOptions): Server<SocketData> {
   const browser = browserSessions && createBrowserStream(browserSessions);
   return Bun.serve<SocketData>({
@@ -172,6 +178,7 @@ export function startServer({
         (await handleMemory(request, url)) ??
         (await handleExplorations(request, url)) ??
         (await logins?.handle(request, url)) ??
+        (await libraryRoutes?.handle(request, url)) ??
         (await tools?.handle(request, url)) ??
         new Response("not found", { status: 404 });
       // The engine bridge logs its slow calls itself, by method.
@@ -244,6 +251,7 @@ if (import.meta.main) {
       claudeAccountLogin((login) => storeClaudeAccount(requestBackend, login)),
       connectors.loginKind,
     ]),
+    libraryRoutes: createLibraryRoutes({ library, catalogues: openCatalogues(), ownAgents: ownAgentSource() }),
   });
   console.log(`genai-host listening on http://${server.hostname}:${server.port}`);
   watchEventLoop();

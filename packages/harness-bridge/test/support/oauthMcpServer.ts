@@ -10,6 +10,8 @@ export type OAuthMcpServer = {
   tokenReply: (() => Response) | undefined;
   /** Replaces the answer of `/mcp` to a request with a valid token. */
   mcpReply: ((request: Request) => Promise<Response>) | undefined;
+  /** False: the authorization server's metadata addresses answer 502. */
+  isMetadataPublished: boolean;
   /** Renewals granted so far. */
   renewalCount: number;
   /** Client credentials of the last token request. */
@@ -60,6 +62,7 @@ export function startOAuthMcpServer(): OAuthMcpServer {
         case "/metadata":
           return Response.json({ resource: `${origin}/mcp`, authorization_servers: [origin] });
         case "/.well-known/oauth-authorization-server":
+          if (!state.isMetadataPublished) return new Response("bad gateway", { status: 502 });
           return Response.json({
             issuer: origin,
             authorization_endpoint: `${origin}/authorize`,
@@ -94,6 +97,7 @@ export function startOAuthMcpServer(): OAuthMcpServer {
     tokenLifetimeSeconds: 3600,
     tokenReply: undefined,
     mcpReply: undefined,
+    isMetadataPublished: true,
     renewalCount: 0,
     lastClient: undefined,
     revokeAccessTokens: () => accessTokens.clear(),

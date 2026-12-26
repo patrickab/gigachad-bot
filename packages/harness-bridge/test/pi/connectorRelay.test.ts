@@ -78,16 +78,30 @@ test("a streamed answer arrives piece by piece", async () => {
 
   void writer.write(encoder.encode("data: 1\n\n"));
   const reader = (await post(linear)).body!.getReader();
-  const pieces: string[] = [];
-  for (const next of ["data: 2\n\n", undefined]) {
-    // The next piece is only sent once this one arrived.
-    pieces.push(new TextDecoder().decode((await reader.read()).value));
-    if (next !== undefined) void writer.write(encoder.encode(next));
-  }
+  const readPiece = async () => new TextDecoder().decode((await reader.read()).value);
+  // The relay's comment comes first, alone or in one chunk with the server's first piece.
+  let opening = await readPiece();
+  while (!opening.endsWith("data: 1\n\n")) opening += await readPiece();
+  // The next piece is only sent once the first one arrived.
+  void writer.write(encoder.encode("data: 2\n\n"));
+  const second = await readPiece();
   await writer.close();
 
-  expect(pieces).toEqual(["data: 1\n\n", "data: 2\n\n"]);
+  expect([opening, second]).toEqual([":\n\ndata: 1\n\n", "data: 2\n\n"]);
   expect((await reader.read()).done).toBe(true);
+});
+
+test("an event stream is answered before the server sends its first event", async () => {
+  const silent = () => new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } });
+  const quiet = new ConnectorRelay({ ...credentials, fetch: async () => silent() });
+  try {
+    const answered = await post(await quiet.openSession().connect(connector("linear")));
+
+    expect(answered.status).toBe(200);
+    await answered.body!.cancel();
+  } finally {
+    await quiet.close();
+  }
 });
 
 test("without a token or with another session's, nothing is forwarded", async () => {
@@ -151,4 +165,20 @@ test("a stdio server's key joins its own environment", async () => {
   const server: McpServer = { name: "local", command: "/bin/server", args: [], env: { MODE: "read" }, signIn };
 
   expect(await relay.openSession().connect(server)).toMatchObject({ env: { MODE: "read", API_KEY: "the-key" } });
+});
+
+test("a stdio server's key whose login cannot be read counts as not replaced", async () => {
+  let isReadable = true;
+  const unreadable = new ConnectorRelay({
+    ...credentials,
+    environment: async () => {
+      if (!isReadable) throw new Error("damaged login file");
+      return { API_KEY: "the-key" };
+    },
+  });
+  const session = unreadable.openSession();
+  await session.connect({ name: "local", command: "/bin/server", args: [] });
+  isReadable = false;
+
+  expect(await session.hasReplacedKeys()).toBe(false);
 });

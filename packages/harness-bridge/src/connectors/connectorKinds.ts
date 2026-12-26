@@ -2,6 +2,7 @@
 // the layer kind `connectors`, which gives an agent the MCP servers it names, and the login kind `connector`.
 // - Of several sources the first that has a name wins, for the layer and for the login alike
 // - A login is that of a connector's current version; an older version with the same connection uses it too
+// - A login that cannot be read withholds its connector alone: an issue for the agent, a note in the list of logins
 // - A browser connector without a login is asked once whether it needs one, since outside bundles often give only an
 //   address. The answers live as long as the kinds: make them once per process
 // - Nothing here names a harness: it keeps the logins behind `ConnectorLogins`
@@ -22,7 +23,7 @@ const LONGEST_WAIT_MS = 2_000;
 const RETRY_AFTER_MS = 60_000;
 
 /** `open`: nothing is stored and the server needs no login. */
-type LoginState = Login["state"] | "open";
+type LoginState = Login["state"] | "open" | "unreadable";
 type ServerOrIssue = { server: McpServer } | { issue: AgentIssue };
 /** `isOpen` is false until the server has said otherwise. */
 type ServerQuestion = { isOpen: boolean; askAgainAt: number; answeredOrWaited: Promise<void> };
@@ -36,7 +37,14 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
   const isOpenServer = openServerMemory();
 
   async function loginState(connector: Connector): Promise<LoginState> {
-    const state = await logins.state(connector);
+    let state: Login["state"];
+    try {
+      state = await logins.state(connector);
+    } catch (error) {
+      // An `EngineError` of the logins is free of secrets; the rest of the agent and the other logins go on.
+      console.error(`The login of the connector ${connector.name} could not be read:`, error);
+      return "unreadable";
+    }
     const isOpen = state === "signed_out" && (await isOpenServer(connector));
     return isOpen ? "open" : state;
   }
@@ -51,8 +59,12 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
 
     const state = await loginState(connector);
     if (state === "signed_in" || state === "open") return { server: mcpServerOf(connector) };
+    if (state === "unreadable") {
+      const text = `The login of ${connector.label} could not be read, so the agent runs without it.`;
+      return { issue: missingIssue(connector, text) };
+    }
     const current = await findConnector({ name: connector.name }, sources);
-    return { issue: signInIssue(connector, state, current) };
+    return { issue: withheldIssue(connector, state, current) };
   }
 
   /** The current connector of that name when it has a login. */
@@ -141,33 +153,41 @@ function mcpServerOf({ name, description, connection, signIn }: Connector): McpS
   };
 }
 
+function missingIssue({ name }: Connector, text: string): AgentIssue {
+  return { kind: "missing", layer: LAYER, name, text };
+}
+
 /** `current`: the connector the owner can sign in to, null when the name has none any more. */
-function signInIssue(connector: Connector, state: "signed_out" | "expired", current: Connector | null): AgentIssue {
+function withheldIssue(connector: Connector, state: "signed_out" | "expired", current: Connector | null): AgentIssue {
   const { label } = connector;
-  const login = connectorLoginId(current ?? connector);
   const helpsToSignIn = current !== null && hasLogin(current) && sameConnection(current, connector);
   if (!helpsToSignIn) {
     const text = `The agent was made for an earlier version of ${label} that cannot be signed in to any more, so it runs without it.`;
-    return { kind: "sign_in", login, text };
+    return missingIssue(connector, text);
   }
   const text =
     state === "expired"
       ? `The login of ${label} has expired, so the agent runs without it until you sign in again.`
       : `You are not signed in to ${label}, so the agent runs without it until you do.`;
-  return { kind: "sign_in", login, text };
+  return { kind: "sign_in", login: connectorLoginId(current), text };
 }
 
 function loginOf(connector: Connector, state: LoginState): Login {
-  const isOpen = state === "open";
   const isKey = connector.signIn.type === "key";
   return {
     id: connectorLoginId(connector),
     label: connector.label,
-    state: isOpen ? "signed_in" : state,
+    state: state === "open" ? "signed_in" : state === "unreadable" ? "signed_out" : state,
     methods: [isKey ? { method: "key", label: "Enter a key" } : { method: "browser", label: "Sign in with the browser" }],
     canSignOut: state === "signed_in" || state === "expired",
-    note: isOpen ? `${connector.label} works without a login.` : null,
+    note: loginNote(connector, state),
   };
+}
+
+function loginNote({ label }: Connector, state: LoginState): string | null {
+  if (state === "open") return `${label} works without a login.`;
+  if (state === "unreadable") return `The login of ${label} could not be read.`;
+  return null;
 }
 
 function connectorLoginId({ name }: Connector): LoginId {

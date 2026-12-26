@@ -8,6 +8,7 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { isSameConnectorName } from "../connectors/connector";
 import type { BuiltinTool, HarnessId, Json, ModelId, ThinkingLevel } from "../contract";
 import { isThinkingLevel, THINKING_LEVELS } from "../places/layerFile";
 import { PlaceError } from "../places/types";
@@ -179,7 +180,10 @@ function sortTools(names: string[], builtinTools: readonly BuiltinTool[], server
     const [, connector, connectorTool] = /^([^/]+)\/(.+)$/.exec(name) ?? [];
     if (builtinTool !== undefined) tools.push(builtinTool);
     else if (server !== undefined) addTo(serverTools, server, name);
-    else if (connector !== undefined && connectorTool !== undefined) addTo(mcpTools, connector, connectorTool);
+    else if (connector !== undefined && connectorTool !== undefined) {
+      const earlierSpelling = [...mcpTools.keys()].find((named) => isSameConnectorName(named, connector));
+      addTo(mcpTools, earlierSpelling ?? connector, connectorTool);
+    }
     else unknown.push(name);
   }
   return {

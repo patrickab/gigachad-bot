@@ -35,7 +35,8 @@
 //   dialog asked during the start still belongs to the turn and can be answered. Who calls `liveSessionHoldingFile`
 //   under a lock of its own (`recordedChange.ts`) has to ask Pi something before it lets that lock go
 // - Outside writes: before each turn, a live session whose file holds entries its Pi does not (another writer
-//   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before
+//   appended them) is closed, so the turn starts a new Pi process that loads the file. So is one holding a stdio
+//   server's key the owner has replaced since. As each turn ends, before
 //   `turn.ended` and before it stops running, entries another writer appended while it ran give a `warning` notice
 //   (`addNotice`); a look that fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever
 //   rewritten, so no entry of either writer is lost
@@ -88,7 +89,7 @@ import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, transcriptPage, type Conversation } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type CreateSessionInput, type ListOptions } from "../wire/operations";
-import { ConnectorRelay } from "./connectorRelay";
+import { ConnectorRelay, type ConnectorSession } from "./connectorRelay";
 import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
@@ -134,6 +135,8 @@ export class Sessions {
   private readonly liveSessions = new Map<SessionId, LiveSession>();
   /** Per live session, settles once its Pi is past its start-up: it answered its first request, or is gone. */
   private readonly startUpsDone = new WeakMap<LiveSession, Promise<unknown>>();
+  /** Per live session, its Pi process's access to the servers with a sign-in. */
+  private readonly connectorSessions = new WeakMap<LiveSession, ConnectorSession>();
   private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
   private readonly liveSessionListeners: ((live: LiveSession) => void)[] = [];
   private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
@@ -323,14 +326,15 @@ export class Sessions {
   }
 
   /**
-   * The session's live session, restarted first when another writer appended to its file since its Pi loaded it, started
-   * when none runs. Call it holding the writer lock with no turn running; `writeThroughPi` takes that lock itself.
+   * The session's live session, restarted first when another writer appended to its file since its Pi loaded it or a
+   * stdio server's key was replaced, started when none runs. Call it holding the writer lock with no turn running; `writeThroughPi` takes that lock itself.
    */
   async liveSessionHoldingFile(id: SessionId): Promise<LiveSession> {
     const live = this.liveSessionOf(id);
     if (live !== undefined) {
       await live.takeOutsideEntries();
-      if (live.isBehindFile) await live.close();
+      const hasReplacedKeys = await this.connectorSessions.get(live)?.hasReplacedKeys();
+      if (live.isBehindFile || hasReplacedKeys) await live.close();
     }
     return this.liveSessionStarted(id);
   }
@@ -484,6 +488,7 @@ export class Sessions {
       throw error;
     });
     this.liveSessions.set(id, started);
+    this.connectorSessions.set(started, connectors);
     void started.exited.then(() => {
       connectors.close();
       // The next process of the session can be held here by now.

@@ -5,19 +5,16 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Check, Copy, Package } from "lucide-react"
+import { Package } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { IconButton } from "@/components/ui/IconButton"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { fetchPiPackages } from "@/lib/client"
-import { copyText } from "@/lib/copyText"
 import { describeError } from "@/lib/utils"
 import { defineStoreTab, type StoreEntry, type StorePage, type StoreRequest } from "./defineStoreTab"
-import { compactNumber, StoreDetail, StoreSection } from "./StoreDetail"
+import { compactNumber, CopyRow, StoreChips, StoreDetail, StoreSection } from "./StoreDetail"
 
 const REGISTRY = "https://registry.npmjs.org"
 const PAGE_SIZE = 50
-const COPIED_MS = 1500
 const INSTALLED_MARKS_TIMEOUT_MS = 2000
 const RESOURCE_KINDS = ["extensions", "skills", "prompts", "themes"] as const
 
@@ -137,38 +134,15 @@ function PiPackageDetail({ entry }: { entry: PiPackage }) {
       {kinds?.length !== 0 && <StoreSection title="Contains">
         {error !== null && <ErrorText>{describeError(error)}</ErrorText>}
         {!kinds && error === null && <Skeleton className="h-5 w-40" />}
-        {kinds && <ul className="flex flex-wrap gap-1.5">
-          {kinds.map((kind) => <li key={kind} className="rounded-md bg-surface-elevated px-2 py-0.5 text-[11px] text-ink-muted">{kind}</li>)}
-        </ul>}
+        {kinds && <StoreChips names={kinds} />}
       </StoreSection>}
       <StoreSection title="Commands">
         <div className="flex flex-col gap-1.5">
-          <CommandRow label="Try" command={`pi -e npm:${entry.name}`} />
-          {entry.state === "available" && <CommandRow label="Install" command={`pi install npm:${entry.name}`} />}
+          <CopyRow label="Try" text={`pi -e npm:${entry.name}`} copyLabel="Copy try command" />
+          {entry.state === "available" && <CopyRow label="Install" text={`pi install npm:${entry.name}`} copyLabel="Copy install command" />}
         </div>
       </StoreSection>
     </StoreDetail>
-  )
-}
-
-function CommandRow({ label, command }: { label: string; command: string }) {
-  const [isCopied, setIsCopied] = useState(false)
-  useEffect(() => {
-    if (!isCopied) return
-    const timer = setTimeout(() => setIsCopied(false), COPIED_MS)
-    return () => clearTimeout(timer)
-  }, [isCopied])
-  const copy = () => {
-    copyText(command)
-    setIsCopied(true)
-  }
-
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="w-12 shrink-0 text-ink-muted">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-md bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink">{command}</code>
-      <IconButton icon={isCopied ? Check : Copy} label={`Copy ${label.toLowerCase()} command`} onClick={copy} />
-    </div>
   )
 }
 

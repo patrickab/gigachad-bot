@@ -5,7 +5,8 @@
 // - `expired` is an entry without a usable access token: Pi drops the tokens a service refuses to renew, and
 //   `endRefusedLogin` marks the refusals Pi leaves as they are. A Pi in a terminal leaves such an entry also when its
 //   first sign-in was given up.
-// - A renewal that fails for a passing reason (no network, a server error) changes nothing in the file.
+// - A renewal that fails for a passing reason (no network, a server error) changes nothing in the file. A final OAuth
+//   code is final whatever its status, and so is a 4xx answer of the token endpoint without a code.
 // Works with `mcpAuthFile.ts` (the file and its locks) and `connectorSignIn.ts` (asking the owner). Pi's MCP package
 // loads with the first use, never with the import: every engine client imports this module through `harness-bridge/pi`.
 import type { McpOAuthState } from "@earendil-works/pi-mcp/oauth";
@@ -20,6 +21,7 @@ import {
 } from "harness-bridge";
 
 import { fetchOrUnreachable, PI_CLIENT, signInWithBrowser, signInWithKey, Unreachable } from "./connectorSignIn";
+import { isPlainObject, parsedJson } from "../values";
 import { loginKey, McpAuthFile } from "./mcpAuthFile";
 
 /** Uses the logins of the harness for a server with `signIn`. Internal to src/pi. */
@@ -39,8 +41,16 @@ type HttpServer = Extract<McpServer, { url: string }>;
 
 const UNAUTHORIZED = 401;
 
+const FIRST_CLIENT_ERROR = 400;
+const REQUEST_TIMEOUT = 408;
+const TOO_EARLY = 425;
 const TOO_MANY_REQUESTS = 429;
 const FIRST_SERVER_ERROR = 500;
+
+/** OAuth's codes that refuse for good, also when sent with a status that would pass. */
+const FINAL_RENEWAL_ERRORS = new Set(["invalid_client", "invalid_grant", "unauthorized_client"]);
+/** Stands for a refusal that names no code, which Pi would take as passing. */
+const UNNAMED_REFUSAL = "refused_without_code";
 
 /**
  * Error codes of a renewal that may work later. Any other refuses it for good: services have codes of their own for a
@@ -167,13 +177,31 @@ async function newLogin(connector: Connector, interaction: SignInInteraction): P
   throw new EngineError("invalid_input", `The connector ${connector.name} has no sign-in`);
 }
 
-/** Takes an overloaded or failing service as unreachable, whatever error code its answer holds. */
+/**
+ * Judges the answers of the token endpoint, the one address a renewal POSTs to: an overloaded or failing service counts
+ * as unreachable unless it names a final code, and a refusal without a code as final. Discovery answers stay Pi's to read.
+ */
 async function fetchForRenewal(input: string | URL, init?: RequestInit): Promise<Response> {
   const response = await fetchOrUnreachable(input, init);
-  const isPassingFailure = response.status === TOO_MANY_REQUESTS || response.status >= FIRST_SERVER_ERROR;
-  if (!isPassingFailure) return response;
+  const { status } = response;
+  if (init?.method !== "POST" || status < FIRST_CLIENT_ERROR) return response;
+
+  const errorCode = await oauthErrorCode(response.clone());
+  const isOverloadedOrFailing = status === TOO_MANY_REQUESTS || status >= FIRST_SERVER_ERROR;
+  if (isOverloadedOrFailing) {
+    if (errorCode !== undefined && FINAL_RENEWAL_ERRORS.has(errorCode)) return response;
+    await response.body?.cancel();
+    throw new Unreachable("The service cannot answer now");
+  }
+  const isAskedToRetry = status === REQUEST_TIMEOUT || status === TOO_EARLY;
+  if (errorCode !== undefined || isAskedToRetry) return response;
   await response.body?.cancel();
-  throw new Unreachable("The service cannot answer now");
+  return Response.json({ error: UNNAMED_REFUSAL }, { status });
+}
+
+async function oauthErrorCode(response: Response): Promise<string | undefined> {
+  const body = parsedJson(await response.text());
+  return isPlainObject(body) && typeof body.error === "string" ? body.error : undefined;
 }
 
 function isUsable({ tokens, tokensExpireAt }: McpOAuthState): boolean {

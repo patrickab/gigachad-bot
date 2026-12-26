@@ -127,6 +127,7 @@ export default defineConfig([
           crossFeature("chat", "conversation"),
           crossFeature("threads", "conversation"),
           crossFeature("settings", "store"),
+          crossFeature("store", "sign-in"),
           crossFeature("mobile", "threads"),
           crossFeature("mobile", "factory"),
           crossFeature("mobile", "pi"),
