@@ -24,19 +24,20 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/mobile/ui.tsx`](../../features/mobile/ui.tsx.md)
+- [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/layout.tsx:33-35` |
-| [`metadata`](#interface-metadata) | constant | ×0 | ×0 |  | `src/frontend/app/m/layout.tsx:17-24` |
-| [`viewport`](#interface-viewport) | constant | ×0 | ×0 |  | `src/frontend/app/m/layout.tsx:26-31` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/layout.tsx:35-37` |
+| [`metadata`](#interface-metadata) | constant | ×0 | ×0 |  | `src/frontend/app/m/layout.tsx:19-26` |
+| [`viewport`](#interface-viewport) | constant | ×0 | ×0 |  | `src/frontend/app/m/layout.tsx:28-33` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/layout.tsx:33-35` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/layout.tsx:35-37` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileLayout({ children }: { children: ReactNode })
@@ -44,7 +45,7 @@ export default function MobileLayout({ children }: { children: ReactNode })
 
 <a id="interface-metadata"></a>
 
-**`metadata`** · `src/frontend/app/m/layout.tsx:17-24` · constant · ×0 files · ×0 uses
+**`metadata`** · `src/frontend/app/m/layout.tsx:19-26` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const metadata: Metadata
@@ -52,7 +53,7 @@ export const metadata: Metadata
 
 <a id="interface-viewport"></a>
 
-**`viewport`** · `src/frontend/app/m/layout.tsx:26-31` · constant · ×0 files · ×0 uses
+**`viewport`** · `src/frontend/app/m/layout.tsx:28-33` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const viewport: Viewport

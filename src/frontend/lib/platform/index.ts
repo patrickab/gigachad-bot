@@ -1,4 +1,4 @@
-// The frontend's one platform seam: the browser or the Tauri desktop app, resolved once at module load.
+// The frontend's one platform seam: the browser or the Tauri app (`desktop`, on Android too), resolved once at module load.
 // - Feature code and the data layer import `platform` and never touch Tauri; eslint keeps `@tauri-apps/*` and the
 //   Tauri globals inside this folder (contract desktop-app)
 // - Desktop is chosen when Tauri injected its globals; during the static prerender (no `window`) it is the browser
@@ -24,7 +24,7 @@ export interface NotificationDetails {
 
 export interface Platform {
   readonly kind: PlatformKind
-  /** Whether this platform can host `feature`. True for every feature in the browser and the Linux desktop app today. */
+  /** Whether this platform can host `feature`. True for every feature in the browser and the app today. */
   hasFeature(feature: PlatformFeature): boolean
   /** The server origin the user chose (`https://host.tailnet.ts.net`, scheme + host [+ port], no path, no trailing slash); always null in the browser, null in the app before the first choice. Synchronous. */
   serverOrigin(): string | null

@@ -21,12 +21,3 @@ Facts:
 ## Directory
 
 - [`src/desktop/src/`](../src.md)
-
-## Imports
-
-- [`src/desktop/src/mode.rs`](mode.rs.md)
-- [`src/desktop/src/updates.rs`](updates.rs.md)
-
-## Imported by
-
-- [`src/desktop/src/mode.rs`](mode.rs.md)

@@ -6,19 +6,22 @@
 //   the list starts with every project
 // - Agent rows stay live through the data layer's pushed thread list (`useSessionRows`); chats have no push, so they are
 //   re-read whenever the app returns to the foreground
+// - In the app the header also changes the server address
 // - Decisions that agents ask for stand above the list (`OpenAsks`); a row's menu holds the session's actions
 "use client"
 
 import Link from "next/link"
 import { Fragment, useEffect, useState } from "react"
-import { Bot, MessageCircle, MoreVertical, Search } from "lucide-react"
+import { Bot, MessageCircle, MoreVertical, Search, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
+import { ServerAddressForm } from "@/features/settings/ServerAddress"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { listAllChats, onForeground, type ChatListing, type SessionStatus } from "@/lib/client"
+import { platform } from "@/lib/platform"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { chatHref, threadHref } from "../routes"
@@ -108,6 +111,17 @@ function SearchField({ query, onChange }: { query: string; onChange: (query: str
   </label>
 }
 
+/** The app's server address, to change it. */
+function ServerButton() {
+  const [isOpen, setOpen] = useState(false)
+  return <>
+    <button type="button" aria-label="Server address" onClick={() => setOpen(true)} className={ICON_BUTTON}><Server className="h-5 w-5" aria-hidden="true" /></button>
+    <BottomSheet title="Server address" isOpen={isOpen} onClose={() => setOpen(false)}>
+      <div className="px-4 pb-4"><ServerAddressForm initialAddress={platform.serverOrigin() ?? ""} /></div>
+    </BottomSheet>
+  </>
+}
+
 const ALL_PROJECTS: Choice = { value: "", label: "All projects" }
 let lastProject = ALL_PROJECTS
 
@@ -147,7 +161,7 @@ export function SessionsScreen() {
   const isPending = isSearching ? search.hits === null : loading || chats === null
   const error = search.error || rowsError || chatsError
 
-  return <MobileScreen title="Sessions" actions={<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} />}><div className="flex flex-col pb-4">
+  return <MobileScreen title="Sessions" actions={<>{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
     <SearchField query={query} onChange={setQuery} />
     <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />
     <OpenAsks />

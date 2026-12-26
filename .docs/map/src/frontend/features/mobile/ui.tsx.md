@@ -55,9 +55,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EmptyNote`](#interface-EmptyNote) | function | ×17 | ×48 |  | `src/frontend/features/mobile/ui.tsx:223-225` |
-| [`BottomSheet`](#interface-BottomSheet) | function | ×9 | ×20 |  | `src/frontend/features/mobile/ui.tsx:35-44` |
+| [`BottomSheet`](#interface-BottomSheet) | function | ×9 | ×22 |  | `src/frontend/features/mobile/ui.tsx:35-44` |
 | [`SectionHeading`](#interface-SectionHeading) | function | ×9 | ×36 |  | `src/frontend/features/mobile/ui.tsx:214-221` |
-| [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×8 | ×12 |  | `src/frontend/features/mobile/ui.tsx:20` |
+| [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×8 | ×13 |  | `src/frontend/features/mobile/ui.tsx:20` |
 | [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:228-249` |
 | [`SheetRow`](#interface-SheetRow) | function | ×7 | ×21 | One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its press… | `src/frontend/features/mobile/ui.tsx:116-146` |
 | [`LinkRow`](#interface-LinkRow) | function | ×4 | ×12 | A list row leading to another screen. | `src/frontend/features/mobile/ui.tsx:195-212` |
@@ -81,7 +81,7 @@ export function EmptyNote({ children }: { children: ReactNode })
 
 <a id="interface-BottomSheet"></a>
 
-**`BottomSheet`** · `src/frontend/features/mobile/ui.tsx:35-44` · function · ×9 files · ×20 uses
+**`BottomSheet`** · `src/frontend/features/mobile/ui.tsx:35-44` · function · ×9 files · ×22 uses
 
 ```tsx
 export function BottomSheet({ title, isOpen, onClose, children, footer }: {
@@ -104,7 +104,7 @@ export function SectionHeading({ children, count }: { children: string; count?: 
 
 <a id="interface-ICON_BUTTON"></a>
 
-**`ICON_BUTTON`** · `src/frontend/features/mobile/ui.tsx:20` · constant · ×8 files · ×12 uses
+**`ICON_BUTTON`** · `src/frontend/features/mobile/ui.tsx:20` · constant · ×8 files · ×13 uses
 
 ```tsx
 export const ICON_BUTTON

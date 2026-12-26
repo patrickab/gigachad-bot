@@ -41,7 +41,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | --- | --- |
 | `/` | The full workspace |
 | `/m` | The phone: start and follow agents, chats and factory tasks, review and land changes, answer open questions, browse and edit files, LaTeX and Markdown with their agent, canvases read-only |
-| Desktop app | The workspace in its own Linux window: [desktop](desktop.md) |
+| Desktop app | The workspace in its own window on Linux and Windows, the phone UI as an Android app: [desktop](desktop.md) |
 
 ## Chats and projects
 

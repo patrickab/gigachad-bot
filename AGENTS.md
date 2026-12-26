@@ -59,7 +59,7 @@
 | `.docs/deployment.md` | Production: deploy, identity, services, verification, rollback |
 | `.docs/gigachad-network.md` | The user's machines as one network: switching hosts, host access, jobs on other machines; keep it current when these change |
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
-| `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
+| `.docs/desktop.md` | The app for Linux, Windows and Android (`src/desktop/`, Tauri): build, run, updates, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory_client/`, `src/frontend/features/factory/`, `factory.yaml` |
 | `packages/agent-factory/.docs/planning.md` | How the factory's plans, goals, links and waves work together: what waits for what, who decides what, a worked example. Before planning work with the factory or changing how waves and plans start, wait, merge or land; keep it current with that code |
 | `packages/agent-factory/README.md` | What the agent factory is: its architecture in one picture, its features with their documents, terms, `factory.yaml` keys, state on disk. First, when you are new to the factory |

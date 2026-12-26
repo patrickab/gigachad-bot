@@ -1,12 +1,13 @@
-// The desktop app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead
-// of the app (`app/_components/AppEntry.tsx`), and the settings rows that change them (`SettingsMenu.tsx`).
+// The app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead
+// of the app (`app/_components/AppEntry.tsx`) or of the phone UI (`app/m/layout.tsx`), and what changes them later: the settings
+// rows (`SettingsMenu.tsx`), on the phone a sheet of the sessions list.
 // - All store through `@/lib/platform`, which restarts the app on success, so every client reconnects; a refused
 //   address or mode switch stays in the form with the reason
 // - The dev mode loads the server origin's own frontend, so it is unavailable while no server origin is stored
 // - The prompt renders before any backend request: nothing here may call the backend
 "use client"
 
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { Code2, Pencil, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Switch } from "@/components/ui/Switch"
@@ -18,7 +19,7 @@ const INPUT_CLASS = "w-full rounded-md border border-divider bg-surface px-2 py-
 const BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
 
 /** Address input that stores what the user submits; the app restarts on success. */
-function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {
+export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {
   const [address, setAddress] = useState(initialAddress)
   const [error, setError] = useState<string | null>(null)
 
@@ -48,6 +49,16 @@ function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: stri
       <ErrorText>{error}</ErrorText>
     </form>
   )
+}
+
+/** Whether this is the app before its first server address: nothing may call the backend yet. */
+export function isServerAddressMissing(): boolean {
+  return platform.kind === "desktop" && platform.serverOrigin() === null
+}
+
+/** The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. */
+export function ServerAddressGate({ children }: { children: ReactNode }) {
+  return isServerAddressMissing() ? <ServerAddressPrompt /> : children
 }
 
 /** Full-window prompt for the server address, shown by the desktop app before it reaches any backend. */

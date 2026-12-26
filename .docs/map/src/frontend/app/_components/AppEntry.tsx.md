@@ -26,7 +26,6 @@ Facts:
 
 - [`src/frontend/app/_components/App.tsx`](App.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
-- [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 
 ## Imported by
 
@@ -37,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppEntry`](#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:30-40` |
+| [`AppEntry`](#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:25-35` |
 
 <a id="interface-AppEntry"></a>
 
-**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:30-40` · function · ×1 files · ×1 uses
+**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:25-35` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppEntry()
