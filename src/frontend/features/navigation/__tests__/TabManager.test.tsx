@@ -6,6 +6,7 @@ import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
 import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { PUT_AWAY, closeView, dockView, floatOwnView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { announceFileRemoval, onFileClosed } from "@/lib/client"
 
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
@@ -240,5 +241,36 @@ describe("a document opened from an agent's chat", () => {
     act(() => manager.current!.openTab(nextTab()))
     act(() => manager.current!.attachDocument(document))
     expect(manager.current!.getTabs()[0].workspaceItem).toEqual(tex)
+  })
+})
+
+describe("a workbench whose document left the tab", () => {
+  const note: WorkspaceItem = { kind: "workbench", path: "/repo/note.md", projectSlug: null }
+  const slide: WorkspaceItem = { kind: "workbench", path: "/repo/talk/main.tex", projectSlug: null, texFolder: "/repo/talk" }
+  afterEach(() => openViews.set([]))
+
+  function mountWith(item: WorkspaceItem) {
+    const manager = createRef<TabManagerHandle>()
+    render(<TabManager ref={manager}>{null}</TabManager>)
+    act(() => manager.current!.openTab(tabShowing(item)))
+    const owner = manager.current!.getTabs().at(-1)!.id
+    return { manager, view: floatOwnView("workbench", owner, { path: item.path, projectSlug: null }) }
+  }
+
+  it.each([["a Markdown file", note, note], ["a LaTeX file", slide, slide], ["another file of the LaTeX project", slide, { ...slide, path: "/repo/talk/intro.tex" }]])("shows in its tab again when %s is opened after its window was closed", (_case, item, opened) => {
+    const { manager, view } = mountWith(item)
+    const count = manager.current!.getTabs().length
+    act(() => closeView(view))
+    expect(openViews.get()).toMatchObject([{ id: view, dockedIn: PUT_AWAY }])
+    act(() => manager.current!.showItem(opened))
+    expect(openViews.get()).toEqual([])
+    expect(manager.current!.getTabs()).toHaveLength(count)
+  })
+
+  it("stays in its panel when the file is opened while it shows there", () => {
+    const { manager, view } = mountWith(note)
+    act(() => dockView(view, SIDEBAR_DOCK))
+    act(() => manager.current!.showItem(note))
+    expect(openViews.get()).toMatchObject([{ id: view, dockedIn: SIDEBAR_DOCK }])
   })
 })
