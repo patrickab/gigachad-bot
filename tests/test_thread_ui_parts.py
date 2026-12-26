@@ -159,8 +159,11 @@ def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
 
 
 async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
-    await asyncio.Event().wait()
-    yield {}
+    async def silent_stream() -> AsyncIterator[engine.Event]:
+        await asyncio.Event().wait()
+        yield {}
+
+    return silent_stream()
 
 
 def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_changed(alice, bob, monkeypatch):
@@ -168,9 +171,8 @@ def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
-        # Frames are handled in order: the refusal proves "mine" is subscribed and the relays listen.
-        socket.send_json({"type": "subscribe", "threadId": "theirs"})
-        assert socket.receive_json()["type"] == "error"
+        # Its answer proves "mine" is subscribed and the relays listen.
+        assert socket.receive_json()["type"] == "subscribed"
 
         _post_part("other", OLDER_PART)
         _post_part("mine", OLDER_PART)

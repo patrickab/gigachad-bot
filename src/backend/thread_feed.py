@@ -4,6 +4,9 @@
   its other routes tell the hub of a summary they changed through `announce_changed`
 - One socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame. A read-only
   import has no engine thread: its subscribe yields no events
+- An accepted subscribe is answered with `subscribed` (contract thread-subscribed-frame) once the engine's event
+  socket is connected, before its first `event`: what the browser reads from then on misses no event. A read-only
+  import is answered at once
 - A subscription relays `engine.events` as `event` frames, long tool outputs shortened; a refused cursor
   (`cursor_expired`, `invalid_input` on a resume) becomes a `resync` frame, so the browser reloads instead of retrying
   the same cursor
@@ -93,6 +96,7 @@ class _ThreadConnection:
             return
         imported = await asyncio.to_thread(self.imports.by_thread, thread_id)
         if imported is not None and imported.is_read_only:
+            self.post(_subscribed_frame(thread_id, cursor))
             return
         self.subscriptions[thread_id] = asyncio.create_task(self._relay(thread_id, cursor))
 
@@ -114,7 +118,9 @@ class _ThreadConnection:
         last_event_type = None
         shortener = engine.OutputShortener()
         try:
-            async for event in engine.events(thread_id, cursor):
+            events = await engine.events(thread_id, cursor)
+            self.post(_subscribed_frame(thread_id, cursor))
+            async for event in events:
                 last_event_type = event.get("type")
                 if last_event_type in ("item.added", "item.updated"):
                     event = {**event, "item": shortener.shorten(cast("engine.Item", event["item"]))}
@@ -367,6 +373,10 @@ def _is_refused_resume(exc: engine.EngineRejected, cursor: engine.Cursor | None)
     """Whether the engine refused to resume from *cursor*: retrying the same cursor cannot help."""
     is_invalid_cursor = cursor is not None and exc.code == INVALID_INPUT
     return exc.code == CURSOR_EXPIRED or is_invalid_cursor
+
+
+def _subscribed_frame(thread_id: str, cursor: engine.Cursor | None) -> Frame:
+    return {"type": "subscribed", "threadId": thread_id, "resumed": cursor is not None}
 
 
 def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:

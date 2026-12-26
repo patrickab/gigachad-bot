@@ -1,6 +1,7 @@
 """One way to run git: captured output, a timeout, and a locale-independent environment.
 
 Commands that only read a checkout never lock or rewrite its index, so they cannot fail a commit an agent makes meanwhile.
+`snapshot_tree` turns a folder's files as they are into a tree, on an index of its own.
 
 `remembered_main_checkout` keeps answers for the life of the process and compares each with the folder's current git dir,
 so thread lists (``file_roots``) start no git for repositories they know.
@@ -10,7 +11,9 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -61,6 +64,39 @@ def git_text(
         raise GitError((exc.stderr or exc.stdout or str(exc)).strip()) from exc
     except (subprocess.TimeoutExpired, OSError) as exc:
         raise GitError(str(exc)) from exc
+
+
+def snapshot_tree(folder: Path) -> str:
+    """Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included.
+
+    - Staged in a scratch copy of the index: the folder's own index and files stay untouched, no repository hook runs
+    - Untracked nested repositories are left out: git refuses one without a commit and stages one with a commit as a gitlink
+    - Any git failure raises GitError
+    """
+    index = Path(git_text(folder, "rev-parse", "--path-format=absolute", "--git-path", "index").strip())
+    with tempfile.TemporaryDirectory(prefix="git-snapshot-") as scratch:
+        scratch_index = Path(scratch) / "index"
+        # The copy keeps the file time, which spares git from reading every unchanged file.
+        if index.exists():
+            shutil.copy2(index, scratch_index)
+        env = {"GIT_INDEX_FILE": str(scratch_index)}
+        excluded = [f":(exclude,literal){path}" for path in _untracked_repositories(folder, env)]
+        without_hooks = ("-c", "core.hooksPath=/dev/null")
+        git_text(folder, *without_hooks, "add", "--all", "--", ".", *excluded, env=env, timeout=None)
+        return git_text(folder, *without_hooks, "write-tree", env=env, timeout=None).strip()
+
+
+def _untracked_repositories(folder: Path, env: Mapping[str, str]) -> list[str]:
+    """Untracked folders below *folder* that are git repositories of their own, at any depth."""
+    # Bytes: text mode would turn a carriage return in a path into a newline.
+    try:
+        listing = run_git(
+            folder, "ls-files", "--others", "--exclude-standard", "-z", env=env, text=False, timeout=None
+        ).stdout
+    except subprocess.CalledProcessError as exc:
+        raise GitError(os.fsdecode(exc.stderr).strip()) from exc
+    # Git lists a nested repository as one entry with a trailing slash, any other untracked entry is a file
+    return [os.fsdecode(path).removesuffix("/") for path in listing.split(b"\0") if path.endswith(b"/")]
 
 
 def git_ok(directory: Path, *args: str) -> bool:

@@ -70,7 +70,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](#interface-PreviewError) | class | ×9 | ×58 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/preview_runtime.py:99-100` |
+| [`PreviewError`](#interface-PreviewError) | class | ×9 | ×59 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/preview_runtime.py:99-100` |
 | [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×4 | ×9 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/preview_runtime.py:103-104` |
 | [`PreviewState`](#interface-PreviewState) | class | ×4 | ×8 | What `state.json` keeps of a preview. | `src/lib/preview_runtime.py:258-276` |
 | [`preview_directory`](#interface-preview_directory) | function | ×4 | ×13 |  | `src/lib/preview_runtime.py:506-507` |
@@ -148,7 +148,7 @@ Facts:
 
 <a id="interface-PreviewError"></a>
 
-**`PreviewError`** · `src/lib/preview_runtime.py:99-100` · class · ×9 files · ×58 uses
+**`PreviewError`** · `src/lib/preview_runtime.py:99-100` · class · ×9 files · ×59 uses
 
 ```python
 class PreviewError(RuntimeError)

@@ -1905,7 +1905,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── file_walk.py                          Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals.
 │       ├── file_watch.py                         Watches a changeable set of files and folders on disk and reports each changed path live.
 │       ├── genai_host.py                         The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools.
-│       ├── git.py                                The common way to run git commands, with a timeout, plain English output and one error type.
+│       ├── git.py                                The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree.
 │       ├── git_diff.py                           Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions.
 │       ├── git_worktree.py                       Clones git repositories and manages their worktrees and branches in a fixed folder layout under the home directory.
 │       ├── host_access.py                        Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.

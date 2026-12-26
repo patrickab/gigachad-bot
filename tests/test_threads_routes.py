@@ -24,10 +24,12 @@ from lib.changes import UserScope
 from lib.file_roots import FileRoots
 from lib.file_roots_repository import PostgresFileRootRepository
 from lib.thread_configs import ThreadConfigs
+from lib.thread_imports import ImportedThread
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
 from tests.conftest import create_user, git
 from tests.support.routes import route_client
+from tests.support.thread_imports import record_import
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -71,12 +73,17 @@ def _summary(thread_id: str) -> engine.ThreadSummary:
 
 
 class FakeEngine:
-    """The `lib.engine` functions the tests reach; `events` streams `event_frames` then raises `events_failure`."""
+    """The `lib.engine` functions the tests reach.
+
+    `events` connects (`on_events_connect`, `connect_failure`), then streams `event_frames` and raises `events_failure`.
+    """
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
         self.event_frames: list[engine.Event] = []
         self.events_failure: Exception | None = None
+        self.connect_failure: Exception | None = None
+        self.on_events_connect: Callable[[], None] = lambda: None
         self.interrupt_failure: Exception | None = None
         self.create_failure: Exception | None = None
 
@@ -157,6 +164,12 @@ class FakeEngine:
         return b"png-bytes"
 
     async def events(self, thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
+        self.on_events_connect()
+        if self.connect_failure is not None:
+            raise self.connect_failure
+        return self._stream_events()
+
+    async def _stream_events(self) -> AsyncIterator[engine.Event]:
         for event in self.event_frames:
             yield event
         if self.events_failure is not None:
@@ -311,6 +324,47 @@ def test_a_subscribe_to_a_foreign_or_unknown_thread_answers_an_error_frame(fake,
         socket.send_json({"type": "subscribe", "threadId": thread_id})
 
         assert socket.receive_json() == {"type": "error", "threadId": thread_id, "status": 404, "message": "Thread not found"}
+
+
+def _subscribed(thread_id: str, *, resumed: bool = False) -> dict[str, Any]:
+    return {"type": "subscribed", "threadId": thread_id, "resumed": resumed}
+
+
+@pytest.mark.parametrize(("cursor", "resumed"), [(None, False), ("c7", True)])
+def test_subscribed_comes_once_the_event_socket_is_connected_and_before_the_first_event(fake, alice, cursor, resumed):
+    event = {"cursor": "c8", "session": "mine", "at": "2026-11-19T10:06:00Z", "type": "turn.started", "turn": "t2"}
+    fake.event_frames = [event]
+    # A frame posted while connecting marks where the connect lies among the socket's frames
+    fake.on_events_connect = lambda: thread_feed.announce_changed(alice, "connecting")
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine", "cursor": cursor})
+
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["connecting"]}
+        assert socket.receive_json() == _subscribed("mine", resumed=resumed)
+        assert socket.receive_json() == {"type": "event", "threadId": "mine", "event": event}
+
+
+def test_a_subscribe_that_cannot_connect_gets_an_error_and_no_subscribed(fake, alice):
+    fake.connect_failure = engine.EngineUnavailable("engine down")
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+
+        frame = socket.receive_json()
+        assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
+        # Frames are in order: the next answer proves no `subscribed` followed the error.
+        _wait_until_served(socket)
+
+
+def test_a_read_only_imports_subscribe_is_answered_with_subscribed(fake, pool, alice, tmp_path):
+    record_import(pool, ImportedThread("mine", "pi", tmp_path / "old.jsonl", False, None))
+    fake.connect_failure = engine.ThreadNotFound("no engine thread")
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine"})
+
+        assert socket.receive_json() == _subscribed("mine")
 
 
 def _wait_until_served(socket) -> None:
@@ -499,6 +553,7 @@ def test_the_waiting_messages_of_an_event_come_without_the_merge_note(fake, alic
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
+        assert socket.receive_json() == _subscribed("mine")
         frame = socket.receive_json()
 
     assert frame["event"]["pending"] == [message | {"text": "later"}]
@@ -606,6 +661,7 @@ def test_events_reach_the_subscriber_and_a_refused_cursor_becomes_resync(fake, a
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine", "cursor": "c7"})
 
+        assert socket.receive_json() == _subscribed("mine", resumed=True)
         assert socket.receive_json() == {"type": "event", "threadId": "mine", "event": event}
         assert socket.receive_json() == {"type": "resync", "threadId": "mine"}
 
@@ -617,6 +673,7 @@ def test_an_event_stream_that_just_ends_is_an_error_the_subscriber_can_retry(fak
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
 
+        assert socket.receive_json() == _subscribed("mine")
         assert socket.receive_json()["type"] == "event"
         frame = socket.receive_json()
         assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
@@ -636,6 +693,7 @@ def test_a_database_failure_while_reading_the_waiting_messages_is_an_error_the_s
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
 
+        assert socket.receive_json() == _subscribed("mine")
         assert socket.receive_json()["event"]["pending"] == [messages[0]]
         frame = socket.receive_json()
         assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
@@ -656,6 +714,7 @@ def test_long_tool_outputs_are_sent_shortened_and_read_whole_on_their_own(fake, 
     read = client.get("/api/threads/mine/items").json()["items"][1]
     with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine", "cursor": None})
+        assert socket.receive_json() == _subscribed("mine")
         frames = [socket.receive_json(), socket.receive_json()]
     whole = client.get("/api/threads/mine/tool-outputs/call%2F1")
 

@@ -196,8 +196,11 @@ def test_wait_returns_the_outcome_and_times_out_while_open(secrets, alice):
 
 
 async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
-    await asyncio.Event().wait()
-    yield {}
+    async def silent_stream() -> AsyncIterator[engine.Event]:
+        await asyncio.Event().wait()
+        yield {}
+
+    return silent_stream()
 
 
 def test_a_change_reaches_the_sockets_subscribed_to_the_thread_as_secrets_changed(secrets, alice, bob, monkeypatch):
@@ -205,9 +208,8 @@ def test_a_change_reaches_the_sockets_subscribed_to_the_thread_as_secrets_change
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
-        # Frames are handled in order: the refusal proves "mine" is subscribed and the relay listens.
-        socket.send_json({"type": "subscribe", "threadId": "theirs"})
-        assert socket.receive_json()["type"] == "error"
+        # Its answer proves "mine" is subscribed and the relay listens.
+        assert socket.receive_json()["type"] == "subscribed"
 
         secrets.open("other", "TOKEN", "unsubscribed thread")
         secrets.open("mine", "TOKEN", "use it")

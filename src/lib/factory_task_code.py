@@ -16,14 +16,12 @@ from dataclasses import dataclass
 import io
 from pathlib import Path
 import re
-import shutil
 import tarfile
-import tempfile
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from lib.git import GitError, git_text, run_git
+from lib.git import GitError, git_text, run_git, snapshot_tree
 from lib.git_worktree import list_worktrees
 
 MAX_PATCH_CHARS = 1_000_000
@@ -86,32 +84,13 @@ def _task_worktree(task: FactoryTaskRef) -> Path | None:
     return next((Path(worktree.path) for worktree in worktrees if worktree.branch == task.branch), None)
 
 
-def _nested_repositories(folder: Path) -> list[str]:
-    """Untracked folders of *folder* that are git repositories of their own."""
-    untracked = git_text(folder, "ls-files", "--others", "--exclude-standard", "--directory", "-z").split("\0")
-    return [path for path in untracked if path.endswith("/") and (folder / path / ".git").exists()]
-
-
-def _snapshot_tree(folder: Path) -> str:
-    """Tree of *folder*'s tracked and untracked files, staged in a scratch copy of its index."""
-    index = Path(git_text(folder, "rev-parse", "--path-format=absolute", "--git-path", "index").strip())
-    excluded = [f":(exclude){path}" for path in _nested_repositories(folder)]
-    with tempfile.TemporaryDirectory(prefix="factory-task-index-") as scratch:
-        scratch_index = Path(scratch) / "index"
-        if index.exists():
-            shutil.copy2(index, scratch_index)
-        env = {"GIT_INDEX_FILE": str(scratch_index)}
-        git_text(folder, "add", "-A", "--", ".", *excluded, env=env, timeout=None)
-        return git_text(folder, "write-tree", env=env).strip()
-
-
 def task_head(task: FactoryTaskRef) -> str:
     """Commit or tree id of the task's code now."""
     if task.merged:
         return task.merged
     worktree = _task_worktree(task)
     if worktree is not None:
-        return _snapshot_tree(worktree)
+        return snapshot_tree(worktree)
     branch_ref = f"refs/heads/{task.branch}"
     if _has_ref(Path(task.repo), branch_ref):
         return git_text(Path(task.repo), "rev-parse", branch_ref).strip()
