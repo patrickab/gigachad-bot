@@ -10,9 +10,13 @@
 //   refuse it
 // - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,
 //   for any session; for a session without a bound issued token also to its event stream as `thread-item`
+// - With `messagePools` it carries their messages to sessions and decides nothing about them (contract
+//   `outside-session-messages`): their delivery (../messagePools/sessionDelivery.ts) starts once the server listens,
+//   hears of every opened stream and confirmation, offers `message` events, and stops on `close`
 // - No idle or request timeout: a tool call may block as long as its tool waits, and progress keeps its client waiting (./mcp.ts)
 // - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
 import { EngineError, type Capability, type Engine, type McpServer, type Notice, type SessionId } from "../contract";
+import { sessionDeliveryOf } from "../messagePools/sessionDelivery";
 import { CallOrders } from "./callOrder";
 import { handleMcpRequest, RunningCalls, type McpServerSide } from "./mcp";
 import { SessionEvents } from "./sessionEvents";
@@ -24,11 +28,13 @@ const MAX_WAKE_LINE_LENGTH = 500;
 const DEFAULT_PROGRESS_INTERVAL_MS = 15_000;
 const SESSION_HEADER = "Harness-Bridge-Session";
 const EVENT_STREAM_PATH = /^\/sessions\/([^/]+)\/events$/;
+const CONFIRM_PATH = /^\/sessions\/([^/]+)\/messages\/([^/]+)\/confirm$/;
 
 export async function createToolServer(options: ToolServerOptions): Promise<RunningToolServer> {
   assertValidOptions(options);
   const tokens = await TokenStore.open(options.fixedTokens ?? [], options.statePath);
   const sessionEvents = new SessionEvents();
+  const delivery = options.messagePools && sessionDeliveryOf(options.messagePools);
   const closing = new AbortController();
   const toolNames = new Set(options.tools.map((tool) => tool.name));
   /** This server as the origin of its status lines and notices and the source of its injected wakes. */
@@ -86,7 +92,12 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
     if (pathname === "/mcp") return handleMcp(request, token, bearer);
     const eventStreamSession = EVENT_STREAM_PATH.exec(pathname)?.[1];
     if (eventStreamSession !== undefined) {
-      return handleEventStream(request, token, decodeURIComponent(eventStreamSession));
+      return handleEventStream(request, token, decodeURIComponent(eventStreamSession) as SessionId);
+    }
+    const [, confirmingSession, messageId] = CONFIRM_PATH.exec(pathname) ?? [];
+    if (confirmingSession !== undefined && messageId !== undefined) {
+      const session = decodeURIComponent(confirmingSession) as SessionId;
+      return handleConfirmation(request, token, session, decodeURIComponent(messageId));
     }
     return new Response("Not found", { status: 404 });
   }
@@ -102,19 +113,38 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
     return handleMcpRequest(request, caller, mcpServerSide);
   }
 
-  function handleEventStream(request: Request, token: ResolvedToken, session: string): Response {
+  function handleEventStream(request: Request, token: ResolvedToken, session: SessionId): Response {
     if (token.kind !== "fixed") return new Response("Unauthorized", { status: 401 });
     if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
     const stream = sessionEvents.open(session, request.headers.get("Last-Event-ID"));
     if (stream === undefined) return new Response("Cursor cannot be resumed", { status: 410 });
+    delivery?.streamOpened(session);
     return new Response(stream, {
       headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
     });
   }
 
+  function handleConfirmation(request: Request, token: ResolvedToken, session: SessionId, messageId: string): Response {
+    if (token.kind !== "fixed") return new Response("Unauthorized", { status: 401 });
+    if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+    if (delivery === undefined) return new Response("Not found", { status: 404 });
+    try {
+      if (delivery.confirm(session, messageId) === "unknown") return new Response("No such message", { status: 404 });
+    } catch (error) {
+      console.error(`Tool server ${options.name}: message ${messageId} of ${session} is not recorded:`, error);
+      return new Response("Not recorded", { status: 500 });
+    }
+    return new Response(null, { status: 204 });
+  }
+
   const httpServer = Bun.serve({ hostname: LOOPBACK_HOST, port: options.port ?? 0, idleTimeout: 0, fetch: handle });
   const url = `http://${LOOPBACK_HOST}:${httpServer.port}`;
   let closed: Promise<void> | undefined;
+  delivery?.start({
+    serverName: options.name,
+    isEngineSession: (session) => tokens.hasBoundToken(session),
+    offer: (session, message) => sessionEvents.offer(session, message),
+  });
 
   function mcpServerOf(token: string): McpServer {
     return { name: options.name, url: `${url}/mcp`, headers: { Authorization: `Bearer ${token}` } };
@@ -151,6 +181,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
     notice,
     close() {
       closed ??= (async () => {
+        delivery?.stop();
         closing.abort();
         sessionEvents.close();
         await httpServer.stop(true);

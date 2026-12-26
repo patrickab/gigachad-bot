@@ -618,7 +618,7 @@ function nativeDataOf({ content, details, display }: PiCustomMessage): Json {
 /** The injected context a custom message carries, with the turn it belongs to; `undefined` for any other message. */
 function injectionOf(message: PiCustomMessage): Injection | undefined {
   if (message.customType !== INJECTED_CONTEXT_TYPE || !isPlainObject(message.details)) return undefined;
-  const { turn, text, summary, outcome, react } = message.details;
+  const { turn, text, summary, outcome, react, key } = message.details;
   const source = sourceOf(message.details.source);
   const isInjection =
     typeof turn === "string" &&
@@ -629,7 +629,8 @@ function injectionOf(message: PiCustomMessage): Injection | undefined {
     typeof react === "boolean" &&
     source !== undefined;
   if (!isInjection) return undefined;
-  return { turnKey: turn, context: { text, summary, outcome: outcome as InjectionOutcome, source, react } };
+  const context = { text, summary, outcome: outcome as InjectionOutcome, source, react };
+  return { turnKey: turn, context: typeof key === "string" ? { ...context, key } : context };
 }
 
 function imageBlocksOf(blocks: readonly (PiTextBlock | PiImageBlock)[]): PiImageBlock[] {

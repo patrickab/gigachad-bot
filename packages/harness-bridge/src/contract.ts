@@ -365,6 +365,11 @@ export type InjectedContext = {
   source: InjectionSource;
   /** Whether the agent has to react: on an idle session `true` starts a turn, `false` never does. */
   react: boolean;
+  /**
+   * The consumer's own id of this injection, unique in the session: makes giving it repeatable (see
+   * `Engine.injectContext`). Non-empty.
+   */
+  key?: string;
 };
 
 /** Where an injection went. */
@@ -374,7 +379,9 @@ export type InjectResult =
   /** The session was idle and `react` was true: `turn` started with it. */
   | { into: "started"; turn: TurnId }
   /** The session was idle and `react` was false: added to its conversation, no turn (capability `idleContext`). */
-  | { into: "idle" };
+  | { into: "idle" }
+  /** The session's conversation already held an injection with this `key`; nothing was added. */
+  | { into: "held" };
 
 export type TokenCount = { tokens: number; estimated: boolean };
 /** One named row inside a part (a tool, a skill). */
@@ -849,7 +856,8 @@ export interface Engine {
    */
   moveSession(id: SessionId, workspace: string, opts?: { readOnly?: boolean }): Promise<SessionSummary>;
   /**
-   * Gives the session's agent `input.text` and the user one `context_injected` item. Capability `injectContext`.
+   * Gives the session's agent `input.text` and the user one `context_injected` item, `key` included. Capability
+   * `injectContext`.
    * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text`, an empty `summary` or one with a
    *   line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it;
    *   `conflict` for a session whose only active turns are queued, none in progress yet (retry once one runs)
@@ -862,6 +870,20 @@ export interface Engine {
    * - Never a user message: no `user` item, no `PendingMessage`, no `pending.updated` change. Its item arrives as
    *   `item.added` in the session scope of `events` and stays in `transcript`. The agent gets `text` verbatim,
    *   possibly wrapped
+   *
+   * With `input.key`, on every harness with the capability:
+   * - Resolves only once the session's own stored conversation holds the injection: it is still there after a crash of
+   *   the harness, the engine and the caller. So into a running turn it resolves after the agent's harness took it,
+   *   which can take as long as a tool call runs
+   * - An injection whose `key` the conversation already holds is not added again: `into: "held"`. "Holds" means anywhere
+   *   in the stored conversation, also in a part that was rewound, folded or compacted
+   * - A call with the `key` of an injection still under way joins it: one injection, both calls resolve once it is held
+   * - A rejection says nothing about whether it was added. Repeating the call with the same `key` is always safe, also
+   *   from another process and after a crash of the engine at any point
+   * - What a turn's end or a user's interrupt does with an injection the agent has not read stays as above; the call
+   *   resolves once the injection ended up in the conversation
+   * - Rejects `invalid_input` for an empty `key`, and `outdated` when the running engine service does not know `key`,
+   *   which it never ignores
    */
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult>;
   close(): Promise<void>;

@@ -7,8 +7,8 @@
 //   declared method gets a handler is checked when the service registers the group (`service/sessionMethods.ts`)
 // - A group may declare no method: its capabilities then cover what other operations serve
 // - A method of its own exists for what an older service would ignore as an unknown field, so that one rejects
-//   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`, the
-//   `WithConnectors` pair of `SET_AGENT_METHODS`
+//   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`,
+//   `injectContextOnce`, the `WithConnectors` pair of `SET_AGENT_METHODS`
 // - The inputs and outputs are those of the `Engine` operation of the same name unless noted
 // Loaded into every program that connects: imports nothing of the service.
 import type {
@@ -133,8 +133,10 @@ export const CONTEXT_USAGE_METHODS = {
   contextBreakdown: serviceMethod<SessionInput, ContextBreakdown>("context.breakdown"),
 };
 
+/** The `Engine` operation `injectContext`, without and with a `key`. */
 export const INJECTED_CONTEXT_METHODS = {
   injectContext: serviceMethod<SessionInput & InjectedContext, InjectResult>("context.inject"),
+  injectContextOnce: serviceMethod<SessionInput & InjectedContext & { key: string }, InjectResult>("context.injectOnce"),
 };
 
 export type SetAgentInput = { id: SessionId; agent: AgentDefinition };
