@@ -38,14 +38,15 @@ Facts:
 
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
+- [`packages/agent-factory/src/pi/session-messages.ts`](session-messages.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`NOTICE_TYPE`](#interface-NOTICE_TYPE) | constant | ×2 | ×6 | The custom type of a factory notice: its hidden message to the model and its entry in the transcript. | `packages/agent-factory/src/pi/cards-tui.ts:264` |
 | [`CardSwitch`](#interface-CardSwitch) | interface | ×1 | ×1 | The session's switch: `agentText` shows the agent's text in place of every card. | `packages/agent-factory/src/pi/cards-tui.ts:27-29` |
-| [`NOTICE_TYPE`](#interface-NOTICE_TYPE) | constant | ×1 | ×2 | The custom type of a factory notice: its hidden message to the model and its entry in the transcript. | `packages/agent-factory/src/pi/cards-tui.ts:264` |
 | [`factoryToolRenderers`](#interface-factoryToolRenderers) | function | ×1 | ×1 | The `factory` tool's `renderCall` and `renderResult`. | `packages/agent-factory/src/pi/cards-tui.ts:243-261` |
 | [`registerCardRenderers`](#interface-registerCardRenderers) | function | ×1 | ×1 | The notice and `brainstorm-diff` renderers and the Alt+V switch; answers the switch the `factory` tool's renderers… | `packages/agent-factory/src/pi/cards-tui.ts:273-297` |
 | [`CARD_SWITCH_KEY`](#interface-CARD_SWITCH_KEY) | constant | ×0 | ×0 | The key that toggles every card between readable and the agent's text. | `packages/agent-factory/src/pi/cards-tui.ts:17` |
@@ -59,6 +60,16 @@ Facts:
 | [`contentText`](#interface-contentText) | function | ×0 | ×0 | The text of a message's or tool result's content. | `packages/agent-factory/src/pi/cards-tui.ts:50-57` |
 | [`detailsCard`](#interface-detailsCard) | function | ×0 | ×0 | The card of a message's or tool result's `details` (`{key, card}` or `{result, card}`). | `packages/agent-factory/src/pi/cards-tui.ts:45-47` |
 
+<a id="interface-NOTICE_TYPE"></a>
+
+**`NOTICE_TYPE`** · `packages/agent-factory/src/pi/cards-tui.ts:264` · constant · ×2 files · ×6 uses
+
+```ts
+export const NOTICE_TYPE
+```
+
+The custom type of a factory notice: its hidden message to the model and its entry in the transcript.
+
 <a id="interface-CardSwitch"></a>
 
 **`CardSwitch`** · `packages/agent-factory/src/pi/cards-tui.ts:27-29` · interface · ×1 files · ×1 uses
@@ -68,16 +79,6 @@ export interface CardSwitch
 ```
 
 The session's switch: `agentText` shows the agent's text in place of every card.
-
-<a id="interface-NOTICE_TYPE"></a>
-
-**`NOTICE_TYPE`** · `packages/agent-factory/src/pi/cards-tui.ts:264` · constant · ×1 files · ×2 uses
-
-```ts
-export const NOTICE_TYPE
-```
-
-The custom type of a factory notice: its hidden message to the model and its entry in the transcript.
 
 <a id="interface-factoryToolRenderers"></a>
 

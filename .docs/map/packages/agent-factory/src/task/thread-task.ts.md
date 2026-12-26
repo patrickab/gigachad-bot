@@ -8,17 +8,17 @@ Consumes:
 - The harness-bridge engine and its run hooks
 - The coder role file and the thread definition of `agents/thread-agent.ts` for a thread's first start
 - The thread follower, transcript entries and model requests of `agents/thread-transcript.ts`
-- The runner's inbox, and the outbox the coder's tools write notes and questions to
+- The coder's message pool through `coder-inbox.ts`, the runner's inbox for the factory's own words, and the outbox of threads that still have the old tools
 - The runner's measurement of the thread's process, followed before a run is sent and read at each run end
 - A writer of wave notes handed in by the runner, because the wave area lies above this one
 
 Provides:
-- A task run that returns once the task rests, its command was refused or the runner is stopped, with the inbox's messages sent meanwhile
+- A task run that returns once the task rests and no waiting message takes it up, its command was refused or the runner is stopped
 - The same `factory-*` entries in the session file that a Pi coder leaves, each message taken as a `factory-message` entry
-- Between steps: the sync of the worktree and the output limit's report and stop; an accepted question ends the turn
+- Between steps: the sync of the worktree and the output limit's report and stop; an open question of the coder without a default ends the turn
 - The Pi-shaped events of the coder's runs for the runner, each once, while they go on
 - A message refused because the wave's task is done is handed to the wave as a note
-- A block reason starting `engine: ` for a task that lost the engine, and the test the wave uses to find such tasks
+- A block reason starting `engine: ` for a task that lost the engine or the message pools, and the test the wave uses to find such tasks
 - The coder's scratch folder, which git ignores, in the leased slot before any run
 
 Invariants:
@@ -29,7 +29,8 @@ Invariants:
 - A step that ends the turn, a failed one included, takes the pending messages back: the engine would start a turn no run end of the task's expects
 - A cancelled or interrupted run sends nothing more
 - Nothing decided at a step rests on that step's events, which arrive later; the step itself is what is used
-- The inbox offset is stored before its lines are sent, so no line goes out twice
+- The inbox offset is stored before a line is sent, so no line goes out twice; a line with a sender line moves it only after its post into the pool, whose derived id prevents a second one
+- Whether a question pauses the task is asked of the pools at the step that called the pool tool and again at the run end, before the round's steps
 - The thread's system prompt is the factory's composed one, the repository's coder prompt and the worktree section; its first message holds the task alone, preceded by the task restated (`coderFirstMessage`) when the task ran before and has no thread
 
 State:
@@ -40,16 +41,21 @@ Facts:
 - The write guard judges the call's own input through `worktreeRefusal`, as the Pi session does, not the paths the harness names in `writes`, which lack `hashline_edit`
 - After an output stop `grep`, `find` and `ls` still run until the step ends the turn: the hook gates only `read`, the ask and tools that are not read-only built-ins
 - Dialogs an extension opens in the thread are cancelled by the thread follower, not here
-- Engine loss is an `EngineError` `unavailable`, or a failed run with the engine's `TURN_LEFT_WITHOUT_END` message, which a crash of the thread's own Pi process gives too; other failed runs stay `agent_error`
+- Engine loss is an `EngineError` `unavailable`, message pools out of reach at a run end, or a failed run with the engine's `TURN_LEFT_WITHOUT_END` message, which a crash of the thread's own Pi process gives too; other failed runs stay `agent_error`
 - A service that stays out of reach reports no run end: `onFollowLost` then rests a running task, `cancelled` if it was being cancelled; without it the runner would wait forever
-- The step hook only peeks at the outbox; a question and the notes are recorded at the run end
-- Messages taken back at a stopped turn, or arriving while it ends, are sent by its run end, which first routes them to the task it rested (an answer after a question, a new round after the output stop), unless the run was cancelled or interrupted
+- The step hook only peeks at the outbox; its question and notes are posted at the run end
+- An answer that is there when the turn ends continues the round at once, before its checks run
+- The poll loop fetches the pool on the task's signal, before the runner leaves and every 30 s; it does not ask the pools at each poll
+- `/factory messages` itself does nothing: the fetch that follows every accepted command takes the task up, or none does
+- Messages taken back at a stopped turn, or arriving while it ends, are sent by its run end, which first routes them to the task it rested (a new round after the output stop), unless the run was cancelled or interrupted
+- Behind a pausing question a pool message waits for the answer, as the pools keep it; a factory word (contract note, sync, notice) is kept nowhere else, so the coder gets it in one more run first, whose first step that calls tools, or its end, pauses the task if the question is still open
+- Texts are joined when sent, so one taken back can hold a pool message and a factory word: anything that is not exactly one pool message counts as a factory word
 - The cancel is read before the task is settled, since settling forgets it
 - Taking back skips a message the running turn took meanwhile (`not_found` or `conflict`)
 - A thread created without `afterStep` (earlier release) rejects it on attach with `invalid_input`: the hooks are then attached without it and the limits act at run ends only
 - A step after the output stop means the coder called a tool instead of writing its handoff: the turn ends there
 - A failing step or run end blocks a running task, since a throwing `afterStep` would otherwise count as continue
-- An ask is refused when its message holds other calls or a message is pending, read from the thread's model requests
+- An ask of the old tool is refused when its message holds other calls or a message is pending, read from the thread's model requests
 - A shell command's writes are not judged by the guard
 - The commit message is asked outside the conversation so later rounds do not pay for it
 - A run end carries the round on before its steps after a rate limit, at most five times in a row with a growing wait, or when the coder must read something
@@ -57,6 +63,7 @@ Facts:
 - A task found in a state that does not rest was interrupted, since a run is active only inside the runner that started it
 - Model, thinking level and definition are set at the thread's start only
 - A read of the state every 2 s covers a missed cue
+- The run end fetches the pool again once the round's steps, or the answer to the commit message ask, are through: a sender does not wait until its message was taken, and a wave's task that is done takes none any more
 
 ## Directory
 
@@ -66,6 +73,8 @@ Facts:
 
 - [`packages/agent-factory/src/agents/agent-contexts.ts`](../agents/agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
 - [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
@@ -79,10 +88,12 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
+- [`packages/agent-factory/src/task/coder-inbox.ts`](coder-inbox.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](commitmsg.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](output-limits.ts.md)
+- [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
 - [`packages/agent-factory/src/task/prepare-branch.ts`](prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/session-inbox.ts`](session-inbox.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
@@ -92,7 +103,9 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
+- [`packages/agent-factory/src/wave/coder-delivery.ts`](../wave/coder-delivery.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](../wave/wave-retry.ts.md)
 
@@ -100,14 +113,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isEngineBlock`](#interface-isEngineBlock) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:113-115` |
-| [`ENGINE_REASON_PREFIX`](#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:111` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:171-217` |
-| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:133-160` |
+| [`isEngineBlock`](#interface-isEngineBlock) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:130-132` |
+| [`ENGINE_REASON_PREFIX`](#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:128` |
+| [`FETCH_INTERVAL_MS`](#interface-FETCH_INTERVAL_MS) | constant | ×1 | ×2 | How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of… | `packages/agent-factory/src/task/thread-task.ts:125` |
+| [`MESSAGES_COMMAND`](#interface-MESSAGES_COMMAND) | constant | ×1 | ×1 | Asks a runner to do what the coder's waiting messages ask for, which it does after every command. | `packages/agent-factory/src/task/thread-task.ts:148` |
+| [`NEWS_POLL_MS`](#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:121` |
+| [`engineReason`](#interface-engineReason) | constant | ×1 | ×1 | The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. | `packages/agent-factory/src/task/thread-task.ts:144` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:195-271` |
+| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:156-184` |
 
 <a id="interface-isEngineBlock"></a>
 
-**`isEngineBlock`** · `packages/agent-factory/src/task/thread-task.ts:113-115` · function · ×2 files · ×2 uses
+**`isEngineBlock`** · `packages/agent-factory/src/task/thread-task.ts:130-132` · function · ×2 files · ×2 uses
 
 ```ts
 export function isEngineBlock(task: { state: State | null; reason: string | null; running: boolean }): boolean
@@ -115,7 +132,7 @@ export function isEngineBlock(task: { state: State | null; reason: string | null
 
 <a id="interface-ENGINE_REASON_PREFIX"></a>
 
-**`ENGINE_REASON_PREFIX`** · `packages/agent-factory/src/task/thread-task.ts:111` · constant · ×1 files · ×1 uses
+**`ENGINE_REASON_PREFIX`** · `packages/agent-factory/src/task/thread-task.ts:128` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ENGINE_REASON_PREFIX
@@ -123,20 +140,60 @@ export const ENGINE_REASON_PREFIX
 
 Starts the reason of a task blocked because it lost the engine.
 
-<a id="interface-runThreadTask"></a>
+<a id="interface-FETCH_INTERVAL_MS"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:171-217` · function · ×1 files · ×1 uses
+**`FETCH_INTERVAL_MS`** · `packages/agent-factory/src/task/thread-task.ts:125` · constant · ×1 files · ×2 uses
 
 ```ts
-export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number>
+export const FETCH_INTERVAL_MS
 ```
 
-Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
-left its rest, sending the inbox's lines meanwhile; resolves with the runner's exit code.
+How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of a failed fetch.
+
+<a id="interface-MESSAGES_COMMAND"></a>
+
+**`MESSAGES_COMMAND`** · `packages/agent-factory/src/task/thread-task.ts:148` · constant · ×1 files · ×1 uses
+
+```ts
+export const MESSAGES_COMMAND
+```
+
+Asks a runner to do what the coder's waiting messages ask for, which it does after every command.
+
+<a id="interface-NEWS_POLL_MS"></a>
+
+**`NEWS_POLL_MS`** · `packages/agent-factory/src/task/thread-task.ts:121` · constant · ×1 files · ×1 uses
+
+```ts
+export const NEWS_POLL_MS
+```
+
+How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log.
+
+<a id="interface-engineReason"></a>
+
+**`engineReason`** · `packages/agent-factory/src/task/thread-task.ts:144` · constant · ×1 files · ×1 uses
+
+```ts
+export const engineReason
+```
+
+The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask.
+
+<a id="interface-runThreadTask"></a>
+
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:195-271` · function · ×1 files · ×1 uses
+
+```ts
+export async function runThreadTask(input: ThreadTaskInput, argument: string): Promise<number>
+```
+
+Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
+left its rest, giving the coder's messages and the inbox's lines meanwhile; resolves with the runner's exit code.
 
 <a id="interface-ThreadTaskInput"></a>
 
-**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:133-160` · interface · ×0 files · ×0 uses
+**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:156-184` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadTaskInput

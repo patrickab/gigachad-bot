@@ -23,7 +23,7 @@ import { runCommand } from "../base/run.ts";
 import { FactoryError, short } from "../base/util.ts";
 import { findBrainstorm, requireBrainstorm } from "../plan/brainstorm.ts";
 import { lastLandingCovers, readPlanState } from "../plan/plan-state.ts";
-import { goalsLinkingTo, linksBeyondGoals, linksOfGoals, type GoalLink, type UpstreamState } from "../wave-graph/goal-links.ts";
+import { chainsAlong, goalLinksOf, goalsLinkingTo, linksBeyondGoals, linksOfGoals, type GoalLink, type LinkChains, type UpstreamState } from "../wave-graph/goal-links.ts";
 import { currentWave, servesGoals, type Upstream } from "../wave-graph/upstreams.ts";
 import { waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { listReadableWaves, listWaves, planNameOf, readWave, UnreadableWave } from "./wave-store.ts";
@@ -218,6 +218,22 @@ export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveFile[]):
     if (upstreams.some(({ wave }) => wave?.id === fold.id)) linked.push(candidate);
   }
   return linked;
+}
+
+/**
+ * What the waves `waveIds` wait for and what waits for them, through whole chains of links, also of other plans.
+ * - An id is an open wave's, or a goal's that no open wave serves: a chain goes on through it
+ * - `specifications` and `openWaves`: all of one brainstorm, since the ids of goals are unique in it only
+ */
+export function openWaveChains(waveIds: readonly string[], openWaves: readonly WaveFold[], specifications: readonly Item[]): LinkChains {
+  const nodeOf = (goalId: string): string => currentWave(goalId, openWaves)?.id ?? goalId;
+  const links = [
+    ...specifications.map((goal) => ({ dependent: nodeOf(goal.id), upstreams: goalLinksOf(goal, specifications).map((link) => nodeOf(link.id)) })),
+    ...openWaves.filter((wave) => !servesGoals(wave)).map((wave) => ({ dependent: wave.id, upstreams: wave.after })),
+  ];
+  const upstreamsOf = new Map<string, string[]>();
+  for (const { dependent, upstreams } of links) upstreamsOf.set(dependent, [...(upstreamsOf.get(dependent) ?? []), ...upstreams]);
+  return chainsAlong(upstreamsOf, waveIds);
 }
 
 /** The goals beside the wave's own that link to one it serves and whose plan has not landed: they still need its record. */

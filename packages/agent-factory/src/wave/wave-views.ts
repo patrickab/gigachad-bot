@@ -11,7 +11,8 @@ import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, task
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
-import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { awaitsOrchestratorAnswer } from "./wave-questions.ts";
+import { waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { readyForReview, stackOf, startsTasks, stuckKeys, unreachableKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
@@ -200,7 +201,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   ];
   const notes = fold.tasks.flatMap((task) => (views.get(task.key)?.notes ?? []).map((note) => ({ ...note, task: task.key })));
   const waveRecords = await readAgentRecords({ kind: "wave", id });
-  const orchestrator = await readWaveOrchestrator(full, file.events, waveRecords);
+  const orchestrator = await readWaveOrchestrator(full, file.events, waveRecords, views);
   const waveScoutReads = await readScouts({ kind: "wave", id: fold.id });
   const scouts = waveScoutReads.map(scoutRow);
   const scouting = scouts.some((scout) => scout.state === "running");

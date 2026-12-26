@@ -26,6 +26,25 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines
 
+### Message pools
+What they are for: `.docs/planning.md`, "Messages". What a pool guarantees: [`message-pools.md`](../harness-bridge/.docs/message-pools.md).
+- One holder: the tool server's process (`src/agents/message-host.ts`). Every other process uses the one client, `src/agents/message-client.ts`; a kind of pool's own functions call neither the client nor the pool tool, they would wait for themselves
+- One home of pool names and post addresses: `src/agents/messages.ts`. Nothing else assembles these strings
+- Messages are kept in the pools only: no second copy and no second inbox. A task runner's inbox file carries the factory's own words (`/factory` commands, contract notes, review commands), never an agent's, supervisor's or owner's message
+- A coder's messages: the task's host alone fetches and confirms them (`src/task/coder-inbox.ts`; the exception is `src/wave/older-coders.ts`) and alone writes the task log. The host is its runner or the user's Pi that holds the task's lock (`src/pi/task-session.ts`), never both. Others say something with `src/wave/coder-delivery.ts`. Whether a question pauses is asked of the pools, never derived from the tool call
+- A new kind of pool: its name and address forms in `src/agents/messages.ts`, a `PoolKind` added to `MESSAGE_KINDS` (`src/plan/message-kinds.ts`); the host stays as it is. Its members are computed at each call, never stored
+
+#### Takeover code of the switch from the old coder tools
+Each may be deleted once its condition holds on every machine. An "older release" is one without `src/task/coder-messages.ts`.
+
+| Code | Delete once |
+|---|---|
+| `src/wave/older-coders.ts`, `isOlderTaskRunner` (`src/base/release-roots.ts`), the take-over of queued messages in `src/wave/wave-task-start.ts` | no task or wave runner of an older release lives, and no wave has a pending task with queued messages |
+| `takeOverMessage` and `olderMessage` (`src/task/tool-outbox.ts`) | no process of an older release lives |
+| the outbox with `takeOverOutbox`, the tools `factory_ask_supervisor` and `factory_note` (`src/task/coder-tools.ts`, `src/actions/agent-tools.ts`) | no unfinished task has a thread granted `factory_ask_supervisor` |
+| `postOlderQuestions` (`src/wave/wave-questions.ts`) | no task waits on a question without `questionMessage` |
+| `AGENT_VALUE.orchestratorQuestionTask` (no launch sets it) and its read in `src/actions/agent-tools.ts` | no thread of an older runner is left |
+
 ### Calls from a sandbox
 - An app's preview runs with scratch state yet calls the real factory. It sets `FACTORY_SANDBOX_ENV` to the
   comma-separated names of the variables that are its own (e.g. `MEMORY_STORE_ROOT`), maybe none
@@ -38,7 +57,7 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 ### Determinism over memory
 - What can be known from state is done by the factory, not asked of an agent: which waves list a contract,
   which files a task has read, when a wave may start, which decisions were taken
-- Findings (`report_finding`), questions to the supervisor and notes to it are tools. No agent needs a shell command or a rule it must
+- Findings (`report_finding`) and messages to a partner (`factory_message`) are tools. No agent needs a shell command or a rule it must
   remember to take part
 
 ### Parallel work
@@ -63,7 +82,8 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - Interfaces between releases: code of one release starts these in another, older or newer (after a rollback). Change them additively: keep the path, the order of the arguments and what an older caller sends and reads
   - `src/cli.ts <action> - --call`: params on stdin, `{result}` or `{error: {code, message, detail?}}` on stdout, `PI_SESSION_ID` the calling session. Holds for the params and results of `waves.start`, `waves.retry`, `tasks.start`, `tasks.retry` (its `message` is not passed on: the caller's own release sends it, as `--call` names no sender) and `plans.start`
   - `src/wave/wave-runner.ts <wave id>`: clears the wave's poke marker once it looks at the wave; the caller takes a runner that ends before that as a failed start
-  - `src/task/runner.ts <task id> <session dir> <session id> <inbox> <role> <message>`, with `FACTORY_TASK_LOCK` and `FACTORY_TASK_WAVE` in the env: the caller takes a runner that ends without a new `factory-state` entry in the session as a failed start
+  - `src/task/runner.ts <task id> <session dir> <session id> <inbox> <role> <message>`, with `FACTORY_TASK_LOCK` and `FACTORY_TASK_WAVE` in the env: the caller takes a runner that ends without a new `factory-state` entry in the session as a failed start. The message `/factory messages` (take what waits in the coder's pool) may end without one
+  - `src/task/coder-messages.ts`: a release root without this file has runners that fetch no pool message. Never move or rename it
 - A runner is spawned by its entry's absolute path in the release's own folder, never through `current`: its command line is the only record of the release a wave runs on, and keeps that release from deletion
 
 ### Cost
@@ -153,7 +173,7 @@ a model or the network.
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
-  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the store of plan messages |
+  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages, the takeover of an older release's messages |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
   | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the threads' shell guard |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |

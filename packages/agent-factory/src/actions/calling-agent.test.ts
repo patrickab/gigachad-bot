@@ -1,5 +1,5 @@
 /**
- * Who a graph or message action's caller is (`calling-agent.ts`): the agent values each role runs with, written to an
+ * Who a graph action's caller is (`calling-agent.ts`): the agent values each role runs with, written to an
  * assignment file, over a plan built in another repository than its brainstorm's.
  */
 import { afterEach, expect } from "bun:test";

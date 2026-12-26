@@ -22,6 +22,7 @@ import type { Settings, State } from "../answers.ts";
 import { type Task } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
@@ -417,6 +418,8 @@ describe("askSupervisor and resumeAnswered", () => {
 });
 
 describe("the task's signal in a Pi process", () => {
+  useInProcessPools();
+
   const TASK_ID = "abc10000-0000-4000-8000-000000000001";
 
   /** The task session of a factory pi in `cwd`. Each write to its session file removes the task's marker: one that exists was written after the last entry. */
@@ -459,7 +462,7 @@ describe("the task's signal in a Pi process", () => {
     };
   }
 
-  test("every recorded state, question, note, timeout and result moves the task's marker once it can be read in the log, a message does not", async () => {
+  test("every recorded state, question, timeout and result moves the task's marker once it can be read in the log, a message does not", async () => {
     const savedHome = process.env.PI_CODING_AGENT_DIR;
     process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${counter}`);
     const unassign = assignAgentValues({ [AGENT_VALUE.taskSession]: "1", [AGENT_VALUE.agentRole]: "coder", [AGENT_VALUE.taskId]: TASK_ID });
@@ -486,14 +489,12 @@ describe("the task's signal in a Pi process", () => {
       answer("I look at the code.");
       expect(isSignalled()).toBe(false);
 
-      await call("factory_note", { kind: "risk", text: "a risk" });
-      expect(isSignalled()).toBe(true);
-
       answer("I ask.");
       timedOut("the review", 1000);
       expect(isSignalled()).toBe(true);
 
-      await call("factory_ask_supervisor", { question: "Which table?" });
+      await call("factory_message", { action: "ask", to: "supervisor", message: "Which table?" });
+      await session.beforeSettle({ outcome: "completed", entries: [] } as never, ctx);
       expect([lastState(), isSignalled()]).toEqual(["waiting_answer", true]);
 
       answer("I stop.");
@@ -519,6 +520,7 @@ describe("the task's signal in a Pi process", () => {
 
       await until(() => lastState() === "done");
       expect([gitIn(repo, "show", "main:task.txt"), isSignalled()]).toEqual(["work", true]);
+      await session.shutdown();
     } finally {
       unassign();
       if (savedHome === undefined) delete process.env.PI_CODING_AGENT_DIR;

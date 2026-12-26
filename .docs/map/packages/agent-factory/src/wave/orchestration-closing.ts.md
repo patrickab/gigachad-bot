@@ -41,7 +41,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`DECISION`](#interface-DECISION) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:20` |
 | [`ORCHESTRATION_DONE_PARAMS`](#interface-ORCHESTRATION_DONE_PARAMS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:28-36` |
-| [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×8 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:15` |
+| [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×7 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:15` |
 | [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:37` |
 | [`decisionEntries`](#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:59-66` |
 | [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and stores its decisions in the wave's own contract; answers the… | `packages/agent-factory/src/wave/orchestration-closing.ts:82-89` |
@@ -64,7 +64,7 @@ export const ORCHESTRATION_DONE_PARAMS
 
 <a id="interface-ORCHESTRATION_DONE_TOOL"></a>
 
-**`ORCHESTRATION_DONE_TOOL`** · `packages/agent-factory/src/wave/orchestration-closing.ts:15` · constant · ×1 files · ×8 uses
+**`ORCHESTRATION_DONE_TOOL`** · `packages/agent-factory/src/wave/orchestration-closing.ts:15` · constant · ×1 files · ×7 uses
 
 ```ts
 export const ORCHESTRATION_DONE_TOOL

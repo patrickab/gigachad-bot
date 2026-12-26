@@ -67,6 +67,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
 - [`packages/agent-factory/src/plan/graph.ts`](../plan/graph.ts.md)
@@ -93,6 +94,7 @@ Facts:
 | [`contractsByStability`](#interface-contractsByStability) | function | ×3 | ×3 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:155-161` |
 | [`CONTRACT_DIR`](#interface-CONTRACT_DIR) | constant | ×2 | ×2 |  | `packages/agent-factory/src/wave/contracts.ts:36` |
 | [`WaveDecision`](#interface-WaveDecision) | type | ×2 | ×4 | One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. | `packages/agent-factory/src/wave/contracts.ts:47` |
+| [`contractCheck`](#interface-contractCheck) | function | ×2 | ×2 | The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and one per contract… | `packages/agent-factory/src/wave/contracts.ts:365-396` |
 | [`contractKind`](#interface-contractKind) | function | ×2 | ×2 | Whether the contract `name` is a directory of facts, one document, or does not exist (null). | `packages/agent-factory/src/wave/contracts.ts:84-87` |
 | [`writePlanContract`](#interface-writePlanContract) | function | ×2 | ×2 | The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it. | `packages/agent-factory/src/wave/contracts.ts:547-549` |
 | [`writeWaveContract`](#interface-writeWaveContract) | function | ×2 | ×3 | The orchestrator's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; the wave lists it… | `packages/agent-factory/src/wave/contracts.ts:539-544` |
@@ -101,7 +103,6 @@ Facts:
 | [`applyContract`](#interface-applyContract) | function | ×1 | ×1 | `contracts.apply`: one memory-store op on one fact of the contract `name` of the store `plan`, under the contracts… | `packages/agent-factory/src/wave/contracts.ts:493-511` |
 | [`changesNote`](#interface-changesNote) | function | ×1 | ×1 | The changed parts, each with its old and new text, under `firstLine`. | `packages/agent-factory/src/wave/contracts.ts:218-225` |
 | [`contractChanges`](#interface-contractChanges) | function | ×1 | ×1 | The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff. | `packages/agent-factory/src/wave/contracts.ts:234-243` |
-| [`contractCheck`](#interface-contractCheck) | function | ×1 | ×1 | The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and one per contract… | `packages/agent-factory/src/wave/contracts.ts:365-396` |
 | [`contractNote`](#interface-contractNote) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:213-215` |
 | [`contractsForLaunch`](#interface-contractsForLaunch) | function | ×1 | ×1 | What a task's launch needs of its contracts: the prefix of its first message and a stamp per contract read. | `packages/agent-factory/src/wave/contracts.ts:185-199` |
 | [`decisionsFactText`](#interface-decisionsFactText) | function | ×1 | ×1 | The text of a wave contract's `decisions` fact: `- &lt;decision>` then `  Why: &lt;reason>` per entry. | `packages/agent-factory/src/wave/contracts.ts:53-57` |
@@ -184,6 +185,18 @@ export type WaveDecision
 
 One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it.
 
+<a id="interface-contractCheck"></a>
+
+**`contractCheck`** · `packages/agent-factory/src/wave/contracts.ts:365-396` · function · ×2 files · ×2 uses
+
+```ts
+export async function contractCheck(taskId: string): Promise<string | null>
+```
+
+The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and
+one per contract whose stamp differs from the store's now (the facts that differ, their old text not known). Stores
+the new stamps and clears the notes. Null when nothing changed or the task has no contracts.
+
 <a id="interface-contractKind"></a>
 
 **`contractKind`** · `packages/agent-factory/src/wave/contracts.ts:84-87` · function · ×2 files · ×2 uses
@@ -264,18 +277,6 @@ export function contractChanges(before: ContractFacts, after: ContractFacts): Co
 ```
 
 The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff.
-
-<a id="interface-contractCheck"></a>
-
-**`contractCheck`** · `packages/agent-factory/src/wave/contracts.ts:365-396` · function · ×1 files · ×1 uses
-
-```ts
-export async function contractCheck(taskId: string): Promise<string | null>
-```
-
-The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and
-one per contract whose stamp differs from the store's now (the facts that differ, their old text not known). Stores
-the new stamps and clears the notes. Null when nothing changed or the task has no contracts.
 
 <a id="interface-contractNote"></a>
 

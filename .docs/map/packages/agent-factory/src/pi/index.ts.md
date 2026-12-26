@@ -3,7 +3,7 @@
 The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 Entry: The agent factory's extension, loaded by Pi into a session
 
-The same extension serves two very different sessions: one that works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `scout` tool is visible from the start.
+The same extension serves two very different sessions: one that works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool, `factory_message` and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `scout` tool is visible from the start.
 
 Consumes:
 - Whether the session branch holds a task
@@ -29,6 +29,7 @@ Facts:
 - A tool turns from hidden to visible by registering it again
 - The skill call must be recognised both as typed and as the expanded `<skill name=...>` block, the form gigachad sends
 - After the skill call the tools stay visible for the rest of the session
+- `message_end` is handled for both kinds of session: it replaces a pool message the session holds already with a short note
 
 ## Directory
 
@@ -41,7 +42,9 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
+- [`packages/agent-factory/src/pi/pool-tool.ts`](pool-tool.ts.md)
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
+- [`packages/agent-factory/src/pi/session-messages.ts`](session-messages.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
 - [`packages/agent-factory/src/pi/workspace-session.ts`](workspace-session.ts.md)
@@ -54,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:37-102` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:39-110` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:37-102` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:39-110` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

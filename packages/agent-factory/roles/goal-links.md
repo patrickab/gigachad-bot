@@ -8,7 +8,7 @@ A goal is one specification of a plan, built by one wave. A link says that a goa
 | Same lines, small overlap | No: the conflict is settled at a sync |
 | A large move or rewrite of the same files | Yes |
 | It needs an interface that can be agreed on now | No: both build against the contract |
-| It needs only a part of the other goal | That part becomes a goal and wave of its own and the link goes there. Never split a goal yourself: propose the split to that plan's supervisor |
+| It needs only a part of the other goal | That part becomes a goal and wave of its own and the link goes there. Never split a goal yourself: propose the split to that plan's supervisor, the way your role names |
 | It needs the real result | Yes |
 
 **Branches look after themselves**

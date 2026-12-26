@@ -2,8 +2,8 @@
  * The tasks namespace: every `tasks.*` action over the task's steps (`task-steps.ts`, `wave/wave-task-steps.ts`), the
  * change of a wave's task (`wave-update.ts`) and the supervisor's completion signal `tasks.wait` (`wave-wait.ts`).
  * - `tasks.retry`, `tasks.cancel` and `tasks.message` name their task by `id`, or by `wave` and its `key` or `id` (`namedTaskId`)
- * - `tasks.message` to a wave's pending task is queued until it starts (`queueMessage`)
- * - `tasks.message` and `tasks.retry`'s message go as the call's sender (`ActionContext.sender`)
+ * - `tasks.message` to a wave's pending task waits in its coder's pool until it starts (`queueMessage`)
+ * - `tasks.message` and `tasks.retry`'s message are said by the call's speaker (`speakerOf`)
  * - `tasks.start` checks its params here; `startLoneTask` checks its models and target and launches it
  * - `tasks.start` and `tasks.retry` do their work in the release the task's runner starts from (`startInRelease`, contract
  *   release-starts); a retry's message goes from here, since the other release's CLI would send it as the supervisor's
@@ -38,6 +38,7 @@ import {
   queueMessage,
   removeTask,
   retryTask,
+  speakerOf,
   startLoneTask,
 } from "../wave/wave-task-steps.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
@@ -178,7 +179,7 @@ export const TASKS = namespace({
       params: { id: opt(ID), ...TASK_BY_KEY, message: opt(str({ description: "Sent to the task after the retry" })) },
       mutates: true,
       run: async (params, context) => {
-        const { env, sender } = context;
+        const { env, sender, origin } = context;
         const record = await findTask(await namedTaskId(params, "tasks.retry"));
         const message = params.message === undefined ? undefined : requiredText("tasks.retry", "message", params.message);
         const retried = await startInRelease(await taskFactoryRoot(record.wave), "tasks.retry", { id: record.id }, context, async () => {
@@ -186,7 +187,7 @@ export const TASKS = namespace({
           return taskView(record);
         });
         if (message === undefined) return retried;
-        await messageTask(record, message, env, sender);
+        await messageTask(record, message, env, speakerOf(sender, origin));
         return taskView(record);
       },
       view: (result) => decision(taskCard(result, ""), `retried task ${short(result.id)}`),
@@ -239,11 +240,12 @@ export const TASKS = namespace({
       ].join("\n"),
       params: { id: opt(ID), ...TASK_BY_KEY, text: str({ description: "The message, not empty" }) },
       mutates: true,
-      run: async (params, { env, sender }) => {
+      run: async (params, { env, sender, origin }) => {
         const found = await findTaskOrPending(await namedTaskId(params, "tasks.message"));
         const text = requiredText("tasks.message", "text", params.text);
-        if (isPending(found)) return queueMessage(found, text, env, sender);
-        await messageTask(found, text, env, sender);
+        const speaker = speakerOf(sender, origin);
+        if (isPending(found)) return queueMessage(found, text, env, speaker);
+        await messageTask(found, text, env, speaker);
         return taskView(found);
       },
       // A decision only when it answers a question or a block: `actionView` makes it one with the key it answers.

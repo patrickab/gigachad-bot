@@ -38,10 +38,10 @@ The pure rules of goals and links joined with waves (contract wave-links): which
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`upstreamsHolding`](#interface-upstreamsHolding) | function | ×11 | ×17 | The upstreams that still hold back `step`; empty: it may go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:41-44` |
-| [`servesGoals`](#interface-servesGoals) | constant | ×7 | ×13 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
+| [`servesGoals`](#interface-servesGoals) | constant | ×7 | ×14 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
 | [`upstreamText`](#interface-upstreamText) | function | ×5 | ×8 | How a person reads the upstream: its wave's tag, or the goal without one, its plan, and why it cannot go on by itself. | `packages/agent-factory/src/wave-graph/upstreams.ts:61-70` |
 | [`Upstream`](#interface-Upstream) | type | ×3 | ×12 |  | `packages/agent-factory/src/wave-graph/upstreams.ts:15-20` |
-| [`currentWave`](#interface-currentWave) | function | ×3 | ×3 | The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest… | `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` |
+| [`currentWave`](#interface-currentWave) | function | ×3 | ×4 | The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest… | `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` |
 | [`distinctUpstreams`](#interface-distinctUpstreams) | function | ×2 | ×2 | One entry per upstream, however many goals link to it. | `packages/agent-factory/src/wave-graph/upstreams.ts:47-49` |
 | [`isLost`](#interface-isLost) | constant | ×2 | ×2 | Whether the upstream was cancelled or deleted: nothing the factory does lets its dependents go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:52` |
 | [`isWaveId`](#interface-isWaveId) | function | ×2 | ×8 |  | `packages/agent-factory/src/wave-graph/upstreams.ts:27-29` |
@@ -60,7 +60,7 @@ The upstreams that still hold back `step`; empty: it may go on.
 
 <a id="interface-servesGoals"></a>
 
-**`servesGoals`** · `packages/agent-factory/src/wave-graph/upstreams.ts:32` · constant · ×7 files · ×13 uses
+**`servesGoals`** · `packages/agent-factory/src/wave-graph/upstreams.ts:32` · constant · ×7 files · ×14 uses
 
 ```ts
 export const servesGoals
@@ -88,7 +88,7 @@ export type Upstream<Wave extends UpstreamWave = UpstreamWave>
 
 <a id="interface-currentWave"></a>
 
-**`currentWave`** · `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` · function · ×3 files · ×3 uses
+**`currentWave`** · `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` · function · ×3 files · ×4 uses
 
 ```ts
 export function currentWave<Wave extends ServingWave & { stage: WaveStage }>(goalId: string, waves: readonly Wave[]): Wave | undefined

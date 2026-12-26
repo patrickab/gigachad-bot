@@ -14,9 +14,9 @@ Provides:
 - Notices already claimed for this session, in sending order, each with the ids of its claims so that an undelivered one can be given back
 - One automatic retry for interrupted work, claimed so that no other session repeats it
 - The time at which a held group of blocked tasks is due, since the end of its window changes no file
-- The folders to watch: always that of the session's own scouts; those all sessions share, where the writers of the other notices leave a change, only when the look read work of the session's own
+- The folders to watch: always that of the session's own scouts and that of the message markers; those all sessions share, where the writers of the other notices leave a change, only when the look read work of the session's own
 - Whether work the session is the origin of may still bring a notice, a running land hook or planner run included, by which an engine session's delivery record is kept or dropped
-- The due messages to the plans the session supervises, claimed like any other notice; that claim is their delivery
+- The pool messages waiting for the session, first among the notices, each with a claim of its own; or the reason why they could not be fetched, which is no "none"
 
 Invariants:
 - Every returned notice or retry was claimed first, a folded line through the notices it stands for, whose claims it carries: no two looks hold the same key
@@ -37,7 +37,7 @@ Facts:
 - Records the caller skips do not count as own work, so a later answer can lack the shared folders for a session that has some: the notifier keeps those it watches
 - A session whose only work is a wave this release cannot read gets no shared folders
 - Without the tree the architect notices come from the plans whose architect the session gave a turn; the other plans are not read
-- The plan messages of a repository that cannot be read (unreadable wave, corrupt log) stay due, without a report here: the tool server logs it, and the other repositories' messages and all other notices go on
+- Pool messages are claimed as the last step that can fail, so that a failed look leaves none claimed; a failure to fetch them costs no notice and keeps the work open
 
 ## Directory
 
@@ -55,7 +55,7 @@ Facts:
 - [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/notify/notified.ts`](notified.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](notify.ts.md)
-- [`packages/agent-factory/src/notify/plan-messages.ts`](plan-messages.ts.md)
+- [`packages/agent-factory/src/notify/supervisor-inbox.ts`](supervisor-inbox.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
@@ -75,28 +75,30 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-notices.ts`](../actions/actions-notices.ts.md)
 - [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
+- [`packages/agent-factory/src/pi/session-messages.ts`](../pi/session-messages.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×1 | ×3 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. | `packages/agent-factory/src/notify/notice-look.ts:55` |
-| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:196-258` |
-| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:61-68` |
+| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:58` |
+| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:208-274` |
+| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:64-73` |
 
 <a id="interface-ClaimedNotice"></a>
 
-**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:55` · type · ×1 files · ×3 uses
+**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:58` · type · ×2 files · ×8 uses
 
 ```ts
 export type ClaimedNotice
 ```
 
-A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes.
+A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool
+message only, the claim `notices.delivered` or `notices.release` takes; its key is unique to the message.
 
 <a id="interface-lookNotices"></a>
 
-**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:196-258` · function · ×1 files · ×1 uses
+**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:208-274` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook>
@@ -106,7 +108,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
 <a id="interface-LookRequest"></a>
 
-**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:61-68` · type · ×0 files · ×0 uses
+**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:64-73` · type · ×0 files · ×0 uses
 
 ```ts
 export type LookRequest

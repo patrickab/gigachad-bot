@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { events, scenario, terminate, verdict, write, writesNamed, type Case } from "./scenario-kit.ts";
+import { askSupervisor, events, isPoolMessage, scenario, terminate, verdict, write, writesNamed, type Case } from "./scenario-kit.ts";
 import { lockHeld } from "../base/lock.ts";
 import { proofsDir } from "../central-worktree/central.ts";
 import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
@@ -14,7 +14,7 @@ import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
     "S8 contracts.apply during a wave: the running task told once, the waiting one with its answer, the pending one at its start, the done one listed",
     async (call) => {
       if (call.role === "coder" && call.prompt.includes("WRITE r.txt")) await held;
-      if (call.role === "coder" && call.prompt.includes("WRITE w.txt")) return [{ name: "factory_ask_supervisor", args: { question: "w?" } }];
+      if (call.role === "coder" && call.prompt.includes("WRITE w.txt")) return [askSupervisor("w?")];
       if (call.role === "coder" && call.prompt.includes("ANSWER-W")) return [write("w.txt", "w\n")];
       return writesNamed(call);
     },
@@ -44,7 +44,7 @@ import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
       expect(told.map((call) => call.prompt.includes("ANSWER-W")).sort()).toEqual([false, true]);
       expect(c.calls.some((call) => call.prompt.includes("WRITE p.txt") && call.prompt.includes("run/contract/api"))).toBe(true);
       await c.until(() => events(c.notices).includes(`wave:${wave.id}:merged`));
-      expect(events(c.notices).sort()).toEqual([`task:${asking}:waiting_answer`, `wave:${wave.id}:contract`, `wave:${wave.id}:merged`].sort());
+      expect(events(c.notices.filter((notice) => !isPoolMessage(notice))).sort()).toEqual([`task:${asking}:waiting_answer`, `wave:${wave.id}:contract`, `wave:${wave.id}:merged`].sort());
     },
     { store: { memories: { "run/contract/api/answer": ["{ok}"] }, docs: {} } },
   );

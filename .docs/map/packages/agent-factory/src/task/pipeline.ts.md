@@ -47,20 +47,33 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
+- [`packages/agent-factory/src/task/thread-task.ts`](thread-task.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`messageRoundDrafts`](#interface-messageRoundDrafts) | function | ×3 | ×3 | The round a queued message gets after round `round` ended. That message starts a coder turn right after the boundary,… | `packages/agent-factory/src/task/pipeline.ts:89-91` |
 | [`PipelineSteps`](#interface-PipelineSteps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/pipeline.ts:25-52` |
 | [`RoundResult`](#interface-RoundResult) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/pipeline.ts:54-60` |
 | [`commitAnswerDrafts`](#interface-commitAnswerDrafts) | function | ×1 | ×1 | The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message (the… | `packages/agent-factory/src/task/pipeline.ts:70-78` |
-| [`messageRoundDrafts`](#interface-messageRoundDrafts) | function | ×1 | ×1 | The round a queued message gets after round `round` ended. That message starts a coder turn right after the boundary,… | `packages/agent-factory/src/task/pipeline.ts:89-91` |
 | [`reviewedDrafts`](#interface-reviewedDrafts) | function | ×1 | ×1 | The entries of the wave reviewer's verdict on a task resting `reviewing` in the snapshot's round (`/factory reviewed`):… | `packages/agent-factory/src/task/pipeline.ts:233-244` |
 | [`runMerge`](#interface-runMerge) | function | ×1 | ×1 | The entries after `merging`: the merge gates, the merge and the state it ends in. | `packages/agent-factory/src/task/pipeline.ts:114-150` |
 | [`runRound`](#interface-runRound) | function | ×1 | ×1 | Everything after a coder turn: hooks, gates, protected paths, named test files, map gaps, then `reviewing` in a wave,… | `packages/agent-factory/src/task/pipeline.ts:153-224` |
 | [`commitAskDraft`](#interface-commitAskDraft) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/pipeline.ts:62-64` |
+
+<a id="interface-messageRoundDrafts"></a>
+
+**`messageRoundDrafts`** · `packages/agent-factory/src/task/pipeline.ts:89-91` · function · ×3 files · ×3 uses
+
+```ts
+export function messageRoundDrafts(round: number): Draft[]
+```
+
+The round a queued message gets after round `round` ended. That message starts a coder turn right after the
+boundary, with no `before_agent_start`.
 
 <a id="interface-PipelineSteps"></a>
 
@@ -88,17 +101,6 @@ export function commitAnswerDrafts(snapshot: Snapshot, answer: string, passedInt
 
 The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message
 (the task title when the answer is not a valid one, or when the task was given a conventional one) and that state, or a message round when a user message is queued.
-
-<a id="interface-messageRoundDrafts"></a>
-
-**`messageRoundDrafts`** · `packages/agent-factory/src/task/pipeline.ts:89-91` · function · ×1 files · ×1 uses
-
-```ts
-export function messageRoundDrafts(round: number): Draft[]
-```
-
-The round a queued message gets after round `round` ended. That message starts a coder turn right after the
-boundary, with no `before_agent_start`.
 
 <a id="interface-reviewedDrafts"></a>
 

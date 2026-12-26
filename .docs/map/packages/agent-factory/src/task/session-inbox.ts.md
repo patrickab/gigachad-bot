@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/task/session-inbox.ts`
 
-Reads a task's session log from outside and keeps the file queue of messages waiting for its agent.
+Reads a task's session log from outside and keeps the file queue of factory commands for its runner.
 
-Other processes need a task's state while its agent runs, and need to send it messages without talking to it directly. They read the session file for the state and append lines to the task's inbox, which the task's runner forwards to the agent.
+Other processes need a task's state while its agent runs, and need to give its runner commands without talking to it directly. They read the session file for the state and append lines to the task's inbox, which the runner carries out or forwards.
 
 Consumes:
 - Session entries as read by `agents/agent-runs.ts`, in which the factory's entries have type `custom`
@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - The latest task state and the target branch without loading the agent
 - Reading, taking and withdrawing unsent inbox messages by byte offset
+- Complete lines of an offset-tracked file with their byte positions, for the inbox and the tool outbox
 
 Invariants:
 - The offset in `<inbox>.read` counts bytes and is written atomically
@@ -39,6 +40,8 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
@@ -46,6 +49,7 @@ Facts:
 - [`packages/agent-factory/src/task/thread-task.ts`](thread-task.ts.md)
 - [`packages/agent-factory/src/task/tool-outbox.ts`](tool-outbox.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
+- [`packages/agent-factory/src/wave/older-coders.ts`](../wave/older-coders.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 
@@ -53,19 +57,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastFactoryState`](#interface-lastFactoryState) | function | ×5 | ×7 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:26-28` |
-| [`readFactoryStates`](#interface-readFactoryStates) | function | ×4 | ×6 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:15-18` |
+| [`lastFactoryState`](#interface-lastFactoryState) | function | ×7 | ×9 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:26-28` |
+| [`readFactoryStates`](#interface-readFactoryStates) | function | ×5 | ×7 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:15-18` |
 | [`readInboxOffset`](#interface-readInboxOffset) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/session-inbox.ts:35-39` |
+| [`completeLines`](#interface-completeLines) | function | ×2 | ×2 | The complete lines of the file at `path` after `offset`; a line still being written stays. | `packages/agent-factory/src/task/session-inbox.ts:54-64` |
 | [`writeInboxOffset`](#interface-writeInboxOffset) | function | ×2 | ×2 | Atomic: a reader never sees a torn offset. | `packages/agent-factory/src/task/session-inbox.ts:42-44` |
+| [`inboxLineText`](#interface-inboxLineText) | function | ×1 | ×1 | The message of an inbox line; a line that is no `{"text": ...}` is reported and has none. | `packages/agent-factory/src/task/session-inbox.ts:67-77` |
 | [`inboxReadPath`](#interface-inboxReadPath) | function | ×1 | ×1 | The sidecar of an inbox that holds how many of its bytes have been sent to Pi (`&lt;inbox>.read`). | `packages/agent-factory/src/task/session-inbox.ts:31-33` |
-| [`takeInboxLine`](#interface-takeInboxLine) | function | ×1 | ×1 | The first unsent message of the inbox, marked sent (`&lt;inbox>.read` moved past it), for the next runner's prompt;… | `packages/agent-factory/src/task/session-inbox.ts:77-89` |
+| [`takeInboxLine`](#interface-takeInboxLine) | function | ×1 | ×1 | The first unsent message of the inbox, marked sent (`&lt;inbox>.read` moved past it), for the next runner's prompt;… | `packages/agent-factory/src/task/session-inbox.ts:83-95` |
 | [`taskMainBranch`](#interface-taskMainBranch) | function | ×1 | ×1 | The branch the task merges into (`Task.mainBranch`), `undefined` before its `factory-task` entry is written. | `packages/agent-factory/src/task/session-inbox.ts:21-23` |
-| [`unreadInboxLines`](#interface-unreadInboxLines) | function | ×1 | ×1 | The complete lines of the inbox after `offset` (a line still being written stays), and the offset after them. | `packages/agent-factory/src/task/session-inbox.ts:47-58` |
-| [`withdrawInboxLine`](#interface-withdrawInboxLine) | function | ×1 | ×1 | Takes back the caller's own `line` (as appended, newline included) while it is unsent: blanked in place, so the offsets… | `packages/agent-factory/src/task/session-inbox.ts:95-105` |
+| [`withdrawInboxLine`](#interface-withdrawInboxLine) | function | ×1 | ×2 | Takes back the caller's own `line` (as appended, newline included) while it is unsent: blanked in place, so the offsets… | `packages/agent-factory/src/task/session-inbox.ts:101-111` |
+| [`FileLine`](#interface-FileLine) | interface | ×0 | ×0 | A complete line of a file read by offsets: `start` its first byte, `end` the byte after its newline. | `packages/agent-factory/src/task/session-inbox.ts:47-51` |
 
 <a id="interface-lastFactoryState"></a>
 
-**`lastFactoryState`** · `packages/agent-factory/src/task/session-inbox.ts:26-28` · function · ×5 files · ×7 uses
+**`lastFactoryState`** · `packages/agent-factory/src/task/session-inbox.ts:26-28` · function · ×7 files · ×9 uses
 
 ```ts
 export async function lastFactoryState(sessionDir: string, sessionId: string): Promise<StateData | undefined>
@@ -75,7 +81,7 @@ The data of the last `factory-state` entry of the session file, `undefined` befo
 
 <a id="interface-readFactoryStates"></a>
 
-**`readFactoryStates`** · `packages/agent-factory/src/task/session-inbox.ts:15-18` · function · ×4 files · ×6 uses
+**`readFactoryStates`** · `packages/agent-factory/src/task/session-inbox.ts:15-18` · function · ×5 files · ×7 uses
 
 ```ts
 export async function readFactoryStates(sessionDir: string, sessionId: string): Promise<{ count: number; last: StateData | undefined }>
@@ -91,6 +97,16 @@ The `factory-state` entries of the session file so far: how many, and the data o
 export async function readInboxOffset(inboxPath: string): Promise<number>
 ```
 
+<a id="interface-completeLines"></a>
+
+**`completeLines`** · `packages/agent-factory/src/task/session-inbox.ts:54-64` · function · ×2 files · ×2 uses
+
+```ts
+export async function completeLines(path: string, offset: number): Promise<FileLine[]>
+```
+
+The complete lines of the file at `path` after `offset`; a line still being written stays.
+
 <a id="interface-writeInboxOffset"></a>
 
 **`writeInboxOffset`** · `packages/agent-factory/src/task/session-inbox.ts:42-44` · function · ×2 files · ×2 uses
@@ -100,6 +116,16 @@ export async function writeInboxOffset(inboxPath: string, offset: number): Promi
 ```
 
 Atomic: a reader never sees a torn offset.
+
+<a id="interface-inboxLineText"></a>
+
+**`inboxLineText`** · `packages/agent-factory/src/task/session-inbox.ts:67-77` · function · ×1 files · ×1 uses
+
+```ts
+export function inboxLineText(line: string): string | undefined
+```
+
+The message of an inbox line; a line that is no `{"text": ...}` is reported and has none.
 
 <a id="interface-inboxReadPath"></a>
 
@@ -113,7 +139,7 @@ The sidecar of an inbox that holds how many of its bytes have been sent to Pi (`
 
 <a id="interface-takeInboxLine"></a>
 
-**`takeInboxLine`** · `packages/agent-factory/src/task/session-inbox.ts:77-89` · function · ×1 files · ×1 uses
+**`takeInboxLine`** · `packages/agent-factory/src/task/session-inbox.ts:83-95` · function · ×1 files · ×1 uses
 
 ```ts
 export async function takeInboxLine(inboxPath: string): Promise<string | undefined>
@@ -132,19 +158,9 @@ export async function taskMainBranch(sessionDir: string, sessionId: string): Pro
 
 The branch the task merges into (`Task.mainBranch`), `undefined` before its `factory-task` entry is written.
 
-<a id="interface-unreadInboxLines"></a>
-
-**`unreadInboxLines`** · `packages/agent-factory/src/task/session-inbox.ts:47-58` · function · ×1 files · ×1 uses
-
-```ts
-export async function unreadInboxLines(inboxPath: string, offset: number): Promise<{ texts: string[]; next: number }>
-```
-
-The complete lines of the inbox after `offset` (a line still being written stays), and the offset after them.
-
 <a id="interface-withdrawInboxLine"></a>
 
-**`withdrawInboxLine`** · `packages/agent-factory/src/task/session-inbox.ts:95-105` · function · ×1 files · ×1 uses
+**`withdrawInboxLine`** · `packages/agent-factory/src/task/session-inbox.ts:101-111` · function · ×1 files · ×2 uses
 
 ```ts
 export async function withdrawInboxLine(inboxPath: string, line: string): Promise<void>
@@ -152,3 +168,13 @@ export async function withdrawInboxLine(inboxPath: string, line: string): Promis
 
 Takes back the caller's own `line` (as appended, newline included) while it is unsent: blanked in place, so the
 offsets of the lines around it hold and every reader passes over it. An earlier sender's unsent line stays.
+
+<a id="interface-FileLine"></a>
+
+**`FileLine`** · `packages/agent-factory/src/task/session-inbox.ts:47-51` · interface · ×0 files · ×0 uses
+
+```ts
+export interface FileLine
+```
+
+A complete line of a file read by offsets: `start` its first byte, `end` the byte after its newline.

@@ -21,6 +21,7 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 
 ## Imported by
 
+- [`packages/agent-factory/src/plan/message-kinds.ts`](../plan/message-kinds.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
@@ -50,8 +51,9 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 | [`planUpstreams`](#interface-planUpstreams) | function | ×3 | ×3 | The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. | `packages/agent-factory/src/wave/wave-links.ts:199-209` |
 | [`wavesLinkedTo`](#interface-wavesLinkedTo) | function | ×3 | ×3 | The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. | `packages/agent-factory/src/wave/wave-links.ts:212-221` |
 | [`namedUpstreams`](#interface-namedUpstreams) | function | ×2 | ×4 | `waveUpstreams` without their states, which run git to judge. | `packages/agent-factory/src/wave/wave-links.ts:194-196` |
-| [`removalBlockers`](#interface-removalBlockers) | function | ×2 | ×2 | What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the… | `packages/agent-factory/src/wave/wave-links.ts:239-247` |
+| [`removalBlockers`](#interface-removalBlockers) | function | ×2 | ×2 | What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the… | `packages/agent-factory/src/wave/wave-links.ts:255-263` |
 | [`hasGoalUpstreams`](#interface-hasGoalUpstreams) | function | ×1 | ×1 | Whether a wave serving `goalIds` has upstreams, so is declared queued. | `packages/agent-factory/src/wave/wave-links.ts:103-106` |
+| [`openWaveChains`](#interface-openWaveChains) | function | ×1 | ×3 | What the waves `waveIds` wait for and what waits for them, through whole chains of links, also of other plans. | `packages/agent-factory/src/wave/wave-links.ts:228-237` |
 
 <a id="interface-WaveUpstream"></a>
 
@@ -103,7 +105,7 @@ export async function namedUpstreams(fold: WaveFold, waves?: readonly WaveFile[]
 
 <a id="interface-removalBlockers"></a>
 
-**`removalBlockers`** · `packages/agent-factory/src/wave/wave-links.ts:239-247` · function · ×2 files · ×2 uses
+**`removalBlockers`** · `packages/agent-factory/src/wave/wave-links.ts:255-263` · function · ×2 files · ×2 uses
 
 ```ts
 export async function removalBlockers(fold: WaveFold, waves: readonly WaveFile[]): Promise<string[]>
@@ -120,3 +122,15 @@ export async function hasGoalUpstreams(brainstormRepo: string, goalIds: readonly
 ```
 
 Whether a wave serving `goalIds` has upstreams, so is declared queued.
+
+<a id="interface-openWaveChains"></a>
+
+**`openWaveChains`** · `packages/agent-factory/src/wave/wave-links.ts:228-237` · function · ×1 files · ×3 uses
+
+```ts
+export function openWaveChains(waveIds: readonly string[], openWaves: readonly WaveFold[], specifications: readonly Item[]): LinkChains
+```
+
+What the waves `waveIds` wait for and what waits for them, through whole chains of links, also of other plans.
+- An id is an open wave's, or a goal's that no open wave serves: a chain goes on through it
+- `specifications` and `openWaves`: all of one brainstorm, since the ids of goals are unique in it only

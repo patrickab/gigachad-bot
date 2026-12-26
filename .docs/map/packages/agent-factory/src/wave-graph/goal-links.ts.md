@@ -16,6 +16,7 @@ The pure rules of links between goals (contract wave-links): goal A needs the re
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/graph.ts`](../plan/graph.ts.md)
 - [`packages/agent-factory/src/plan/link-changes.ts`](../plan/link-changes.ts.md)
+- [`packages/agent-factory/src/plan/message-kinds.ts`](../plan/message-kinds.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-links.ts`](../plan/plan-links.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
@@ -31,28 +32,30 @@ The pure rules of links between goals (contract wave-links): goal A needs the re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`goalLinksOf`](#interface-goalLinksOf) | function | ×7 | ×15 | The links of a stored specification, in stored order, older records included. | `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` |
+| [`goalLinksOf`](#interface-goalLinksOf) | function | ×8 | ×16 | The links of a stored specification, in stored order, older records included. | `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` |
 | [`GoalLink`](#interface-GoalLink) | type | ×4 | ×6 | One goal another needs; `reason` null when none was given. | `packages/agent-factory/src/wave-graph/goal-links.ts:13` |
-| [`linkFaults`](#interface-linkFaults) | function | ×3 | ×3 | Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they… | `packages/agent-factory/src/wave-graph/goal-links.ts:224-233` |
+| [`linkFaults`](#interface-linkFaults) | function | ×3 | ×3 | Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they… | `packages/agent-factory/src/wave-graph/goal-links.ts:230-239` |
+| [`LinkChains`](#interface-LinkChains) | type | ×2 | ×2 |  | `packages/agent-factory/src/wave-graph/goal-links.ts:140` |
 | [`UpstreamState`](#interface-UpstreamState) | type | ×2 | ×3 | How far an upstream is, as the caller found it. `held`: the target of the dependent's plan holds its merge. | `packages/agent-factory/src/wave-graph/goal-links.ts:16` |
 | [`goalLinkLines`](#interface-goalLinkLines) | function | ×2 | ×4 | The lines to store for these links. | `packages/agent-factory/src/wave-graph/goal-links.ts:50-52` |
 | [`linkOf`](#interface-linkOf) | function | ×2 | ×2 | The link of one stored line. | `packages/agent-factory/src/wave-graph/goal-links.ts:29-33` |
 | [`linksBeyondGoals`](#interface-linksBeyondGoals) | function | ×2 | ×3 | The links of the goals a wave serves to goals beside them: a link among them holds nothing back. | `packages/agent-factory/src/wave-graph/goal-links.ts:67-70` |
 | [`linksByGoal`](#interface-linksByGoal) | constant | ×2 | ×3 | The links of every one of `specifications`, by its id. | `packages/agent-factory/src/wave-graph/goal-links.ts:55-56` |
 | [`LinkStep`](#interface-LinkStep) | type | ×1 | ×1 |  | `packages/agent-factory/src/wave-graph/goal-links.ts:17` |
-| [`UpstreamLink`](#interface-UpstreamLink) | type | ×1 | ×1 | A link and how far its upstream is. `link` of a wave without goals: the upstream wave's id, reason null. | `packages/agent-factory/src/wave-graph/goal-links.ts:236` |
+| [`UpstreamLink`](#interface-UpstreamLink) | type | ×1 | ×1 | A link and how far its upstream is. `link` of a wave without goals: the upstream wave's id, reason null. | `packages/agent-factory/src/wave-graph/goal-links.ts:242` |
 | [`buildsOnCycle`](#interface-buildsOnCycle) | function | ×1 | ×1 | The first cycle among the goals of one plan along `buildsOn`, as ids; null when there is none. | `packages/agent-factory/src/wave-graph/goal-links.ts:106-124` |
+| [`chainsAlong`](#interface-chainsAlong) | function | ×1 | ×1 | What `starts` wait for and what waits for them, each through the whole chain of `upstreamsOf` in its one direction: a… | `packages/agent-factory/src/wave-graph/goal-links.ts:151-157` |
 | [`goalsLinkingTo`](#interface-goalsLinkingTo) | function | ×1 | ×1 | The goals beside `goalIds` that link to one of them. | `packages/agent-factory/src/wave-graph/goal-links.ts:73-75` |
 | [`goalsLosingUpstream`](#interface-goalsLosingUpstream) | function | ×1 | ×1 | The goals still live that linked to a goal deleted since `goalsBefore`. | `packages/agent-factory/src/wave-graph/goal-links.ts:78-81` |
 | [`hasOtherLinksOrPlan`](#interface-hasOtherLinksOrPlan) | function | ×1 | ×1 | Whether a write changed the goal's stored links or its plan; `before` undefined: it added the goal. | `packages/agent-factory/src/wave-graph/goal-links.ts:84-86` |
-| [`linkChains`](#interface-linkChains) | function | ×1 | ×2 | The goals `goalIds` wait for and those waiting for them, each through the whole chain of links in its one direction: a… | `packages/agent-factory/src/wave-graph/goal-links.ts:144-151` |
+| [`linkChains`](#interface-linkChains) | function | ×1 | ×2 | The goals `goalIds` wait for and those waiting for them, as `chainsAlong` reaches them. | `packages/agent-factory/src/wave-graph/goal-links.ts:143-145` |
 | [`linkedOrder`](#interface-linkedOrder) | function | ×1 | ×1 | The specifications of the plan `planName` among all live `specifications`, in topological order of their links:… | `packages/agent-factory/src/wave-graph/goal-links.ts:89-103` |
-| [`linksHolding`](#interface-linksHolding) | function | ×1 | ×1 | The links that still hold back `step`; empty: it may go on. | `packages/agent-factory/src/wave-graph/goal-links.ts:246-248` |
+| [`linksHolding`](#interface-linksHolding) | function | ×1 | ×1 | The links that still hold back `step`; empty: it may go on. | `packages/agent-factory/src/wave-graph/goal-links.ts:252-254` |
 | [`linksOfGoals`](#interface-linksOfGoals) | function | ×1 | ×1 | The links of the goals `goalIds`, in stored order, one per upstream. | `packages/agent-factory/src/wave-graph/goal-links.ts:59-64` |
 
 <a id="interface-goalLinksOf"></a>
 
-**`goalLinksOf`** · `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` · function · ×7 files · ×15 uses
+**`goalLinksOf`** · `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` · function · ×8 files · ×16 uses
 
 ```ts
 export function goalLinksOf(specification: Item, specifications: readonly Item[]): GoalLink[]
@@ -72,7 +75,7 @@ One goal another needs; `reason` null when none was given.
 
 <a id="interface-linkFaults"></a>
 
-**`linkFaults`** · `packages/agent-factory/src/wave-graph/goal-links.ts:224-233` · function · ×3 files · ×3 uses
+**`linkFaults`** · `packages/agent-factory/src/wave-graph/goal-links.ts:230-239` · function · ×3 files · ×3 uses
 
 ```ts
 export function linkFaults(specifications: readonly Item[], changedIds: ReadonlySet<string>): string[]
@@ -80,6 +83,14 @@ export function linkFaults(specifications: readonly Item[], changedIds: Readonly
 
 Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they may.
 Judges only what involves a changed goal, so that an old fault elsewhere refuses nothing.
+
+<a id="interface-LinkChains"></a>
+
+**`LinkChains`** · `packages/agent-factory/src/wave-graph/goal-links.ts:140` · type · ×2 files · ×2 uses
+
+```ts
+export type LinkChains
+```
 
 <a id="interface-UpstreamState"></a>
 
@@ -141,7 +152,7 @@ export type LinkStep
 
 <a id="interface-UpstreamLink"></a>
 
-**`UpstreamLink`** · `packages/agent-factory/src/wave-graph/goal-links.ts:236` · type · ×1 files · ×1 uses
+**`UpstreamLink`** · `packages/agent-factory/src/wave-graph/goal-links.ts:242` · type · ×1 files · ×1 uses
 
 ```ts
 export type UpstreamLink
@@ -158,6 +169,17 @@ export function buildsOnCycle(goals: readonly { id: string; buildsOn: readonly s
 ```
 
 The first cycle among the goals of one plan along `buildsOn`, as ids; null when there is none.
+
+<a id="interface-chainsAlong"></a>
+
+**`chainsAlong`** · `packages/agent-factory/src/wave-graph/goal-links.ts:151-157` · function · ×1 files · ×1 uses
+
+```ts
+export function chainsAlong(upstreamsOf: ReadonlyMap<string, string[]>, starts: readonly string[]): LinkChains
+```
+
+What `starts` wait for and what waits for them, each through the whole chain of `upstreamsOf` in its one direction: a
+dependent of an upstream is in neither.
 
 <a id="interface-goalsLinkingTo"></a>
 
@@ -191,14 +213,13 @@ Whether a write changed the goal's stored links or its plan; `before` undefined:
 
 <a id="interface-linkChains"></a>
 
-**`linkChains`** · `packages/agent-factory/src/wave-graph/goal-links.ts:144-151` · function · ×1 files · ×2 uses
+**`linkChains`** · `packages/agent-factory/src/wave-graph/goal-links.ts:143-145` · function · ×1 files · ×2 uses
 
 ```ts
-export function linkChains(specifications: readonly Item[], goalIds: readonly string[]): { upstreamIds: Set<string>; downstreamIds: Set<string> }
+export function linkChains(specifications: readonly Item[], goalIds: readonly string[]): LinkChains
 ```
 
-The goals `goalIds` wait for and those waiting for them, each through the whole chain of links in its one direction:
-a dependent of an upstream is in neither.
+The goals `goalIds` wait for and those waiting for them, as `chainsAlong` reaches them.
 
 <a id="interface-linkedOrder"></a>
 
@@ -212,7 +233,7 @@ The specifications of the plan `planName` among all live `specifications`, in to
 
 <a id="interface-linksHolding"></a>
 
-**`linksHolding`** · `packages/agent-factory/src/wave-graph/goal-links.ts:246-248` · function · ×1 files · ×1 uses
+**`linksHolding`** · `packages/agent-factory/src/wave-graph/goal-links.ts:252-254` · function · ×1 files · ×1 uses
 
 ```ts
 export function linksHolding(step: LinkStep, links: readonly UpstreamLink[]): GoalLink[]

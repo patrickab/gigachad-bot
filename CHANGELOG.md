@@ -2,6 +2,48 @@
 
 # 2026-12-26
 
+## feat(factory): coders ask and get answers through message pools
+
+*Brainstorm plan factory-message-pools*
+
+- What you write to a factory coder now also reaches the agent coordinating its wave, which reads it at its next turn. You answer coders in the app as before.
+- A coder's question still pauses its task until it is answered, and a message to a resting task starts it again. A message to a task that has not started waits for it, and an old message no longer restarts a task you cancelled.
+- A coder's risks and requests for contract changes are no longer added to the plan's open points. They go to its wave's coordinating agent, or to the supervisor if there is none.
+- While you work a factory task in your own Pi, or it waits there for your answer, the app cannot cancel or retry it. Use `/factory cancel` in that Pi, or close it.
+- If a task went on elsewhere since you opened it in your own Pi, that Pi asks you to open the session again.
+
+<details><summary>What changed</summary>
+
+- Each coder shares one message pool with its wave's orchestrator, or with the supervisor for a task without one. Messages stored by an older release are taken over once.
+- New coder and documenter threads get `factory_message` instead of `factory_ask_supervisor` and `factory_note`. Existing threads can keep using the old tools, except in a coder's own Pi session.
+- A handover through `factory_note` now goes to the coder's orchestrator or supervisor, not to the other task.
+- `tasks.message` no longer writes `message` events, or `update` events with a `message`, to the wave's log. `orchestrator_launch` events no longer carry a `{task, question}` turn.
+- `tasks.cancel` answers `busy` while a user's own Pi holds the task. `tasks.retry` does so while the task runs or merges there, and is refused while it waits for an answer.
+- Known cost: `list`, `send` and `ask` of a supervisor read the session log of each of its tasks outside a wave, so they slow down as those tasks add up.
+
+</details>
+
+## feat(factory): orchestrators, supervisors and the planner message through pools
+
+*Brainstorm plan factory-message-pools*
+
+- Orchestrators of linked waves now settle interfaces and timing with each other directly, so fewer questions should reach the supervisor. You can see it in an orchestrator's session as `factory_message` calls.
+- You still answer an orchestrator's question from its card in the app, and your message still starts its turn at once. A message that a supervisor session sends unasked now waits for the orchestrator's next turn.
+- Messages to a supervisor reach whichever session supervises the plan now. If that is a Pi in a closed terminal, they wait until it is opened again.
+- The planner takes part too, but reads its messages only at its next run.
+- During the deploy, new supervisor sessions cannot start until the factory's new release is promoted. If that promotion fails, repeat it with `bun run promote`.
+
+<details><summary>What changed</summary>
+
+- The factory's tool server holds one message store, built on the message pools of `harness-bridge`. Their guarantees are described in `packages/harness-bridge/.docs/message-pools.md`.
+- Removed: the actions `messages.send` and `messages.list`. `ask_supervisor` is granted to no new thread, but keeps working in threads that already have it.
+- New: the action `notices.delivered`, and the wave log event `answered`, which processes of an older release cannot read.
+- `waves.message` no longer writes a `message` event to the wave log. From a supervisor session it starts a turn only when it answers an open question.
+- An architect can no longer write to another plan's supervisor or to the planner.
+- `notify/older-plan-messages.ts` and `wave/older-messages.ts` exist only for the switch from the older release. Each says in its header when it can be deleted.
+
+</details>
+
 ## feat(desktop): build the app for Linux, Windows and Android
 
 *Interactive session*

@@ -79,17 +79,21 @@ Facts:
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
+- [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
+- [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](../plan/architect-runner.ts.md)
+- [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
 - [`packages/agent-factory/src/plan/graph.ts`](../plan/graph.ts.md)
 - [`packages/agent-factory/src/plan/link-changes.ts`](../plan/link-changes.ts.md)
+- [`packages/agent-factory/src/plan/message-kinds.ts`](../plan/message-kinds.ts.md)
 - [`packages/agent-factory/src/plan/owner-notes.ts`](../plan/owner-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
@@ -101,6 +105,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
@@ -114,8 +119,11 @@ Facts:
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
 - [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
+- [`packages/agent-factory/src/wave/coder-delivery.ts`](coder-delivery.ts.md)
+- [`packages/agent-factory/src/wave/coder-seat.ts`](coder-seat.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
 - [`packages/agent-factory/src/wave/gates-prove-runner.ts`](gates-prove-runner.ts.md)
+- [`packages/agent-factory/src/wave/older-messages.ts`](older-messages.ts.md)
 - [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](release-promotion.ts.md)
@@ -129,6 +137,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-message.ts`](wave-message.ts.md)
 - [`packages/agent-factory/src/wave/wave-process.ts`](wave-process.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
+- [`packages/agent-factory/src/wave/wave-questions.ts`](wave-questions.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](wave-remove.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](wave-retry.ts.md)
@@ -149,24 +158,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`listWaves`](#interface-listWaves) | function | ×29 | ×40 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:333-337` |
-| [`readWave`](#interface-readWave) | function | ×29 | ×52 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:316-319` |
-| [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×18 | ×33 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:278-293` |
-| [`planNameOf`](#interface-planNameOf) | function | ×18 | ×26 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:392-394` |
+| [`readWave`](#interface-readWave) | function | ×37 | ×64 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:316-319` |
+| [`listWaves`](#interface-listWaves) | function | ×32 | ×43 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:333-337` |
+| [`planNameOf`](#interface-planNameOf) | function | ×19 | ×27 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:392-394` |
+| [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×18 | ×32 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:278-293` |
+| [`pokeWave`](#interface-pokeWave) | function | ×15 | ×22 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:97-99` |
 | [`findWave`](#interface-findWave) | function | ×14 | ×18 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:578-587` |
-| [`pokeWave`](#interface-pokeWave) | function | ×14 | ×21 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:97-99` |
-| [`noteToSupervisor`](#interface-noteToSupervisor) | function | ×12 | ×22 | A word to the supervisor, the reviewer's `notify_supervisor` when `by` is absent: one `note` event, which `notify.ts`… | `packages/agent-factory/src/wave/wave-store.ts:595-597` |
+| [`noteToSupervisor`](#interface-noteToSupervisor) | function | ×12 | ×23 | A word to the supervisor, the reviewer's `notify_supervisor` when `by` is absent: one `note` event, which `notify.ts`… | `packages/agent-factory/src/wave/wave-store.ts:595-597` |
 | [`liveWaveRunners`](#interface-liveWaveRunners) | function | ×8 | ×10 | The wave's live runner: the holder of its lock (`lockRunner`), named by the wave id; as a list. | `packages/agent-factory/src/wave/wave-store.ts:141-144` |
-| [`appendWaveEvent`](#interface-appendWaveEvent) | function | ×6 | ×13 | Appends one event to an existing wave. Returns the event as written. | `packages/agent-factory/src/wave/wave-store.ts:267-270` |
+| [`appendWaveEvent`](#interface-appendWaveEvent) | function | ×6 | ×14 | Appends one event to an existing wave. Returns the event as written. | `packages/agent-factory/src/wave/wave-store.ts:267-270` |
 | [`listReadableWaves`](#interface-listReadableWaves) | function | ×6 | ×9 | `listWaves` for views: the waves that can be read, and the others by name. | `packages/agent-factory/src/wave/wave-store.ts:344-347` |
 | [`stopWaveRunners`](#interface-stopWaveRunners) | function | ×5 | ×5 | Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go). | `packages/agent-factory/src/wave/wave-store.ts:147-149` |
 | [`waveDir`](#interface-waveDir) | function | ×5 | ×5 | The wave's entry in `wavesDir()`: a link to its home. | `packages/agent-factory/src/wave/wave-store.ts:60-62` |
 | [`UnreadableWave`](#interface-UnreadableWave) | class | ×4 | ×7 | A wave whose log this release cannot fold. | `packages/agent-factory/src/wave/wave-store.ts:170-177` |
+| [`createWave`](#interface-createWave) | function | ×4 | ×9 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:253-264` |
 | [`storeDependencies`](#interface-storeDependencies) | function | ×4 | ×4 | The plan store's dependencies: those of its most recently declared wave that has any; [] when none has. | `packages/agent-factory/src/wave/wave-store.ts:403-407` |
 | [`waveLockPath`](../base/home.ts.md#interface-waveLockPath) | re-export | ×4 | ×6 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:50` |
 | [`wavePath`](#interface-wavePath) | function | ×4 | ×7 |  | `packages/agent-factory/src/wave/wave-store.ts:64-66` |
 | [`waveSlotDependencies`](#interface-waveSlotDependencies) | function | ×4 | ×4 | The `.deps` links of a wave's pi-slots: its declaration's dependencies as shared checkouts of its plan; undefined… | `packages/agent-factory/src/wave/wave-store.ts:397-400` |
-| [`createWave`](#interface-createWave) | function | ×3 | ×8 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:253-264` |
 | [`lockWave`](#interface-lockWave) | function | ×3 | ×5 | Takes the wave runner's lock for this process: a `busy` FactoryError while a live runner holds it. | `packages/agent-factory/src/wave/wave-store.ts:89-91` |
 | [`pokeWaveRunner`](#interface-pokeWaveRunner) | function | ×3 | ×4 | Pokes the wave's runner and waits until a new one looked at the wave; one that cannot start or ends before that is… | `packages/agent-factory/src/wave/wave-store.ts:119-126` |
 | [`wavePokePath`](#interface-wavePokePath) | function | ×3 | ×4 | The poke marker: present while a poke has not been looked at yet. | `packages/agent-factory/src/wave/wave-store.ts:79-81` |
@@ -188,9 +197,19 @@ Facts:
 | [`waveHome`](#interface-waveHome) | function | ×0 | ×0 | A new wave's home: `&lt;store>/run/waves/&lt;tag>/&lt;id 8>` when its plan's store exists, else `&lt;factory home>/homes/&lt;tag>/&lt;id… | `packages/agent-factory/src/wave/wave-store.ts:53-57` |
 | [`waveLogPath`](#interface-waveLogPath) | function | ×0 | ×0 | Where the detached runner of a wave writes its stdout and stderr. | `packages/agent-factory/src/wave/wave-store.ts:69-71` |
 
+<a id="interface-readWave"></a>
+
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:316-319` · function · ×37 files · ×64 uses
+
+```ts
+export async function readWave(id: string): Promise<WaveFile>
+```
+
+The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
+
 <a id="interface-listWaves"></a>
 
-**`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:333-337` · function · ×29 files · ×40 uses
+**`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:333-337` · function · ×32 files · ×43 uses
 
 ```ts
 export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]>
@@ -200,19 +219,19 @@ The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the s
 their declaration order), never in the varying order the directories are read in. A wave whose link dangles is left out;
 one that cannot be read throws `UnreadableWave`: a caller that decides what is free or gone never misses it.
 
-<a id="interface-readWave"></a>
+<a id="interface-planNameOf"></a>
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:316-319` · function · ×29 files · ×52 uses
+**`planNameOf`** · `packages/agent-factory/src/wave/wave-store.ts:392-394` · function · ×19 files · ×27 uses
 
 ```ts
-export async function readWave(id: string): Promise<WaveFile>
+export function planNameOf(store: string): string
 ```
 
-The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
+The plan name of a store `<repo dir>/<plan name>`.
 
 <a id="interface-appendWaveEvents"></a>
 
-**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:278-293` · function · ×18 files · ×33 uses
+**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:278-293` · function · ×18 files · ×32 uses
 
 ```ts
 export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ((fold: WaveFold) => NewWaveEvent[] | null | Promise<NewWaveEvent[] | null>)): Promise<WaveEvent[] | null>
@@ -223,15 +242,16 @@ read under that lock (a compare-and-append): it returns the events, or null to a
 never appends to the same wave (it would wait on the lock it runs inside). Returns the events as written, null when
 the function returned null.
 
-<a id="interface-planNameOf"></a>
+<a id="interface-pokeWave"></a>
 
-**`planNameOf`** · `packages/agent-factory/src/wave/wave-store.ts:392-394` · function · ×18 files · ×26 uses
+**`pokeWave`** · `packages/agent-factory/src/wave/wave-store.ts:97-99` · function · ×15 files · ×22 uses
 
 ```ts
-export function planNameOf(store: string): string
+export async function pokeWave(id: string, env?: RunnerEnv): Promise<boolean>
 ```
 
-The plan name of a store `<repo dir>/<plan name>`.
+Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a
+live one holds the wave's lock. Resolves with true when it started a runner.
 
 <a id="interface-findWave"></a>
 
@@ -244,20 +264,9 @@ export async function findWave(name: string): Promise<WaveFile>
 The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not
 cancelled, as `after` resolves one). An id prefix wins over a tag: only a name no id starts with reads every wave.
 
-<a id="interface-pokeWave"></a>
-
-**`pokeWave`** · `packages/agent-factory/src/wave/wave-store.ts:97-99` · function · ×14 files · ×21 uses
-
-```ts
-export async function pokeWave(id: string, env?: RunnerEnv): Promise<boolean>
-```
-
-Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a
-live one holds the wave's lock. Resolves with true when it started a runner.
-
 <a id="interface-noteToSupervisor"></a>
 
-**`noteToSupervisor`** · `packages/agent-factory/src/wave/wave-store.ts:595-597` · function · ×12 files · ×22 uses
+**`noteToSupervisor`** · `packages/agent-factory/src/wave/wave-store.ts:595-597` · function · ×12 files · ×23 uses
 
 ```ts
 export async function noteToSupervisor(waveId: string, text: string, taskId: string | null, by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded", card?: FactoryCard, ask?: DecisionAsk): Promise<void>
@@ -277,7 +286,7 @@ The wave's live runner: the holder of its lock (`lockRunner`), named by the wave
 
 <a id="interface-appendWaveEvent"></a>
 
-**`appendWaveEvent`** · `packages/agent-factory/src/wave/wave-store.ts:267-270` · function · ×6 files · ×13 uses
+**`appendWaveEvent`** · `packages/agent-factory/src/wave/wave-store.ts:267-270` · function · ×6 files · ×14 uses
 
 ```ts
 export async function appendWaveEvent(id: string, event: NewWaveEvent): Promise<WaveEvent>
@@ -327,6 +336,16 @@ export class UnreadableWave extends Error
 
 A wave whose log this release cannot fold.
 
+<a id="interface-createWave"></a>
+
+**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:253-264` · function · ×4 files · ×9 uses
+
+```ts
+export async function createWave(declaration: WaveDeclaration): Promise<void>
+```
+
+Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`. Throws when the wave exists.
+
 <a id="interface-storeDependencies"></a>
 
 **`storeDependencies`** · `packages/agent-factory/src/wave/wave-store.ts:403-407` · function · ×4 files · ×4 uses
@@ -360,16 +379,6 @@ export function waveSlotDependencies(wave: Pick<WaveDeclaration, "plan" | "depen
 ```
 
 The `.deps` links of a wave's pi-slots: its declaration's dependencies as shared checkouts of its plan; undefined without a plan.
-
-<a id="interface-createWave"></a>
-
-**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:253-264` · function · ×3 files · ×8 uses
-
-```ts
-export async function createWave(declaration: WaveDeclaration): Promise<void>
-```
-
-Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`. Throws when the wave exists.
 
 <a id="interface-lockWave"></a>
 

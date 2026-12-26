@@ -60,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`log`](#interface-log) | function | ×3 | ×32 |  | `packages/agent-factory/src/wave/wave-process.ts:37-39` |
+| [`log`](#interface-log) | function | ×3 | ×36 |  | `packages/agent-factory/src/wave/wave-process.ts:37-39` |
 | [`runner`](#interface-runner) | constant | ×3 | ×22 |  | `packages/agent-factory/src/wave/wave-process.ts:27` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×8 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:45` |
-| [`Next`](#interface-Next) | type | ×2 | ×5 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:25` |
+| [`Next`](#interface-Next) | type | ×2 | ×6 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:25` |
 | [`choice`](#interface-choice) | function | ×2 | ×35 |  | `packages/agent-factory/src/wave/wave-process.ts:47-49` |
 | [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:144-146` |
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×6 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:62-82` |
@@ -83,7 +83,7 @@ Facts:
 
 <a id="interface-log"></a>
 
-**`log`** · `packages/agent-factory/src/wave/wave-process.ts:37-39` · function · ×3 files · ×32 uses
+**`log`** · `packages/agent-factory/src/wave/wave-process.ts:37-39` · function · ×3 files · ×36 uses
 
 ```ts
 export function log(id: string, text: string): void
@@ -117,7 +117,7 @@ Chooses a stage change from the wave's fold read under its log lock.
 
 <a id="interface-Next"></a>
 
-**`Next`** · `packages/agent-factory/src/wave/wave-process.ts:25` · type · ×2 files · ×5 uses
+**`Next`** · `packages/agent-factory/src/wave/wave-process.ts:25` · type · ×2 files · ×6 uses
 
 ```ts
 export type Next

@@ -24,14 +24,18 @@
  *   failed retry is not repeated, the work's interruption is reported
  * - What a look claimed and could not deliver (`send` threw or rejected, or the notifier was stopped meanwhile) is given
  *   back (`notices.release`): due again at the next look, which therefore skips nothing on account of the failed one
+ * - A pool message has a claim in this notifier's name. Its `send` can last as long as a tool call of the session, so no
+ *   look waits for it: looks go on, but claim no other message until it ended and its claim is recorded. An own claim a
+ *   failed look left behind is claimed anew by the next one
  * - A retry that was made keeps its claim, or it would be made again. Its notice is sent right after it; one that could
  *   not be delivered waits here, in memory only, for the next look: it is never told when the notifier stops before that
  */
+import { randomUUID } from "node:crypto";
 import { mkdirSync, watch, type FSWatcher } from "node:fs";
 import { factoryCall, onFactoryCallEnd } from "./factory-call.ts";
 import type { ActionResult } from "./namespaces.ts";
 import type { ClaimedNotice } from "../notify/notice-look.ts";
-import type { Notice } from "../notify/notify.ts";
+import { messageMark, messageMarksDir } from "../notify/supervisor-inbox.ts";
 import { tasksDir } from "../task/tasks.ts";
 import type { TreeInput, TreeWave } from "../views/view-rows.ts";
 import { fileStamp } from "../base/util.ts";
@@ -45,9 +49,11 @@ export interface NotifierOptions {
   /**
    * `text` is the agent's (the notice's brief); `notice` holds its key, card and whole text for the transcript.
    * - Called for all notices of a look synchronously, one after another
+   * - A notice with a `claim` is a pool message. It can come again after a failure or a crash, where its `key` tells
+   *   its repeat, and it is delivered only once the promise resolves, for which no look waits
    * - A throw or a rejected promise: the notice was not delivered and is due again; the look waits for the promises
    */
-  send: (text: string, notice: Notice, startsTurn: boolean) => void | Promise<void>;
+  send: (text: string, notice: ClaimedNotice, startsTurn: boolean) => void | Promise<void>;
   /** Checked on every look: a session that became a task's own delivers nothing. */
   isTaskSession: () => boolean;
   /** Every failure of a look, a retry or a delivery; the notifier goes on. It must not throw. */
@@ -92,6 +98,10 @@ function relevant(name: string | Buffer | null): boolean {
 }
 
 type NoticeLook = ActionResult<"notices.pending">;
+/** A notice and the promise of its delivery. */
+type SentNotice = { notice: ClaimedNotice; sending: Promise<void> };
+
+const claimsOf = (notices: readonly ClaimedNotice[]): string[] => notices.flatMap((notice) => notice.claim ?? []);
 
 export function startNotifier(options: NotifierOptions): Notifier {
   const { origin, repo, send, onError, lastTurnAt, debounceMs = DEBOUNCE_MS, stopWaitMs = STOP_WAIT_MS } = options;
@@ -125,6 +135,18 @@ export function startNotifier(options: NotifierOptions): Notifier {
   const settledPeers = new Set<string>();
   /** The claims of undelivered notices, kept until a `notices.release` took them. */
   let undeliveredSendings: string[] = [];
+  /** Pool messages sent whose delivery is still open or not recorded yet; it never rejects. */
+  let messagesUnderWay: Promise<void> | undefined;
+  /** Whether a look claimed no messages because others were under way. */
+  let hasPassedMessages = false;
+  /** Whether the last delivery of messages failed: a second failure in a row waits for the slow look. */
+  let haveMessagesFailed = false;
+  /** The claims of undelivered pool messages, kept until a `notices.release` took them. */
+  let undeliveredClaims: string[] = [];
+  /** The claims of delivered pool messages, kept until a `notices.delivered` took them. */
+  let deliveredClaims: string[] = [];
+  /** This process outlives the calls of a look, whose child processes do not. */
+  const deliverer = { notifier: randomUUID(), pid: process.pid };
   /** The notices of retries that were made, not delivered yet. */
   let untoldRetries: ClaimedNotice[] = [];
   /** Watches `dir` unless it is watched already; a new watch makes another look follow. */
@@ -153,6 +175,14 @@ export function startNotifier(options: NotifierOptions): Notifier {
     return false;
   };
 
+  const isOwnMessageMark = (name: string | Buffer | null): boolean => name === null || String(name) === messageMark(origin);
+
+  /** What of `dir`, one of a look's `watch.dirs`, starts a look. */
+  const newsFilterOf = (dir: string) => {
+    if (dir === tasksDir()) return isTaskNews;
+    return dir === messageMarksDir() ? isOwnMessageMark : relevant;
+  };
+
   const unwatch = (dir: string | undefined) => {
     if (dir === undefined) return;
     watchers.get(dir)?.close();
@@ -176,17 +206,51 @@ export function startNotifier(options: NotifierOptions): Notifier {
     }
   };
 
-  /** Sends `notices` and answers the undelivered ones, all when stopped: only the last starts a turn, when one of them needs an answer. */
+  /** Sends `notices` and answers the undelivered ones, all when stopped; what becomes of pool messages is followed apart: only the last starts a turn, when one of them needs an answer. */
   const deliver = async (notices: readonly ClaimedNotice[]): Promise<ClaimedNotice[]> => {
     if (stopped) return [...notices];
     const startsTurn = notices.some((notice) => notice.needsAnswer || notice.startsTurn);
-    const sendings = notices.map(async (notice, index) => send(notice.brief, notice, startsTurn && index === notices.length - 1));
-    const outcomes = await Promise.allSettled(sendings);
+    const sent = notices.map((notice, index) => ({ notice, sending: (async () => send(notice.brief, notice, startsTurn && index === notices.length - 1))() }));
+    const messages = sent.filter(({ notice }) => notice.claim !== undefined);
+    if (messages.length > 0) followMessages(messages);
+
+    const undelivered = await undeliveredOf(sent.filter(({ notice }) => notice.claim === undefined));
+    if (undelivered.length > 0) hasFailed = true;
+    return undelivered;
+  };
+
+  /** Waits for `sent`, reports each error once and answers the notices that were not delivered. */
+  const undeliveredOf = async (sent: readonly SentNotice[]): Promise<ClaimedNotice[]> => {
+    const outcomes = await Promise.allSettled(sent.map(({ sending }) => sending));
     // One failed wake fails all of its notices with the same error.
     const errors = new Set(outcomes.flatMap((outcome) => (outcome.status === "rejected" ? [outcome.reason as unknown] : [])));
-    errors.forEach((error) => onError(error));
-    if (errors.size > 0) hasFailed = true;
-    return notices.filter((_notice, index) => outcomes[index].status === "rejected");
+    if (!stopped) errors.forEach((error) => onError(error));
+    return sent.flatMap(({ notice }, index) => (outcomes[index].status === "rejected" ? [notice] : []));
+  };
+
+  /** Records the outcome of `sent` once it is known, then has the messages looked for that came meanwhile. */
+  const followMessages = (sent: readonly SentNotice[]) => {
+    const settle = async () => {
+      const undelivered = await undeliveredOf(sent);
+      undeliveredClaims.push(...claimsOf(undelivered));
+      deliveredClaims.push(...claimsOf(sent.map(({ notice }) => notice).filter((notice) => !undelivered.includes(notice))));
+      await settleMessageClaims();
+      return undelivered.length === 0;
+    };
+    messagesUnderWay = settle()
+      .catch((error: unknown) => {
+        onError(error);
+        return false;
+      })
+      .then((areDelivered) => {
+        messagesUnderWay = undefined;
+        if (stopped) return;
+        const isRetryDue = !areDelivered && !haveMessagesFailed;
+        haveMessagesFailed = !areDelivered;
+        if (areDelivered || hasPassedMessages) void look();
+        // After a running look, whose end sets the one timer anew.
+        else if (isRetryDue) void Promise.resolve(running).then(() => planLook(true));
+      });
   };
 
   /** Gives back the claims of undelivered notices; after a failure the next look tries again before it reads. */
@@ -196,11 +260,25 @@ export function startNotifier(options: NotifierOptions): Notifier {
     undeliveredSendings = [];
   };
 
+  /** The same for pool messages, whose deliveries it records first. Never while some are under way: they do it themselves. */
+  const settleMessageClaims = async () => {
+    if (deliveredClaims.length > 0) {
+      await factoryCall("notices.delivered", { claims: deliveredClaims }, { cwd: process.cwd(), origin });
+      deliveredClaims = [];
+    }
+    if (undeliveredClaims.length === 0) return;
+    await factoryCall("notices.release", { sendings: [], claims: undeliveredClaims }, { cwd: process.cwd(), origin });
+    undeliveredClaims = [];
+  };
+
   const once = async () => {
     if (stopped || options.isTaskSession()) return;
     // A window that ended is this look's to judge: should the look fail, `RETRY_MS` brings the next one.
     if (heldUntil !== null && heldUntil <= Date.now()) heldUntil = null;
     await releaseUndelivered();
+    const canClaimMessages = messagesUnderWay === undefined;
+    hasPassedMessages = !canClaimMessages;
+    if (canClaimMessages) await settleMessageClaims();
     if (options.canDeliver !== undefined && !(await options.canDeliver())) return;
     untoldRetries = await deliver(untoldRetries);
     unknownTaskIds.clear();
@@ -214,10 +292,10 @@ export function startNotifier(options: NotifierOptions): Notifier {
     const before = new Map([...sessionPaths].filter(([id]) => !skippedTasks.has(id)).map(([id, path]) => [id, { path, stamp: fileStamp(path) }]));
     const wavesBefore = new Map([...settledWavesRead].filter((id) => !finishedWaves.has(id)).map((id) => [id, fileStamp(wavePath(id))]));
     const skip = { tasks: [...skippedTasks], waves: [...finishedWaves.keys()], peers: [...settledPeers], scouts: [...reportedScouts, ...[...scoutDirs.keys()].filter((id) => options.skipScout?.(id))] };
-    const params = { origin, repo, skip, tree: options.onWaves !== undefined, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
+    const params = { origin, repo, skip, tree: options.onWaves !== undefined, ...(canClaimMessages ? { deliverer } : {}), ...(lastTurnAt === null ? {} : { lastTurnAt }) };
     const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin });
     heldUntil = look.lookAgainAt === null ? null : Date.parse(look.lookAgainAt);
-    for (const dir of look.watch.dirs) watchDir(dir, dir === tasksDir() ? isTaskNews : relevant);
+    for (const dir of look.watch.dirs) watchDir(dir, newsFilterOf(dir));
     ownTaskIds = new Set([...look.tasks.map((task) => task.id), ...finishedTasks.keys()]);
     if ([...unknownTaskIds].some((id) => ownTaskIds.has(id))) again = true;
     for (const task of look.tasks) if (task.sessionPath !== null) sessionPaths.set(task.id, task.sessionPath);
@@ -232,7 +310,14 @@ export function startNotifier(options: NotifierOptions): Notifier {
     const undelivered = await deliver(look.notices);
     undeliveredSendings = undelivered.flatMap((notice) => notice.sendings);
     await releaseUndelivered();
+    // Only a stopped notifier answers messages here: it sent none.
+    undeliveredClaims.push(...claimsOf(undelivered));
+    if (messagesUnderWay === undefined) await settleMessageClaims();
     if (stopped) return;
+    if (look.messagesFailure !== null) {
+      hasFailed = true;
+      onError(new Error(`messages could not be fetched: ${look.messagesFailure}`));
+    }
     const isDelivered = undelivered.length === 0;
     for (const scout of look.scouts.open) {
       scoutDirs.set(scout.id, scout.dir);
@@ -263,7 +348,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     }
     settledWavesRead = settledWaves;
     // What is held back or undelivered is still to be told, whatever the work's state.
-    options.onOpenWork?.(look.hasOpenWork || !isDelivered || heldUntil !== null || untoldRetries.length > 0);
+    options.onOpenWork?.(look.hasOpenWork || !isDelivered || heldUntil !== null || untoldRetries.length > 0 || messagesUnderWay !== undefined);
     if (look.tree === null) return;
     const finishedLooks = [...finishedWaves.values()].flatMap((seen) => seen.wave ?? []);
     options.onWaves?.({ ...look.tree, waves: [...look.tree.waves.filter((wave) => !finishedWaves.has(wave.view.id)), ...finishedLooks] });
@@ -326,10 +411,11 @@ export function startNotifier(options: NotifierOptions): Notifier {
       clearInterval(fallback);
       for (const watcher of watchers.values()) watcher.close();
       watchers.clear();
-      if (running === undefined) return;
+      if (running === undefined && messagesUnderWay === undefined) return;
       const waitEnd = Promise.withResolvers<void>();
       const waitTimer = setTimeout(waitEnd.resolve, stopWaitMs);
-      await Promise.race([running, waitEnd.promise]);
+      const ended = Promise.resolve(running).then(() => messagesUnderWay);
+      await Promise.race([ended, waitEnd.promise]);
       clearTimeout(waitTimer);
     },
   };

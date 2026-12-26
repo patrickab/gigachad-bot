@@ -1361,7 +1361,7 @@
   },
   "waves.message": {
     "summary": "Send a message to a wave's orchestrator: an answer to its question, or unasked",
-    "help": "- A building or orchestrating wave's orchestrator takes a turn for it at once (an orchestrating wave without a task waits for this answer); any other reads it at the start of its next turn; a wave that reviews, merges or waits for approval answers with a notice instead\n- A requirement that changes what the wave builds is waves.update with goal\n- Answers `{wave, question}`: question is the orchestrator's open question it answers, null when none was open\n- Refused: empty text; a wave declared with tasks (no orchestrator); a merged or cancelled wave",
+    "help": "- An answer to the orchestrator's open question, or a message of the owner, starts a turn of a building or orchestrating wave (an orchestrating wave without a task waits for this answer)\n- A session's message that answers no question starts no turn: the orchestrator reads it with its next one. So does the orchestrator of a wave in any other stage; what it has not read when the wave ends comes back to its sender\n- A requirement that changes what the wave builds is waves.update with goal\n- Answers `{wave, question, author}`: question is the orchestrator's open question it answers, null when none was open; author is `owner` or `supervisor`, the latter with a calling session\n- Refused: empty text; a wave declared with tasks (no orchestrator); a merged or cancelled wave; a question somebody else answered a moment earlier",
     "params": {
       "type": "object",
       "properties": {
@@ -1912,51 +1912,9 @@
     },
     "mutates": false
   },
-  "messages.send": {
-    "summary": "Write to the supervisor of a plan or to the planner",
-    "help": "- Answers {id, to} once the message is stored; it reaches its recipient once, also after a restart. There are no broadcasts\n- `planner` always means the planner; a plan of that name is addressed by its record id\n- An answer to a supervisor or an architect goes to the plan the message shows as its sender\n- A message has no effect on plans, waves or links: an agreement counts only once it is in the graph, a specification or a contract\n- Refused: a name several live plans have; a landed or cancelled plan; a plan no session supervises; a plan you supervise yourself",
-    "params": {
-      "type": "object",
-      "properties": {
-        "repo": {
-          "type": "string",
-          "description": "A path inside the git repository. Default: the current directory"
-        },
-        "to": {
-          "type": "string",
-          "description": "`planner`, a plan's name or a plan record's id"
-        },
-        "text": {
-          "type": "string",
-          "description": "The message, not blank"
-        }
-      },
-      "required": [
-        "to",
-        "text"
-      ],
-      "additionalProperties": false
-    },
-    "mutates": true
-  },
-  "messages.list": {
-    "summary": "List the messages sent to or by you, newest first",
-    "help": "- Answers {messages}: each {id, at, from, to, text, deliveredAt}, texts in full; a plan is named by its record id",
-    "params": {
-      "type": "object",
-      "properties": {
-        "repo": {
-          "type": "string",
-          "description": "A path inside the git repository. Default: the current directory"
-        }
-      },
-      "additionalProperties": false
-    },
-    "mutates": false
-  },
   "notices.pending": {
     "summary": "Claim and answer the notices due to a Pi session: the notifier's look",
-    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)\n- Answers `{retries, notices, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again\n- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held\n- A notice's `sendings`: what `notices.release` takes when it could not be delivered",
+    "help": "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it\n- `lastTurnAt`: informing notices of older states come folded\n- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched\n- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)\n- `deliverer`: the notifier that delivers (`notifier`, its own id) and the `pid` of its process, which must outlive the call; without it no pool message is answered\n- Answers `{retries, notices, messagesFailure, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again\n- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held\n- A notice's `sendings`: what `notices.release` takes when it could not be delivered\n- A pool message's `claim`: what `notices.delivered` takes once it was delivered, else `notices.release`\n- `messagesFailure`: why the pool messages could not be fetched; null: they were",
     "params": {
       "type": "object",
       "properties": {
@@ -1972,6 +1930,23 @@
         },
         "tree": {
           "type": "boolean"
+        },
+        "deliverer": {
+          "type": "object",
+          "properties": {
+            "notifier": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pid": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "notifier",
+            "pid"
+          ],
+          "additionalProperties": false
         },
         "skip": {
           "type": "object",
@@ -2013,7 +1988,7 @@
   },
   "notices.release": {
     "summary": "Undo the claims of notices that were not delivered: the next look answers them again",
-    "help": "- `sendings`: of the undelivered notices, as `notices.pending` answered them; one released already is skipped",
+    "help": "- `sendings`, `claims`: of the undelivered notices, as `notices.pending` answered them; one released already is skipped",
     "params": {
       "type": "object",
       "properties": {
@@ -2023,10 +1998,37 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "sendings"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "notices.delivered": {
+    "summary": "Record pool messages as delivered to their supervisor: no look answers them again",
+    "help": "- `claims`: of the delivered messages, as `notices.pending` answered them",
+    "params": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "claims"
       ],
       "additionalProperties": false
     },

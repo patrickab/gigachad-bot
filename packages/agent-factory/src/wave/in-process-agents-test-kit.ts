@@ -16,6 +16,8 @@
  * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision unless
  *   `FAKE_ORCHESTRATION` names its own
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
+ * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
+ *   nobody pokes a wave for a message there, as the tool server does
  * - `isolated` gives a test a fake Pi engine of its own with its tool server; its turns play what their prompt scripts.
  *   Its end stops the runners, then the tool server they start
  * - Trap: a process pins its engine connection, so each test's end closes it
@@ -24,12 +26,16 @@
  */
 import { afterAll, afterEach, beforeEach, spyOn } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EngineError, type Engine, type HarnessId, type Json, type McpServer, type ModelId, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
 import * as harnessPi from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
+import { pointClientAt } from "../agents/message-client.ts";
+import { openMessageHost, type MessageHost } from "../agents/message-host.ts";
 import * as toolServer from "../agents/tool-server.ts";
+import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { TIERS } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
@@ -59,6 +65,27 @@ export interface InProcessAgents {
   unreachable(): void;
 }
 
+/** Registers the hooks that hold each test's pool messages in the test process, opened at the first request. */
+export function useInProcessPools(): void {
+  let endLast = async () => {};
+  beforeEach(async () => {
+    await endLast();
+    let opened: Promise<MessageHost> | null = null;
+    const stateDir = mkdtempSync(join(tmpdir(), "message-pools-"));
+    // The pools call their engine for sessions only, and every address of the factory is a post.
+    const host = () => (opened ??= openMessageHost({ kinds: MESSAGE_KINDS, engine: {} as Engine, stateDir }));
+    pointClientAt({ answer: async (request) => (await host()).answer(request) } as MessageHost);
+    endLast = async () => {
+      await (await opened)?.close();
+      rmSync(stateDir, { recursive: true, force: true });
+    };
+  });
+  afterAll(async () => {
+    pointClientAt(null);
+    await endLast();
+  });
+}
+
 /**
  * Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else
  * the runners that wait for them never end. The stand-ins stay until the file's end, for what those runners still start.
@@ -70,6 +97,7 @@ export function useInProcessAgents(): InProcessAgents {
   let testEnd = new AbortController();
   const standIn = standInEngine(() => testEnd.signal);
   const spies: { mockRestore(): void }[] = [];
+  useInProcessPools();
   beforeEach(async () => {
     // A runner the last test waited out may have connected after that test closed the engine.
     await closeEngine();
@@ -99,6 +127,7 @@ export function useInProcessAgents(): InProcessAgents {
       writeFileSync(settings.agentConfigPath(), Bun.YAML.stringify({ engine: { stateDir: notADirectory } }));
     },
     isolated: () => {
+      pointClientAt(null);
       // The folder of the case, in either fixture.
       isolatedEngine = fakePiEngine(dirname(process.env.FAKE_PI_LOG as string));
       mkdirSync(dirname(settings.agentConfigPath()), { recursive: true });

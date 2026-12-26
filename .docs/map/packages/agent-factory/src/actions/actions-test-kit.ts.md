@@ -14,6 +14,7 @@ Provides:
 - A stub that leaves the task's session file with a `blocked` state and releases the runner's lock
 - The task id and command of each start the stub received
 - A stand-in for the plugin's call of the factory CLI that runs the action in the test process, parameters and result copied through JSON as the child would
+- The real message host with the real kinds of pools in the test process, and an orchestrated wave whose supervising session a test can change
 
 Invariants:
 - A test file using the stub registers `afterEach(() => mock.restore())`: the stub is process-wide and otherwise reaches the test files after it
@@ -30,28 +31,39 @@ Facts:
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](factory-call.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
+- [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/core.ts`](../core.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
+- [`packages/agent-factory/src/plan/message-kinds.ts`](../plan/message-kinds.ts.md)
+- [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCall`](#interface-FactoryCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:19` |
-| [`callInProcess`](#interface-callInProcess) | constant | ×0 | ×0 | `factoryCall` on this process's core, its params and result JSON as through the child. | `packages/agent-factory/src/actions/actions-test-kit.ts:22` |
-| [`getWave`](#interface-getWave) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:39` |
-| [`registeredRepo`](#interface-registeredRepo) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:28-32` |
-| [`sentCommands`](#interface-sentCommands) | constant | ×0 | ×0 | Each command sent through a new runner: the task's id and the command. | `packages/agent-factory/src/actions/actions-test-kit.ts:53` |
-| [`startTask`](#interface-startTask) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:24-26` |
-| [`startWave`](#interface-startWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:34-37` |
-| [`stubTaskRunners`](#interface-stubTaskRunners) | function | ×0 | ×0 | Stands in for every task runner the test starts: it leaves the task `blocked` at once, without a process. | `packages/agent-factory/src/actions/actions-test-kit.ts:42-50` |
+| [`FactoryCall`](#interface-FactoryCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:33` |
+| [`callInProcess`](#interface-callInProcess) | constant | ×0 | ×0 | `factoryCall` on this process's core, its params and result JSON as through the child. | `packages/agent-factory/src/actions/actions-test-kit.ts:36` |
+| [`getWave`](#interface-getWave) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:53` |
+| [`openTestPools`](#interface-openTestPools) | function | ×0 | ×0 | Opens the message host of this case's factory home for this process's client; answers how to close it. | `packages/agent-factory/src/actions/actions-test-kit.ts:67-77` |
+| [`orchestratedWave`](#interface-orchestratedWave) | function | ×0 | ×0 | A wave with an orchestrator, of a plan of its own in `repo` that `session` supervises. | `packages/agent-factory/src/actions/actions-test-kit.ts:80-104` |
+| [`registeredRepo`](#interface-registeredRepo) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:42-46` |
+| [`sentCommands`](#interface-sentCommands) | constant | ×0 | ×0 | Each command sent through a new runner: the task's id and the command. | `packages/agent-factory/src/actions/actions-test-kit.ts:107` |
+| [`startTask`](#interface-startTask) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:38-40` |
+| [`startWave`](#interface-startWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-test-kit.ts:48-51` |
+| [`stubTaskRunners`](#interface-stubTaskRunners) | function | ×0 | ×0 | Stands in for every task runner the test starts: it leaves the task `blocked` at once, without a process. | `packages/agent-factory/src/actions/actions-test-kit.ts:56-64` |
 
 <a id="interface-FactoryCall"></a>
 
-**`FactoryCall`** · `packages/agent-factory/src/actions/actions-test-kit.ts:19` · type · ×0 files · ×0 uses
+**`FactoryCall`** · `packages/agent-factory/src/actions/actions-test-kit.ts:33` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryCall
@@ -59,7 +71,7 @@ export type FactoryCall
 
 <a id="interface-callInProcess"></a>
 
-**`callInProcess`** · `packages/agent-factory/src/actions/actions-test-kit.ts:22` · constant · ×0 files · ×0 uses
+**`callInProcess`** · `packages/agent-factory/src/actions/actions-test-kit.ts:36` · constant · ×0 files · ×0 uses
 
 ```ts
 export const callInProcess
@@ -69,15 +81,35 @@ export const callInProcess
 
 <a id="interface-getWave"></a>
 
-**`getWave`** · `packages/agent-factory/src/actions/actions-test-kit.ts:39` · constant · ×0 files · ×0 uses
+**`getWave`** · `packages/agent-factory/src/actions/actions-test-kit.ts:53` · constant · ×0 files · ×0 uses
 
 ```ts
 export const getWave
 ```
 
+<a id="interface-openTestPools"></a>
+
+**`openTestPools`** · `packages/agent-factory/src/actions/actions-test-kit.ts:67-77` · function · ×0 files · ×0 uses
+
+```ts
+export async function openTestPools(arrived?: (message: PoolMessage) => void): Promise<() => Promise<void>>
+```
+
+Opens the message host of this case's factory home for this process's client; answers how to close it.
+
+<a id="interface-orchestratedWave"></a>
+
+**`orchestratedWave`** · `packages/agent-factory/src/actions/actions-test-kit.ts:80-104` · function · ×0 files · ×0 uses
+
+```ts
+export async function orchestratedWave(repo: string, session: string)
+```
+
+A wave with an orchestrator, of a plan of its own in `repo` that `session` supervises.
+
 <a id="interface-registeredRepo"></a>
 
-**`registeredRepo`** · `packages/agent-factory/src/actions/actions-test-kit.ts:28-32` · function · ×0 files · ×0 uses
+**`registeredRepo`** · `packages/agent-factory/src/actions/actions-test-kit.ts:42-46` · function · ×0 files · ×0 uses
 
 ```ts
 export async function registeredRepo(withConfig = true): Promise<string>
@@ -85,7 +117,7 @@ export async function registeredRepo(withConfig = true): Promise<string>
 
 <a id="interface-sentCommands"></a>
 
-**`sentCommands`** · `packages/agent-factory/src/actions/actions-test-kit.ts:53` · constant · ×0 files · ×0 uses
+**`sentCommands`** · `packages/agent-factory/src/actions/actions-test-kit.ts:107` · constant · ×0 files · ×0 uses
 
 ```ts
 export const sentCommands
@@ -95,7 +127,7 @@ Each command sent through a new runner: the task's id and the command.
 
 <a id="interface-startTask"></a>
 
-**`startTask`** · `packages/agent-factory/src/actions/actions-test-kit.ts:24-26` · function · ×0 files · ×0 uses
+**`startTask`** · `packages/agent-factory/src/actions/actions-test-kit.ts:38-40` · function · ×0 files · ×0 uses
 
 ```ts
 export async function startTask(repo: string, title = "feat: add b"): Promise<TaskRecord>
@@ -103,7 +135,7 @@ export async function startTask(repo: string, title = "feat: add b"): Promise<Ta
 
 <a id="interface-startWave"></a>
 
-**`startWave`** · `packages/agent-factory/src/actions/actions-test-kit.ts:34-37` · function · ×0 files · ×0 uses
+**`startWave`** · `packages/agent-factory/src/actions/actions-test-kit.ts:48-51` · function · ×0 files · ×0 uses
 
 ```ts
 export async function startWave(repo: string, tasks: unknown, extra: Record<string, unknown> = {}): Promise<WaveView>
@@ -111,7 +143,7 @@ export async function startWave(repo: string, tasks: unknown, extra: Record<stri
 
 <a id="interface-stubTaskRunners"></a>
 
-**`stubTaskRunners`** · `packages/agent-factory/src/actions/actions-test-kit.ts:42-50` · function · ×0 files · ×0 uses
+**`stubTaskRunners`** · `packages/agent-factory/src/actions/actions-test-kit.ts:56-64` · function · ×0 files · ×0 uses
 
 ```ts
 export function stubTaskRunners(): Mock<typeof lock.startRunner>

@@ -42,11 +42,13 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](feedback.ts.md)
 - [`packages/agent-factory/src/plan/link-changes.ts`](link-changes.ts.md)
+- [`packages/agent-factory/src/plan/message-kinds.ts`](message-kinds.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan-landing.ts.md)
@@ -54,6 +56,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
+- [`packages/agent-factory/src/plan/plan-supervisors.ts`](plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
@@ -69,10 +72,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readPlanState`](#interface-readPlanState) | function | ×22 | ×45 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
+| [`readPlanState`](#interface-readPlanState) | function | ×24 | ×49 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
+| [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×3 | ×7 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`lastLandingCovers`](#interface-lastLandingCovers) | function | ×3 | ×3 | Whether the plan's last landing covers a wave declared at `declaredAt`: it waits for all of the plan's waves to be… | `packages/agent-factory/src/plan/plan-state.ts:90-92` |
 | [`LandingIntent`](#interface-LandingIntent) | interface | ×2 | ×5 | What finishing a landing needs once the target moved, for a call after the landing's process died. | `packages/agent-factory/src/plan/plan-state.ts:95-105` |
-| [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×2 | ×6 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`clearLandingIntent`](#interface-clearLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:116-118` |
 | [`readLandingIntent`](#interface-readLandingIntent) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:111-114` |
 | [`runDir`](#interface-runDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:29` |
@@ -82,13 +85,24 @@ Facts:
 
 <a id="interface-readPlanState"></a>
 
-**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×22 files · ×45 uses
+**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×24 files · ×49 uses
 
 ```ts
 export async function readPlanState(store: string): Promise<PlanState | null>
 ```
 
 The kept fold of `store`; null when the store is no plan.
+
+<a id="interface-appendPlanEvent"></a>
+
+**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:75-87` · function · ×3 files · ×7 uses
+
+```ts
+export async function appendPlanEvent(store: string, event: NewPlanEvent | ((state: PlanState | null) => Promise<NewPlanEvent | null>)): Promise<PlanState | null>
+```
+
+Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the
+current state (a compare-and-append): null appends nothing. Answers the state after it.
 
 <a id="interface-lastLandingCovers"></a>
 
@@ -109,17 +123,6 @@ export interface LandingIntent
 ```
 
 What finishing a landing needs once the target moved, for a call after the landing's process died.
-
-<a id="interface-appendPlanEvent"></a>
-
-**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:75-87` · function · ×2 files · ×6 uses
-
-```ts
-export async function appendPlanEvent(store: string, event: NewPlanEvent | ((state: PlanState | null) => Promise<NewPlanEvent | null>)): Promise<PlanState | null>
-```
-
-Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the
-current state (a compare-and-append): null appends nothing. Answers the state after it.
 
 <a id="interface-clearLandingIntent"></a>
 

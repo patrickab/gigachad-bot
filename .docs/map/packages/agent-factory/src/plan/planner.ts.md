@@ -33,37 +33,31 @@ The optional planner of a repository (contract planner-run): a read-only child (
 
 - [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
+- [`packages/agent-factory/src/plan/plan-supervisors.ts`](plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/planner-runner.ts`](planner-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlannerRun`](#interface-PlannerRun) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/planner.ts:61-76` |
-| [`readPlannerRun`](#interface-readPlannerRun) | function | ×2 | ×2 | The latest planner run of the repository; null before its first. | `packages/agent-factory/src/plan/planner.ts:147-149` |
-| [`PlannerEnd`](#interface-PlannerEnd) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/planner.ts:78` |
-| [`plannerJob`](#interface-plannerJob) | constant | ×1 | ×1 | The planner of a repository as a detached job; its id is the primary checkout. | `packages/agent-factory/src/plan/planner.ts:111-122` |
-| [`plannerRunsOf`](#interface-plannerRunsOf) | function | ×1 | ×1 | Every run `origin` started, in any repository; a repository whose records do not read is skipped. | `packages/agent-factory/src/plan/planner.ts:152-158` |
-| [`plannersDir`](#interface-plannersDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/planner.ts:86` |
-| [`recordPlannerEnd`](#interface-recordPlannerEnd) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/planner.ts:223-225` |
-| [`runPlannerAgent`](#interface-runPlannerAgent) | function | ×1 | ×1 | Runs the agent of `run` in a reading folder at the tip of the target branch; throws when it does not end done. | `packages/agent-factory/src/plan/planner.ts:269-305` |
-| [`startPlanner`](#interface-startPlanner) | function | ×1 | ×1 | Starts a planner run in the background; `busy` while one runs in the repository. | `packages/agent-factory/src/plan/planner.ts:203-221` |
-| [`PlannerBriefing`](#interface-PlannerBriefing) | type | ×0 | ×0 | The parts of the brief that the runner reads; `messages` is empty when none waits. | `packages/agent-factory/src/plan/planner.ts:228` |
-| [`PlannerDone`](#interface-PlannerDone) | type | ×0 | ×0 | What the agent ends its run with. | `packages/agent-factory/src/plan/planner.ts:57` |
-| [`PlannerRequest`](#interface-PlannerRequest) | type | ×0 | ×0 | `plans`: names or record ids; undefined: all open plans. | `packages/agent-factory/src/plan/planner.ts:200` |
-| [`appendPlannerEvent`](#interface-appendPlannerEvent) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/planner.ts:92-96` |
-
-<a id="interface-PlannerRun"></a>
-
-**`PlannerRun`** · `packages/agent-factory/src/plan/planner.ts:61-76` · type · ×2 files · ×5 uses
-
-```ts
-export type PlannerRun
-```
+| [`readPlannerRun`](#interface-readPlannerRun) | function | ×3 | ×3 | The latest planner run of the repository; null before its first. | `packages/agent-factory/src/plan/planner.ts:149-151` |
+| [`PlannerRun`](#interface-PlannerRun) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/planner.ts:62-77` |
+| [`PlannerEnd`](#interface-PlannerEnd) | type | ×1 | ×1 | `messageIds`: the pool messages a done run's brief held; missing in an end of an older release. | `packages/agent-factory/src/plan/planner.ts:80` |
+| [`messageIdsOfDoneRuns`](#interface-messageIdsOfDoneRuns) | function | ×1 | ×1 | Ids of the pool messages the done runs of the repository have read. | `packages/agent-factory/src/plan/planner.ts:154-157` |
+| [`plannerJob`](#interface-plannerJob) | constant | ×1 | ×1 | The planner of a repository as a detached job; its id is the primary checkout. | `packages/agent-factory/src/plan/planner.ts:113-124` |
+| [`plannerRunsOf`](#interface-plannerRunsOf) | function | ×1 | ×1 | Every run `origin` started, in any repository; a repository whose records do not read is skipped. | `packages/agent-factory/src/plan/planner.ts:160-166` |
+| [`plannersDir`](#interface-plannersDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/planner.ts:88` |
+| [`recordPlannerEnd`](#interface-recordPlannerEnd) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/planner.ts:231-233` |
+| [`runPlannerAgent`](#interface-runPlannerAgent) | function | ×1 | ×1 | Runs the agent of `run` in a reading folder at the tip of the target branch; throws when it does not end done. | `packages/agent-factory/src/plan/planner.ts:277-313` |
+| [`startPlanner`](#interface-startPlanner) | function | ×1 | ×1 | Starts a planner run in the background; `busy` while one runs in the repository. | `packages/agent-factory/src/plan/planner.ts:211-229` |
+| [`PlannerBriefing`](#interface-PlannerBriefing) | type | ×0 | ×0 | The parts of the brief that the runner reads; `messages` is empty when none waits. | `packages/agent-factory/src/plan/planner.ts:236` |
+| [`PlannerDone`](#interface-PlannerDone) | type | ×0 | ×0 | What the agent ends its run with. | `packages/agent-factory/src/plan/planner.ts:58` |
+| [`PlannerRequest`](#interface-PlannerRequest) | type | ×0 | ×0 | `plans`: names or record ids; undefined: all open plans. | `packages/agent-factory/src/plan/planner.ts:208` |
+| [`appendPlannerEvent`](#interface-appendPlannerEvent) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/planner.ts:94-98` |
 
 <a id="interface-readPlannerRun"></a>
 
-**`readPlannerRun`** · `packages/agent-factory/src/plan/planner.ts:147-149` · function · ×2 files · ×2 uses
+**`readPlannerRun`** · `packages/agent-factory/src/plan/planner.ts:149-151` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readPlannerRun(repo: string): Promise<PlannerRun | null>
@@ -71,17 +65,37 @@ export async function readPlannerRun(repo: string): Promise<PlannerRun | null>
 
 The latest planner run of the repository; null before its first.
 
+<a id="interface-PlannerRun"></a>
+
+**`PlannerRun`** · `packages/agent-factory/src/plan/planner.ts:62-77` · type · ×2 files · ×5 uses
+
+```ts
+export type PlannerRun
+```
+
 <a id="interface-PlannerEnd"></a>
 
-**`PlannerEnd`** · `packages/agent-factory/src/plan/planner.ts:78` · type · ×1 files · ×1 uses
+**`PlannerEnd`** · `packages/agent-factory/src/plan/planner.ts:80` · type · ×1 files · ×1 uses
 
 ```ts
 export type PlannerEnd
 ```
 
+`messageIds`: the pool messages a done run's brief held; missing in an end of an older release.
+
+<a id="interface-messageIdsOfDoneRuns"></a>
+
+**`messageIdsOfDoneRuns`** · `packages/agent-factory/src/plan/planner.ts:154-157` · function · ×1 files · ×1 uses
+
+```ts
+export async function messageIdsOfDoneRuns(repo: string): Promise<Set<MessageId>>
+```
+
+Ids of the pool messages the done runs of the repository have read.
+
 <a id="interface-plannerJob"></a>
 
-**`plannerJob`** · `packages/agent-factory/src/plan/planner.ts:111-122` · constant · ×1 files · ×1 uses
+**`plannerJob`** · `packages/agent-factory/src/plan/planner.ts:113-124` · constant · ×1 files · ×1 uses
 
 ```ts
 export const plannerJob: JobKind<StoredPlannerEvent[]>
@@ -91,7 +105,7 @@ The planner of a repository as a detached job; its id is the primary checkout.
 
 <a id="interface-plannerRunsOf"></a>
 
-**`plannerRunsOf`** · `packages/agent-factory/src/plan/planner.ts:152-158` · function · ×1 files · ×1 uses
+**`plannerRunsOf`** · `packages/agent-factory/src/plan/planner.ts:160-166` · function · ×1 files · ×1 uses
 
 ```ts
 export async function plannerRunsOf(origin: string): Promise<PlannerRun[]>
@@ -101,7 +115,7 @@ Every run `origin` started, in any repository; a repository whose records do not
 
 <a id="interface-plannersDir"></a>
 
-**`plannersDir`** · `packages/agent-factory/src/plan/planner.ts:86` · constant · ×1 files · ×1 uses
+**`plannersDir`** · `packages/agent-factory/src/plan/planner.ts:88` · constant · ×1 files · ×1 uses
 
 ```ts
 export const plannersDir
@@ -109,7 +123,7 @@ export const plannersDir
 
 <a id="interface-recordPlannerEnd"></a>
 
-**`recordPlannerEnd`** · `packages/agent-factory/src/plan/planner.ts:223-225` · function · ×1 files · ×1 uses
+**`recordPlannerEnd`** · `packages/agent-factory/src/plan/planner.ts:231-233` · function · ×1 files · ×1 uses
 
 ```ts
 export function recordPlannerEnd(repo: string, id: string, end: PlannerEnd): Promise<void>
@@ -117,7 +131,7 @@ export function recordPlannerEnd(repo: string, id: string, end: PlannerEnd): Pro
 
 <a id="interface-runPlannerAgent"></a>
 
-**`runPlannerAgent`** · `packages/agent-factory/src/plan/planner.ts:269-305` · function · ×1 files · ×1 uses
+**`runPlannerAgent`** · `packages/agent-factory/src/plan/planner.ts:277-313` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing, log: (text: string) => void): Promise<PlannerDone>
@@ -127,7 +141,7 @@ Runs the agent of `run` in a reading folder at the tip of the target branch; thr
 
 <a id="interface-startPlanner"></a>
 
-**`startPlanner`** · `packages/agent-factory/src/plan/planner.ts:203-221` · function · ×1 files · ×1 uses
+**`startPlanner`** · `packages/agent-factory/src/plan/planner.ts:211-229` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startPlanner({ repo, plans: named, request, origin }: PlannerRequest, env: RunnerEnv = process.env): Promise<PlannerRun>
@@ -137,7 +151,7 @@ Starts a planner run in the background; `busy` while one runs in the repository.
 
 <a id="interface-PlannerBriefing"></a>
 
-**`PlannerBriefing`** · `packages/agent-factory/src/plan/planner.ts:228` · type · ×0 files · ×0 uses
+**`PlannerBriefing`** · `packages/agent-factory/src/plan/planner.ts:236` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlannerBriefing
@@ -147,7 +161,7 @@ The parts of the brief that the runner reads; `messages` is empty when none wait
 
 <a id="interface-PlannerDone"></a>
 
-**`PlannerDone`** · `packages/agent-factory/src/plan/planner.ts:57` · type · ×0 files · ×0 uses
+**`PlannerDone`** · `packages/agent-factory/src/plan/planner.ts:58` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlannerDone
@@ -157,7 +171,7 @@ What the agent ends its run with.
 
 <a id="interface-PlannerRequest"></a>
 
-**`PlannerRequest`** · `packages/agent-factory/src/plan/planner.ts:200` · type · ×0 files · ×0 uses
+**`PlannerRequest`** · `packages/agent-factory/src/plan/planner.ts:208` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlannerRequest
@@ -167,7 +181,7 @@ export type PlannerRequest
 
 <a id="interface-appendPlannerEvent"></a>
 
-**`appendPlannerEvent`** · `packages/agent-factory/src/plan/planner.ts:92-96` · function · ×0 files · ×0 uses
+**`appendPlannerEvent`** · `packages/agent-factory/src/plan/planner.ts:94-98` · function · ×0 files · ×0 uses
 
 ```ts
 export async function appendPlannerEvent(repo: string, event: PlannerEvent): Promise<void>

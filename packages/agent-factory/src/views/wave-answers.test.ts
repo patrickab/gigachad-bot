@@ -5,7 +5,12 @@ import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseSerial, caseTests, expectError, RUN } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, fakeRecord, makeRepo, runnerHolding, taskEntry, taskId, TASK_ENTRY, useCoreFixture, waveId, type Listing, writeSession } from "../task/core-test-kit.ts";
-import { registeredRepo } from "../actions/actions-test-kit.ts";
+import { openTestPools, registeredRepo } from "../actions/actions-test-kit.ts";
+import { callPoolTool, pendingMessages, postMessage } from "../agents/message-client.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
+import { threadRecordPath } from "../agents/tool-server.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
+import { writeAtomic } from "../base/util.ts";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "../wave/orchestrator.ts";
 import { lockFile } from "../base/lock.ts";
 import { WAVES_LIST_FULL_PARTS, type OrchestratorView, type TreeRow, type WavesListAnswer, type WavesListPart, type WaveView } from "../answers.ts";
@@ -88,6 +93,71 @@ describe("waves", () => {
       { task: "b", question: "Q-b", answer: "USE-Y" },
       { task: "c", question: "Q-c", answer: "" },
       { task: "d", question: "Q-d", answer: "USE-W" },
+    ]);
+  });
+
+  test("an orchestrator's questions list its coders' pool questions, answered with reply or tasks.message or still open", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 8);
+    const minute = (n: number) => `2026-01-01T00:0${n}:00.000Z`;
+    await createWave({ id, repo, tag: "plan/w8", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: minute(0), overrides: {} });
+    const keys = ["replied", "messaged", "open", "defaulted", "not-given"];
+    const tasks = keys.map((key) => taskEntry(key));
+    await appendWaveEvent(id, { kind: "tasks", tasks });
+    // The coder of `not-given` rests on a question asked while the turn ran.
+    const waiting = { ...fakeRecord(tasks.at(-1)!.id, repo), wave: id };
+    await writeTask(waiting);
+    const logEntry = (customType: string, data: object) => ({ type: "custom", customType, timestamp: minute(4), data });
+    writeSession(waiting, [TASK_ENTRY, logEntry("factory-question", { text: "Q-not-given" }), logEntry("factory-state", { state: "waiting_answer", round: 1, reason: "question" })]);
+    await appendWaveEvent(id, { kind: "task", key: "not-given", taskId: waiting.id, sessionId: waiting.sessionId });
+
+    const orchestrator = postAddress({ role: "orchestrator", wave: id });
+    const thread = `thread-${id}`;
+    await writeAtomic(threadRecordPath(thread), JSON.stringify({ role: "orchestrator", values: { [AGENT_VALUE.orchestratorWave]: id }, systemPrompt: "", startedAt: 0, workspace: repo }));
+    const ask = (key: string, text: string, rest: { default: string | null; data?: { ask: { question: string } } }) =>
+      postMessage({ kind: "question", pool: poolName({ kind: "coder", wave: id, key }), from: postAddress({ role: "coder", wave: id, key }), to: orchestrator, text, ...rest });
+    const reply = { action: "reply", to: postAddress({ role: "coder", wave: id, key: "replied" }), message: "USE-X" };
+    const closePools = await openTestPools();
+    let given: string;
+    let replied: { text: string; isError: boolean };
+    try {
+      await ask("replied", "Q-replied\n\nwith a second paragraph", { default: null, data: { ask: { question: "Q" } } });
+      await ask("messaged", "Q-messaged", { default: null });
+      await ask("open", "Q-open", { default: null });
+      await ask("defaulted", "Q-defaulted", { default: "I take Z" });
+      given = (await pendingMessages(orchestrator)).map(({ text }) => `### 00:01 UTC, Message\n\n${text}\n`).join("\n");
+      replied = await callPoolTool(thread, reply);
+    } finally {
+      await closePools();
+    }
+    expect(replied.isError).toBe(false);
+
+    const message = (at: string, role: string, content: unknown[], rest: object = {}) => ({ type: "message", timestamp: at, message: { role, content, ...rest } });
+    const text = (value: string) => ({ type: "text", text: value });
+    const toolCall = (callId: string, name: string, args: object) => ({ type: "toolCall", id: callId, name, arguments: args });
+    const refusedReply = { ...reply, message: "REFUSED" };
+    const { dir, sessionId } = orchestratorHome(id);
+    const session = [
+      message(minute(1), "user", [text(given)]),
+      message(minute(1), "assistant", [toolCall("c1", "factory_message", refusedReply), toolCall("c2", "factory_message", reply)]),
+      message(minute(1), "toolResult", [text("Several questions are open")], { toolCallId: "c1", isError: true }),
+      message(minute(1), "toolResult", [text(replied.text)], { toolCallId: "c2", isError: false }),
+      // The turn was cut short: the next one is given the same messages.
+      message(minute(2), "user", [text(given)]),
+      message(minute(2), "assistant", [toolCall("c3", "factory", { action: "tasks.message", wave: id, key: "messaged", text: "USE-Y" })]),
+      message(minute(3), "assistant", [toolCall("c4", "factory", { action: "tasks.message", wave: id, key: "replied", text: "NO-ANSWER" })]),
+    ];
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `0_${sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
+    await seedOrchestratorRecord(id);
+
+    const { orchestrators } = (await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] };
+    expect(orchestrators[0]?.questions).toEqual([
+      { task: "replied", question: "Q-replied\n\nwith a second paragraph", answer: "USE-X" },
+      { task: "messaged", question: "Q-messaged", answer: "USE-Y" },
+      { task: "open", question: "Q-open", answer: "" },
+      { task: "defaulted", question: "Q-defaulted", answer: "" },
+      { task: "not-given", question: "Q-not-given", answer: "" },
     ]);
   });
 

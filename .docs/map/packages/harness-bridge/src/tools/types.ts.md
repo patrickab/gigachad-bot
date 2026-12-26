@@ -49,7 +49,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Tool`](#interface-Tool) | type | ×3 | ×5 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
+| [`Tool`](#interface-Tool) | type | ×3 | ×6 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
 | [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:126-133` |
 | [`ToolResult`](#interface-ToolResult) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:67-73` |
 | [`ToolServer`](#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:94-109` |
@@ -65,7 +65,7 @@ Facts:
 
 <a id="interface-Tool"></a>
 
-**`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×3 files · ×5 uses
+**`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×3 files · ×6 uses
 
 ```ts
 export type Tool

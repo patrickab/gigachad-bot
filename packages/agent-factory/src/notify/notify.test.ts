@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
+import type { PoolMessage } from "harness-bridge/message-pools";
 import { card } from "../base/card.ts";
 import type { TaskView } from "../core.ts";
-import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, orchestratorQuestionKey, pendingNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, messageNotice, orchestratorQuestionKey, pendingNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { claimNotices } from "./notified.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { WaveView } from "../answers.ts";
@@ -47,20 +48,11 @@ test("the same event keeps its key; a new round or a new rejection is a new key"
   expect(keys(pendingNotices([], [later]))).not.toEqual(rejected);
 });
 
-test("a message names its sender and the name to answer to, a short text whole, of a long one its start and where the rest is", () => {
-  const briefOf = (text: string, answerTo: string | null = "beta") => {
-    const message = { id: "message-1", at: "2026-01-01T00:00:00.000Z", from: { kind: "architect" as const, plan: "plan-2" }, to: { kind: "plan" as const, plan: "plan-1" }, text, deliveredAt: null };
-    const [notice] = pendingNotices([], [], { messages: [{ message, repo: "/home/me/other", session: SESSION, senderName: "the architect of plan beta", answerTo }] });
-    return notice.brief;
-  };
+test("a pool message reaches the agent as the pools word it", () => {
   // Paths and full ids stay: the agent has no other sign that the text was changed.
-  const short = `Use /home/me/api for it.\n\nSee ${crypto.randomUUID()}`;
-  for (const part of ["the architect of plan beta", 'messages.send to="beta" repo="/home/me/other"', short]) expect(briefOf(short)).toContain(part);
-  expect(briefOf(short)).not.toContain("messages.list");
-  expect(briefOf(short, null)).not.toContain("messages.send");
-
-  const long = `START ${"word ".repeat(2_000)} END`;
-  expect(["START", "END", 'messages.list repo="/home/me/other"', "message-1", 'to="beta"'].map((part) => briefOf(long).includes(part))).toEqual([true, false, true, true, true]);
+  const text = `Question from w1:\n\nUse /home/me/api for ${crypto.randomUUID()}? ${"word ".repeat(2_000)}END`;
+  const message = { id: "message-1", text: "Use it?" } as PoolMessage;
+  expect(messageNotice({ message, text, summary: "Question from w1" }, SESSION)).toMatchObject({ key: "message:message-1", origin: SESSION, brief: text, startsTurn: true });
 });
 
 test("a wave's task speaks only while its wave builds", () => {
@@ -79,12 +71,16 @@ test("an interrupted wave is one notice for it and its interrupted tasks, also a
   expect(keys(pendingNotices([], [interrupted([{ kind: "tasks" }, { kind: "stage" }, { kind: "update" }, { kind: "task" }])]))).not.toEqual(keys(first));
 });
 
-test("a coder's question in an orchestrated wave reaches the supervisor only once the orchestrator passes it on", () => {
+test("a coder's question in an orchestrated wave reaches the supervisor only once the orchestrator left it to it", () => {
   const asking = task({ state: "waiting_answer", wave: WAVE_ID });
   const orchestrated = (events: { kind: string }[]) => wave({ goal: "deliver a thing" }, events);
   expect(pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }])])).toEqual([]);
-  const passedOn = pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }, { kind: "note", text: "Which branch?", taskId: TASK_ID, by: "orchestrator" } as { kind: string }])]);
-  expect(passedOn.map((notice) => notice.needsAnswer)).toEqual([true]);
+  const given = { kind: "told", count: 0, messages: ["question-1"] };
+  expect(pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }, given])])).toEqual([]);
+  const note = { kind: "note", text: "Which branch?", taskId: TASK_ID, by: "orchestrator" };
+  const [left, ...others] = pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }, given, note])]);
+  expect([left.needsAnswer, others]).toEqual([true, []]);
+  expect(left.brief).toContain("Which branch?");
 });
 
 test("a test a coder repeats is one notice per report to its supervisor, that needs an answer; none in an orchestrated wave or for a task not at work", () => {
@@ -203,6 +199,8 @@ test("the orchestrator's own question names waves.message and stops needing an a
   const [first] = pendingNotices([], [wave({}, [...base, ask])]);
   expect(first.key).toBe(`wave:${WAVE_ID}:note:2`);
   expect(first.card.rows).toContainEqual({ label: "next", text: "waves.message" });
+  const [fromPool] = pendingNotices([], [wave({}, [...base, { ...ask, message: "message-1", default: null } as { kind: string }])]);
+  expect(fromPool.card.rows).toContainEqual({ label: "next", text: "waves.message" });
 });
 
 const passedOnQuestion = { kind: "note", by: "orchestrator", taskId: TASK_ID, text: "Q" };

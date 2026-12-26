@@ -44,7 +44,6 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-help.ts`](actions-help.ts.md)
 - [`packages/agent-factory/src/actions/actions-insights.ts`](actions-insights.ts.md)
 - [`packages/agent-factory/src/actions/actions-map.ts`](actions-map.ts.md)
-- [`packages/agent-factory/src/actions/actions-messages.ts`](actions-messages.ts.md)
 - [`packages/agent-factory/src/actions/actions-notices.ts`](actions-notices.ts.md)
 - [`packages/agent-factory/src/actions/actions-planner.ts`](actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](actions-plans.ts.md)
@@ -70,17 +69,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callAction`](#interface-callAction) | function | ×7 | ×12 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:137` |
-| [`ActionName`](#interface-ActionName) | type | ×4 | ×9 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:75` |
-| [`ACTIONS`](#interface-ACTIONS) | constant | ×3 | ×12 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:83-91` |
-| [`ActionResult`](#interface-ActionResult) | type | ×3 | ×3 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:80` |
-| [`CallOptions`](#interface-CallOptions) | interface | ×2 | ×3 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:99-105` |
-| [`NAMESPACES`](#interface-NAMESPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/namespaces.ts:40-62` |
-| [`namespaceNotices`](#interface-namespaceNotices) | function | ×0 | ×0 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:65-69` |
+| [`callAction`](#interface-callAction) | function | ×7 | ×12 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:135` |
+| [`ActionName`](#interface-ActionName) | type | ×4 | ×9 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:73` |
+| [`ACTIONS`](#interface-ACTIONS) | constant | ×3 | ×12 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:81-89` |
+| [`ActionResult`](#interface-ActionResult) | type | ×3 | ×3 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:78` |
+| [`CallOptions`](#interface-CallOptions) | interface | ×2 | ×3 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:97-103` |
+| [`NAMESPACES`](#interface-NAMESPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/namespaces.ts:39-60` |
+| [`namespaceNotices`](#interface-namespaceNotices) | function | ×0 | ×0 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:63-67` |
 
 <a id="interface-callAction"></a>
 
-**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:137` · function · ×7 files · ×12 uses
+**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:135` · function · ×7 files · ×12 uses
 
 ```ts
 export async function callAction<N extends ActionName>(name: N, params?: unknown, options?: CallOptions): Promise<ActionResult<N>>
@@ -90,7 +89,7 @@ Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, 
 
 <a id="interface-ActionName"></a>
 
-**`ActionName`** · `packages/agent-factory/src/actions/namespaces.ts:75` · type · ×4 files · ×9 uses
+**`ActionName`** · `packages/agent-factory/src/actions/namespaces.ts:73` · type · ×4 files · ×9 uses
 
 ```ts
 export type ActionName
@@ -100,7 +99,7 @@ The name of an action of a namespace in `NAMESPACES`.
 
 <a id="interface-ACTIONS"></a>
 
-**`ACTIONS`** · `packages/agent-factory/src/actions/namespaces.ts:83-91` · constant · ×3 files · ×12 uses
+**`ACTIONS`** · `packages/agent-factory/src/actions/namespaces.ts:81-89` · constant · ×3 files · ×12 uses
 
 ```ts
 export const ACTIONS
@@ -110,7 +109,7 @@ Every namespace's actions, in the namespaces' order. Two namespaces naming one a
 
 <a id="interface-ActionResult"></a>
 
-**`ActionResult`** · `packages/agent-factory/src/actions/namespaces.ts:80` · type · ×3 files · ×3 uses
+**`ActionResult`** · `packages/agent-factory/src/actions/namespaces.ts:78` · type · ×3 files · ×3 uses
 
 ```ts
 export type ActionResult<N extends ActionName>
@@ -120,7 +119,7 @@ What the action `N` answers.
 
 <a id="interface-CallOptions"></a>
 
-**`CallOptions`** · `packages/agent-factory/src/actions/namespaces.ts:99-105` · interface · ×2 files · ×3 uses
+**`CallOptions`** · `packages/agent-factory/src/actions/namespaces.ts:97-103` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface CallOptions
@@ -133,7 +132,7 @@ supervisor unless the orchestrator's `factory` tool calls.
 
 <a id="interface-NAMESPACES"></a>
 
-**`NAMESPACES`** · `packages/agent-factory/src/actions/namespaces.ts:40-62` · constant · ×1 files · ×1 uses
+**`NAMESPACES`** · `packages/agent-factory/src/actions/namespaces.ts:39-60` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NAMESPACES
@@ -141,7 +140,7 @@ export const NAMESPACES
 
 <a id="interface-namespaceNotices"></a>
 
-**`namespaceNotices`** · `packages/agent-factory/src/actions/namespaces.ts:65-69` · function · ×0 files · ×0 uses
+**`namespaceNotices`** · `packages/agent-factory/src/actions/namespaces.ts:63-67` · function · ×0 files · ×0 uses
 
 ```ts
 export function namespaceNotices(looked: LookedItems): Notice[]

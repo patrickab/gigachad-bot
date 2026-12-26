@@ -2,7 +2,7 @@
  * What is read of a task's Pi session from outside it: its factory states, the task's main
  * branch and its inbox, the file of messages a runner (`runner.ts`) sends to the task's agent.
  * - An inbox line is `{"text": ...}\n`; `<inbox>.read` holds how many bytes were sent, written atomically before the
- *   send, so no line goes out twice
+ *   send, so no line goes out twice (after it for a line taken over into the message pools, `tool-outbox.ts`)
  * - A withdrawn line is blanked in place: the offsets of the lines around it hold
  */
 import { open, readFile } from "node:fs/promises";
@@ -43,22 +43,28 @@ export async function writeInboxOffset(inboxPath: string, offset: number): Promi
   await writeAtomic(inboxReadPath(inboxPath), `${offset}\n`);
 }
 
-/** The complete lines of the inbox after `offset` (a line still being written stays), and the offset after them. */
-export async function unreadInboxLines(inboxPath: string, offset: number): Promise<{ texts: string[]; next: number }> {
-  const bytes = await ifMissing(readFile(inboxPath), null);
-  if (bytes === null) return { texts: [], next: offset };
-  const end = bytes.lastIndexOf(0x0a) + 1;
-  if (end <= offset) return { texts: [], next: offset };
-  const texts: string[] = [];
-  for (const line of bytes.subarray(offset, end).toString("utf8").split("\n")) {
-    const text = inboxLineText(line);
-    if (text !== undefined) texts.push(text);
+/** A complete line of a file read by offsets: `start` its first byte, `end` the byte after its newline. */
+export interface FileLine {
+  line: string;
+  start: number;
+  end: number;
+}
+
+/** The complete lines of the file at `path` after `offset`; a line still being written stays. */
+export async function completeLines(path: string, offset: number): Promise<FileLine[]> {
+  const bytes = await ifMissing(readFile(path), null);
+  if (bytes === null) return [];
+  const lines: FileLine[] = [];
+  let start = offset;
+  for (let newline = bytes.indexOf(0x0a, start); newline !== -1; newline = bytes.indexOf(0x0a, start)) {
+    lines.push({ line: bytes.subarray(start, newline).toString("utf8"), start, end: newline + 1 });
+    start = newline + 1;
   }
-  return { texts, next: end };
+  return lines;
 }
 
 /** The message of an inbox line; a line that is no `{"text": ...}` is reported and has none. */
-function inboxLineText(line: string): string | undefined {
+export function inboxLineText(line: string): string | undefined {
   if (line.trim() === "") return undefined;
   try {
     const entry: unknown = JSON.parse(line);

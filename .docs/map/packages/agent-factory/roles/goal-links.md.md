@@ -14,6 +14,7 @@ Provides:
 
 Facts:
 - It reaches agents as `PROMPT_GOAL_LINKS` of src/agents/prompts.ts, and role prompts refer to the heading by name
+- A needed split of another plan's goal is proposed to its supervisor in the way the reading role names, as not every role can send messages
 
 ## Directory
 

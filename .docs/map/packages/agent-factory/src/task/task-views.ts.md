@@ -63,12 +63,14 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
+- [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
+- [`packages/agent-factory/src/wave/wave-questions.ts`](../wave/wave-questions.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](../wave/wave-remove.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
@@ -80,10 +82,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readScouts`](#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:204-218` |
+| [`sessionSummary`](#interface-sessionSummary) | function | ×5 | ×5 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:155-157` |
 | [`SessionSummary`](#interface-SessionSummary) | interface | ×3 | ×5 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:39-63` |
 | [`TaskLook`](#interface-TaskLook) | type | ×3 | ×10 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:246` |
 | [`refusal`](#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:329-358` |
-| [`sessionSummary`](#interface-sessionSummary) | function | ×3 | ×3 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:155-157` |
 | [`taskLook`](#interface-taskLook) | function | ×3 | ×6 | The task as clients see it, its coder's own usage (no reviews, no scouts; null: unknown, its session file missing while… | `packages/agent-factory/src/task/task-views.ts:253-307` |
 | [`TaskWave`](#interface-TaskWave) | type | ×2 | ×4 | What a task's view reads of its wave, read by its caller (the wave tier's `taskWave`): null outside one, `removed` when… | `packages/agent-factory/src/task/task-views.ts:36` |
 | [`needsAttention`](#interface-needsAttention) | function | ×2 | ×2 | It rests and waits for someone: every resting state but `done`. | `packages/agent-factory/src/task/task-views.ts:369-371` |
@@ -108,6 +110,16 @@ export async function readScouts(caller: AgentCaller): Promise<ScoutRead[]>
 ```
 
 The scouts started for `caller`, oldest first; their sessions from the caller's agent records.
+
+<a id="interface-sessionSummary"></a>
+
+**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:155-157` · function · ×5 files · ×5 uses
+
+```ts
+export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
+```
+
+The summary of the session (none: empty), from `cachedSummary`.
 
 <a id="interface-SessionSummary"></a>
 
@@ -143,16 +155,6 @@ no more work but the answer to its question (invariant 2): from its review on, t
 wave's central branch, and a commit of the task would reach it unseen (or, once merged, be lost). A done task its wave still
 counts on (neither merged, cancelled nor removed) is not removed: removed, it would count as cancelled and strand the
 tasks waiting for it; `waves.remove` removes it with its wave (`wave` null).
-
-<a id="interface-sessionSummary"></a>
-
-**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:155-157` · function · ×3 files · ×3 uses
-
-```ts
-export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
-```
-
-The summary of the session (none: empty), from `cachedSummary`.
 
 <a id="interface-taskLook"></a>
 

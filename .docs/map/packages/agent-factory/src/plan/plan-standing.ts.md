@@ -66,11 +66,11 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/notify/plan-messages.ts`](../notify/plan-messages.ts.md)
 - [`packages/agent-factory/src/plan/graph.ts`](graph.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-links.ts`](plan-links.ts.md)
+- [`packages/agent-factory/src/plan/plan-supervisors.ts`](plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](work-graph.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
@@ -80,24 +80,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`planStoreWaves`](#interface-planStoreWaves) | function | ×6 | ×6 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:60-63` |
 | [`PlanStanding`](#interface-PlanStanding) | type | ×5 | ×6 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to. | `packages/agent-factory/src/plan/plan-standing.ts:47` |
-| [`planStandings`](#interface-planStandings) | function | ×5 | ×5 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:270-325` |
-| [`planStatusOf`](#interface-planStatusOf) | function | ×2 | ×2 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:121-132` |
+| [`planStoreWaves`](#interface-planStoreWaves) | function | ×5 | ×5 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:60-63` |
+| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:270-325` |
+| [`planStatusOf`](#interface-planStatusOf) | function | ×3 | ×3 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:121-132` |
 | [`hasDeclarableGoal`](#interface-hasDeclarableGoal) | function | ×1 | ×1 | Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in… | `packages/agent-factory/src/plan/plan-standing.ts:245-252` |
 | [`hasEverLanded`](#interface-hasEverLanded) | function | ×1 | ×1 | Whether the work of the plan `record` landed once, also when a later wave reopened it. | `packages/agent-factory/src/plan/plan-standing.ts:106-112` |
 | [`recordedReposOnce`](#interface-recordedReposOnce) | function | ×1 | ×1 | `recordedRepo` that asks git once per repository the records name. | `packages/agent-factory/src/plan/plan-standing.ts:79-87` |
 | [`standingLandingFailure`](#interface-standingLandingFailure) | function | ×1 | ×1 | The failed landing no later wave end made obsolete; undefined when there is none. | `packages/agent-factory/src/plan/plan-standing.ts:135-138` |
-
-<a id="interface-planStoreWaves"></a>
-
-**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:60-63` · function · ×6 files · ×6 uses
-
-```ts
-export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>>
-```
-
-The waves of every store the plan records of `look` name, whatever their age or stage, by store.
 
 <a id="interface-PlanStanding"></a>
 
@@ -109,9 +99,19 @@ export type PlanStanding
 
 `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to.
 
+<a id="interface-planStoreWaves"></a>
+
+**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:60-63` · function · ×5 files · ×5 uses
+
+```ts
+export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>>
+```
+
+The waves of every store the plan records of `look` name, whatever their age or stage, by store.
+
 <a id="interface-planStandings"></a>
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:270-325` · function · ×5 files · ×5 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:270-325` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>
@@ -122,7 +122,7 @@ every store the records name (`planStoreWaves`).
 
 <a id="interface-planStatusOf"></a>
 
-**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:121-132` · function · ×2 files · ×2 uses
+**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:121-132` · function · ×3 files · ×3 uses
 
 ```ts
 export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<PlanStatus>

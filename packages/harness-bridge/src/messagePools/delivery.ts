@@ -8,14 +8,21 @@
 // `SessionTransport`. Provides: `Delivery`, on which the tool and `openMessagePools` build.
 import { type Engine, EngineError, type SessionId } from "../contract";
 import type { SessionDelivery, SessionTransport } from "./sessionDelivery";
-import { type MessageDraft, type MessageStore, StoredMessageError, UnknownMessageError } from "./store";
+import { type MessageDraft, type MessageStore, type Question, StoredMessageError, UnknownMessageError } from "./store";
 import type { Address, MessageId, PoolMessage, PoolOwner, PostAddress } from "./types";
 
 const DEFAULT_RETRY_INTERVAL_MS = 30_000;
 
 export interface Delivery extends SessionDelivery {
-  /** Stores a message, waits for the first call of its reaction and starts its delivery. */
+  /**
+   * Stores a message, waits for the first call of its reaction and starts its delivery. A draft whose id is stored
+   * already only waits for that call and answers the stored message.
+   */
   post(draft: MessageDraft): Promise<PoolMessage>;
+  /** Questions to `address` that have no answer and did not go back, oldest first, delivered or not. */
+  openQuestions(address: Address): Promise<Question[]>;
+  /** Every post that has undelivered messages now. */
+  pendingPosts(): Promise<PostAddress[]>;
   /** Undelivered messages of a post, oldest first. Rejects when the owner cannot tell the post's standing. */
   pending(post: PostAddress): Promise<PoolMessage[]>;
   /** Records messages of `post` as delivered. Idempotent; an id that is none of this post's rejects and records nothing. */
@@ -45,11 +52,23 @@ export function createDelivery(options: {
   const addressesToRepeat = new Set<Address>();
 
   let lastFirstCall: Promise<unknown> = Promise.resolve();
-  const awaitingFirstCall = new Set<MessageId>();
+  /** First calls that have not ended; each answers false when the pools closed before its turn. */
+  const firstCalls = new Map<MessageId, Promise<boolean>>();
   let isRepeatingReactions = false;
 
   function ensureOpen(): void {
-    if (isClosed) throw new EngineError("unavailable", "The message pools are closed");
+    if (isClosed) throw new EngineError("unavailable", "The message pools are closed, this call stored nothing");
+  }
+
+  /** Runs `access`, a single step on the store; what the store's file refuses reads as `unavailable`. */
+  function onOpenStore<Result>(access: () => Result): Result {
+    ensureOpen();
+    try {
+      return access();
+    } catch (error) {
+      if (error instanceof EngineError || error instanceof UnknownMessageError) throw error;
+      throw new EngineError("unavailable", `The message store failed, this call stored nothing: ${(error as Error).message}`);
+    }
   }
 
   // Reactions
@@ -65,13 +84,13 @@ export function createDelivery(options: {
 
   /** Calls the reaction after those of all earlier messages; answers false when the pools closed before its turn. */
   function callFirstReaction(message: PoolMessage): Promise<boolean> {
-    awaitingFirstCall.add(message.id);
     const firstCall = lastFirstCall.then(async () => {
       if (isClosed) return false;
       await callReaction(message);
-      awaitingFirstCall.delete(message.id);
+      firstCalls.delete(message.id);
       return true;
     });
+    firstCalls.set(message.id, firstCall);
     lastFirstCall = firstCall;
     return firstCall;
   }
@@ -81,7 +100,7 @@ export function createDelivery(options: {
     if (isRepeatingReactions) return;
     isRepeatingReactions = true;
     try {
-      const failed = store.withoutReaction().filter((message) => !awaitingFirstCall.has(message.id));
+      const failed = store.withoutReaction().filter((message) => !firstCalls.has(message.id));
       for (const message of failed) {
         if (isClosed) return;
         await callReaction(message);
@@ -116,7 +135,7 @@ export function createDelivery(options: {
    * left out, as nobody asked for their standing.
    */
   async function deliverableMessages(address: Address): Promise<PoolMessage[]> {
-    const inbox = store.undelivered(address);
+    const inbox = onOpenStore(() => store.undelivered(address));
     const pools = new Set(inbox.map((message) => message.pool));
     for (const pool of pools) {
       const standing = await owner.standing(pool, address);
@@ -124,11 +143,11 @@ export function createDelivery(options: {
       if (standing.state === "member") continue;
       const inCharge = standing.state === "ended" ? standing.inCharge : null;
       for (const message of inbox) {
-        if (message.pool === pool) sendBack(message, inCharge);
+        if (message.pool === pool) onOpenStore(() => sendBack(message, inCharge));
       }
     }
     const inboxIds = new Set(inbox.map((message) => message.id));
-    return store.undelivered(address).filter((message) => inboxIds.has(message.id));
+    return onOpenStore(() => store.undelivered(address)).filter((message) => inboxIds.has(message.id));
   }
 
   // Delivery
@@ -195,13 +214,24 @@ export function createDelivery(options: {
 
   return {
     async post(draft) {
-      ensureOpen();
-      const message = store.append(draft);
-      const wasReactionCalled = await reactThenDeliver(message);
+      const { message, isNew } = onOpenStore(() => {
+        // Before `append`, which refuses to repeat an answer because its question is closed.
+        const stored = draft.id === undefined ? undefined : store.find(draft.id);
+        return { message: stored ?? store.append(draft), isNew: stored === undefined };
+      });
+      const wasReactionCalled = isNew ? await reactThenDeliver(message) : await (firstCalls.get(message.id) ?? true);
       if (!wasReactionCalled) {
         throw new StoredMessageError(`The message pools closed; message ${message.id} is stored and delivered later`);
       }
       return message;
+    },
+
+    async openQuestions(address) {
+      return onOpenStore(() => store.openQuestions(address));
+    },
+
+    async pendingPosts() {
+      return onOpenStore(() => store.addressesWithUndelivered()).filter(isPost);
     },
 
     async pending(post) {
@@ -210,8 +240,7 @@ export function createDelivery(options: {
     },
 
     async confirmPost(post, ids) {
-      ensureOpen();
-      store.markDelivered(post, ids);
+      onOpenStore(() => store.markDelivered(post, ids));
     },
 
     standingChanged(address) {

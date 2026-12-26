@@ -45,7 +45,6 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/actions-help.ts`](../actions/actions-help.ts.md)
 - [`packages/agent-factory/src/actions/actions-map.ts`](../actions/actions-map.ts.md)
-- [`packages/agent-factory/src/actions/actions-messages.ts`](../actions/actions-messages.ts.md)
 - [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
@@ -68,6 +67,9 @@ Facts:
 - [`packages/agent-factory/src/agents/explainer-queue.ts`](../agents/explainer-queue.ts.md)
 - [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/agents/metrics.ts`](../agents/metrics.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
@@ -102,11 +104,12 @@ Facts:
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
-- [`packages/agent-factory/src/notify/plan-messages.ts`](../notify/plan-messages.ts.md)
 - [`packages/agent-factory/src/notify/planner-report.ts`](../notify/planner-report.ts.md)
+- [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](../pi/cards-tui.ts.md)
 - [`packages/agent-factory/src/pi/defaults-command.ts`](../pi/defaults-command.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](../pi/index.ts.md)
+- [`packages/agent-factory/src/pi/pool-tool.ts`](../pi/pool-tool.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/pi/workspace-session.ts`](../pi/workspace-session.ts.md)
@@ -114,6 +117,7 @@ Facts:
 - [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm-graph.ts`](../plan/brainstorm-graph.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
+- [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](../plan/feedback.ts.md)
 - [`packages/agent-factory/src/plan/graph-apply.ts`](../plan/graph-apply.ts.md)
 - [`packages/agent-factory/src/plan/graph.ts`](../plan/graph.ts.md)
@@ -127,6 +131,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/plan/planner-runner.ts`](../plan/planner-runner.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
@@ -146,6 +151,7 @@ Facts:
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
+- [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
@@ -182,8 +188,11 @@ Facts:
 - [`packages/agent-factory/src/wave-graph/goal-links.ts`](../wave-graph/goal-links.ts.md)
 - [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
 - [`packages/agent-factory/src/wave-graph/waiting.ts`](../wave-graph/waiting.ts.md)
+- [`packages/agent-factory/src/wave/coder-delivery.ts`](../wave/coder-delivery.ts.md)
+- [`packages/agent-factory/src/wave/coder-seat.ts`](../wave/coder-seat.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
 - [`packages/agent-factory/src/wave/gates-prove-runner.ts`](../wave/gates-prove-runner.ts.md)
+- [`packages/agent-factory/src/wave/older-coders.ts`](../wave/older-coders.ts.md)
 - [`packages/agent-factory/src/wave/orchestration-closing.ts`](../wave/orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -229,16 +238,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×108 | ×371 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×82 | ×188 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×43 | ×186 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×34 | ×66 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×33 | ×41 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`FactoryError`](#interface-FactoryError) | class | ×115 | ×385 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×89 | ×208 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×47 | ×191 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×34 | ×68 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×34 | ×43 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`isRecord`](#interface-isRecord) | function | ×21 | ×59 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×40 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
-| [`isRecord`](#interface-isRecord) | function | ×19 | ×56 |  | `packages/agent-factory/src/base/util.ts:57-59` |
+| [`isBusy`](#interface-isBusy) | re-export | ×16 | ×18 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
-| [`plural`](#interface-plural) | function | ×15 | ×54 |  | `packages/agent-factory/src/base/util.ts:109-111` |
-| [`isBusy`](#interface-isBusy) | re-export | ×14 | ×16 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`plural`](#interface-plural) | function | ×14 | ×53 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×24 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
@@ -247,10 +256,10 @@ Facts:
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:168-177` |
 | [`duration`](#interface-duration) | function | ×6 | ×27 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`kiloTokens`](#interface-kiloTokens) | function | ×6 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
-| [`jsonLines`](#interface-jsonLines) | re-export | ×5 | ×6 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×4 | ×3 |  | `packages/agent-factory/src/base/util.ts:26` |
+| [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×5 | ×4 |  | `packages/agent-factory/src/base/util.ts:26` |
+| [`fileStamp`](#interface-fileStamp) | function | ×5 | ×10 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
+| [`jsonLines`](#interface-jsonLines) | re-export | ×5 | ×7 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`cacheHitRate`](#interface-cacheHitRate) | function | ×4 | ×4 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:154-158` |
-| [`fileStamp`](#interface-fileStamp) | function | ×4 | ×8 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
 | [`piUsage`](#interface-piUsage) | function | ×4 | ×4 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:161-165` |
 | [`checked`](#interface-checked) | function | ×3 | ×3 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`quantile`](#interface-quantile) | function | ×3 | ×6 | The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. | `packages/agent-factory/src/base/util.ts:90-96` |
@@ -265,7 +274,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×108 files · ×371 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×115 files · ×385 uses
 
 ```ts
 export class FactoryError extends Error
@@ -275,7 +284,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×82 files · ×188 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×89 files · ×208 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -283,7 +292,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×43 files · ×186 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×191 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -293,11 +302,19 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×34 files · ×66 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×34 files · ×68 uses
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×33 files · ×41 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×34 files · ×43 uses
+
+<a id="interface-isRecord"></a>
+
+**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×21 files · ×59 uses
+
+```ts
+export function isRecord(value: unknown): value is Record<string, unknown>
+```
 
 <a id="interface-oneLine"></a>
 
@@ -309,13 +326,9 @@ export function oneLine(text: string): string
 
 One line: each newline with the whitespace around it becomes one space (git output in an error).
 
-<a id="interface-isRecord"></a>
+<a id="interface-isBusy"></a>
 
-**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×19 files · ×56 uses
-
-```ts
-export function isRecord(value: unknown): value is Record<string, unknown>
-```
+**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×16 files · ×18 uses
 
 <a id="interface-nonEmpty"></a>
 
@@ -327,15 +340,11 @@ export function nonEmpty(value: unknown): string | undefined
 
 <a id="interface-plural"></a>
 
-**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×15 files · ×54 uses
+**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×14 files · ×53 uses
 
 ```ts
 export function plural(count: number, word: string): string
 ```
-
-<a id="interface-isBusy"></a>
-
-**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×14 files · ×16 uses
 
 <a id="interface-outputTail"></a>
 
@@ -415,17 +424,27 @@ export function kiloTokens(tokens: number): string
 
 `115k`.
 
-<a id="interface-jsonLines"></a>
-
-**`jsonLines`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×5 files · ×6 uses
-
 <a id="interface-FactoryErrorCode"></a>
 
-**`FactoryErrorCode`** · `packages/agent-factory/src/base/util.ts:26` · type · ×4 files · ×3 uses
+**`FactoryErrorCode`** · `packages/agent-factory/src/base/util.ts:26` · type · ×5 files · ×4 uses
 
 ```ts
 export type FactoryErrorCode
 ```
+
+<a id="interface-fileStamp"></a>
+
+**`fileStamp`** · `packages/agent-factory/src/base/util.ts:17-20` · function · ×5 files · ×10 uses
+
+```ts
+export function fileStamp(path: string): string | null
+```
+
+What changes when a file is written: size and mtime; null when it is gone.
+
+<a id="interface-jsonLines"></a>
+
+**`jsonLines`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×5 files · ×7 uses
 
 <a id="interface-cacheHitRate"></a>
 
@@ -436,16 +455,6 @@ export function cacheHitRate(usage: Usage | null): number | null
 ```
 
 Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens.
-
-<a id="interface-fileStamp"></a>
-
-**`fileStamp`** · `packages/agent-factory/src/base/util.ts:17-20` · function · ×4 files · ×8 uses
-
-```ts
-export function fileStamp(path: string): string | null
-```
-
-What changes when a file is written: size and mtime; null when it is gone.
 
 <a id="interface-piUsage"></a>
 

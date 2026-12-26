@@ -75,7 +75,7 @@ export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_que
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
@@ -84,20 +84,20 @@ const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherT
 // Its task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
+  factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   otherTools: [...READING_AND_BASH_TOOLS, ...PRUNING_TOOLS],
 } satisfies RoleTools;
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
-// Of the messages it only sends: nobody can answer an architect, so it has nothing to list
+// No factory_message: an architect has no seat in a message pool
 const ARCHITECT_TOOLS = {
-  actions: ["messages.send", "graph.get", "graph.goal", "graph.apply"] as const,
+  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const PLANNER_TOOLS = {
-  actions: ["graph.get", "graph.goal", "graph.apply", "messages.send"] as const,
-  factoryTools: ["factory", "map_read", "planner_done"],
+  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
+  factoryTools: ["factory", "map_read", "factory_message", "planner_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
@@ -303,10 +303,8 @@ export const SUPERVISOR_TOOLS = {
     "workspaces.changelog",
     "workspaces.rename",
     "workspaces.release",
-    "messages.send",
-    "messages.list",
   ] as const,
-  factoryTools: ["factory", "scout", "brainstorm"],
+  factoryTools: ["factory", "scout", "brainstorm", "factory_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 

@@ -20,7 +20,7 @@ What an agent reads of a message of its pools, and the one line people see of it
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`agentText`](#interface-agentText) | function | ×2 | ×2 | What the recipient reads of `message`: `text` whole, with sender, pool, data and how to answer a question through tool… | `packages/harness-bridge/src/messagePools/agentText.ts:15-21` |
-| [`AgentText`](#interface-AgentText) | type | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/agentText.ts:9` |
+| [`AgentText`](#interface-AgentText) | type | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/agentText.ts:9` |
 
 <a id="interface-agentText"></a>
 
@@ -35,7 +35,7 @@ tool `toolName`; `summary` one line of 1 to 500 characters for people.
 
 <a id="interface-AgentText"></a>
 
-**`AgentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:9` · type · ×0 files · ×0 uses
+**`AgentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
 export type AgentText

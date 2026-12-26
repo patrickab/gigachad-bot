@@ -42,7 +42,6 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`actions-help.ts`](actions/actions-help.ts.md)             | Action that explains the factory's actions: a one-line list of all of them, or one in full |
 | [`actions-insights.ts`](actions/actions-insights.ts.md)     | Action that answers aggregated figures of the factory's waves: cost, time, outliers, failures and trends |
 | [`actions-map.ts`](actions/actions-map.ts.md)               | Action that previews which parts of a repository's map an agent role gets, with token estimates |
-| [`actions-messages.ts`](actions/actions-messages.ts.md)     | The messages namespace (contract plan-messages): `messages.send` to the supervisor of a plan or to the planner, and… |
 | [`actions-notices.ts`](actions/actions-notices.ts.md)       | Actions with which the Pi plugin fetches the notices due to a session and gives back the undelivered ones |
 | [`actions-planner.ts`](actions/actions-planner.ts.md)       | The planner namespace (contract planner-run): `planner.start` runs the optional planner of a repository in the… |
 | [`actions-plans.ts`](actions/actions-plans.ts.md)           | Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points |
@@ -55,7 +54,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`actions-workspaces.ts`](actions/actions-workspaces.ts.md) | Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release |
 | [`agent-tools.ts`](actions/agent-tools.ts.md)               | The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server… |
 | [`brainstorm-session.ts`](actions/brainstorm-session.ts.md) | The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is… |
-| [`calling-agent.ts`](actions/calling-agent.ts.md)           | Who calls a graph or message action and which brainstorm the call is about (contract graph-agents), from the agent… |
+| [`calling-agent.ts`](actions/calling-agent.ts.md)           | Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent values or the… |
 | [`factory-call.ts`](actions/factory-call.ts.md)             | The calls behind the `factory` tool, Pi-free: every core action for an agent, one tool call per action.… |
 | [`factory-tool.ts`](actions/factory-tool.ts.md)             | Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer |
 | [`git-tool.ts`](actions/git-tool.ts.md)                     | A scout's read-only `git` tool: runs `git &lt;args>` without a shell, for the history the read tools cannot see. |
@@ -98,37 +97,39 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callAction`](actions/namespaces.ts.md#interface-callAction) | function | ×5 | ×6 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:137` |
+| [`callAction`](actions/namespaces.ts.md#interface-callAction) | function | ×5 | ×6 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:135` |
+| [`toolError`](actions/factory-call.ts.md#interface-toolError) | constant | ×5 | ×6 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
 | [`ScoutTracker`](actions/scout-tool.ts.md#interface-ScoutTracker) | interface | ×4 | ×4 |  | `packages/agent-factory/src/actions/scout-tool.ts:68-77` |
-| [`toolError`](actions/factory-call.ts.md#interface-toolError) | constant | ×4 | ×6 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
-| [`toolText`](actions/factory-call.ts.md#interface-toolText) | constant | ×3 | ×7 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/actions/factory-call.ts:27` |
-| [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | constant | ×2 | ×6 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:83-91` |
-| [`AGENT_TOOLS`](actions/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:586-602` |
-| [`AgentTool`](actions/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×4 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder` serve… | `packages/agent-factory/src/actions/agent-tools.ts:78-88` |
-| [`SUPERVISOR_AGENT_TOOLS`](actions/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:604` |
+| [`toolText`](actions/factory-call.ts.md#interface-toolText) | constant | ×4 | ×5 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/actions/factory-call.ts:27` |
+| [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | constant | ×2 | ×6 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:81-89` |
+| [`AGENT_TOOLS`](actions/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:589-605` |
+| [`AgentTool`](actions/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×4 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder` serve… | `packages/agent-factory/src/actions/agent-tools.ts:83-93` |
+| [`SUPERVISOR_AGENT_TOOLS`](actions/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:607` |
 | [`actionView`](actions/factory-tool.ts.md#interface-actionView) | function | ×2 | ×3 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:141-156` |
 | [`callFactoryTool`](actions/factory-tool.ts.md#interface-callFactoryTool) | function | ×2 | ×2 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
 | [`factoryCall`](actions/factory-call.ts.md#interface-factoryCall) | function | ×2 | ×7 | Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/actions/factory-call.ts:85-89` |
 | [`isTaskSession`](actions/factory-call.ts.md#interface-isTaskSession) | function | ×2 | ×2 | Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a… | `packages/agent-factory/src/actions/factory-call.ts:92-96` |
-| [`primaryOf`](actions/action.ts.md#interface-primaryOf) | function | ×2 | ×2 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:181-188` |
-| [`startNotifier`](actions/notifier.ts.md#interface-startNotifier) | function | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:96-336` |
+| [`primaryOf`](actions/action.ts.md#interface-primaryOf) | function | ×2 | ×2 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:180-187` |
+| [`startNotifier`](actions/notifier.ts.md#interface-startNotifier) | function | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:106-422` |
 | [`toolFailureLine`](actions/factory-call.ts.md#interface-toolFailureLine) | constant | ×2 | ×2 | The agent's line for a failure of a factory tool call. | `packages/agent-factory/src/actions/factory-call.ts:38` |
-| [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | type | ×1 | ×0 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:75` |
-| [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | type | ×1 | ×0 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:80` |
+| [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | type | ×1 | ×0 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:73` |
+| [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | type | ×1 | ×0 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:78` |
 | [`ActionSpec`](actions/action.ts.md#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
-| [`AgentToolResult`](actions/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:70` |
+| [`AgentToolResult`](actions/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:75` |
 | [`BRAINSTORM_DIFF`](actions/brainstorm-session.ts.md#interface-BRAINSTORM_DIFF) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/brainstorm-session.ts:42` |
-| [`CallOptions`](actions/namespaces.ts.md#interface-CallOptions) | interface | ×1 | ×0 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:99-105` |
+| [`CallOptions`](actions/namespaces.ts.md#interface-CallOptions) | interface | ×1 | ×0 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:97-103` |
 | [`FACTORY_TOOL_NAME`](actions/factory-call.ts.md#interface-FACTORY_TOOL_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/factory-call.ts:30` |
+| [`KeyedWake`](actions/thread-supervisors.ts.md#interface-KeyedWake) | type | ×1 | ×1 | `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. | `packages/agent-factory/src/actions/thread-supervisors.ts:59` |
 | [`MAP_TOOL_SPECS`](actions/map-tools.ts.md#interface-MAP_TOOL_SPECS) | constant | ×1 | ×2 | The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. | `packages/agent-factory/src/actions/map-tools.ts:307-328` |
 | [`MapTool`](actions/map-tools.ts.md#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:81` |
 | [`MapToolContext`](actions/map-tools.ts.md#interface-MapToolContext) | type | ×1 | ×2 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/actions/map-tools.ts:60` |
 | [`MapToolName`](actions/map-tools.ts.md#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:51` |
-| [`Notifier`](actions/notifier.ts.md#interface-Notifier) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/notifier.ts:71-79` |
+| [`MessageReactions`](actions/thread-supervisors.ts.md#interface-MessageReactions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:77-81` |
+| [`Notifier`](actions/notifier.ts.md#interface-Notifier) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/notifier.ts:77-85` |
 | [`SCOUT_TOOL_DESCRIPTION`](actions/scout-tool.ts.md#interface-SCOUT_TOOL_DESCRIPTION) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/scout-tool.ts:24-31` |
 | [`SCOUT_TOOL_NAME`](actions/scout-tool.ts.md#interface-SCOUT_TOOL_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/scout-tool.ts:20` |
 | [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:331` |
-| [`agentActions`](actions/action.ts.md#interface-agentActions) | function | ×1 | ×1 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:233-240` |
+| [`agentActions`](actions/action.ts.md#interface-agentActions) | function | ×1 | ×1 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:232-239` |
 | [`announceFactoryCallEnd`](actions/factory-call.ts.md#interface-announceFactoryCallEnd) | function | ×1 | ×1 | Tells the listeners that a factory tool call of the session `origin` ended. | `packages/agent-factory/src/actions/factory-call.ts:49-51` |
 | [`brainstormDiffMessage`](actions/brainstorm-session.ts.md#interface-brainstormDiffMessage) | function | ×1 | ×1 | The marked brainstorm's turn diff for its supervisor. | `packages/agent-factory/src/actions/brainstorm-session.ts:243-255` |
 | [`callFactoryToolChild`](actions/factory-call.ts.md#interface-callFactoryToolChild) | function | ×1 | ×1 | Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot… | `packages/agent-factory/src/actions/factory-call.ts:56-66` |
@@ -138,17 +139,19 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`factoryToolParameters`](actions/factory-tool.ts.md#interface-factoryToolParameters) | function | ×1 | ×1 | `action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose… | `packages/agent-factory/src/actions/factory-tool.ts:63-81` |
 | [`factoryView`](actions/factory-call.ts.md#interface-factoryView) | function | ×1 | ×1 | The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as… | `packages/agent-factory/src/actions/factory-call.ts:69-73` |
 | [`hasView`](actions/factory-tool.ts.md#interface-hasView) | function | ×1 | ×1 | Whether an agent may call `name`: it has a view. | `packages/agent-factory/src/actions/factory-tool.ts:38-40` |
-| [`isToolOfRole`](actions/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent… | `packages/agent-factory/src/actions/agent-tools.ts:610-615` |
+| [`isToolOfRole`](actions/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an… | `packages/agent-factory/src/actions/agent-tools.ts:621-627` |
 | [`mapLocation`](actions/map-tools.ts.md#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:62-64` |
 | [`offeredActions`](actions/factory-tool.ts.md#interface-offeredActions) | function | ×1 | ×1 | The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions. | `packages/agent-factory/src/actions/factory-tool.ts:52-55` |
 | [`scoutStartSchema`](actions/scout-tool.ts.md#interface-scoutStartSchema) | constant | ×1 | ×1 | The `scouts.start` action's own schema (closed, its required keys), read from the checkout's CLI. | `packages/agent-factory/src/actions/scout-tool.ts:164` |
-| [`startEngineSessionDelivery`](actions/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:188-240` |
-| [`startThreadSupervisors`](actions/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:144-152` |
+| [`startEngineSessionDelivery`](actions/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:257-297` |
+| [`startMessageReactions`](actions/thread-supervisors.ts.md#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:199-255` |
+| [`startThreadSupervisors`](actions/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:185-193` |
 | [`supervisorBrainstormTool`](actions/brainstorm-session.ts.md#interface-supervisorBrainstormTool) | function | ×1 | ×1 | The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. | `packages/agent-factory/src/actions/brainstorm-session.ts:98-101` |
 | [`taskMapContext`](actions/map-tools.ts.md#interface-taskMapContext) | function | ×1 | ×1 | The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. | `packages/agent-factory/src/actions/map-tools.ts:72-75` |
 | [`toolRole`](actions/factory-call.ts.md#interface-toolRole) | function | ×1 | ×2 | The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor. | `packages/agent-factory/src/actions/factory-call.ts:99-103` |
+| [`wakeOrigin`](actions/thread-supervisors.ts.md#interface-wakeOrigin) | constant | ×1 | ×1 | What the tool server's process adds to a wake it gives the engine itself. | `packages/agent-factory/src/actions/thread-supervisors.ts:84` |
 
-**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:137` · function · ×5 files · ×6 uses
+**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:135` · function · ×5 files · ×6 uses
 
 ```ts
 export async function callAction<N extends ActionName>(name: N, params?: unknown, options?: CallOptions): Promise<ActionResult<N>>
@@ -156,19 +159,19 @@ export async function callAction<N extends ActionName>(name: N, params?: unknown
 
 Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`.
 
+**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×5 files · ×6 uses
+
+```ts
+export const toolError
+```
+
 **`ScoutTracker`** · `packages/agent-factory/src/actions/scout-tool.ts:68-77` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface ScoutTracker
 ```
 
-**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×4 files · ×6 uses
-
-```ts
-export const toolError
-```
-
-**`toolText`** · `packages/agent-factory/src/actions/factory-call.ts:27` · constant · ×3 files · ×7 uses
+**`toolText`** · `packages/agent-factory/src/actions/factory-call.ts:27` · constant · ×4 files · ×5 uses
 
 ```ts
 export const toolText
@@ -176,7 +179,7 @@ export const toolText
 
 A Pi tool's text result, and its error form.
 
-**`ACTIONS`** · `packages/agent-factory/src/actions/namespaces.ts:83-91` · constant · ×2 files · ×6 uses
+**`ACTIONS`** · `packages/agent-factory/src/actions/namespaces.ts:81-89` · constant · ×2 files · ×6 uses
 
 ```ts
 export const ACTIONS
@@ -184,13 +187,13 @@ export const ACTIONS
 
 Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load.
 
-**`AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:586-602` · constant · ×2 files · ×2 uses
+**`AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:589-605` · constant · ×2 files · ×2 uses
 
 ```ts
 export const AGENT_TOOLS: readonly AgentTool[]
 ```
 
-**`AgentTool`** · `packages/agent-factory/src/actions/agent-tools.ts:78-88` · interface · ×2 files · ×4 uses
+**`AgentTool`** · `packages/agent-factory/src/actions/agent-tools.ts:83-93` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface AgentTool
@@ -199,7 +202,7 @@ export interface AgentTool
 `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder`
 serve the tool server only (`harness-bridge/tools`); `session` is undefined when no thread asks.
 
-**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:604` · constant · ×2 files · ×2 uses
+**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:607` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
@@ -239,7 +242,7 @@ export function isTaskSession(branch: Iterable<{ type: string }>): boolean
 
 Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a `factory-task` entry.
 
-**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:181-188` · function · ×2 files · ×2 uses
+**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:180-187` · function · ×2 files · ×2 uses
 
 ```ts
 export async function primaryOf(repo: string, cwd: string | undefined): Promise<string>
@@ -247,7 +250,7 @@ export async function primaryOf(repo: string, cwd: string | undefined): Promise<
 
 The primary checkout of the repository `repo` is in.
 
-**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:96-336` · function · ×2 files · ×2 uses
+**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:106-422` · function · ×2 files · ×2 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
@@ -261,7 +264,7 @@ export const toolFailureLine
 
 The agent's line for a failure of a factory tool call.
 
-**`ActionName`** · `packages/agent-factory/src/actions/namespaces.ts:75` · type · ×1 files · ×0 uses
+**`ActionName`** · `packages/agent-factory/src/actions/namespaces.ts:73` · type · ×1 files · ×0 uses
 
 ```ts
 export type ActionName
@@ -269,7 +272,7 @@ export type ActionName
 
 The name of an action of a namespace in `NAMESPACES`.
 
-**`ActionResult`** · `packages/agent-factory/src/actions/namespaces.ts:80` · type · ×1 files · ×0 uses
+**`ActionResult`** · `packages/agent-factory/src/actions/namespaces.ts:78` · type · ×1 files · ×0 uses
 
 ```ts
 export type ActionResult<N extends ActionName>
@@ -285,7 +288,7 @@ export interface ActionSpec
 
 What an action's JSON holds.
 
-**`AgentToolResult`** · `packages/agent-factory/src/actions/agent-tools.ts:70` · type · ×1 files · ×2 uses
+**`AgentToolResult`** · `packages/agent-factory/src/actions/agent-tools.ts:75` · type · ×1 files · ×2 uses
 
 ```ts
 export type AgentToolResult
@@ -297,7 +300,7 @@ export type AgentToolResult
 export const BRAINSTORM_DIFF
 ```
 
-**`CallOptions`** · `packages/agent-factory/src/actions/namespaces.ts:99-105` · interface · ×1 files · ×0 uses
+**`CallOptions`** · `packages/agent-factory/src/actions/namespaces.ts:97-103` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface CallOptions
@@ -313,6 +316,14 @@ supervisor unless the orchestrator's `factory` tool calls.
 ```ts
 export const FACTORY_TOOL_NAME
 ```
+
+**`KeyedWake`** · `packages/agent-factory/src/actions/thread-supervisors.ts:59` · type · ×1 files · ×1 uses
+
+```ts
+export type KeyedWake
+```
+
+`key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session.
 
 **`MAP_TOOL_SPECS`** · `packages/agent-factory/src/actions/map-tools.ts:307-328` · constant · ×1 files · ×2 uses
 
@@ -342,7 +353,13 @@ export type MapToolContext
 export type MapToolName
 ```
 
-**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:71-79` · interface · ×1 files · ×1 uses
+**`MessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:77-81` · interface · ×1 files · ×1 uses
+
+```ts
+export interface MessageReactions
+```
+
+**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:77-85` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface Notifier
@@ -368,7 +385,7 @@ export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation>
 
 A supervisor session's read-only `map_read`: no plan, so nothing is logged.
 
-**`agentActions`** · `packages/agent-factory/src/actions/action.ts:233-240` · function · ×1 files · ×1 uses
+**`agentActions`** · `packages/agent-factory/src/actions/action.ts:232-239` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name?: string): string
@@ -448,14 +465,14 @@ export function hasView(name: string): boolean
 
 Whether an agent may call `name`: it has a view.
 
-**`isToolOfRole`** · `packages/agent-factory/src/actions/agent-tools.ts:610-615` · function · ×1 files · ×1 uses
+**`isToolOfRole`** · `packages/agent-factory/src/actions/agent-tools.ts:621-627` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolOfRole(role: string, tool: string): boolean
 ```
 
-Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent
-role has `feedback`: only a thread an older release granted it can call it.
+Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an
+older release; an unknown role names none.
 
 **`mapLocation`** · `packages/agent-factory/src/actions/map-tools.ts:62-64` · function · ×1 files · ×1 uses
 
@@ -479,13 +496,21 @@ export const scoutStartSchema
 
 The `scouts.start` action's own schema (closed, its required keys), read from the checkout's CLI.
 
-**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:188-240` · function · ×1 files · ×1 uses
+**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:257-297` · function · ×1 files · ×1 uses
 
 ```ts
-export function startEngineSessionDelivery({ engine, onError, dueMessageGraceMs = DUE_MESSAGE_GRACE_MS }: EngineSessionDeliveryOptions): { stop(): Promise<void> }
+export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> }
 ```
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/actions/thread-supervisors.ts:144-152` · function · ×1 files · ×1 uses
+**`startMessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:199-255` · function · ×1 files · ×1 uses
+
+```ts
+export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: MessageReactionsOptions): MessageReactions
+```
+
+`stop` waits for a running look.
+
+**`startThreadSupervisors`** · `packages/agent-factory/src/actions/thread-supervisors.ts:185-193` · function · ×1 files · ×1 uses
 
 ```ts
 export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptions): { stop(): Promise<void> }
@@ -514,3 +539,11 @@ export function toolRole(branch: Iterable<{ type: string }>): ToolRole
 ```
 
 The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor.
+
+**`wakeOrigin`** · `packages/agent-factory/src/actions/thread-supervisors.ts:84` · constant · ×1 files · ×1 uses
+
+```ts
+export const wakeOrigin
+```
+
+What the tool server's process adds to a wake it gives the engine itself.
