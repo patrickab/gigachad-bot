@@ -66,7 +66,8 @@ export function Zettelkasten({ note, onOpen }: { note: string | null; onOpen: (n
         </div>
       </section>
       {isReading && <NoteReader key={note} name={note} library={library} onOpen={onOpen} onOpenTag={(tag) => {
-        setQuery(`#${tag}`)
+        // The search takes regular expressions: this one leaves out longer tags.
+        setQuery(`#${tag}(\\s|$)`)
         setPrefersGraph(false)
         onOpen(null)
       }} />}

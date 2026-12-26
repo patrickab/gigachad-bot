@@ -6,7 +6,7 @@ Scenario tests use real git, the real background runners and the real Pi with th
 
 Consumes:
 - A real `pi` on the user's PATH
-- A script that answers each model request as coder or reviewer
+- A script that answers each model request as coder, reviewer or wave orchestrator
 
 Provides:
 - A case with a registered repository, factory actions, waits bounded by the test's deadline, received notices and recorded model calls
@@ -25,7 +25,8 @@ State:
 Facts:
 - The test process keeps one engine connection, so it is closed after each case; else the next case would talk to a stopped engine
 - A thread is offered the factory's tools as `mcp__factory__<name>` and no `submit_verdict`: a scripted call of it is answered as the JSON text of the thread's handoff
-- A request counts as the reviewer's when the verdict tool or `read_diff` is offered to it
+- A request counts as the reviewer's when the verdict tool or `read_diff` is offered to it, as the orchestrator's when `ask_supervisor` is, else as the coder's
+- An orchestrating turn's prompt only names its brief file, and the turn has to end on JSON of the schema in its prompt, which differs for a later relay turn: the script reads the brief and answers both itself
 - The fake model is declared as reasoning, since the scenarios' tiers ask for a thinking level
 - `pi` is not taken from a version manager's shims, which choose by HOME, nor from `node_modules/.bin`, which holds the version the types are built against; loading the kit throws when no other `pi` is on PATH
 - agent-worktree is taken off PATH, so worktrees are made with plain git

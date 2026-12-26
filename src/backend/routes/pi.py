@@ -264,7 +264,7 @@ class ZettelkastenFolderRename(ZettelkastenFolderName):
 
 @http_router.get("/zettelkasten/notes", response_model=list[genai_host.ZettelkastenEntry])
 async def get_zettelkasten_notes(query: str = "") -> list[genai_host.ZettelkastenEntry] | JSONResponse:
-    """The zettelkasten's notes that hold every word of *query*, all of them without one."""
+    """The zettelkasten's notes that match every regular expression in *query*, all of them without one."""
     return await _relayed_store(genai_host.zettelkasten_notes(query))
 
 

@@ -2561,7 +2561,7 @@ export interface paths {
         };
         /**
          * Get Zettelkasten Notes
-         * @description The zettelkasten's notes that hold every word of *query*, all of them without one.
+         * @description The zettelkasten's notes that match every regular expression in *query*, all of them without one.
          */
         get: operations["get_zettelkasten_notes_api_pi_zettelkasten_notes_get"];
         put?: never;

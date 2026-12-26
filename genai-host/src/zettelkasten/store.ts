@@ -1,7 +1,7 @@
 /**
  * The user's zettelkasten: Markdown notes sorted into folders, written by agents and read by the user in the app.
  *
- * - Consumes: `GIGACHAD_ZETTELKASTEN_DIR` (default `~/zettelkasten`), read at every call
+ * - Consumes: `ZK_ROOT` (default `~/zettelkasten`), read at every call
  * - Provides: list, search, read, save, edit, move, mark as read and delete notes; list, create, rename and delete folders; for the agent tools (`tools/zettelkasten.ts`) and the
  *   app's routes (`routes.ts`)
  *
@@ -14,11 +14,10 @@
  *   folder created here keeps to `NEW_FOLDER_NAME`. A file that cannot be read is left out and hides no other note
  * - A folder is found by its name whatever the case, so "Databases" never lies beside "databases"
  * - The header holds `title`, `summary`, `tags`, `created` (a date) and `unread: true` until the user opened the note, in
- *   the form Obsidian reads. The user may edit, add or
- *   sync files by hand: a file without a header is a note too, and header entries gigachad does not know are kept.
- *   Opening a note leaves the rest of its header as it is; an agent's revision writes the header anew, without its comments
- * - `save` and `edit` replace a note only while it still has the content the caller read, so neither a hand edit nor an
- *   agent's revision is lost
+ *   the form Obsidian reads. The user and agents may edit, add or
+ *   sync files directly: a file without a header is a note too, and header entries gigachad does not know are kept.
+ *   Opening a note leaves the rest of its header as it is
+ * - `edit` replaces a note only while it still has the content the caller read, so no change made to the file meanwhile is lost
  * - Changes run one after another within this process
  */
 import { mkdir, readdir, rename, rm, rmdir, stat, utimes } from "node:fs/promises";
@@ -63,7 +62,8 @@ export class ZettelkastenError extends Error {
   }
 }
 
-export const zettelkastenDir = (): string => process.env.GIGACHAD_ZETTELKASTEN_DIR || join(homedir(), "zettelkasten");
+/** "ZK" is short for zettelkasten, German for a box of linked notes. */
+export const zettelkastenDir = (): string => process.env.ZK_ROOT || join(homedir(), "zettelkasten");
 
 /** Every note, the last changed first. */
 export async function listNotes(): Promise<NoteEntry[]> {
@@ -94,17 +94,33 @@ export function tagsIn(value: unknown): string[] {
   return [...new Set(tags.filter((tag) => TAG.test(tag)))];
 }
 
-/** The notes that hold every word of `query` in name, title, summary, tags or text, `#word` only as a tag; matches in name or title come first. */
+/**
+ * The notes that match every term of `query`; terms are separated by spaces, matches in path, tags or title come first.
+ *
+ * - A term is a regular expression, whatever the case, so `|` is an "or" within it. One that is no valid expression is taken literally
+ * - It is matched against `/folder/name #tag #tag`, title, summary and text as one, so `/databases` finds a folder and
+ *   `#raft` a tag without a syntax of their own; a text that holds the same characters matches too
+ */
 export async function searchNotes(query: string): Promise<NoteEntry[]> {
-  const all = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const isTag = (word: string) => word.length > 1 && word.startsWith("#");
-  const tags = all.filter(isTag).map((word) => word.slice(1));
-  const words = all.filter((word) => !isTag(word));
-  const holdsAll = (text: string) => words.every((word) => text.toLowerCase().includes(word));
-  const matches = (await allNotes()).filter((note) =>
-    tags.every((tag) => note.tags.includes(tag)) && holdsAll(`${note.name}\n${note.title}\n${note.summary}\n${note.tags.join(" ")}\n${note.body}`));
-  const isTitled = (note: Note) => holdsAll(`${note.name} ${note.title}`);
-  return [...matches.filter(isTitled), ...matches.filter((note) => !isTitled(note))].map(entryOf);
+  const terms = query.split(/\s+/).filter(Boolean).map(termPattern);
+  const matchesAll = (text: string) => terms.every((term) => term.test(text));
+  const headOf = ({ name, folder, title, tags }: Note) => [`${folder && `/${folder}`}/${name}`, ...tags.map((tag) => `#${tag}`)].join(" ") + `\n${title}`;
+  const matches: Note[] = [];
+  for (const note of await allNotes()) {
+    if (matchesAll(`${headOf(note)}\n${note.summary}\n${note.body}`)) matches.push(note);
+    // A slow expression holds up genai-host's other work for one note at a time, not for all of them.
+    await new Promise((resume) => setImmediate(resume));
+  }
+  const isFirst = (note: Note) => matchesAll(headOf(note));
+  return [...matches.filter(isFirst), ...matches.filter((note) => !isFirst(note))].map(entryOf);
+}
+
+function termPattern(term: string): RegExp {
+  try {
+    return new RegExp(term, "im");
+  } catch {
+    return new RegExp(RegExp.escape(term), "im");
+  }
 }
 
 const entryOf = ({ body: _body, source: _source, ...entry }: Note): NoteEntry => entry;
@@ -115,28 +131,14 @@ export async function readNote(name: string): Promise<Note> {
   return note;
 }
 
-/**
- * Store a note as unread and return its name.
- *
- * - A new note is named after its title, a taken name gets a number; its folder is created when it is missing
- * - `replaced` is the note as the caller read it, which keeps its folder and tags: `conflict` when its title, summary or text
- *   changed since, `not_found` when it is gone
- */
-export function saveNote(text: NoteText, { folder = "", tags = [], replaced }: { folder?: string; tags?: string[]; replaced?: Note } = {}): Promise<string> {
+/** Store a new note as unread and return its name, made from its title; a taken name gets a number. Its folder is created when it is missing. */
+export function saveNote(text: NoteText, { folder = "", tags = [] }: { folder?: string; tags?: string[] } = {}): Promise<string> {
   return inOrder(async () => {
-    if (replaced === undefined) {
-      const name = await freeName(text.title);
-      const place = { name, folder: await ensureFolder(folder) };
-      const created = new Date().toLocaleDateString("sv-SE");
-      await writeNote(place, { title: text.title, summary: text.summary, ...(tags.length > 0 && { tags }), created, unread: true }, text.body);
-      return name;
-    }
-    const current = await readNote(replaced.name);
-    const isChanged = current.title !== replaced.title || current.summary !== replaced.summary || current.body !== replaced.body;
-    if (isChanged) throw new ZettelkastenError("conflict", `The note ${replaced.name} was changed meanwhile.`);
-    const { header } = parse(current.source);
-    await writeNote(current, { ...header, title: text.title, summary: text.summary, unread: true }, text.body);
-    return replaced.name;
+    const name = await freeName(text.title);
+    const place = { name, folder: await ensureFolder(folder) };
+    const created = new Date().toLocaleDateString("sv-SE");
+    await writeNote(place, { title: text.title, summary: text.summary, ...(tags.length > 0 && { tags }), created, unread: true }, text.body);
+    return name;
   });
 }
 

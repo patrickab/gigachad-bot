@@ -518,11 +518,11 @@ async def _wake_in_worktree(pool: ConnectionPool, thread_id: str, wake: _Wake) -
     async with thread_workspaces.place_for_turn(pool, thread_id, "work") as place:
         if place is None or place.is_reading or place.is_running:  # a turn or a merge came first: not yet
             return
-        workspace = place.workspace
         # An earlier try may have moved the agent back without reaching it.
-        where = await thread_workspaces.folder_note(pool, thread_id, place) or thread_workspaces.returned_message(workspace)
+        note = await thread_workspaces.folder_note(pool, thread_id, place)
+        where = thread_workspaces.returned_message(place.workspace) if note is None else note.text
         if await _wake(pool, thread_id, f"{where}\n\n{wake.text}\n\n{wake.task}", wake):
-            await thread_workspaces.mark_continuation_told(pool, thread_id, workspace)
+            await thread_workspaces.mark_folder_told(pool, thread_id, place)
 
 
 async def _wake_for_report(pool: ConnectionPool, thread_id: str, wake: _Wake) -> None:

@@ -185,7 +185,7 @@ Facts:
 | [`post_fork`](#interface-post_fork) | function | ×0 | ×0 | A new thread from the checkpoint, which works in its parent's workspace, if any. | `src/backend/routes/threads.py:858-862` |
 | [`post_interrupt`](#interface-post_interrupt) | function | ×0 | ×0 | Stop the running turn; the secrets it asked for are declined, as nobody waits for them any more. | `src/backend/routes/threads.py:673-676` |
 | [`post_remove_turn`](#interface-post_remove_turn) | function | ×0 | ×0 | Remove the turn and every later one; a dry run only answers which, and announces nothing. | `src/backend/routes/threads.py:787-792` |
-| [`post_rewind`](#interface-post_rewind) | function | ×0 | ×0 | Return the thread to the checkpoint; its status and update time change. | `src/backend/routes/threads.py:882-885` |
+| [`post_rewind`](#interface-post_rewind) | function | ×0 | ×0 | Return the thread to the checkpoint; its status and update time change. | `src/backend/routes/threads.py:882-886` |
 | [`post_secret_answer`](#interface-post_secret_answer) | function | ×0 | ×0 | Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it. | `src/backend/routes/threads.py:810-820` |
 | [`post_send`](#interface-post_send) | function | ×0 | ×0 | Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first. | `src/backend/routes/threads.py:635-643` |
 | [`post_shell`](#interface-post_shell) | function | ×0 | ×0 | Run the command in the thread's folder and record it; with `context` its output goes with the next send. | `src/backend/routes/threads.py:659-669` |
@@ -199,8 +199,8 @@ Facts:
 | [`put_title`](#interface-put_title) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:708-710` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/threads.py:172` |
 | [`session_roots`](#interface-session_roots) | function | ×0 | ×0 | Where legacy session files are searched. | `src/backend/routes/threads.py:487-489` |
-| [`thread_browser_socket`](#interface-thread_browser_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:941-963` |
-| [`thread_socket`](#interface-thread_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:889-895` |
+| [`thread_browser_socket`](#interface-thread_browser_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:942-964` |
+| [`thread_socket`](#interface-thread_socket) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:890-896` |
 
 <a id="interface-AnnounceChanged"></a>
 
@@ -1008,10 +1008,10 @@ Remove the turn and every later one; a dry run only answers which, and announces
 
 <a id="interface-post_rewind"></a>
 
-**`post_rewind`** · `src/backend/routes/threads.py:882-885` · function · ×0 files · ×0 uses
+**`post_rewind`** · `src/backend/routes/threads.py:882-886` · function · ×0 files · ×0 uses
 
 ```python
-async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: AnnounceChanged) -> None
+async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, announce: AnnounceChanged) -> None
 ```
 
 Return the thread to the checkpoint; its status and update time change.
@@ -1148,7 +1148,7 @@ Where legacy session files are searched.
 
 <a id="interface-thread_browser_socket"></a>
 
-**`thread_browser_socket`** · `src/backend/routes/threads.py:941-963` · function · ×0 files · ×0 uses
+**`thread_browser_socket`** · `src/backend/routes/threads.py:942-964` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_browser_socket(
@@ -1158,7 +1158,7 @@ async def thread_browser_socket(
 
 <a id="interface-thread_socket"></a>
 
-**`thread_socket`** · `src/backend/routes/threads.py:889-895` · function · ×0 files · ×0 uses
+**`thread_socket`** · `src/backend/routes/threads.py:890-896` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> None

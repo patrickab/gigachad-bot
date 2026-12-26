@@ -1,6 +1,6 @@
 # `genai-host/src/tools/zettelkasten.ts`
 
-The `zettelkasten_search`, `zettelkasten_read` and `zettelkasten_write` tools of gigachad's MCP tool server: agents…
+The `zettelkasten_search` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write notes the user…
 
 ## Directory
 
@@ -24,14 +24,14 @@ The `zettelkasten_search`, `zettelkasten_read` and `zettelkasten_write` tools of
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reportLostNotes`](#interface-reportLostNotes) | function | ×1 | ×1 | `ZettelkastenTools.reportLostNotes` of the production tools; call it once the tool server runs. | `genai-host/src/tools/zettelkasten.ts:85-87` |
-| [`zettelkastenTools`](#interface-zettelkastenTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/zettelkasten.ts:79-82` |
-| [`ZettelkastenTools`](#interface-ZettelkastenTools) | type | ×0 | ×0 |  | `genai-host/src/tools/zettelkasten.ts:71-75` |
-| [`createZettelkastenTools`](#interface-createZettelkastenTools) | function | ×0 | ×0 | The tools, with the notes being written kept in the file `writesPath`. | `genai-host/src/tools/zettelkasten.ts:90-191` |
+| [`reportLostNotes`](#interface-reportLostNotes) | function | ×1 | ×1 | `ZettelkastenTools.reportLostNotes` of the production tools; call it once the tool server runs. | `genai-host/src/tools/zettelkasten.ts:70-72` |
+| [`zettelkastenTools`](#interface-zettelkastenTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/zettelkasten.ts:64-67` |
+| [`ZettelkastenTools`](#interface-ZettelkastenTools) | type | ×0 | ×0 |  | `genai-host/src/tools/zettelkasten.ts:56-60` |
+| [`createZettelkastenTools`](#interface-createZettelkastenTools) | function | ×0 | ×0 | The tools, with the notes being written kept in the file `writesPath`. | `genai-host/src/tools/zettelkasten.ts:75-167` |
 
 <a id="interface-reportLostNotes"></a>
 
-**`reportLostNotes`** · `genai-host/src/tools/zettelkasten.ts:85-87` · function · ×1 files · ×1 uses
+**`reportLostNotes`** · `genai-host/src/tools/zettelkasten.ts:70-72` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reportLostNotes(): Promise<void>
@@ -41,7 +41,7 @@ export async function reportLostNotes(): Promise<void>
 
 <a id="interface-zettelkastenTools"></a>
 
-**`zettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:79-82` · constant · ×1 files · ×1 uses
+**`zettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:64-67` · constant · ×1 files · ×1 uses
 
 ```ts
 export const zettelkastenTools: ToolFactory
@@ -49,7 +49,7 @@ export const zettelkastenTools: ToolFactory
 
 <a id="interface-ZettelkastenTools"></a>
 
-**`ZettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:71-75` · type · ×0 files · ×0 uses
+**`ZettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:56-60` · type · ×0 files · ×0 uses
 
 ```ts
 export type ZettelkastenTools
@@ -57,7 +57,7 @@ export type ZettelkastenTools
 
 <a id="interface-createZettelkastenTools"></a>
 
-**`createZettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:90-191` · function · ×0 files · ×0 uses
+**`createZettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:75-167` · function · ×0 files · ×0 uses
 
 ```ts
 export function createZettelkastenTools(deps: ToolDeps, writesPath: string): ZettelkastenTools

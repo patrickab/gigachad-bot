@@ -92,7 +92,7 @@ it("names the notes that link to the open one, and a tag searches the overview",
   expect(onOpen).toHaveBeenLastCalledWith("raft")
   fireEvent.click(screen.getByRole("button", { name: "#sync" }))
   expect(onOpen).toHaveBeenLastCalledWith(null)
-  await waitFor(() => expect(api.zettelkastenNotes).toHaveBeenCalledWith("#sync", expect.anything()))
+  await waitFor(() => expect(api.zettelkastenNotes).toHaveBeenCalledWith("#sync(\\s|$)", expect.anything()))
 })
 
 it("shows the notes as a graph that opens them", async () => {

@@ -14,3 +14,4 @@ Agent threads run as processes of Pi, the coding agent program, outside genai-ho
 | ---------------------------------------------------------- | --- |
 | [`gateway-provider.ts`](extensions/gateway-provider.ts.md) | Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys. |
 | [`user-memory.ts`](extensions/user-memory.ts.md)           | Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt. |
+| [`zettelkasten.ts`](extensions/zettelkasten.ts.md)         | Pi extension of the threads with the zettelkasten tools (`src/tools/zettelkasten.ts`), whose search answers paths as… |
