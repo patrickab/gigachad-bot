@@ -302,7 +302,8 @@ Deeper behavior from here on.
     `preview.setup` commands run there before the processes); never in the task worktree
     - a preview runs the task's genai-host, backend and frontend; genai-host on its own ports and token files, without the OMP
       gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
-      a preview never restarts or stops
+      a preview never restarts or stops; with `GIGACHAD_ENGINE_DIR` set it runs an engine of its own instead
+      (`.docs/architecture.md`)
     - its model calls are pinned to the mini tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave's central branch's
@@ -322,7 +323,8 @@ Deeper behavior from here on.
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
     - An approved plan nothing holds back reads as stuck there: the throwaway repository has no `factory.yaml`
-    - Limit: an agent of a preview thread runs on the shared engine, so its own shell still finds the real `factory`
+    - Limit: an agent of a preview thread on the shared engine (no `GIGACHAD_ENGINE_DIR`) has a shell that still finds the
+      real `factory`
   - sample findings in a preview (`factory/preview_findings.ts`): `factory/preview.sh findings <preview url>` writes made-up
     findings of `gigachad-bot` into the preview's own memory store, replacing earlier samples; `start` does it for the review
     preview, a failure is only reported

@@ -49,18 +49,18 @@ The agent tool table: every factory tool an engine thread may get, Pi-free, by n
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentTool`](#interface-AgentTool) | interface | ×3 | ×5 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder` serve… | `packages/agent-factory/src/actions/agent-tools.ts:77-87` |
-| [`AGENT_TOOLS`](#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:562-578` |
-| [`AgentToolResult`](#interface-AgentToolResult) | type | ×2 | ×3 |  | `packages/agent-factory/src/actions/agent-tools.ts:69` |
-| [`SUPERVISOR_AGENT_TOOLS`](#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:580` |
-| [`isToolOfRole`](#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent… | `packages/agent-factory/src/actions/agent-tools.ts:586-591` |
-| [`AgentToolCall`](#interface-AgentToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:68` |
-| [`AgentToolListing`](#interface-AgentToolListing) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:71` |
-| [`NOTIFY_TOOL`](#interface-NOTIFY_TOOL) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:89` |
+| [`AgentTool`](#interface-AgentTool) | interface | ×3 | ×5 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. `listingFor` and `inOrder` serve… | `packages/agent-factory/src/actions/agent-tools.ts:78-88` |
+| [`AGENT_TOOLS`](#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:581-597` |
+| [`AgentToolResult`](#interface-AgentToolResult) | type | ×2 | ×3 |  | `packages/agent-factory/src/actions/agent-tools.ts:70` |
+| [`SUPERVISOR_AGENT_TOOLS`](#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:599` |
+| [`isToolOfRole`](#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent… | `packages/agent-factory/src/actions/agent-tools.ts:605-610` |
+| [`AgentToolCall`](#interface-AgentToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:69` |
+| [`AgentToolListing`](#interface-AgentToolListing) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:72` |
+| [`NOTIFY_TOOL`](#interface-NOTIFY_TOOL) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/agent-tools.ts:90` |
 
 <a id="interface-AgentTool"></a>
 
-**`AgentTool`** · `packages/agent-factory/src/actions/agent-tools.ts:77-87` · interface · ×3 files · ×5 uses
+**`AgentTool`** · `packages/agent-factory/src/actions/agent-tools.ts:78-88` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface AgentTool
@@ -71,7 +71,7 @@ serve the tool server only (`harness-bridge/tools`); `session` is undefined when
 
 <a id="interface-AGENT_TOOLS"></a>
 
-**`AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:562-578` · constant · ×2 files · ×2 uses
+**`AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:581-597` · constant · ×2 files · ×2 uses
 
 ```ts
 export const AGENT_TOOLS: readonly AgentTool[]
@@ -79,7 +79,7 @@ export const AGENT_TOOLS: readonly AgentTool[]
 
 <a id="interface-AgentToolResult"></a>
 
-**`AgentToolResult`** · `packages/agent-factory/src/actions/agent-tools.ts:69` · type · ×2 files · ×3 uses
+**`AgentToolResult`** · `packages/agent-factory/src/actions/agent-tools.ts:70` · type · ×2 files · ×3 uses
 
 ```ts
 export type AgentToolResult
@@ -87,7 +87,7 @@ export type AgentToolResult
 
 <a id="interface-SUPERVISOR_AGENT_TOOLS"></a>
 
-**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:580` · constant · ×2 files · ×2 uses
+**`SUPERVISOR_AGENT_TOOLS`** · `packages/agent-factory/src/actions/agent-tools.ts:599` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
@@ -95,7 +95,7 @@ export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
 
 <a id="interface-isToolOfRole"></a>
 
-**`isToolOfRole`** · `packages/agent-factory/src/actions/agent-tools.ts:586-591` · function · ×1 files · ×1 uses
+**`isToolOfRole`** · `packages/agent-factory/src/actions/agent-tools.ts:605-610` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolOfRole(role: string, tool: string): boolean
@@ -106,7 +106,7 @@ role has `feedback`: only a thread an older release granted it can call it.
 
 <a id="interface-AgentToolCall"></a>
 
-**`AgentToolCall`** · `packages/agent-factory/src/actions/agent-tools.ts:68` · type · ×0 files · ×0 uses
+**`AgentToolCall`** · `packages/agent-factory/src/actions/agent-tools.ts:69` · type · ×0 files · ×0 uses
 
 ```ts
 export type AgentToolCall
@@ -114,7 +114,7 @@ export type AgentToolCall
 
 <a id="interface-AgentToolListing"></a>
 
-**`AgentToolListing`** · `packages/agent-factory/src/actions/agent-tools.ts:71` · type · ×0 files · ×0 uses
+**`AgentToolListing`** · `packages/agent-factory/src/actions/agent-tools.ts:72` · type · ×0 files · ×0 uses
 
 ```ts
 export type AgentToolListing
@@ -122,7 +122,7 @@ export type AgentToolListing
 
 <a id="interface-NOTIFY_TOOL"></a>
 
-**`NOTIFY_TOOL`** · `packages/agent-factory/src/actions/agent-tools.ts:89` · constant · ×0 files · ×0 uses
+**`NOTIFY_TOOL`** · `packages/agent-factory/src/actions/agent-tools.ts:90` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTIFY_TOOL

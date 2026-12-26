@@ -1,5 +1,5 @@
 // Session catalogue: the one place that maps a Pi `SessionId` to its session file and answers what each session file
-// below `<agentDir>/sessions` alone tells (contracts `pi-engine-seams` "Catalogue", `pi-engine-internals`).
+// below the sessions directory (default `<agentDir>/sessions`) alone tells (contracts `pi-engine-seams` "Catalogue", `pi-engine-internals`).
 // - Every `*.jsonl` file whose first line is a Pi session header is a session, also one a terminal Pi started; any
 //   other file is skipped (and not read again while unchanged). A header-only file is a session
 // - Incremental: each look stats every file and reads only what changed. Pi only appends, so a file that grew (same
@@ -49,7 +49,7 @@ import {
 } from "./files";
 import { splitOutputRequest } from "./structuredOutput";
 import { STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
-import { isInside } from "./wire/paths";
+import { defaultSessionsDir, isInside } from "./wire/paths";
 import { isPlainObject, parsedJson } from "../values";
 
 export type LastTurnState = "ended" | "failed" | "unended";
@@ -558,9 +558,12 @@ export class SessionCatalogue {
     this.records = new SessionRecords(records);
   }
 
-  /** Open the catalogue of `<agentDir>/sessions` with its index in `stateDir`; `invalid_input` for a `stateDir` inside it. */
-  static async open(options: { agentDir: string; stateDir: string }): Promise<SessionCatalogue> {
-    const sessionsDirectory = resolve(options.agentDir, "sessions");
+  /**
+   * Open the catalogue of `sessionsDir` (default `<agentDir>/sessions`) with its index in `stateDir`; `invalid_input`
+   * for a `stateDir` inside it.
+   */
+  static async open(options: { agentDir: string; sessionsDir?: string; stateDir: string }): Promise<SessionCatalogue> {
+    const sessionsDirectory = resolve(options.sessionsDir ?? defaultSessionsDir(options.agentDir));
     const stateDir = resolve(options.stateDir);
     if (isInside(stateDir, sessionsDirectory)) {
       throw new EngineError("invalid_input", `stateDir ${stateDir} lies inside the sessions directory ${sessionsDirectory}`);

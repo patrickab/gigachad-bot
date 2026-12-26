@@ -17,12 +17,12 @@ How a client starts a Pi service: the JSON argument `client.ts` passes to `servi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceLaunch`](#interface-ServiceLaunch) | type | ×2 | ×7 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:16-21` |
-| [`ServiceSettings`](#interface-ServiceSettings) | type | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-13` |
+| [`ServiceLaunch`](#interface-ServiceLaunch) | type | ×2 | ×5 | How a client starts a service: its settings plus what tests add. | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:18-23` |
+| [`ServiceSettings`](#interface-ServiceSettings) | type | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-15` |
 
 <a id="interface-ServiceLaunch"></a>
 
-**`ServiceLaunch`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:16-21` · type · ×2 files · ×7 uses
+**`ServiceLaunch`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:18-23` · type · ×2 files · ×5 uses
 
 ```ts
 export type ServiceLaunch
@@ -32,7 +32,7 @@ How a client starts a service: its settings plus what tests add.
 
 <a id="interface-ServiceSettings"></a>
 
-**`ServiceSettings`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-13` · type · ×2 files · ×6 uses
+**`ServiceSettings`** · `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:4-15` · type · ×2 files · ×6 uses
 
 ```ts
 export type ServiceSettings

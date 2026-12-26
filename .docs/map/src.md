@@ -39,6 +39,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 
 ## Imported by
 
+- [`factory/`](factory.md)
 - [`scripts/`](scripts.md)
 - [`templates/latex/`](templates/latex.md)
 
@@ -46,20 +47,40 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×2 | ×6 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`AssetStore`](src/lib/storage/asset_store.py.md#interface-AssetStore) | class | ×1 | ×1 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
+| [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
+| [`DocumentScope`](src/lib/content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×1 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
+| [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
 | [`InvalidCanvasSnapshot`](src/lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
 | [`Meta`](src/lib/storage/data_store.py.md#interface-Meta) | constant | ×1 | ×1 |  | `src/lib/storage/data_store.py:18` |
 | [`PLOTLY_MEDIA_TYPE`](src/lib/assistant/sandbox_service.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_service.py:54` |
-| [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×1 | ×2 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
+| [`PostgresDataStore`](src/lib/storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×1 | A document store permanently scoped to one authenticated user. | `src/lib/storage/postgres_data_store.py:28-349` |
+| [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
+| [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
+| [`ProjectStore`](src/lib/content/project_store.py.md#interface-ProjectStore) | class | ×1 | ×1 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
+| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
 | [`_is_chat_key`](src/lib/content/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
 | [`_tree_meta`](src/lib/content/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/content/chat_store.py:708-728` |
 | [`canonical_snapshot`](src/lib/content/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/content/canvas_store.py:135-173` |
 | [`canvas_meta`](src/lib/content/references.py.md#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/content/references.py:105-107` |
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
 | [`dump_json`](src/lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
+| [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
 | [`is_canvas_key`](src/lib/content/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/content/canvas_store.py:110-111` |
 | [`load_json`](src/lib/foundation/json_io.py.md#interface-load_json) | function | ×1 | ×1 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
+| [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_asset`](src/lib/storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:172-174` |
+| [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
+
+**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×2 files · ×6 uses
+
+```python
+class UserScope
+```
+
+One authenticated user (and the device acting for them) over the shared connection pool.
 
 **`AssetStore`** · `src/lib/storage/asset_store.py:51-186` · class · ×1 files · ×1 uses
 
@@ -68,6 +89,32 @@ class AssetStore
 ```
 
 A binary asset store permanently scoped to one authenticated user.
+
+**`ChatStore`** · `src/lib/content/chat_store.py:93-611` · class · ×1 files · ×1 uses
+
+```python
+class ChatStore
+```
+
+Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
+
+**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×1 files · ×1 uses
+
+```python
+class DocumentScope
+```
+
+The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
+
+Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
+
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×1 files · ×1 uses
+
+```python
+class FileRoots
+```
+
+All access to the user's file-root roots goes through this class.
 
 **`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:57-58` · class · ×1 files · ×1 uses
 
@@ -89,13 +136,51 @@ Meta
 PLOTLY_MEDIA_TYPE
 ```
 
-**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×1 files · ×2 uses
+**`PostgresDataStore`** · `src/lib/storage/postgres_data_store.py:28-349` · class · ×1 files · ×1 uses
 
 ```python
-class UserScope
+class PostgresDataStore
 ```
 
-One authenticated user (and the device acting for them) over the shared connection pool.
+A document store permanently scoped to one authenticated user.
+
+**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:33-91` · class · ×1 files · ×1 uses
+
+```python
+class PostgresFileRootRepository
+```
+
+The registry is ``vault_roots`` rows for one authenticated user.
+
+Stored paths are whatever spelling the caller registered; ``FileRoots``
+re-resolves them on load, so a row migrated from another host is resolved
+against *this* host's filesystem.
+
+**`PostgresProjectRenamer`** · `src/lib/content/project_rename.py:255-340` · class · ×1 files · ×1 uses
+
+```python
+class PostgresProjectRenamer
+```
+
+Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
+
+Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
+
+**`ProjectStore`** · `src/lib/content/project_store.py:103-482` · class · ×1 files · ×1 uses
+
+```python
+class ProjectStore
+```
+
+Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
+
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×1 files · ×1 uses
+
+```python
+class ThreadOwners
+```
+
+One user's view of thread ownership.
 
 **`_is_chat_key`** · `src/lib/content/chat_store.py:619-621` · function · ×1 files · ×1 uses
 
@@ -147,6 +232,28 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 
 Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
 
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×1 files · ×1 uses
+
+```python
+def get_postgres_pool() -> ConnectionPool
+```
+
+Return the process-wide connection pool for Postgres storage.
+
+**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×1 files · ×3 uses
+
+```python
+def git_text(
+    directory: Path,
+    *args: str,
+    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
+    env: Mapping[str, str] | None = None,
+    errors: str | None = None,
+) -> str
+```
+
+Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else stdout).
+
 **`is_canvas_key`** · `src/lib/content/canvas_store.py:110-111` · function · ×1 files · ×3 uses
 
 ```python
@@ -161,6 +268,14 @@ def load_json(content: bytes) -> Any
 
 Parse a stored document. ValueError when it is malformed.
 
+**`resolve_user`** · `src/lib/storage/identity_store.py:17-49` · function · ×1 files · ×1 uses
+
+```python
+def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UUID
+```
+
+Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently.
+
 **`sandbox_asset`** · `src/lib/storage/storage_namespace.py:172-174` · function · ×1 files · ×1 uses
 
 ```python
@@ -168,3 +283,11 @@ def sandbox_asset(sha256: str) -> str
 ```
 
 Content-addressed asset key shared across all chats.
+
+**`upgrade`** · `src/lib/storage/db_schema.py:85-104` · function · ×1 files · ×1 uses
+
+```python
+def upgrade(url: str) -> list[str]
+```
+
+Apply each unapplied step in a single transaction.

@@ -15,6 +15,11 @@
  * the engine's client at the next call or event subscription. It never starts or replaces the
  * engine service, whose turns would end with genai-host's next restart: the keeper (`piService.ts`) does, and a call made
  * while no service runs waits for it.
+ * Engine of its own (contract claimed-app): while `GIGACHAD_ENGINE_DIR` names an absolute folder, the bridge starts an engine
+ * service of its own there instead, with the sessions of `<folder>/sessions` and the state of `<folder>/state`; logins,
+ * models and settings stay those of Pi's agent dir. The service runs in genai-host's process group and must end with it:
+ * whoever ends genai-host signals the group, as the previews do. Its Pi processes reach this genai-host's gateway. The
+ * threads store holds the shared engine's threads, so it is not served there.
  * Every method passes through: a harness lacking a capability is refused `unsupported` by the engine itself. An error
  * body carries `capability`, `field` and `harness` when the `EngineError` has them.
  *
@@ -71,9 +76,12 @@
  * session and ends its terminals there.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
+import { isAbsolute, join } from "node:path";
 import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type AgentSource, type Engine, type ErrorCode, type LayerKind, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
+import addresses from "../../../deploy/addresses.json";
+import { gatewayTokenPath, loadToken } from "../auth.ts";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { createThreadAgents, requestedAgent } from "./agents.ts";
@@ -185,12 +193,37 @@ async function connectPiThreads(): Promise<Engine> {
   return new PiThreadsEngine({ pi, store: openThreadsStore() });
 }
 
+/** Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there. */
+export function listenAddress(): { hostname: string; port: number } {
+  const { host, port } = addresses.development.genaiHost;
+  return {
+    hostname: process.env.GENAI_HOST_BIND_HOST ?? host,
+    port: Number(process.env.GENAI_HOST_PORT || port),
+  };
+}
+
+/** The Pi engine whose service and sessions lie in `directory`, started on connect when it does not run. */
+async function connectOwnEngine(directory: string): Promise<Engine> {
+  if (!isAbsolute(directory)) throw new Error(`GIGACHAD_ENGINE_DIR must be an absolute folder, got ${directory}`);
+  const { hostname, port } = listenAddress();
+  const environment = {
+    PI_GATEWAY_URL: `http://${hostname}:${port}/v1`,
+    PI_GATEWAY_TOKEN: await loadToken(gatewayTokenPath),
+  };
+  return connectPi({
+    sessionsDir: join(directory, "sessions"),
+    stateDir: join(directory, "state"),
+    ownService: { environment },
+  });
+}
+
 /**
  * A bridge over `connect`, called lazily on first use and again after it failed;
  * roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
  * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
  * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
+ * `engineDirectory` holds an engine of this genai-host's own (unset or empty: the machine's shared one), which the default `connect` reaches;
  * `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
  * agents name (default: harness-bridge's); `installed` is the source of the installed agents (default: the machine's
  * library). `connectorLayer` gives agents the connectors they name.
@@ -203,6 +236,7 @@ export interface EngineBridgeOptions {
   factoryGrants?: FactoryGrants;
   configVersions?: ConfigVersions;
   ownThreadsFile?: string;
+  engineDirectory?: string;
   skillLibrary?: string;
   agentsDirectory?: string;
   promptsDirectory?: string;
@@ -211,7 +245,8 @@ export interface EngineBridgeOptions {
 }
 
 export function createEngineBridge({
-  connect = connectPiThreads,
+  engineDirectory = process.env.GIGACHAD_ENGINE_DIR,
+  connect = engineDirectory ? () => connectOwnEngine(engineDirectory) : connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,

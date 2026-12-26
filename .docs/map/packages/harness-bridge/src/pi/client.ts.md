@@ -2,10 +2,10 @@
 
 Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
 
-Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them. Every engine connection goes through this client, which starts the service when none runs and, when it connects or calls a method the service lacks, swaps an outdated idle one for a new one. A client can also be told to use only a service that another process starts.
+Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them, unless it asked for a service of its own, which runs in its process group. Every engine connection goes through this client, which starts the service when none runs and, when it connects or calls a method the service lacks, swaps an outdated idle one for a new one. A client can also be told to use only a service that another process starts.
 
 Consumes:
-- The frame protocol, socket path and typed operations in `wire/`, and the path of the service's entry script
+- The service's frame protocol, socket path and entry script
 - Exit code 0 of a spawned service as the sign that another one still owns the state dir
 - The list of methods a current service must answer, including those of extra operation groups named in the launch
 - The fingerprint of the sources on disk, when `replaceOutdatedSources` is set: at the process's first such connect and whenever a service's fingerprint differs
@@ -20,14 +20,13 @@ Invariants:
 - Without `replaceOutdatedSources` a service counts as older when its protocol version is lower or it lacks a method this client serves
 - A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
 - A client with `runningServiceOnly` starts and replaces no service, also at a reconnect: it waits for one, then fails `unavailable`, and uses an older one as it is
-- A service serving another agent dir is refused `invalid_input`
+- A service serving another agent dir or sessions dir is refused `invalid_input`
 - A start settles only once the spawned process serves, is gone or is still alive 15 s after its SIGTERM; settling earlier would let a start race loser take over the socket later
 - A spawned service that gave way while none can be reached is followed by another, until one serves or 15 s have passed since the first
 - An iteration its consumer left is done at once and drops the events that had already arrived; one that ends otherwise yields them first
 - On an open connection, events without a cursor subscribe at the call, not at the first read, so none between the two are missed
 - With `replaceOutdatedSources` a service counts as older when its source fingerprint is missing or differs from this process's own, whatever its version and methods, and only while the sources on disk are still this process's
 - A process whose own sources changed on disk replaces nothing with that option, but starts a service when none runs; this also rules out a replacement at every connect
-- Loads no module of `service/`: every program that connects would pay for the service's code and its schema validator
 
 State:
 - One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls and subscriptions
@@ -48,7 +47,7 @@ Facts:
 - An unread subscription stays open on the service until ended or the connection closes
 - Events wait in an unbounded queue until the consumer reads them
 - A frame that is no JSON closes the connection, with the same effect as losing it
-- A started service keeps the environment and Pi command of the client that started it
+- A started service keeps the environment and Pi command of the client that started it, with the environment `ownService` adds
 - The service's output goes to `service.log` in the state dir; an error for a service that failed to start or to listen in time names that file
 - Clients of different checkouts that both set `replaceOutdatedSources` replace each other's idle service in turns
 - The own fingerprint is taken at the first connect with `replaceOutdatedSources`, not when the module loads: a process that first connects long after its start can take newer sources for its own
@@ -79,15 +78,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:253-264` |
-| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:106-171` |
-| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:71` |
-| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:78-92` |
-| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:287-431` |
+| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:269-280` |
+| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:119-184` |
+| [`OwnService`](#interface-OwnService) | type | ×1 | ×1 | For a client whose service is its own: one it starts runs in this process's group, so it ends with that group, and gets… | `packages/harness-bridge/src/pi/client.ts:80` |
+| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:74` |
+| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:87-103` |
+| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:303-447` |
 
 <a id="interface-stopService"></a>
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:253-264` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:269-280` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -98,7 +98,7 @@ A service that is already stopping is not waited for: its process may still use 
 
 <a id="interface-ServiceClient"></a>
 
-**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:106-171` · class · ×2 files · ×4 uses
+**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:119-184` · class · ×2 files · ×4 uses
 
 ```ts
 export class ServiceClient
@@ -106,9 +106,20 @@ export class ServiceClient
 
 A client's connection to the service of its state dir, moved to a newer service once the older one is idle.
 
+<a id="interface-OwnService"></a>
+
+**`OwnService`** · `packages/harness-bridge/src/pi/client.ts:80` · type · ×1 files · ×1 uses
+
+```ts
+export type OwnService
+```
+
+For a client whose service is its own: one it starts runs in this process's group, so it ends with that group, and
+gets `environment` on top of this process's.
+
 <a id="interface-RunningServiceOnly"></a>
 
-**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:71` · type · ×1 files · ×1 uses
+**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:74` · type · ×1 files · ×1 uses
 
 ```ts
 export type RunningServiceOnly
@@ -118,13 +129,14 @@ For a client that only uses a service another client starts: how long it waits f
 
 <a id="interface-connectService"></a>
 
-**`connectService`** · `packages/harness-bridge/src/pi/client.ts:78-92` · function · ×1 files · ×1 uses
+**`connectService`** · `packages/harness-bridge/src/pi/client.ts:87-103` · function · ×1 files · ×1 uses
 
 ```ts
 export async function connectService(
   launch: ServiceLaunch,
   runningServiceOnly?: RunningServiceOnly,
   replaceOutdatedSources = false,
+  ownService?: OwnService,
 ): Promise<ServiceClient>
 ```
 
@@ -134,7 +146,7 @@ older, as long as the sources on disk are still this process's.
 
 <a id="interface-ServiceConnection"></a>
 
-**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:287-431` · class · ×0 files · ×0 uses
+**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:303-447` · class · ×0 files · ×0 uses
 
 ```ts
 export class ServiceConnection

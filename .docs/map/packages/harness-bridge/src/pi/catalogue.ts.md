@@ -5,7 +5,7 @@ Index of all Pi sessions on disk: finds each session's file and reads its title,
 The Pi service lists and looks up sessions through this index, including sessions a terminal Pi started. Session files grow large, so it remembers what it read of each file and reads only what was appended since. The index is stored in the state dir, so a restarted service does not reread everything.
 
 Consumes:
-- Pi's JSONL session files below `<agentDir>/sessions`, whose first line is a session header
+- Pi's JSONL session files below the sessions dir (default `<agentDir>/sessions`), whose first line is a session header
 - Pi's key order in a line (type, id, parent id, timestamp, then the message role first): lines are classified by their first 256 bytes, others are parsed whole
 - The engine's turn marker, turn-handled, turn-interrupted and step-stop records, and the output request text it strips from titles
 
@@ -65,7 +65,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×18 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:58-78` |
-| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:544-727` |
+| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:544-730` |
 | [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:81` |
 | [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 | How long a change waits for the index write that takes it in, with every other change until then. | `packages/harness-bridge/src/pi/catalogue.ts:117` |
 | [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:55` |
@@ -82,7 +82,7 @@ What one session file alone tells.
 
 <a id="interface-SessionCatalogue"></a>
 
-**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:544-727` · class · ×2 files · ×2 uses
+**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:544-730` · class · ×2 files · ×2 uses
 
 ```ts
 export class SessionCatalogue

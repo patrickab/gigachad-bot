@@ -94,15 +94,15 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×90 | ×307 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×90 | ×308 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×70 | ×169 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×52 | ×264 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×52 | ×263 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
 | [`git`](base/git.ts.md#interface-git) | function | ×43 | ×189 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:31-38` |
 | [`short`](base/util.ts.md#interface-short) | function | ×39 | ×179 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×35 | ×40 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×35 | ×39 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×31 | ×85 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×27 | ×33 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×25 | ×49 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×25 | ×50 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`AGENT_VALUE`](base/agent-values.ts.md#interface-AGENT_VALUE) | constant | ×24 | ×95 |  | `packages/agent-factory/src/base/agent-values.ts:13-48` |
 | [`oneLine`](base/util.ts.md#interface-oneLine) | function | ×21 | ×39 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`card`](base/card.ts.md#interface-card) | function | ×19 | ×65 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
@@ -160,6 +160,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`repoDirName`](base/home.ts.md#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
 | [`waveLockPath`](base/home.ts.md#interface-waveLockPath) | function | ×5 | ×11 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
 | [`CardRow`](base/card.ts.md#interface-CardRow) | type | ×4 | ×14 |  | `packages/agent-factory/src/base/card.ts:9` |
+| [`CommandRunner`](base/run.ts.md#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:196-226` |
 | [`LaunchFact`](base/run-facts.ts.md#interface-LaunchFact) | type | ×4 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:37-46` |
 | [`RuntimeSpan`](base/run-facts.ts.md#interface-RuntimeSpan) | type | ×4 | ×7 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
 | [`appendToolFailure`](base/run-facts.ts.md#interface-appendToolFailure) | function | ×4 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:164-168` |
@@ -175,7 +176,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`worktreeChanges`](base/git.ts.md#interface-worktreeChanges) | function | ×4 | ×8 | True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not… | `packages/agent-factory/src/base/git.ts:360-362` |
 | [`ASSIGNMENT_ENV`](base/thread-record.ts.md#interface-ASSIGNMENT_ENV) | constant | ×3 | ×3 | Set only in the environment of a factory agent's commands: the absolute path of the assignment file. | `packages/agent-factory/src/base/thread-record.ts:9` |
 | [`AgentValueName`](base/agent-values.ts.md#interface-AgentValueName) | type | ×3 | ×5 |  | `packages/agent-factory/src/base/agent-values.ts:50` |
-| [`CommandRunner`](base/run.ts.md#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:196-226` |
 | [`FactoryErrorCode`](base/util.ts.md#interface-FactoryErrorCode) | type | ×3 | ×2 |  | `packages/agent-factory/src/base/util.ts:26` |
 | [`GIT_ENV`](base/base-test-kit.ts.md#interface-GIT_ENV) | constant | ×3 | ×5 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/base/base-test-kit.ts:61-68` |
 | [`GateFact`](base/run-facts.ts.md#interface-GateFact) | type | ×3 | ×14 |  | `packages/agent-factory/src/base/run-facts.ts:60-72` |
@@ -345,7 +345,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×90 files · ×307 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×90 files · ×308 uses
 
 ```ts
 export class FactoryError extends Error
@@ -359,7 +359,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×52 files · ×264 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×52 files · ×263 uses
 
 ```ts
 export const runCommand: Exec
@@ -383,7 +383,7 @@ export function short(id: string | null | undefined): string
 
 An id as the views show it: its first 8 characters.
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×35 files · ×40 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×35 files · ×39 uses
 
 ```ts
 export function factoryHome(): string
@@ -402,7 +402,7 @@ The environment of the runners a caller starts (`process.env` when it gives none
 
 **`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×27 files · ×33 uses
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×49 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×50 uses
 
 **`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-48` · constant · ×24 files · ×95 uses
 
@@ -819,6 +819,12 @@ The wave runner's lock: whoever holds it is the wave's one runner.
 export type CardRow
 ```
 
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:196-226` · class · ×4 files · ×5 uses
+
+```ts
+export class CommandRunner
+```
+
 **`LaunchFact`** · `packages/agent-factory/src/base/run-facts.ts:37-46` · type · ×4 files · ×9 uses
 
 ```ts
@@ -926,12 +932,6 @@ Set only in the environment of a factory agent's commands: the absolute path of 
 
 ```ts
 export type AgentValueName
-```
-
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:196-226` · class · ×3 files · ×4 uses
-
-```ts
-export class CommandRunner
 ```
 
 **`FactoryErrorCode`** · `packages/agent-factory/src/base/util.ts:26` · type · ×3 files · ×2 uses

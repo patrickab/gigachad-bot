@@ -667,6 +667,30 @@ test("genai-host never starts or replaces the engine service, at its first conne
   }
 });
 
+test("with GIGACHAD_ENGINE_DIR the bridge starts an engine of that folder, without it the shared one it never starts", async () => {
+  const connectPi = spyOn(piEngine, "connectPi").mockRejectedValue(new EngineError("unavailable", "no service runs"));
+  const engineFolder = temporaryFolder();
+  const connectOptions = async (engineDirectory: string) => {
+    process.env.GIGACHAD_ENGINE_DIR = engineDirectory;
+    const address = serve(createEngineBridge());
+    await fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "list", args: [] }) });
+    server?.stop(true);
+    return connectPi.mock.lastCall?.[0];
+  };
+  try {
+    const gatewayEnvironment = { PI_GATEWAY_URL: expect.stringMatching(/^http:.*\/v1$/), PI_GATEWAY_TOKEN: expect.any(String) };
+    expect(await connectOptions(engineFolder)).toEqual({
+      sessionsDir: join(engineFolder, "sessions"),
+      stateDir: join(engineFolder, "state"),
+      ownService: { environment: gatewayEnvironment },
+    });
+    expect(await connectOptions("")).toEqual({ runningServiceOnly: { waitMs: expect.any(Number) } });
+  } finally {
+    delete process.env.GIGACHAD_ENGINE_DIR;
+    connectPi.mockRestore();
+  }
+});
+
 test("a resuming socket starts the events from its resume frame's cursor, not before it", async () => {
   const { calls, address, call } = startBridge();
   const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1&resume=1`);
