@@ -87,7 +87,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
 | [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`unlockFile`](src/base/lock.ts.md#interface-unlockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:71` |
+| [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
 | [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
 | [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
 
@@ -202,7 +202,7 @@ The records of the tasks `ids` by id, oldest first, reading no other; a missing 
 
 **`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:71` · constant · ×1 files · ×1 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:72` · constant · ×1 files · ×1 uses
 
 ```ts
 export const waveFinal

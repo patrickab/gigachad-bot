@@ -1,6 +1,18 @@
 # `packages/merge-queue/src/commands.ts`
 
-The commands the package runs through its caller, which decides how they are spawned and cancelled. The types are…
+The shape of the command runner a caller hands to the merge queue, and the git call made through it.
+
+The package spawns nothing itself, so that the caller decides how commands run and whether a cancel may stop them.
+
+Consumes:
+- The caller's command runner, one for cancellable work and one for work a cancel must not cut
+
+Provides:
+- A git call that returns trimmed output or throws with the command and its output
+- The shared git directory of a checkout
+
+Facts:
+- The types are structural, so the factory's runner fits them as it is
 
 ## Directory
 

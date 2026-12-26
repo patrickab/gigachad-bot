@@ -79,11 +79,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readScouts`](#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:193-207` |
+| [`SessionSummary`](#interface-SessionSummary) | interface | ×3 | ×4 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:39-60` |
 | [`TaskLook`](#interface-TaskLook) | type | ×3 | ×10 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:235` |
 | [`refusal`](#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:318-347` |
 | [`sessionSummary`](#interface-sessionSummary) | function | ×3 | ×3 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:144-146` |
 | [`taskLook`](#interface-taskLook) | function | ×3 | ×6 | The task as clients see it, its coder's own usage (no reviews, no scouts; null: unknown, its session file missing while… | `packages/agent-factory/src/task/task-views.ts:242-296` |
-| [`SessionSummary`](#interface-SessionSummary) | interface | ×2 | ×3 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:39-60` |
 | [`TaskWave`](#interface-TaskWave) | type | ×2 | ×4 | What a task's view reads of its wave, read by its caller (the wave tier's `taskWave`): null outside one, `removed` when… | `packages/agent-factory/src/task/task-views.ts:36` |
 | [`needsAttention`](#interface-needsAttention) | function | ×2 | ×2 | It rests and waits for someone: every resting state but `done`. | `packages/agent-factory/src/task/task-views.ts:358-360` |
 | [`scoutLastFacts`](#interface-scoutLastFacts) | function | ×2 | ×2 | The end of each scout that ended, by agent handle. | `packages/agent-factory/src/task/task-views.ts:210-212` |
@@ -107,6 +107,16 @@ export async function readScouts(caller: AgentCaller): Promise<ScoutRead[]>
 ```
 
 The scouts started for `caller`, oldest first; their sessions from the caller's agent records.
+
+<a id="interface-SessionSummary"></a>
+
+**`SessionSummary`** · `packages/agent-factory/src/task/task-views.ts:39-60` · interface · ×3 files · ×4 uses
+
+```ts
+export interface SessionSummary
+```
+
+What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded.
 
 <a id="interface-TaskLook"></a>
 
@@ -154,16 +164,6 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
 The task as clients see it, its coder's own usage (no reviews, no scouts; null: unknown, its session file missing
 while no runner starts it), its wall time by state and its scouts.
 `wave`: what it reads of its wave (`TaskWave`).
-
-<a id="interface-SessionSummary"></a>
-
-**`SessionSummary`** · `packages/agent-factory/src/task/task-views.ts:39-60` · interface · ×2 files · ×3 uses
-
-```ts
-export interface SessionSummary
-```
-
-What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded.
 
 <a id="interface-TaskWave"></a>
 

@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/central/sync.ts`
 
-How a central branch follows its target (contracts central-branch and target-sync), deterministic and without a model.
+Brings the factory's long-lived branches up to date with the branch they will land on, without a model.
+
+When a target branch moves or turns green, a detached run merges it into the branches that land on it, then into what lands on those. Affected agents are told which incoming commits matter to their work.
+
+Consumes:
+- The gate proof of a tip and the guarded branch move of merge-queue
+- Per kind of central branch, hooks that know its open branches, record lock and whom to tell
+
+Provides:
+- One call that says a branch moved and starts the detached sync run; its failure is only logged
+- Merges of the target into a central branch or a checkout, with conflicts answered rather than thrown
+
+Facts:
+- A look starting at a branch merges its tip only when it is green; below it the central tips merge as they are
+- Every call that says a branch moved starts a new Bun process, whether or not anything lands on the branch
 
 ## Directory
 

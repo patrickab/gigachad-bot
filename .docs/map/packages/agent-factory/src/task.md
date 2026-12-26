@@ -96,8 +96,8 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×15 | ×51 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×14 | ×33 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:49` |
-| [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×14 | ×50 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×12 | ×14 |  | `packages/agent-factory/src/task/state.ts:29` |
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×10 | ×10 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×7 | ×8 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
@@ -115,6 +115,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`REVIEW_BROWSER_SESSION_VALUE`](task/review-browser.ts.md#interface-REVIEW_BROWSER_SESSION_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:23` |
 | [`REVIEW_PREVIEW_URL_VALUE`](task/review-browser.ts.md#interface-REVIEW_PREVIEW_URL_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:22` |
 | [`REVIEW_SCREENSHOTS_VALUE`](task/review-browser.ts.md#interface-REVIEW_SCREENSHOTS_VALUE) | constant | ×3 | ×3 |  | `packages/agent-factory/src/task/review-browser.ts:24` |
+| [`SessionSummary`](task/task-views.ts.md#interface-SessionSummary) | interface | ×3 | ×4 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:39-60` |
 | [`Spent`](task/state.ts.md#interface-Spent) | type | ×3 | ×4 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:65` |
 | [`TASK_ID_VALUE`](task/launch.ts.md#interface-TASK_ID_VALUE) | constant | ×3 | ×4 | The agent value naming a task's id in its Pi's assignment and its thread's record: hooks and tools find their task by… | `packages/agent-factory/src/task/launch.ts:40` |
 | [`TASK_SESSION_ENV`](task/session-inbox.ts.md#interface-TASK_SESSION_ENV) | constant | ×3 | ×3 | Set to `1` in the agent values of a runner's agent: it holds a task's session (`actions/factory-call.ts` reads it). | `packages/agent-factory/src/task/session-inbox.ts:15` |
@@ -139,7 +140,6 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`NOTE_TOOL`](task/coder-tools.ts.md#interface-NOTE_TOOL) | constant | ×2 | ×4 |  | `packages/agent-factory/src/task/coder-tools.ts:36-54` |
 | [`REVIEW_DIFF_ENV`](task/reviewer.ts.md#interface-REVIEW_DIFF_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/reviewer.ts:22` |
 | [`ReviewerRun`](task/reviewer.ts.md#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:200-215` |
-| [`SessionSummary`](task/task-views.ts.md#interface-SessionSummary) | interface | ×2 | ×3 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:39-60` |
 | [`SquashLanding`](task/landing-commit.ts.md#interface-SquashLanding) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/landing-commit.ts:22-27` |
 | [`StructuredBody`](task/task-shape.ts.md#interface-StructuredBody) | type | ×2 | ×2 | A task as fields, as stored: every list present. | `packages/agent-factory/src/task/task-shape.ts:23-27` |
 | [`TASK_BODY_PROPERTIES`](task/task-shape.ts.md#interface-TASK_BODY_PROPERTIES) | constant | ×2 | ×2 | pi-schema properties of a task's body, shared by every action and tool that writes a task. | `packages/agent-factory/src/task/task-shape.ts:121-140` |
@@ -307,15 +307,15 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`writeSession`](task/core-test-kit.ts.md#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:428-433` |
 | [`writeTaskStart`](task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:49` · re-export · ×14 files · ×33 uses
-
-Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interface-RunnerEnv)
-
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×14 files · ×50 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×15 files · ×51 uses
 
 ```ts
 export interface TaskRecord
 ```
+
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:49` · re-export · ×14 files · ×33 uses
+
+Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interface-RunnerEnv)
 
 **`isFinal`** · `packages/agent-factory/src/task/state.ts:29` · constant · ×12 files · ×14 uses
 
@@ -458,6 +458,14 @@ export const REVIEW_PREVIEW_URL_VALUE
 ```ts
 export const REVIEW_SCREENSHOTS_VALUE
 ```
+
+**`SessionSummary`** · `packages/agent-factory/src/task/task-views.ts:39-60` · interface · ×3 files · ×4 uses
+
+```ts
+export interface SessionSummary
+```
+
+What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded.
 
 **`Spent`** · `packages/agent-factory/src/task/state.ts:65` · type · ×3 files · ×4 uses
 
@@ -650,14 +658,6 @@ export const REVIEW_DIFF_ENV
 ```ts
 export interface ReviewerRun
 ```
-
-**`SessionSummary`** · `packages/agent-factory/src/task/task-views.ts:39-60` · interface · ×2 files · ×3 uses
-
-```ts
-export interface SessionSummary
-```
-
-What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded.
 
 **`SquashLanding`** · `packages/agent-factory/src/task/landing-commit.ts:22-27` · interface · ×2 files · ×2 uses
 
