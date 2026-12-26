@@ -18,11 +18,6 @@ import time
 
 import pytest
 
-<<<<<<< 6c04106abf592e1fd7c0f72de0a4e253bf6a0acf
-from tests.shell import REPOSITORY, environment_with, fake_command
-from tests.support.processes import still_running
-=======
-from tests.conftest import still_running
 from tests.shell import REPOSITORY, fake_command
 from tests.support.gates import (
     PYTEST_SAMPLE,
@@ -36,7 +31,7 @@ from tests.support.gates import (
     sample_package_fixture,  # noqa: F401
     sample_tests,
 )
->>>>>>> d263c8d2a9da96bfa99321add234ead62429709b
+from tests.support.processes import still_running
 
 STEPS = "lint|types|python|frontend|genai-host|packages|openapi|c4|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
@@ -44,6 +39,7 @@ ANSWERS_COPY_CHECK = "scripts/sync-factory-answers.sh --check"
 BROAD_SUITE_FILES = 40
 RUN_START_SECONDS = 120
 CLEAN_UP_SECONDS = 30
+
 
 def change_files(repository: Path, *paths: str) -> None:
     for path in paths:
@@ -704,21 +700,6 @@ test("silent", { skip: true }, () => {});
 PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
 
 
-<<<<<<< 6c04106abf592e1fd7c0f72de0a4e253bf6a0acf
-@contextmanager
-def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
-    """The test files *samples*, by path, and what the frontend's runner needs."""
-    frontend_packages = repository / "src/frontend/node_modules"
-    frontend_packages.symlink_to(REPOSITORY / "src/frontend/node_modules")
-    for path, source in samples.items():
-        (repository / path).write_text(source)
-    yield
-    for path in [frontend_packages, *(repository / sample for sample in samples)]:
-        path.unlink()
-
-
-=======
->>>>>>> d263c8d2a9da96bfa99321add234ead62429709b
 @pytest.fixture
 def skipping_tests(repository_copy: Path) -> Iterator[list[str]]:
     """A test file per step: all but genai-host's skip tests, the package's fails too."""

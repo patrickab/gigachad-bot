@@ -127,7 +127,7 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
       </InTopBar>}
       {pdfText.status === "error" && pdfText.extractionFailed && <InTopBar name="pdf">
         {/* `data-pdf-notice` keeps the bar visible, which otherwise shows on hover only */}
-        <span role="status" data-pdf-notice title={pdfText.advice ?? undefined} className="max-w-lg whitespace-normal px-2 text-[10px] text-danger">{pdfText.message}</span>
+        <span role="status" data-pdf-notice className="max-w-lg whitespace-normal px-2 text-[10px] text-danger">{pdfText.message}</span>
       </InTopBar>}
       <div ref={setPages} className={chatOpen ? "h-full [&_.pdf-scroll]:[scrollbar-width:none]!" : "h-full"}>
         {showText && pdfText.status === "ready"
@@ -144,12 +144,16 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
           renderAsk={(ask) => <PdfAsk {...ask} pdfText={pdfText} model={model} />}
         />
       )}
-      {renderChat && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex flex-col items-center px-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex flex-col items-center px-3">
+        {/* What to do about a failed extraction, here so it can be read and copied while the owner's chat takes the panel */}
+        {pdfText.status === "error" && pdfText.advice && (
+          <p className="pointer-events-auto mb-1 max-w-lg select-text rounded-md bg-surface px-3 py-1 text-xs text-ink-subtle shadow-[var(--shadow-md)]">{pdfText.advice}</p>
+        )}
+        {renderChat && <>
           <ErrorText className="mb-1">{sendError}</ErrorText>
           <CommentTray recipient={recipient} onSend={send} isSending={isSending} className="w-full max-w-sm" />
-        </div>
-      )}
+        </>}
+      </div>
     </div>
   )
 }

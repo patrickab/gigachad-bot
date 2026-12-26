@@ -1,10 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { PdfAssistant } from "../PdfAssistant"
+import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider, TopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 const attach = vi.hoisted(() => vi.fn())
+vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: false }) }))
+vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
+vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 vi.mock("@/lib/client/api/references", () => ({ attachReference: attach }))
 vi.mock("@/components/content/AssistantChat", () => ({
   AssistantChat: () => null,
@@ -25,10 +29,13 @@ async function passSeveralPolls() {
   for (let poll = 0; poll < 6; poll++) await act(() => vi.advanceTimersByTimeAsync(5000))
 }
 
-function mount(path: string) {
+function mount(path: string, { chatOpen = false } = {}) {
   return render(<TopBarSlotProvider>
     <TopBarSlot name="pdf">{(ref) => <div ref={ref} />}</TopBarSlot>
-    <PdfAssistant path={path} model="m" chatOpen={false} onChatOpenChange={() => {}}><div>pages</div></PdfAssistant>
+    <FilePanelProvider>
+      <PdfAssistant path={path} model="m" chatOpen={chatOpen} onChatOpenChange={() => {}}><div>pages</div></PdfAssistant>
+      <FilePanelSlot />
+    </FilePanelProvider>
   </TopBarSlotProvider>)
 }
 
@@ -61,7 +68,15 @@ it("says what to do about a failed extraction when the backend knows", async () 
   await passSeveralPolls()
   const notice = screen.getByRole("status")
   expect(notice.textContent).toBe("Text could not be extracted")
-  expect(notice.title).toBe("Run uv sync")
+  expect(screen.getByText("Run uv sync")).toBeTruthy()
+})
+
+it("joins the failure and the advice in the chat panel", async () => {
+  vi.useFakeTimers()
+  attach.mockResolvedValue({ extractionFailed: true, extractionAdvice: "Run uv sync" })
+  mount("PDFs/Paper.pdf", { chatOpen: true })
+  await passSeveralPolls()
+  expect(screen.getByText("Text could not be extracted. Run uv sync")).toBeTruthy()
 })
 
 it("stops polling once an extraction found no text", async () => {

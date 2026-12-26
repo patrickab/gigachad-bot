@@ -140,12 +140,11 @@ def genai_host_samples_fixture(repository_copy: Path) -> Iterator[Path]:
 
 @contextmanager
 def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
-    """The test files *samples*, by path, and what the frontend's and the diagram service's runner need."""
-    links = [repository / "src/frontend/node_modules", repository / "src/c4/node_modules"]
-    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
-    links[1].symlink_to(repository)  # the samples import no package
+    """The test files *samples*, by path, and what the frontend's runner needs."""
+    frontend_packages = repository / "src/frontend/node_modules"
+    frontend_packages.symlink_to(REPOSITORY / "src/frontend/node_modules")
     for path, source in samples.items():
         (repository / path).write_text(source)
     yield
-    for path in [*links, *(repository / sample for sample in samples)]:
+    for path in [frontend_packages, *(repository / sample for sample in samples)]:
         path.unlink()
