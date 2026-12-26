@@ -7,8 +7,8 @@
  *   processes, elsewhere this process plays them
  *   - The fake factory plays every kind of scout (./test-support.ts), except the paths in `omittedPaths`:
  *     - a check scout: every page holds, but for the overviews of `correctedDirectories`, which it corrects
- *     - a scout that lists or follows a workflow, examines folders or judges findings: one workflow, "Load", and every
- *       finding confirmed
+ *     - a scout that lists or follows a workflow, examines folders: one workflow, "Load"
+ *     - an explainer: every finding real, rated and explained
  *     - another call with `writes` is an overviews scout, any other a notes scout
  *   - A writing scout of the kind `stillRunningKind` writes its pages, but is never seen to end
  *   - A scout asked for findings reports one, titled "Found by <kind of scout>"
@@ -59,11 +59,15 @@ const EXPLORING_SCOUTS = [
   { opening: "List the workflows", kind: "workflow-list" },
   { opening: "Follow the workflow", kind: "workflow" },
   { opening: "Examine these", kind: "decoupling" },
-  { opening: "Judge these", kind: "judge" },
+  { opening: "Check these findings about this repository", kind: "explain" },
 ] as const;
 type ExploringScoutKind = (typeof EXPLORING_SCOUTS)[number]["kind"];
 /** The directories of the map of REPOSITORY_FILES, the root as "". */
 const REPOSITORY_DIRECTORIES = ["", "lib", "src"];
+const EXPLANATION = {
+  problem: "Loading fails.", impact: "Every user.", recommended: 0, recommendation: "It is small.",
+  solutions: [{ title: "Load once", description: "The app loads once.", effort: "small" }],
+};
 
 let world: string;
 let repositoryDir: string;
@@ -292,8 +296,8 @@ describe("repo-map populate", () => {
     ["--explore with --only overviews", ["--explore", "trial", "--only", "overviews"]],
     ["--only workflows without --explore", ["--only", "workflows"]],
     ["--only decoupling without --explore", ["--only", "decoupling"]],
-    ["--only judge without --explore", ["--only", "judge"]],
-    ["--rewrite with --only judge", ["--explore", "trial", "--only", "judge", "--rewrite"]],
+    ["--only explain without --explore", ["--only", "explain"]],
+    ["--rewrite with --only explain", ["--explore", "trial", "--only", "explain", "--rewrite"]],
     ["an empty --page", ["--only", "check", "--page", ""]],
     ["a --page outside the map", ["--only", "check", "--page", "src", "--page", "gone"]],
   ])("%s ends with a usage error", async (_, flags) => {
@@ -303,7 +307,7 @@ describe("repo-map populate", () => {
     expect(factoryCalls.length).toBe(0);
   }, TEST_TIMEOUT_MS);
 
-  test("an exploring full run judges after all finders and ends with the exploration's report; run again it starts no scout", async () => {
+  test("an exploring full run explains after all finders and ends with the exploration's report; run again it starts no scout", async () => {
     repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
 
     const result = await runCli([repositoryDir, "--explore", "trial"]);
@@ -314,7 +318,7 @@ describe("repo-map populate", () => {
     const kinds = factoryCallKinds();
     const kindsInOrder = kinds.filter((kind, position) => kind !== kinds[position - 1]);
     expect(kindsInOrder).toEqual([
-      "notes", "check-notes", "overviews", "check-overviews", "workflow-list", "workflow", "decoupling", "judge",
+      "notes", "check-notes", "overviews", "check-overviews", "workflow-list", "workflow", "decoupling", "explain",
     ]);
     expect(await findingStatuses()).toEqual({
       "Found by check-notes": "confirmed",
@@ -322,6 +326,7 @@ describe("repo-map populate", () => {
       "Found by workflow": "confirmed",
       "Found by decoupling": "confirmed",
     });
+    expect(await unexplainedTitles()).toEqual([]);
     expect(result.stdout).toEndWith(await explorationReport());
     expect(readdirSync(systemTempDirectory)).toEqual([]);
     expect(repeatedRun.exitCode).toBe(0);
@@ -329,29 +334,30 @@ describe("repo-map populate", () => {
     expect(repeatedRun.stdout).toEndWith(await explorationReport());
   }, TEST_TIMEOUT_MS);
 
-  test("--only workflows, decoupling and judge run alone on one exploration, within --path and without repomix", async () => {
+  test("--only workflows, decoupling and explain run alone on one exploration, within --path and without repomix", async () => {
     repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
     rmSync(join(binDirectory, "repomix"));
 
-    for (const passName of ["workflows", "decoupling", "judge"]) {
+    for (const passName of ["workflows", "decoupling", "explain"]) {
       const result = await runCli([repositoryDir, "--explore", "trial", "--only", passName, "--path", "src"]);
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toEndWith(await explorationReport());
     }
 
-    expect(factoryCalls).toEqual(["workflow-list", "workflow", "decoupling src", "judge finding-1 finding-2"]);
+    expect(factoryCalls).toEqual(["workflow-list", "workflow", "decoupling src", "explain finding-1 finding-2"]);
     expect(await findingStatuses()).toEqual({ "Found by workflow": "confirmed", "Found by decoupling": "confirmed" });
+    expect(await unexplainedTitles()).toEqual([]);
   }, TEST_TIMEOUT_MS);
 
   const leftOverCases: [string, string, string][] = [
     ["a missing workflow list", "workflows", "workflow-list"],
     ["an unexplored workflow", "workflows", "Load"],
     ["an unexamined folder", "decoupling", "src"],
-    ["an unjudged finding", "judge", "finding-1"],
+    ["an unchecked finding", "explain", "finding-1"],
   ];
   test.each(leftOverCases)("%s fails the run, and the same command completes it", async (_, passName, omitted) => {
     repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
-    if (passName === "judge") await runCli([repositoryDir, "--explore", "trial", "--only", "workflows"]);
+    if (passName === "explain") await runCli([repositoryDir, "--explore", "trial", "--only", "workflows"]);
     const command = [repositoryDir, "--explore", "trial", "--only", passName];
 
     omittedPaths = [omitted];
@@ -378,7 +384,7 @@ describe("repo-map populate", () => {
     for (const kind of ["check-notes", "check-overviews", "workflow", "decoupling"]) {
       expect(knownFindingsByKind.get(kind)).toContain("Known already | earlier finding-1");
     }
-    for (const kind of ["workflow-list", "judge"]) expect(knownFindingsByKind.get(kind)).toBeNull();
+    for (const kind of ["workflow-list", "explain"]) expect(knownFindingsByKind.get(kind)).toBeNull();
   }, TEST_TIMEOUT_MS);
 
   test("--dry-run with --explore lists the exploring passes and creates no exploration", async () => {
@@ -388,7 +394,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(0);
     expect(factoryCalls.length).toBe(0);
-    for (const passTitle of ["Workflow pass", "Decoupling pass", "Judge pass"]) expect(result.stdout).toContain(passTitle);
+    for (const passTitle of ["Workflow pass", "Decoupling pass", "Explain pass"]) expect(result.stdout).toContain(passTitle);
     expect(existsSync(join(world, "store", await trialExploration()))).toBe(false);
   }, TEST_TIMEOUT_MS);
 
@@ -536,6 +542,11 @@ async function findingStatuses(): Promise<Record<string, string>> {
   return Object.fromEntries(findings.map(({ title, status }) => [title, status]));
 }
 
+async function unexplainedTitles(): Promise<string[]> {
+  const findings = await readFindings(await trialExploration(), { root: join(world, "store") });
+  return findings.filter(({ explanation }) => explanation === null).map(({ title }) => title);
+}
+
 async function explorationReport(): Promise<string> {
   return renderReport(await trialExploration(), { root: join(world, "store") });
 }
@@ -545,7 +556,7 @@ async function trialExploration(): Promise<string> {
   return explorationPath(await resolveStore(repositoryDir), "trial");
 }
 
-/** The kind of scout of each factory call, e.g. "notes", "check-overviews" or "judge". */
+/** The kind of scout of each factory call, e.g. "notes", "check-overviews" or "explain". */
 function factoryCallKinds(): string[] {
   return factoryCalls.map((call) => call.split(" ")[0]!);
 }
@@ -657,7 +668,7 @@ async function verdictOf(path: string): Promise<Record<string, unknown>> {
 
 function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string {
   const isOmitted = (item: string) => omittedPaths.includes(item);
-  const items = kind === "decoupling" || kind === "judge" ? listedItemsOf(params) : [];
+  const items = kind === "decoupling" ? listedItemsOf(params) : kind === "explain" ? givenFindingIds(params) : [];
   factoryCalls.push([kind, ...items].join(" "));
   switch (kind) {
     case "workflow-list":
@@ -666,11 +677,16 @@ function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string 
       return isOmitted("Load") ? "" : blockReport(findingsBy(kind, params));
     case "decoupling":
       return items.some(isOmitted) ? "" : blockReport(findingsBy(kind, params));
-    case "judge": {
-      const judgedIds = items.filter((id) => !isOmitted(id));
-      return blockReport({ judgements: judgedIds.map((id) => ({ id, status: "confirmed", reason: "Seen.", impact: "high", gain: "high", complexity: "small" })) });
+    case "explain": {
+      const explainedIds = items.filter((id) => !isOmitted(id));
+      return blockReport({ findings: explainedIds.map((id) => ({ id, outcome: "real", reason: "Seen.", gain: "high", complexity: "small", explanation: EXPLANATION })) });
     }
   }
+}
+
+/** The ids an explainer's request opens with. */
+function givenFindingIds(params: ScoutParams): string[] {
+  return params.concern.split("\n", 1)[0]!.match(/finding-\d+/g)!;
 }
 
 /** The report's list of findings, for a scout that is asked for one. */

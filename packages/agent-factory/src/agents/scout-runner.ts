@@ -2,6 +2,7 @@
  * `bun scout-runner.ts <scout dir>`: one scout's detached runner (`scouts.ts` spawns it).
  * - Waits while `SCOUT_LIMIT` scouts of its caller run, then runs the scout in a reading folder at the snapshot of its caller's
  *   folder (`scoutSnapshotRef`, deleted on the way out; `withRoleSlot`, `runRoleChild`): read-only tools, a read-only `git` and the map tools (`context-map.ts`)
+ * - The scout runs as its declaration's role: the role table picks its tools and the parts of its brief
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
  * - The brief is the first message itself; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
  *   prompt (its role file, `roles/scout.role.md`)
@@ -32,12 +33,14 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 const POLL_MS = 1_000;
 
 export const SCOUT_ANSWER = obj({ report: str({ description: "The report: its sections in order, each name alone on its line" }) });
+const EXPLAINER_ANSWER = obj({ report: str({ description: "The whole answer the brief asks for, in its form" }) });
+const ANSWERS = { scout: SCOUT_ANSWER, explainer: EXPLAINER_ANSWER };
 
 /** A map entry as the scout reads it: a directory or file path, the root by name. */
 const mapEntryName = (path: string) => path || "(the root)";
 
 /**
- * The scout's brief: the declaration's parts, filled with the map of the directories it may write (the index of
+ * The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
  * directories and their description views at its declaration's commit), concern, numbered questions and the report
  * budget of its length; and the overviews it delivered.
  */
@@ -48,7 +51,7 @@ export async function scoutBrief(declaration: ScoutDeclaration, root: string): P
   const paths = `${writable} Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
   const map = await taskMap(root, declaration.writes, declaration.commit);
   const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[declaration.length] };
-  return { ...composedPrompt(await compose("scout", { root, ...inputs })), delivered: map.delivered };
+  return { ...composedPrompt(await compose(declaration.role, { root, ...inputs })), delivered: map.delivered };
 }
 
 /** The report's MEMORY section: each map entry of the scout's written log once; empty when it wrote none. */
@@ -106,12 +109,12 @@ async function main(dir: string): Promise<void> {
       const brief = await scoutBrief(declaration, slot.dir);
       const sessionId = crypto.randomUUID();
       await writeFile(join(dir, "prompt.md"), brief.text);
-      await recordMapUse(declaration.plan, deliveredUses(brief.delivered, "scout", sessionId));
-      return runRoleChild("scout", {
+      await recordMapUse(declaration.plan, deliveredUses(brief.delivered, declaration.role, sessionId));
+      return runRoleChild(declaration.role, {
         slot,
         dir: join(dir, "session"),
         sessionId,
-        agentRole: "scout",
+        agentRole: declaration.role,
         handle: `scout:${declaration.id}`,
         caller: declaration.caller,
         agent: declaration.agent,
@@ -120,7 +123,7 @@ async function main(dir: string): Promise<void> {
         promptParts: brief.parts,
         facts,
         values,
-        outputSchema: SCOUT_ANSWER,
+        outputSchema: ANSWERS[declaration.role],
         log: (text) => console.error(text),
         cancelled: () => isStopping,
       });

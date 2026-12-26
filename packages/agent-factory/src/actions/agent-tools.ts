@@ -149,8 +149,9 @@ async function scoutMapContext({ cwd, sessionId }: AgentToolCall): Promise<MapTo
   const scoutDir = agentValue(AGENT_VALUE.scoutDir);
   if (!mapStore || !commit || !scoutDir) throw new Error("the map tools run only in a scout (no map store, commit or scout directory in its values)");
   const { declaration } = await readScout(scoutDir);
-  const author = { role: "scout", id: declaration.id };
-  return { role: "scout", author, plan: declaration.plan, session: sessionId, store: mapStore, commit, cwd, scoutDir, writes: declaration.writes };
+  const { role } = declaration;
+  const author = { role, id: declaration.id };
+  return { role, author, plan: declaration.plan, session: sessionId, store: mapStore, commit, cwd, scoutDir, writes: declaration.writes };
 }
 
 /** The task of a coder thread; null for any other agent. */

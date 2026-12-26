@@ -629,7 +629,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
-  - A missed start needs no open client: the backend asks for due plans at its start and every 5 minutes (`src/lib/plan_starts.py`)
+  - A missed start needs no open client: at its start and every 5 minutes the backend asks for due plans and wakes the
+    finding explainers, never in a preview (`src/lib/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
     only the read error stays at the panel top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's

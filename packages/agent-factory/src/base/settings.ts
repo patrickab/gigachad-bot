@@ -39,7 +39,7 @@ export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scope
   models: { schema: obj(Object.fromEntries(TIERS.map((tier) => [tier, MODEL]))), scopes: ALL },
   roles: {
     schema: obj(
-      { coder: opt(arr(TIER)), reviewer: opt(TIER), orchestrator: opt(TIER), scout: opt(TIER), architect: opt(TIER) },
+      { coder: opt(arr(TIER)), reviewer: opt(TIER), orchestrator: opt(TIER), scout: opt(TIER), architect: opt(TIER), explainer: opt(TIER) },
       { description: "The tier each role runs on; coder: the tiers a task's model may name, the last one its default" },
     ),
     scopes: ALL,

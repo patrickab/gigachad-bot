@@ -4,7 +4,9 @@ import type { Exploration, Finding } from "./records.ts";
 import { overviewMarkdown, reportMarkdown } from "./report.ts";
 
 const written = { seq: 1, at: "2026-01-01T00:00:00.000Z", by: "finder" };
-const exploration: Exploration = { ...written, id: "exploration-1", goal: "Find bugs", yardstick: "A user notices it", repository: "shop" };
+const exploration: Exploration = {
+  ...written, id: "exploration-1", goal: "Find bugs", yardstick: "A user notices it", repository: "shop", clean_up_requested_on: "",
+};
 
 function finding(id: string, fields: Partial<Finding> = {}): Finding {
   return {
@@ -37,6 +39,11 @@ function finding(id: string, fields: Partial<Finding> = {}): Finding {
     resolved_commit: "",
     resolved_on: "",
     resolution_reason: "",
+    closed_by: null,
+    explanation: null,
+    explain_failures: [],
+    reopened_on: "",
+    checked_on: "",
     ...fields,
   };
 }
@@ -246,7 +253,7 @@ test("the overview orders open findings by impact, gain and complexity and leave
   expect(overview).toContain("- finding-7: title of finding-7 (dropped on 2025-01-02: not wanted)");
 });
 
-test("the overview lists what waits for a judge, also a duplicate whose original was rejected", () => {
+test("the overview lists what is not checked yet, also a duplicate whose original was rejected", () => {
   const overview = overviewMarkdown(exploration, [
     finding("finding-1", { status: "rejected" }),
     finding("finding-2", { status: "duplicate", duplicate_of: "finding-1" }),
@@ -254,7 +261,7 @@ test("the overview lists what waits for a judge, also a duplicate whose original
     finding("finding-4"),
     finding("finding-5", { status: "duplicate", duplicate_of: "finding-4" }),
   ]);
-  expect(overview).toContain("5 found, 2 wait for a judge");
+  expect(overview).toContain("5 found, 2 not checked yet");
   expect(overview.match(/^- finding-\d+/gm)).toEqual(["- finding-2", "- finding-3"]);
 });
 
@@ -267,8 +274,43 @@ test("the overview of a session lists only the findings it recorded or saw again
     finding("finding-5", { session: "other", sightings: [{ session: "third", chat: "own", task: "", date: "2026-01-01T00:00:00.000Z" }] }),
   ];
   const overview = overviewMarkdown(exploration, findings, { sessions: ["own"] });
-  expect(overview).toContain("3 found, 1 wait for a judge");
+  expect(overview).toContain("3 found, 1 not checked yet");
   expect(overview.match(/title of finding-\d+/g)).toEqual(["title of finding-3", "title of finding-5", "title of finding-2"]);
+});
+
+test("the overview lists what the explainer closed with its reason and shows an old judge's verdict as before", () => {
+  const byExplainer = { closed_by: "explainer", resolved_commit: "abc1234", resolved_on: "2026-02-03" } as const;
+  const overview = overviewMarkdown(exploration, [
+    finding("finding-1", { status: "rejected", status_reason: "the caller checks it", closed_by: "explainer" }),
+    finding("finding-2", { ...byExplainer, resolution: "dropped", resolution_reason: "gains nothing" }),
+    finding("finding-3", { ...byExplainer, resolution: "fixed", resolution_reason: "guarded now" }),
+    finding("finding-4", { status: "rejected", status_reason: "judged away" }),
+    finding("finding-5", { gain: "high", complexity: "small" }),
+  ]);
+  expect(overview).toContain("- finding-1: title of finding-1 (not real, closed by the explainer: the caller checks it)");
+  expect(overview).toContain("- finding-2: title of finding-2 (dropped by the explainer at abc1234 on 2026-02-03: gains nothing)");
+  expect(overview).toContain("- finding-3: title of finding-3 (fixed by the explainer at abc1234 on 2026-02-03: guarded now)");
+  expect(overview).not.toContain("judged away");
+  expect(overview).toContain("3 confirmed, 2 rejected");
+  expect(overview).toContain("- **5** title of finding-5 (gain high, complexity small, `src/cart.ts:7`)\n");
+});
+
+test("report and overview show an explanation, and that a finding could not be explained", () => {
+  const explanation = {
+    problem: "the sum is wrong", impact: "every buyer", recommended: 1, recommendation: "it is small",
+    solutions: [{ title: "Rewrite", description: "all anew", effort: "high" }, { title: "Add it up", description: "sum the items", effort: "small" }],
+  } as const;
+  const failures = [{ date: "2026-01-01T00:00:00.000Z", reason: "no answer" }, { date: "2026-01-02T00:00:00.000Z", reason: "timed out" }];
+  const findings = [
+    finding("finding-1", { explanation: { ...explanation, solutions: [...explanation.solutions] } }),
+    finding("finding-2", { status: "proposed", explain_failures: failures }),
+  ];
+  const report = reportMarkdown(exploration, findings);
+  expect(report).toContain("> the sum is wrong");
+  expect(report).toContain("- Solution 2 (recommended, effort small): **Add it up** – sum the items");
+  const overview = overviewMarkdown(exploration, findings);
+  expect(overview).toContain("  - Recommended: Add it up (effort small)");
+  expect(overview).toContain("- finding-2: title of finding-2 (Could not be explained: timed out)");
 });
 
 test("dollar signs outside code open no formula", () => {

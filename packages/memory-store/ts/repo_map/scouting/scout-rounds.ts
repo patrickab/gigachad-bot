@@ -18,7 +18,7 @@
  *   - Retries start only after every first run returned and was checked; a retry delivers into
  *     `<deliveryDirectory>-retry`; nothing written is ever undone
  *   - Every request of a round is prepared before its first scout starts, so a `prepare` error fails before any scout runs
- *   - `writes` is in the scouts.start params exactly when the request carries it
+ *   - `writes` and `role` are in the scouts.start params exactly when the request carries them
  */
 import type { ScoutRun } from "./types.ts";
 
@@ -28,11 +28,12 @@ export const SCOUT_TIME_LIMIT_MS = 60 * 60 * 1000;
 const FINAL_SCOUT_STATES = ["done", "failed", "cancelled"];
 const UNKNOWN_SCOUT_CODE = "not_found";
 
-/** What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length: of the report, default brief. */
+/** What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length: of the report, default brief. role: the `role` param, default scout, left out likewise. */
 export interface ScoutRequest {
   concern: string;
   writes?: string[];
   length?: "brief" | "normal" | "full";
+  role?: "scout" | "explainer";
 }
 
 /** What a pass supplies to run its scouts. */
@@ -94,6 +95,7 @@ interface ScoutStartParams {
   repo: string;
   length: "brief" | "normal" | "full";
   writes?: string[];
+  role?: ScoutRequest["role"];
 }
 
 /** The params of `scouts.get`, sent as JSON on stdin. */
@@ -150,6 +152,7 @@ async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promis
 async function runScout(pass: ScoutPass, paths: readonly string[], request: ScoutRequest): Promise<ScoutRun> {
   const params: ScoutStartParams = { concern: request.concern, repo: pass.repositoryDir, length: request.length ?? "brief" };
   if (request.writes !== undefined) params.writes = request.writes;
+  if (request.role !== undefined) params.role = request.role;
 
   const scout = await callFactory(pass.factoryCommand, "scouts.start", params);
   if ("failure" in scout) return failedRun(null, scout.failure, false);

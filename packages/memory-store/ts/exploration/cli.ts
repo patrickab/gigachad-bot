@@ -1,22 +1,25 @@
 /**
  * The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`.
- * - `add`, `list` and `judge` run the tool a finder or judge gets from `index.ts`, so shell and tool meet the same
- *   refusals and answers
+ * - `add` and `list` run the tool a finder gets from `index.ts`, so shell and tool meet the same refusals and answers
+ * - `brief` and `explain` let a caller run an explainer itself: its request, then what its report does. Each `explain`
+ *   stores under a name of its own, by which a report applied twice is told from a second check
  * - `settle`, `close` and `reopen` have no tool: they call the library of `index.ts`, for many findings in one append
  * - Data is one JSON object, never a flag per field: a problem holds backticks and quotes, which break in a shell
  */
+import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { MemoryStoreError } from "../plugin-kit.ts";
 import {
-  explorationTool, renderOverview, renderReport, reopenFindings, resolveFindings, startExploration,
-  type ExplorationRole, type ExplorationStart, type Resolution,
+  applyExplainerReport, explainerBrief, explorationTool, isJudgementDue, leftToCleanUp, readFindings, renderOverview, renderReport, reopenFindings,
+  resolveFindings, startExploration, type ExplainerReport, type ExplainerRun, type ExplorationStart, type Resolution,
 } from "./index.ts";
 
 const USAGE = `usage:
   memory-store [--root <dir>] exploration start <exploration> [--data <json>]
   memory-store [--root <dir>] exploration add <exploration> [--data <json>]
   memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--impact <impact>] [--category <category>] [--area <area>] [--status <status>] [--all]
-  memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
+  memory-store [--root <dir>] exploration brief <exploration> [<finding id>...] --commit <commit> [--clean-up]
+  memory-store [--root <dir>] exploration explain <exploration> <finding id>... --commit <commit> [--clean-up] [--data <json>]
   memory-store [--root <dir>] exploration settle <exploration> <finding id>... --commit <commit> --reason <text> [--obsolete]
   memory-store [--root <dir>] exploration close <exploration> <finding id>... --reason <text>
   memory-store [--root <dir>] exploration reopen <exploration> <finding id>...
@@ -24,26 +27,29 @@ const USAGE = `usage:
   memory-store [--root <dir>] exploration report <exploration> [--all]
 
 Findings of a search through a repository, by convention at <repository>/explorations/<name>.
-A finding is open once a judge confirmed it, until it is settled (done) or closed (not wanted): overview shows the open
-ones and what waits for a judge. list counts everything unresolved, rejected findings and duplicates too. A finding id may be its number alone: 12 is finding-12.
+A finding is open once confirmed, until it is settled (done) or closed (not wanted): overview shows the open ones and
+what is not checked yet. An explainer checks findings: give an agent what brief prints, store its report with explain.
+Several can run at once on different findings. list counts everything unresolved, rejected findings and duplicates too. A finding id may be its number alone: 12 is finding-12.
   --root <dir>    root directory (default: MEMORY_STORE_ROOT or ~/.pi/memory_store)
-  --data <json>   start, add, judge: one JSON object (default: stdin, best as a quoted heredoc) with
+  --data <json>   start, add, explain: one JSON object (default: stdin, best as a quoted heredoc) with
                     start: goal, yardstick, repository
                     add:   title, category, impact, problem, evidence, optionally area, and for a finding
                            about a boundary: boundary. evidence is a list with at least one entry, each
                            {"file", "line"} or {"command", "input" and/or "output"}
-                    judge: status with status_reason, gain, complexity, impact, duplicate_of
+                    explain: the JSON block of the explainer's answer, its findings' outcomes
   --all           list, report: resolved findings too, not only the unresolved ones
   --commit <c>    settle: the commit the findings were checked at
+                  brief, explain: HEAD of the repository's checkout when the explainer started
+  --clean-up      brief, explain: only check whether the findings still hold, without rating or explaining them
+                  Without ids, brief takes the findings not checked yet, with --clean-up all open ones
+                  explain exits 1 when a finding named got no usable outcome; all other outcomes are stored
   --reason <text> settle, close: why, the same for every finding named
   --obsolete      settle: the problem went away without a fix of its own
-  --seq <n>       judge: the seq the finding was last seen at, as list shows it
 `;
 
 export const EXPLORATION_OPTIONS = {
   root: { type: "string" },
   data: { type: "string" },
-  seq: { type: "string" },
   impact: { type: "string" },
   category: { type: "string" },
   area: { type: "string" },
@@ -51,11 +57,12 @@ export const EXPLORATION_OPTIONS = {
   commit: { type: "string" },
   reason: { type: "string" },
   obsolete: { type: "boolean" },
+  "clean-up": { type: "boolean" },
   all: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
 
-type Flag = "all" | "obsolete";
+type Flag = "all" | "obsolete" | "clean-up";
 type Values = { [Option in Exclude<keyof typeof EXPLORATION_OPTIONS, "help" | Flag>]?: string } & { [Option in Flag]?: boolean };
 type Output = { exitCode: number; stdout: string; stderr: string };
 type Invocation = { exploration: string; findingIds: string[]; values: Values; readStdin: () => Promise<string> };
@@ -86,9 +93,9 @@ async function readData({ values, readStdin }: Invocation): Promise<Record<strin
   return data as Record<string, unknown>;
 }
 
-/** Runs one call of the role's tool on the findings; throws CommandError with the tool's refusal. */
-async function callTool(role: ExplorationRole, { exploration, values }: Invocation, params: Record<string, unknown>): Promise<string> {
-  const tool = await explorationTool(exploration, role, { root: values.root });
+/** Runs one call of the finder's tool on the findings; throws CommandError with the tool's refusal. */
+async function callTool({ exploration, values }: Invocation, params: Record<string, unknown>): Promise<string> {
+  const tool = await explorationTool(exploration, "finder", { root: values.root });
   const answer = await tool.execute("cli", { record: "finding", ...params });
   const answerText = answer.content.map((part) => part.text).join("\n");
   if (answer.isError) throw new CommandError(answerText);
@@ -103,6 +110,19 @@ async function resolveNamed({ exploration, findingIds, values }: Invocation, res
   return `${done} ${findingIds.join(", ")}\n`;
 }
 
+function explainerRun({ exploration, findingIds, values }: Invocation): ExplainerRun {
+  if (values.commit === undefined) throw new UsageError("brief and explain need --commit <commit>");
+  return { exploration, kind: values["clean-up"] ? "clean-up" : "explain", ids: findingIds, commit: values.commit };
+}
+
+/** The findings a run of `kind` takes when none is named. */
+async function dueFindingIds({ exploration, kind }: ExplainerRun, root: string | undefined): Promise<string[]> {
+  const findings = await readFindings(exploration, { root });
+  // A clean-up asked for now has checked none of them yet.
+  const due = kind === "clean-up" ? leftToCleanUp(findings, new Date().toISOString()) : findings.filter((finding) => isJudgementDue(finding, findings));
+  return due.map(({ id }) => id);
+}
+
 const COMMANDS: Record<string, Command> = {
   start: {
     findingIds: [0, 0], options: ["data"],
@@ -115,7 +135,7 @@ const COMMANDS: Record<string, Command> = {
   },
   add: {
     findingIds: [0, 0], options: ["data"],
-    run: async (invocation) => callTool("finder", invocation, { op: "add", data: await readData(invocation) }),
+    run: async (invocation) => callTool(invocation, { op: "add", data: await readData(invocation) }),
   },
   list: {
     findingIds: [0, 1], options: ["impact", "category", "area", "status", "all"],
@@ -124,19 +144,31 @@ const COMMANDS: Record<string, Command> = {
       const [id] = invocation.findingIds;
       // A finding asked for by its id is shown whatever its state.
       const all = id === undefined ? invocation.values.all : undefined;
-      return callTool("finder", invocation, { op: "list", id, data: { impact, category, area, status, all } });
+      return callTool(invocation, { op: "list", id, data: { impact, category, area, status, all } });
     },
   },
-  judge: {
-    findingIds: [1, 1], options: ["seq", "data"],
+  brief: {
+    findingIds: [0, Infinity], options: ["commit", "clean-up"],
     run: async (invocation) => {
-      const seq = invocation.values.seq ?? "";
-      if (!/^\d+$/.test(seq)) throw new UsageError("judge needs --seq <n>, a whole number");
-      const verdict = await readData(invocation);
-      // A former duplicate with another verdict must not keep the link to its original.
-      const dropsLink = verdict.status !== undefined && verdict.status !== "duplicate";
-      const data = dropsLink ? { duplicate_of: "", ...verdict } : verdict;
-      return callTool("judge", invocation, { op: "edit", id: invocation.findingIds[0], based_on_seq: Number(seq), data });
+      const run = explainerRun(invocation);
+      const { root } = invocation.values;
+      const ids = run.ids.length > 0 ? run.ids : await dueFindingIds(run, root);
+      return explainerBrief({ ...run, ids }, { root });
+    },
+  },
+  explain: {
+    findingIds: [1, Infinity], options: ["commit", "clean-up", "data"],
+    run: async (invocation) => {
+      const run = explainerRun(invocation);
+      // applyExplainerReport checks the report itself.
+      const report = (await readData(invocation)) as unknown as ExplainerReport;
+      const { missed, refused } = await applyExplainerReport(run, report, `explainer:${randomUUID()}`, { root: invocation.values.root });
+      const unused = [
+        ...missed.map(({ id, reason }) => `missed ${id}: ${reason}`),
+        ...refused.map(({ id, reason }) => `refused ${id}: ${reason}`),
+      ];
+      if (missed.length > 0) throw new CommandError(unused.join("\n"));
+      return ["applied the report", ...unused, ""].join("\n");
     },
   },
   settle: {

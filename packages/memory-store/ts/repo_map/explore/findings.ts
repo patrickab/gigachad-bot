@@ -2,12 +2,12 @@
  * What every scout of an exploring run is told about findings, how its findings are read, where they are kept and which
  * are known already.
  *
- * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDINGS_FORM, a judge IMPACT_RULES
- * - MAP_RULES goes to every scout of the workflow, decoupling and judge passes, not to a checking scout, which corrects pages
+ * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDINGS_FORM
+ * - MAP_RULES goes to every scout of the workflow and decoupling passes, not to a checking scout, which corrects pages
  * - The options named in the texts and the check of an entry come from the exploration plugin's record, so they cannot
  *   differ. The record takes any category and no area: that a scout's finding has one of the listed categories and an area
  *   is checked here
- * - A finder says what is wrong, never what to change: the judge weighs gain and complexity
+ * - A finder says what is wrong, never what to change: the explainer weighs gain and complexity
  * - An exploration lies below the map's store as a memory_store of its own; one name is one exploration, continued by every run
  * - A finder is pointed to a file of the known findings of all explorations, written once per pass into the run's work
  *   directory; one exploration that cannot be read fails the run
@@ -17,7 +17,7 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  evidencePlace, EXPLORATION_CATEGORIES, findingProposal, IMPACTS, readFindings, startExploration, type Finding, type FindingProposal,
+  EXPLORATION_CATEGORIES, findingProposal, IMPACTS, placesLine, readFindings, startExploration, type Finding, type FindingProposal,
 } from "memory-store/exploration";
 import { MemoryStoreError, splitPath } from "../../plugin-kit.ts";
 import { listAt } from "../scouting/report-block.ts";
@@ -26,10 +26,10 @@ import type { ResolvedStore } from "../store.ts";
 const EXPLORATIONS_DIRECTORY = "explorations";
 const KNOWN_FINDINGS_FILE = "known-findings.txt";
 
-export const EXPLORATION_GOAL =
+const EXPLORATION_GOAL =
   "A highly efficient and effective codebase that is extendable and survives the test of time: first runtime speed and memory, second a clean, lean, extensible architecture.";
 
-export const EXPLORATION_YARDSTICK = [
+const EXPLORATION_YARDSTICK = [
   "A finding is worth recording when the running code shows the problem and the gain of the change outweighs the complexity it adds.",
   "For structure: a feature is declared once, and API, UI and agent tools follow from that declaration; the models to measure against are the plugins of memory-store and the adapters of harness-bridge.",
   "For separation of concerns: each file and folder has one purpose that one line of the module map can state, owns its state and rules, and is used only through its public interface, so that a reader finds the place of a change from the map without opening neighbouring folders.",
@@ -41,7 +41,7 @@ const IMPACT_MEANINGS: Record<(typeof IMPACTS)[number], string> = {
   medium: "a real but local gain at little added complexity",
 };
 
-export const IMPACT_RULES: readonly string[] = [
+const IMPACT_RULES: readonly string[] = [
   "Impact, as the evidence shows it, not the worst case one can imagine:",
   ...IMPACTS.map((impact) => `- \`${impact}\`: ${IMPACT_MEANINGS[impact]}`),
   "- Low impact is not recorded. Between two impacts take the lower one",
@@ -79,7 +79,7 @@ export const FINDING_RULES: readonly string[] = [
   "- Search the whole repository for the same problem and for a place that solves it already",
   "  - Name the file of an existing solution in `problem`",
   "  - The same problem in several places is one finding: `evidence` lists them all, the clearest first",
-  "- Say what is wrong and whom it costs what, not how to change it: the judge weighs what a change gains and adds",
+  "- Say what is wrong and whom it costs what, not how to change it: the explainer weighs what a change gains and adds",
   "- `area` is the deepest directory of the repository that holds all code concerned, written as its path (`.` for the root), so that findings of one part get the same word",
   "",
   "A decoupling finding is one of category `structure` about a line to draw or restore between parts. It names:",
@@ -95,7 +95,7 @@ export const FINDING_RULES: readonly string[] = [
   "- A split that only makes files smaller, adds a layer that merely passes calls on, or separates things that always change together: `git log` of the files shows whether they do",
   "- A missing test, missing documentation or an open to-do by itself",
   "",
-  "A few proven findings are worth more than many guesses, and none is a valid result: every one is checked against the source by a judge.",
+  "A few proven findings are worth more than many guesses, and none is a valid result: every one is checked against the source by an explainer.",
   "",
 ];
 
@@ -234,9 +234,8 @@ async function readKnownFindings(store: ResolvedStore, name: string): Promise<Fi
 }
 
 function knownFindingLine(exploration: string, finding: Finding): string {
-  const { evidence, category, title, id, status, resolution, resolved_commit } = finding;
-  const places = evidence.map(evidencePlace).join(", ").replace(/\s+/g, " ");
-  const fields = [places, category, title, `${exploration} ${id}`, status];
+  const { category, title, id, status, resolution, resolved_commit } = finding;
+  const fields = [placesLine(finding), category, title, `${exploration} ${id}`, status];
   if (resolution) fields.push(`${resolution} at ${resolved_commit}`);
   return fields.join(" | ");
 }

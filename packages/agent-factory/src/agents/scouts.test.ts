@@ -137,6 +137,25 @@ describe("scouts.start", () => {
     }
   });
 
+  test("an explainer runs on the repository's tier for that role, big by default, and joins no plain scout", async () => {
+    useIdleScouts();
+    const repo = makeRepo();
+    await callAction("repos.add", { repo });
+    commitSettings(repo, { models: { big: "a/b", huge: "c/d" } });
+    const startAs = (concern: string, extra: Record<string, unknown>) => start({ concern, ...extra }, repo, "session-1");
+
+    const plain = await startAs("one concern", {});
+    const explainer = await startAs("one concern", { role: "explainer" });
+    expect(explainer.joined).toBe(false);
+    expect(explainer.scout.id).not.toBe(plain.scout.id);
+    expect(explainer.scout).toMatchObject({ role: "explainer", agent: { tier: "big", model: "a/b" } });
+    expect((await startAs("one concern", { role: "explainer" })).joined).toBe(true);
+    await expect(startAs("other", { role: "explainer", tier: "mini" })).rejects.toMatchObject({ code: "refused" });
+
+    commitSettings(repo, { models: { huge: "c/d" }, roles: { explainer: "huge" } });
+    expect((await startAs("another concern", { role: "explainer" })).scout.agent).toMatchObject({ tier: "huge", model: "c/d" });
+  });
+
   test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
     const repo = makeRepo();
     runScoutsAsThreads(repo);
@@ -355,6 +374,7 @@ describe("shared scouts of a repository", () => {
 describe("scout records", () => {
   const declaration = (changes: Partial<ScoutDeclaration>): ScoutDeclaration => ({
     id: crypto.randomUUID(),
+    role: "scout",
     caller: { kind: "session", id: null },
     repo: "/r",
     cwd: "/r/w",
@@ -380,6 +400,17 @@ describe("scout records", () => {
     expect(read).toEqual(written);
     expect(fold.state).toBe("queued");
   });
+  test("a declaration stored without a role reads as scout", async () => {
+    const written = declaration({});
+    const dir = scoutDir(written.caller, written.id);
+    await writeScoutDeclaration(dir, written);
+    const path = join(dir, "scout.jsonl");
+    writeFileSync(path, readFileSync(path, "utf8").replace('"role":"scout",', ""));
+
+    expect(readFileSync(path, "utf8")).not.toContain('"role"');
+    expect((await readScout(dir)).declaration.role).toBe("scout");
+  });
+
   test("planScouts names only the plan's scouts, one without a runner as interrupted, a report path only for a done scout with a report", async () => {
     const store = async (minute: number, changes: Partial<ScoutDeclaration>) => {
       const stored = declaration({ plan: PLAN, createdAt: `2026-01-01T00:0${minute}:00.000Z`, ...changes });

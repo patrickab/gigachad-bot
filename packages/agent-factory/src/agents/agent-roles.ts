@@ -20,6 +20,7 @@ import {
   PROMPT_CODER,
   PROMPT_COMMITTER,
   PROMPT_DOCUMENTER,
+  PROMPT_EXPLAINER,
   PROMPT_FAST_LANE,
   PROMPT_ORCHESTRATOR,
   PROMPT_READ_ONLY_SHELL,
@@ -76,6 +77,8 @@ const EDITING_TOOLS = {
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+// No report_finding and no map_write: what it finds is its report
+const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
 // Its actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights"] as const,
@@ -148,6 +151,20 @@ export const ROLES = {
       ],
     },
     tools: SCOUT_TOOLS,
+    planValue: AGENT_VALUE.scoutPlan,
+  },
+  explainer: {
+    system: [PROMPT_EXPLAINER, PROMPT_READ_ONLY_SHELL, REPOSITORY_RULES],
+    firstMessages: {
+      explainer: [
+        MAP_INDEX,
+        TASK_MAP_VIEWS,
+        MAP_READ_LINE,
+        { input: "concern", heading: "## Concern" },
+        { input: "questions", heading: "## Questions" },
+      ],
+    },
+    tools: EXPLAINER_TOOLS,
     planValue: AGENT_VALUE.scoutPlan,
   },
   orchestrator: {

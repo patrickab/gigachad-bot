@@ -196,6 +196,13 @@
                     "big",
                     "huge"
                   ]
+                },
+                "explainer": {
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -445,6 +452,13 @@
                   ]
                 },
                 "architect": {
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
+                },
+                "explainer": {
                   "enum": [
                     "small",
                     "big",
@@ -1003,6 +1017,13 @@
                     "big",
                     "huge"
                   ]
+                },
+                "explainer": {
+                  "enum": [
+                    "small",
+                    "big",
+                    "huge"
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -1555,6 +1576,57 @@
     },
     "mutates": true
   },
+  "explainers.wake": {
+    "summary": "Let the explainer look for reported findings that wait for an explanation",
+    "help": "- Starts the repository's explainer where critical or high reported findings wait, a clean-up is unfinished or a run was cut off, and none runs; safe to repeat\n- Without `repo`: every repository woken before; one that fails is left out and keeps no other from its turn\n- Answers {explainers: [{repo, running: explain | clean-up | null, findings: [{exploration, id}] of that run, waiting: findings still to be explained, coolingDownUntil, cleanUp: {since, left} | null}]}, as found before the start\n- From a sandbox it starts nothing and only answers",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository; neither factory.yaml nor registration is needed"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "explainers.cleanUp": {
+    "summary": "Have the explainer check all open findings of every log of a repository, and close or merge those that no longer hold",
+    "help": "- Answers at once with {repo, running: explain | clean-up | null, findings: [{exploration, id}] of that run, waiting: findings still to be explained, coolingDownUntil, cleanUp: {since, left} | null}; the findings are checked in the background, one run after another\n- Refused while an earlier clean-up is unfinished, from a sandbox, and for a repository whose folder name can hold no findings",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository; neither factory.yaml nor registration is needed"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "explainers.get": {
+    "summary": "What the explainer of a repository does now and what waits for it",
+    "help": "- Answers {repo, running: explain | clean-up | null, findings: [{exploration, id}] of that run, waiting: findings still to be explained, coolingDownUntil, cleanUp: {since, left} | null}",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository; neither factory.yaml nor registration is needed"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
   "gates.prove": {
     "summary": "Run a branch's merge_gates in the background before a wave is declared on it",
     "help": "- Runs on a fresh worktree of the branch's tip (hooks.after_create run); a failing step runs once more\n- Ends passed, flaky (passed on the rerun; the failing test names kept) or failing (the step, its output's tail and log path)\n- Reported to the calling Pi session when it ends or is interrupted; elsewhere watch it with tasks.wait {ids}\n- Answers `{proof}`: id, branch, state, steps, flaky, failing, running, interrupted\n- Refused: an empty branch; fails when its runner does not start",
@@ -1964,13 +2036,20 @@
   },
   "scouts.start": {
     "summary": "Send a read-only scout that answers a concern from the repository's map",
-    "help": "- A read-only pi child in the caller's working directory (or `repo`) on the scout role's tier (small by default): answers from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of `writes`\n- Its report has the sections RESULT (the answer to the concern) and ANSWERS (one per question), then MISSING, DECISIONS, KEY FACTS, FILES, and MEMORY (the map entries it wrote or confirmed, from the factory's log)\n- `length`: brief, normal (default) or full (the complete report); the supervisor's notice carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A concern a scout of the same repository is already working on is joined, whoever started it: the answer is that scout, and your `questions` are not asked\n- `wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an empty concern or an unknown length; refused when a factory agent gives `tier`, when a scout starts a scout, or when the directory has no commit",
+    "help": "- A read-only pi child in the caller's working directory (or `repo`) on the scout role's tier (small by default): answers from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of `writes`\n- `role: explainer`: a read-only agent on the explainer role's tier (big by default) without `report_finding` and `map_write`; its concern is its whole brief and its report its answer; refused with `tier`\n- Its report has the sections RESULT (the answer to the concern) and ANSWERS (one per question), then MISSING, DECISIONS, KEY FACTS, FILES, and MEMORY (the map entries it wrote or confirmed, from the factory's log)\n- `length`: brief, normal (default) or full (the complete report); the supervisor's notice carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A concern a scout of the same repository and role is already working on is joined, whoever started it: the answer is that scout, and your `questions` are not asked\n- `wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an empty concern or an unknown length; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
     "params": {
       "type": "object",
       "properties": {
         "concern": {
           "type": "string",
           "description": "What the scout finds out"
+        },
+        "role": {
+          "enum": [
+            "scout",
+            "explainer"
+          ],
+          "description": "scout (default) or explainer, which checks and explains what its concern gives it"
         },
         "questions": {
           "type": "array",

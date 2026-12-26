@@ -4,7 +4,7 @@
  *
  * - Knows nothing of workflows or findings beyond the job shapes: a pass supplies the request, the job and what a report is worth
  * - Consumes the scout engine (../scouting/scout-rounds.ts), which gives missed paths one retry, and ./records.ts
- * - Provides `runRecordedJobs`, `collectOpenJobs` and `pathsOfJob` to the workflow, decoupling and judge passes
+ * - Provides `runRecordedJobs`, `collectOpenJobs` and `pathsOfJob` to the workflow, decoupling and explain passes
  * - Invariants:
  *   - A report is accepted before its scout is settled: an abort in between repeats the acceptance and loses nothing
  *   - A storage fault while a report is accepted ends the run and leaves its scout open, so a later run collects the
@@ -39,6 +39,7 @@ export function pathsOfJob(job: ExplorationJob): string[] {
       return [job.workflow.name];
     case "decoupling":
       return job.folders;
+    case "explain":
     case "judge":
       return job.findingIds;
   }

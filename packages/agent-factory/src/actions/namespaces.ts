@@ -16,6 +16,7 @@ import { BRAINSTORM } from "./actions-brainstorm.ts";
 import { CONTEXTS } from "./actions-contexts.ts";
 import { CONTRACTS } from "./actions-contracts.ts";
 import { DECISIONS } from "./actions-decisions.ts";
+import { EXPLAINERS } from "./actions-explainers.ts";
 import { GATES } from "./actions-gates.ts";
 import { GRANTS } from "./actions-grants.ts";
 import { helpNamespace } from "./actions-help.ts";
@@ -41,6 +42,7 @@ export const NAMESPACES = [
   CONTEXTS,
   CONTRACTS,
   DECISIONS,
+  EXPLAINERS,
   GATES,
   GRANTS,
   helpNamespace((): Readonly<Record<string, ActionSpec>> => ACTIONS),

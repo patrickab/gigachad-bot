@@ -78,10 +78,10 @@ const RANGED_READ_HOOKS: RunHooks = { beforeTool: { alsoTools: ["read"], decide:
 /** How often a refused handoff goes back to its thread. */
 const MAX_HANDOFF_CORRECTIONS = 2;
 
-type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "committer";
+type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "explainer" | "committer";
 
 /** Roles whose thread serves one run: revoked when it ends. The others keep theirs for their wave. */
-const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "architect", "committer"]);
+const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", "reviewer", "architect", "committer"]);
 
 /** A read-only role child in a reading folder it may read, not change. */
 export interface RoleLaunch {

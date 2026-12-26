@@ -4,10 +4,14 @@ import { mkdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { readReportedFindings, type Finding } from "memory-store/exploration";
 import { headCommit } from "memory-store/repo-map";
+import { explainerJob } from "../agents/explainers.ts";
 import { scoutDir, writeScoutDeclaration, type ScoutDeclaration } from "../agents/scouts.ts";
 import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import { factoryHome } from "../base/home.ts";
+import { lockFile } from "../base/lock.ts";
 import { writeAtomic } from "../base/util.ts";
+import { callAction } from "../core.ts";
 import { fakeRecord, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { openBrainstorm } from "./brainstorm.ts";
@@ -26,6 +30,8 @@ let plan: string;
 beforeEach(async () => {
   repo = makeRepo();
   plan = (await createPlanStore(repo, "speed", repo, CHAT)).plan;
+  // This process stands in for the explainer, which a stored report would start.
+  await lockFile(explainerJob.files(join(factoryHome(), "explainers", basename(repo))).lock, "the explainer is busy");
 });
 
 /** The finding a thread of `role` with the agent values `values` reports, as the log holds it. */
@@ -71,6 +77,13 @@ test.each<[string, string, () => Promise<{ values: Record<string, string>; task:
   const { values, task, wave } = await agent();
 
   expect(await reportedBy(role, values)).toMatchObject({ session: SESSION, by: role, task, wave, plan, chat: CHAT, commit: await headCommit(repo) });
+});
+
+test("a stored report wakes the explainer of its repository", async () => {
+  await reportedBy("reviewer", {});
+
+  // Without `repo` it answers for the repositories woken before.
+  expect(await callAction("explainers.wake", {})).toMatchObject({ explainers: [{ repo, waiting: 1 }] });
 });
 
 test("a plan started by no chat names the first session of its plan record", async () => {

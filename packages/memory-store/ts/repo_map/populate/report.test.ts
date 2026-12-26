@@ -9,8 +9,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Correction, ErrorKind } from "../checks/types.ts";
 import { decouplingPass } from "../explore/decoupling-pass.ts";
-import { judgePass } from "../explore/judge-pass.ts";
-import type { DecouplingOutcome, DecouplingPlan, JudgeOutcome, JudgePlan, WorkflowOutcome, WorkflowPlan } from "../explore/types.ts";
+import { explainPass } from "../explore/explain-pass.ts";
+import type { DecouplingOutcome, DecouplingPlan, ExplainOutcome, ExplainPlan, WorkflowOutcome, WorkflowPlan } from "../explore/types.ts";
 import { workflowPass } from "../explore/workflow-pass.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import type { OverviewGroupOutcome } from "./overview-pass.ts";
@@ -193,11 +193,12 @@ describe("runReport of an exploring run", () => {
     findingCount: 4,
     scoutRuns: [],
   };
-  const judgeOutcome: JudgeOutcome = {
+  const explainOutcome: ExplainOutcome = {
     confirmed: ["f-1"],
     rejected: ["f-2"],
     duplicates: ["f-3"],
-    unjudged: [{ name: "f-4", reason: "judged twice" }],
+    closed: ["f-5"],
+    unchecked: [{ name: "f-4", reason: "named twice" }],
     scoutRuns: [],
   };
   const exploringRun: RunSummary = {
@@ -205,7 +206,7 @@ describe("runReport of an exploring run", () => {
     exploringPasses: [
       { pass: workflowPass, outcome: workflowOutcome, wallTimeSeconds: 61 },
       { pass: decouplingPass, outcome: decouplingOutcome, wallTimeSeconds: 62 },
-      { pass: judgePass, outcome: judgeOutcome, wallTimeSeconds: 63 },
+      { pass: explainPass, outcome: explainOutcome, wallTimeSeconds: 63 },
     ],
     keptWorkDirectory: "/tmp/work",
     explorationReport: EXPLORATION_REPORT,
@@ -221,7 +222,8 @@ describe("runReport of an exploring run", () => {
     ["an examined folder", ["src/lib"]],
     ["a folder examined before", ["src/app"]],
     ["an unexamined folder with its reason", ["src/base", "no JSON block"]],
-    ["an unjudged finding with its reason", ["f-4", "judged twice"]],
+    ["an unchecked finding with its reason", ["f-4", "named twice"]],
+    ["a closed finding", ["f-5"]],
     ["a confirmed finding", ["f-1"]],
     ["a duplicate finding", ["f-3"]],
     ["a scout's failure", ["scout scout-9 broke"]],
@@ -257,17 +259,19 @@ describe("runReport of an exploring run", () => {
         "Findings added in this run: 4",
         "Scouts started or collected from an earlier run: 0",
         "Wall time of the decoupling pass: 62.0 s",
-        "Judge pass:",
+        "Explain pass:",
         "Confirmed:",
         "  - f-1",
         "Rejected:",
         "  - f-2",
+        "Closed:",
+        "  - f-5",
         "Duplicates:",
         "  - f-3",
-        "Left unjudged in the scope:",
-        "  - f-4: judged twice",
+        "Left unchecked in the scope:",
+        "  - f-4: named twice",
         "Scouts started or collected from an earlier run: 0",
-        "Wall time of the judge pass: 63.0 s",
+        "Wall time of the explain pass: 63.0 s",
         "Files before: ",
       ].join("\n"),
     );
@@ -316,13 +320,13 @@ test("runReport of a run without an exploration prints only what it printed befo
 describe("dryRunListing of an exploring run", () => {
   const workflowPlan: WorkflowPlan = { workflows: ["send a chat"], alreadyExplored: ["open a file"] };
   const decouplingPlan: DecouplingPlan = { groups: [["src/lib", "src/app"], ["."]], alreadyExamined: ["docs"] };
-  const judgePlan: JudgePlan = { groups: [["f-1", "f-2"]] };
+  const explainPlan: ExplainPlan = { groups: [["f-1", "f-2"]] };
   const planned = dryRunListing({
     ...EMPTY_DRY_RUN,
     exploringPlans: [
       { pass: workflowPass, plan: workflowPlan },
       { pass: decouplingPass, plan: decouplingPlan },
-      { pass: judgePass, plan: judgePlan },
+      { pass: explainPass, plan: explainPlan },
     ],
   });
 
@@ -345,7 +349,7 @@ describe("dryRunListing of an exploring run", () => {
         "  2. .",
         "Already examined:",
         "  - docs",
-        "Judge pass (planned from the findings recorded so far):",
+        "Explain pass (planned from the findings recorded so far):",
         "Groups:",
         "  1. f-1, f-2",
         "",

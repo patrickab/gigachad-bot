@@ -8,15 +8,21 @@
  *   in the listing and in the check of its calls
  * - A call of the old tool `feedback` (`feedback.ts`) has no evidence and need not fit the repository's categories, so
  *   it is stored as an import of its own
+ * - Every stored report wakes the repository's explainer (`agents/explainers.ts`). The agent waits for that start alone,
+ *   and a failure of it goes to the factory's tool failures, never to the agent: its report is stored
  */
 import type { Schema } from "harness-bridge/schema";
 import { importFindings, reportAnswer, reportFinding, type ReportSource } from "memory-store/exploration";
 import { headCommit, repoStoreName } from "memory-store/repo-map";
 import { checkedReport, findingCategories, reportFindingSpec, type FindingCategories } from "memory-store/report-finding";
+import { wakeExplainers } from "../agents/explainers.ts";
 import { readScout } from "../agents/scouts.ts";
 import { readThreadRecord, type ThreadRecord } from "../agents/tool-server.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { FactoryError } from "../base/util.ts";
+import { primaryCheckout } from "../base/git.ts";
+import { appendToolFailure } from "../base/run-facts.ts";
+import { runCommand } from "../base/run.ts";
+import { errorText, FactoryError } from "../base/util.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { sessionsOf } from "./brainstorm.ts";
 import { feedbackFinding, storePlanRecord, type FeedbackParams } from "./feedback.ts";
@@ -88,7 +94,21 @@ async function requireThreadRecord(session: string): Promise<ThreadRecord> {
 export async function reportAgentFinding(input: Record<string, unknown>, reporter: FindingReporter): Promise<string> {
   const report = checkedReport(input, reporter.categories);
   const source = await reportSource(reporter);
-  return reportAnswer(await reportFinding(await repoStoreName(reporter.cwd), report, source));
+  const outcome = await reportFinding(await repoStoreName(reporter.cwd), report, source);
+  await wakeExplainerOf(reporter.cwd);
+  return reportAnswer(outcome);
+}
+
+/** Lets the explainer of `cwd`'s repository look for waiting findings; never throws. */
+async function wakeExplainerOf(cwd: string): Promise<void> {
+  try {
+    await wakeExplainers((await primaryCheckout(runCommand, cwd)).primary);
+  } catch (error) {
+    const failure = { tool: "explainers", action: "wake", error: errorText(error), agent: "" };
+    await appendToolFailure(null, failure, "factory").catch((logError: unknown) => {
+      console.error("factory: recording a failure to wake the explainer failed", error, logError);
+    });
+  }
 }
 
 async function reportSource({ session, role, cwd, work }: Omit<FindingReporter, "categories">): Promise<ReportSource> {

@@ -141,7 +141,7 @@ function checkedFileEvidence(fields: Record<string, unknown>): Evidence {
   if (typeof line !== "number" || !Number.isInteger(line) || line < 1) {
     throw invalid(`the evidence on "${file}" needs a line, a whole number from 1`);
   }
-  return { file, line };
+  return { file: normalizedFile, line };
 }
 
 function checkedCommandEvidence(fields: Record<string, unknown>): Evidence {

@@ -22,8 +22,9 @@
  * to refresh its place (adopting a thread without record by its bound grant's role). agent-factory's grants genai-host bound
  * and each thread's last applied config version are kept beside its token state, in the tool state dir of this
  * genai-host (development and production each have their own). Agent sessions run as threads in the engine, not here. Factory actions
- * run through the backend's factory CLI (`src/lib/factory_cli.py`); genai-host calls the CLI only for the grants of
- * agent-factory's tool server (`engine/factoryGrants.ts`).
+ * run through the backend's factory CLI (`src/lib/factory_cli.py`); genai-host calls the CLI itself (`factoryCli.ts`)
+ * only for the grants of agent-factory's tool server (`engine/factoryGrants.ts`) and to wake the finding explainer
+ * (`explainers.ts`).
  *
  * The engine behind the bridge is the Pi engine with the threads store's moved and frozen threads
  * (`engine/piThreads.ts`, contract pi-only-engine). Thread config versions live in `thread-config-versions.pi.json`

@@ -16,7 +16,7 @@
  */
 import { join } from "node:path";
 import { readScouts, taskTimeline } from "../task/task-views.ts";
-import { type AgentLaunch, type AgentRun, type CommandInsight, type Insights, type MachineInsight, type MachineUsage, MODEL_ROLES, type ModelRole, type PlanState, type PressurePoint, type Spread, type State, type SubjectUsage, type TaskAgents, type TaskRound, type TaskTime, type TestSelection, type Usage, type UsageSum, type WaveStage, type WaveTime } from "../answers.ts";
+import { type AgentLaunch, type AgentRun, type CommandInsight, type Insights, type MachineInsight, type MachineUsage, MODEL_ROLES, type ModelRole, type PlanState, type PressurePoint, type Spread, type State, type SubjectUsage, type TaskAgents, type TaskRound, type TaskTime, type TestSelection, type Usage, type UsageSum, type WaveFinding, type WaveStage, type WaveTime } from "../answers.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
@@ -180,7 +180,7 @@ export async function waveReport({ declaration, fold }: WaveFile, all: readonly 
 /** When a wave ran: null before it started, `ended` null until it ends. */
 export type WaveWindow = { began: string | null; ended: string | null };
 
-type WaveFigures = { wave: WaveFile } & Awaited<ReturnType<typeof waveReport>>;
+type WaveFigures = { wave: WaveFile; findings: WaveFinding[] } & Awaited<ReturnType<typeof waveReport>>;
 
 /** `failures` (oldest first) and `count` leave out probes, `probes` counts them. */
 export type ToolFailureSummary = { role: string; count: number; probes: number; failures: ToolFailure[] }[];
@@ -337,7 +337,9 @@ type PlanFigures = {
 /** Collects the plan's figures from its state and its wave files, `waveFiles` being all of them; writes nothing. */
 async function planFigures(plan: PlanState, waveFiles: readonly WaveFile[]): Promise<PlanFigures> {
   const store = plan.plan;
-  const waves = await Promise.all(waveFiles.map(async (wave) => ({ wave, ...(await waveReport(wave, waveFiles)) })));
+  const waves = await Promise.all(
+    waveFiles.map(async (wave) => ({ wave, findings: await waveFindings(wave.declaration), ...(await waveReport(wave, waveFiles)) })),
+  );
   const toolFailures = await toolFailureSummary(plan, waves);
   const points = await planPoints(store);
   const open = points.filter((point) => point.state === "open");
@@ -347,7 +349,7 @@ async function planFigures(plan: PlanState, waveFiles: readonly WaveFile[]): Pro
     toolFailures,
     map: await mapReport(store, waves),
     points: { open, closed: points.length - open.length },
-    summary: await planSummary(store, waveFiles, toolFailures, open),
+    summary: await planSummary(store, waves, toolFailures, open),
     machine: await planMachine(plan, waves),
   };
 }
@@ -364,11 +366,10 @@ export async function planReport(store: string) {
   };
   const figures = await planFigures(plan, waves);
   const waveReports = await Promise.all(
-    figures.waves.map(async ({ wave, report }) => {
+    figures.waves.map(async ({ wave, findings, report }) => {
       const taskIds = new Map(wave.fold.tasks.map((task) => [task.key, task.started ? task.id : null]));
       const tasks = await Promise.all(report.tasks.map(async (task) => ({ ...task, questions: await questionsOf(taskIds.get(task.key) ?? null) })));
-      const findings = (await waveFindings(wave.declaration)).length;
-      return { ...report, specifications: servedSpecifications(wave.fold.specifications, specifications), findings, tasks };
+      return { ...report, specifications: servedSpecifications(wave.fold.specifications, specifications), findings: findings.length, tasks };
     }),
   );
   const waveRuns = figures.waves.flatMap((wave) => wave.runs);
@@ -616,11 +617,12 @@ function pointItem(point: Point): string {
  * The plan's closing summary, each section only with items: the orchestrators' closings, migrations, each distinct
  * decision once (every orchestrator turn's `decisions` fact restates the earlier ones), frictions and open points.
  */
-async function planSummary(store: string, waves: readonly WaveFile[], toolFailures: ToolFailureSummary, openPoints: readonly Point[]): Promise<CardSection[]> {
+async function planSummary(store: string, waveFigures: readonly WaveFigures[], toolFailures: ToolFailureSummary, openPoints: readonly Point[]): Promise<CardSection[]> {
+  const waves = waveFigures.map(({ wave }) => wave);
   const closings = waves.map(orchestratorClosing);
   const migrations = (await Promise.all(waves.map(migrationLines))).flat();
   const decisions = (await Promise.all(waves.map((wave) => waveDecisions(store, wave)))).flat();
-  const findings = (await Promise.all(waves.map((wave) => waveFindings(wave.declaration)))).flat();
+  const findings = waveFigures.flatMap((figures) => figures.findings);
   const findingFriction = findings.length === 0 ? [] : [`findings: ${countText(findings.map((finding) => finding.category))}`];
   const toolFriction = toolFailures.length === 0 ? [] : [`tool failures: ${toolFailureText(toolFailures)}`];
   const sections: CardSection[] = [

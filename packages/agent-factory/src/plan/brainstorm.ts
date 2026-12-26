@@ -1,7 +1,8 @@
 /**
  * The repository's brainstorm: one store `<repo dir>/brainstorm` of seven Logs (idea, question, decision, plan, specification,
- * point, feedback), shared by every session of the repository, and the roles that see them. A plan's open points and the
- * agents' feedback come back from its plan stores as `point` and `feedback` records whose `from` is the plan record.
+ * point, feedback), shared by every session of the repository, and the roles that see them. A plan's open points come back
+ * from its plan stores as `point` records whose `from` is the plan record. The `feedback` Log only holds old records:
+ * agents now report findings.
  * The role tables live here, not in memory-store's log: they name this repository's Logs, which the package cannot know
  * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.

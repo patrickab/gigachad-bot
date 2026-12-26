@@ -147,34 +147,40 @@ What landed on a repository's default branch, one entry per landing: `import { .
 
 ## Exploration
 
-What agents find when they search a repository for problems, each finding judged before it reaches the report: `import { ... } from "memory-store/exploration"` (`ts/exploration/index.ts`). It stores and renders only: it starts no agent and calls no model.
+What agents find when they search a repository for problems, each finding checked before it reaches the report: `import { ... } from "memory-store/exploration"` (`ts/exploration/index.ts`). It stores and renders only: it starts no agent and calls no model.
 
 - **exploration**: one run with a goal and a yardstick; **finding**: one entry in it; **report**: the Markdown rendered from it
 - An exploration is a memory_store, by convention `<repository>/explorations/<name>`: `exploration.jsonl` holds the goal and yardstick, `findings.jsonl` the findings
 - `startExploration` creates it and refuses one that exists; `explorationTool` gives an agent the tool of its role; `renderReport` answers the report
-- For a caller that loads findings and verdicts itself, without an agent's tool:
+- For a caller that loads findings and an explainer's reports itself:
   - `findingProposal` checks one proposed finding from unknown data
   - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, category and places of evidence)
   - `readFindings` answers all findings in the order added
-  - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is, except a duplicate whose original is rejected (`isJudgementDue`)
+  - `applyExplainerReport` applies every usable outcome of an explainer's report and answers the given findings still without one (`missed`) and the refused outcomes on others (`refused`); applying a report twice changes nothing
 - A finding says what is wrong and shows it: `category`, `impact` (critical, high or medium), `title`, `problem` and `evidence`, at least one line of a file (`file`, `line`) or command (`command` with `input`, `output` or both). It proposes no change
-  - Findings stored in an older format (`kind`, `rank`, `file`, `line`, a text as `evidence`) read in the present shape and can still be judged, closed and reopened; their lines are never rewritten. The change they proposed stays in the report
+  - Findings stored in an older format (`kind`, `rank`, `file`, `line`, a text as `evidence`) read in the present shape and can still be checked, closed and reopened; their lines are never rewritten. The change they proposed stays in the report
   - The log takes any category; which ones are allowed is checked by who reports. An exploration's are in `EXPLORATION_CATEGORIES`
 - Every added finding records the agent session it was found for (`session`, from `MEMORY_STORE_SESSION`, else `PI_SESSION_ID`); `listExplorations` and `renderOverview` take `sessions`, agent sessions or chats, to show only what these recorded or saw again. Older findings have none
-- Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its impact and which finding it duplicates
-- To confirm a finding a judge gives its `gain` and `complexity` (high, medium or small); a small gain at high complexity is refused
-- A finding is **open** once confirmed, until it has a **resolution**, which stands beside its verdict: `resolveFindings` marks many at once, all or none, as settled (`fixed`, `obsolete`) or closed (`dropped`: not wanted), with a reason, the date and, unless dropped, the commit it was checked at; `reopenFindings` takes it away
+- The tool of the only role, `finder`, adds and lists findings
+- A verdict that confirms a finding gives its `gain` and `complexity` (high, medium or small); a small gain at high complexity is refused
+- A finding is **open** once confirmed, until it has a **resolution**, which stands beside its verdict: `resolveFindings` marks many at once, all or none, as settled (`fixed`, `obsolete`) or closed (`dropped`: not wanted), with a reason, the date and, unless dropped, the commit it was checked at; `reopenFindings` takes it away and makes a rejected finding proposed again
   - A duplicate of a resolved finding, also through a chain, is resolved with it (`isResolved`)
-  - A resolved finding is not due for judgement
+  - A resolved finding is not due for a check
   - The report, `list` and the `list` op of the tools show unresolved findings, whatever their verdict, and resolved ones too on request (`--all`, in a tool `data: {"all": true}`); they count unresolved and resolved per category
-- One log for scouts, judges and what follows: every line stays, so the state of each phase can be read from it. `renderOverview` answers it by phase, the open findings by priority; the app's Findings panel shows it
+- One log for scouts, explainers and what follows: every line stays, so the state of each phase can be read from it. `renderOverview` answers it by phase, the open findings by priority; the app's Findings panel shows it
+- Report and overview show an explanation where there is one, who closed a finding and why, and that a finding could not be explained
 - The report shows confirmed findings in full, by impact and area, and rejected ones in one line each; proposed and duplicate ones only count
 - `boundary` on a finding of category `structure` names the folders between which a line is to be drawn, at least two, in any order
 - Two groups of confirmed findings stand after the impacts instead of under them:
   - Those with a `boundary` under `## Decoupling`, one heading per set of folders, the highest impact first and each with its impact, so that work can be planned per boundary
   - Those of category `map error` under `## Map errors`, so the impacts hold only findings about the code
 - Fields, their options and the rules a write must keep are in `ts/exploration/records.ts`
-- **Reported findings**: what agents notice while working on something else goes into one exploration per repository, `<repository>/explorations/reported`, created by the first report. It is read, judged and closed like any other
+- **Explainer**: an agent that checks findings in the code, closes or merges those that do not hold, and explains critical and high ones to a person. The library has its log side (`ts/exploration/explainer.ts`); who runs the agent keeps the queue
+  - `waitingForExplanation` answers which reported findings wait, `explainerBrief` the agent's request; `parseExplainerReport` and `applyExplainerReport` take its answer, `recordExplainFailure` notes a run without one. After two failures a finding no longer waits
+  - A finding the user reopened is explained, but never closed or merged into another one again
+  - `applyExplainerReport` takes the name of the run as `by`: applying one report twice changes nothing, so each run needs its own name
+  - `requestCleanUp` notes on the exploration `reported` that all findings of the repository are to be checked again; it refuses a second request until `finishCleanUp`. `leftToCleanUp` answers what is not checked yet
+- **Reported findings**: what agents notice while working on something else goes into one exploration per repository, `<repository>/explorations/reported`, created by the first report. It is read, checked and closed like any other
   - `reportFinding` stores a report with its origin (session, chat, task, wave, plan, commit) or counts it as one more of the finding's `sightings`. `reportAnswer` is the text for the agent
   - A repeat has the same category, title and evidence places. What it does depends on the finding it repeats; a duplicate stands for its original:
 
@@ -192,7 +198,8 @@ What agents find when they search a repository for problems, each finding judged
 memory-store [--root <dir>] exploration start <exploration> [--data <json>]
 memory-store [--root <dir>] exploration add <exploration> [--data <json>]
 memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--impact <impact>] [--category <category>] [--area <area>] [--status <status>] [--all]
-memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
+memory-store [--root <dir>] exploration brief <exploration> [<finding id>...] --commit <commit> [--clean-up]
+memory-store [--root <dir>] exploration explain <exploration> <finding id>... --commit <commit> [--clean-up] [--data <json>]
 memory-store [--root <dir>] exploration settle <exploration> <finding id>... --commit <commit> --reason <text> [--obsolete]
 memory-store [--root <dir>] exploration close <exploration> <finding id>... --reason <text>
 memory-store [--root <dir>] exploration reopen <exploration> <finding id>...
@@ -200,9 +207,12 @@ memory-store [--root <dir>] exploration overview <exploration>
 memory-store [--root <dir>] exploration report <exploration> [--all]
 ```
 
-- `start`, `add` and `judge` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
-- `add` and `list` act as the finder, `judge` as the judge
-- `--seq` is the seq the finding was last seen at (`list` shows it): a verdict on a finding changed meanwhile is refused
+- `start`, `add` and `explain` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
+- `add` and `list` act as the finder
+- `brief` and `explain` run an explainer without the factory: `brief` prints the agent's request, `explain` stores the JSON block of its answer. Several can run at once on different findings
+  - `--commit` is HEAD of the repository's checkout when the agent started; `--clean-up` only checks whether findings still hold
+  - Without ids `brief` takes the findings not checked yet, with `--clean-up` all open ones the user has not reopened
+  - `explain` exits 1 when a finding named got no usable outcome; the other outcomes are stored
 - Exit codes as in [CLI](#cli)
 
 ```bash
@@ -212,10 +222,16 @@ memory-store exploration add my-project/explorations/locking <<'JSON'
  "evidence": [{"file": "src/store.ts", "line": 42}, {"command": "ls *.lock", "output": "store.lock"}]}
 JSON
 # add finding-1 seq 1
-memory-store exploration judge my-project/explorations/locking finding-1 --seq 1 <<'JSON'
-{"status": "confirmed", "status_reason": "Reproduced: a throwing write leaves the lock file behind", "gain": "high", "complexity": "small"}
+memory-store exploration brief my-project/explorations/locking finding-1 --commit "$(git rev-parse HEAD)"
+# the request to give the agent
+memory-store exploration explain my-project/explorations/locking finding-1 --commit "$(git rev-parse HEAD)" <<'JSON'
+{"findings": [{"id": "finding-1", "outcome": "real", "reason": "src/store.ts:42: a throwing write leaves the lock behind",
+  "gain": "high", "complexity": "small",
+  "explanation": {"problem": "After one failed save, nothing can be saved any more", "impact": "Every user, after any failed save",
+    "solutions": [{"title": "Always free the lock", "description": "The lock is also freed when saving fails", "effort": "small"}],
+    "recommended": 0, "recommendation": "Small change that removes the whole problem"}}]}
 JSON
-# edit finding-1 seq 2
+# applied the report
 ```
 
 ## User memory

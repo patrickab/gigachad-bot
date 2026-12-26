@@ -4,8 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  importFindings, listExplorations, readReportedFindings, reportAnswer, reportFinding, resolveFindings, settleFindings,
-  type FindingReport, type FindingVerdict, type ImportedFinding, type ReportSource, type Resolution,
+  importFindings, listExplorations, readReportedFindings, reportAnswer, reportFinding, resolveFindings, applyExplainerReport,
+  type FindingOutcome, type FindingReport, type ImportedFinding, type ReportSource, type Resolution,
 } from "./index.ts";
 
 const LOG = "shop/explorations/reported";
@@ -28,7 +28,8 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 const report = (fields: Partial<FindingReport> = {}, source: Partial<ReportSource> = {}) =>
   reportFinding("shop", { ...REPORT, ...fields }, { ...SOURCE, ...source }, { root });
 const findings = () => readReportedFindings("shop", { root });
-const judge = (id: string, verdict: Omit<FindingVerdict, "id">) => settleFindings(LOG, [{ id, ...verdict }], "judge", { root });
+const explain = (outcome: FindingOutcome) =>
+  applyExplainerReport({ exploration: LOG, kind: "explain", ids: [outcome.id], commit: "abc1234" }, { findings: [outcome] }, "explainer", { root });
 const resolve = (id: string, resolution: Resolution["resolution"]) =>
   resolveFindings(LOG, [id], { resolution, commit: "abcdef1", reason: `it is ${resolution}` }, "user", { root });
 
@@ -81,7 +82,7 @@ test("a repeat of a dropped or rejected finding is counted, stays closed and is 
   await report();
   await resolve("finding-1", "dropped");
   await report({ title: "Not real" });
-  await judge("finding-2", { status: "rejected", status_reason: "the log is there" });
+  await explain({ id: "finding-2", outcome: "not-real", reason: "the log is there" });
 
   const dropped = await report({ impact: "critical" });
   expect(dropped).toMatchObject({ kind: "dismissed", reason: "it is dropped", finding: { resolution: "dropped", impact: "medium", sightings: { length: 2 } } });
@@ -101,8 +102,8 @@ test.each(["fixed", "obsolete"] as const)("a repeat of a finding resolved as %s 
 test("a repeat of a duplicate is counted on its original", async () => {
   await report();
   await report({ title: "Same in other words" });
-  await judge("finding-2", { status: "duplicate", status_reason: "same cause", duplicate_of: "finding-1" });
-  expect(await report({ title: "Same in other words" })).toMatchObject({ kind: "counted", finding: { id: "finding-1", sightings: { length: 2 } } });
+  await explain({ id: "finding-2", outcome: "duplicate", reason: "same cause", duplicate_of: "finding-1" });
+  expect(await report({ title: "Same in other words" })).toMatchObject({ kind: "counted", finding: { id: "finding-1", sightings: { length: 3 } } });
 });
 
 test("the open findings on the same file or command are named", async () => {

@@ -34,7 +34,7 @@ const DEFAULTS: FactoryResolvedSettings = {
   outputReportTokens: 0,
   outputStopTokens: 0,
   models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
-  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" },
+  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
 }
 const SETTINGS: FactoryRepoSettings = {
   stored: { maxRounds: 3, preview: true, models: { big: "own/big-model" }, roles: { scout: "mini" } },
@@ -90,6 +90,7 @@ describe("FactorySettingsDialog", () => {
       Orchestrator: "huge (default)",
       Scout: "mini",
       Architect: "small (default)",
+      Explainer: "big (default)",
       Preview: "on",
       "Max rounds": "3",
     })

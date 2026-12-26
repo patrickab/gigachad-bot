@@ -57,6 +57,7 @@ const OFFERED_BY_ROLE: Record<string, ActionName[]> = {
   orchestrator: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights"],
   architect: [],
   committer: [],
+  explainer: [],
 };
 
 test.each([...AGENT_ROLES])("offeredActions(%s) is the role's declared list", (role) => {

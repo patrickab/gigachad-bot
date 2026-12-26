@@ -17,6 +17,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
 | **map** | The repository's directory overviews and per-file notes, written by scouts, coders and documenters, read with `map_read` |
 | **scout** | A read-only agent answering a concern from the map and code |
+| **explainer** | A scout of role `explainer` (`scouts.start {role}`): on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its concern is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A chat's central branch and central worktree, in which outside agents edit directly (below) |
@@ -142,6 +143,16 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 2. Wait: notices arrive in Pi, else `tasks.wait`; decide from the view's `next:` line: answer, correct, retry after fixing the cause, or cancel
 3. At landing read the plan's card, `plans.report`
 
+## Explaining findings
+
+Agents report findings with `report_finding`; an explainer checks each critical or high one in the code, rates it and explains it, or closes it with a reason. One detached job per repository does so, one run at a time; no `factory.yaml` or registration is needed.
+
+- **Batches**: a finding is explained at once and alone. When two or more wait as a run ends, runs take up to five until none waits; then a cooldown of 3 minutes gathers new ones and runs them together, or at once when five wait
+- **Failures**: a finding a run leaves without a usable outcome waits once more, then stays open with the reason
+- **Clean-up**: `explainers.cleanUp` has every open finding of all logs of the repository checked again, up to ten of one log per run; waiting findings go first. A finding missed twice is skipped, so that it ends
+- **Restarts**: `explainers.wake` starts the job where work is left; whoever stores a report calls it, and gigachad's backend at its start and every five minutes for all repositories. A job that died in a run takes over that run's agent
+- What waits and a requested clean-up are in the findings' logs (`memory-store/exploration`), not in the job's state
+
 ## `factory.yaml`
 
 The repository's contract with the factory, read from a target-branch commit, `settings` and `categories_findings` from the default branch's tip. Example: `src/base/factory.template.yaml`.
@@ -202,13 +213,13 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 ## Agents are engine threads
 
-Every coder, documenter, reviewer, orchestrator, architect, scout and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
+Every coder, documenter, reviewer, orchestrator, architect, scout, explainer and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
 
 - the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
 - a `factory` tool answer above 20 KB with its middle removed and the full text in a file the result names
 - as a reviewer, a fresh thread for every review, with earlier verdicts as text
-- in every role but the committer the tool `report_finding`: what the agent noticed goes, with its task, wave, plan and commit, to the repository's exploration `<repository>/explorations/reported`. Its categories are those of the launch (`categories_findings`)
+- in every role but the committer and the explainer the tool `report_finding`: what the agent noticed goes, with its task, wave, plan and commit, to the repository's exploration `<repository>/explorations/reported`. Its categories are those of the launch (`categories_findings`)
 
 A task or wave that ran on a Pi process goes on in a new thread, whose first message holds its request or brief and then the message at hand.
 
@@ -233,6 +244,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
 | `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
 | `<home>/workspaces/` | per workspace its record |
+| `<home>/explainers/<repo>/` | per repository's explainer its lock, log, `checkout` (the primary checkout) and `queue.json` (the run in progress, batching, cooldown, what a clean-up missed) |
 | `<home>/threads/<session>.json`, `supervisors/<session>.json` | a thread; a bound supervisor |
 | `<home>/tool-server/` | the tool server's state |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |

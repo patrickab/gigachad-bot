@@ -10,8 +10,11 @@
  */
 import { posix } from "node:path";
 import { MemoryStoreError, type Change } from "../plugin-kit.ts";
-import { FINDING_RECORD, repetitionKey, type Finding, type Sighting } from "./records.ts";
+import { evidencePlace, FINDING_RECORD, repetitionKey, type Finding, type Sighting } from "./records.ts";
 import { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
+
+/** The name of the exploration that holds a repository's reported findings. */
+export const REPORTED_EXPLORATION = "reported";
 
 /** Where a report comes from; set by the tool, never by the agent. */
 export interface ReportSource {
@@ -54,7 +57,7 @@ export interface CategoryNumbers {
   notReal: number;
 }
 
-type FindingChange = Change<typeof FINDING_RECORD.fields>;
+export type FindingChange = Change<typeof FINDING_RECORD.fields>;
 type FindingState = "open" | "fixed" | "dismissed" | "notReal";
 
 /** An outcome before it is written: the change to append instead of the finding it leaves. */
@@ -66,7 +69,8 @@ export type ReportDecision =
 /** What `report`, seen at `date`, does to the `findings` held. */
 export function decideReport(report: FindingReport, source: ReportSource, findings: readonly Finding[], date: string): ReportDecision {
   const key = repetitionKey(report);
-  const repeated = originalsOf(findings.filter((finding) => repetitionKey(finding) === key), findings);
+  const matches = findings.filter((finding) => repetitionKey(finding) === key || isRepeatOfMergeTarget(report, finding, findings));
+  const repeated = originalsOf(matches, findings);
   const sighting = sightingOf(source, date);
 
   const open = repeated.find(isOpen);
@@ -185,6 +189,16 @@ function firstReport(report: FindingReport, source: ReportSource, date: string) 
   return { category, impact, title, problem, evidence, session, chat, task, wave, plan, commit, sightings: [sightingOf(source, date)] };
 }
 
+/** Whether `report` has the category and title of `finding`, which others were merged into, and no place it does not hold. */
+function isRepeatOfMergeTarget(report: FindingReport, finding: Finding, findings: readonly Finding[]): boolean {
+  const isMergeTarget = findings.some(({ status, duplicate_of }) => status === "duplicate" && duplicate_of === finding.id);
+  const isSameSubject = finding.category === report.category && finding.title.trim() === report.title.trim();
+  if (!isMergeTarget || !isSameSubject) return false;
+
+  const heldPlaces = new Set(finding.evidence.map(evidencePlace));
+  return report.evidence.every((entry) => heldPlaces.has(evidencePlace(entry)));
+}
+
 /** `matches` with each duplicate replaced by its original among `findings`, each finding once. */
 function originalsOf(matches: readonly Finding[], findings: readonly Finding[]): Finding[] {
   return [...new Set(matches.map((finding) => originalOf(finding, findings)))];
@@ -203,7 +217,8 @@ function stateOf({ resolution, status }: Finding): FindingState {
   return status === "rejected" ? "notReal" : "open";
 }
 
-function isOpen(finding: Finding): boolean {
+/** Whether a finding that is no duplicate is neither resolved nor rejected. */
+export function isOpen(finding: Finding): boolean {
   return stateOf(finding) === "open";
 }
 

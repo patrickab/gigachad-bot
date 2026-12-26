@@ -32,6 +32,7 @@ beforeEach(() => {
 function declarationIn(repo: string): ScoutDeclaration {
   return {
     id: "s1",
+    role: "scout",
     caller: { kind: "session", id: "x" },
     repo,
     cwd: repo,

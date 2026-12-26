@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listExplorations, readFindings } from "./index.ts";
+import { applyExplainerReport, listExplorations, readFindings } from "./index.ts";
 
 const MAIN_PATH = join(import.meta.dir, "..", "cli", "main.ts");
 const EXPLORATION = "shop/explorations/locking";
@@ -12,7 +12,12 @@ const PROPOSAL = {
   title: "Lock leaks", category: "bug", impact: "high", problem: "no `finally`, \"never\" freed",
   evidence: [{ file: "src/store.ts", line: 42 }, { command: "ls *.lock", output: "a.lock" }],
 };
-const CONFIRMED = { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" };
+const COMMIT = ["--commit", "abc1234"];
+const RATED = { outcome: "real", reason: "seen in the code", gain: "high", complexity: "small" } as const;
+const EXPLANATION = {
+  problem: "saving stops", impact: "every user", recommended: 0, recommendation: "it is small",
+  solutions: [{ title: "Free the lock", description: "also after an error", effort: "small" as const }],
+};
 
 let root: string;
 beforeEach(async () => {
@@ -21,6 +26,12 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
+
+/** Confirms the findings as an explainer's report does. */
+async function confirm(...ids: string[]): Promise<void> {
+  const findings = ids.map((id) => ({ id, ...RATED, explanation: EXPLANATION }));
+  await applyExplainerReport({ exploration: EXPLORATION, kind: "explain", ids, commit: "abc1234" }, { findings }, "setup", { root });
+}
 
 /** Runs `memory-store exploration <argv>`, with `data` as JSON on stdin. */
 async function exploration(argv: string[], data?: unknown, env: Record<string, string> = {}): Promise<{ exitCode: number; stdout: string; stderr: string }> {
@@ -64,7 +75,7 @@ test("a finding names the session it was added from, and a session's list of exp
 test("settle, close and reopen take many findings by number, all or none", async () => {
   await exploration(["start", EXPLORATION], START);
   for (const title of ["one", "two", "three"]) await exploration(["add", EXPLORATION], { ...PROPOSAL, title });
-  for (const id of ["1", "2", "3"]) await exploration(["judge", EXPLORATION, id, "--seq", id], CONFIRMED);
+  await confirm("finding-1", "finding-2", "finding-3");
   const openFindings = async () => (await exploration(["list", EXPLORATION])).stdout.match(/finding-\d+/g) ?? [];
 
   const withUnknown = await exploration(["settle", EXPLORATION, "1", "99", "--commit", "abc1234", "--reason", "gone"]);
@@ -91,7 +102,7 @@ test("settle, close and reopen take many findings by number, all or none", async
   expect((await exploration(["close", EXPLORATION, "3"])).exitCode).toBe(2);
 }, 30_000);
 
-test("start, add, list, judge and report", async () => {
+test("start, add, list, explain and report", async () => {
   const started = await exploration(["start", EXPLORATION, "--data", JSON.stringify(START)]);
   expect(started).toEqual({ exitCode: 0, stdout: expect.stringContaining(EXPLORATION), stderr: "" });
   expect(await exploration(["add", EXPLORATION], PROPOSAL)).toEqual({ exitCode: 0, stdout: "add finding-1 seq 1\n", stderr: "" });
@@ -101,16 +112,60 @@ test("start, add, list, judge and report", async () => {
   const { stdout: shown } = await exploration(["list", EXPLORATION, "finding-1"]);
   for (const text of [PROPOSAL.problem, JSON.stringify(PROPOSAL.evidence)]) expect(shown).toContain(text);
 
-  const judge = (seq: string, data: unknown) => exploration(["judge", EXPLORATION, "finding-1", "--seq", seq], data);
-  expect((await judge("1", CONFIRMED)).stdout).toBe("edit finding-1 seq 2\n");
-  const outdated = await judge("1", { status: "rejected", status_reason: "not seen" });
-  expect(outdated).toEqual({ exitCode: 1, stdout: "", stderr: expect.stringMatching(/^error: /) });
-  expect((await judge("2", { impact: "critical" })).stdout).toBe("edit finding-1 seq 3\n");
+  const outcome = { id: "finding-1", ...RATED, impact: "critical", explanation: EXPLANATION };
+  const explained = await exploration(["explain", EXPLORATION, "1", ...COMMIT], { findings: [outcome] });
+  expect(explained).toEqual({ exitCode: 0, stdout: "applied the report\n", stderr: "" });
 
   const report = await exploration(["report", EXPLORATION]);
   expect(report.exitCode).toBe(0);
   expect(report.stdout).toContain("## Critical");
   expect(report.stdout).toContain("1 confirmed");
+}, 30_000);
+
+test("brief without ids covers the due findings", async () => {
+  await exploration(["start", EXPLORATION], START);
+  for (const title of ["one", "two", "three"]) await exploration(["add", EXPLORATION], { ...PROPOSAL, title });
+  await confirm("finding-2");
+  const givenIds = async (...flags: string[]) => {
+    const { stdout } = await exploration(["brief", EXPLORATION, ...COMMIT, ...flags]);
+    return stdout.split("\n", 1)[0]!.match(/finding-\d+/g);
+  };
+
+  expect(await givenIds()).toEqual(["finding-1", "finding-3"]);
+  expect(await givenIds("--clean-up")).toEqual(["finding-1", "finding-2", "finding-3"]);
+}, 30_000);
+
+test("explain stores a report, names what was missed and exits 1 then", async () => {
+  await exploration(["start", EXPLORATION], START);
+  for (const title of ["one", "two"]) await exploration(["add", EXPLORATION], { ...PROPOSAL, title });
+
+  const report = { findings: [{ id: "finding-1", outcome: "not-real", reason: "the caller checks it" }] };
+  const applied = await exploration(["explain", EXPLORATION, "1", "2", ...COMMIT], report);
+
+  expect(applied).toEqual({ exitCode: 1, stdout: "", stderr: expect.stringContaining("missed finding-2") });
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "rejected", closed_by: "explainer" }, { status: "proposed" }]);
+}, 30_000);
+
+test("medium findings of an exploration are rated without an explanation", async () => {
+  await exploration(["start", EXPLORATION], START);
+  await exploration(["add", EXPLORATION], { ...PROPOSAL, impact: "medium" });
+  const applied = await exploration(["explain", EXPLORATION, "1", ...COMMIT], { findings: [{ id: "finding-1", ...RATED }] });
+
+  expect(applied.exitCode).toBe(0);
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "confirmed", gain: "high", complexity: "small", explanation: null }]);
+}, 30_000);
+
+test("two clean-up reports one after another on the same finding are both applied", async () => {
+  await exploration(["start", EXPLORATION], START);
+  await exploration(["add", EXPLORATION], PROPOSAL);
+  const cleanUp = async () => {
+    const report = { findings: [{ id: "finding-1", outcome: "real", reason: "still there" }] };
+    expect((await exploration(["explain", EXPLORATION, "1", ...COMMIT, "--clean-up"], report)).exitCode).toBe(0);
+    return (await readFindings(EXPLORATION, { root }))[0]!.checked_on;
+  };
+
+  const firstCheck = await cleanUp();
+  expect(await cleanUp() > firstCheck).toBe(true);
 }, 30_000);
 
 const failures: [string, string[], unknown][] = [
@@ -127,18 +182,10 @@ test.each(failures)("exit 1: %s", async (_name, argv, data) => {
 });
 
 const usageErrors: string[][] = [
-  [], ["frobnicate"], ["report"], ["report", "a", "b"], ["judge", "a", "--seq", "1"], ["judge", "a", "finding-1"],
-  ["judge", "a", "finding-1", "--seq", "last"], ["add", "a", "--impact", "high"], ["list", "a", "--rank", "high"], ["list", "a", "--bogus"],
+  [], ["frobnicate"], ["report"], ["report", "a", "b"], ["judge", "a", "finding-1"], ["brief", "a"],
+  ["explain", "a", "--commit", "abc1234"], ["explain", "a", "finding-1"], ["add", "a", "--impact", "high"], ["list", "a", "--rank", "high"], ["list", "a", "--bogus"],
 ];
 test.each(usageErrors)("exit 2: %p", async (...argv) => {
   expect(await exploration(argv)).toEqual({ exitCode: 2, stdout: "", stderr: expect.stringMatching(/^usage:/) });
   expect(await readdir(root)).toEqual([]);
-});
-
-test("a former duplicate that is confirmed keeps no link to its original", async () => {
-  await exploration(["start", EXPLORATION], START);
-  for (const title of ["one", "two"]) await exploration(["add", EXPLORATION], { ...PROPOSAL, title });
-  await exploration(["judge", EXPLORATION, "2", "--seq", "2"], { status: "duplicate", status_reason: "same", duplicate_of: "finding-1" });
-  expect((await exploration(["judge", EXPLORATION, "2", "--seq", "3"], CONFIRMED)).exitCode).toBe(0);
-  expect((await exploration(["list", EXPLORATION, "2"])).stdout).not.toContain("finding-1");
 });

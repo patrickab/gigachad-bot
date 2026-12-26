@@ -1,6 +1,6 @@
 /**
  * Shapes shared by the exploration during a map check: recorded scout jobs, what an exploring pass is, and options, plans
- * and outcomes of the workflow, decoupling and judge passes (no behaviour).
+ * and outcomes of the workflow, decoupling and explain passes (no behaviour).
  *
  * - ExplorationJob and Workflow are stored as JSON in the map's store, so changing one changes what earlier records mean
  * - `exploration` is always the memory_store path of an exploration of the plugin memory-store/exploration
@@ -24,6 +24,9 @@ export type ExplorationJob =
   | { kind: "workflow"; workflow: Workflow }
   /** `.` is the root. */
   | { kind: "decoupling"; folders: string[] }
+  /** `commit`: HEAD of the checkout when its explainer started. */
+  | { kind: "explain"; findingIds: string[]; commit: string }
+  /** Stored by earlier versions; nothing collects it any more. */
   | { kind: "judge"; findingIds: string[] };
 
 export interface StartedScout {
@@ -106,16 +109,18 @@ export interface DecouplingPlan {
 }
 
 /** The lists hold finding ids. */
-export interface JudgeOutcome {
+export interface ExplainOutcome {
   confirmed: string[];
   rejected: string[];
   duplicates: string[];
-  unjudged: LeftOver[];
+  /** Resolved as fixed, obsolete or dropped. */
+  closed: string[];
+  unchecked: LeftOver[];
   scoutRuns: ScoutRun[];
 }
 
-export interface JudgePlan {
-  /** Finding ids, one group per judge. */
+export interface ExplainPlan {
+  /** Finding ids, one group per explainer. */
   groups: string[][];
 }
 
@@ -132,7 +137,7 @@ export interface ExplorePassOptions {
 export type ExplorePlanOptions = Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">;
 
 /** What `--only` calls the exploring passes. */
-export type ExploringPassName = "workflows" | "decoupling" | "judge";
+export type ExploringPassName = "workflows" | "decoupling" | "explain";
 
 /** One pass of ./index.ts. A caller that goes over the list hands each plan and outcome back to the pass it came from. */
 export interface ExploringPass<Plan = unknown, Outcome = unknown> {

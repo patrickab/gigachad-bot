@@ -189,7 +189,7 @@ export type TaskRole = (typeof TASK_ROLES)[number];
 /** The model tiers a project names; `roles` say which role runs on which. */
 export const TIERS = ["mini", "small", "big", "huge"] as const;
 export type Tier = (typeof TIERS)[number];
-export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect"] as const;
+export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect", "explainer"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 export type TierModels = Record<Tier, string>;
 export type Roles = { coder: Tier[] } & Record<Exclude<ModelRole, "coder">, Tier>;
@@ -1333,6 +1333,22 @@ export type WorkspaceView = {
 export type WorkspacesListAnswer = { version: number; workspaces: WorkspaceView[] };
 /** The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. */
 export type WorkspaceSync = { merged: number; base: string; conflict: WorkspaceView["conflict"]; reinstalled: string[] };
+
+/** What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). */
+export interface ExplainerState {
+  /** The primary checkout. */
+  repo: string;
+  /** The kind of the run at work. */
+  running: "explain" | "clean-up" | null;
+  /** The findings of that run; `exploration`: the path of their log. */
+  findings: { exploration: string; id: string }[];
+  /** Reported findings still to be explained, those of the run at work not counted. */
+  waiting: number;
+  /** Until when few new findings are held back to be explained together. */
+  coolingDownUntil: string | null;
+  /** The requested, unfinished clean-up; `left`: the findings it has not checked yet. */
+  cleanUp: { since: string; left: number } | null;
+}
 
 // Map views (`map.agentView`): what an agent sees of a repository's map; tokens are characters / 4, rounded up.
 

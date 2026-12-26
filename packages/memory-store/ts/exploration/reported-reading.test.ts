@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  categoryNumbers, outdatedFindings, readReportedFindings, reportFinding, resolveFindings, settleFindings, type Evidence, type Finding,
+  categoryNumbers, outdatedFindings, readReportedFindings, reportFinding, resolveFindings, applyExplainerReport, type Evidence, type Finding,
 } from "./index.ts";
 
 let folder: string;
@@ -74,17 +74,21 @@ test("each category counts its findings by state, duplicates nowhere", async () 
 
   for (const title of ["proposed", "proposed", "confirmed", "fixed", "obsolete", "dropped", "rejected", "duplicate"]) await report(title);
   await report("other", "security");
-  await settleFindings(log, [
-    { id: "finding-2", status: "confirmed", status_reason: "r", gain: "high", complexity: "small" },
-    { id: "finding-6", status: "rejected", status_reason: "r" },
-    { id: "finding-7", status: "duplicate", status_reason: "r", duplicate_of: "finding-1" },
-  ], "judge", options);
+  const explanation = {
+    problem: "p", impact: "i", recommended: 0, recommendation: "r", solutions: [{ title: "t", description: "d", effort: "small" as const }],
+  };
+  const run = { exploration: log, kind: "explain" as const, ids: ["finding-2", "finding-6", "finding-7"], commit: "abcdef1" };
+  await applyExplainerReport(run, { findings: [
+    { id: "finding-2", outcome: "real", reason: "r", gain: "high", complexity: "small", explanation },
+    { id: "finding-6", outcome: "not-real", reason: "r" },
+    { id: "finding-7", outcome: "duplicate", reason: "r", duplicate_of: "finding-1" },
+  ] }, "explainer", options);
   await resolve("finding-3", "fixed");
   await resolve("finding-4", "obsolete");
   await resolve("finding-5", "dropped");
 
   expect(categoryNumbers(await readReportedFindings("shop", options))).toEqual({
-    friction: { reported: 6, sightings: 7, open: 2, fixed: 2, dismissed: 1, notReal: 1 },
+    friction: { reported: 6, sightings: 8, open: 2, fixed: 2, dismissed: 1, notReal: 1 },
     security: { reported: 1, sightings: 1, open: 1, fixed: 0, dismissed: 0, notReal: 0 },
   });
 });

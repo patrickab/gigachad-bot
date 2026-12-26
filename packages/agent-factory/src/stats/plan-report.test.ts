@@ -115,7 +115,7 @@ test("plans.report answers per role the cache reads over all input tokens of its
   writeSession(record, [TASK_ENTRY, assistant({ input: 20, cacheRead: 60, cacheWrite: 20 })]);
   await appendWaveEvent(orchestrated, { kind: "task", key: "lone", taskId: record.id, sessionId: record.sessionId });
   const { cache } = (await callAction("plans.report", { plan: store })) as { cache: Record<string, number | null> };
-  expect(cache).toEqual({ orchestrator: expect.closeTo(0.2), coder: expect.closeTo(0.6), reviewer: null, architect: null, scout: null });
+  expect(cache).toEqual({ orchestrator: expect.closeTo(0.2), coder: expect.closeTo(0.6), reviewer: null, architect: null, scout: null, explainer: null });
 });
 test("writePlanReport records each cold resume once and plans.report and run/report.md answer them per role", async () => {
   const { store, orchestrated } = await planWithTwoWaves();

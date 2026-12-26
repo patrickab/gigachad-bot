@@ -3,7 +3,8 @@
  * `exploration` plugin, which owns the store and the Markdown.
  * - `GET /explorations?repository=<name>` -> `{explorations: [path]}`, the last changed first
  * - `GET /explorations/overview?path=<path>` -> `{markdown}`
- * - `session=<id>` on either, repeatable, narrows to the findings these agent sessions recorded
+ * - `session=<id>` on either, repeatable, narrows to the findings these agent sessions or chats recorded or saw again,
+ *   and to those whose plan came from such a chat
  * - Read only: findings are settled and closed through `memory-store exploration`
  * - Served behind the full token by `server.ts`
  */

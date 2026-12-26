@@ -3,10 +3,12 @@
  * Confirmed map errors stand in a section of their own, so that the impacts hold only findings about the code. So do
  * findings with a boundary, together per boundary whatever their impact, so that work can be planned per boundary.
  * Resolved findings are left out unless all are asked for; the counts always cover them.
- * The overview is the short form to decide from: every open finding on one line by category and priority, then what waits
- * for a judge, was settled or was closed.
+ * The overview is the short form to decide from: every open finding by category and priority, then what is not checked
+ * yet, was closed or was settled.
+ * Both show an explanation where there is one, who closed a finding and why, and that a finding could not be explained.
  * A proposed change, expected gain and added complexity stand only on findings stored in the old format.
- * Pure: `records.ts` gives the types, the order of categories and statuses, what is resolved and what is due for a judge, the caller the items.
+ * Pure: `records.ts` gives the types, the order of categories and statuses, what is resolved and what is due for a check,
+ * `explainer.ts` what could not be explained, the caller the items.
  *
  * The texts come from models, so nothing in them may reach past their own finding:
  * - A multi-line text stands in a block quote, whose end closes every heading, list and fence opened inside it
@@ -18,10 +20,12 @@
  * - A link is parsed before code, so a backtick in its target would shift every later pair: only links whose target is
  *   plain and complete stay links
  */
+import { explanationState, isClosedByExplainer } from "./explainer.ts";
 import {
   evidencePlace, EXPLORATION_CATEGORIES, isJudgementDue, isResolved, isSeenBy, LEVELS, STATUSES, type Exploration, type Finding,
 } from "./records.ts";
 import { IMPACTS, type Evidence } from "./report-tool.ts";
+import { REPORTED_EXPLORATION } from "./reported.ts";
 
 const BOUNDARY_SEPARATOR = " | ";
 const LINE_BREAK = /\r\n|\r|\n/;
@@ -132,9 +136,31 @@ export function categoryCounts(counted: readonly Finding[], findings: readonly F
 }
 
 /** What became of a resolved finding, on one line. */
-function outcome({ resolution, resolved_commit, resolved_on, resolution_reason }: Finding): string {
+function outcome({ resolution, resolved_commit, resolved_on, resolution_reason, closed_by }: Finding): string {
+  const closer = closed_by === null ? "" : ` by the ${closed_by}`;
   const commit = resolved_commit === "" ? "" : ` at ${resolved_commit}`;
-  return `${resolution}${commit} on ${resolved_on}: ${inline(resolution_reason)}`;
+  return `${resolution}${closer}${commit} on ${resolved_on}: ${inline(resolution_reason)}`;
+}
+
+/** Why a finding could not be explained; null for every other. */
+function explainFailure(finding: Finding): string | null {
+  // Failures are only recorded on findings that were to be explained, so whichever log it is in counts as the reported one.
+  if (explanationState(finding, REPORTED_EXPLORATION) !== "failed") return null;
+  return `Could not be explained: ${inline(finding.explain_failures.at(-1)!.reason)}`;
+}
+
+function explanationBlocks({ explanation }: Finding): string[] {
+  if (explanation === null) return [];
+  const solutions = explanation.solutions.map(({ title, description, effort }, index) => {
+    const recommended = index === explanation.recommended ? "recommended, " : "";
+    return `- Solution ${index + 1} (${recommended}effort ${effort}): **${inline(title)}** – ${inline(description)}`;
+  });
+  return [
+    labelled("In plain words", explanation.problem),
+    labelled("Who notices", explanation.impact),
+    solutions.join("\n"),
+    labelled("Recommendation", explanation.recommendation),
+  ];
 }
 
 function head(exploration: Exploration, findings: readonly Finding[]): string[] {
@@ -158,6 +184,8 @@ function findingSection(finding: Finding): string[] {
   const placesEntry = finding.evidence.length > 0 ? `\n- Evidence: ${finding.evidence.map(shownPlace).join(", ")}` : "";
   const assessmentEntry = finding.gain && finding.complexity ? `\n- Gain: ${finding.gain}, complexity: ${finding.complexity}` : "";
   const resolutionEntry = finding.resolution ? `\n- Resolution: ${outcome(finding)}` : "";
+  const failure = explainFailure(finding);
+  const failureEntry = failure === null ? "" : `\n- ${failure}`;
   const oldProposal = [
     ["Proposed change", finding.proposed_change],
     ["Expected gain", finding.expected_gain],
@@ -165,7 +193,8 @@ function findingSection(finding: Finding): string[] {
   ] as const;
   return [
     `#### ${finding.id}: ${inline(finding.title)}`,
-    `${impactEntry}- Category: ${inline(finding.category)}${placesEntry}${assessmentEntry}${resolutionEntry}`,
+    `${impactEntry}- Category: ${inline(finding.category)}${placesEntry}${assessmentEntry}${resolutionEntry}${failureEntry}`,
+    ...explanationBlocks(finding),
     labelled("Problem", finding.problem),
     ...finding.evidence.flatMap(commandBlocks),
     ...oldProposal.flatMap(([label, source]) => (source === "" ? [] : [labelled(label, source)])),
@@ -220,7 +249,8 @@ function rejectedSection(rejected: readonly Finding[]): string[] {
   if (rejected.length === 0) return [];
   // The id comes first: a title starting with a list or heading marker would be one at the start of a list item.
   const entries = rejected.map((finding) => {
-    const resolution = finding.resolution ? ` [${outcome(finding)}]` : "";
+    const closer = isClosedByExplainer(finding) ? " [closed by the explainer]" : "";
+    const resolution = finding.resolution ? ` [${outcome(finding)}]` : closer;
     const place = firstPlace(finding).map((shown) => ` (${shown})`);
     return `- ${finding.id}: ${inline(finding.title)}${place}: ${inline(finding.status_reason)}${resolution}`;
   });
@@ -254,6 +284,17 @@ function byPriority(left: Finding, right: Finding): number {
 
 const shortId = (finding: Finding): string => finding.id.replace("finding-", "");
 
+/** The lines below an open finding: its explanation in short, or why it has none. */
+function entryNotes(finding: Finding): string[] {
+  const { explanation } = finding;
+  if (explanation === null) {
+    const failure = explainFailure(finding);
+    return failure === null ? [] : [`  - ${failure}`];
+  }
+  const solution = explanation.solutions[explanation.recommended]!;
+  return [`  - Problem: ${inline(explanation.problem)}`, `  - Recommended: ${inline(solution.title)} (effort ${solution.effort})`];
+}
+
 /** The findings as one list per impact, the most valuable first. */
 function priorityLists(findings: readonly Finding[]): string[] {
   return IMPACTS.flatMap((impact) => {
@@ -262,7 +303,8 @@ function priorityLists(findings: readonly Finding[]): string[] {
     const entries = ofImpact.map((finding) => {
       const assessment = finding.gain && finding.complexity ? [`gain ${finding.gain}`, `complexity ${finding.complexity}`] : [];
       const details = [...assessment, ...firstPlace(finding)].join(", ");
-      return `- **${shortId(finding)}** ${inline(finding.title)}${details === "" ? "" : ` (${details})`}`;
+      const entry = `- **${shortId(finding)}** ${inline(finding.title)}${details === "" ? "" : ` (${details})`}`;
+      return [entry, ...entryNotes(finding)].join("\n");
     });
     return [`#### ${impact}`, entries.join("\n")];
   });
@@ -273,13 +315,15 @@ function lineSection(heading: string, findings: readonly Finding[], note: (findi
   return [`## ${heading} (${findings.length})`, findings.map((finding) => `- ${finding.id}: ${inline(finding.title)}${note(finding)}`).join("\n")];
 }
 
-/** The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed; with `sessions` only what these recorded or saw again. */
+/** The findings of `exploration` by phase: what is open to decide on, what is not checked yet, what was closed or settled; with `sessions` only what these recorded or saw again. */
 export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[], { sessions }: { sessions?: readonly string[] } = {}): string {
   // A duplicate's original may be another session's, so states are read against all findings
   const listed = sessions === undefined ? findings : findings.filter((finding) => isSeenBy(finding, sessions));
   const open = listed.filter((finding) => finding.status === "confirmed" && !isResolved(finding, findings));
-  const unjudged = listed.filter((finding) => isJudgementDue(finding, findings));
-  const closed = listed.filter((finding) => finding.resolution === "dropped");
+  const unchecked = listed.filter((finding) => isJudgementDue(finding, findings));
+  // The explainer closes what is not real by rejecting it, without a resolution.
+  const isClosed = (finding: Finding): boolean => finding.resolution === "dropped" || (!finding.resolution && isClosedByExplainer(finding));
+  const closed = listed.filter(isClosed);
   const settled = listed.filter((finding) => finding.resolution && finding.resolution !== "dropped");
   const countOf = (status: Finding["status"]): number => listed.filter((finding) => finding.status === status).length;
 
@@ -287,18 +331,23 @@ export function overviewMarkdown(exploration: Exploration, findings: readonly Fi
     const ofCategory = open.filter((finding) => finding.category === category);
     return [`### ${inline(category)} (${ofCategory.length})`, ...priorityLists(ofCategory)];
   });
-  const withOutcome = (finding: Finding): string => ` (${outcome(finding)})`;
+  const withOutcome = (finding: Finding): string =>
+    finding.resolution ? ` (${outcome(finding)})` : ` (not real, closed by the explainer: ${inline(finding.status_reason)})`;
+  const withFailure = (finding: Finding): string => {
+    const failure = explainFailure(finding);
+    return failure === null ? "" : ` (${failure})`;
+  };
   const blocks = [
     "# Findings",
     labelled("Goal", exploration.goal),
     [
-      `- Scouts: ${listed.length} found, ${unjudged.length} wait for a judge`,
-      `- Judges: ${countOf("confirmed")} confirmed, ${countOf("rejected")} rejected, ${countOf("duplicate")} duplicates`,
+      `- ${listed.length} found, ${unchecked.length} not checked yet`,
+      `- Verdicts: ${countOf("confirmed")} confirmed, ${countOf("rejected")} rejected, ${countOf("duplicate")} duplicates`,
       `- Now: ${open.length} open, ${settled.length} settled, ${closed.length} closed`,
     ].join("\n"),
     `## Open (${open.length})`,
     ...(open.length === 0 ? ["Nothing is open."] : openSections),
-    ...lineSection("Waiting for a judge", unjudged, () => ""),
+    ...lineSection("Not checked yet", unchecked, withFailure),
     ...lineSection("Closed", closed, withOutcome),
     ...lineSection("Settled", settled, withOutcome),
   ];

@@ -16,6 +16,7 @@ const TODAYS_TOOLS: Record<string, string[]> = {
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
   architect: ["read", "grep", "find", "ls", "bash", "map_read", "contract_write", "report_finding", "architect_done"],
   committer: ["read", "grep", "find", "ls"],
+  explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
 const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"];
@@ -60,7 +61,12 @@ test.each([...AGENT_ROLES].filter((role) => !EDITING_ROLES.includes(role)))("vis
   expect(new Set(visible)).toEqual(new Set(TODAYS_TOOLS[role]));
 });
 
-test("every role but the committer is granted report_finding, none feedback", () => {
+test("the explainer is granted neither report_finding nor map_write", () => {
+  expect(threadServerTools("explainer")).not.toContain("report_finding");
+  expect(threadServerTools("explainer")).not.toContain("map_write");
+});
+
+test("every role but the committer and the explainer is granted report_finding, none feedback", () => {
   const rolesWith = (tool: string) => AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool));
   expect(rolesWith("report_finding").sort()).toEqual(["architect", "coder", "documenter", "orchestrator", "reviewer", "scout"]);
   expect(rolesWith("feedback")).toEqual([]);
