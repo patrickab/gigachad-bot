@@ -353,6 +353,27 @@ def test_a_worktree_start_runs_the_thread_in_the_workspace_folder_with_its_conte
     assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
 
 
+def test_the_state_tells_uncommitted_changes_as_they_come_and_go(client, folders):
+    _, worktree = folders
+    git(worktree, "init", "-q")
+    (worktree / ".gitignore").write_text("cache\n")
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "start")
+    thread_id = _start(client, folders)
+
+    def has_changes() -> bool:
+        return client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_uncommitted_changes"]
+
+    (worktree / "cache").touch()
+    assert not has_changes()
+    (worktree / "new.py").touch()
+    assert has_changes()
+    git(worktree, "add", ".")
+    assert has_changes()
+    git(worktree, "commit", "-qm", "work")
+    assert not has_changes()
+
+
 def test_a_thread_that_does_not_start_releases_its_workspace(client, folders, fake_engine, factory, preview):
     fake_engine.create_failure = engine.EngineRejected(400, "bad role")
 
