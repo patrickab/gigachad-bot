@@ -181,7 +181,7 @@ describe("terminal", () => {
   });
 
   test("ending a deleted session ends its processes, removes its folder and reports nothing, and leaves another session's alone", async () => {
-    const harness = await startTerminal();
+    const harness = await startTerminal({}, [], { hangupGraceMs: 500 });
     const otherServer = await startToolServer({ tools: harness.processTools.tools, session: "other-session" as SessionId });
     onCleanUp(() => otherServer.close());
     await otherServer.callTool("terminal", { op: "start", name: "other", command: "exec sleep 61" });
@@ -217,7 +217,7 @@ describe("terminal", () => {
       return secretValue;
     };
     const harness = await startTerminal({ secrets: { resolve } });
-    const starting = callTerminal(harness, { op: "start", name: "late", command: "nohup sleep 65", secrets: { TOKEN: "DEPLOY_TOKEN" } });
+    const starting = callTerminal(harness, { op: "start", name: "late", command: "sleep 65", secrets: { TOKEN: "DEPLOY_TOKEN" } });
     await waitFor("the secret's lookup", () => isSecretAsked || undefined);
 
     await harness.processTools.endSession(TEST_SESSION);

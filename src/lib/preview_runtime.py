@@ -658,6 +658,28 @@ def _running_groups() -> set[int]:
     return {stat[1] for stat in stats if stat is not None and stat[0] != "Z"}
 
 
+def _runs_at_a_glance(group: int) -> bool | None:
+    """Whether *group* still runs, None when only a look at every process of the machine tells: its leader is gone, but
+    a member or a zombie is left."""
+    leader = process_stat(group)
+    if leader is not None and leader[0] != "Z" and leader[1] == group:
+        return True
+    try:
+        os.killpg(group, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return None
+
+
+def _any_runs(groups: list[int]) -> bool:
+    glances = [_runs_at_a_glance(group) for group in groups]
+    if True in glances:
+        return True
+    return None in glances and not _running_groups().isdisjoint(groups)
+
+
 def signal_groups(groups: list[int], signal_number: signal.Signals) -> None:
     for group in groups:
         with suppress(ProcessLookupError):
@@ -668,7 +690,7 @@ def wait_until_gone(groups: list[int], seconds: float) -> bool:
     deadline = time.monotonic() + seconds
     while True:
         reap_children()
-        if _running_groups().isdisjoint(groups):
+        if not _any_runs(groups):
             return True
         if time.monotonic() >= deadline:
             return False

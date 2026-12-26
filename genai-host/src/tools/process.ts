@@ -61,6 +61,8 @@ export type ProcessToolsOptions = {
   pollIntervalMs: number;
   /** Start a new tmux server in its own systemd scope, so restarting genai-host's service does not kill it. */
   isolateFromService: boolean;
+  /** How long the processes of a deleted session have to end after the hangup, before SIGKILL. Default: 3 s. */
+  hangupGraceMs?: number;
 };
 
 export type ProcessTools = {
@@ -549,7 +551,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const processIds = await withDescendants(new Set(paneProcessIds.split("\n").filter(Boolean).map(Number)));
     if (processIds.size === 0) return;
     await tmux(["kill-session", "-t", `=${tmuxSession}`]).catch(logFailure(`ending tmux session ${tmuxSession}`));
-    const hangupSurvivors = await survivorsAfter(processIds, STOP_GRACE_MS);
+    const hangupSurvivors = await survivorsAfter(processIds, options.hangupGraceMs ?? STOP_GRACE_MS);
     hangupSurvivors.forEach(killProcess);
     const killSurvivors = await survivorsAfter(hangupSurvivors, KILL_TIMEOUT_MS);
     if (killSurvivors.size > 0) throw new Error(`processes ${[...killSurvivors].join(", ")} of ${tmuxSession} are still running`);

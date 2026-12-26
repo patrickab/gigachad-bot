@@ -701,7 +701,7 @@ files_matching() {
 unseen_users() {
     local path package root users packages=() roots=" "
     local finds_modules_by_path='\bimport\.meta\.(dir|dirname|url|path|filename)\b|\b__dirname\b|\bimport\([^"'\''`)]'
-    local loads_python_unseen='import_module|parents\[[0-9]\] / "src"|import .*\bSRC\b|"bash", "factory/gates'
+    local loads_python_unseen='import_module|parents\[[0-9]\] / "src"|import .*\bSRC\b|"bash", "factory/gates|tests\.support\.gates'
     for path in "$@"; do
         is_test_path "$path" && continue
         root="$(test_root "$path")"
@@ -961,6 +961,7 @@ step_python() {
     # Each worker has a database of its own (tests/conftest.py).
     selection=("${python_tests[@]}")
     is_single_python_file || selection+=(-n "$worker_count" --dist loadfile)
+    compile_python_once
     measure_suite python
     : "${junit_report:=$TMPDIR/python-tests.xml}"
     # xunit1 names each test's file.
@@ -992,6 +993,16 @@ step_python() {
     fi
     rm -rf "$cache"
     return "$status"
+}
+
+# In a fresh worktree every pytest worker would compile all of src and tests for itself, as all start at once: one
+# collection does it before them. Only pytest writes the tests' bytecode, with its rewritten asserts. An error here is
+# the run's to report.
+compile_python_once() {
+    if [[ $dry_run -eq 1 ]] || is_single_python_file || compgen -G 'tests/__pycache__/*-pytest-*.pyc' >/dev/null; then
+        return 0
+    fi
+    "$python" -m pytest --collect-only -q -p no:cacheprovider "${python_tests[@]}" >/dev/null 2>&1 || true
 }
 
 # Writes the pytest plugin that ends a test, or its fixtures' set-up, after --timeout: pytest has no limit of its own. A

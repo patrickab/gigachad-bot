@@ -19,6 +19,7 @@ from tests.shell import REPOSITORY, environment_with, fake_command
 
 SCRIPT_FILES = ["factory/gates.sh", "factory/suite_times.py", "deploy/lib.sh", "deploy/addresses.json", "compose.yaml"]
 TRAILER_MARK = "gate-reruns: "
+UNUSED_PLUGINS_OFF = "-p no:langsmith_plugin -p no:anyio -p no:asyncio"
 
 PASSING_PYTEST = "def test_passes() -> None: pass\n"
 FAILING_PYTEST = "def test_fails() -> None: assert False\n"
@@ -74,6 +75,8 @@ def repository(tmp_path: Path) -> Path:
         (repository / "src/frontend" / name).touch()
     (repository / ".venv").symlink_to(sys.prefix)
     (repository / ".gitignore").write_text("__pycache__\nnode_modules\n.venv\n")
+    # Loading the installed plugins, which no test here uses, is most of what a run of pytest costs
+    (repository / "pyproject.toml").write_text(f"[tool.pytest.ini_options]\naddopts = '{UNUSED_PLUGINS_OFF}'\n")
     git(repository, "init", "-q", "-b", "master")
     git(repository, "add", "-A")
     return repository
