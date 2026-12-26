@@ -109,7 +109,7 @@ SHORTAGE_POLL_SECONDS = 2.0
 IDLE_SECONDS = 300
 # Unused this long, an ended app is removed.
 REMOVE_SECONDS = 6 * 3600
-# With fewer free ports ended apps are removed early. A preview of this repository takes 5.
+# With fewer free ports ended apps are removed early. A preview of this repository takes 6.
 PORT_RESERVE = 20
 # A claim nobody used for this long is taken back.
 CLAIM_EXPIRY_SECONDS = 1800

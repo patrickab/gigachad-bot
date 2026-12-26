@@ -63,7 +63,8 @@ task_gates:
 # The browser reaches a preview only through the preview gate (`src/backend/preview_gate.py`), which picks it by the port in
 # the path: the frontend is served under `/preview/<port>`, its API base is the gate path of the backend (a path, resolved
 # against the gate's origin in the browser). Every process listens on loopback only, they run agent-written code.
-# genai-host connects to the one shared Pi engine service and binds nothing of the dev genai-host's.
+# genai-host runs a Pi engine of its own in the preview's data folder (`GIGACHAD_ENGINE_DIR`); only a live preview uses the
+# machine's shared one. It binds nothing of the dev genai-host's.
 preview:
   # A task's preview runs in a plain export of the task's code, which has no `node_modules`. A workspace's live preview
   # (src/lib/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.
@@ -93,6 +94,12 @@ preview:
       keeps_running: true
       # The installed framework itself: a running dev server cannot replace its own code.
       restart_on: [src/frontend/next.config.mjs, src/frontend/node_modules/next/package.json]
+    # The diagram service of the previewed code: without it architecture edits go to the main checkout's.
+    - name: c4
+      argv: [node, src/c4/server.ts]
+      ready_url: "http://127.0.0.1:{port.c4}/health"
+      keeps_running: true
+      restart_on: ["src/c4/*", bun.lock]
   # genai-host's tool server.
   extra_ports: [tools]
   # Only the factory's review preview (factory/preview.sh) runs it: a preview gate of its own, whose origin serves the
@@ -125,6 +132,11 @@ preview:
     # Every model call of a preview runs on the mini tier, whoever uses it and whatever is picked in the page (contract
     # preview-model-pin).
     GIGACHAD_PREVIEW_MODEL: *mini_model
+    C4_SERVICE_HOST: 127.0.0.1
+    C4_SERVICE_PORT: "{port.c4}"
+    C4_SERVICE_URL: "http://127.0.0.1:{port.c4}"
+    # A Pi engine of the preview's own, so its threads never reach the owner's session folder.
+    GIGACHAD_ENGINE_DIR: "{data_dir}/engine"
   database: true
   url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
   ready_timeout_s: 180
@@ -146,6 +158,7 @@ preview:
       genai_host: [bun, --cwd, "{worktree_path}/genai-host", --watch, src/server.ts]
       # Watch only the Python packages, like run-backend.sh: src/ also holds node_modules and .next build output.
       backend: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}", --reload, --reload-dir, src/backend, --reload-dir, src/lib, --timeout-graceful-shutdown, "1"]
+      c4: [node, --watch, "{worktree_path}/src/c4/server.ts"]
     # The owner's data: a copy of the development database without uploaded files (and all that references them, in
     # gigachad the share links), which are too big to copy.
     database: copy
@@ -155,12 +168,14 @@ preview:
       GIGACHAD_DEV_USER: "{user}"
       # A preview changes only the threads it created (contract own-threads): the copy holds the real threads' ids.
       GIGACHAD_OWN_THREADS_FILE: "{data_dir}/own-threads.json"
+      # It shows the owner's threads: the shared engine, not one of its own.
+      GIGACHAD_ENGINE_DIR: ""
   # The apps agents claim (src/lib/app_slots.py): warm processes whose code is switched to the claimant's worktree. An
   # agent sees name and description only.
   apps:
     main:
-      description: "The whole gigachad-bot app (chat UI, backend, agent host) with an empty database. Use it to check anything a user sees or does."
-      processes: [genai_host, backend, frontend]
+      description: "The whole gigachad-bot app (chat UI, backend, agent host), filled with a small mounted git repository, a Markdown document and an agent session. Use it to check anything a user sees or does."
+      processes: [genai_host, backend, frontend, c4]
       # Run in the slot, in place, when a lockfile changed.
       sync:
         - when: [src/frontend/package-lock.json, src/frontend/package.json]
@@ -169,6 +184,7 @@ preview:
           run: [bun, install, --frozen-lockfile]
       on_claim:
         - [mkdir, -p, "{data_dir}/tools"]
+        - [env, PYTHONPATH=src, "{repo_path}/.venv/bin/python3", factory/preview_seed.py]
       version:
         file: src/frontend/app/slot-version/route.ts
         content: "export const dynamic = 'force-static'\nexport const GET = () => new Response('{commit}')\n"
