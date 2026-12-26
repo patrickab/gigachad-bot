@@ -58,9 +58,11 @@ Facts:
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/tabs.ts`](../features/navigation/tabs.ts.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
+- [`src/frontend/features/pi/AgentPicker.tsx`](../features/pi/AgentPicker.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
+- [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
@@ -69,7 +71,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHostAccess`](#interface-useHostAccess) | function | ×11 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
+| [`useHostAccess`](#interface-useHostAccess) | function | ×13 | ×12 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
 | [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:77-79` |
 | [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:14-30` |
 | [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:34-49` |
@@ -80,7 +82,7 @@ Facts:
 
 <a id="interface-useHostAccess"></a>
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:82-84` · function · ×11 files · ×10 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:82-84` · function · ×13 files · ×12 uses
 
 ```tsx
 export function useHostAccess(): boolean

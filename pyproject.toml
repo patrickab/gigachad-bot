@@ -19,6 +19,7 @@ dependencies = [
     "gigachad-previews",
     "gigachad-threads",
     "gigachad-host-programs",
+    "anyio>=4",
     "brotli>=1.2",
     "fastapi>=0.139.0",
     "httpx>=0.27",

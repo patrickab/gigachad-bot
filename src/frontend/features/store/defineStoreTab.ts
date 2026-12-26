@@ -30,6 +30,8 @@ export interface StorePage<Entry extends StoreEntry = StoreEntry> {
   nextCursor: string | null
   /** Only when meaningful. */
   total?: number
+  /** One sentence shown above the list, e.g. that one of several sources could not be read. */
+  notice?: string
 }
 
 export interface StoreOption {

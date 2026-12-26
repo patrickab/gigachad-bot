@@ -22,6 +22,7 @@ Facts:
 ## Imported by
 
 - [`packages/harness-bridge/src/pi/catalogue.ts`](catalogue.ts.md)
+- [`packages/harness-bridge/src/pi/launch.ts`](launch.ts.md)
 - [`packages/harness-bridge/src/pi/marks.ts`](marks.ts.md)
 - [`packages/harness-bridge/src/pi/service/eventLog.ts`](service/eventLog.ts.md)
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](service/lifecycle.ts.md)
@@ -39,7 +40,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`writeFileByRename`](#interface-writeFileByRename) | function | ×7 | ×7 |  | `packages/harness-bridge/src/pi/files.ts:58-68` |
-| [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×5 | ×5 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
+| [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×6 | ×6 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
 | [`NEWLINE`](#interface-NEWLINE) | constant | ×4 | ×6 | The byte ending each line of a JSONL file. | `packages/harness-bridge/src/pi/files.ts:16` |
 | [`readBytes`](#interface-readBytes) | function | ×3 | ×4 | Bytes `[start, end)` of `path`; fewer when the file is shorter by now. | `packages/harness-bridge/src/pi/files.ts:47-56` |
 | [`readFileUnlessMissingSync`](#interface-readFileUnlessMissingSync) | function | ×3 | ×3 | As `readFileUnlessMissing`, synchronously. | `packages/harness-bridge/src/pi/files.ts:89-96` |
@@ -60,7 +61,7 @@ export async function writeFileByRename(file: string, content: string): Promise<
 
 <a id="interface-readFileUnlessMissing"></a>
 
-**`readFileUnlessMissing`** · `packages/harness-bridge/src/pi/files.ts:79-86` · function · ×5 files · ×5 uses
+**`readFileUnlessMissing`** · `packages/harness-bridge/src/pi/files.ts:79-86` · function · ×6 files · ×6 uses
 
 ```ts
 export async function readFileUnlessMissing(file: string): Promise<string | undefined>

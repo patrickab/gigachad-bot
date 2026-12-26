@@ -6,7 +6,7 @@
 import type { components } from "../generated/openapi"
 import type {
   Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
-  OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import type { UsageGranularity, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
@@ -48,9 +48,15 @@ export function fetchHarnesses(signal?: AbortSignal): Promise<Harness[]> {
   return dataOf(apiClient.GET("/api/threads/harnesses", { signal }))
 }
 
-/** The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. */
-export function fetchThreadDefaults(cwd: string, signal?: AbortSignal): Promise<ThreadDefaults> {
-  return dataOf(apiClient.GET("/api/threads/defaults", { params: { query: { cwd } }, signal }))
+/** The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a model. */
+export function fetchThreadDefaults(cwd: string, agent?: string | null, signal?: AbortSignal): Promise<ThreadDefaults> {
+  return dataOf(apiClient.GET("/api/threads/defaults", { params: { query: { cwd, agent } }, signal }))
+}
+
+/** What the thread runs on now; rejects with 404 or 400 once its agent was deleted or became invalid. */
+export function fetchThreadConfiguration(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadConfiguration> {
+  const path = { thread_id: threadId }
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/configuration", { params: { path }, signal })) as Promise<ThreadConfiguration>
 }
 
 /** The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. */

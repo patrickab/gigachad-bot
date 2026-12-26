@@ -59,6 +59,8 @@ Facts:
 - [`src/backend/routes/fileviewer.py`](routes/fileviewer.py.md)
 - [`src/backend/routes/histories.py`](routes/histories.py.md)
 - [`src/backend/routes/latex.py`](routes/latex.py.md)
+- [`src/backend/routes/library.py`](routes/library.py.md)
+- [`src/backend/routes/logins.py`](routes/logins.py.md)
 - [`src/backend/routes/machines.py`](routes/machines.py.md)
 - [`src/backend/routes/models.py`](routes/models.py.md)
 - [`src/backend/routes/ocr.py`](routes/ocr.py.md)
@@ -78,7 +80,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×25 | ×129 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:31-39` |
+| [`http_errors`](#interface-http_errors) | function | ×27 | ×132 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:31-39` |
 | [`content_policy`](#interface-content_policy) | function | ×3 | ×5 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:135-140` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:102-104` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:80-88` |
@@ -94,7 +96,7 @@ Facts:
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:31-39` · function · ×25 files · ×129 uses
+**`http_errors`** · `src/backend/http_plumbing.py:31-39` · function · ×27 files · ×132 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]

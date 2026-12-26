@@ -53,8 +53,8 @@ The backend and the other packages of the backend's library reach the database t
 | [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×50 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×14 | ×17 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×14 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
+| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×14 | ×50 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×14 | ×19 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
-| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×49 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×11 | ×33 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`library_pdf`](storage/storage_namespace.py.md#interface-library_pdf) | function | ×6 | ×10 | A PDF in the user's shared library. | `src/lib/storage/storage_namespace.py:69-71` |
 | [`ABSENT`](storage/data_store.py.md#interface-ABSENT) | constant | ×5 | ×9 |  | `src/lib/storage/data_store.py:45` |
@@ -164,6 +164,14 @@ class StorageConflictError(StorageError)
 
 A file changed after the caller read the revision it is trying to save.
 
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×14 files · ×50 uses
+
+```python
+def get_postgres_pool() -> ConnectionPool
+```
+
+Return the process-wide connection pool for Postgres storage.
+
 **`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×14 files · ×19 uses
 
 ```python
@@ -171,14 +179,6 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 ```
 
 Normalize a logical key and reject paths outside the storage root.
-
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×13 files · ×49 uses
-
-```python
-def get_postgres_pool() -> ConnectionPool
-```
-
-Return the process-wide connection pool for Postgres storage.
 
 **`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×11 files · ×33 uses
 

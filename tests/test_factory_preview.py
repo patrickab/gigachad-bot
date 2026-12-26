@@ -43,7 +43,7 @@ from lib.previews.factory_preview import get_preview, start_preview
 from lib.previews.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
 from tests.support.database import database_url_fixture  # noqa: F401
 from tests.support.git import git
-from tests.support.processes import file_server, is_running, requires_proc, still_running
+from tests.support.processes import file_server, free_ports, is_running, requires_proc, still_running
 from tests.support.routes import request_identity, route_client
 
 pytestmark = requires_proc
@@ -53,18 +53,11 @@ WEB = {"name": "web", "argv": SERVER, "ready_url": "http://127.0.0.1:{port.web}/
 SERVED = {"processes": [WEB], "url": "http://127.0.0.1:{port.web}/app?x=1"}
 
 
-def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
-
-
 @pytest.fixture(autouse=True)
 def previews(tmp_path, monkeypatch) -> Path:
     """The scratch state root. Previews take ports from four free ones, and none outlives the test."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
-    first = _free_port()
-    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 4))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(4))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
     yield root
     for directory in root.iterdir() if root.exists() else []:
@@ -306,7 +299,7 @@ def test_state_from_another_boot_or_a_reused_pid_reads_failed_and_stop_leaves_th
 
 
 def test_a_start_fails_when_the_ports_run_out_and_leaves_nothing(tmp_path, previews, monkeypatch):
-    first = _free_port()
+    (first,) = free_ports(1)
     monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 1))
     holder, late = _task(tmp_path, SERVED, "holder01"), _task(tmp_path, SERVED, "late0001")
     start_preview(holder)

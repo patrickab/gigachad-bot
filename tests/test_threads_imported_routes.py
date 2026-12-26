@@ -155,6 +155,7 @@ def test_a_read_only_import_is_listed_and_fetched_from_its_file(fake, client, tm
         "harness": "pi",
         "model": {"harness": "pi", "model": "anthropic/opus", "thinking": "high"},
         "role": None,
+        "agent": None,
         "createdAt": "2026-01-01T10:00:00Z",
         "updatedAt": "2026-01-02T09:00:00Z",
         "status": "idle",

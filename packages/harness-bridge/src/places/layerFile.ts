@@ -19,7 +19,9 @@
 //   no extras); `agentDirEntries`, `agentDirCopies` and `settingsKeys` are validated where they appear; a non-mapping
 //   value stays opaque extras
 // Works with `layer.ts` (the layer shape), `types.ts` (`PlaceError`), `../roles/role` (`Role`, `RoleError`) and
-// `../contract` (tool and thinking-level types, the agent-dir entry and copy rules).
+// `../contract` (tool and thinking-level types, the agent-dir entry and copy rules). `../agents/` shares the
+// thinking levels and the frontmatter split.
+// - an agent file's `---` lines may end in spaces or tabs, those of place and role files may not
 import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import {
@@ -56,7 +58,7 @@ const BUILTIN_TOOLS: Record<BuiltinTool, true> = {
   web_search: true,
   browser: true,
 };
-const THINKING_LEVELS: Record<ThinkingLevel, true> = {
+export const THINKING_LEVELS: Record<ThinkingLevel, true> = {
   off: true,
   minimal: true,
   low: true,
@@ -77,7 +79,7 @@ const COMMAND_SERVER_FIELDS = ["name", "command", "args", "env"];
 const URL_SERVER_FIELDS = ["name", "url", "headers"];
 const HARNESS_CONTEXT_FILES_FIELD = "contextFiles";
 
-type FileKind = "role" | "place";
+type FileKind = "role" | "place" | "agent";
 type Defaults = Role["defaults"];
 type HarnessBlocks = Pick<PlaceLayer, "harnessExtras" | "harnessContextFiles">;
 /** The error a file's issues are thrown as. */
@@ -290,13 +292,14 @@ async function readLayerFields(
 }
 
 /** Split the file into its parsed frontmatter and the body without leading and trailing blank lines. */
-function splitFrontmatter(
+export function splitFrontmatter(
   text: string,
   kind: FileKind,
   invalid: InvalidFileError,
 ): { frontmatter: Record<string, unknown>; body: string } {
   const lines = text.split(/\r?\n/);
-  const isDelimiter = (line: string) => line.replace(/\r$/, "") === FRONTMATTER_DELIMITER;
+  const lineEnd = kind === "agent" ? /[ \t\r]+$/ : /\r$/;
+  const isDelimiter = (line: string) => line.replace(lineEnd, "") === FRONTMATTER_DELIMITER;
   const closingIndex = lines.findIndex((line, index) => index > 0 && isDelimiter(line));
   const hasFrontmatter = lines.length > 0 && isDelimiter(lines[0]!) && closingIndex !== -1;
   if (!hasFrontmatter) {
@@ -679,7 +682,7 @@ function isBuiltinTool(value: string): value is BuiltinTool {
   return Object.hasOwn(BUILTIN_TOOLS, value);
 }
 
-function isThinkingLevel(value: unknown): value is ThinkingLevel {
+export function isThinkingLevel(value: unknown): value is ThinkingLevel {
   return typeof value === "string" && Object.hasOwn(THINKING_LEVELS, value);
 }
 

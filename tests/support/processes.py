@@ -1,15 +1,19 @@
 """Processes that tests start, orphan and watch (package foundation)."""
 
 from collections.abc import Iterator, Mapping
+import errno
 import fcntl
+from functools import cache
 import json
 import os
 from pathlib import Path
+import random
+import socket
 import subprocess
 import sys
 import textwrap
 import time
-from typing import Any
+from typing import IO, Any
 
 import pytest
 
@@ -53,6 +57,48 @@ def server_command(code: str, port: str) -> list[str]:
 def file_server(port: str) -> list[str]:
     """The command of a server of the files in its working directory."""
     return server_command(FILES, port)
+
+
+PORTS_PER_BLOCK = 20
+# Below the ports the kernel gives to any outgoing connection (from 32768), which would take one during a test.
+FIRST_FREE_PORTS = range(20_000, 32_000, PORTS_PER_BLOCK)
+
+
+def free_ports(count: int) -> range:
+    """*count* neighbouring ports nothing uses, `PORTS_PER_BLOCK` at most. Their block stays this process's until it ends,
+    as tests of other workers and runs take theirs meanwhile."""
+    if count > PORTS_PER_BLOCK:
+        raise ValueError(f"{count} ports asked, a block has {PORTS_PER_BLOCK}")
+    for first in random.sample(FIRST_FREE_PORTS, len(FIRST_FREE_PORTS)):
+        ports = range(first, first + count)
+        if _reserve_block(first) and all(_is_free(port) for port in ports):
+            return ports
+    raise RuntimeError(f"no {count} neighbouring ports are free in {FIRST_FREE_PORTS}")
+
+
+@cache
+def _port_locks() -> IO[str]:
+    """One byte per block. Open until the process ends: closing it would release every lock the process holds in it."""
+    return open("/tmp/gigachad-test-ports.lock", "w")
+
+
+def _reserve_block(first: int) -> bool:
+    try:
+        fcntl.lockf(_port_locks(), fcntl.LOCK_EX | fcntl.LOCK_NB, 1, first)
+    except (BlockingIOError, PermissionError):  # another process holds it
+        return False
+    return True
+
+
+def _is_free(port: int) -> bool:
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as error:
+            if error.errno != errno.EADDRINUSE:
+                raise
+            return False
+    return True
 
 
 def is_running(pid: int) -> bool:

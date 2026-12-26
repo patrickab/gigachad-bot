@@ -204,6 +204,7 @@ Facts:
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../features/navigation/useWorktrees.tsx.md)
 - [`src/frontend/features/notebook/notebookSync.ts`](../features/notebook/notebookSync.ts.md)
 - [`src/frontend/features/notebook/useNotebookKernel.ts`](../features/notebook/useNotebookKernel.ts.md)
+- [`src/frontend/features/pi/AgentPicker.tsx`](../features/pi/AgentPicker.tsx.md)
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](../features/pi/BrainstormDiffNotice.tsx.md)
 - [`src/frontend/features/pi/ContextUsagePopover.tsx`](../features/pi/ContextUsagePopover.tsx.md)
 - [`src/frontend/features/pi/FactoryNotices.tsx`](../features/pi/FactoryNotices.tsx.md)
@@ -239,13 +240,21 @@ Facts:
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../features/settings/NetworkMap.tsx.md)
-- [`src/frontend/features/settings/PiPackageGallery.tsx`](../features/settings/PiPackageGallery.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../features/settings/ThemeToggle.tsx.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../features/sharing/ShareButton.tsx.md)
+- [`src/frontend/features/sign-in/SignInControl.tsx`](../features/sign-in/SignInControl.tsx.md)
+- [`src/frontend/features/sign-in/useSignInFlow.ts`](../features/sign-in/useSignInFlow.ts.md)
+- [`src/frontend/features/store/AddConnector.tsx`](../features/store/AddConnector.tsx.md)
+- [`src/frontend/features/store/StoreDetail.tsx`](../features/store/StoreDetail.tsx.md)
+- [`src/frontend/features/store/StoreTabView.tsx`](../features/store/StoreTabView.tsx.md)
+- [`src/frontend/features/store/StoreWindow.tsx`](../features/store/StoreWindow.tsx.md)
+- [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
+- [`src/frontend/features/store/piPackages.tsx`](../features/store/piPackages.tsx.md)
+- [`src/frontend/features/store/useCatalogue.ts`](../features/store/useCatalogue.ts.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../features/threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../features/threads/SecretRequestCard.tsx.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
@@ -275,9 +284,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×135 | ×384 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×60 | ×84 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
-| [`describeError`](#interface-describeError) | function | ×45 | ×61 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
+| [`cn`](#interface-cn) | function | ×139 | ×392 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](#interface-errorMessage) | function | ×60 | ×85 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
+| [`describeError`](#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×55 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
 | [`isModKey`](#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
@@ -292,7 +301,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×135 files · ×384 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×139 files · ×392 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -300,7 +309,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×60 files · ×84 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×60 files · ×85 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -310,7 +319,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×45 files · ×61 uses
+**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×52 files · ×65 uses
 
 ```ts
 export function describeError(error: unknown): string

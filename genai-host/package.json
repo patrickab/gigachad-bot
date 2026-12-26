@@ -12,6 +12,7 @@
     "@earendil-works/pi-coding-agent": "*",
     "@mozilla/readability": "^0.6.0",
     "@silvia-odwyer/photon-node": "0.3.4",
+    "agent-catalogues": "workspace:*",
     "completion-bridge": "workspace:*",
     "harness-bridge": "workspace:*",
     "machine-settings": "workspace:*",

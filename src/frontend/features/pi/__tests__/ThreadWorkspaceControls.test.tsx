@@ -17,7 +17,7 @@ import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, thre
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null,
+  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null, has_uncommitted_changes: false,
 }
 
 const REVIEWED: ThreadWorkspace = { ...OPEN, review: { state: "done", verdict: "approve", findings: ["Missing test", "Typo in header"], has_brief: false } }
@@ -130,6 +130,20 @@ describe("ThreadWorkspaceControls", () => {
     const shownDetails = await screen.findByRole("dialog", { name: "Workspace" })
     expect(actionNames()).toEqual(actions)
     for (const text of details) expect(shownDetails).toHaveTextContent(text)
+  })
+
+  it.each<{ name: string; workspace: ThreadWorkspace; label: string; color: string | null }>([
+    { name: "committed", workspace: { ...OPEN, has_uncommitted_changes: false }, label: "open", color: null },
+    { name: "uncommitted", workspace: { ...OPEN, has_uncommitted_changes: true }, label: "open, uncommitted changes", color: "text-warning" },
+    { name: "uncommitted with a conflict", workspace: { ...OPEN, state: "conflict", has_uncommitted_changes: true }, label: "conflict, uncommitted changes", color: "text-danger" },
+  ])("tells uncommitted changes by color and in words, a conflict's red first: $name", async ({ workspace, label, color }) => {
+    await renderControls(workspace)
+    const trigger = screen.getByRole("button", { name: `Workspace ws/session: ${label}` })
+    const colors = [...trigger.querySelector("svg")!.classList].filter((name) => name === "text-warning" || name === "text-danger")
+    expect(colors).toEqual(color ? [color] : [])
+    openDetails()
+    const details = await screen.findByRole("dialog", { name: "Workspace" })
+    expect(details.textContent?.includes("Uncommitted changes in the worktree")).toBe(workspace.has_uncommitted_changes)
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; readingNote: string }>([

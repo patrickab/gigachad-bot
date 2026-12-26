@@ -26,7 +26,9 @@ Facts:
 - Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost
 - A message without text and images is refused here, before the service is asked
 - Closing the engine ends this connection's run hooks; the service and its sessions keep running
-- `createSession` and `setAgent` with a `toolLimit` call service methods of their own, so an older service rejects `outdated` instead of giving the agent every tool
+- `createSession` and `setAgent` with an MCP server that has `signIn` or `isOnDemand` call service methods of their own, checked before every other choice, so an older service rejects `outdated` instead of reaching the server without its login
+- Otherwise a `toolLimit`, or an MCP server listing `tools`, takes a method of its own, so an older service rejects `outdated` instead of giving the agent every tool
+- The server tool list is checked before `toolLimit` and `afterStep`, since services that know those methods still ignore the list
 - A session with `afterStep` is created through a method of the step hook group, so an older, still busy service rejects `outdated` instead of creating it without the hook
 - A listing's `skip` is sent as the offset cursor the service pages by, so a running service from before the option serves it; the refusal of a bad `skip` happens here
 
@@ -49,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:92-274` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:93-275` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:92-274` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:93-275` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

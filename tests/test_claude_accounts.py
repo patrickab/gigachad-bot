@@ -43,7 +43,6 @@ class Setup:
         self.file = folder / "auth.json"
         self.client = TestClient(app, base_url="http://localhost")
         self.ended: set[str] = set()
-        self.signs_in: dict | None = None
         self.is_online = True
 
     def write(self, **logins: dict) -> None:
@@ -74,11 +73,6 @@ class Setup:
         logins[provider] = _login(login["access"].removeprefix("access-") + "+")
         self.file.write_text(json.dumps(logins))
 
-    async def finish(self, _code: str) -> dict:
-        if self.signs_in is None:
-            raise genai_host.GenaiHostRejected(502, "Anthropic did not accept the code", None)
-        return self.signs_in
-
     def get(self) -> dict:
         answer = self.client.get("/api/claude-accounts", headers=OWNER)
         assert answer.status_code == 200, answer.text
@@ -98,7 +92,6 @@ def setup(postgres_pool: ConnectionPool, tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.setattr(login_sync, "_naming_waits_until", -math.inf)
     monkeypatch.setattr(claude_accounts, "_NAME_PAUSE_SECONDS", 0)
     monkeypatch.setattr(genai_host, "renew_login", made.renew)
-    monkeypatch.setattr(genai_host, "finish_claude_login", made.finish)
     monkeypatch.setattr("backend.identity.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.models.get_postgres_pool", lambda: postgres_pool)
     return made
@@ -161,47 +154,96 @@ def test_an_api_key_and_an_unknown_account_are_refused(setup: Setup) -> None:
     assert setup.read() == {"anthropic": "k", "anthropic@b": "access-b"}
 
 
-def test_a_new_account_waits_until_chosen_unless_it_is_the_only_one(setup: Setup) -> None:
-    setup.write()
-    assert setup.post("sign-in/finish", code="wrong") == 502
-
-    for name, active in (("a", "a"), ("b", "a")):
-        setup.signs_in = _login(name)
-        assert setup.post("sign-in/finish", code="code") == 204
-        assert setup.get()["active"] == active
-
-    setup.signs_in = _login("a++")  # the active account once more
-    assert setup.post("sign-in/finish", code="code") == 204
-    assert setup.read() == {"anthropic": "access-a++", "anthropic@b": "access-b"}
-
-    assert setup.post("remove", account="b") == 204
-    assert setup.get() == {"active": "a", "others": []}
-
-
 def test_the_routes_need_host_access(setup: Setup) -> None:
     setup.write()
     login = {"Tailscale-User-Login": "owner@example.com"}
     assert setup.client.get("/api/claude-accounts", headers=login).status_code == 403
-    assert setup.client.post("/api/claude-accounts/sign-in", headers=login).status_code == 403
+    assert setup.client.post("/api/claude-accounts/switch", json={"account": "b"}, headers=login).status_code == 403
 
 
-def test_a_sign_in_outlasts_a_failing_profile_and_parks_neither_over_a_switch_meanwhile(setup: Setup, monkeypatch) -> None:
-    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+GENAI_HOST_TOKEN = "genai-host-full-token"
+
+
+def _post_login(setup: Setup, body: object, token: str = GENAI_HOST_TOKEN) -> httpx.Response:
+    headers = {"Authorization": f"Bearer {token}"}
+    return setup.client.post("/api/internal/tools/claude-accounts", json=body, headers=headers)
+
+
+@pytest.fixture
+def genai_host_setup(setup: Setup, postgres_pool: ConnectionPool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
+    token_file = tmp_path / "genai-host-token"
+    token_file.write_text(GENAI_HOST_TOKEN)
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
+    monkeypatch.setattr("backend.routes.tool_server.get_postgres_pool", lambda: postgres_pool)
+    return setup
+
+
+@pytest.mark.parametrize(
+    ("held", "posted", "expected"),
+    [
+        pytest.param({"anthropic": "a"}, "b", {"anthropic": "access-a", "anthropic@b": "access-b"}, id="parked"),
+        pytest.param({}, "b", {"anthropic": "access-b"}, id="used without one"),
+        pytest.param({"anthropic": "a"}, "a+", {"anthropic": "access-a+"}, id="used over an older one"),
+    ],
+)
+def test_a_posted_login_is_parked_or_used(genai_host_setup: Setup, held: dict, posted: str, expected: dict) -> None:
+    genai_host_setup.write(**{place: _login(name) for place, name in held.items()})
+    answer = _post_login(genai_host_setup, {"login": _login(posted)})
+    assert answer.status_code == 204, answer.text
+    assert genai_host_setup.read() == expected
+
+
+def test_a_new_account_waits_until_chosen_unless_it_is_the_only_one(genai_host_setup: Setup) -> None:
+    genai_host_setup.write()
+    for name in ("a", "b", "a++"):  # the last is the active account once more
+        assert _post_login(genai_host_setup, {"login": _login(name)}).status_code == 204
+        assert genai_host_setup.get()["active"] == "a"
+    assert genai_host_setup.read() == {"anthropic": "access-a++", "anthropic@b": "access-b"}
+
+    assert genai_host_setup.post("remove", account="b") == 204
+    assert genai_host_setup.get() == {"active": "a", "others": []}
+
+
+def test_a_login_outlasts_a_failing_profile_and_parks_neither_over_a_switch_meanwhile(
+    genai_host_setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    genai_host_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
     failures = iter([True])
 
     def flaky(url: str, **options) -> httpx.Response:
         if next(failures, False):
+            genai_host_setup.write(**{"anthropic": _login("b"), "anthropic@a": _login("a")})  # a switch meanwhile
             raise httpx.ConnectError("offline", request=httpx.Request("GET", url))
-        return setup.profile(url, **options)
-
-    async def finish(_code: str) -> dict:
-        setup.write(**{"anthropic": _login("b"), "anthropic@a": _login("a")})  # a switch during the exchange
-        return _login("a++")
+        return genai_host_setup.profile(url, **options)
 
     monkeypatch.setattr(login_sync.httpx, "get", flaky)
-    monkeypatch.setattr(genai_host, "finish_claude_login", finish)
-    assert setup.post("sign-in/finish", code="code") == 204
-    assert setup.read() == {"anthropic": "access-b", "anthropic@a": "access-a++"}
+    assert _post_login(genai_host_setup, {"login": _login("a++")}).status_code == 204
+    assert genai_host_setup.read() == {"anthropic": "access-b", "anthropic@a": "access-a++"}
+
+
+def test_a_login_that_cannot_be_named_is_refused(genai_host_setup: Setup) -> None:
+    genai_host_setup.write(anthropic=_login("a"))
+    genai_host_setup.is_online = False
+    assert _post_login(genai_host_setup, {"login": _login("b")}).status_code == 502
+    assert genai_host_setup.read() == {"anthropic": "access-a"}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"login": {"type": "oauth", "refresh": "refresh-secret", "expires": 1}}, {"logon": _login("secret")}, ["refresh-secret"]],
+)
+def test_a_malformed_login_is_refused_without_quoting_it(genai_host_setup: Setup, body: object) -> None:
+    genai_host_setup.write(anthropic=_login("a"))
+    answer = _post_login(genai_host_setup, body)
+    assert answer.status_code == 409
+    assert "secret" not in answer.text
+    assert genai_host_setup.read() == {"anthropic": "access-a"}
+
+
+def test_only_genai_host_may_post_a_login(genai_host_setup: Setup) -> None:
+    genai_host_setup.write()
+    assert _post_login(genai_host_setup, {"login": _login("b")}, token="wrong").status_code == 401
+    assert genai_host_setup.read() == {}
 
 
 class Hosts:

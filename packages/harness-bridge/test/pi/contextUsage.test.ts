@@ -101,6 +101,15 @@ function expectAddsUp(breakdown: ContextBreakdown): void {
   expect(sumOfTokens(breakdown.builtinTools.tools ?? [])).toBeLessThanOrEqual(breakdown.builtinTools.tokens);
 }
 
+test("a server whose tools are found on demand counts its name and description alone", async () => {
+  const server = { name: "found-later", description: "Finds notes.", isOnDemand: true, command: "/bin/true", args: [] };
+  const session = await newSession({ ...(await breakdownDefinition()), mcpServers: [server] });
+
+  const { mcpServers } = await engine.contextBreakdown(session);
+
+  expect(mcpServers).toEqual([{ name: server.name, ...estimated((server.name + server.description).length) }]);
+});
+
 test("the breakdown sizes the stored definition's parts, before and after a turn, also with no Pi process", async () => {
   const agent = await breakdownDefinition();
   const session = await newSession(agent);

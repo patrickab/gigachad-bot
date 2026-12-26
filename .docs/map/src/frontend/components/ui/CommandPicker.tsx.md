@@ -56,6 +56,7 @@ Facts:
 - [`src/frontend/features/latex/AddSlide.tsx`](../../features/latex/AddSlide.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../../features/navigation/TabPicker.tsx.md)
+- [`src/frontend/features/pi/AgentPicker.tsx`](../../features/pi/AgentPicker.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
@@ -65,9 +66,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CommandPicker`](#interface-CommandPicker) | function | ×5 | ×5 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
+| [`CommandPicker`](#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
+| [`PickerGroup`](#interface-PickerGroup) | interface | ×5 | ×7 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`FloatingPicker`](#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:429-438` |
-| [`PickerGroup`](#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`useProjectFilter`](#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
 | [`isRemoveRowKey`](#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:91-95` |
 | [`neighbourKey`](#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:98-101` |
@@ -80,7 +81,7 @@ Facts:
 
 <a id="interface-CommandPicker"></a>
 
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×5 files · ×5 uses
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×6 files · ×6 uses
 
 ```tsx
 export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
@@ -96,6 +97,16 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
 
 Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
+<a id="interface-PickerGroup"></a>
+
+**`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:27` · interface · ×5 files · ×7 uses
+
+```tsx
+export interface PickerGroup<T>
+```
+
+Headed section of a picker list, `label` omitted for a list without headings.
+
 <a id="interface-FloatingPicker"></a>
 
 **`FloatingPicker`** · `src/frontend/components/ui/CommandPicker.tsx:429-438` · function · ×4 files · ×4 uses
@@ -105,16 +116,6 @@ export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerLi
 ```
 
 Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`.
-
-<a id="interface-PickerGroup"></a>
-
-**`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:27` · interface · ×4 files · ×6 uses
-
-```tsx
-export interface PickerGroup<T>
-```
-
-Headed section of a picker list, `label` omitted for a list without headings.
 
 <a id="interface-useProjectFilter"></a>
 

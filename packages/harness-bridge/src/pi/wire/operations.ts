@@ -7,7 +7,8 @@
 //   declared method gets a handler is checked when the service registers the group (`service/sessionMethods.ts`)
 // - A group may declare no method: its capabilities then cover what other operations serve
 // - A method of its own exists for what an older service would ignore as an unknown field, so that one rejects
-//   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`
+//   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`, the
+//   `WithConnectors` pair of `SET_AGENT_METHODS`
 // - The inputs and outputs are those of the `Engine` operation of the same name unless noted
 // Loaded into every program that connects: imports nothing of the service.
 import type {
@@ -138,14 +139,25 @@ export const INJECTED_CONTEXT_METHODS = {
 
 export type SetAgentInput = { id: SessionId; agent: AgentDefinition };
 
+/**
+ * The `WithConnectors` pair is `createSession` and `setAgent` of a definition with an `McpServer` that has `signIn` or
+ * `isOnDemand`, whatever else it holds; inputs and outputs as without one.
+ */
 export const SET_AGENT_METHODS = {
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgent"),
+  createSessionWithConnectors: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithConnectors"),
+  setAgentWithConnectors: serviceMethod<SetAgentInput, void>("sessions.setAgentWithConnectors"),
 };
 
-/** `createSession` and `setAgent` of a definition with a `toolLimit`; inputs and outputs as without one. */
+/**
+ * `createSession` and `setAgent` of a definition that limits tools; inputs and outputs as without a limit. The
+ * `WithServerTools` pair is for one with an MCP server listing `tools`, with or without a `toolLimit`.
+ */
 export const TOOL_LIMIT_METHODS = {
   createSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithToolLimit"),
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgentWithToolLimit"),
+  createSessionWithServerTools: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithServerTools"),
+  setAgentWithServerTools: serviceMethod<SetAgentInput, void>("sessions.setAgentWithServerTools"),
 };
 
 export type MoveSessionInput = { id: SessionId; workspace: string };

@@ -15,6 +15,7 @@ import { fileRootPaths, type PiRepository, type SessionRow, type ThreadSummary }
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { PATH_COLLATOR, baseName, isInside, trimSlash } from "@/lib/paths"
 import { cn, compactElapsed } from "@/lib/utils"
+import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS } from "./HostPicker"
 
 /** A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. */
 export interface PiStartDirectory {
@@ -161,7 +162,7 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
     triggerContent={<>
       <span className="max-w-32 truncate text-[13px]">{name ?? "None"}</span>
     </>}
-    triggerClassName="h-8 px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"
+    triggerClassName={COMPOSER_PICKER_TRIGGER_CLASS}
     label="Project"
     placement="below"
     popover={popover}
@@ -200,6 +201,6 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
       onChange(entry.kind === "none" ? null : entry.directory.path)
       return true
     }}
-    panelClassName="w-72 overflow-visible rounded-2xl border-transparent bg-surface shadow-[var(--shadow-md)]"
+    panelClassName={cn(COMPOSER_PICKER_PANEL_CLASS, "overflow-visible")}
   />
 }

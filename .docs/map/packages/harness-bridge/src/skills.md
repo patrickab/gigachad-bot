@@ -25,3 +25,23 @@ A skill is a folder with a `SKILL.md` instruction text. The library is the sourc
 ## Imported by
 
 - [`packages/harness-bridge/src/`](../src.md)
+- [`packages/harness-bridge/src/agents/`](agents.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readSkill`](skills/skills.ts.md#interface-readSkill) | function | ×1 | ×1 | The skill called `name`; `EngineError` `not_found` when the library has none. Its `directory` is its folder under… | `packages/harness-bridge/src/skills/skills.ts:36-45` |
+
+**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:36-45` · function · ×1 files · ×1 uses
+
+```ts
+export async function readSkill(
+  name: string,
+  library = DEFAULT_LIBRARY,
+  deployed = library === DEFAULT_LIBRARY ? DEPLOYED_LIBRARY : library,
+): Promise<Skill>
+```
+
+The skill called `name`; `EngineError` `not_found` when the library has none.
+Its `directory` is its folder under `deployed`, or the library's own while it is not deployed.

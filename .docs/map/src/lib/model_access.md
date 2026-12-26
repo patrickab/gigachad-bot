@@ -44,11 +44,13 @@ Backend routes and other modules of the app reach models through this package, s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×82 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:89-92` |
+| [`ContractModel`](model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×86 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:94-97` |
 | [`ModelProviderStore`](model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
 | [`PromptStore`](model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
 | [`DEFAULT_MODEL_DEFAULTS`](model_access/model_provider_store.py.md#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:30` |
 | [`DEFAULT_PROVIDERS`](model_access/model_provider_store.py.md#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
+| [`Login`](model_access/genai_host.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:280-286` |
+| [`LoginMethod`](model_access/genai_host.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:272` |
 | [`MODEL_DEFAULTS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_DEFAULTS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:17` |
 | [`MODEL_PROVIDERS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_PROVIDERS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:16` |
 | [`MODEL_TAB_ORDER_FILE`](model_access/model_provider_store.py.md#interface-MODEL_TAB_ORDER_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:18` |
@@ -57,6 +59,9 @@ Backend routes and other modules of the app reach models through this package, s
 | [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:61-73` |
 | [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:57` |
 | [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:104-106` |
+| [`SignInFlow`](model_access/genai_host.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:321-329` |
+| [`StoreItemDetail`](model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:389-393` |
+| [`StoreItemPage`](model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:396-399` |
 | [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:190` |
 | [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:34-35` |
 | [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI. | `src/lib/model_access/completions.py:168-187` |
@@ -67,7 +72,7 @@ Backend routes and other modules of the app reach models through this package, s
 | [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_access/model_provider_store.py:44-48` |
 | [`seed_prompts`](model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
 
-**`ContractModel`** · `src/lib/model_access/genai_host.py:89-92` · class · ×4 files · ×82 uses
+**`ContractModel`** · `src/lib/model_access/genai_host.py:94-97` · class · ×4 files · ×86 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -101,6 +106,18 @@ DEFAULT_MODEL_DEFAULTS
 
 ```python
 DEFAULT_PROVIDERS
+```
+
+**`Login`** · `src/lib/model_access/genai_host.py:280-286` · class · ×1 files · ×1 uses
+
+```python
+class Login(ContractModel)
+```
+
+**`LoginMethod`** · `src/lib/model_access/genai_host.py:272` · constant · ×1 files · ×1 uses
+
+```python
+LoginMethod
 ```
 
 **`MODEL_DEFAULTS_FILE`** · `src/lib/model_access/model_provider_store.py:17` · constant · ×1 files · ×1 uses
@@ -161,6 +178,24 @@ SessionSource
 
 ```python
 class SessionTranscript
+```
+
+**`SignInFlow`** · `src/lib/model_access/genai_host.py:321-329` · class · ×1 files · ×3 uses
+
+```python
+class SignInFlow(ContractModel)
+```
+
+**`StoreItemDetail`** · `src/lib/model_access/genai_host.py:389-393` · class · ×1 files · ×3 uses
+
+```python
+class StoreItemDetail(StoreItem)
+```
+
+**`StoreItemPage`** · `src/lib/model_access/genai_host.py:396-399` · class · ×1 files · ×1 uses
+
+```python
+class StoreItemPage(ContractModel)
 ```
 
 **`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:190` · constant · ×1 files · ×1 uses

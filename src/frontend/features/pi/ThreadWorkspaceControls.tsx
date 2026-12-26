@@ -17,7 +17,7 @@
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
-//   the agent is fixing it
+//   the agent is fixing it. Else it is yellow while the worktree holds uncommitted changes, also during a turn; label and details say so
 // - A failed full run names the factory's fix task, which opens in the floating agent window (`features/factory/panel/agentWindow`); without a window host
 //   it is plain text
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
@@ -84,6 +84,7 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
   if (!workspace) return null
 
   const status = workspaceStatus(workspace)
+  const iconColor = status.tone === "error" ? "text-danger" : workspace.has_uncommitted_changes && "text-warning"
   const shownRefusal = refusal?.state === workspace.state ? refusal : null
   const run = async (action: WorkspaceAction) => {
     setPendingAction(action)
@@ -116,8 +117,8 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
   return <div className="flex shrink-0 items-center">
     <PillPopover
       popover={popover}
-      triggerLabel={`Workspace ${workspace.branch}: ${status.label}`}
-      triggerContent={<GitBranch aria-hidden className={cn("h-3.5 w-3.5", status.tone === "error" && "text-danger")} />}
+      triggerLabel={`Workspace ${workspace.branch}: ${status.label}${workspace.has_uncommitted_changes ? ", uncommitted changes" : ""}`}
+      triggerContent={<GitBranch aria-hidden className={cn("h-3.5 w-3.5", iconColor)} />}
       triggerClassName="w-7 shrink-0 justify-center px-0"
       label="Workspace"
       portal="trigger"
@@ -161,6 +162,7 @@ function WorkspaceDetails({ threadId, workspace, isReadOnly, refusal, onRename }
       {refusal && <p role="alert" className="text-danger">{ACTION_LABELS[refusal.action]} refused: {refusal.message}</p>}
       {workspace.state === "landing" && <p>Merging into {workspace.target}…</p>}
       {messageNote && <p>{messageNote}</p>}
+      {workspace.has_uncommitted_changes && <p>Uncommitted changes in the worktree</p>}
       {!isEnded && workspace.behind > 0 && <p>{workspace.behind} commits behind {workspace.target}</p>}
       {conflict && <div>
         <p>Conflicts with {conflict.target} in:</p>

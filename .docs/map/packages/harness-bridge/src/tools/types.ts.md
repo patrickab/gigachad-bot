@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The contract between a consumer's tools, the tool server and the code that starts sessions
-- A second server type for the process that runs the server, which alone can name a session's bound grant
+- A second server type for the process that runs the server, which alone can name all its tools and a session's bound grant
 - Two optional tool fields: a listing per thread (`listingFor`, given role and session, sync or async) and ordered calls within a thread (`inOrder`)
 
 Invariants:
@@ -45,23 +45,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:120-127` |
+| [`ToolGrant`](#interface-ToolGrant) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:122-129` |
 | [`ToolServer`](#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:90-105` |
 | [`FixedToken`](#interface-FixedToken) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:29` |
-| [`RunningToolServer`](#interface-RunningToolServer) | interface | ×1 | ×1 | Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for… | `packages/harness-bridge/src/tools/types.ts:108-111` |
+| [`RunningToolServer`](#interface-RunningToolServer) | interface | ×1 | ×1 | Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for… | `packages/harness-bridge/src/tools/types.ts:108-113` |
 | [`ThreadItemPart`](#interface-ThreadItemPart) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:77-82` |
 | [`Tool`](#interface-Tool) | type | ×1 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:31-45` |
 | [`ToolContext`](#interface-ToolContext) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:49-61` |
 | [`ToolResult`](#interface-ToolResult) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:63-69` |
 | [`ToolServerOptions`](#interface-ToolServerOptions) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:10-27` |
 | [`WakeContext`](#interface-WakeContext) | type | ×1 | ×1 | A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts no… | `packages/harness-bridge/src/tools/types.ts:88` |
-| [`BoundGrant`](#interface-BoundGrant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:113-118` |
+| [`BoundGrant`](#interface-BoundGrant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:115-120` |
 | [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:71-75` |
 | [`ToolListing`](#interface-ToolListing) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/types.ts:47` |
 
 <a id="interface-ToolGrant"></a>
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:120-127` · type · ×2 files · ×3 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:122-129` · type · ×2 files · ×3 uses
 
 ```ts
 export type ToolGrant
@@ -85,13 +85,13 @@ export type FixedToken
 
 <a id="interface-RunningToolServer"></a>
 
-**`RunningToolServer`** · `packages/harness-bridge/src/tools/types.ts:108-111` · interface · ×1 files · ×1 uses
+**`RunningToolServer`** · `packages/harness-bridge/src/tools/types.ts:108-113` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface RunningToolServer extends ToolServer
 ```
 
-Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for its bound grants.
+Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for its tools and bound grants.
 
 <a id="interface-ThreadItemPart"></a>
 
@@ -146,7 +146,7 @@ no turn on an idle session, unless its harness cannot take context while idle.
 
 <a id="interface-BoundGrant"></a>
 
-**`BoundGrant`** · `packages/harness-bridge/src/tools/types.ts:113-118` · type · ×0 files · ×0 uses
+**`BoundGrant`** · `packages/harness-bridge/src/tools/types.ts:115-120` · type · ×0 files · ×0 uses
 
 ```ts
 export type BoundGrant

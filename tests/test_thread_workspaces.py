@@ -153,10 +153,10 @@ class FakeEngine:
         self.cwd_by_thread: dict[str, str] = {}
         self.reading: set[str] = set()
 
-    async def resolve(self, cwd, role, deviations=None) -> engine.Resolution:
+    async def resolve(self, cwd, role, deviations=None, agent=None) -> engine.Resolution:
         return engine.Resolution.model_validate(RESOLVED | {"worktree": self.worktree})
 
-    async def create_thread(self, cwd, deviations, role=engine.CODING_ROLE, title=None) -> engine.ThreadSummary:
+    async def create_thread(self, cwd, deviations, role=engine.CODING_ROLE, title=None, agent=None) -> engine.ThreadSummary:
         if self.create_failure is not None:
             raise self.create_failure
         thread_id = f"thread-{len(self.created)}"
@@ -351,6 +351,27 @@ def test_a_worktree_start_runs_the_thread_in_the_workspace_folder_with_its_conte
     assert not Path(context_file).is_relative_to(worktree)
     assert factory.calls[0] == ("workspaces.open", {"repo": str(repo), "title": "work", "owner": str(user)})
     assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
+
+
+def test_the_state_tells_uncommitted_changes_as_they_come_and_go(client, folders):
+    _, worktree = folders
+    git(worktree, "init", "-q")
+    (worktree / ".gitignore").write_text("cache\n")
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "start")
+    thread_id = _start(client, folders)
+
+    def has_changes() -> bool:
+        return client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["has_uncommitted_changes"]
+
+    (worktree / "cache").touch()
+    assert not has_changes()
+    (worktree / "new.py").touch()
+    assert has_changes()
+    git(worktree, "add", ".")
+    assert has_changes()
+    git(worktree, "commit", "-qm", "work")
+    assert not has_changes()
 
 
 def test_a_thread_that_does_not_start_releases_its_workspace(client, folders, fake_engine, factory, preview):

@@ -17,6 +17,7 @@
   central-worktree-rule), and has the landing watched: one that fails on a conflict goes to the agent (`follow_up` kind
   `fix`) and starts again by itself, so it counts as pending from the click until it is settled
 - A shown `follow_up` names in `waits_for` the sessions that work in the worktree now; only then the engine is asked for them
+- An open workspace says in `has_uncommitted_changes` whether its folder holds uncommitted files, read from git each time
 - Every read reconciles the stored workspace with the factory's (`thread_workspaces.workspace_of`)
 - Outcomes of a review or landing are not pushed: the browser polls `GET`
 - `GET .../diff` answers the workspace's code (its worktree, uncommitted changes included) against where its branch left
@@ -68,11 +69,11 @@ class ThreadWorkspaceState(BaseModel):
 
 
 async def _state_of(pool: ConnectionPool, workspace: ThreadWorkspace | None) -> ThreadWorkspaceState:
-    """*workspace* with the sessions its follow-up waits for and its preview's status."""
+    """*workspace* as the UI shows it, with its preview's status."""
     if workspace is None or workspace.is_ended:
         return ThreadWorkspaceState(workspace=workspace, preview=None)
     preview = await asyncio.to_thread(workspace_preview.status, workspace.id)
-    return ThreadWorkspaceState(workspace=await thread_workspaces.with_working_sessions(pool, workspace), preview=preview)
+    return ThreadWorkspaceState(workspace=await thread_workspaces.as_shown(pool, workspace), preview=preview)
 
 
 @router.get("/{thread_id}/workspace")
@@ -129,7 +130,7 @@ async def _after_preview_change(
         return await _state_of(pool, workspace)
     with http_errors((PreviewError, 503, None)):
         preview = await asyncio.to_thread(change, workspace)
-    return ThreadWorkspaceState(workspace=await thread_workspaces.with_working_sessions(pool, workspace), preview=preview)
+    return ThreadWorkspaceState(workspace=await thread_workspaces.as_shown(pool, workspace), preview=preview)
 
 
 @router.get("/{thread_id}/workspace/diff")

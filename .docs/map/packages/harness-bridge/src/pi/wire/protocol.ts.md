@@ -21,7 +21,7 @@ The wire between a Pi service and its clients: one JSON frame per line over the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceMethod`](#interface-ServiceMethod) | type | ×5 | ×10 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
+| [`ServiceMethod`](#interface-ServiceMethod) | type | ×5 | ×11 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
 | [`LineSplitter`](#interface-LineSplitter) | class | ×3 | ×3 | Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:125-134` |
 | [`CORE_METHODS`](#interface-CORE_METHODS) | constant | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:40-46` |
 | [`ClientFrame`](#interface-ClientFrame) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:67-70` |
@@ -33,12 +33,12 @@ The wire between a Pi service and its clients: one JSON frame per line over the 
 | [`ServiceInfo`](#interface-ServiceInfo) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:48-56` |
 | [`decodeEngineError`](#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:115-119` |
 | [`encodeEngineError`](#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:110-113` |
-| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×48 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-32` |
+| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×52 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-32` |
 | [`EncodedEngineError`](#interface-EncodedEngineError) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:58-65` |
 
 <a id="interface-ServiceMethod"></a>
 
-**`ServiceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:27` · type · ×5 files · ×10 uses
+**`ServiceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:27` · type · ×5 files · ×11 uses
 
 ```ts
 export type ServiceMethod<Input, Output>
@@ -146,7 +146,7 @@ export function encodeEngineError(error: EngineError): EncodedEngineError
 
 <a id="interface-serviceMethod"></a>
 
-**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30-32` · function · ×1 files · ×48 uses
+**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30-32` · function · ×1 files · ×52 uses
 
 ```ts
 export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input, Output>

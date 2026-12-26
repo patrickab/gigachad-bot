@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, mock, spyOn } from "bun:test";
 import type { SessionId } from "harness-bridge";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
@@ -26,6 +26,7 @@ import { failingProof, proofsDir, proofView } from "../central/central.ts";
 import { landHooksDir } from "../task/land-hook.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
+import { taskInboxPath } from "../task/launch.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
@@ -679,9 +680,12 @@ describe("waiting on waves and the wave actions", () => {
 
     await callAction("tasks.retry", { id: cancelled.id });
     await callAction("tasks.retry", { id: blocked.id });
-    // The stand-in never reads its inbox: once it ended, the message goes through a new runner.
+    // The stand-in never reads its inbox: once it ended, the message goes through a new runner. It ends only when the line
+    // is there: a runner that is just exiting holds its lock but counts as gone, which refuses a new message as busy.
+    const sent = callAction("tasks.message", { id: running.id, text: "one more thing" });
+    await until(() => existsSync(taskInboxPath(running.id)));
     writeFileSync(taskRunnerEnd, "");
-    await callAction("tasks.message", { id: running.id, text: "one more thing" });
+    await sent;
     writeFileSync(waveRunnerEnd, "");
     await Promise.all([taskRunner.exited, waveRunner.exited]);
     expect(sentCommands(startRunner)).toEqual([

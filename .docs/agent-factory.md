@@ -165,12 +165,14 @@ flowchart LR
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
   - A run books its cores once, before its first step: it starts its steps through `factory slot --use suite|probe -- bash factory/gates.sh ...`,
-    and every test runner gets the booked cores as workers
+    and every test runner gets the booked cores as workers, in a large run a share of them
     - `suite` when it executes more than half of the test files of the Python tests, the frontend or `packages/agent-factory`, else `probe`
+    - Steps that take longer than 30 minutes, without the wait for cores, are ended as a broken environment (exit 75): a hung one
+      would hold the cores for good
     - No booking: lint, types and openapi alone, `--dry-run`, a `factory` command without `slot`, or `FACTORY_SLOT_HELD` set
       (the factory's own gate runs already hold their cores)
-    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. The test steps one after another
-      took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
+    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. In a `suite` run the Python tests
+      and the packages start after the frontend: all suites at once compete for the cores (figures: the header of `factory/gates.sh`)
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
     with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
@@ -301,7 +303,7 @@ Deeper behavior from here on.
     - a preview runs the task's genai-host, backend and frontend; genai-host on its own ports and token files, without the OMP
       gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
       a preview never restarts or stops
-    - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
+    - its model calls are pinned to the mini tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave's central branch's
     reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range; `start` and `stop` run in a pi-slot borrowed for as long as the preview runs, not in the reviewer's folder
@@ -784,7 +786,7 @@ thread-workspaces).
     - The copying process logs to `database-copy.log` in `$XDG_STATE_HOME/gigachad-bot/factory-previews/live-<workspace id>/`
   - gigachad copies without `assets`, which takes `share_links` along: share links are gone and old uploaded files show
     as missing
-  - gigachad's live preview also runs unpinned models, signs in as the backend's OS user and, through
+  - gigachad's live preview also signs in as the backend's OS user and, through
     `GIGACHAD_OWN_THREADS_FILE`, changes only threads it created; the owner's other threads are read-only there
   - **Only the database is a copy** (and the preview's data directory its own): mounted files and factory actions are
     real, the latter unless the preview was fed with the owner's plans (`factory/preview.sh plans`)

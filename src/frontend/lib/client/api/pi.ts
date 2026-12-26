@@ -1,5 +1,6 @@
-// Pi agent routes: repositories, `@` completion, pasted videos, Pi packages and genai-host settings (`backend/routes/pi.py`).
+// Pi agent routes: repositories, agents, `@` completion, pasted videos, Pi packages and genai-host settings (`backend/routes/pi.py`).
 // - Typed by the backend's schema through `apiClient`; the paste's multipart form comes from a body serializer over a placeholder body
+import type { AgentChoice } from "@/lib/domain/threads"
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm } from "../http/request"
 
@@ -15,6 +16,11 @@ const PI_FILE_LIMIT = 500
 /** Git checkouts directly under `~/git` a Pi session may start in. */
 export async function fetchPiRepositories(): Promise<PiRepository[]> {
   return dataOf(apiClient.GET("/api/pi/repos"))
+}
+
+/** The agents a new thread can start with on the asked host, the owner's own first. */
+export function fetchAgents(signal?: AbortSignal): Promise<AgentChoice[]> {
+  return dataOf(apiClient.GET("/api/pi/agents", { signal }))
 }
 
 /** Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion. */

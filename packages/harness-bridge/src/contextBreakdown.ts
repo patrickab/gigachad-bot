@@ -5,7 +5,8 @@
 //   transcript items itself (`src/pi/service/contextUsage.ts`)
 // - `conversation` is the used tokens minus the definition's parts, floored at 0
 // - Each part is estimated as ceil(characters / 4) of what the definition holds: the system prompt plus each skill's
-//   name and path, each context file's labelled block, the built-in tool names, each MCP server's entry as JSON
+//   name and path, each context file's labelled block, the built-in tool names, each MCP server's entry as JSON; of an
+//   `isOnDemand` server its name and description alone, all the model has of it before it looks for its tools
 // - Pi's context-usage extension reports its numbers as a widget `context_usage` whose one line is the event's JSON
 //   (`readPiContextUsage` takes the widget's `{ lines }`); each part it reports replaces the estimate
 //   (`estimated: false`). Its `system` + `skills` categories are `systemPrompt`; a tool item `mcp__<server>__<tool>`
@@ -30,6 +31,7 @@ import type {
   ContextBreakdown,
   ContextUsage,
   Json,
+  McpServer,
   NamedTokenCount,
   TokenCount,
   TranscriptItem,
@@ -166,10 +168,15 @@ function estimatedParts(definition: SizedDefinition): DefinitionParts {
     builtinTools: { tokens: sumOfTokens(toolRows), estimated: true, ...withRows("tools", largestFirst(toolRows)) },
     mcpServers: definition.mcpServers.map((server) => ({
       name: server.name,
-      ...estimatedTokens(JSON.stringify(server).length),
+      ...estimatedTokens(charactersFromTheStart(server)),
     })),
     ...withRows("skills", estimatedRows(definition.skills.map((skill) => skill.name), skillShares)),
   };
+}
+
+function charactersFromTheStart(server: McpServer): number {
+  if (server.isOnDemand !== true) return JSON.stringify(server).length;
+  return server.name.length + (server.description ?? "").length;
 }
 
 function largestFirst(rows: NamedTokenCount[]): NamedTokenCount[] {

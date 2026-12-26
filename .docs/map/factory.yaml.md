@@ -13,13 +13,14 @@ Provides:
 - Three check stages: quick lint and types after each coder turn in a wave, type checks and affected tests before a session lands, every suite before a wave merges and in the background after a session landed
 - Protection of this file and `.factory/**`: a task whose change touches them gets a round to restore them
 - The processes, ports and environment of a preview, a workspace's live preview and the claimable `main` app
-- The models of the factory's tiers for this repository: Sonnet for small, Opus for mini, big and huge; scouts use small, architects huge, and a coder task names big or the default small
+- The models of the factory's tiers for this repository: a Mistral-hosted DeepSeek flash model for mini, Sonnet for small, Opus for big and huge; scouts use small, architects huge, and a coder task names big or the default small
+- The categories agents and chats may report findings under, replacing the built-in ones
 
 Invariants:
 - The factory reads only the `settings` section from the default branch; hooks, checks and the protected list come from a commit of the branch at hand, such as a task's base commit or a plan's tip
 - `protected` replaces the factory's default list (`.factory/**` alone), so it must name `.factory/**` as well as this file
 - Preview processes listen on loopback only, because they run agent-written code; browsers reach them through a preview gate, the shared one or, for review previews and app slots, one of their own
-- `GIGACHAD_PREVIEW_MODEL` under `live.env` stays a quoted empty string: a bare name is YAML null and invalidates the whole preview section
+- `GIGACHAD_PREVIEW_MODEL` is a YAML alias of the mini tier's model (`&mini_model`): changing the mini tier also changes the model previews run on, and removing the anchor breaks the file
 - Previews keep their own memory store, plugins folder, tokens and tool state in the data directory, so they do not touch the host's
 
 Facts:
@@ -34,7 +35,7 @@ Facts:
 - A task inside a wave merges into the wave's branch on the test files it changed alone; the full suites run once for the wave
 - Exit 75 of the gates blocks a task as an infrastructure problem instead of costing it a round
 - `bun --watch` needs the absolute working directory in the live preview: a relative one breaks on the first reload
-- A live preview works on a copy of the development database without the assets rows and uses real models; a review preview pins one small model
+- A live preview works on a copy of the development database without the assets rows; `live.env` does not override the preview model, which is set in `preview.env`
 
 ## Directory
 

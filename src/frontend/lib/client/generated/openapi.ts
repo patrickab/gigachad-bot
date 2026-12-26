@@ -801,46 +801,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/claude-accounts/sign-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start Claude Sign In
-         * @description Start adding a subscription: the page that shows the code for `sign-in/finish`.
-         */
-        post: operations["start_claude_sign_in_api_claude_accounts_sign_in_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/claude-accounts/sign-in/finish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Finish Claude Sign In
-         * @description Add the subscription signed in to; Pi keeps the one it uses.
-         */
-        post: operations["finish_claude_sign_in_api_claude_accounts_sign_in_finish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/models/reasoning-levels": {
         parameters: {
             query?: never;
@@ -1541,6 +1501,177 @@ export interface paths {
          */
         post: operations["post_logins_api_machines_logins_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Logins */
+        get: operations["get_logins_api_logins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sign In */
+        post: operations["post_sign_in_api_logins_sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-in/{flow}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sign In */
+        get: operations["get_sign_in_api_logins_sign_in__flow__get"];
+        put?: never;
+        post?: never;
+        /** Delete Sign In */
+        delete: operations["delete_sign_in_api_logins_sign_in__flow__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-in/{flow}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sign In Answer */
+        post: operations["post_sign_in_answer_api_logins_sign_in__flow__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logins/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Sign Out */
+        post: operations["post_sign_out_api_logins_sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Items */
+        get: operations["get_items_api_library_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Item */
+        get: operations["get_item_api_library_item_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Install */
+        post: operations["post_install_api_library_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Connector */
+        post: operations["post_connector_api_library_connectors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/items/{installed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Item */
+        delete: operations["delete_item_api_library_items__installed_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2277,6 +2408,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pi/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agents
+         * @description The agents a thread can start with, the owner's own first.
+         */
+        get: operations["get_agents_api_pi_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pi/repos": {
         parameters: {
             query?: never;
@@ -2542,7 +2693,9 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations, and the layer of the model.
+         * @description The harness, model and thinking a new thread of *role* and *agent* in *cwd* starts on without deviations.
+         *
+         *     With the layer that set the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -2888,7 +3041,7 @@ export interface paths {
         };
         /**
          * Get Configuration
-         * @description The thread's role and deviations, and what they resolve to now with where each value comes from.
+         * @description The thread's role, deviations and agent, and what they resolve to now with where each value comes from.
          */
         get: operations["get_configuration_api_threads__thread_id__configuration_get"];
         put?: never;
@@ -3690,7 +3843,7 @@ export interface paths {
         };
         /**
          * Get Thread Config
-         * @description The thread's role and deviations; 404 when it has no record.
+         * @description The thread's role, deviations and agent, null without one; 404 when it has no record.
          */
         get: operations["get_thread_config_api_internal_tools_threads__thread_id__config_get"];
         put?: never;
@@ -3810,6 +3963,26 @@ export interface paths {
         put?: never;
         /** Post Runner */
         post: operations["post_runner_api_internal_tools_runners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/claude-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Claude Account
+         * @description Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses.
+         */
+        post: operations["post_claude_account_api_internal_tools_claude_accounts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4109,6 +4282,26 @@ export interface components {
             slug: string;
             /** Paths */
             paths: string[];
+        };
+        /**
+         * AgentChoice
+         * @description An agent a thread can start with; `origin` tells where an installed one came from.
+         */
+        AgentChoice: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Origin */
+            origin: string | null;
+            /** Issues */
+            issues: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
         };
         /**
          * AnnotationCanvas
@@ -4655,16 +4848,6 @@ export interface components {
             /** Others */
             others: string[];
         };
-        /** ClaudeSignInCode */
-        ClaudeSignInCode: {
-            /** Code */
-            code: string;
-        };
-        /** ClaudeSignInPage */
-        ClaudeSignInPage: {
-            /** Url */
-            url: string;
-        };
         /** CloneBody */
         CloneBody: {
             /** Url */
@@ -4702,6 +4885,13 @@ export interface components {
             input?: string | null;
             /** Output */
             output?: string | null;
+        };
+        /** ConnectorAddress */
+        ConnectorAddress: {
+            /** Url */
+            url: string;
+            /** Name */
+            name?: string | null;
         };
         /**
          * ContextBreakdown
@@ -4808,6 +4998,15 @@ export interface components {
             hide?: components["schemas"]["HiddenItems"] | null;
             /** Contextfiles */
             contextFiles?: string[] | null;
+        };
+        /** DeviceCode */
+        DeviceCode: {
+            /** Code */
+            code: string;
+            /** Url */
+            url: string;
+            /** Expiresat */
+            expiresAt?: string | null;
         };
         /** DialogAnswerBody */
         DialogAnswerBody: {
@@ -5243,7 +5442,7 @@ export interface components {
          *
          *     - `attempt`: 1 or 2 for a fix
          *     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
-         *       `with_working_sessions` for the UI only
+         *       `as_shown` for the UI only
          */
         FollowUp: {
             /**
@@ -5559,6 +5758,34 @@ export interface components {
             /** Extraction Of */
             extraction_of?: string | null;
         };
+        /** Login */
+        Login: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "signed_in" | "signed_out" | "expired";
+            /** Methods */
+            methods: components["schemas"]["LoginMethodChoice"][];
+            /** Cansignout */
+            canSignOut: boolean;
+            /** Note */
+            note: string | null;
+        };
+        /** LoginMethodChoice */
+        LoginMethodChoice: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "key" | "browser" | "device_code";
+            /** Label */
+            label: string;
+        };
         /**
          * Machine
          * @description One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
@@ -5666,6 +5893,23 @@ export interface components {
             mimeType: string;
             /** Data */
             data: string;
+        };
+        /**
+         * MissingLayerIssue
+         * @description A skill, connector or model alias the agent names is not available: it runs without it.
+         */
+        MissingLayerIssue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "missing";
+            /** Layer */
+            layer: string;
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
         };
         /** Model */
         Model: {
@@ -5824,6 +6068,8 @@ export interface components {
          * NewThreadBody
          * @description `model` None starts on what the places resolve for the role; `role` None is the coding role.
          *
+         *     `agent` is an `AgentChoice`'s id, None starts the role alone.
+         *
          *     `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
          */
         NewThreadBody: {
@@ -5834,6 +6080,8 @@ export interface components {
             model?: components["schemas"]["ModelRef"] | null;
             /** Role */
             role?: string | null;
+            /** Agent */
+            agent?: string | null;
             /** Title */
             title?: string | null;
         };
@@ -5841,7 +6089,7 @@ export interface components {
          * NewThreadDefaults
          * @description A new thread's harness, model and thinking, and the layer that set the model.
          *
-         *     The launcher lets the user's most recently used model override a global or role default, never a project's.
+         *     The launcher lets the user's most recently used model override a global or role default, never a project's or an agent's.
          */
         NewThreadDefaults: {
             /** Harness */
@@ -5851,7 +6099,7 @@ export interface components {
             /** Thinking */
             thinking: string | null;
             /** Modelplace */
-            modelPlace: ("global" | "role" | "project" | "thread") | null;
+            modelPlace: ("global" | "role" | "project" | "agent" | "thread") | null;
         };
         /** NewerLogin */
         NewerLogin: {
@@ -6078,20 +6326,25 @@ export interface components {
          * PlaceSource
          * @description harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
          *
-         *     The `thread` place is the thread's deviations, read from no file: it has no `path`.
+         *     The `thread` place is the thread's deviations and the `agent` place the agent named by `id` and `version`: they have
+         *     no `path`.
          */
         PlaceSource: {
             /**
              * Place
              * @enum {string}
              */
-            place: "global" | "role" | "project" | "thread";
+            place: "global" | "role" | "project" | "agent" | "thread";
             /** Path */
             path?: string | null;
             /** Name */
             name?: string | null;
             /** Commit */
             commit?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Version */
+            version?: string | null;
         };
         /** PluginAction */
         PluginAction: {
@@ -6364,6 +6617,15 @@ export interface components {
             percent: number;
             /** Resets In Minutes */
             resets_in_minutes: number | null;
+        };
+        /** QuestionOption */
+        QuestionOption: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description?: string | null;
         };
         /** ReasoningLevels */
         ReasoningLevels: {
@@ -6685,6 +6947,20 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["SecretRequestView"][];
         };
+        /** SelectQuestion */
+        SelectQuestion: {
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "select";
+            /** Options */
+            options: components["schemas"]["QuestionOption"][];
+        };
         /** SendBody */
         SendBody: {
             /** Text */
@@ -6768,6 +7044,70 @@ export interface components {
             /** Context */
             context: boolean;
         };
+        /** SignInAnswer */
+        SignInAnswer: {
+            /** Question */
+            question: string;
+            /** Value */
+            value: string;
+        };
+        /** SignInFlow */
+        SignInFlow: {
+            /** Id */
+            id: string;
+            /** Login */
+            login: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "cancelled";
+            /** Question */
+            question: (components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"]) | null;
+            page: components["schemas"]["SignInPage"] | null;
+            deviceCode: components["schemas"]["DeviceCode"] | null;
+            /** Progress */
+            progress: string | null;
+            /** Error */
+            error: string | null;
+        };
+        /**
+         * SignInIssue
+         * @description A connector of the agent waits for `login` to be signed in.
+         */
+        SignInIssue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sign_in";
+            /** Login */
+            login: string;
+            /** Text */
+            text: string;
+        };
+        /** SignInPage */
+        SignInPage: {
+            /** Url */
+            url: string;
+            /** Message */
+            message?: string | null;
+        };
+        /** SignInRequest */
+        SignInRequest: {
+            /** Login */
+            login: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "key" | "browser" | "device_code";
+        };
+        /** SignOutRequest */
+        SignOutRequest: {
+            /** Login */
+            login: string;
+        };
         /**
          * SkillSummary
          * @description A skill of the user's library, called as `$<name>`.
@@ -6850,6 +7190,96 @@ export interface components {
         StatusResponse: {
             /** Status */
             status: string;
+        };
+        /** StoreBundleContents */
+        StoreBundleContents: {
+            /** Skills */
+            skills: string[];
+            /** Connectors */
+            connectors: string[];
+        };
+        /** StoreEntry */
+        StoreEntry: {
+            /** Kind */
+            kind: string;
+            /** Catalogue */
+            catalogue: string;
+            /** Entry */
+            entry: string;
+        };
+        /** StoreItem */
+        StoreItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "skill" | "connector";
+            /** Catalogue */
+            catalogue: string;
+            /** Entry */
+            entry: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Group */
+            group: string | null;
+            /** Url */
+            url: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "available" | "installed" | "update_available";
+            /** Installedid */
+            installedId: string | null;
+        };
+        /** StoreItemDetail */
+        StoreItemDetail: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "skill" | "connector";
+            /** Catalogue */
+            catalogue: string;
+            /** Entry */
+            entry: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Group */
+            group: string | null;
+            /** Url */
+            url: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "available" | "installed" | "update_available";
+            /** Installedid */
+            installedId: string | null;
+            contains: components["schemas"]["StoreBundleContents"];
+            /** Unapplied */
+            unapplied: components["schemas"]["UnappliedField"][];
+            /** Connection */
+            connection: string | null;
+            /** Logins */
+            logins: string[];
+        };
+        /** StoreItemPage */
+        StoreItemPage: {
+            /** Items */
+            items: components["schemas"]["StoreItem"][];
+            /** Nextcursor */
+            nextCursor: string | null;
+            /** Notice */
+            notice: string | null;
         };
         /**
          * StoredImage
@@ -7026,17 +7456,30 @@ export interface components {
             root: string;
         };
         /**
+         * ThreadAgent
+         * @description The agent of a thread; `name` as it was at the thread's start.
+         */
+        ThreadAgent: {
+            /** Id */
+            id: string;
+            /** Version */
+            version?: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
          * ThreadConfig
-         * @description A thread's role (file `roles/<role>.role.md`) and its deviations.
+         * @description A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
          */
         ThreadConfig: {
             /** Role */
             role: string;
+            agent?: components["schemas"]["ThreadAgent"] | null;
             deviations: components["schemas"]["Deviations"];
         };
         /**
          * ThreadConfiguration
-         * @description A thread's record and what genai-host resolves it to now.
+         * @description A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's.
          */
         ThreadConfiguration: {
             /** Harness */
@@ -7060,6 +7503,9 @@ export interface components {
             layers: components["schemas"]["PlaceSource"][];
             /** Version */
             version: string;
+            agent?: components["schemas"]["ThreadAgent"] | null;
+            /** Issues */
+            issues?: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
             /** Role */
             role: string;
             deviations: components["schemas"]["Deviations"];
@@ -7107,6 +7553,7 @@ export interface components {
             model: components["schemas"]["ModelRef"];
             /** Role */
             role?: string | null;
+            agent?: components["schemas"]["ThreadAgent"] | null;
             /** Createdat */
             createdAt: string;
             /** Updatedat */
@@ -7139,6 +7586,8 @@ export interface components {
         /**
          * ThreadWorkspace
          * @description A thread's factory workspace: its branch, its folder (None once released) and its state.
+         *
+         *     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
          */
         ThreadWorkspace: {
             /** Id */
@@ -7165,6 +7614,11 @@ export interface components {
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
             conflict: components["schemas"]["WorkspaceConflict"] | null;
             follow_up: components["schemas"]["FollowUp"] | null;
+            /**
+             * Has Uncommitted Changes
+             * @default false
+             */
+            has_uncommitted_changes: boolean;
         };
         /**
          * ThreadWorkspaceState
@@ -7321,6 +7775,20 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** TypedQuestion */
+        TypedQuestion: {
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pasted_address" | "secret" | "text";
+            /** Placeholder */
+            placeholder?: string | null;
+        };
         /**
          * UiOnlyPartBody
          * @description harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread).
@@ -7354,6 +7822,28 @@ export interface components {
         UiPartsAnswer: {
             /** Parts */
             parts: components["schemas"]["UiPartView"][];
+        };
+        /** UnappliedField */
+        UnappliedField: {
+            /** Field */
+            field: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * UnappliedFieldIssue
+         * @description A field of the agent has no effect here.
+         */
+        UnappliedFieldIssue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "unapplied";
+            /** Field */
+            field: string;
+            /** Text */
+            text: string;
         };
         /**
          * UnreadableChatMeta
@@ -9348,74 +9838,6 @@ export interface operations {
             };
         };
     };
-    start_claude_sign_in_api_claude_accounts_sign_in_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaudeSignInPage"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    finish_claude_sign_in_api_claude_accounts_sign_in_finish_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClaudeSignInCode"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_reasoning_levels_api_models_reasoning_levels_get: {
         parameters: {
             query: {
@@ -10801,6 +11223,402 @@ export interface operations {
                         [key: string]: components["schemas"]["NewerLogin"];
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_logins_api_logins_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Login"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sign_in_api_logins_sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sign_in_api_logins_sign_in__flow__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sign_in_api_logins_sign_in__flow__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sign_in_answer_api_logins_sign_in__flow__answer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                flow: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_sign_out_api_logins_sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_items_api_library_items_get: {
+        parameters: {
+            query: {
+                kind: string;
+                source?: string | null;
+                query?: string | null;
+                cursor?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_item_api_library_item_get: {
+        parameters: {
+            query: {
+                kind: string;
+                catalogue: string;
+                entry: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_install_api_library_install_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEntry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_connector_api_library_connectors_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorAddress"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreItemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_api_library_items__installed_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                installed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -12501,6 +13319,39 @@ export interface operations {
             };
         };
     };
+    get_agents_api_pi_agents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_repositories_api_pi_repos_get: {
         parameters: {
             query?: never;
@@ -13016,6 +13867,7 @@ export interface operations {
             query: {
                 cwd: string;
                 role?: string;
+                agent?: string | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -15454,6 +16306,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Runner"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claude_account_api_internal_tools_claude_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

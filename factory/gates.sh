@@ -28,12 +28,14 @@
 #   exist, so no test depends on the machine. A refused file is 75, unless FACTORY_TEST_JOBS makes it unneeded
 # - All steps but desktop run in parallel (`run_steps`), agent-factory's suite beside the other packages (`check_packages`), at
 #   low priority (`nice`): the app, its backend and genai-host stay responsive while a check runs
-#   - Measured with the full run on 8 booked cores: in parallel 153 and 163 s, the test steps one after another 185 to 202 s
-#   - Parallel costs about 40 percent more CPU time, and its limit holds it back in 9 of 10 periods instead of 1 of 4
+#   - In a large run (`booking_use`) python and packages start after the frontend, and the suites share the workers
+#     (`share_of_workers`): all suites at once, each with all workers, start about four times as many as there are cores
+#   - Measured with the full run on 12 booked cores, means of 3: all at once 125 s and 1199 CPU seconds, so 111 s and 1026
+#   - Two full runs side by side on 16 cores took 166 s, one after the other 2 times 100 s, but each used 25 percent more CPU
 # - Core budget: a run with a step that needs cores (`needs_cores`) books them once for all its steps: it starts itself
 #   again as `factory slot --use suite|probe -- bash factory/gates.sh --booked-steps` (`run_booked_steps`). That inner run takes the
 #   selection from a file, runs the steps and leaves their exit codes in another; the outer one selects, repairs and
-#   reports. Nothing is booked inside a booking (FACTORY_SLOT_HELD), without a `factory` that has `slot`, or by --dry-run
+#   reports. Steps that hang do not keep the cores (`watch_steps`). Nothing is booked inside a booking (FACTORY_SLOT_HELD), without a `factory` that has `slot`, or by --dry-run
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
 #   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands this output to
@@ -93,8 +95,8 @@
 #   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
 #   line in `set_reached_steps`: merge_gates reuse passes too, so no later run would catch the gap. Python tests run the
 #   factory's CLI and select from the whole tree: any code outside src/desktop counts as read by them (`step_inputs`)
-# - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), without a booking every core of the machine but
-#   one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
+# - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), in a large run a share of them; without a
+#   booking every core of the machine but one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
 #   runs in pytest's own process. Flaky tests, except in a named run: failed pytest tests run once more, alone
 #   (`--last-failed`), vitest and bun retry a failed test once, and their failed test files run once more, alone
 #   (`step_frontend`; `test_package`, which runs every bun suite but named tests). What passes on the rerun passes the step, a `flaky:`
@@ -630,8 +632,7 @@ fill_submodules() {
 
 fill_submodules || exit "$INFRA"
 
-# How many workers a test suite runs on: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10:
-# each of the suites that run side by side starts that many.
+# How many workers a run has for its test suites: a test slot's FACTORY_TEST_JOBS, else every core but one, at most 10.
 test_workers() {
     local cores
     if [[ -n ${FACTORY_TEST_JOBS:-} ]]; then
@@ -643,6 +644,8 @@ test_workers() {
 }
 # The reader's message on stderr is the last line of a run it refuses.
 worker_count="$(test_workers)" || exit "$INFRA"
+# A step's `worker_count` can be a share of it (`share_of_workers`).
+all_workers="$worker_count"
 
 python_bin() {
     if [[ -x .venv/bin/python3 ]]; then
@@ -1442,7 +1445,7 @@ check_packages() {
     for dir in "${@:2}"; do
         [[ -f $dir/package.json ]] || continue
         if [[ $dir == packages/agent-factory ]]; then
-            "$check" "$dir" >"$factory_output" 2>&1 &
+            (worker_count="$(share_of_workers "$dir")"; "$check" "$dir") >"$factory_output" 2>&1 &
             factory_pid=$!
         else
             "$check" "$dir" || status=1
@@ -1870,28 +1873,98 @@ remove_old_logs() {
 logs="$(mktemp -d)"
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
 declare -A pids exit_codes skipped
+# `suite` for a large run, `probe` for any other (`booking_use`). Empty until it is known, and in a named run, which starts
+# everything at once with all workers.
+run_use=""
 start_step() {
     local step=$1
     if has_passed_before "$step"; then
         printf 'passed on these files before, skipped\n' >"$logs/$step"
         (exit 0) &
     else
-        ("step_${step//-/_}") >"$logs/$step" 2>&1 &
+        (worker_count="$(share_of_workers "$step")"; "step_${step//-/_}") >"$logs/$step" 2>&1 &
     fi
     pids[$step]=$!
 }
 wait_for_step() {
+    [[ -z ${exit_codes[$1]:-} ]] || return 0
     exit_codes[$1]=0
     wait "${pids[$1]}" || exit_codes[$1]=$?
 }
 
-# Runs the steps, in the one place that knows their order: side by side, each test runner with all workers. The desktop
-# build comes last: it rewrites next-env.d.ts and .next/types, which the types step reads.
-run_steps() {
-    local step
-    for step in "${steps[@]}"; do
-        [[ $step == desktop ]] || start_step "$step"
+# Whether step $1 of this run has tests to run.
+executes() {
+    [[ " ${steps[*]} " == *" $1 "* ]] && needs_cores "$1"
+}
+
+# Whether this run executes tests of packages/agent-factory.
+executes_agent_factory() {
+    executes packages && [[ -n $(selected_test_files packages/agent-factory) ]]
+}
+
+# How many workers suite $1 (a step, or packages/agent-factory) gets. A small run keeps the runners from competing by its
+# size alone: each has all of them. In a large one python and agent-factory, which run side by side and wait a lot, share
+# them with some overlap, and a short suite beside a long one gets a quarter.
+share_of_workers() {
+    local suite="$1" share="$all_workers"
+    # Named packages run in turn, so each can be the long one.
+    [[ $suite != packages || ${#package_targets[@]} -eq 0 ]] || suite=packages/agent-factory
+    if [[ $run_use == suite ]]; then
+        case "$suite" in
+            python) ! executes_agent_factory || share=$((all_workers * 3 / 5)) ;;
+            packages/agent-factory) ! executes python || share=$((all_workers * 3 / 5)) ;;
+            packages) ! { executes python || executes_agent_factory; } || share=$((all_workers / 4)) ;;
+            genai-host) ! { executes frontend || executes python || executes packages; } || share=$((all_workers / 4)) ;;
+        esac
+    fi
+    printf '%s' "$((share > 0 ? share : 1))"
+}
+
+# How long the steps may take, without the wait for cores. The longest of 7872 recorded runs that passed took 10 minutes.
+STEPS_LIMIT_SECONDS=1800
+
+# Tells this run after the limit to end (`end_hung_run`).
+watch_steps() {
+    local silent_pipe
+    exec {silent_pipe}<> <(:)
+    read -r -t "$STEPS_LIMIT_SECONDS" -u "$silent_pipe" || true
+    kill -USR1 $$
+}
+
+# Ends this run as a broken environment: a step that hangs would hold the booked cores for good, and every other run waits
+# for them. The owner of the run (`own_run`) and the core budget end what the steps started. Keeps the logs, and the output
+# so far of the test runners, which a step's log gets at their end.
+end_hung_run() {
+    local step hung=()
+    for step in "${!pids[@]}"; do
+        ! kill -0 "${pids[$step]}" 2>/dev/null || hung+=("$step")
     done
+    mkdir -p "$kept"
+    find "$logs" "$TMPDIR" -maxdepth 1 -type f \( -path "$logs/*" -o -name 'tmp.*' \) -exec cp -t "$kept" {} + || true
+    printf 'broken environment: %s did not end within %s s (logs: %s)\n' "${hung[*]}" "$STEPS_LIMIT_SECONDS" "$kept" >&2
+    exit "$INFRA"
+}
+
+# Runs the steps, in the one place that knows their order: side by side, but in a large run python and packages start once
+# the frontend, which keeps every core busy, has ended. The desktop build comes last: it rewrites next-env.d.ts and
+# .next/types, which the types step reads.
+run_steps() {
+    local step late=() watcher
+    trap end_hung_run USR1
+    watch_steps &
+    watcher=$!
+    [[ -n $run_use || $dry_run -eq 1 ]] || is_named_run || run_use="$(booking_use)"
+    for step in "${steps[@]}"; do
+        if [[ $run_use == suite && $step =~ ^(python|packages)$ ]] && executes frontend; then
+            late+=("$step")
+        elif [[ $step != desktop ]]; then
+            start_step "$step"
+        fi
+    done
+    if [[ ${#late[@]} -gt 0 ]]; then
+        wait_for_step frontend
+        for step in "${late[@]}"; do start_step "$step"; done
+    fi
     for step in "${steps[@]}"; do
         [[ $step == desktop ]] || wait_for_step "$step"
     done
@@ -1899,6 +1972,8 @@ run_steps() {
         start_step desktop
         wait_for_step desktop
     fi
+    kill "$watcher"
+    wait "$watcher" 2>/dev/null || true
 }
 
 # Whether every named test got to a result of its own, passed or failed.
@@ -2029,17 +2104,19 @@ changed_frontend_tests() {
 selection_file="$TMPDIR/selection" exit_codes_file="$TMPDIR/exit-codes"
 
 # Runs the steps in a run of this script that holds cores (its name in the core budget: `bash factory/gates.sh`). Without
-# that run's exit codes the environment is broken: the message of `factory slot`, which exits 127 then, stays the last line.
+# that run's exit codes the environment is broken: the message of `factory slot`, which exits 127 then, or of that run stays the last line.
 run_booked_steps() {
-    local status=0
-    declare -p steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
+    local status=0 use
+    use="$(booking_use)"
+    is_named_run || run_use="$use"
+    declare -p run_use steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
         checks_python_types checks_python_imports narrowed_steps \
         named_test_arguments test_timeout_seconds python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
-    "${with_machine_file[@]}" ${caller_session:+PI_SESSION_ID="$caller_session"} factory slot --use "$(booking_use)" -- bash factory/gates.sh --booked-steps &
+    "${with_machine_file[@]}" ${caller_session:+PI_SESSION_ID="$caller_session"} factory slot --use "$use" -- bash factory/gates.sh --booked-steps &
     wait $! || status=$?
     [[ ! -f $exit_codes_file ]] || return 0
-    [[ $status -eq 127 ]] || printf 'broken environment: the booked steps broke off with exit code %s\n' "$status" >&2
+    [[ $status -eq 127 || $status -eq $INFRA ]] || printf 'broken environment: the booked steps broke off with exit code %s\n' "$status" >&2
     exit "$INFRA"
 }
 

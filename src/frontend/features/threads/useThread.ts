@@ -5,14 +5,27 @@
 // - `useThreadCapabilities` is what features gate on, never a harness name: the thread's harness's set from the catalog
 // - `useThreadSelector` reads one part of the live state: a view's chrome (header, composer) that reads only its status and
 //   summary does not re-render per streamed delta, only the part that reads the transcript does
-import { useEffect, useMemo, useSyncExternalStore } from "react"
+// - `useThreadConfiguration` is no live state: no event tells that an agent's issues changed, so a view reads them when it shows them
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useLoaded } from "@/hooks/useLoaded"
 import {
   ApiError, answerThreadDialog, archiveThread, forkListedThread, interruptThread, pinThread, putThreadModel,
-  removeThreadTurn, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
+  fetchThreadConfiguration, removeThreadTurn, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
   type Capability, type CheckpointId, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode, type ThreadSummary,
-  type PendingMessage, type TakenBackMessage, type TurnId,
+  type PendingMessage, type TakenBackMessage, type ThreadId, type TurnId,
 } from "@/lib/client"
 import { useHarnesses } from "./threadLists"
+
+/** A new function per call, as `useLoaded` reads again for a new one. */
+const newConfigurationRead = () => (threadId: ThreadId) => fetchThreadConfiguration(threadId)
+
+/** The thread's configuration, read on mount and by `readAgain`; undefined meanwhile, after a failure and for a null id. */
+export function useThreadConfiguration(threadId: ThreadId | null) {
+  const [read, setRead] = useState(newConfigurationRead)
+  const { value: configuration, error } = useLoaded(threadId, read)
+  const readAgain = useCallback(() => setRead(newConfigurationRead), [])
+  return { configuration, error, readAgain }
+}
 
 export interface ThreadActions {
   send: (text: string, images?: OutgoingImage[], mode?: SendMode) => Promise<void>

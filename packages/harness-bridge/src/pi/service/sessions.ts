@@ -35,13 +35,15 @@
 //   dialog asked during the start still belongs to the turn and can be answered. Who calls `liveSessionHoldingFile`
 //   under a lock of its own (`recordedChange.ts`) has to ask Pi something before it lets that lock go
 // - Outside writes: before each turn, a live session whose file holds entries its Pi does not (another writer
-//   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before
+//   appended them) is closed, so the turn starts a new Pi process that loads the file. So is one holding a stdio
+//   server's key the owner has replaced since. As each turn ends, before
 //   `turn.ended` and before it stops running, entries another writer appended while it ran give a `warning` notice
 //   (`addNotice`); a look that fails (Pi gone) goes to stderr and never holds the turn's end. Nothing is ever
 //   rewritten, so no entry of either writer is lost
 // - A session's `LiveSession` (Pi process, kept conversation, active turn) is held only while its process lives; the
 //   transcript and turn results are read from it while a turn runs, from the file otherwise (so another writer's
 //   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
+// - Each Pi process gets its own access to the MCP servers with a sign-in (`connectorRelay.ts`), closed once it is gone
 // - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
 //   `onTurnStarting` (called synchronously as a turn is handed to its Pi process),
 //   `liveSessionOf` (the running Pi process, if any), `liveSessionOfRunningTurn` (the running turn's, waited for while
@@ -77,15 +79,17 @@ import {
 } from "harness-bridge";
 
 import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
+import { piConnectorLogins } from "../connectorLogins";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
-import { sessionLaunchPaths } from "../launch";
+import { isLaunchedSystemPrompt, sessionLaunchPaths } from "../launch";
 import { readMarks } from "../marks";
 import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, transcriptPage, type Conversation } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type CreateSessionInput, type ListOptions } from "../wire/operations";
+import { ConnectorRelay, type ConnectorSession } from "./connectorRelay";
 import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
@@ -131,6 +135,8 @@ export class Sessions {
   private readonly liveSessions = new Map<SessionId, LiveSession>();
   /** Per live session, settles once its Pi is past its start-up: it answered its first request, or is gone. */
   private readonly startUpsDone = new WeakMap<LiveSession, Promise<unknown>>();
+  /** Per live session, its Pi process's access to the servers with a sign-in. */
+  private readonly connectorSessions = new WeakMap<LiveSession, ConnectorSession>();
   private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
   private readonly liveSessionListeners: ((live: LiveSession) => void)[] = [];
   private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
@@ -139,6 +145,7 @@ export class Sessions {
   /** Keyed on the parsed entries the file cache answers, so each lives exactly as long as they do. */
   private readonly storedConversations = new WeakMap<readonly PiEntry[], Conversation>();
   private readonly sessionDeletedListeners: ((id: SessionId) => void)[] = [];
+  private readonly connectorRelay: ConnectorRelay;
 
   constructor(
     private readonly api: ServiceApi,
@@ -146,7 +153,10 @@ export class Sessions {
     private readonly models: ModelList,
   ) {
     api.addBusyCheck(() => this.runningTurns.size > 0);
+    this.connectorRelay = new ConnectorRelay(piConnectorLogins({ agentDir: api.agentDir }));
     api.onStop(() => this.closeAll());
+    // After the Pi processes, which end their MCP sessions through it as they close.
+    api.onStop(() => this.connectorRelay.close());
     this.addTranscriptItems((id) => this.noticesBySession.get(id) ?? []);
   }
 
@@ -316,14 +326,15 @@ export class Sessions {
   }
 
   /**
-   * The session's live session, restarted first when another writer appended to its file since its Pi loaded it, started
-   * when none runs. Call it holding the writer lock with no turn running; `writeThroughPi` takes that lock itself.
+   * The session's live session, restarted first when another writer appended to its file since its Pi loaded it or a
+   * stdio server's key was replaced, started when none runs. Call it holding the writer lock with no turn running; `writeThroughPi` takes that lock itself.
    */
   async liveSessionHoldingFile(id: SessionId): Promise<LiveSession> {
     const live = this.liveSessionOf(id);
     if (live !== undefined) {
       await live.takeOutsideEntries();
-      if (live.isBehindFile) await live.close();
+      const hasReplacedKeys = await this.connectorSessions.get(live)?.hasReplacedKeys();
+      if (live.isBehindFile || hasReplacedKeys) await live.close();
     }
     return this.liveSessionStarted(id);
   }
@@ -463,15 +474,23 @@ export class Sessions {
     const live = this.liveSessionOf(id);
     if (live !== undefined) return live;
     const session = await this.catalogue.get(id);
+    const setup = await this.setupOf(id);
+    const connectors = this.connectorRelay.openSession();
     const started = await LiveSession.start(
       this.api,
       this.sessionFiles,
       session,
-      await this.setupOf(id),
+      setup,
+      connectors,
       (own, key) => this.takeOwnTurn(own, key),
-    );
+    ).catch((error: unknown) => {
+      connectors.close();
+      throw error;
+    });
     this.liveSessions.set(id, started);
+    this.connectorSessions.set(started, connectors);
     void started.exited.then(() => {
+      connectors.close();
       // The next process of the session can be held here by now.
       if (this.liveSessions.get(id) === started) this.liveSessions.delete(id);
     });
@@ -503,6 +522,11 @@ export class Sessions {
   /** Stores `agent` as the session's setup, read at its next Pi process start. */
   storeSetup(id: SessionId, agent: AgentDefinition): Promise<void> {
     return writeSetup(this.api.stateDir, id, agent);
+  }
+
+  /** Whether the session's Pi process was last launched with `systemPrompt`. */
+  isLaunchedSystemPrompt(id: SessionId, systemPrompt: string): Promise<boolean> {
+    return isLaunchedSystemPrompt(this.api.stateDir, id, systemPrompt);
   }
 
   /** The session's facts on disk, as `ServiceApi.withSessionWriter` takes them; `not_found` when there is none. */

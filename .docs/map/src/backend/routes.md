@@ -2,9 +2,9 @@
 
 The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 
-Through these routes the browser works with stored data, files on the host, agent threads (conversations with coding agents) and the agent factory, which runs coding agents in the background. One file, `tool_server.py`, serves genai-host, the service through which agent threads are started and get their tools, instead of the browser. The routes check access and translate requests and errors; most rules and storage belong to the backend's libraries and the services behind them.
+Through these routes the browser works with stored data, files on the host, agent threads (conversations with coding agents), sign-ins to services that need a login, the store of installable agents, skills and connectors, and the agent factory, which runs coding agents in the background. One file, `tool_server.py`, serves genai-host, the service through which agent threads are started and get their tools, instead of the browser. The routes check access and translate requests and errors; most rules and storage belong to the backend's libraries and the services behind them.
 
-Most routes get stores limited to the requesting user, and the access checks on threads and files, from `deps.py`. Areas that run code on the host, such as terminals, notebooks, plugins and the factory, also need a login with host access; guests with a share link need no login and reach one resource. The route then calls a library or service and answers, while `sync.py` streams which stored resources changed, so that a device fetches the content again through the resource's own route. When a service behind the backend fails, `upstream.py` turns the error into an HTTP answer unless the route handles it itself, as the repository map proxy does, or the service's client library raises an error of its own, as for the diagram service, whose errors the app maps in `server.py`.
+Most routes get stores limited to the requesting user, and the access checks on threads and files, from `deps.py`. Areas that run code on the host or hold logins, such as terminals, notebooks, plugins, the factory, sign-in and the store, also need a login with host access; guests with a share link need no login and reach one resource. The route then calls a library or service and answers, while `sync.py` streams which stored resources changed, so that a device fetches the content again through the resource's own route. When a service behind the backend fails, `upstream.py` turns the error into an HTTP answer unless the route handles it itself, as the repository map proxy does, or the service's client library raises an error of its own, as for the diagram service, whose errors the app maps in `server.py`.
 
 ## Boundaries
 
@@ -51,6 +51,8 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |
 | [`jupyter.py`](routes/jupyter.py.md)                   | Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server. |
 | [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
+| [`library.py`](routes/library.py.md)                   | `/api/library`: the store of agents, skills and connectors (contract library-http). Host access only. |
+| [`logins.py`](routes/logins.py.md)                     | `/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only. |
 | [`machines.py`](routes/machines.py.md)                 | HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts. |
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
@@ -66,7 +68,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`theme.py`](routes/theme.py.md)                       | Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme. |
 | [`thread_workspace.py`](routes/thread_workspace.py.md) | HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge. |
 | [`threads.py`](routes/threads.py.md)                   | The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket. |
-| [`tool_server.py`](routes/tool_server.py.md)           | Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging. |
+| [`tool_server.py`](routes/tool_server.py.md)           | Internal API giving genai-host what only the backend has: secrets, widgets, plugins, thread settings, merging, logins. |
 | [`upstream.py`](routes/upstream.py.md)                 | Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape. |
 | [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats. |
 

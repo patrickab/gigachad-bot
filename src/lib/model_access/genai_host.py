@@ -7,8 +7,11 @@
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
 - Provides `renew_login`: Pi renews one of its logins ahead of time, for the exchange between hosts (`lib.machine_sync.login_sync`)
-- Provides `start_claude_login` and `finish_claude_login`: the sign-in to a further Claude subscription
-  (`lib.machine_sync.claude_accounts`)
+- Provides the sign-in calls (`list_logins`, `start_login_flow`, `login_flow`, `answer_login_flow`, `cancel_login_flow`,
+  `sign_out`): genai-host's `/logins` routes (contract sign-in). An answered value travels only in the request body
+- Provides the store's calls (`library_items`, `library_item`, `install_library_item`, `add_library_connector`,
+  `remove_library_item`): genai-host's `/library/*` routes (contract library-http); installing downloads, so they wait
+  longer than other calls
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
@@ -27,11 +30,11 @@ import logging
 import os
 from pathlib import Path
 import time
-from typing import Literal
-from urllib.parse import urlencode
+from typing import Annotated, Literal
+from urllib.parse import quote, urlencode
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
@@ -52,6 +55,8 @@ from lib.foundation.upstream import (
 DEFAULT_URL = address("development", "genaiHost").url
 # A genai-host answer slower than this is logged, so a stall names its call.
 SLOW_SECONDS = 5.0
+# Above the 90 s after which genai-host ends a download of the store itself.
+LIBRARY_TIMEOUT_SECONDS = 120.0
 
 logger = logging.getLogger(__name__)
 LABEL = "genai-host"
@@ -264,29 +269,162 @@ async def renew_login(provider: str, min_validity: timedelta) -> None:
     await send_request("POST", "/logins/renew", json=body)
 
 
-_SIGN_IN_TIMEOUT_SECONDS = 40.0
-"""Longer than the 30 s Pi gives Anthropic: the code works once, so a late login must still arrive."""
+LoginMethod = Literal["key", "browser", "device_code"]
 
 
-class StartedSignIn(ContractModel):
+class LoginMethodChoice(ContractModel):
+    method: LoginMethod
+    label: str
+
+
+class Login(ContractModel):
+    id: str
+    label: str
+    state: Literal["signed_in", "signed_out", "expired"]
+    methods: list[LoginMethodChoice]
+    can_sign_out: bool
+    note: str | None
+
+
+class _Question(ContractModel):
+    id: str
+    message: str
+
+
+class TypedQuestion(_Question):
+    type: Literal["text", "secret", "pasted_address"]
+    placeholder: str | None = None
+
+
+class QuestionOption(ContractModel):
+    id: str
+    label: str
+    description: str | None = None
+
+
+class SelectQuestion(_Question):
+    type: Literal["select"]
+    options: list[QuestionOption]
+
+
+class SignInPage(ContractModel):
     url: str
+    message: str | None = None
 
 
-class FinishedSignIn(ContractModel):
-    login: dict[str, JsonValue] = Field(repr=False)
+class DeviceCode(ContractModel):
+    code: str
+    url: str
+    expires_at: str | None = None
 
 
-async def start_claude_login() -> str:
-    """The page that signs in to a Claude subscription and shows the code for `finish_claude_login`."""
-    return (await _request("POST", "/logins/claude/start", StartedSignIn)).url
+class SignInFlow(ContractModel):
+    id: str
+    login: str
+    state: Literal["running", "done", "failed", "cancelled"]
+    question: Annotated[TypedQuestion | SelectQuestion, Field(discriminator="type")] | None
+    page: SignInPage | None
+    device_code: DeviceCode | None
+    progress: str | None
+    error: str | None
 
 
-async def finish_claude_login(code: str) -> dict[str, JsonValue]:
-    """The login the started sign-in ends with. Secret."""
-    answer = await _request(
-        "POST", "/logins/claude/finish", FinishedSignIn, json={"code": code}, timeout=_SIGN_IN_TIMEOUT_SECONDS
-    )
-    return answer.login
+def _flow_path(flow_id: str) -> str:
+    return f"/logins/sign-in/{quote(flow_id, safe='')}"
+
+
+async def list_logins(kind: str | None) -> list[Login]:
+    """Everything that can be signed in to, of one *kind* or all."""
+    params: dict[str, str | int] | None = None if kind is None else {"kind": kind}
+    return await _request("GET", "/logins", list[Login], params=params)
+
+
+async def start_login_flow(login: str, method: LoginMethod) -> SignInFlow:
+    return await _request("POST", "/logins/sign-in", SignInFlow, json={"login": login, "method": method})
+
+
+async def login_flow(flow_id: str) -> SignInFlow:
+    return await _request("GET", _flow_path(flow_id), SignInFlow)
+
+
+async def answer_login_flow(flow_id: str, question_id: str, value: str) -> SignInFlow:
+    body = {"question": question_id, "value": value}
+    return await _request("POST", f"{_flow_path(flow_id)}/answer", SignInFlow, json=body)
+
+
+async def cancel_login_flow(flow_id: str) -> None:
+    await send_request("DELETE", _flow_path(flow_id))
+
+
+async def sign_out(login: str) -> None:
+    await send_request("POST", "/logins/sign-out", json={"login": login})
+
+
+StoreKind = Literal["agent", "skill", "connector"]
+
+
+class StoreItem(ContractModel):
+    kind: StoreKind
+    catalogue: str
+    entry: str
+    name: str
+    description: str
+    source: str
+    group: str | None
+    url: str | None
+    state: Literal["available", "installed", "update_available"]
+    installed_id: str | None
+
+
+class StoreBundleContents(ContractModel):
+    skills: list[str]
+    connectors: list[str]
+
+
+class UnappliedField(ContractModel):
+    field: str
+    text: str
+
+
+class StoreItemDetail(StoreItem):
+    contains: StoreBundleContents
+    unapplied: list[UnappliedField]
+    connection: str | None
+    logins: list[str]
+
+
+class StoreItemPage(ContractModel):
+    items: list[StoreItem]
+    next_cursor: str | None
+    notice: str | None
+
+
+async def library_items(kind: str, source: str | None, query: str | None, cursor: str | None) -> StoreItemPage:
+    """One page of the store's items of *kind*."""
+    optional = {"source": source, "query": query, "cursor": cursor}
+    params: dict[str, str | int] = {"kind": kind}
+    params.update({name: value for name, value in optional.items() if value is not None})
+    return await _request("GET", "/library/items", StoreItemPage, params=params, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail:
+    params: dict[str, str | int] = {"kind": kind, "catalogue": catalogue, "entry": entry}
+    return await _request("GET", "/library/item", StoreItemDetail, params=params, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def install_library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail:
+    body = {"kind": kind, "catalogue": catalogue, "entry": entry}
+    return await _request("POST", "/library/install", StoreItemDetail, json=body, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def add_library_connector(url: str, name: str | None) -> StoreItemDetail:
+    body = {"url": url} if name is None else {"url": url, "name": name}
+    return await _request("POST", "/library/connectors", StoreItemDetail, json=body, timeout=LIBRARY_TIMEOUT_SECONDS)
+
+
+async def remove_library_item(installed_id: str) -> None:
+    path = f"/library/items/{quote(installed_id, safe='')}"
+    await send_request("DELETE", path, timeout=LIBRARY_TIMEOUT_SECONDS)
 
 
 async def running_terminal(thread_id: str) -> RunningTerminal | None:

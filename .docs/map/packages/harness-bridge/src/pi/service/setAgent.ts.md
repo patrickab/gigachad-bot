@@ -4,17 +4,22 @@ Replaces a session's agent setup, such as its prompt and tools, for the Pi proce
 
 Consumes:
 - The same definition check that creating a session uses
+- The system prompt file the session's last launch wrote, to see whether a context file's text changed since
 
 Provides:
 - A stored setup that every Pi process started afterwards loads
+- An idle process never serves another turn with outdated context file texts once the setup is replaced, even by an equal one
+- The service methods for `createSession` and `setAgent` of a definition with a connector's server
 
 Invariants:
 - Nothing is stored before the session and the definition passed their checks, so a refusal keeps the old setup
 
 Facts:
-- An idle Pi process is closed only when the new setup differs from the stored one in more than `extras.agentDirFiles`: copied files can change with every turn of a terminal Pi and would cold-start the session each time
+- An idle Pi process is closed only when the new setup differs from the stored one in more than `extras.agentDirFiles`, or the resolved system prompt differs from the launched one: copied files can change with every turn of a terminal Pi and would cold-start the session each time
+- Comparing definitions alone misses an edited context file, since a definition holds only its path
 - A process running a turn keeps its old setup and is not closed by this change when the turn ends
 - A terminal Pi holding the session does not refuse the change, since the session file is not written
+- Connector definitions have methods of their own so that an older service rejects them `outdated` instead of ignoring `signIn` and reaching the server without the login
 
 ## Directory
 
@@ -37,16 +42,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:52` |
-| [`replaceSetup`](#interface-replaceSetup) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:36-43` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:60` |
+| [`replaceSetup`](#interface-replaceSetup) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:38-49` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/setAgent.ts:52` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/setAgent.ts:60` · unknown · ×1 files · ×1 uses
 
 <a id="interface-replaceSetup"></a>
 
-**`replaceSetup`** · `packages/harness-bridge/src/pi/service/setAgent.ts:36-43` · function · ×1 files · ×1 uses
+**`replaceSetup`** · `packages/harness-bridge/src/pi/service/setAgent.ts:38-49` · function · ×1 files · ×2 uses
 
 ```ts
 export async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentInput): Promise<void>

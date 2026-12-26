@@ -12,6 +12,8 @@ interface LoadedPages {
   pageCount: number
   nextCursor: string | null
   total?: number
+  /** The latest page's that had one. */
+  notice?: string
 }
 
 const NO_PAGES: LoadedPages = { entries: [], pageCount: 0, nextCursor: null }
@@ -31,6 +33,7 @@ async function loadPages(search: StoreTab["search"], request: { query: string; f
     pageCount: loaded.pageCount + 1,
     nextCursor: page.nextCursor,
     total: page.total,
+    notice: page.notice ?? loaded.notice,
   }
   return loadPages(search, request, extended, pageTarget)
 }
@@ -94,6 +97,7 @@ export function useCatalogue(search: StoreTab["search"], query: string, filter: 
   const catalogue = current && {
     entries: current.pages.entries,
     total: current.pages.total,
+    notice: current.pages.notice,
     hasMore: current.pages.nextCursor !== null,
     error: current.error,
   }

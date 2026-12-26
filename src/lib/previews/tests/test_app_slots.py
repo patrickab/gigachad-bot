@@ -11,7 +11,6 @@ import os
 from pathlib import Path
 import shutil
 import signal
-import socket
 import subprocess
 import threading
 import time
@@ -25,7 +24,7 @@ from lib.previews import app_slots, preview_runtime
 from lib.previews.app_slots import apps, claim, maintain, refresh, release, remove, snapshot
 from lib.previews.preview_runtime import PreviewError
 from tests.support.git import git
-from tests.support.processes import SERVE, file_server, requires_proc, server_command
+from tests.support.processes import SERVE, file_server, free_ports, requires_proc, server_command
 
 pytestmark = requires_proc
 
@@ -68,10 +67,7 @@ def slots(tmp_path, monkeypatch):
     monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
     monkeypatch.setattr(app_slots, "POLL_SECONDS", 0.02)
     monkeypatch.setattr(app_slots, "PORT_RESERVE", 0)
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        first = probe.getsockname()[1]
-    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", range(first, first + 8))
+    monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(8))
     yield
     for state in app_slots._states():
         remove(state.task_id)

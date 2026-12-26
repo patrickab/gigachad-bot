@@ -13,7 +13,7 @@ from websockets.asyncio.server import ServerConnection, serve
 
 from lib.model_access import genai_host
 from lib.threads import engine
-from lib.threads.thread_configs import Deviations
+from lib.threads.thread_configs import Deviations, ThreadAgent
 from tests.support.threads import (
     SESSION,
     THREAD_ID,
@@ -57,6 +57,7 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "harness": "pi",
         "model": {"harness": "pi", "model": "claude-sonnet", "thinking": "high"},
         "role": None,
+        "agent": None,
         "createdAt": "2026-11-19T10:00:00.000Z",
         "updatedAt": "2026-11-19T10:05:00.000Z",
         "status": status,
@@ -86,6 +87,22 @@ async def test_create_thread_without_a_role_starts_on_the_coding_role_with_its_d
 
     deviations = {"harness": "pi-bare", "model": "mistral/mistral-5-0-nano"}
     assert fake.args_of("createSession") == [[{"role": "coding", "workspace": str(tmp_path), "deviations": deviations}]]
+
+
+async def test_create_thread_names_its_agent_without_the_stored_name(monkeypatch, tmp_path):
+    fake = _fake(monkeypatch, {"createSession": SESSION, "pendingDialogs": []})
+
+    await engine.create_thread(tmp_path, Deviations(), agent=ThreadAgent(id="own:reviewer", version=None, name="Reviewer"))
+
+    agent = {"id": "own:reviewer", "version": None}
+    expected = {"role": "coding", "workspace": str(tmp_path), "deviations": {}, "agent": agent}
+    assert fake.args_of("createSession") == [[expected]]
+
+
+async def test_a_genai_host_that_knows_no_agents_yet_answers_none(monkeypatch):
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(lambda _request: httpx.Response(404, text="not found")))
+
+    assert await engine.agents() == []
 
 
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):

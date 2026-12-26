@@ -50,17 +50,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/stepHooks.ts:59` |
-| [`writeStepHook`](#interface-writeStepHook) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/stepHooks.ts:65-67` |
-| [`STEP_CLIENT_GRACE_MS`](#interface-STEP_CLIENT_GRACE_MS) | constant | ×0 | ×0 | How long a step waits for a client with the hook: outlasts a client's reconnect and restart. | `packages/harness-bridge/src/pi/service/stepHooks.ts:36` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/stepHooks.ts:60` |
+| [`writeStepHook`](#interface-writeStepHook) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/stepHooks.ts:66-68` |
+| [`STEP_CLIENT_GRACE_MS`](#interface-STEP_CLIENT_GRACE_MS) | constant | ×0 | ×0 | How long a step waits for a client with the hook: outlasts a client's reconnect and restart. | `packages/harness-bridge/src/pi/service/stepHooks.ts:37` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/stepHooks.ts:59` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/stepHooks.ts:60` · unknown · ×1 files · ×1 uses
 
 <a id="interface-writeStepHook"></a>
 
-**`writeStepHook`** · `packages/harness-bridge/src/pi/service/stepHooks.ts:65-67` · function · ×1 files · ×1 uses
+**`writeStepHook`** · `packages/harness-bridge/src/pi/service/stepHooks.ts:66-68` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeStepHook(stateDir: string, id: SessionId): Promise<void>
@@ -68,7 +68,7 @@ export async function writeStepHook(stateDir: string, id: SessionId): Promise<vo
 
 <a id="interface-STEP_CLIENT_GRACE_MS"></a>
 
-**`STEP_CLIENT_GRACE_MS`** · `packages/harness-bridge/src/pi/service/stepHooks.ts:36` · constant · ×0 files · ×0 uses
+**`STEP_CLIENT_GRACE_MS`** · `packages/harness-bridge/src/pi/service/stepHooks.ts:37` · constant · ×0 files · ×0 uses
 
 ```ts
 export const STEP_CLIENT_GRACE_MS

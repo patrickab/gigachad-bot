@@ -124,7 +124,7 @@ def test_a_side_question_of_a_reading_thread_without_a_checkpoint_is_reading_too
     async def reading_parent(thread_id: str) -> engine.ThreadSummary:
         return _summary(thread_id).model_copy(update={"is_read_only": True})
 
-    async def create_thread(cwd: Path, deviations, role: str) -> engine.ThreadSummary:
+    async def create_thread(cwd: Path, deviations, role: str, agent=None) -> engine.ThreadSummary:
         return _summary(SIDE_QUESTION)
 
     async def move_thread(thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:

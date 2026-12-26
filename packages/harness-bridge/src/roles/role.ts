@@ -73,7 +73,11 @@ export type RoleRunInput = {
   /** Gets what a handoff asked after the turn cost (`awaitHandoff`): no turn's usage holds it. */
   onHandoffUsage?: (usage: TurnUsage) => Awaitable<void>;
   /** Absent: only the role layer applies. Present: global and project layers apply too, `harness`/`model`/`thinking` above win over `deviations`. */
-  places?: ResolveOptions & { deviations?: ThreadDeviations };
+  places?: ResolveOptions & {
+    deviations?: ThreadDeviations;
+    /** Refused: `runRole` applies no agent. */
+    agent?: never;
+  };
   /** Changes the definition the role (and its places) resolved to, tool server grants included, right before `createSession`. */
   adaptAgent?: (agent: AgentDefinition) => AgentDefinition;
 };

@@ -30,7 +30,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`App.tsx`](_components/App.tsx.md)                           | The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects. |
-| [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | The frame shown once around all tabs: the sidebar, the pickers, the prompt editor, package gallery and machines window. |
+| [`AppChrome.tsx`](_components/AppChrome.tsx.md)               | The frame shown once around all tabs: the sidebar, the pickers, the prompt editor, the store and the machines window. |
 | [`AppEntry.dev.tsx`](_components/AppEntry.dev.tsx.md)         | Development stand-in for the app entry that renders the app in the browser only. |
 | [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt. |
 | [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers. |

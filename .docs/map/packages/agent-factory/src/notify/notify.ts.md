@@ -7,6 +7,7 @@ A supervisor starts work and goes on with other things; these rules turn state i
 Consumes:
 - Views of tasks and waves with their event logs
 - Items of other areas, such as scouts and gate proofs, whose notices the caller supplies through a function
+- The due messages to the receiver's plans, oldest first, as `plan-messages.ts` answers them
 
 Provides:
 - All notices the current state gives, delivered or not; the caller filters out what was sent
@@ -30,6 +31,8 @@ Facts:
 - A task's agent or a wave's reviewer at work is reported silent after 20 minutes without a write, an orchestrator or scout is not; nothing is stopped
 - Work without an originating session goes to the given receiver, or to nobody when there is none
 - A test a coder repeats slowly without a pass is one notice per due report, only while the coder is at work; in an orchestrated wave the orchestrator is told instead of the supervisor
+- A plan message is one notice that starts a turn and asks for no decision; its brief carries the text verbatim, not scrubbed of paths and ids as other briefs are, and cuts it after 2000 characters, naming `messages.list` for the rest
+- A plan message's hints to `messages.send` and `messages.list` name the message's repository, since the supervisor may work in another repository's folder
 
 ## Directory
 

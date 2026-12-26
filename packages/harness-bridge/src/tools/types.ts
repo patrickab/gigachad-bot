@@ -1,7 +1,7 @@
 // Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to
 // every thread of every harness, each thread through its own bearer token.
 // Built on the engine contract (`src/contract.ts`) alone: nothing of an engine adapter is imported here or by the kit.
-// `createToolServer` (src/tools/toolServer.ts) produces a `RunningToolServer`, a `ToolServer` that also knows its grants; `runRole` (src/roles/runRole.ts) issues and
+// `createToolServer` (src/tools/toolServer.ts) produces a `RunningToolServer`, a `ToolServer` that also knows its tools and grants; `runRole` (src/roles/runRole.ts) issues and
 // binds its grants for a role's `serverTools`.
 // Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
 // to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
@@ -104,8 +104,10 @@ export interface ToolServer {
   close(): Promise<void>;
 }
 
-/** Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for its bound grants. */
+/** Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for its tools and bound grants. */
 export interface RunningToolServer extends ToolServer {
+  /** Every tool the server can serve, as a grant may name them. */
+  readonly toolNames: readonly string[];
   /** The grant last bound to `session`, also before a restart with `statePath`; undefined when none is bound any more. */
   latestGrant(session: SessionId): BoundGrant | undefined;
 }

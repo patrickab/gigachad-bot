@@ -56,9 +56,14 @@ Facts:
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../features/navigation/useWorktrees.tsx.md)
+- [`src/frontend/features/pi/AgentPicker.tsx`](../features/pi/AgentPicker.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
+- [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../features/settings/ReasoningSelector.tsx.md)
+- [`src/frontend/features/sign-in/SignInControl.tsx`](../features/sign-in/SignInControl.tsx.md)
+- [`src/frontend/features/sign-in/SignInDialog.tsx`](../features/sign-in/SignInDialog.tsx.md)
+- [`src/frontend/features/store/LibraryDetail.tsx`](../features/store/LibraryDetail.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../features/threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadLists.ts`](../features/threads/threadLists.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../features/threads/threadSessions.ts.md)
@@ -69,10 +74,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×19 | ×30 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`useResource`](#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
-| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×14 | ×24 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`useResourceFamily`](#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useResourceState`](#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
+
+<a id="interface-useResourceOnMount"></a>
+
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×19 files · ×30 uses
+
+```ts
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
+```
+
+`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
 <a id="interface-useResource"></a>
 
@@ -83,16 +98,6 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
 ```
 
 `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
-
-<a id="interface-useResourceOnMount"></a>
-
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×14 files · ×24 uses
-
-```ts
-export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
-```
-
-`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
 <a id="interface-useResourceFamily"></a>
 

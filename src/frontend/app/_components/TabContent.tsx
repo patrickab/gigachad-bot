@@ -1,6 +1,7 @@
 // One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
 // - An empty chat's composer offers the Pi workspace picker: a picked folder opens the new-thread launcher there with the chat's
-//   draft, a picked session opens its thread (`threadItem`)
+//   draft, a picked session opens its thread (`threadItem`). Without a folder a message starts a plain chat, which has no agent
+//   and no branch, so neither has a picker here
 // - A coding session takes images only: a folder picked with any other file attached is refused with a notice, the draft stays
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
@@ -143,8 +144,8 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       onSend={handleSend}
       reveal={reveal}
       composerLeading={isEmptyChat ? <span className="flex min-w-0 items-center">
-        <HostPicker repo={null} draftKey={chatDraftKey} />
         <PiWorkspacePicker folder={null} onChange={pickFolder} onOpenThread={onOpenThread} />
+        <HostPicker repo={null} draftKey={chatDraftKey} />
       </span> : undefined}
       composerNotice={(isEmptyChat && folderNotice) || chatProps.composerNotice}
     />

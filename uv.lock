@@ -488,6 +488,7 @@ version = "0.1.0"
 source = { editable = "." }
 default-groups = ["dev", "sandbox-plot"]
 dependencies = [
+    { name = "anyio" },
     { name = "brotli" },
     { name = "fastapi" },
     { name = "gigachad-assistant" },
@@ -530,6 +531,7 @@ sandbox-plot = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4" },
     { name = "brotli", specifier = ">=1.2" },
     { name = "fastapi", specifier = ">=0.139.0" },
     { name = "gigachad-assistant", virtual = "src/lib/assistant" },

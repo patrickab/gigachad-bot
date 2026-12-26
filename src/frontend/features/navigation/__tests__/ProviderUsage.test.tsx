@@ -6,7 +6,8 @@ import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/Provider
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
 const api = vi.hoisted(() => ({ fetchProviderUsage: vi.fn<(refresh?: boolean) => Promise<{ reports: ProviderUsageReport[] }>>(),
-  fetchClaudeAccounts: vi.fn(), switchClaudeAccount: vi.fn(), removeClaudeAccount: vi.fn(), startClaudeSignIn: vi.fn(), finishClaudeSignIn: vi.fn(),
+  fetchClaudeAccounts: vi.fn(), switchClaudeAccount: vi.fn(), removeClaudeAccount: vi.fn(),
+  fetchLogins: vi.fn(), startSignIn: vi.fn(),
 }))
 vi.mock("@/lib/client/api", () => api)
 const login = vi.hoisted(() => ({ hostAccess: false }))
@@ -107,8 +108,10 @@ describe("Claude accounts", () => {
     api.fetchClaudeAccounts.mockReset().mockImplementation(async () => ({ active, others }))
     api.switchClaudeAccount.mockReset().mockImplementation(async (account: string) => { [active, others] = [account, active ? [active] : []] })
     api.removeClaudeAccount.mockReset().mockImplementation(async () => { others = [] })
-    api.startClaudeSignIn.mockReset().mockResolvedValueOnce("https://claude.ai/first").mockResolvedValue("https://claude.ai/second")
-    api.finishClaudeSignIn.mockReset()
+    api.fetchLogins.mockReset().mockResolvedValue([{
+      id: "claude:account", label: "Claude subscription", state: "signed_out", canSignOut: false, note: null, methods: [{ method: "browser", label: "Browser" }],
+    }])
+    api.startSignIn.mockReset()
   })
 
   async function openAccounts() {
@@ -165,21 +168,29 @@ describe("Claude accounts", () => {
     await waitFor(() => expect(view.queryByText("team@example.com")).not.toBeInTheDocument())
   })
 
-  it("adds one with the code of the page, a new page after a refused code", async () => {
+  it("closes the dialog once the account is added", async () => {
+    api.startSignIn.mockImplementation(async () => {
+      others = ["new@example.com", "team@example.com"]
+      return { state: "done" }
+    })
     const view = await openAccounts()
     fireEvent.click(await view.findByRole("button", { name: "Add account" }))
-    expect(await view.findByRole("link")).toHaveAttribute("href", "https://claude.ai/first")
+    expect(await view.findByRole("button", { name: "Use new@example.com" })).toBeVisible()
+    expect(api.startSignIn).toHaveBeenCalledWith("claude:account", "browser")
+    expect(view.queryByRole("dialog")).not.toBeInTheDocument()
+  })
 
-    api.finishClaudeSignIn.mockRejectedValueOnce(new Error("not accepted"))
-    fireEvent.change(view.getByLabelText("Code"), { target: { value: " wrong " } })
-    fireEvent.click(view.getByRole("button", { name: "Add" }))
-    expect(await view.findByRole("alert")).toHaveTextContent("not accepted")
-    await waitFor(() => expect(view.getByRole("link")).toHaveAttribute("href", "https://claude.ai/second"))
+  it("lists an account whose sign-in was done only after the dialog closed", async () => {
+    const signIn = Promise.withResolvers<{ state: "done" }>()
+    api.startSignIn.mockReturnValue(signIn.promise)
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "Add account" }))
+    await waitFor(() => expect(api.startSignIn).toHaveBeenCalled())
+    fireEvent.keyDown(document, { key: "Escape" })
+    await waitFor(() => expect(view.queryByRole("dialog")).not.toBeInTheDocument())
 
     others = ["new@example.com", "team@example.com"]
-    fireEvent.change(view.getByLabelText("Code"), { target: { value: "right" } })
-    fireEvent.click(view.getByRole("button", { name: "Add" }))
+    signIn.resolve({ state: "done" })
     expect(await view.findByRole("button", { name: "Use new@example.com" })).toBeVisible()
-    expect(api.finishClaudeSignIn.mock.calls).toEqual([["wrong"], ["right"]])
   })
 })

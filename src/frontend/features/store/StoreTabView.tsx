@@ -17,7 +17,9 @@ import { useCatalogue } from "./useCatalogue"
 
 const SEARCH_DELAY_MS = 250
 const SKELETON_ROW_COUNT = 8
-const SELECT_CLASS = "w-40 shrink-0"
+const FILTER_CLASS = "w-52 shrink-0"
+const SORT_CLASS = "w-40 shrink-0"
+const LIST_NOTE_CLASS = "shrink-0 break-words border-b border-divider/50 px-4 py-2 text-[11px] text-ink-muted"
 const QUIET_BUTTON_CLASS = "rounded-md px-2 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-60"
 
 /** `autoFocus` puts the focus into the search field as the tab first shows. */
@@ -67,17 +69,18 @@ export function StoreTabView({ tab, autoFocus }: { tab: StoreTab; autoFocus: boo
         />
         {catalogue?.total !== undefined && <span className="shrink-0 text-[11px] tabular-nums text-ink-subtle">{compactNumber(catalogue.total)}</span>}
         {Action && <Action onChanged={onChanged} />}
-        {filters && input.filter !== undefined && <div className={SELECT_CLASS}>
+        {filters && input.filter !== undefined && <div className={FILTER_CLASS}>
           <StyledSelect quiet ariaLabel="Filter" options={[...filters]} value={input.filter} onChange={(filter) => setInput({ ...input, filter })} />
         </div>}
-        {sorts && sortValue !== undefined && <div className={SELECT_CLASS}>
+        {sorts && sortValue !== undefined && <div className={SORT_CLASS}>
           <StyledSelect quiet ariaLabel="Sort" options={[...sorts]} value={sortValue} onChange={setSortValue} />
         </div>}
       </div>
 
       <div className="flex min-h-0 flex-1">
         <div className="flex w-88 shrink-0 flex-col border-r border-divider/50">
-          {filterNote && <p className="shrink-0 border-b border-divider/50 px-4 py-2 text-[11px] text-ink-muted">{filterNote}</p>}
+          {filterNote && <p className={LIST_NOTE_CLASS}>{filterNote}</p>}
+          {catalogue?.notice && <p role="status" className={LIST_NOTE_CLASS}>{catalogue.notice}</p>}
           {catalogue?.error && <div className="flex shrink-0 items-start gap-2 py-2 pl-4 pr-2">
             <ErrorText className="min-w-0 flex-1 break-words py-1.5">{catalogue.error}</ErrorText>
             <button type="button" onClick={refresh} disabled={isUpdating} className={QUIET_BUTTON_CLASS}>Try again</button>

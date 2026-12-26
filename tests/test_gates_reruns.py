@@ -94,7 +94,7 @@ def home(tmp_path: Path) -> Path:
 def gates_run(repository: Path, home: Path, *arguments: str, **variables: str) -> tuple[int, list[str]]:
     """The exit code and the output lines of a run, stdout and stderr in the order they were written."""
     slot = {"FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "1", "POSTGRES_TEST_DATABASE_URL": ""}
-    environment = environment_with(home, HOME=str(home), **slot, **variables)
+    environment = environment_with(home, HOME=str(home), **(slot | variables))
     command = ["bash", "factory/gates.sh", *arguments]
     run = subprocess.run(
         command, cwd=repository, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
@@ -189,6 +189,89 @@ def test_one_failure_that_was_not_rerun_leaves_the_whole_run_to_the_factory(repo
     assert exit_code == 1
     assert output[-1].startswith("rerun: factory/gates.sh ")
     assert not has_trailer(output)
+
+
+WORKER_COUNT_PYTEST = """
+import os
+from pathlib import Path
+
+def test_runs() -> None:
+    with (Path(os.environ["HOME"]) / "events").open("a") as events:
+        events.write(f"python {os.environ['PYTEST_XDIST_WORKER_COUNT']}\\n")
+"""
+# Notes its folder and its number of workers.
+BUN_STUB = """
+for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
+echo "Ran 1 test across 1 file."
+"""
+SLOW_VITEST_STUB = """
+for argument in "$@"; do [[ $argument != --maxWorkers=* ]] || workers="${argument#*=}"; done
+for ((attempt = 0; attempt < 600; attempt++)); do ! grep -qs genai-host "$HOME/events" || break; sleep 0.1; done
+sleep 1
+echo "frontend $workers" >>"$HOME/events"
+"""
+
+
+BOOKING = '[[ $1 == slot ]] || { echo "factory slot"; exit; }\nshift 4\nFACTORY_SLOT_HELD=1 FACTORY_TEST_JOBS=12 exec "$@"'
+
+
+@pytest.fixture
+def suites(repository, home) -> None:
+    """A suite of every kind, whose runner notes in `events` how many workers it got."""
+    for name in ("first", "second"):
+        (repository / f"tests/test_{name}.py").write_text(WORKER_COUNT_PYTEST)
+    for folder in ("genai-host", "packages/agent-factory", "packages/sample"):
+        (repository / folder).mkdir(exist_ok=True)
+        (repository / folder / "package.json").write_text('{"scripts": {\n"test": "bun test"\n}}')
+        (repository / folder / "a.test.ts").touch()
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", SLOW_VITEST_STUB)
+    fake_command(home, "bun", BUN_STUB)
+
+
+@pytest.mark.usefixtures("suites")
+def test_a_large_run_starts_the_long_suites_after_the_frontend_and_shares_the_workers(repository, home) -> None:
+    exit_code, output = gates_run(repository, home, "python", "frontend", "genai-host", "packages", FACTORY_TEST_JOBS="12")
+
+    events = (home / "events").read_text().splitlines()
+    assert exit_code == 0, "\n".join(output)
+    assert events[:2] == ["genai-host 3", "frontend 12"]
+    assert sorted(events[2:]) == ["agent-factory 7", "python 7", "python 7", "sample 3"]
+
+
+@pytest.mark.usefixtures("suites")
+@pytest.mark.parametrize("is_booked", [True, False], ids=["on cores of its own", "on the caller's cores"])
+@pytest.mark.parametrize(
+    ("arguments", "workers"),
+    [
+        (["packages/agent-factory:test"], ["agent-factory 12"]),
+        (["python", "packages/sample:test"], ["python 12", "python 12", "sample 7"]),
+        (["python", "packages/sample/a.test.ts"], ["python 12", "python 12", "sample 12"]),
+    ],
+    ids=["a long suite alone", "a named package beside a long suite", "a named run"],
+)
+def test_a_suite_without_a_long_one_beside_it_gets_all_workers(repository, home, arguments, workers, is_booked) -> None:
+    fake_command(home, "factory", BOOKING)
+
+    exit_code, output = gates_run(repository, home, *arguments, FACTORY_TEST_JOBS="12", FACTORY_SLOT_HELD="" if is_booked else "1")
+
+    assert exit_code == 0, "\n".join(output)
+    assert sorted((home / "events").read_text().splitlines()) == workers
+
+
+@pytest.mark.parametrize("is_booked", [True, False], ids=["on cores of its own", "on the caller's cores"])
+def test_a_run_whose_step_hangs_ends_and_leaves_nothing_running(repository, home, is_booked) -> None:
+    script = repository / "factory/gates.sh"
+    script.write_text(script.read_text().replace("STEPS_LIMIT_SECONDS=1800", "STEPS_LIMIT_SECONDS=5"))
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", 'echo $$ >"$HOME/hanging"; echo "last test"; exec sleep 300')
+    fake_command(home, "factory", BOOKING)
+
+    exit_code, output = gates_run(repository, home, "frontend", FACTORY_SLOT_HELD="" if is_booked else "1")
+
+    assert exit_code == 75
+    assert output[-1].startswith("broken environment: frontend did not end within 5 s (logs: ")
+    kept_logs = repository / output[-1].split("(logs: ")[1].removesuffix(")")
+    assert any("last test" in log.read_text() for log in kept_logs.iterdir())
+    assert not Path("/proc", (home / "hanging").read_text().strip()).exists()
 
 
 def test_a_clean_run_prints_no_trailer(repository, home) -> None:

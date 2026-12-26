@@ -17,7 +17,7 @@ import pytest
 
 from lib.foundation import background
 from lib.machine_sync import login_sync
-from lib.machine_sync.login_sync import HeldLogin, LoginsUnreadable, NewerLogin, holdings, newer_than, take_over
+from lib.machine_sync.login_sync import HeldLogin, LoginsUnreadable, NewerLogin, holdings, newer_than, signing_out, take_over
 from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -125,6 +125,46 @@ def test_a_lost_or_half_written_file_is_no_logout(hosts) -> None:
     _meet(two, one)
 
     assert one.read() == two.read() == logins
+
+
+def _sign_out(host: Host, provider: str) -> None:
+    def remove(pool: ConnectionPool) -> None:
+        with signing_out(pool, provider):
+            host.write(**{name: login for name, login in host.read().items() if name != provider})
+
+    host.run(remove)
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "mistral"])
+def test_a_sign_out_of_the_last_login_stays_on_both_hosts(hosts, provider: str) -> None:
+    one, two = hosts
+    login = _oauth("a") if provider == "anthropic" else _key("m")
+    one.write(**{provider: login})
+    two.write()
+    _meet(one, two)
+
+    _sign_out(one, provider)
+    if provider == "anthropic":
+        two.write(anthropic=_oauth("a-renewed", timedelta(hours=9)))  # before it heard of the sign-out
+    _meet(one, two)
+    _meet(two, one)
+
+    assert (one.read(), two.read()) == ({}, {})
+
+
+def test_a_sign_out_of_the_active_claude_login_keeps_the_parked_account(hosts, monkeypatch) -> None:
+    monkeypatch.setattr(login_sync, "account_name", lambda login: login.access.removeprefix("access-"))
+    one, two = hosts
+    parked = {"anthropic@b": _oauth("b")}
+    one.write(anthropic=_oauth("a"), **parked)
+    two.write()
+    _meet(one, two)
+
+    _sign_out(one, "anthropic")
+    _meet(one, two)
+    _meet(two, one)
+
+    assert one.read() == two.read() == parked
 
 
 def test_keys_that_run_a_command_or_read_a_variable_neither_leave_nor_arrive(hosts) -> None:

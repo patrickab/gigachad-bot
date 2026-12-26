@@ -4,14 +4,18 @@ The phone screen of one agent thread, with its chat, its worktree changes and it
 
 Consumes:
 - The thread's live state, the list of all sessions and the thread's workspace state
+- The thread's configuration, read each time the session menu opens and after a sign-in there, for what does not work with its agent
+- The shared sign-in control, shown at an issue that a sign-in settles
 
 Provides:
-- One screen with a title that switches to another recent session and a menu of session actions
+- One screen with a title that switches to another recent session and a menu that names the session's agent and holds its actions
 
 Facts:
 - The chat stays mounted under the other views, so its draft and place survive
 - It reads the whole session list to find its own row and to list recent sessions
 - Seeing the thread clears its unread mark
+- The agent's name comes from the thread's summary, so it stays when the configuration read fails because the agent is gone
+- A failed configuration read is shown only for a thread with an agent of its own: a thread without a record answers 404 too
 
 ## Directory
 
@@ -19,6 +23,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
@@ -31,6 +36,7 @@ Facts:
 - [`src/frontend/features/mobile/thread/shown.tsx`](shown.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../../pi/useThreadWork.ts.md)
+- [`src/frontend/features/sign-in/SignInControl.tsx`](../../sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
@@ -48,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` |
+| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:49-104` |
 
 <a id="interface-ThreadScreen"></a>
 
-**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` · function · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:49-104` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadScreen({ threadId }: { threadId: string })

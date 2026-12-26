@@ -33,7 +33,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`fetchModels`](#interface-fetchModels) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:6-8` |
-| [`fetchPiCatalog`](#interface-fetchPiCatalog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:25-27` |
+| [`fetchPiCatalog`](#interface-fetchPiCatalog) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/models.ts:25-27` |
 | [`fetchPrompts`](#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:33-36` |
 | [`createPrompt`](#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:51-53` |
 | [`deletePrompt`](#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:60-63` |
@@ -57,7 +57,7 @@ export async function fetchModels(signal?: AbortSignal): Promise<ModelsResponse>
 
 <a id="interface-fetchPiCatalog"></a>
 
-**`fetchPiCatalog`** · `src/frontend/lib/client/api/models.ts:25-27` · function · ×2 files · ×2 uses
+**`fetchPiCatalog`** · `src/frontend/lib/client/api/models.ts:25-27` · function · ×2 files · ×3 uses
 
 ```ts
 export async function fetchPiCatalog(refresh = false): Promise<PiCatalog>

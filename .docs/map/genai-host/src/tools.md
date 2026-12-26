@@ -68,9 +68,9 @@ A finding is a problem an agent noticed in a repository while working on somethi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×2 | ×3 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
+| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×2 | ×2 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:48-52` |
 | [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:26` |
-| [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×1 | ×2 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:28-35` |
-| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×1 | ×1 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:48-52` |
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:32-45` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:48-67` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:20` |
@@ -85,14 +85,9 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:142-149` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:100-174` |
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:77-79` |
+| [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:79` |
 
-**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:26` · constant · ×1 files · ×1 uses
-
-```ts
-export const BROWSER_STREAM_PATH
-```
-
-**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×1 files · ×2 uses
+**`BackendError`** · `genai-host/src/tools/backend.ts:28-35` · class · ×2 files · ×3 uses
 
 ```ts
 export class BackendError extends Error
@@ -100,7 +95,7 @@ export class BackendError extends Error
 
 A backend answer other than success; `status` tells the cases of the contract apart.
 
-**`BackendRequest`** · `genai-host/src/tools/backend.ts:48-52` · type · ×1 files · ×1 uses
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:48-52` · type · ×2 files · ×2 uses
 
 ```ts
 export type BackendRequest
@@ -110,6 +105,12 @@ Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an 
 
 - `Answer` is the caller's word for what the route answers, unchecked
 - Any status but success rejects with `BackendError`
+
+**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:26` · constant · ×1 files · ×1 uses
+
+```ts
+export const BROWSER_STREAM_PATH
+```
 
 **`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:32-45` · type · ×1 files · ×1 uses
 
@@ -224,3 +225,11 @@ export function threadPath(threadId: string, route: string): string
 ```
 
 The path of a thread's `route`, e.g. `workspace/review`.
+
+**`toolsStateDir`** · `genai-host/src/tools/process.ts:79` · constant · ×1 files · ×1 uses
+
+```ts
+export const toolsStateDir
+```
+
+The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own.

@@ -35,7 +35,7 @@ import { BUILT_AGENT_DIR_NAMES } from "./agentDir";
 export const PI_BARE_HARNESS = "pi-bare" as HarnessId;
 
 /** The built-in tools Pi has, under the contract's names; a tool left out has none in Pi. */
-const PI_BUILTIN_TOOLS: ReadonlySet<BuiltinTool> = new Set(["read", "write", "edit", "bash", "grep", "find", "ls"]);
+export const PI_BUILTIN_TOOLS: readonly BuiltinTool[] = ["read", "write", "edit", "bash", "grep", "find", "ls"];
 
 /** An MCP server name Pi accepts: it builds tool names and namespaces from it. */
 const MCP_SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -93,7 +93,7 @@ export function isAllowedByLimit(tool: string, toolLimit: AgentDefinition["toolL
 }
 
 function piTool(tool: BuiltinTool): string {
-  if (!PI_BUILTIN_TOOLS.has(tool)) throw unappliedField("tools", `it has no built-in tool "${tool}"`);
+  if (!PI_BUILTIN_TOOLS.includes(tool)) throw unappliedField("tools", `it has no built-in tool "${tool}"`);
   return tool;
 }
 

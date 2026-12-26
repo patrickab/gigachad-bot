@@ -2,7 +2,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { fetchPiCatalog } from "@/lib/client"
+import { fetchPiCatalog, piCatalogResource } from "@/lib/client"
 import type { ModelDefaults, ModelProvider, PiCatalog } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -32,13 +32,22 @@ export function useModelSettings(onProvidersChange: (providers: ModelProvider[])
   // for. A failed probe stays null and simply hides the section.
   useLoadWhile(configuring && !piCatalog, fetchPiCatalog, setPiCatalog)
 
+  /** Read Pi's models past the server's cache, after a sign-in or sign-out changed what they are. */
+  const refreshPiCatalog = async () => {
+    try {
+      const catalog = await fetchPiCatalog(true)
+      setPiCatalog(catalog)
+      piCatalogResource.set(catalog)
+    } catch (reason) { setError(errorMessage(reason, "Could not read the models from Pi")) }
+  }
+
   const persist = async (next: ModelProvider[]) => {
     setError(null)
     try { await onProvidersChange(next); return true } catch (reason) { setError(errorMessage(reason, "Could not save providers")); return false }
   }
   const updateDefaults = (defaults: ModelDefaults) => { setDraftDefaults(defaults); pendingDefaults.current = defaults }
 
-  return { configuring, setConfiguring, settingsTab, setSettingsTab, error, setError, draftDefaults, piCatalog, persist, updateDefaults, close }
+  return { configuring, setConfiguring, settingsTab, setSettingsTab, error, setError, draftDefaults, piCatalog, refreshPiCatalog, persist, updateDefaults, close }
 }
 
 /** Admin view state shared by the dropdown (open/close, error line) and the panel. */

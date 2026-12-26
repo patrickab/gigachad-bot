@@ -97,6 +97,7 @@ from lib.factory_client.factory_workspaces import (
     WorkspaceConflict,
     WorkspaceTargets,
 )
+from lib.foundation.git import GitError, git_text
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
 from lib.threads import engine, thread_owners, workspace_follow_up_store
@@ -226,7 +227,7 @@ class FollowUp(BaseModel):
 
     - `attempt`: 1 or 2 for a fix
     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
-      `with_working_sessions` for the UI only
+      `as_shown` for the UI only
     """
 
     kind: Literal["merge", "fix"]
@@ -235,10 +236,14 @@ class FollowUp(BaseModel):
 
 
 class ThreadWorkspace(WorkspaceBase):
-    """A thread's factory workspace: its branch, its folder (None once released) and its state."""
+    """A thread's factory workspace: its branch, its folder (None once released) and its state.
+
+    - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
+    """
 
     conflict: WorkspaceConflict | None
     follow_up: FollowUp | None
+    has_uncommitted_changes: bool = False
 
     @property
     def is_ended(self) -> bool:
@@ -919,8 +924,25 @@ def _works_in_folder(thread: engine.ThreadSummary) -> bool:
     return thread.status not in engine.TURN_STARTING_STATUSES and not thread.is_read_only
 
 
-async def with_working_sessions(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
-    """*workspace* for the UI: its shown follow-up names the sessions that work now, none while the engine does not answer."""
+async def as_shown(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
+    """*workspace* for the UI, with what only its folder and the engine know: uncommitted changes and the sessions at work."""
+    has_changes = await asyncio.to_thread(_has_uncommitted_changes, workspace)
+    return await _with_working_sessions(pool, workspace.model_copy(update={"has_uncommitted_changes": has_changes}))
+
+
+def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:
+    """Read from git on every call: the factory's answer is remembered, and an edited file does not renew it."""
+    if workspace.path is None:
+        return False
+    try:
+        return git_text(Path(workspace.path), "status", "--porcelain", "--untracked-files=normal") != ""
+    except GitError as exc:  # e.g. the folder was freed meanwhile
+        log.warning("The uncommitted changes of workspace %s are not shown: %s", workspace.id, exc)
+        return False
+
+
+async def _with_working_sessions(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
+    """*workspace* whose follow-up names the sessions that work now, none while the engine does not answer."""
     if workspace.follow_up is None:
         return workspace
     try:

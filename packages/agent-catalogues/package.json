@@ -1,0 +1,19 @@
+{
+  "name": "agent-catalogues",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "types": "../../node_modules/typescript-7/bin/tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "harness-bridge": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}

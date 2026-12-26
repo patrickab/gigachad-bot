@@ -137,14 +137,6 @@ class ClaudeAccountChoice(BaseModel):
     account: str = Field(min_length=1)
 
 
-class ClaudeSignInPage(BaseModel):
-    url: str
-
-
-class ClaudeSignInCode(BaseModel):
-    code: str = Field(min_length=1)
-
-
 class ReasoningLevels(BaseModel):
     levels: list[str]
 
@@ -245,20 +237,6 @@ def remove_claude_account(body: ClaudeAccountChoice) -> None:
     """Forget a subscription Pi does not use now."""
     with _account_errors():
         claude_accounts.remove(get_postgres_pool(), body.account)
-
-
-@router.post("/claude-accounts/sign-in", dependencies=[_ACCOUNTS_ACCESS])
-def start_claude_sign_in() -> ClaudeSignInPage:
-    """Start adding a subscription: the page that shows the code for `sign-in/finish`."""
-    with _account_errors():
-        return ClaudeSignInPage(url=claude_accounts.start_sign_in())
-
-
-@router.post("/claude-accounts/sign-in/finish", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
-def finish_claude_sign_in(body: ClaudeSignInCode) -> None:
-    """Add the subscription signed in to; Pi keeps the one it uses."""
-    with _account_errors():
-        claude_accounts.finish_sign_in(get_postgres_pool(), body.code)
 
 
 @router.get("/models/reasoning-levels", response_model=ReasoningLevels)

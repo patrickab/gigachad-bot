@@ -2,6 +2,7 @@
 // - Each host serves its own gigachad and owns its files and threads, so picking one opens its page with a copy of the draft's
 //   text (`lib/hostHandoff`); images stay behind. The desktop app changes its server address instead, its drafts are its own
 // - Hidden without host access and while there is no second host
+// - Also the home of the look all pickers of a new session's composer row share
 "use client"
 
 import { Check, Monitor } from "lucide-react"
@@ -13,6 +14,10 @@ import { hostKey, hostsResource, type HostChoice } from "@/lib/client"
 import { handoffUrl } from "@/lib/hostHandoff"
 import { baseName } from "@/lib/paths"
 import { platform } from "@/lib/platform"
+
+/** Trigger and open list of every picker in a new session's composer row. */
+export const COMPOSER_PICKER_TRIGGER_CLASS = "h-8 px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"
+export const COMPOSER_PICKER_PANEL_CLASS = "w-72 rounded-2xl border-transparent bg-surface shadow-[var(--shadow-md)]"
 
 export function HostPicker(props: HostPickerProps) {
   return useHostAccess() ? <HostList {...props} /> : null
@@ -40,7 +45,7 @@ function HostList({ repo, draftKey }: HostPickerProps) {
   return <CommandPicker
     triggerLabel={`Host: ${current.name}`}
     triggerContent={<Monitor aria-hidden className="h-4 w-4" />}
-    triggerClassName="h-8 px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"
+    triggerClassName={COMPOSER_PICKER_TRIGGER_CLASS}
     label="Host"
     placement="below"
     groups={[{ key: "hosts", items: hosts }]}
@@ -56,6 +61,6 @@ function HostList({ repo, draftKey }: HostPickerProps) {
       {host.is_current ? <Check aria-hidden className="h-3.5 w-3.5 shrink-0 text-ink-muted" /> : !host.origin && <span className="shrink-0 text-[11px] text-ink-faint">Not reachable</span>}
     </span>}
     onPick={open}
-    panelClassName="w-72 rounded-2xl border-transparent bg-surface shadow-[var(--shadow-md)]"
+    panelClassName={COMPOSER_PICKER_PANEL_CLASS}
   />
 }

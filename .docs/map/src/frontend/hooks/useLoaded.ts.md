@@ -48,17 +48,18 @@ Facts:
 - [`src/frontend/features/pi/findings/Finding.tsx`](../features/pi/findings/Finding.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](../features/pi/useSkillCommands.ts.md)
 - [`src/frontend/features/sharing/useSharedResource.ts`](../features/sharing/useSharedResource.ts.md)
+- [`src/frontend/features/threads/useThread.ts`](../features/threads/useThread.ts.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×25 | ×29 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](#interface-useLoaded) | function | ×26 | ×30 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×25 files · ×29 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×26 files · ×30 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }

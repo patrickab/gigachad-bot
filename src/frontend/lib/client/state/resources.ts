@@ -1,4 +1,4 @@
-// The user-global backend values every tab shows: models, prompts, provider usage, reasoning levels per model, whether any
+// The user-global backend values every tab shows: models, agents, prompts, provider usage, reasoning levels per model, whether any
 // file root is mounted, and the sidebar's lists (the projects, loose notes, each project's documents, all documents, the file mount
 // tree, each mount's worktrees, the LaTeX template sets), each project's architecture workspace, and the chat histories with their branch metadata.
 // Consumes the backend client and the change feed with its file events. Provides one module-level `Resource` per value, so
@@ -8,7 +8,7 @@
 
 import { createResource, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  ApiError, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  ApiError, fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
   type ClaudeAccounts, type ShownFolders,
 } from "../api"
@@ -33,6 +33,9 @@ export const modelsResource = createResource((signal) => fetchModels(signal))
 
 /** Models the Pi gateway serves, with each one's context window and thinking ladder. */
 export const piCatalogResource = createResource(() => fetchPiCatalog())
+
+/** The agents a new thread can start with; a picker reads it on every mount, as the owner's files are edited outside the app. */
+export const agentsResource = createResource((signal) => fetchAgents(signal), KEEP_EQUAL)
 
 /** Resolved system prompt per prompt slug. */
 export const promptsResource = createResource((signal) => fetchPrompts(signal))

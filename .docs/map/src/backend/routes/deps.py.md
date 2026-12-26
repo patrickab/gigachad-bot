@@ -108,7 +108,7 @@ Facts:
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×5 | ×6 |  | `src/backend/routes/deps.py:72-73` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:244-245` |
 | [`get_document_store`](#interface-get_document_store) | function | ×4 | ×14 |  | `src/backend/routes/deps.py:131-132` |
-| [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:105` |
+| [`Configs`](#interface-Configs) | constant | ×3 | ×11 |  | `src/backend/routes/deps.py:105` |
 | [`Secrets`](#interface-Secrets) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:84` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:163-164` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:76-77` |
@@ -197,7 +197,7 @@ def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
 
 <a id="interface-Configs"></a>
 
-**`Configs`** · `src/backend/routes/deps.py:105` · constant · ×3 files · ×8 uses
+**`Configs`** · `src/backend/routes/deps.py:105` · constant · ×3 files · ×11 uses
 
 ```python
 Configs

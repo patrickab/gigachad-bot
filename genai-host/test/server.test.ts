@@ -7,10 +7,11 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { EngineError, type Engine, type SessionId } from "harness-bridge";
+import { EngineError, SignInRefused, type Engine, type SessionId } from "harness-bridge";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
 import { completionBridge } from "../src/gateway/completionBridge.ts";
-import { startServer, watchEventLoop } from "../src/server.ts";
+import { startServer, storeClaudeAccount, watchEventLoop } from "../src/server.ts";
+import { createBackendRequest } from "../src/tools/backend.ts";
 import { BROWSER_STREAM_PATH, type BrowserStreamSessions } from "../src/tools/browserStream.ts";
 import type { ToolHost } from "../src/tools/host.ts";
 
@@ -63,14 +64,38 @@ test("one websocket handler serves engine event sockets and browser stream socke
   }
 });
 
+test("a further Claude login is posted to the backend, whose refusal is shown without the route", async () => {
+  const posted: unknown[] = [];
+  const backend = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      posted.push([request.method, new URL(request.url).pathname, await request.json()]);
+      return Response.json({ detail: "This account is already stored" }, { status: 409 });
+    },
+  });
+  const login = { type: "oauth" as const, access: "access", refresh: "refresh", expires: 1 };
+  try {
+    const stored = storeClaudeAccount(createBackendRequest(TOKENS.full, `http://127.0.0.1:${backend.port}`), login);
+
+    await expect(stored).rejects.toEqual(new SignInRefused("This account is already stored"));
+    expect(posted).toEqual([["POST", "/api/internal/tools/claude-accounts", { login }]]);
+  } finally {
+    backend.stop(true);
+  }
+});
+
 describe("access", () => {
   const ROUTES_BEHIND_THE_FULL_TOKEN = [
     ["GET", "/health"],
     ["GET", "/usage"],
     ["POST", CALL_PATH],
     ["POST", "/logins/renew"],
-    ["POST", "/logins/claude/start"],
-    ["POST", "/logins/claude/finish"],
+    ["GET", "/logins"],
+    ["POST", "/logins/sign-in"],
+    ["GET", "/logins/sign-in/flow-1"],
+    ["POST", "/logins/sign-in/flow-1/answer"],
+    ["DELETE", "/logins/sign-in/flow-1"],
+    ["POST", "/logins/sign-out"],
     ["GET", "/memory/tree"],
     ["PUT", "/tools/secret-values/request-1"],
     ["GET", "/v1"],
@@ -115,6 +140,12 @@ describe("access", () => {
     server = startServer({
       hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" },
       engine, tools: toolHost, browserSessions: watchedSessions,
+      logins: {
+        handle: async () => {
+          reached.push("logins");
+          return new Response(null, { status: 204 });
+        },
+      },
     });
   });
 
@@ -267,96 +298,5 @@ describe("POST /logins/renew", () => {
     const answer = await renew(new Response("refresh-old is revoked", { status: 400 }));
 
     expect(answer).toEqual({ status: 502, body: '{"error":"The login for anthropic could not be renewed"}' });
-  });
-});
-
-describe("POST /logins/claude", () => {
-  const realFetch = globalThis.fetch;
-  const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
-  let agentDir: string;
-  let server: ReturnType<typeof startServer>;
-  /** What the provider's token endpoint was sent, and what it answers. */
-  let exchanged: Record<string, string>[];
-  let tokens: () => Response;
-
-  beforeEach(async () => {
-    agentDir = await mkdtemp(join(tmpdir(), "genai-host-logins-"));
-    process.env.PI_CODING_AGENT_DIR = agentDir;
-    exchanged = [];
-    tokens = () => Response.json({ access_token: "sk-ant-oat-b", refresh_token: "refresh-b", expires_in: 28_800 });
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      exchanged.push(JSON.parse(init.body as string));
-      return tokens();
-    }) as unknown as typeof fetch;
-    server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" } });
-  });
-
-  afterEach(async () => {
-    server.stop(true);
-    globalThis.fetch = realFetch;
-    if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-    else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
-    await rm(agentDir, { recursive: true, force: true });
-  });
-
-  async function post(step: "start" | "finish", body: object = {}): Promise<{ status: number; body: Record<string, unknown> }> {
-    const answer = await realFetch(`http://127.0.0.1:${server.port}/logins/claude/${step}`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${TOKENS.full}` },
-      body: JSON.stringify(body),
-    });
-    return { status: answer.status, body: (await answer.json()) as Record<string, unknown> };
-  }
-
-  /** Starts a sign-in and answers the state its page's code carries. */
-  async function startedState(): Promise<string> {
-    const { body } = await post("start");
-    const page = new URL(body.url as string);
-    expect(page.origin).toBe("https://claude.ai");
-    return page.searchParams.get("state")!;
-  }
-
-  test("answers the login for the code and leaves Pi's own alone", async () => {
-    const state = await startedState();
-    const answer = await post("finish", { code: `the-code#${state}` });
-
-    expect(answer).toMatchObject({ status: 200, body: { login: { type: "oauth", access: "sk-ant-oat-b", refresh: "refresh-b" } } });
-    expect(exchanged).toMatchObject([{ code: "the-code", grant_type: "authorization_code" }]);
-    expect(await Bun.file(join(agentDir, "auth.json")).exists()).toBe(false);
-  });
-
-  test("the code of an earlier page still works after further starts", async () => {
-    const first = await startedState();
-    await startedState();
-
-    expect((await post("finish", { code: `the-code#${first}` })).status).toBe(200);
-    expect(exchanged).toMatchObject([{ code: "the-code", state: first }]);
-  });
-
-  test("a code of no open sign-in is refused without asking the provider", async () => {
-    await startedState();
-
-    const refused = await post("finish", { code: "the-code#unknown" });
-    expect(refused).toMatchObject({ status: 502, body: { error: expect.stringContaining("outdated sign-in page") } });
-    expect(exchanged).toEqual([]);
-  });
-
-  test("too many sign-ins are named as the reason", async () => {
-    tokens = () => new Response("{}", { status: 429 });
-    const refused = await post("finish", { code: `the-code#${await startedState()}` });
-    expect(refused.body.error).toContain("429");
-  });
-
-  test("a refused code answers the reason without the provider's words and needs a new start", async () => {
-    tokens = () => Response.json({ error: "invalid_grant", error_description: "the-code is used up" }, { status: 400 });
-    const state = await startedState();
-    const refused = await post("finish", { code: `the-code#${state}` });
-
-    expect(refused).toEqual({
-      status: 502,
-      body: { error: "Anthropic did not accept the code (400 invalid_grant). Open the link again for a new one" },
-    });
-    expect((await post("finish", { code: `the-code#${state}` })).status).toBe(502);
-    expect(exchanged).toHaveLength(1);
   });
 });

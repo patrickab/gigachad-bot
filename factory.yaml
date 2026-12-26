@@ -7,7 +7,8 @@
 settings:
   # Scouts run on Sonnet, coders on Sonnet unless a task names big, every other role on Opus.
   models:
-    mini: anthropic/claude-opus-5-6
+    # Also the one model every preview runs on (GIGACHAD_PREVIEW_MODEL below).
+    mini: &mini_model mistral/deepseek-v4-1-flash-1017
     small: anthropic/claude-sonnet-5-6
     big: anthropic/claude-opus-5-6
     huge: anthropic/claude-opus-5-6
@@ -121,8 +122,9 @@ preview:
     # Its database holds the owner's project slugs: a rename in a preview would move the host's real plugins.
     GIGACHAD_PLUGINS_DIR: "{data_dir}/plugins"
     GIGACHAD_BACKEND_URL: "http://127.0.0.1:{port.backend}"
-    # Every model call of the preview's genai-host (contract preview-model-pin).
-    GIGACHAD_PREVIEW_MODEL: mistral/mistral-5-0-nano
+    # Every model call of a preview runs on the mini tier, whoever uses it and whatever is picked in the page (contract
+    # preview-model-pin).
+    GIGACHAD_PREVIEW_MODEL: *mini_model
   database: true
   url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}"
   ready_timeout_s: 180
@@ -149,9 +151,6 @@ preview:
     database: copy
     without_rows: [assets]
     env:
-      # Real models, not the review preview's pinned one. It must stay a quoted empty string: a bare name is YAML null,
-      # which makes the whole `preview` section invalid.
-      GIGACHAD_PREVIEW_MODEL: ""
       # The login the dev app signs in, so the copied data is this user's.
       GIGACHAD_DEV_USER: "{user}"
       # A preview changes only the threads it created (contract own-threads): the copy holds the real threads' ids.

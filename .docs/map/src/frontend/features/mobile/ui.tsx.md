@@ -8,6 +8,10 @@ Consumes:
 Provides:
 - Touch-sized parts every phone screen uses
 - A wrapper that renders its children in the browser only, for screens that read device storage
+- Sheet choices whose detail is cut to one line, or wraps when marked as prose, and that can list their issues, each with a control of its own
+
+Facts:
+- A sheet row's button spans the whole row through a pseudo-element, while its issues lie outside the button; a control in an issue must be positioned, or its presses go to the row
 
 ## Directory
 
@@ -50,24 +54,26 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EmptyNote`](#interface-EmptyNote) | function | ×17 | ×48 |  | `src/frontend/features/mobile/ui.tsx:197-199` |
+| [`EmptyNote`](#interface-EmptyNote) | function | ×17 | ×48 |  | `src/frontend/features/mobile/ui.tsx:223-225` |
 | [`BottomSheet`](#interface-BottomSheet) | function | ×9 | ×20 |  | `src/frontend/features/mobile/ui.tsx:35-44` |
-| [`SectionHeading`](#interface-SectionHeading) | function | ×9 | ×36 |  | `src/frontend/features/mobile/ui.tsx:188-195` |
+| [`SectionHeading`](#interface-SectionHeading) | function | ×9 | ×36 |  | `src/frontend/features/mobile/ui.tsx:214-221` |
 | [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×8 | ×12 |  | `src/frontend/features/mobile/ui.tsx:20` |
-| [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:202-223` |
-| [`SheetRow`](#interface-SheetRow) | function | ×7 | ×19 | One action or choice of a sheet. | `src/frontend/features/mobile/ui.tsx:100-122` |
-| [`LinkRow`](#interface-LinkRow) | function | ×4 | ×12 | A list row leading to another screen. | `src/frontend/features/mobile/ui.tsx:169-186` |
+| [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:228-249` |
+| [`SheetRow`](#interface-SheetRow) | function | ×7 | ×19 | One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its press… | `src/frontend/features/mobile/ui.tsx:116-146` |
+| [`LinkRow`](#interface-LinkRow) | function | ×4 | ×12 | A list row leading to another screen. | `src/frontend/features/mobile/ui.tsx:195-212` |
 | [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×6 |  | `src/frontend/features/mobile/ui.tsx:18` |
 | [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×4 | ×4 |  | `src/frontend/features/mobile/ui.tsx:19` |
-| [`Choice`](#interface-Choice) | interface | ×3 | ×5 |  | `src/frontend/features/mobile/ui.tsx:124-129` |
+| [`Choice`](#interface-Choice) | interface | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:148-155` |
 | [`FIELD`](#interface-FIELD) | constant | ×2 | ×2 | 16 px text: iOS zooms into smaller inputs on focus | `src/frontend/features/mobile/ui.tsx:22` |
-| [`HeaderPicker`](#interface-HeaderPicker) | function | ×2 | ×2 | The choice a whole screen is about, in its header (`MobileScreen`'s `actions`); a tap opens the choices in a sheet. | `src/frontend/features/mobile/ui.tsx:158-166` |
+| [`HeaderPicker`](#interface-HeaderPicker) | function | ×2 | ×2 | The choice a whole screen is about, in its header (`MobileScreen`'s `actions`); a tap opens the choices in a sheet. | `src/frontend/features/mobile/ui.tsx:184-192` |
 | [`BrowserOnly`](#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only. The phone's screens read this device's storage (drafts, last picks) and… | `src/frontend/features/mobile/ui.tsx:30-33` |
-| [`ChoiceSheet`](#interface-ChoiceSheet) | function | ×1 | ×1 | The choices of one setting in a sheet; a pick closes it. | `src/frontend/features/mobile/ui.tsx:135-155` |
+| [`ChoiceSheet`](#interface-ChoiceSheet) | function | ×1 | ×1 | The choices of one setting in a sheet; a pick closes it. | `src/frontend/features/mobile/ui.tsx:161-181` |
+| [`IssueLine`](#interface-IssueLine) | function | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:105-110` |
+| [`RowIssue`](#interface-RowIssue) | interface | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:99-103` |
 
 <a id="interface-EmptyNote"></a>
 
-**`EmptyNote`** · `src/frontend/features/mobile/ui.tsx:197-199` · function · ×17 files · ×48 uses
+**`EmptyNote`** · `src/frontend/features/mobile/ui.tsx:223-225` · function · ×17 files · ×48 uses
 
 ```tsx
 export function EmptyNote({ children }: { children: ReactNode })
@@ -90,7 +96,7 @@ export function BottomSheet({ title, isOpen, onClose, children, footer }: {
 
 <a id="interface-SectionHeading"></a>
 
-**`SectionHeading`** · `src/frontend/features/mobile/ui.tsx:188-195` · function · ×9 files · ×36 uses
+**`SectionHeading`** · `src/frontend/features/mobile/ui.tsx:214-221` · function · ×9 files · ×36 uses
 
 ```tsx
 export function SectionHeading({ children, count }: { children: string; count?: number })
@@ -106,7 +112,7 @@ export const ICON_BUTTON
 
 <a id="interface-Segments"></a>
 
-**`Segments`** · `src/frontend/features/mobile/ui.tsx:202-223` · function · ×7 files · ×7 uses
+**`Segments`** · `src/frontend/features/mobile/ui.tsx:228-249` · function · ×7 files · ×7 uses
 
 ```tsx
 export function Segments<T extends string>({ label, options, value, onChange, disabled = false, className }: {
@@ -123,13 +129,17 @@ Views or filters side by side; scrolls sideways when they do not fit.
 
 <a id="interface-SheetRow"></a>
 
-**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:100-122` · function · ×7 files · ×19 uses
+**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:116-146` · function · ×7 files · ×19 uses
 
 ```tsx
-export function SheetRow({ icon: Icon, label, detail, selected, danger = false, disabled, onClick, trailing }: {
+export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {
   icon?: LucideIcon
   label: string
   detail?: string
+  /** The detail is text to read, not a path: it wraps instead of being cut to one line. */
+  isProse?: boolean
+  /** What does not work with this choice, each shown whole. */
+  issues?: readonly RowIssue[]
   /** For a choice: whether it is the current one. */
   selected?: boolean
   danger?: boolean
@@ -139,11 +149,12 @@ export function SheetRow({ icon: Icon, label, detail, selected, danger = false, 
 })
 ```
 
-One action or choice of a sheet.
+One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its
+press area (`after:`) spans them all the same, below the controls.
 
 <a id="interface-LinkRow"></a>
 
-**`LinkRow`** · `src/frontend/features/mobile/ui.tsx:169-186` · function · ×4 files · ×12 uses
+**`LinkRow`** · `src/frontend/features/mobile/ui.tsx:195-212` · function · ×4 files · ×12 uses
 
 ```tsx
 export function LinkRow({ href, icon: Icon, label, detail, trailing }: {
@@ -175,7 +186,7 @@ export const QUIET_BUTTON
 
 <a id="interface-Choice"></a>
 
-**`Choice`** · `src/frontend/features/mobile/ui.tsx:124-129` · interface · ×3 files · ×5 uses
+**`Choice`** · `src/frontend/features/mobile/ui.tsx:148-155` · interface · ×3 files · ×6 uses
 
 ```tsx
 export interface Choice
@@ -193,7 +204,7 @@ export const FIELD
 
 <a id="interface-HeaderPicker"></a>
 
-**`HeaderPicker`** · `src/frontend/features/mobile/ui.tsx:158-166` · function · ×2 files · ×2 uses
+**`HeaderPicker`** · `src/frontend/features/mobile/ui.tsx:184-192` · function · ×2 files · ×2 uses
 
 ```tsx
 export function HeaderPicker({ label, choices, current, onChange }: { label: string; choices: readonly Choice[]; current: Choice; onChange: (value: string) => void })
@@ -214,7 +225,7 @@ Renders `children` in the browser only. The phone's screens read this device's s
 
 <a id="interface-ChoiceSheet"></a>
 
-**`ChoiceSheet`** · `src/frontend/features/mobile/ui.tsx:135-155` · function · ×1 files · ×1 uses
+**`ChoiceSheet`** · `src/frontend/features/mobile/ui.tsx:161-181` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChoiceSheet({ label, choices, value, isOpen, onChange, onClose }: {
@@ -228,3 +239,19 @@ export function ChoiceSheet({ label, choices, value, isOpen, onChange, onClose }
 ```
 
 The choices of one setting in a sheet; a pick closes it.
+
+<a id="interface-IssueLine"></a>
+
+**`IssueLine`** · `src/frontend/features/mobile/ui.tsx:105-110` · function · ×1 files · ×1 uses
+
+```tsx
+export function IssueLine({ text, action }: RowIssue)
+```
+
+<a id="interface-RowIssue"></a>
+
+**`RowIssue`** · `src/frontend/features/mobile/ui.tsx:99-103` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface RowIssue
+```

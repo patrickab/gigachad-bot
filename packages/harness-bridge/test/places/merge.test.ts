@@ -229,6 +229,86 @@ describe("hide", () => {
   });
 });
 
+describe("hiding `*`", () => {
+  const inherited = layer(GLOBAL, {
+    ...defaults,
+    tools: ["read", "bash"],
+    mcpServers: [{ name: "search", url: "http://search" }],
+    serverTools: { memory: ["recall", "store"], factory: ["status"] },
+    skills: [
+      { name: "review", path: "/global/review" },
+      { name: "plan", path: "/global/plan" },
+    ],
+    contextFiles: [{ root: "workspace", path: "AGENTS.md" }],
+    harnessContextFiles: { [PI]: [{ root: "role", path: "/global/pi.md" }] },
+  });
+  const hidingAll = layer(PROJECT, {
+    tools: ["edit", "read"],
+    serverTools: { memory: ["search"] },
+    skills: [{ name: "debug", path: "/project/debug" }],
+    contextFiles: [{ root: "role", path: "/project/core.md" }],
+    hide: { tools: ["*"], mcpServers: ["*"], serverTools: { memory: ["*"] }, skills: ["*"], contextFiles: ["*"] },
+  });
+
+  test("leaves of the lower layers' items only what the hiding layer lists itself", async () => {
+    const place = await resolveLayers([inherited, hidingAll], workspace);
+
+    expect(place.definition).toMatchObject({
+      tools: ["edit", "read"],
+      mcpServers: [],
+      skills: [{ name: "debug", path: "/project/debug" }],
+      contextFiles: [{ path: "/project/core.md" }],
+    });
+    expect(place.serverTools).toEqual({ factory: ["status"], memory: ["search"] });
+  });
+
+  test("records each hidden item as if it had been named", async () => {
+    const place = await resolveLayers([inherited, hidingAll], workspace);
+
+    const hidden = place.provenance.filter((entry) => entry.hiddenBy !== undefined);
+    const hiddenByProject = { from: GLOBAL, hiddenBy: PROJECT };
+    expect(hidden).toEqual([
+      { field: "tools", item: "bash", ...hiddenByProject },
+      { field: "mcpServers", item: "search", ...hiddenByProject },
+      { field: "serverTools", item: "memory/recall", ...hiddenByProject },
+      { field: "serverTools", item: "memory/store", ...hiddenByProject },
+      { field: "skills", item: "review", ...hiddenByProject },
+      { field: "skills", item: "plan", ...hiddenByProject },
+      { field: "contextFiles", item: join(workspace, "AGENTS.md"), ...hiddenByProject },
+      { field: "contextFiles", item: "/global/pi.md", ...hiddenByProject },
+    ]);
+  });
+
+  test("still applies to a lower layer after flattening", async () => {
+    const place = await resolveLayers([inherited, flattenLayers([hidingAll, layer(PROJECT, { tools: ["ls"] })])], workspace);
+    expect(place.definition.tools).toEqual(["edit", "read", "ls"]);
+  });
+});
+
+test("mcpTools limits the named server's tools, an empty list leaving none, the highest layer naming a server winning", async () => {
+  const layers = [
+    layer(GLOBAL, {
+      ...defaults,
+      mcpServers: [
+        { name: "linear", url: "http://linear", tools: ["own"] },
+        { name: "notion", url: "http://notion" },
+        { name: "search", url: "http://search" },
+      ],
+    }),
+    layer(PROJECT, { mcpTools: { linear: ["list_issues"], notion: [] } }),
+    layer(THREAD, { mcpTools: { linear: ["get_issue"], unknown: ["tool"] } }),
+  ];
+  const expected = [
+    { name: "linear", url: "http://linear", tools: ["get_issue"] },
+    { name: "notion", url: "http://notion", tools: [] },
+    { name: "search", url: "http://search" },
+  ];
+
+  expect((await resolveLayers(layers, workspace)).definition.mcpServers).toEqual(expected);
+  const flattened = flattenLayers(layers.slice(1));
+  expect((await resolveLayers([layers[0]!, flattened], workspace)).definition.mcpServers).toEqual(expected);
+});
+
 test("context files come per place: global lists then the harness's lists, adjacent role layers as one place", async () => {
   const layers = [
     layer(GLOBAL, { ...defaults, contextFiles: [{ root: "role", path: "/global.md" }] }),

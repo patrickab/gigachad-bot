@@ -1,24 +1,21 @@
 // The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the commands to try and install one.
 // - Asks the public npm registry straight from the browser, which it allows (CORS `*`): search and each package's `latest`
-// - Installed marks come from Pi's user settings (`GET /api/pi/packages`) and are optional: a failed read is ignored
+// - Installed marks come from Pi's user settings (`GET /api/pi/packages`) and are optional: a failed or slow read is ignored
 // - Installs nothing itself, the user runs the copied command
 "use client"
 
 import { useEffect, useState } from "react"
-import { Check, Copy, Package } from "lucide-react"
+import { Package } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { IconButton } from "@/components/ui/IconButton"
 import { Skeleton } from "@/components/ui/Skeleton"
-import { useLoaded } from "@/hooks/useLoaded"
 import { fetchPiPackages } from "@/lib/client"
-import { copyText } from "@/lib/copyText"
 import { describeError } from "@/lib/utils"
 import { defineStoreTab, type StoreEntry, type StorePage, type StoreRequest } from "./defineStoreTab"
-import { compactNumber, StoreDetail, StoreSection } from "./StoreDetail"
+import { compactNumber, CopyRow, StoreChips, StoreDetail, StoreSection } from "./StoreDetail"
 
 const REGISTRY = "https://registry.npmjs.org"
 const PAGE_SIZE = 50
-const COPIED_MS = 1500
+const INSTALLED_MARKS_TIMEOUT_MS = 2000
 const RESOURCE_KINDS = ["extensions", "skills", "prompts", "themes"] as const
 
 interface PiPackage extends StoreEntry {
@@ -64,8 +61,9 @@ function toPiPackage({ downloads, package: npmPackage }: SearchHit, installedNam
 }
 
 async function fetchInstalledNames(signal: AbortSignal): Promise<Set<string>> {
-  // Installed marks are optional: browsing works without them
-  const installed = await fetchPiPackages(signal).catch(() => [])
+  // Installed marks are optional: browsing works without them, so a hanging backend must not hold back the list
+  const marksSignal = AbortSignal.any([signal, AbortSignal.timeout(INSTALLED_MARKS_TIMEOUT_MS)])
+  const installed = await fetchPiPackages(marksSignal).catch(() => [])
   return new Set(installed.flatMap(({ npm }) => npm ? [npm] : []))
 }
 
@@ -90,8 +88,8 @@ async function searchPiPackages({ query, cursor, signal }: StoreRequest): Promis
   }
 }
 
-async function fetchManifest(name: string): Promise<PiManifest> {
-  const response = await fetch(`${REGISTRY}/${name}/latest`)
+async function fetchManifest(name: string, signal: AbortSignal): Promise<PiManifest> {
+  const response = await fetch(`${REGISTRY}/${name}/latest`, { signal })
   if (!response.ok) throw new Error(`npm answered ${response.status} for ${name}`)
   const { pi } = await response.json() as { pi?: PiManifest }
   return pi ?? {}
@@ -110,8 +108,22 @@ function repositoryLabel(url: string): string {
   return /^https?:\/\/(www\.)?github\.com\//.test(url) ? "GitHub" : "Repository"
 }
 
+/** The manifest of `name`, the request cancelled once the view moves on. */
+function useManifest(name: string): { manifest?: PiManifest; error: unknown } {
+  const [answer, setAnswer] = useState<{ name: string; manifest?: PiManifest; error: unknown } | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchManifest(name, controller.signal).then(
+      (manifest) => setAnswer({ name, manifest, error: null }),
+      (error: unknown) => { if (!controller.signal.aborted) setAnswer({ name, error }) },
+    )
+    return () => controller.abort()
+  }, [name])
+  return answer?.name === name ? answer : { error: null }
+}
+
 function PiPackageDetail({ entry }: { entry: PiPackage }) {
-  const { value: manifest, error } = useLoaded(entry.name, fetchManifest)
+  const { manifest, error } = useManifest(entry.name)
   const kinds = manifest && RESOURCE_KINDS.filter((kind) => manifest[kind]?.length)
   const facts = [entry.version, `${compactNumber(entry.monthlyDownloads)} downloads/month`, `updated ${entry.date.slice(0, 10)}`]
   const npmLink = { label: "npm", href: entry.npmUrl }
@@ -122,38 +134,15 @@ function PiPackageDetail({ entry }: { entry: PiPackage }) {
       {kinds?.length !== 0 && <StoreSection title="Contains">
         {error !== null && <ErrorText>{describeError(error)}</ErrorText>}
         {!kinds && error === null && <Skeleton className="h-5 w-40" />}
-        {kinds && <ul className="flex flex-wrap gap-1.5">
-          {kinds.map((kind) => <li key={kind} className="rounded-md bg-surface-elevated px-2 py-0.5 text-[11px] text-ink-muted">{kind}</li>)}
-        </ul>}
+        {kinds && <StoreChips names={kinds} />}
       </StoreSection>}
       <StoreSection title="Commands">
         <div className="flex flex-col gap-1.5">
-          <CommandRow label="Try" command={`pi -e npm:${entry.name}`} />
-          {entry.state === "available" && <CommandRow label="Install" command={`pi install npm:${entry.name}`} />}
+          <CopyRow label="Try" text={`pi -e npm:${entry.name}`} copyLabel="Copy try command" />
+          {entry.state === "available" && <CopyRow label="Install" text={`pi install npm:${entry.name}`} copyLabel="Copy install command" />}
         </div>
       </StoreSection>
     </StoreDetail>
-  )
-}
-
-function CommandRow({ label, command }: { label: string; command: string }) {
-  const [isCopied, setIsCopied] = useState(false)
-  useEffect(() => {
-    if (!isCopied) return
-    const timer = setTimeout(() => setIsCopied(false), COPIED_MS)
-    return () => clearTimeout(timer)
-  }, [isCopied])
-  const copy = () => {
-    copyText(command)
-    setIsCopied(true)
-  }
-
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="w-12 shrink-0 text-ink-muted">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-md bg-surface px-2.5 py-1.5 font-mono text-[11px] text-ink">{command}</code>
-      <IconButton icon={isCopied ? Check : Copy} label={`Copy ${label.toLowerCase()} command`} onClick={copy} />
-    </div>
   )
 }
 

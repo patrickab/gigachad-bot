@@ -4,8 +4,11 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `completedDefinition`, `copiedAgentDirFiles`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The skill library (`listSkills`, `readSkill`): the skills a user calls by name, read from their folder (`src/skills/skills.ts`); no session loads them, so they cost no context until one is called
+- The agents (`src/agents/`): `ownAgentSource` reads the owner's agent files, `createAgentRegistry` turns an agent of any source into layers for a thread; a further source, layer kind or harness is passed in to the registry. Documented under "Agents" below
+- The library (`openLibrary`, `src/library/`): the agents, skills and connectors the owner installed, itself a source of agents and connectors. Documented under "Library" below
+- The login kinds (`LoginKind`, `loginId`, `SignInRefused`): documented under "Login kinds" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
-- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
+- `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below; also the logins of Pi's model providers (`providerLogins`), of a further Claude subscription (`claudeAccountLogin`) and of connectors (`piConnectorLogins`, kept in Pi's `mcp-auth.json`)
 - `harness-bridge/tools`: the tool server kit, documented below
 - `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
@@ -134,17 +137,18 @@ A role file can also build on a base role (`include`) and hide what it inherits 
 
 ## Places: layered agent config
 
-A thread's agent config (harness, model, thinking, system prompt, tools, MCP servers, skills, context files, harness extras) is merged from up to four places. `resolvePlace` reads them and answers one definition, the place every value came from, and a version for the snapshot rule.
+A thread's agent config (harness, model, thinking, system prompt, tools, MCP servers, skills, context files, harness extras) is merged from up to five places. `resolvePlace` reads them and answers one definition, the place every value came from, and a version for the snapshot rule.
 
-### The four places
+### The five places
 
-Lowest to highest precedence: `global` < `role` < `project` < `thread`.
+Lowest to highest precedence: `global` < `role` < `project` < `agent` < `thread`. The agent is no place file: a caller of `resolvePlace` gives it (see "Agents").
 
 | Place | File | Read as |
 | --- | --- | --- |
 | `global` | `~/.config/agents/place.md` (fixed path; a symlink is fine) | the bytes on disk, symlink followed; missing file: no global layer |
 | `role` | the role file a layer picks with `role:`, plus its `include:` chain, base first | on disk; a role file inside the project's repo picked by the project file (and every file of its chain inside that repo): from the default branch commit |
 | `project` | `.agents/place.md` in the nearest folder from the thread's cwd upward, at most up to the repo root | as committed on the repo's default branch (`git show`), never the working tree; only that one nearest file |
+| `agent` | the agent `options.agent` names, asked of its registry (see "Agents") | anew at each call |
 | `thread` | the `ThreadDeviations` the caller passes | as given |
 
 **Project file**
@@ -222,6 +226,14 @@ Work in small commits and run the tests before you hand off.
 - A `harness.<id>` block that is not a mapping is one opaque value: when any layer's block for that harness is not a mapping, the highest layer's block wins whole
 - Only the resolved harness's extras reach the definition
 
+**An MCP server's tools**
+- `McpServer.tools`: only these of the server's tools reach the agent, by the tool's own MCP name; absent: all, `[]`: none
+- A server of thread deviations can carry `tools`; a place or role file cannot write it on a server (`unknown field`)
+- `mcpTools: { <server>: [...] }` (deviations and agent layers only) limits the merged server of that name, whichever layer brought it, also a server written in a place or role file
+  - The highest layer naming the server wins, and its list replaces the server's own `tools`, also one of a higher layer's server
+  - A server the thread does not have: no effect; for an agent's entry it is an `unapplied` issue
+- On Pi a listed name holding `*` is left out, as Pi would read it as a pattern
+
 ### Hide
 
 A layer removes items it inherits from lower layers by identity:
@@ -238,6 +250,9 @@ hide:
 
 - Hides only what lower layers added; a hidden name nothing inherited is not an error
 - An item a layer hides and a higher layer lists again is in the definition, from that higher layer
+- `"*"` in `tools`, `mcpServers`, `skills` or a server's list of `serverTools` hides every item inherited there; what the hiding layer lists itself stays
+  - It works in place files and role files for `tools`, `mcpServers`, `skills` and `serverTools`
+  - In `contextFiles` only an agent or thread deviations can use it (a file takes only `role:` and `workspace:` entries); in `harness` it is an ordinary item
 - `hide.contextFiles` removes the file from the global list and from every `harness.<id>.contextFiles` list; entries use the `role:` / `workspace:` syntax of files
 - `hide.harness.<id>.<key>` removes items of that harness's extras list `<key>`
 - A tool server none of whose tools is left is not in `serverTools`
@@ -289,7 +304,7 @@ You review the change; you do not edit it.
 
 ### Context file order
 
-- Per place in precedence order (global, role, project, thread; the role chain is one place, its files base first):
+- Per place in precedence order (global, role, project, agent, thread; the role chain is one place, its files base first):
   1. that place's global `contextFiles`
   2. then its `harness.<h>.contextFiles` for the resolved harness `h`
 - Nothing is added implicitly: no automatic `<cwd>/AGENTS.md`; a layer that wants it lists `workspace:AGENTS.md`
@@ -328,22 +343,26 @@ for (const grant of grants) await grant.bind(session.id);
 | `provenance` | every value of `definition`, harness, model, thinking, worktree and every hidden item, with its place |
 | `layers` | the layers read (`PlaceSource`), in precedence order |
 | `version` | the `ConfigVersion`; compare with `===` only |
+| `agentName`, `issues` | the agent's name and what a person must know about it (`AgentIssue`); set only when `options.agent` was given |
 
 **`PlaceSource`** (where a layer came from)
 - `{ place: "global", path }`
 - `{ place: "role", path, name }`: one per role file of the chain
 - `{ place: "project", path, commit }`: `path` the file's absolute path in the checkout, `commit` the default branch commit read
+- `{ place: "agent", id, version }`: once per agent, however many layers it has
 - `{ place: "thread" }`
 
 **`ThreadDeviations`** (the thread layer; every field optional)
 - `role` (role file path), `harness`, `model`, `thinking`, `systemPrompt`, `worktree` (boolean; the highest layer)
 - `tools`, `mcpServers`, `serverTools`, `skills`, `contextFiles`
+- `mcpTools: { [mcpServer]: string[] }`: only these tools of the merged MCP server of that name; the highest layer naming a server wins
 - `harnessBlocks: { [harnessId]: { contextFiles?, extras? } }`: a harness block's context files and extras
 - `hide`: a `PlaceHide`, the `hide` mapping above; its `contextFiles` are absolute paths (the `item` of a provenance entry) or `workspace:<path>`
 
 **Options** (`ResolveOptions`)
 - `globalFile`: the global place file; default `~/.config/agents/place.md`; `null`: no global layer
 - `project`: look for a project file; default `true`
+- `agent`: `{ ref, registry }`, merged above the project and below the thread; `runRole` takes none
 
 **Provenance** (`ProvenanceEntry`: `field`, `item?`, `from`, `hiddenBy?`)
 - Nearest-wins values (`harness`, `model`, `thinking`, `worktree`, `systemPrompt`, `extras.<key>`): one entry per value set, no `item`, `from` the winning layer
@@ -364,6 +383,8 @@ for (const grant of grants) await grant.bind(session.id);
 | No layer sets harness or model | `PlaceError` `invalid`, `path` the cwd |
 | A place file with problems | `PlaceError` `invalid`, `path` the place file, every problem in `issues`, each starting with its field path; a non-boolean `worktree` is an issue starting `worktree:` (e.g. `worktree: must be true or false`) |
 | A role file a layer picks (`role:`) is missing | `PlaceError` `not_found`, `path` the role file |
+| The agent is unknown | `PlaceError` `not_found`, `path` the agent's id |
+| The agent is invalid, or a prompt it names is missing or unreadable | `PlaceError` `invalid`, `path` the agent's id |
 | git fails for another reason than "not a repo" / "no such path" | `PlaceError` `unreadable` |
 | Problems in a role file or its chain | `RoleError`, as for `loadRole` (see "Role templates"); a non-boolean `worktree` is an `invalid` issue starting `worktree:` |
 
@@ -388,9 +409,10 @@ for (const grant of grants) await grant.bind(session.id);
   - the global file's bytes as on disk
   - each role file's bytes as read (committed for repo roles the project file picks)
   - the project file's bytes from the default branch
+  - the agent, when one is given: its ref, content and layers in a canonical form, and the text of its context files (the prompts it names)
   - the deviations in a canonical form
 - Changes when any of these change (so a changed `worktree` in any layer changes it): a new commit of the project file on the default branch bumps it
-- Never changes for uncommitted edits, other branches, other worktrees, or the content of referenced files (context files, skills, extensions)
+- Never changes for uncommitted edits, other branches, other worktrees, or the content of referenced files (context files other than an agent's, skills, extensions)
 - `deviations` given as `{}` count as a (empty) thread layer, `undefined` as none: the two give different `layers` and `version`, so pass one consistently per thread
 
 ### Snapshot rule (the consumer's obligations)
@@ -421,6 +443,208 @@ const run = await runRole(engine, role, {
 ### `piAgentDir`
 
 - `piAgentDir(env?)`: the user's Pi agent dir: `PI_CODING_AGENT_DIR` (a leading `~` expanded) when set and non-empty, else `~/.pi/agent`
+
+## Library
+
+`openLibrary({ directory?, formats? })` keeps installed agents, skills and connectors, by default in `~/.local/share/gigachad/library`. It takes content that already lies on disk; finding and downloading it is the caller's work. Types and what each operation promises: `src/library/types.ts`.
+
+- **An item** is identified by its kind and the `catalogue` and `entry` of its origin; another `origin.version` updates it
+- **A bundle** (an agent with skills and connectors) is one item; removing it takes along what no other item holds
+- **Versions stay**: an update or a removal changes the lists only. A ref with a version keeps reading its agent, skill folder and connector, so old content is never cleaned up
+- **Names**: a taken one gets a number (`checks-2`), and the bundle's agent names that one. Connectors of the same name (`-` and `_` count as equal) and connection are one connector
+- **Formats** (`AgentFormat`) translate an outside agent file or folder into an agent. `openLibrary` reads Claude's plugin bundle and agent file unless `formats` says otherwise. Skill folders and connectors need none
+
+| On disk | Holds |
+| --- | --- |
+| `index.json` | what is and was installed, with the agents as translated at their install; replaced whole. Broken: every operation rejects `unavailable` (`readAgent`: `PlaceError` `unreadable`) |
+| `content/<uuid>/` | one install's copy; never changed once the index names it |
+| `library.lock` | the lock installs and removals of all processes take turns on; freed when its holder dies |
+
+### Claude's agent file and bundle
+
+**Agent file** (`*.md` with frontmatter)
+- `name`, `description` and the body are required; the body is the prompt
+- `model`, `effort` and `tools` become the agent's model, thinking and tools, with Claude's tool names translated. A field left out keeps the base's
+
+**Bundle** (folder with `.claude-plugin/plugin.json`): one agent, with the bundle's skills and MCP servers
+
+| Agent files in it | The agent's prompt | Model, thinking, tools |
+| --- | --- | --- |
+| one | that file's body; the bundle's description when the body is empty | that file's |
+| several | the bundle's description, then each file's path and description, to be read when a task fits | the base's |
+| none | the bundle's description | the base's |
+
+- Commands are listed in the prompt in the same way
+- A bundle without a description gets a sentence naming what it holds
+
+**Refused** (`invalid_input`, the message is fit to show)
+- An agent file without `name`, `description` or body; a `.md` file without frontmatter is of no known format
+- A bundle without a readable `plugin.json` and a `name` in it, or with no agent, command, skill or connector usable here
+- A bundle whose only agent file has unreadable frontmatter: the agent would run without its limits
+- Unreadable frontmatter of a standalone agent file, or `tools` that are not names
+
+**Unapplied** (installed anyway, each with a sentence for the owner)
+- A field without effect here, a tool without a counterpart, a limit on a tool (`Bash(git:*)`: all of `bash` is given)
+- An MCP server that cannot be a connector (e.g. `sse`, or more than one secret), and a server setting without effect
+- What else a bundle holds (hooks, language servers, output styles, ...), once per kind
+- Not facts about the bundle, such as its author or version: they have no effect in Claude either
+
+**Model names**
+- `inherit` or no `model`: the base's model
+- Any other name is stored as an alias. The library does not know which models exist: the consumer resolves it through the registry's `modelOf` (see "Layers")
+- Without `modelOf`, or for an alias it does not know, the base's model applies, with a `missing` issue
+
+### Adding a format
+
+An `AgentFormat` (`src/library/types.ts`) is an `id` and `read(path)`. The formats are asked in order, and the first answer that is not null wins.
+
+| Where | How |
+| --- | --- |
+| in the package, for every consumer | a module in `src/library/`, listed in `claudeFormats.ts`, the default list |
+| one consumer's library | `openLibrary({ formats })`. This replaces Claude's formats, which the package does not export |
+
+What the library expects of `read`:
+- null for a path of another format; `EngineError` `invalid_input` for one of this format that cannot be used
+- It only reads: no writes, nothing run, no network
+- Every path it answers or writes into a prompt, skill or connector is absolute, resolved against the folder it is given, and lies inside it. At an install that folder is the library's own copy, which stays
+- Skill names are unique, and so are connector names
+- The agent's layers name only skills and connectors the format brings, under the names it brings them; the library renames and fixes their versions. Anything else named keeps no version
+- `unapplied` holds everything of the source that has no effect here
+
+## Agents
+
+An agent is **who** a thread is: a name, a description, a prompt and optional layers. A role is **how** a thread runs.
+
+| | Role | Agent |
+| --- | --- | --- |
+| Says | harness, model, worktree, harness extras, `handoff`, tools and so on | who the agent is: prompt, and optionally model, thinking, prompts, tools, skills, connectors |
+| Sets harness and worktree | yes | no |
+| Run by | `runRole`, or picked by a place (`role:`) | `resolvePlace` with `options.agent`; `runRole` takes none |
+
+The agent is one more place, between project and thread: it needs a global file, role or project file (or the thread) that sets harness and model.
+
+```ts
+import { createAgentRegistry, ownAgentSource, resolvePlace, type AgentId } from "harness-bridge";
+import { piAgentHarness } from "harness-bridge/pi";
+
+const registry = createAgentRegistry({
+  sources: [ownAgentSource()],
+  harnesses: [piAgentHarness],
+  serverTools: () => ({ docs: ["search"] }),   // every tool of the tool servers a tool list governs
+});
+const ref = await registry.current("own:reviewer" as AgentId);   // null: unknown
+if (ref !== null) {
+  const place = await resolvePlace(cwd, {}, { agent: { ref, registry } });
+  // place.issues: what to tell the person
+}
+```
+
+- `AgentId` is `<source id>:<name in that source>`; compare with `===`, only the registry splits it
+- `AgentRef` is `{ id, version }`: `version: null` is read live (the owner's files), a fixed version always reads the same agent
+- `registry.list()`: every agent of every source, in source order, then by name, with its issues
+- `registry.current(id)`: the ref to start `id` with now
+- `registry.resolve(ref, harness)`: what `resolvePlace` calls
+
+### The owner's files
+
+`ownAgentSource()` reads one `<name>.md` per agent from `~/.os/chezmoi/dot_agents/agents/` (option `directory`). It never writes, and reads anew at every call.
+
+- `<name>` matches `[a-z0-9][a-z0-9-]*` and is the name part of the id (`own:<name>`); other files are ignored, a missing folder means no agents
+- YAML frontmatter, the body is the agent's prompt
+- `name` and `description` are required; every other key is a layer kind; a key without a value counts as absent
+- In the file `model` is a string (with a `/`: a model id, else an alias), `skills` and `connectors` are lists of names
+- The body may be empty only when `prompts` names at least one prompt
+
+```markdown
+---
+name: Reviewer
+description: Reads a change and says what is wrong with it
+prompts: [core, code-quality]
+tools: [read, grep, linear/list_issues]
+connectors: [linear, notion]
+skills: [de-slop]
+---
+Look at the diff first.
+```
+
+### Layers
+
+A key left out means: what the places below (the base) have. `[]` is a value, not absence.
+
+| Key | Set | Left out |
+| --- | --- | --- |
+| body (prompt) | becomes the system prompt, replacing the base's | an empty body keeps the base's |
+| `model` | a model id, or an alias looked up with the registry's `modelOf` | the base's model |
+| `thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max` | the base's |
+| `prompts` | files of `~/.os/chezmoi/dot_agents/prompts/` (names without `.md`, option `promptsDirectory`), as context files in the order named. They replace the harness's global instructions file (Pi: `AGENTS.md` of `piAgentDir()`); the workspace's `AGENTS.md` stays. `[]` changes nothing | the base's context files, the global instructions file included |
+| `tools` | exactly the listed built-in and tool server tools, also ones the base lacks; see below | the base's tools |
+| `skills` | exactly the named skills, `[]` is none; from the first source that has the name | the base's skills |
+| `connectors` | names connectors. Not built in: pass the `layerKind` of `connectorKinds` (see "Login kinds") as one of `kinds`, a registry without it reports `unapplied`. A connector brings all its tools unless `tools` names some of them | no connectors added |
+
+**The tool list** is one flat list of names, matched exactly:
+- `read`: a built-in tool of the harness, else a tool of a tool server (the registry's `serverTools`); the built-in one goes first
+- `<connector>/<tool>`: one tool of an MCP server, by its own MCP name, split at the first `/` (see "An MCP server's tools")
+- A connector without such an entry keeps all its tools, also with a `tools` list
+- Tools of harness extras (Pi extensions) are not governed
+- A thread's own `hide.tools` still applies on top
+
+### Issues and errors
+
+An issue (`AgentIssue`) does not stop the agent. `text` is one sentence ready to show; they are in `list()` and in `ResolvedPlace.issues`.
+
+| `kind` | When |
+| --- | --- |
+| `missing` | a named skill or model alias is not available (also every alias when the registry has no `modelOf`): the agent runs without it, the base's model applies |
+| `unapplied` | a field or name with no effect here: an unregistered layer kind (its value is kept), a tool nothing provides, tools named of a server the thread lacks (only from `resolvePlace`) |
+| `sign_in` | a login is needed; no built-in kind reports it |
+
+| Case | `PlaceError` (`path`: the agent's id) |
+| --- | --- |
+| Unknown ref | `not_found` |
+| Invalid agent, or a prompt that does not exist or cannot be read | `invalid`, naming every problem |
+| The agent's file exists but cannot be read | `unreadable` |
+
+- `list()` logs and leaves out a broken file, agent or source; the others stay
+- `current()` rejects for a broken owner's file instead of answering null
+
+### How it merges
+
+- The layers of all kinds are one place: what one hides, by name or `"*"`, never removes what another lists, whatever their order
+- A kind never sees the base: to replace what the base has, it hides `"*"` and lists its own values
+- The config version changes with the agent, the text of the prompts it names, its skills' paths and its connectors
+- Without `options.agent`, `resolvePlace`, `runRole` and role files answer the same, the config version included
+
+### Extending
+
+All three are passed to `createAgentRegistry`; nothing else changes. Types and their exact contracts: `src/agents/types.ts`.
+
+| Add | What to give | Rules |
+| --- | --- | --- |
+| a source (`sources`) | `AgentSource`: `id` (`[a-z]+`), `listAgents`, `readAgent`, `findSkill` | order is the lookup order for skills; leave broken agents out of `listAgents`; a source with versions answers null for `version: null`, one without answers null for a skill asked with a `version`; a fixed version stays readable after update or removal |
+| a kind of layer (`kinds`) | `LayerKind`: `kind`, `parse`, `apply` | `parse` is pure and reports every problem; `apply` is read-only, needs no network and is fast (it runs to list agents), and answers `ThreadDeviations` plus issues. A repeated kind throws |
+| a harness (`harnesses`) | `AgentHarness`: `id`, `builtinTools`, `globalInstructionFiles` | at least one; `list()` works out issues for the first; a harness not listed has no built-in tools and no global instructions |
+
+For a kind:
+- Do not set `harness` or `role` in its layer: the harness is settled before the registry is asked, so they have no effect
+- Put prompts into `contextFiles`, not `harnessBlocks`: only then does an edited prompt change the config version
+
+## Login kinds
+
+A login kind makes one sort of thing that needs a login (a model provider, a connector) reachable for a sign-in flow that knows none of them: `src/logins/logins.ts`.
+
+- A kind lists its logins, signs in and signs out; while it signs in it asks questions and shows a page or a device code through the `SignInInteraction` it is given
+- It keeps the login where the harness keeps it, so one made in the harness's own terminal is listed too
+- Its duties:
+  - `list` uses no network and never starts a sign-in
+  - The stored login is replaced only once the new one is complete; after a failure or the signal's abort the old one stays and nothing keeps listening
+  - `SignInRefused` and `note` are shown as they are: never an answer, a key, a token or a service's raw reply
+- `connectorKinds({ sources, logins })` makes the kind `connector` and the agent layer kind `connectors` over any connector sources and the harness's `ConnectorLogins`. Call it once per process: both kinds share what it learns
+  - Exception to "no network": a `browser` connector without a login is asked once whether its server needs one. Callers wait 2 seconds at most; a failure counts as signed out and is asked again after a minute
+  - A connector signed out or expired is left out of the thread and reported as the issue `sign_in`
+- `connectorAt({ url, name? })` asks an address how it signs in and answers a connector ready to install, within 15 seconds
+  - A server that refuses without announcing a browser sign-in gets a key as `Authorization: Bearer <key>`: a refusal does not name another header
+  - `unavailable`: no MCP server answers there, or its sign-in service cannot be read
+- `providerLogins()` of `harness-bridge/pi` is the kind `provider`, `claudeAccountLogin(store)` the kind `claude`, which hands a further Claude subscription's login to `store`; the flow over the kinds is the consumer's (gigachad-bot: `genai-host/src/logins.ts`)
 
 ## Session setup and injected context
 
@@ -456,11 +680,11 @@ if (place.version !== thread.placeVersion) {
 - When it takes effect:
   - Every start of the session's harness process after `setAgent` resolves loads the new definition
   - A process running at the call (an idle one not yet closed too) keeps its setup, MCP tokens included, until it ends: never interrupted or restarted
-  - The Pi engine closes an idle process only when the new definition differs from the previous one in more than `extras.agentDirFiles`
+  - The Pi engine closes an idle process only when the new definition differs from the previous one in more than `extras.agentDirFiles`, or a context file's text changed since the process started
     - So changed copied files reach the session with its next process start and never cause one; a change of prompt, tools, skills, extensions or servers closes the idle process at once
   - `contextBreakdown` and `fork`'s copy read the new definition at once
   - Context files are read at the call, as at `createSession`
-- An equal definition changes nothing observable: no event, no restart, the harness's prompt unchanged
+- An equal definition with unchanged context file texts changes nothing observable: no event, no restart, the harness's prompt unchanged
 - No capability: every engine answers it. No read-back: the consumer owns the definition it sets
 
 ### Inject context (`injectContext`)
@@ -596,7 +820,7 @@ const engine = await connectPi({
   - A client with the option compares it, instead of version and methods, with the fingerprint of its own process; a differing or missing one counts as older
   - A client whose own sources changed on disk replaces nothing and uses the running service on: during an update the tree may be incomplete or lack packages. So restart that client once the update is complete, packages included; it still starts a service when none runs
   - It compares when it connects, so a busy service is replaced by a later connect, once idle
-- Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by a `setAgent` that changes more than the copied files (`extras.agentDirFiles`). The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
+- Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by a `setAgent` that changes more than the copied files (`extras.agentDirFiles`) or finds a context file's text changed. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
 
 **Durability**
 - Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate
@@ -659,7 +883,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `delete` | `sessionDeletion.ts` | `deleteSession` |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
-| `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit`: tools outside it are neither declared nor callable |
+| `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service rejects both `outdated` |
 | `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
@@ -769,7 +993,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 A consumer hands its tools to one server. It serves them as one MCP server over loopback HTTP (`127.0.0.1`) to every thread of every harness (Pi, Claude Code, Codex). Each thread gets its own bearer token, which decides the tools it sees.
 
 - Built on the engine contract only: the kit imports nothing of an engine adapter
-- `@modelcontextprotocol/sdk` is loaded only by this entry. `harness-bridge`, `harness-bridge/pi` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
+- `@modelcontextprotocol/sdk` is loaded only by this entry, except that `connectorKinds` and `connectorAt` import its client when they first ask a server whether it needs a login. `harness-bridge`, `harness-bridge/pi` and `harness-bridge/conformance` reach the kit with `import type` only, so a consumer of the adapter alone never loads the SDK
 
 ### Define tools and create the server
 
@@ -886,7 +1110,7 @@ await grant.bind(session.id); // before the first send: an unbound token is refu
 - The Pi engine keeps a session's setup, token included, across restarts. Without `statePath` tokens live in memory only, so every existing thread loses its tools when the consumer restarts
 - With `statePath` the bound issued tokens (`token`, `session`, `role`, `tools`) are written to that JSON file (mode 0600) on every `bind` and revoke, and read back by `createToolServer`
 - A missing file is an empty state; an unreadable or malformed one rejects `createToolServer` with `invalid_input`
-- `createToolServer` returns a `RunningToolServer`, a `ToolServer` that also answers for its bound grants: `server.latestGrant(session.id)` names the role, tools and MCP entry of the grant last bound to a session, also one bound before the restart; `undefined` for a session without one. With it a consumer renews a thread's definition without storing tokens itself. The state file's shape is the kit's own
+- `createToolServer` returns a `RunningToolServer`, a `ToolServer` that also names every tool it can serve (`server.toolNames`) and answers for its bound grants: `server.latestGrant(session.id)` names the role, tools and MCP entry of the grant last bound to a session, also one bound before the restart; `undefined` for a session without one. With it a consumer renews a thread's definition without storing tokens itself. The state file's shape is the kit's own
 - The MCP side is stateless (no `Mcp-Session-Id`), so a thread's client goes on calling with its token after the restart
 
 ### Wake a session from a tool

@@ -4,7 +4,7 @@
  * definition, model and thinking are applied. Without it a thread kept the setup of the day it was created. What the
  * version covers, among it copied agent dir files and the skills in listed folders: `roleDefinition.ts`.
  *
- * - Consumes: the backend's thread records (role and deviations, `ThreadRecords`) over its internal routes; the tool server's
+ * - Consumes: the backend's thread records (role, deviations and agent, `ThreadRecords`) over its internal routes; the tool server's
  *   `latestGrant`, to adopt a thread without record and to keep its gigachad grant; the place resolver (`roleDefinition.ts`); agent-factory's grants and
  *   their recorded MCP entries (`factoryGrants.ts`); `Engine.setAgent`, the only way a definition reaches the engine
  * - Provides: `createThreadSetup`, whose `refresh` the engine bridge (`index.ts`) awaits before such a call;
@@ -29,13 +29,15 @@
  * - `refresh` never rejects: a failure stores no version, is logged in full and gives the thread one notice until a
  *   refresh succeeds; the caller goes on with the thread's previous definition. Refreshes of one thread run one after
  *   another
+ * - A thread's agent is read again like its files; one that is gone or broken is such a failure
  * - `setAgent` applies from the thread's next agent process start, so a running process is not disturbed
  * - Versions persist in their state file (a `jsonFileRecord` of `../json.ts`); without one they live in memory
  */
-import type { Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
+import type { AgentRegistry, Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
 import type { BoundGrant, RunningToolServer } from "harness-bridge/tools";
 import { isRecord, jsonFileRecord } from "../json.ts";
 import { BackendError, threadPath, type BackendRequest } from "../tools/backend.ts";
+import { recordedAgent } from "./agents.ts";
 import type { FactoryGrants, ThreadGrant } from "./factoryGrants.ts";
 import { parseDeviations, placeSetup, resolveThreadPlace, type Deviations, type PlaceOptions, type ThreadConfig } from "./roleDefinition.ts";
 
@@ -96,6 +98,7 @@ export type ThreadSetupOptions = {
   records: ThreadRecords;
   versions: ConfigVersions;
   places: PlaceOptions;
+  agents: AgentRegistry;
   factoryGrants: FactoryGrants;
   /** The preview model pin: the model every model change names instead of the resolved one. */
   pinnedModel?: string;
@@ -154,7 +157,9 @@ async function refreshThread(engine: Engine, session: SessionId, options: Thread
   const summary = await thread.summary();
   if (summary.status === "running") return;
 
-  const place = await resolveThreadPlace(summary.workspace, config.role, parseDeviations(config.deviations), options.places);
+  const ref = recordedAgent(config.agent);
+  const agent = ref && { ref, registry: options.agents };
+  const place = await resolveThreadPlace(summary.workspace, config.role, parseDeviations(config.deviations), options.places, agent);
   if (place.version === (await options.versions.get(session))) return;
   if (place.harness === summary.harness) {
     await applyDefinition(engine, thread, config.role, place, options);
