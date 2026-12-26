@@ -65,11 +65,13 @@ export type ToolContext = {
 };
 
 export type ToolResult = {
-  /** All the model gets. */
+  /** What the model gets. */
   text: string;
   isError?: boolean;
   /** Images the model gets after `text`, as MCP image content. */
   images?: ToolImage[];
+  /** Data for the calling program, as MCP structured content. Some harnesses give it to their model instead of `text`. */
+  structured?: { [key: string]: Json };
 };
 
 export type ToolImage = {

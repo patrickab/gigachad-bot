@@ -54,9 +54,9 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Tool`](tools/types.ts.md#interface-Tool) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
-| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:94-109` |
-| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:126-133` |
-| [`ToolResult`](tools/types.ts.md#interface-ToolResult) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:67-73` |
+| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:96-111` |
+| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:128-135` |
+| [`ToolResult`](tools/types.ts.md#interface-ToolResult) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:67-75` |
 
 **`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×2 files · ×3 uses
 
@@ -64,19 +64,19 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 export type Tool
 ```
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:94-109` · interface · ×2 files · ×2 uses
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:96-111` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolServer
 ```
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:126-133` · type · ×1 files · ×2 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:128-135` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolGrant
 ```
 
-**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:67-73` · type · ×1 files · ×1 uses
+**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:67-75` · type · ×1 files · ×1 uses
 
 ```ts
 export type ToolResult

@@ -98,6 +98,7 @@ describe("access", () => {
     ["POST", "/logins/sign-out"],
     ["GET", "/memory/tree"],
     ["PUT", "/tools/secret-values/request-1"],
+    ["POST", "/tools/chat"],
     ["GET", "/v1"],
   ] as const;
   const SOCKET_PATHS = [`${EVENTS_PATH}?session=thread-1`, `${BROWSER_STREAM_PATH}?session=thread-1`];

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ToolContext } from "harness-bridge/tools";
 import { webTools } from "../../src/tools/web";
 import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
 
@@ -173,4 +174,32 @@ test("a failed page fetch is a tool error", async () => {
   const result = await server.callTool("web_fetch", { url: "https://example.com/missing" });
 
   expect(result).toEqual({ text: "Error: HTTP 404: Not Found", isError: true });
+});
+
+test("only a chat gets the sources as structured content, each address once", async () => {
+  await writeConfig({ exaApiKey: "exa-secret-key", searchRouting: { providers: ["exa"], fallbackOn: ["transient"] } });
+  stubNetwork(() => Response.json({ results: [{ title: "Bun docs", url: "https://bun.sh/docs", highlights: ["Fast."] }] }));
+  const search = webTools(fakeToolDeps()).find((tool) => tool.name === "web_search")!;
+  const callAs = (role: string) =>
+    search.call({ queries: ["bun", "bun docs"] }, { role, signal: new AbortController().signal } as unknown as ToolContext);
+
+  const chat = await callAs("chat");
+  const thread = await callAs("coding");
+
+  expect(chat.structured).toEqual({ sources: [{ title: "Bun docs", url: "https://bun.sh/docs" }] });
+  expect(thread.structured).toBeUndefined();
+  expect(thread.text).toBe(chat.text);
+});
+
+test("a chat cannot read this host's own services, an agent can", async () => {
+  const service = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("internal-only") });
+  const fetchPage = webTools(fakeToolDeps()).find((tool) => tool.name === "web_fetch")!;
+  const callAs = (role: string) =>
+    fetchPage.call({ url: service.url.href }, { role, signal: new AbortController().signal } as unknown as ToolContext);
+  try {
+    expect(await callAs("chat")).toMatchObject({ isError: true, text: expect.stringContaining("not a public address") });
+    expect(await callAs("coding")).toMatchObject({ text: "internal-only" });
+  } finally {
+    service.stop(true);
+  }
 });

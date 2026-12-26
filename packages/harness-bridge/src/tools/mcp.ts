@@ -173,7 +173,11 @@ function createMcpServer(caller: McpCaller, side: McpServerSide, turn: Turn | un
       .run(callKey(caller, session, extra.requestId), callerSignal, runInTurn)
       .finally(() => clearInterval(progressTimer));
     const images = (result.images ?? []).map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType }));
-    return { content: [{ type: "text" as const, text: result.text }, ...images], isError: result.isError ?? false };
+    return {
+      content: [{ type: "text" as const, text: result.text }, ...images],
+      ...(result.structured && { structuredContent: result.structured }),
+      isError: result.isError ?? false,
+    };
   });
 
   server.setNotificationHandler(CancelledNotificationSchema, ({ params }) => {

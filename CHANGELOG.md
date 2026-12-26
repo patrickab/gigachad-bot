@@ -2,6 +2,21 @@
 
 # 2026-12-27
 
+## feat(chat): add a tool route for chats with public-only page fetch
+
+*Interactive session*
+
+- Nothing changes for you yet: this prepares normal chats to use the same plot, web search and web page tools as agents
+
+<details><summary>What changed</summary>
+
+- genai-host has a route for chats, `POST /tools/chat`, that reaches only `show_plot`, `web_search` and `web_fetch`
+- A chat's `web_fetch` reads public web pages only, never services of this machine or its network
+- Tools of the tool server can return structured data next to their text
+- For chats, `show_plot` returns the finished plot and `web_search` its sources as structured data
+
+</details>
+
 ## perf: start sessions, search and open long threads much faster
 
 *Interactive session*

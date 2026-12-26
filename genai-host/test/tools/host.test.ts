@@ -438,3 +438,44 @@ describe("the browser and terminals of a session", () => {
     expect([isBrowserRunning(), await isTerminalRunning()]).toEqual([isRunningAfterwards, isRunningAfterwards]);
   });
 });
+
+test("a chat lists and calls the chat tools alone, under the chat it names, and gets their structured result", async () => {
+  const sessions: SessionId[] = [];
+  const plot: Tool = {
+    ...echoTool("show_plot"),
+    call: async (_input, { session, role }) => {
+      sessions.push(session);
+      return { text: "shown", structured: { role } };
+    },
+  };
+  const host = await startToolHost({
+    engine: fakeEngine([]),
+    backendToken: BACKEND_TOKEN,
+    backendUrl: "http://127.0.0.1:9",
+    factories: [() => [plot, echoTool("web_search"), echoTool("terminal"), echoTool("list_secrets")]],
+    port: 0,
+    statePath: join(temporaryFolder(), "tool-server.json"),
+    fixedToken: TERMINAL_TOKEN,
+    ...NO_SESSION_PROCESSES,
+  });
+  cleanups.push(() => host.close());
+  const send = async (method: string, params: Json): Promise<string> => {
+    const url = new URL("http://genai-host/tools/chat");
+    const request = new Request(url, {
+      method: "POST",
+      headers: { "Harness-Bridge-Session": "chat-7" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+    const response = await host.handle(request, url);
+    return response!.text();
+  };
+
+  const listed = await send("tools/list", {});
+  const shown = await send("tools/call", { name: "show_plot", arguments: {} });
+  const refused = await send("tools/call", { name: "terminal", arguments: {} });
+
+  expect([...listed.matchAll(/"name":"(\w+)"/g)].map(([, name]) => name)).toEqual(["show_plot", "web_search"]);
+  expect(shown).toContain('"structuredContent":{"role":"chat"}');
+  expect(sessions).toEqual(["chat-7" as SessionId]);
+  expect(refused).toContain("Tool terminal is not available to this caller");
+});
