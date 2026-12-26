@@ -162,6 +162,8 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
   const now = useNowMs()
   const state = shownState(task)
   const failed = state === "blocked" || state === "interrupted"
+  // A wave's merged code stays: the backend refuses to delete such a task.
+  const revertsCode = task.state === "done" && Boolean(task.merged) && task.wave == null
   const close = () => {
     setConfirming(false)
     setRefusal(null)
@@ -225,7 +227,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
       {confirming && (
         <div className="absolute inset-x-4 bottom-4 grid h-6 items-center">
           {refusal === null
-            ? <InlineConfirm question={task.state === "done" && task.merged ? "Delete and revert its code?" : "Delete this task?"} busy={deleting} onYes={() => void remove(false)} onNo={close} />
+            ? <InlineConfirm question={revertsCode ? "Delete and revert its code?" : "Delete this task?"} busy={deleting} onYes={() => void remove(false)} onNo={close} />
             : <InlineConfirm question="Delete anyway?" busy={deleting} onYes={() => void remove(true)} onNo={close} />}
         </div>
       )}

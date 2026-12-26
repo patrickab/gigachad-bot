@@ -247,9 +247,10 @@ Deeper behavior from here on.
   service variables; a backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
-  - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_client/factory_revert.py`: a dry run first refuses
-    when the task's target is not checked out; when the commit is not on it (a task of a wave that has not merged, or that
-    an earlier release landed squashed) or is a merge commit; when a revert, merge or rebase is open; and when the revert conflicts with
+  - `tasks.remove` of a done task of a wave with a `merged` commit is refused: its code stays, since other tasks of the
+    wave may use it, and a new task takes it out
+  - reverting a done task's `merged` commit on `tasks.remove` of a task without a wave (`lib/factory_client/factory_revert.py`: a dry run first refuses
+    when the task's target is not checked out; when the commit is not on it or is a merge commit; when a revert, merge or rebase is open; and when the revert conflicts with
     later commits or uncommitted changes. A task that merged more than once has only its last commit reverted. Then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
   - a task's code read by gigachad (`lib/factory_client/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of

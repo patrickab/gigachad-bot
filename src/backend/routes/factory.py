@@ -12,8 +12,10 @@
   The client deletes it when the question is closed
 - `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
   user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
-- `tasks.remove` of a `done` task with a `merged` commit: a dry run first refuses with 409 `refused` when
-  the task's target is not checked out or lacks the commit (a task of a wave), when a revert, merge or rebase is open,
+- `tasks.remove` of a `done` task with a `merged` commit and a `wave` is refused with 409 `refused`, also with
+  `force`: its code stays, since other tasks of the wave may use it
+- `tasks.remove` of such a task without a wave: a dry run first refuses with 409 `refused` when
+  the task's target is not checked out or lacks the commit, when a revert, merge or rebase is open,
   and when the revert conflicts with later commits or uncommitted changes; then, after the
   core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_client.factory_revert`). Reverting last
   matters: it rewrites the checkout, which reloads a dev server mid-request
@@ -130,11 +132,15 @@ async def _stop_removed_preview(task_id: str) -> None:
 async def _commit_to_revert(params: dict[str, Any]) -> tuple[str, str, str] | None:
     """`(repo, commit, target)` of a merged task's code that deleting it must drop, None when there is none.
 
-    A revert that would fail refuses the delete here, before anything is removed."""
+    A wave's task and a revert that would fail refuse the delete here, before anything is removed."""
     task = await factory_result(factory_cli.factory_call("tasks.get", {"id": params.get("id")}))
     commit = task.get("merged") if task.get("state") == "done" else None
     if not commit:
         return None
+    if task.get("wave"):
+        message = (f"Task {task['id']} belongs to a wave, so its code stays and the task was not deleted. "
+                   "To take the code out, start a new task")
+        raise _error(409, "refused", message)
     target = task["settings"]["branch"]
     try:
         pending = await asyncio.to_thread(factory_revert.check_revert, task["repo"], commit, target)

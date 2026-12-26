@@ -24,7 +24,7 @@ State:
 Facts:
 - A card's age follows its own minute timer: a task read that answers the same as before renders nothing
 - Deleting asks first; a refusal that carries `force` leads to a second question that drops unmerged work, any other refusal shows as an error
-- Deleting a merged done task also reverts its code, as the question says
+- The question promises a revert only for a merged done task without a wave; the backend refuses to delete a wave's merged task, and that refusal shows as the error
 - A task of an older factory has no `wave` field at all, hence the loose null check
 - The waiting block at the top of Working also holds refused starts and blocked or interrupted waves
 - Finished tasks inside a wave container cannot be archived
@@ -71,12 +71,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:267-475` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:269-477` |
 | [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:122-129` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:267-475` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:269-477` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
