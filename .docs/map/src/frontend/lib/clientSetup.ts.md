@@ -2,7 +2,7 @@
 
 Tells the data layer where the backend is and how to reach browser storage and page signals
 
-The data layer knows nothing about the browser or the desktop app. This file supplies that platform: which backend address to use, storage, animation frames, and online, focus and storage events. Every page that talks to the backend installs it before its first request.
+The data layer knows nothing about the browser or the desktop app. This file supplies that platform: which backend address to use, storage, animation frames, page visibility, and online, focus and storage events. Every page that talks to the backend installs it before its first request.
 
 Consumes:
 - The build-time API base setting, which can be a path for factory previews
@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - The backend address: the configured one, else the local dev backend on a loopback page, else the page's own /api
+- Whether the page is hidden
 - Window signals that are listened to only while someone subscribes
 
 Invariants:
@@ -46,13 +47,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:82-91` |
+| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:82-92` |
 | [`LOCAL_BACKEND_API_BASE`](#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 | SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests | `src/frontend/lib/clientSetup.ts:17` |
 | [`LOOPBACK_HOSTNAMES`](#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/clientSetup.ts:15` |
 
 <a id="interface-browserClientPlatform"></a>
 
-**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:82-91` · constant · ×5 files · ×6 uses
+**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:82-92` · constant · ×5 files · ×6 uses
 
 ```ts
 export const browserClientPlatform: ClientPlatform
