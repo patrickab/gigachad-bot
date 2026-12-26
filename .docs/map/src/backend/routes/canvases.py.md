@@ -50,22 +50,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apply_mutations`](#interface-apply_mutations) | function | ×1 | ×1 | Atomically apply unseen ID-keyed mutations; acknowledge the revision holding them. | `src/backend/routes/canvases.py:77-80` |
-| [`canvas_snapshot`](#interface-canvas_snapshot) | function | ×1 | ×1 | The canonical materialized canvas with the revision that produced it. | `src/backend/routes/canvases.py:83-86` |
-| [`follow_canvas`](#interface-follow_canvas) | function | ×1 | ×1 | Lists of new batches: those after ``since_revision``, then the new ones on every change to this canvas. | `src/backend/routes/canvases.py:89-120` |
-| [`stream_batches`](#interface-stream_batches) | function | ×1 | ×1 |  | `src/backend/routes/canvases.py:123-134` |
-| [`ClientFrame`](#interface-ClientFrame) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:69` |
-| [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:57-61` |
-| [`UnsubscribeFrame`](#interface-UnsubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:64-66` |
-| [`canvas_socket`](#interface-canvas_socket) | function | ×0 | ×0 | Refuse untrusted origins, the login is the one `get_user_scope` requires. | `src/backend/routes/canvases.py:188-195` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:52` |
-| [`read_canvas_snapshot`](#interface-read_canvas_snapshot) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:208-212` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:54` |
-| [`submit_mutations`](#interface-submit_mutations) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:199-204` |
+| [`apply_mutations`](#interface-apply_mutations) | function | ×1 | ×1 | Atomically apply unseen ID-keyed mutations; acknowledge the revision holding them. | `src/backend/routes/canvases.py:78-81` |
+| [`canvas_snapshot`](#interface-canvas_snapshot) | function | ×1 | ×1 | The canonical materialized canvas with the revision that produced it, its ink as `with_packed_points` when *packed*. | `src/backend/routes/canvases.py:84-89` |
+| [`follow_canvas`](#interface-follow_canvas) | function | ×1 | ×1 | Lists of new batches: those after ``since_revision``, then the new ones on every change to this canvas. | `src/backend/routes/canvases.py:92-123` |
+| [`stream_batches`](#interface-stream_batches) | function | ×1 | ×1 |  | `src/backend/routes/canvases.py:126-137` |
+| [`ClientFrame`](#interface-ClientFrame) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:70` |
+| [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:58-62` |
+| [`UnsubscribeFrame`](#interface-UnsubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:65-67` |
+| [`canvas_socket`](#interface-canvas_socket) | function | ×0 | ×0 | Refuse untrusted origins, the login is the one `get_user_scope` requires. | `src/backend/routes/canvases.py:191-198` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:53` |
+| [`read_canvas_snapshot`](#interface-read_canvas_snapshot) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:211-217` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:55` |
+| [`submit_mutations`](#interface-submit_mutations) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:202-207` |
 
 <a id="interface-apply_mutations"></a>
 
-**`apply_mutations`** · `src/backend/routes/canvases.py:77-80` · function · ×1 files · ×1 uses
+**`apply_mutations`** · `src/backend/routes/canvases.py:78-81` · function · ×1 files · ×1 uses
 
 ```python
 async def apply_mutations(store: CanvasMutationStore, canvas_key: str, request: CanvasMutationBatchRequest) -> dict[str, int]
@@ -75,17 +75,17 @@ Atomically apply unseen ID-keyed mutations; acknowledge the revision holding the
 
 <a id="interface-canvas_snapshot"></a>
 
-**`canvas_snapshot`** · `src/backend/routes/canvases.py:83-86` · function · ×1 files · ×1 uses
+**`canvas_snapshot`** · `src/backend/routes/canvases.py:84-89` · function · ×1 files · ×1 uses
 
 ```python
-async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str) -> dict[str, Any]
+async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str, *, packed: bool = False) -> dict[str, Any]
 ```
 
-The canonical materialized canvas with the revision that produced it.
+The canonical materialized canvas with the revision that produced it, its ink as `with_packed_points` when *packed*.
 
 <a id="interface-follow_canvas"></a>
 
-**`follow_canvas`** · `src/backend/routes/canvases.py:89-120` · function · ×1 files · ×1 uses
+**`follow_canvas`** · `src/backend/routes/canvases.py:92-123` · function · ×1 files · ×1 uses
 
 ```python
 async def follow_canvas(
@@ -100,7 +100,7 @@ The first replay runs before this returns, so a missing canvas fails the request
 
 <a id="interface-stream_batches"></a>
 
-**`stream_batches`** · `src/backend/routes/canvases.py:123-134` · function · ×1 files · ×1 uses
+**`stream_batches`** · `src/backend/routes/canvases.py:126-137` · function · ×1 files · ×1 uses
 
 ```python
 def stream_batches(updates: AsyncGenerator[list[CanvasBatch] | None]) -> EventSourceResponse
@@ -108,7 +108,7 @@ def stream_batches(updates: AsyncGenerator[list[CanvasBatch] | None]) -> EventSo
 
 <a id="interface-ClientFrame"></a>
 
-**`ClientFrame`** · `src/backend/routes/canvases.py:69` · constant · ×0 files · ×0 uses
+**`ClientFrame`** · `src/backend/routes/canvases.py:70` · constant · ×0 files · ×0 uses
 
 ```python
 ClientFrame
@@ -116,7 +116,7 @@ ClientFrame
 
 <a id="interface-SubscribeFrame"></a>
 
-**`SubscribeFrame`** · `src/backend/routes/canvases.py:57-61` · class · ×0 files · ×0 uses
+**`SubscribeFrame`** · `src/backend/routes/canvases.py:58-62` · class · ×0 files · ×0 uses
 
 ```python
 class SubscribeFrame(BaseModel)
@@ -124,7 +124,7 @@ class SubscribeFrame(BaseModel)
 
 <a id="interface-UnsubscribeFrame"></a>
 
-**`UnsubscribeFrame`** · `src/backend/routes/canvases.py:64-66` · class · ×0 files · ×0 uses
+**`UnsubscribeFrame`** · `src/backend/routes/canvases.py:65-67` · class · ×0 files · ×0 uses
 
 ```python
 class UnsubscribeFrame(BaseModel)
@@ -132,7 +132,7 @@ class UnsubscribeFrame(BaseModel)
 
 <a id="interface-canvas_socket"></a>
 
-**`canvas_socket`** · `src/backend/routes/canvases.py:188-195` · function · ×0 files · ×0 uses
+**`canvas_socket`** · `src/backend/routes/canvases.py:191-198` · function · ×0 files · ×0 uses
 
 ```python
 async def canvas_socket(websocket: WebSocket, scope: UserScope = Depends(get_user_scope)) -> None
@@ -142,7 +142,7 @@ Refuse untrusted origins, the login is the one `get_user_scope` requires.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/canvases.py:52` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/canvases.py:53` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -150,18 +150,20 @@ log
 
 <a id="interface-read_canvas_snapshot"></a>
 
-**`read_canvas_snapshot`** · `src/backend/routes/canvases.py:208-212` · function · ×0 files · ×0 uses
+**`read_canvas_snapshot`** · `src/backend/routes/canvases.py:211-217` · function · ×0 files · ×0 uses
 
 ```python
 async def read_canvas_snapshot(
     canvas_key: str,
     store: CanvasMutationStore = Depends(get_canvas_store),
+    *,
+    packed: bool = False,
 ) -> dict[str, Any]
 ```
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/canvases.py:54` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/canvases.py:55` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -169,7 +171,7 @@ router
 
 <a id="interface-submit_mutations"></a>
 
-**`submit_mutations`** · `src/backend/routes/canvases.py:199-204` · function · ×0 files · ×0 uses
+**`submit_mutations`** · `src/backend/routes/canvases.py:202-207` · function · ×0 files · ×0 uses
 
 ```python
 async def submit_mutations(

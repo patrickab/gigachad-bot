@@ -15,6 +15,7 @@ import { registerToolRenderer } from "./renderers"
 import { PairedResult } from "@/features/conversation/tools/DiffView"
 import { RowFigures } from "@/features/conversation/tools/RowFigures"
 import { runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
+import { WholeOutput } from "@/components/content/WholeOutput"
 import type { ToolRun } from "./types"
 
 /** The details of a factory or memory row, spaced inside the frame's panel. */
@@ -29,7 +30,9 @@ export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; re
   const isEmpty = text.trim() === ""
   return (
     <Disclosure summary="Result">
-      {render && !isEmpty && !run?.isError ? render(text) : <PairedResult text={text} isEmpty={isEmpty} isError={run?.isError === true} />}
+      <WholeOutput text={text} shortened={run?.result?.shortened}>
+        {(wholeText) => render && !isEmpty && !run?.isError ? render(wholeText) : <PairedResult text={wholeText} isEmpty={isEmpty} isError={run?.isError === true} />}
+      </WholeOutput>
     </Disclosure>
   )
 }
@@ -122,7 +125,7 @@ registerToolRenderer("factory", (call, run, next) => {
       preview={factorySummary(action, params, tasks)}
       trailing={showsFirstLine
         ? <span className={`pi-activity-row-duration max-w-[45%] truncate ${run?.isError ? "text-danger" : ""}`}>{firstLine}</span>
-        : <RowFigures run={run} resultText={runResultText(run)} />}
+        : <RowFigures run={run} />}
     >
       <RowDetails>
         {typeof params.title === "string" && params.title && <p className="text-ink">{params.title}</p>}

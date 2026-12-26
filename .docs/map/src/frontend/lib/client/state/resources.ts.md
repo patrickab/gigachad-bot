@@ -62,31 +62,32 @@ Facts:
 | [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×6 | ×6 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:80-88` |
 | [`projectsResource`](#interface-projectsResource) | constant | ×6 | ×9 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`modelsResource`](#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
-| [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:94` |
-| [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:109-112` |
+| [`rootTreeKey`](#interface-rootTreeKey) | constant | ×4 | ×6 | The key of `rootTreeResource`; the same folders in another order are the same key. | `src/frontend/lib/client/state/resources.ts:94-95` |
+| [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is… | `src/frontend/lib/client/state/resources.ts:98` |
+| [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:113-116` |
 | [`notesResource`](#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
-| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:203-267` |
+| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:207-271` |
 | [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×2 | ×2 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:26` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
 | [`hostsResource`](#interface-hostsResource) | constant | ×2 | ×2 | The hosts of the network; each read asks them again whether they answer. | `src/frontend/lib/client/state/resources.ts:71` |
-| [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:121-123` |
-| [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:140-142` |
-| [`revalidateMounts`](#interface-revalidateMounts) | function | ×2 | ×2 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:160-162` |
+| [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:125-127` |
+| [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:144-146` |
+| [`revalidateMounts`](#interface-revalidateMounts) | function | ×2 | ×2 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:164-166` |
 | [`allDocumentsResource`](#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:91` |
 | [`backendConfigResource`](#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:29` |
-| [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:134-137` |
-| [`historiesResource`](#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:115-118` |
+| [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:138-141` |
+| [`historiesResource`](#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:119-122` |
 | [`piCatalogResource`](#interface-piCatalogResource) | constant | ×1 | ×1 | Models the Pi gateway serves, with each one's context window and thinking ladder. | `src/frontend/lib/client/state/resources.ts:34` |
 | [`pluginsResource`](#interface-pluginsResource) | constant | ×1 | ×2 | The plugins of every project that has one, by project slug; their folders change without an event. | `src/frontend/lib/client/state/resources.ts:43` |
 | [`providerUsageResource`](#interface-providerUsageResource) | constant | ×1 | ×2 |  | `src/frontend/lib/client/state/resources.ts:63` |
 | [`reasoningLevelsResource`](#interface-reasoningLevelsResource) | constant | ×1 | ×1 | Reasoning levels a model accepts, `[]` when it cannot reason. | `src/frontend/lib/client/state/resources.ts:40` |
-| [`refreshDocumentLists`](#interface-refreshDocumentLists) | function | ×1 | ×1 | Read every document list again, after a change that can reach any project's list. | `src/frontend/lib/client/state/resources.ts:129-131` |
+| [`refreshDocumentLists`](#interface-refreshDocumentLists) | function | ×1 | ×1 | Read every document list again, after a change that can reach any project's list. | `src/frontend/lib/client/state/resources.ts:133-135` |
 | [`refreshProviderUsage`](#interface-refreshProviderUsage) | function | ×1 | ×1 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/client/state/resources.ts:66-68` |
-| [`revalidateOnActivation`](#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:152-157` |
-| [`templateSetsResource`](#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/client/state/resources.ts:106` |
-| [`worktreesKey`](#interface-worktreesKey) | constant | ×1 | ×2 | The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. | `src/frontend/lib/client/state/resources.ts:97` |
-| [`worktreesResource`](#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by `worktreesKey`. | `src/frontend/lib/client/state/resources.ts:100-103` |
+| [`revalidateOnActivation`](#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:156-161` |
+| [`templateSetsResource`](#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/client/state/resources.ts:110` |
+| [`worktreesKey`](#interface-worktreesKey) | constant | ×1 | ×2 | The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. | `src/frontend/lib/client/state/resources.ts:101` |
+| [`worktreesResource`](#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by `worktreesKey`. | `src/frontend/lib/client/state/resources.ts:104-107` |
 | [`ProviderUsageState`](#interface-ProviderUsageState) | interface | ×0 | ×0 | Subscription usage of the logins that have limits, null before the first read answered, and whether the latest read… | `src/frontend/lib/client/state/resources.ts:49-52` |
 
 <a id="interface-projectDocumentsResource"></a>
@@ -117,19 +118,29 @@ The projects, kept current by `watchDocumentLists`.
 export const modelsResource
 ```
 
+<a id="interface-rootTreeKey"></a>
+
+**`rootTreeKey`** · `src/frontend/lib/client/state/resources.ts:94-95` · constant · ×4 files · ×6 uses
+
+```ts
+export const rootTreeKey
+```
+
+The key of `rootTreeResource`; the same folders in another order are the same key.
+
 <a id="interface-rootTreeResource"></a>
 
-**`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:94` · constant · ×4 files · ×6 uses
+**`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:98` · constant · ×4 files · ×6 uses
 
 ```ts
 export const rootTreeResource
 ```
 
-The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
+The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is shown.
 
 <a id="interface-architectureResource"></a>
 
-**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:109-112` · constant · ×3 files · ×8 uses
+**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:113-116` · constant · ×3 files · ×8 uses
 
 ```ts
 export const architectureResource
@@ -159,7 +170,7 @@ Resolved system prompt per prompt slug.
 
 <a id="interface-watchDocumentLists"></a>
 
-**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:203-267` · function · ×3 files · ×3 uses
+**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:207-271` · function · ×3 files · ×3 uses
 
 ```ts
 export function watchDocumentLists(): () => void
@@ -211,7 +222,7 @@ The hosts of the network; each read asks them again whether they answer.
 
 <a id="interface-refreshProjectDocuments"></a>
 
-**`refreshProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:121-123` · function · ×2 files · ×11 uses
+**`refreshProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:125-127` · function · ×2 files · ×11 uses
 
 ```ts
 export async function refreshProjectDocuments(scope: string): Promise<void>
@@ -221,7 +232,7 @@ Read project `scope`'s documents again (the loose notes for ""), with all docume
 
 <a id="interface-refreshRootTree"></a>
 
-**`refreshRootTree`** · `src/frontend/lib/client/state/resources.ts:140-142` · function · ×2 files · ×3 uses
+**`refreshRootTree`** · `src/frontend/lib/client/state/resources.ts:144-146` · function · ×2 files · ×3 uses
 
 ```ts
 export async function refreshRootTree(): Promise<void>
@@ -231,7 +242,7 @@ Read the file mount tree again, after this device mounted, unmounted or changed 
 
 <a id="interface-revalidateMounts"></a>
 
-**`revalidateMounts`** · `src/frontend/lib/client/state/resources.ts:160-162` · function · ×2 files · ×2 uses
+**`revalidateMounts`** · `src/frontend/lib/client/state/resources.ts:164-166` · function · ×2 files · ×2 uses
 
 ```ts
 export function revalidateMounts(): void
@@ -261,7 +272,7 @@ The backend's config for this login: default models, host access, Neovim, the an
 
 <a id="interface-forgetProjectDocuments"></a>
 
-**`forgetProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:134-137` · function · ×1 files · ×2 uses
+**`forgetProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:138-141` · function · ×1 files · ×2 uses
 
 ```ts
 export function forgetProjectDocuments(slug: string): void
@@ -271,7 +282,7 @@ Empty project `slug`'s documents and read all documents again, once the project 
 
 <a id="interface-historiesResource"></a>
 
-**`historiesResource`** · `src/frontend/lib/client/state/resources.ts:115-118` · constant · ×1 files · ×3 uses
+**`historiesResource`** · `src/frontend/lib/client/state/resources.ts:119-122` · constant · ×1 files · ×3 uses
 
 ```ts
 export const historiesResource
@@ -319,7 +330,7 @@ Reasoning levels a model accepts, `[]` when it cannot reason.
 
 <a id="interface-refreshDocumentLists"></a>
 
-**`refreshDocumentLists`** · `src/frontend/lib/client/state/resources.ts:129-131` · function · ×1 files · ×1 uses
+**`refreshDocumentLists`** · `src/frontend/lib/client/state/resources.ts:133-135` · function · ×1 files · ×1 uses
 
 ```ts
 export async function refreshDocumentLists(): Promise<void>
@@ -339,7 +350,7 @@ Read usage past the server's cache into `providerUsageResource`.
 
 <a id="interface-revalidateOnActivation"></a>
 
-**`revalidateOnActivation`** · `src/frontend/lib/client/state/resources.ts:152-157` · function · ×1 files · ×1 uses
+**`revalidateOnActivation`** · `src/frontend/lib/client/state/resources.ts:156-161` · function · ×1 files · ×1 uses
 
 ```ts
 export function revalidateOnActivation(): void
@@ -354,7 +365,7 @@ Read again what changes without a change event, once a tab comes to the front. T
 
 <a id="interface-templateSetsResource"></a>
 
-**`templateSetsResource`** · `src/frontend/lib/client/state/resources.ts:106` · constant · ×1 files · ×1 uses
+**`templateSetsResource`** · `src/frontend/lib/client/state/resources.ts:110` · constant · ×1 files · ×1 uses
 
 ```ts
 export const templateSetsResource
@@ -364,7 +375,7 @@ The LaTeX template sets a new file can start from.
 
 <a id="interface-worktreesKey"></a>
 
-**`worktreesKey`** · `src/frontend/lib/client/state/resources.ts:97` · constant · ×1 files · ×2 uses
+**`worktreesKey`** · `src/frontend/lib/client/state/resources.ts:101` · constant · ×1 files · ×2 uses
 
 ```ts
 export const worktreesKey
@@ -374,7 +385,7 @@ The key of `worktreesResource`: a mount and the checkout selected for it, whose 
 
 <a id="interface-worktreesResource"></a>
 
-**`worktreesResource`** · `src/frontend/lib/client/state/resources.ts:100-103` · constant · ×1 files · ×2 uses
+**`worktreesResource`** · `src/frontend/lib/client/state/resources.ts:104-107` · constant · ×1 files · ×2 uses
 
 ```ts
 export const worktreesResource

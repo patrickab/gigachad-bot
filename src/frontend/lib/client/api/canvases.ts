@@ -25,10 +25,26 @@ function toEndpoint(endpoint: CanvasEndpoint, suffix = "") {
   return { params: { path: { canvas_key: "" } }, pathSerializer: () => `/api${endpoint}${suffix}` }
 }
 
+/** A stroke whose points came as `packedPoints`, the backend's `with_packed_points`, with its points again. */
+function unpackStroke({ packedPoints, ...stroke }: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(packedPoints)) return stroke
+  const steps = packedPoints as number[]
+  const points: [number, number, number][] = []
+  let [x, y, pressure] = [0, 0, 0]
+  for (let index = 0; index < steps.length; index += 3) {
+    x += steps[index]!
+    y += steps[index + 1]!
+    pressure += steps[index + 2]!
+    points.push([x / 100, y / 100, pressure / 1000])
+  }
+  return { ...stroke, points }
+}
+
 /** Canvas snapshots carry their durable mutation revision for gapless stream resume. */
 export async function loadCanvasSnapshot(endpoint: CanvasEndpoint): Promise<CanvasSnapshot> {
-  const snapshot: unknown = await dataOf(apiClient.GET("/api/canvases/{canvas_key}", toEndpoint(endpoint)))
-  return snapshot as CanvasSnapshot
+  const { params, pathSerializer } = toEndpoint(endpoint)
+  const { revision, document } = await dataOf(apiClient.GET("/api/canvases/{canvas_key}", { params: { ...params, query: { packed: true } }, pathSerializer }))
+  return { revision, document: { ...document, strokes: document.strokes.map(unpackStroke) } } as unknown as CanvasSnapshot
 }
 
 /** Resolves with the revision holding these mutations; the stream delivers their content. */

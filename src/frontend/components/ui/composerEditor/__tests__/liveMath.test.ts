@@ -1,9 +1,13 @@
 // liveMath(): which `$`/`$$` spans render as KaTeX, source shown under the cursor or a selection.
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { markdown } from "@codemirror/lang-markdown"
 import { EditorSelection, EditorState } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
 import { liveMath } from "../liveMath"
+import { loadKatex } from "@/components/content/markdown/katex"
+
+// Drawn at once in these tests: KaTeX otherwise loads with the first formula
+beforeAll(async () => { await loadKatex() })
 
 let view: EditorView | undefined
 

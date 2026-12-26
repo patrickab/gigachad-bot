@@ -20,7 +20,8 @@ from backend.routes.deps import get_disk_files, get_file_roots
 from backend.routes.schemas import FileContent, OkResponse, RootFile, RootFileWrite, RootFileWritten
 from lib import git_worktree, repository_index
 from lib.disk_files import DiskFiles
-from lib.file_roots import FileRoots
+from lib.file_roots import FileRoots, folders_shown
+from lib.file_search import prepare_search, search_files
 from lib.git import GitError
 from lib.host_access import list_directories
 from lib.text_merge import TextMergeConflict, TextMergeError
@@ -42,6 +43,8 @@ class FileTreeNode(BaseModel):
     type: str
     mount: str | None = None
     project: str | None = None
+    # A folder without `children` was not listed; `has_tex` then tells whether a `.tex` file lies directly in it.
+    has_tex: bool | None = None
     children: list["FileTreeNode"] | None = None
 
 
@@ -73,6 +76,21 @@ def list_files(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootFile
     return RootFileListResponse(enabled=roots.enabled, files=roots.list_files())
 
 
+@router.get("/search", response_model=RootFileListResponse)
+def search(
+    query: str,
+    roots: Annotated[FileRoots, Depends(get_file_roots)],
+    folder: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 60,
+) -> RootFileListResponse:
+    """The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search."""
+    needle = query.strip()
+    if not needle:
+        prepare_search(roots)
+        return RootFileListResponse(enabled=roots.enabled, files=[])
+    return RootFileListResponse(enabled=roots.enabled, files=search_files(roots, needle, folder, limit))
+
+
 @router.get("/enabled", response_model=RootsEnabledResponse)
 def roots_enabled(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootsEnabledResponse:
     """Whether any root is mounted, without walking it: the file list loads when the picker opens."""
@@ -85,12 +103,23 @@ def list_roots(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootList
     return RootListResponse(roots=[root for root in roots.roots() if Path(root).is_dir()])
 
 
-@router.get("/tree", response_model=FileTreeResponse)
+@router.get("/tree", response_model=FileTreeResponse, response_model_exclude_none=True)
 def list_tree(
-    roots: Annotated[FileRoots, Depends(get_file_roots)], worktree: Annotated[list[str] | None, Query()] = None
+    roots: Annotated[FileRoots, Depends(get_file_roots)],
+    worktree: Annotated[list[str] | None, Query()] = None,
+    *,
+    shallow: bool = False,
+    expanded: Annotated[list[str] | None, Query()] = None,
+    whole: Annotated[list[str] | None, Query()] = None,
 ) -> FileTreeResponse:
-    """Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed."""
-    return FileTreeResponse(enabled=roots.enabled, tree=roots.tree(worktree or []))
+    """Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed.
+
+    *shallow* lists the roots' own entries, those of the *expanded* folders and of the folders in them, and everything
+    in the *whole* ones. Without it every folder is listed, tens of megabytes for a large mount: older desktop apps
+    still ask that way.
+    """
+    is_open = folders_shown(expanded or [], whole or []) if shallow else None
+    return FileTreeResponse(enabled=roots.enabled, tree=roots.tree(worktree or [], is_open))
 
 
 # Mounting, cloning and browsing act on the machine owner's host: a mounted root is readable in full.
@@ -147,7 +176,8 @@ def write_file(body: RootFileWrite, files: Annotated[DiskFiles, Depends(get_disk
         if body.base is None:
             files.write(body.path, body.content)
             return RootFileWritten(ok=True)
-        return RootFileWritten(ok=True, content=files.write_over(body.path, body.content, body.base))
+        stored = files.write_over(body.path, body.content, body.base)
+    return RootFileWritten(ok=True, content=None if stored == body.content else stored)
 
 
 @router.get("/rendered", response_model=FileContent)

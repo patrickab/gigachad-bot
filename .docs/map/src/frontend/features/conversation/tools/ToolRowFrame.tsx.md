@@ -26,6 +26,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
 - [`src/frontend/features/pi/MemoryTool.tsx`](../../pi/MemoryTool.tsx.md)
@@ -35,7 +36,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ToolRowFrame`](#interface-ToolRowFrame) | function | ×3 | ×6 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:42-106` |
-| [`runResultText`](#interface-runResultText) | function | ×3 | ×6 | The text blocks of a run's result joined, null before it has one. | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
+| [`runResultText`](#interface-runResultText) | function | ×3 | ×5 | The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
 
 <a id="interface-ToolRowFrame"></a>
 
@@ -47,10 +48,10 @@ export function ToolRowFrame({ run, streaming = false, icon: Icon, category, nam
 
 <a id="interface-runResultText"></a>
 
-**`runResultText`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` · function · ×3 files · ×6 uses
+**`runResultText`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` · function · ×3 files · ×5 uses
 
 ```tsx
 export function runResultText(run: ToolRun | undefined): string | null
 ```
 
-The text blocks of a run's result joined, null before it has one.
+The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest).

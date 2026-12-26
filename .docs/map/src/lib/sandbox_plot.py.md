@@ -41,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`create_sandbox_plot`](#interface-create_sandbox_plot) | function | ×1 | ×1 | Create a Plotly figure, then hand the answer round the code that drew it. | `src/lib/sandbox_plot.py:196-231` |
+| [`create_sandbox_plot`](#interface-create_sandbox_plot) | function | ×1 | ×1 | Create a Plotly figure, then hand the answer round the code that drew it. | `src/lib/sandbox_plot.py:196-232` |
 | [`PLOTLY_MEDIA_TYPE`](sandbox_service.py.md#interface-PLOTLY_MEDIA_TYPE) | re-export | ×0 | ×0 | from src/lib/sandbox_service.py | `src/lib/sandbox_plot.py:16` |
 | [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/sandbox_plot.py:22` |
 | [`sandbox_plot_dependencies`](#interface-sandbox_plot_dependencies) | function | ×0 | ×0 | Read the packages of the sandbox-plot dependency group. | `src/lib/sandbox_plot.py:25-32` |
 
 <a id="interface-create_sandbox_plot"></a>
 
-**`create_sandbox_plot`** · `src/lib/sandbox_plot.py:196-231` · function · ×1 files · ×1 uses
+**`create_sandbox_plot`** · `src/lib/sandbox_plot.py:196-232` · function · ×1 files · ×1 uses
 
 ```python
 async def create_sandbox_plot(context: ToolContext, sandbox: SandboxService) -> ToolOutcome

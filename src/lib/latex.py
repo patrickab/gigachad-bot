@@ -31,6 +31,7 @@ import re
 import shutil
 import signal
 import time
+import zlib
 
 from lib.file_lock import async_file_lock
 from lib.tex_source import COMMENT, plain_lines
@@ -54,6 +55,17 @@ NEW_DOCUMENT = """\
 _BUILD_TIMEOUT_SECONDS = 120
 _LOG_TAIL_LINES = 40
 _PUBLISHED_HASH_LENGTH = 16
+_PDF_STREAM_START = re.compile(rb"stream\r?\n")
+_PDF_STREAM_END = b"endstream"
+# What names the moment of a build: the Info dictionary's dates, the trailer's /ID and the same in XMP metadata
+_PDF_BUILD_TIME = re.compile(
+    rb"/(?:CreationDate|ModDate)\s*\([^)]*\)|/ID\s*\[[^\]]*\]"
+    rb"|<(xmp:CreateDate|xmp:ModifyDate|xmp:MetadataDate|dc:date|xmpMM:DocumentID|xmpMM:InstanceID)>.*?</\1>",
+    re.DOTALL,
+)
+_PDF_OFFSETS = re.compile(rb"/Length\s+\d+|startxref\s+\d+|\b\d{10} \d{5} [nf]")
+# Builds of the same pages differ by a few bytes, as their dates compress differently
+_BUILD_TIME_SIZE_DIFFERENCE = 1024
 _KEPT_PUBLISHED_COPIES = 3
 MAGIC_COMMENT_LINES = 5
 _ANCESTOR_LEVELS = 2
@@ -259,14 +271,55 @@ def _published_copies(pdf: Path) -> list[Path]:
     return sorted(copies, key=lambda path: path.stat().st_mtime_ns, reverse=True)
 
 
+def _without_build_time(pdf: bytes) -> bytes:
+    """A digest of *pdf* that two builds of the same pages share: it leaves out the dates and IDs of the build.
+
+    - They are blanked only where a PDF keeps its metadata, never in a page's content
+    - A compressed date changes lengths and offsets too, so those are left out and metadata counts by its inflated bytes
+    """
+    digest = hashlib.sha256()
+    end = 0
+    while stream := _PDF_STREAM_START.search(pdf, end):
+        # `find`, as an expression would step through every byte of a large image while holding the GIL
+        stream_end = pdf.find(_PDF_STREAM_END, stream.end())
+        if stream_end < 0:
+            break
+        before = pdf[end:stream.start()]
+        end = stream_end + len(_PDF_STREAM_END)
+        dictionary = before[before.rfind(b" obj") + 1:]
+        digest.update(_PDF_OFFSETS.sub(b"", _PDF_BUILD_TIME.sub(b"", before)))
+        if re.search(rb"/Type\s*/XRef\b", dictionary):
+            continue
+        content = pdf[stream.end():stream_end]
+        if re.search(rb"/Type\s*/(ObjStm|Metadata)\b", dictionary):
+            if b"/FlateDecode" in dictionary:
+                with contextlib.suppress(zlib.error):
+                    content = zlib.decompressobj().decompress(content)
+            content = _PDF_BUILD_TIME.sub(b"", content)
+        digest.update(b"stream%d:" % len(content) + content)
+    digest.update(_PDF_OFFSETS.sub(b"", _PDF_BUILD_TIME.sub(b"", pdf[end:])))
+    return digest.digest()
+
+
+def _shows_the_same(pdf: Path, published: Path) -> bool:
+    """Whether *published* differs from *pdf* at most in when it was built."""
+    if abs(pdf.stat().st_size - published.stat().st_size) > _BUILD_TIME_SIZE_DIFFERENCE:
+        return False
+    return _without_build_time(pdf.read_bytes()) == _without_build_time(published.read_bytes())
+
+
 def _publish(pdf: Path) -> None:
     """Publish *pdf* under a name of its content, written in one step, and drop all but the newest copies.
 
     - TeX rewrites *pdf* in place while it builds, a reader never sees a half-written file
     - The viewer loads a PDF by byte ranges, so a published copy never changes under a reader
     - Earlier copies stay a while: the viewer reads the shown build until the new one swaps in
+    - A build that shows the same as the newest copy leaves that one untouched, its modification time is part of its ETag
     """
     if not pdf.is_file():
+        return
+    newest = next(iter(_published_copies(pdf)), None)
+    if newest is not None and _shows_the_same(pdf, newest):
         return
     staging = pdf.with_suffix(".view.tmp")
     shutil.copyfile(pdf, staging)

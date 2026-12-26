@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/assets.py`](../backend/routes/assets.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
@@ -76,8 +77,8 @@ Facts:
 | [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×14 | ×18 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`ABSENT`](#interface-ABSENT) | constant | ×6 | ×10 |  | `src/lib/data_store.py:45` |
 | [`Revision`](#interface-Revision) | class | ×6 | ×41 | Opaque content revision; a digest of the stored bytes. | `src/lib/data_store.py:38-41` |
+| [`Meta`](#interface-Meta) | constant | ×5 | ×21 |  | `src/lib/data_store.py:18` |
 | [`Entry`](#interface-Entry) | class | ×4 | ×18 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:49-55` |
-| [`Meta`](#interface-Meta) | constant | ×4 | ×20 |  | `src/lib/data_store.py:18` |
 | [`read_text`](#interface-read_text) | function | ×4 | ×7 |  | `src/lib/data_store.py:115-117` |
 | [`create_text`](#interface-create_text) | function | ×2 | ×2 | Store new text at *key*, raising FileExistsError when the key is taken. | `src/lib/data_store.py:124-126` |
 | [`overwrite_text`](#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/data_store.py:143-144` |
@@ -155,6 +156,14 @@ class Revision
 
 Opaque content revision; a digest of the stored bytes.
 
+<a id="interface-Meta"></a>
+
+**`Meta`** · `src/lib/data_store.py:18` · constant · ×5 files · ×21 uses
+
+```python
+Meta
+```
+
 <a id="interface-Entry"></a>
 
 **`Entry`** · `src/lib/data_store.py:49-55` · class · ×4 files · ×18 uses
@@ -164,14 +173,6 @@ class Entry
 ```
 
 Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is known.
-
-<a id="interface-Meta"></a>
-
-**`Meta`** · `src/lib/data_store.py:18` · constant · ×4 files · ×20 uses
-
-```python
-Meta
-```
 
 <a id="interface-read_text"></a>
 

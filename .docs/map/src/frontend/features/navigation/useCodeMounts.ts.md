@@ -58,16 +58,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 | File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and… | `src/frontend/features/navigation/useCodeMounts.ts:50-102` |
+| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 | File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and… | `src/frontend/features/navigation/useCodeMounts.ts:52-113` |
 | [`mountThen`](#interface-mountThen) | function | ×1 | ×2 | Run `add`, then read the tree again; the file picker's availability may change with it. | `src/frontend/features/navigation/useCodeMounts.ts:39-43` |
 | [`useActivationReads`](#interface-useActivationReads) | function | ×1 | ×1 | Read again what changes without an event, and every failed read of the data layer, whenever another tab comes to the… | `src/frontend/features/navigation/useCodeMounts.ts:32-36` |
 
 <a id="interface-useCodeMounts"></a>
 
-**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:50-102` · function · ×2 files · ×2 uses
+**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:52-113` · function · ×2 files · ×2 uses
 
 ```ts
-export function useCodeMounts({ onItemOpen }: CodeMountsOptions)
+export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions)
 ```
 
 File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and worktrees.

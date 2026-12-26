@@ -1,5 +1,5 @@
 /** A tool call and its run as a tool row reads them: Pi's protocol shapes (`features/pi/types.ts` re-exports them), which the chat adapts its calls to. */
-import type { NestedToolCall } from "@/lib/domain/threads"
+import type { NestedToolCall, ShortenedOutput } from "@/lib/domain/threads"
 
 export interface TextContent { type: "text"; text: string }
 export interface ImageContent { type: "image"; data: string; mimeType: string }
@@ -14,7 +14,7 @@ export interface ToolCall { type: "toolCall"; id: string; name: string; argument
 /** Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. */
 export interface ToolRun {
   /** Latest partial result while running, the final result once ended. */
-  result?: { content: (TextContent | ToolImage)[]; details?: unknown }
+  result?: { content: (TextContent | ToolImage)[]; details?: unknown; shortened?: ShortenedOutput }
   isError: boolean
   running: boolean
   durationMs?: number

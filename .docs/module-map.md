@@ -819,6 +819,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
 ├── scripts/                                      Maintenance and helper commands: the development database, machine settings and jobs, and the factory's copied types.
+│   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a built UI for transfer: `compress_ui.py <build> [<former build>]`, run by `redeploy.sh` before it switches.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
 │   ├── machine-job.sh                            Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this…
@@ -981,8 +982,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
 │   │   │   │   ├── PlotElement.tsx               Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
+│   │   │   │   ├── WholeOutput.tsx               The whole text of a tool output, for the opened part of a tool row (desktop and phone).
 │   │   │   │   ├── markdown/                     Styles, rendering rules, copying and in-place editing for markdown shown in the app.
 │   │   │   │   │   ├── BlockLayer.tsx            Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time.
+│   │   │   │   │   ├── MarkdownRenderer.tsx      What `LaTeXMarkdown` draws with: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing.
 │   │   │   │   │   ├── Outline.tsx               Shows a table of contents beside a long markdown text, with a link to each heading.
 │   │   │   │   │   ├── SortableTable.tsx         Read-only markdown tables whose rows the reader can sort by clicking a column header.
 │   │   │   │   │   ├── TableCellEditor.tsx       Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns.
@@ -992,7 +995,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── components.tsx            Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams.
 │   │   │   │   │   ├── formulas.tsx              Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again.
 │   │   │   │   │   ├── hast.ts                   Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it.
+│   │   │   │   │   ├── katex.ts                  KaTeX, loaded with the first formula: most texts and drafts have none, and it weighs more than the app's own start code.
 │   │   │   │   │   ├── literalTags.ts            Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting.
+│   │   │   │   │   ├── loadRenderer.ts           Loads what `LaTeXMarkdown` draws with (`MarkdownRenderer.tsx`) and names the props both take.
 │   │   │   │   │   ├── markdown.css              Prose presentation of the app's markdown component (`LaTeXMarkdown.tsx`).
 │   │   │   │   │   ├── markdownTables.ts         Finds the tables in a markdown source and writes edits of a cell, row or column back into it.
 │   │   │   │   │   ├── math.ts                   Decides which dollar signs in markdown are math and which are money or shell variables.
@@ -1046,6 +1051,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── CommandPicker.tsx             The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut.
 │   │   │       ├── Composer.tsx                  The message card users type prompts into, with its dictation and send/stop buttons.
 │   │   │       ├── ComposerEditor.tsx            The text editor inside the desktop message composers: a growing markdown field with highlighting and live math.
+│   │   │       ├── ComposerMicButton.tsx         The composer's dictation button with its live transcript, and the class of the action row's round buttons. Apart from…
 │   │   │       ├── ConnectionStatus.tsx          Small status line telling the user the backend connection is connecting, reconnecting or offline.
 │   │   │       ├── ContainerCard.tsx             A collapsible card in a board column that groups other cards, with title, progress, description and meta line.
 │   │   │       ├── DataTable.tsx                 Sortable, filterable table over plain records, offered to plugin pages as their table.
@@ -1085,7 +1091,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   ├── composerHighlighting.ts   Colours the message draft as markdown while typing and marks skills, commands and file mentions in it.
 │   │   │       │   ├── liveMath.ts               Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them.
 │   │   │       │   ├── markdownDraft.ts          The markdown editing setup shared by the message box and the in-place editing of rendered text.
-│   │   │       │   └── markdownEditing.ts        Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences.
+│   │   │       │   ├── markdownEditing.ts        Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences.
+│   │   │       │   └── markdownLanguage.ts       The markdown language of the draft fields, which loads the grammar of a code fence or HTML tag only when one appears.
 │   │   │       ├── file-tree/                    The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming.
 │   │   │       │   ├── FileTree.tsx              The app's shared tree of projects, files, sessions and diffs, with drag, rename, create and row menus.
 │   │   │       │   ├── useFileTree.ts            Remembers which branches of a file tree are open, across tabs and reloads.
@@ -1862,6 +1869,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── file_lock.py                          Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other.
 │       ├── file_roots.py                         Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files.
 │       ├── file_roots_repository.py              Stores which folders a user has mounted and which they unmounted, as database rows per user.
+│       ├── file_search.py                        Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list.
 │       ├── file_walk.py                          Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals.
 │       ├── file_watch.py                         Watches a changeable set of files and folders on disk and reports each changed path live.
 │       ├── genai_host.py                         The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools.

@@ -25,7 +25,6 @@ Facts:
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../../editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../review/DiffView.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
-- [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
@@ -39,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadChanges`](#interface-ThreadChanges) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadChanges.tsx:87-96` |
+| [`ThreadChanges`](#interface-ThreadChanges) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadChanges.tsx:86-95` |
 
 <a id="interface-ThreadChanges"></a>
 
-**`ThreadChanges`** · `src/frontend/features/mobile/thread/ThreadChanges.tsx:87-96` · function · ×1 files · ×1 uses
+**`ThreadChanges`** · `src/frontend/features/mobile/thread/ThreadChanges.tsx:86-95` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadChanges({ threadId, isRunning, onPreview }: { threadId: string; isRunning: boolean; onPreview: () => void })

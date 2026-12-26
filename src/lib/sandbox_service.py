@@ -463,6 +463,14 @@ class SandboxService:
             if not self._assets.list(key):
                 self._assets.write("sandbox", key, content, mime=media_types[sha256])
 
+    async def store_figure(self, figure: dict[str, Any]) -> str:
+        """Store a Plotly figure as a sandbox file and return its key, by which a chat shows and keeps it."""
+        content = json.dumps(figure, separators=(",", ":")).encode()
+        sha256 = hashlib.sha256(content).hexdigest()
+        async with self._runtime.assets_lock:
+            await asyncio.to_thread(self._persist_assets, {sha256: content}, {sha256: PLOTLY_MEDIA_TYPE})
+        return sandbox_asset(sha256)
+
     def output_texts(self, result: SandboxToolResult, media_type: str) -> tuple[str, ...]:
         """Return selected sandbox output bytes without widening the UI payload."""
         texts: list[str] = []

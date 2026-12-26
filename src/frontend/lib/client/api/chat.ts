@@ -4,9 +4,9 @@
 import type { SSEStreamResult } from "../http/sse"
 import type { components } from "../generated/openapi"
 import { encodePath } from "../urls"
-import { apiClient, dataOf, sseStream } from "../http/request"
+import { apiClient, dataOf, request, sseStream } from "../http/request"
 import type { BranchMeta, ChatHistoriesResponse, ChatHistory } from "@/lib/domain/histories"
-import type { ChatRequest, Message, Usage } from "@/lib/domain/types"
+import type { ChatRequest, Message, PlotFigure, Usage } from "@/lib/domain/types"
 
 type Schemas = components["schemas"]
 
@@ -30,6 +30,11 @@ export function createChatStream(req: ChatRequest): SSEStreamResult {
   if (req.reasoning_effort) body.reasoning_effort = req.reasoning_effort
 
   return sseStream("/chat", body)
+}
+
+/** The figure of a plot stored as the sandbox file `assetPath`, which never changes. */
+export async function fetchPlotFigure(assetPath: string): Promise<PlotFigure> {
+  return request<PlotFigure>(`/assets/${encodePath(assetPath)}`)
 }
 
 /** Fills `{filename}` keeping its folder slashes, which openapi-fetch's default serializer would encode. */

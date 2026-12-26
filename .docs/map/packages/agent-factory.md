@@ -15,7 +15,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 ## Where to change
 
 - Change which model or strength tier an agent role runs on by default: `packages/agent-factory/defaults.yaml`
-- Change what an agent role is told, may use or must answer: `packages/agent-factory/roles`, `packages/agent-factory/src/agents/agent-roles.ts`, `packages/agent-factory/src/agents/prompts.ts`, `packages/agent-factory/src/pi/reviewer-tool.ts`
+- Change what an agent role is told, may use or must answer: `packages/agent-factory/roles`, `packages/agent-factory/src/agents/agent-roles.ts`, `packages/agent-factory/src/agents/prompts.ts`
 - Change how factory events and progress look to people, agents or programs: `packages/agent-factory/VIEWS.md`, `packages/agent-factory/src/pi`, `packages/agent-factory/src/views`
 - Change a stored format or a published answer: the rules come first: `packages/agent-factory/AGENTS.md`, `packages/agent-factory/scripts`
 - Add or change a factory command: `packages/agent-factory/src/actions`

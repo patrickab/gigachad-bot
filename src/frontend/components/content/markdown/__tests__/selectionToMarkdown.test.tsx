@@ -1,7 +1,12 @@
 import { fireEvent, render } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import "@/components/content/markdown/MarkdownRenderer"
 import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
+import { loadKatex } from "@/components/content/markdown/katex"
+
+// Drawn at once in these tests: KaTeX otherwise loads with the first formula
+beforeAll(async () => { await loadKatex() })
 
 /** Render `content`, select `target` (or everything) and return the markdown a copy would produce. */
 function copiedMarkdown(content: string, selector?: string): string | null {

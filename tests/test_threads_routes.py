@@ -2,6 +2,7 @@
 
 import base64
 from collections.abc import AsyncIterator, Callable
+import io
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from urllib.parse import quote
@@ -9,6 +10,7 @@ from uuid import UUID
 
 from fastapi.routing import APIRoute
 import httpx
+from PIL import Image
 import psycopg
 import pytest
 from starlette import status
@@ -211,6 +213,7 @@ def bob(pool) -> UUID:
 THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "", None),
     ("GET", "/items", None),
+    ("GET", "/tool-outputs/call-1", None),
     ("POST", "/send", {"text": "hi", "mode": "prompt"}),
     ("DELETE", "", None),
     ("GET", "/checkpoints", None),
@@ -364,6 +367,24 @@ def test_an_owned_threads_image_is_served_as_its_mime_without_sniffing(fake, ali
     assert "immutable" in response.headers["cache-control"]
 
 
+def test_a_thumbnail_is_a_small_webp_and_bytes_that_are_no_image_stay_as_they_are(fake, alice, monkeypatch):
+    buffer = io.BytesIO()
+    Image.effect_noise((2000, 1000), 50).save(buffer, format="PNG")
+
+    async def image(_image_id: str, _mime: str) -> bytes:
+        return buffer.getvalue()
+
+    client, params = _client(alice), {"mime": "image/png", "thumbnail": True}
+    untouched = client.get("/api/threads/mine/images/img-1", params=params)
+    monkeypatch.setattr(engine, "image", image)
+    small = client.get("/api/threads/mine/images/img-1", params=params)
+
+    assert (untouched.content, untouched.headers["content-type"]) == (b"png-bytes", "image/png")
+    assert small.headers["content-type"] == "image/webp"
+    assert Image.open(io.BytesIO(small.content)).size == (640, 320)
+    assert "immutable" in small.headers["cache-control"]
+
+
 def test_an_svg_image_is_sandboxed_so_it_runs_no_script_on_this_origin(fake, alice):
     response = _client(alice).get("/api/threads/mine/images/img-1", params={"mime": "image/svg+xml"})
 
@@ -485,6 +506,17 @@ def test_the_list_holds_only_owned_threads(fake, alice, bob):
     assert [summary["threadId"] for summary in response.json()] == ["mine"]
 
 
+def test_the_list_answers_only_the_named_threads_and_leaves_out_foreign_ones(fake, pool, alice, bob):
+    ThreadOwners(pool, alice).register("second")
+    client = _client(alice)
+
+    def listed(*thread_ids: str) -> list[str]:
+        return [summary["threadId"] for summary in client.get("/api/threads", params={"threadId": thread_ids}).json()]
+
+    assert sorted(listed()) == ["mine", "second"]
+    assert listed("second", "theirs", "gone") == ["second"]
+
+
 def test_listing_threads_leaves_a_repository_unmounted_that_the_user_removed(fake, pool, alice, tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     repository = tmp_path / "app"
@@ -579,3 +611,61 @@ def test_a_database_failure_while_reading_the_waiting_messages_is_an_error_the_s
         assert socket.receive_json()["event"]["pending"] == [messages[0]]
         frame = socket.receive_json()
         assert (frame["type"], frame["threadId"], frame["status"]) == ("error", "mine", 503)
+
+
+def test_long_tool_outputs_are_sent_shortened_and_read_whole_on_their_own(fake, alice, monkeypatch):
+    output = "x" * (engine.MAX_INLINE_OUTPUT_CHARS + 1)
+    call: engine.Item = {"id": "c", "type": "tool_call", "callId": "call/1", "name": "bash", "input": {}}
+    result: engine.Item = {"id": "r", "type": "tool_result", "callId": "call/1", "output": output, "isError": False}
+
+    async def items(_thread_id: str) -> list[engine.Item]:
+        return [call, result]
+
+    monkeypatch.setattr(engine, "items", items)
+    fake.event_frames = [{"type": "item.added", "item": item} for item in (call, result)]
+    client = _client(alice)
+
+    read = client.get("/api/threads/mine/items").json()["items"][1]
+    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        socket.send_json({"type": "subscribe", "threadId": "mine", "cursor": None})
+        frames = [socket.receive_json(), socket.receive_json()]
+    whole = client.get("/api/threads/mine/tool-outputs/call%2F1")
+
+    assert read["outputChars"] == len(output) and len(read["output"]) < len(output)
+    assert [frame["event"]["item"] for frame in frames] == [call, read]
+    assert whole.json() == {"output": output}
+    assert "immutable" in whole.headers["Cache-Control"]
+    assert client.get("/api/threads/mine/tool-outputs/unknown").status_code == 404
+
+
+def test_items_are_paged_from_the_end_at_turn_starts(fake, alice, monkeypatch):
+    turn_size = 30
+    stored: list[engine.Item] = [
+        {"id": "s", "type": "status", "turn": "t0", "key": "mode", "text": "plan", "at": "2026-11-19T10:00:00Z"},
+        {"id": "b", "type": "tool_call", "turn": "t0", "callId": "b", "name": "browser", "input": {}},
+        *({"id": f"i{n}", "type": "assistant", "turn": f"t{n // turn_size}", "text": ""} for n in range(turn_size * 10)),
+    ]
+
+    async def items(_thread_id: str) -> list[engine.Item]:
+        return stored
+
+    monkeypatch.setattr(engine, "items", items)
+    client = _client(alice)
+
+    newest = client.get("/api/threads/mine/items").json()
+    oldest = client.get("/api/threads/mine/items", params={"before": newest["earlier"]["before"]}).json()
+
+    # 200 items back lies inside turn 3, whose start is item 90
+    assert newest["earlier"] == {"before": "i90", "toolNames": ["browser"]}
+    assert newest["items"] == [stored[0], *stored[92:]]
+    assert oldest == {"items": stored[:92], "earlier": None}
+    assert client.get("/api/threads/mine/items", params={"before": "gone"}).status_code == 404
+
+    def read(**params: str) -> dict:
+        return client.get("/api/threads/mine/items", params=params).json()
+
+    # A reload reaches back to the item loaded first, however many came since; a removed one leaves the newest page
+    assert read(since="i30") == {"items": [stored[0], *stored[32:]], "earlier": {"before": "i30", "toolNames": ["browser"]}}
+    assert read(since="i270") == read(since="gone") == newest
+    assert read(whole="true") == {"items": stored, "earlier": None}
+    assert read(before="i270", whole="true") == {"items": stored[:272], "earlier": None}

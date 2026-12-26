@@ -9,7 +9,7 @@
 import { createResource, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
   ApiError, fetchBackendConfig, fetchBranchMeta, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
-  listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
+  listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture, type ShownFolders,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
 import { onFileChange, onFileMove, onFileRemoval } from "./fileEvents"
@@ -90,8 +90,12 @@ export const projectDocumentsResource = resourceFamily(async (slug, signal) => {
 /** Every document any project references, the document picker's global list. */
 export const allDocumentsResource = createResource(() => listAllDocuments())
 
-/** The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. */
-export const rootTreeResource = resourceFamily(async (worktrees, signal) => (await fileRootTree(worktrees.split("\n").filter(Boolean), signal)).tree, KEEP_EQUAL)
+/** The key of `rootTreeResource`; the same folders in another order are the same key. */
+export const rootTreeKey = ({ worktrees = [], expanded = [], whole = [] }: ShownFolders = {}): string =>
+  JSON.stringify({ worktrees, expanded: expanded.toSorted(), whole } satisfies ShownFolders)
+
+/** The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is shown. */
+export const rootTreeResource = resourceFamily(async (key, signal) => (await fileRootTree(JSON.parse(key) as ShownFolders, signal)).tree, KEEP_EQUAL)
 
 /** The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. */
 export const worktreesKey = (mount: string, checkout?: string): string => checkout ? `${mount}\n${checkout}` : mount

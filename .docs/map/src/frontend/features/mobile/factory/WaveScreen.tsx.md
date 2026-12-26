@@ -9,6 +9,7 @@ One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their f
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../../../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
@@ -32,11 +33,11 @@ One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveScreen`](#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` |
+| [`WaveScreen`](#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:40-100` |
 
 <a id="interface-WaveScreen"></a>
 
-**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` · function · ×1 files · ×1 uses
+**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:40-100` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveScreen({ repo, waveId }: { repo: string; waveId: string })

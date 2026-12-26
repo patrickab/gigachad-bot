@@ -41,6 +41,7 @@ from lib.canvas_store import (
     InvalidCanvasMutation,
     InvalidCanvasSnapshot,
     normalize_canvas_key,
+    with_packed_points,
 )
 from lib.changes import UserScope
 
@@ -80,9 +81,11 @@ async def apply_mutations(store: CanvasMutationStore, canvas_key: str, request: 
     return {"revision": await _call(store.apply, canvas_key, mutations)}
 
 
-async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str) -> dict[str, Any]:
-    """The canonical materialized canvas with the revision that produced it."""
+async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str, *, packed: bool = False) -> dict[str, Any]:
+    """The canonical materialized canvas with the revision that produced it, its ink as `with_packed_points` when *packed*."""
     document, revision = await _call(store.snapshot, canvas_key)
+    if packed:
+        document = await asyncio.to_thread(with_packed_points, document)
     return {"revision": revision, "document": document}
 
 
@@ -208,5 +211,7 @@ async def submit_mutations(
 async def read_canvas_snapshot(
     canvas_key: str,
     store: CanvasMutationStore = Depends(get_canvas_store),
+    *,
+    packed: bool = False,
 ) -> dict[str, Any]:
-    return await canvas_snapshot(store, canvas_key)
+    return await canvas_snapshot(store, canvas_key, packed=packed)

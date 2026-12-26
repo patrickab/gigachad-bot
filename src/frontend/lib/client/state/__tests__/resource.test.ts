@@ -299,12 +299,12 @@ describe("resetResources", () => {
 
 describe("revalidateMounts", () => {
   it("reads mount trees and worktrees again and replaces only a changed one", async () => {
-    const { revalidateMounts, rootTreeResource, worktreesResource } = await import("../resources")
+    const { revalidateMounts, rootTreeKey, rootTreeResource, worktreesResource } = await import("../resources")
     const tree = (name: string) => ({ tree: [{ name, path: `/repo/${name}` }] })
     const worktrees = (branch: string) => ({ worktrees: [{ path: "/repo", branch }] })
     feed.fileRootTree.mockImplementation(async () => tree("a.md"))
     feed.fetchWorktrees.mockImplementation(async () => worktrees("main"))
-    const members = [rootTreeResource(""), worktreesResource("/repo")]
+    const members = [rootTreeResource(rootTreeKey()), worktreesResource("/repo")]
     const held = await Promise.all(members.map((member) => member.load()))
     const listener = vi.fn()
     members.forEach((member) => member.subscribe(listener))

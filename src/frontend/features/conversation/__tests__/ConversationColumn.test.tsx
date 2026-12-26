@@ -16,10 +16,11 @@ function turnsOf(count: number, { live = false, streaming = "" } = {}): TestTurn
   }))
 }
 
-function Column({ turns, reveal = null, followSeq, after, readOnly }: { turns: TestTurn[]; reveal?: ConversationReveal | null; followSeq?: number; after?: string; readOnly?: boolean }) {
+function Column({ turns, onLoadEarlier, reveal = null, followSeq, after, readOnly }: { turns: TestTurn[]; onLoadEarlier?: () => void; reveal?: ConversationReveal | null; followSeq?: number; after?: string; readOnly?: boolean }) {
   return (
     <ConversationColumn
       turns={turns}
+      onLoadEarlier={onLoadEarlier}
       followSeq={followSeq}
       readOnly={readOnly}
       renderAfter={(turn) => (turn.key === after ? <hr aria-label="After" /> : null)}
@@ -69,6 +70,52 @@ describe("ConversationColumn window", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show earlier turns" }))
     expect(screen.getByText(`Prompt ${45 - 2 * TURN_PAGE_SIZE}`)).toBeTruthy()
+  })
+})
+
+describe("ConversationColumn with turns not loaded yet", () => {
+  // jsdom has none, and a reveal scrolls to its turn
+  beforeEach(() => { Element.prototype.scrollIntoView = vi.fn() })
+  afterEach(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView") })
+
+  it("asks for them once every loaded turn is mounted, then mounts a page of them", async () => {
+    const all = turnsOf(60)
+    const onLoadEarlier = vi.fn()
+    const { container, rerender } = render(<Column turns={all.slice(50)} onLoadEarlier={onLoadEarlier} />)
+    const scroller = container.firstElementChild as HTMLElement
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+
+    fireEvent.click(screen.getByRole("button", { name: "Show earlier turns" }))
+    expect(onLoadEarlier).toHaveBeenCalledOnce()
+
+    rerender(<Column turns={all} />)
+    expect(await screen.findByText(`Prompt ${50 - TURN_PAGE_SIZE}`)).toBeTruthy()
+    expect(screen.queryByText(`Prompt ${49 - TURN_PAGE_SIZE}`)).toBeNull()
+  })
+
+  it("mounts none above a search hit when the search loaded them, also a hit among them", () => {
+    const all = turnsOf(60)
+    const keyOf = (index: number) => ({ key: all[index].key })
+    const { rerender } = render(<Column turns={all.slice(30)} reveal={{ ...keyOf(30), seq: 1 }} />)
+    rerender(<Column turns={all} reveal={{ ...keyOf(30), seq: 1 }} />)
+    expect(screen.getByText("Prompt 30")).toBeTruthy()
+    expect(screen.queryByText("Prompt 29")).toBeNull()
+
+    rerender(<Column turns={all} reveal={{ ...keyOf(10), seq: 2 }} />)
+    expect(screen.getByText("Prompt 10")).toBeTruthy()
+    expect(screen.queryByText("Prompt 9")).toBeNull()
+  })
+
+  it("mounts a search hit that arrives with the loaded turns", () => {
+    const all = turnsOf(60)
+    const { container, rerender } = render(<Column turns={all.slice(50)} />)
+    const scroller = container.firstElementChild as HTMLElement
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    rerender(<Column turns={all} reveal={{ key: all[20].key, seq: 1 }} />)
+    expect(screen.getByText("Prompt 20")).toBeTruthy()
+    expect(screen.queryByText("Prompt 19")).toBeNull()
   })
 })
 

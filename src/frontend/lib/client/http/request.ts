@@ -67,8 +67,8 @@ const IDEMPOTENT_METHODS = new Set(["GET", "HEAD", "PUT", "DELETE", "OPTIONS"])
 const OFFLINE_RETRY_WINDOW_MS = 30_000
 const OFFLINE_RETRY_MIN_MS = 250
 const OFFLINE_RETRY_MAX_MS = 2_000
-/** Bodies from this size on are gzipped, smaller ones are not worth the round of compression. */
-const GZIP_REQUEST_MIN_BYTES = 64 * 1024
+/** Bodies from this size on are gzipped, smaller ones fit a few packets either way. */
+const GZIP_REQUEST_MIN_BYTES = 2 * 1024
 
 /** `retryOffline` sends a POST again too when the backend was unreachable: only for one that is safe to repeat. */
 export type ApiInit = RequestInit & { retryOffline?: boolean }
@@ -104,7 +104,7 @@ function isWorthGzip(body: BodyInit | null | undefined, headers: Headers): body 
 }
 
 function gzip(body: string): Promise<ArrayBuffer> {
-  return new Response(new Blob([body]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()
+  return new Response(new Response(body).body!.pipeThrough(new CompressionStream("gzip"))).arrayBuffer()
 }
 
 /**

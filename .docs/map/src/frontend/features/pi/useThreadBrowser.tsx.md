@@ -51,7 +51,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×3 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:29-45` |
 | [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×8 |  | `src/frontend/features/pi/useThreadBrowser.tsx:23-26` |
-| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while open and its button. | `src/frontend/features/pi/useThreadBrowser.tsx:167-173` |
+| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while open and its button. | `src/frontend/features/pi/useThreadBrowser.tsx:168-174` |
 
 <a id="interface-BrowserView"></a>
 
@@ -73,7 +73,7 @@ export interface DeviceSize
 
 <a id="interface-useThreadBrowser"></a>
 
-**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:167-173` · function · ×1 files · ×1 uses
+**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:168-174` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadBrowser(threadId: string): ReactNode

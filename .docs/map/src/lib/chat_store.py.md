@@ -56,6 +56,7 @@ Facts:
 
 ## Imported by
 
+- [`scripts/compact_stored_data.py`](../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/histories.py`](../backend/routes/histories.py.md)
 - [`src/lib/project_store.py`](project_store.py.md)
@@ -69,6 +70,8 @@ Facts:
 | [`ChatStore`](#interface-ChatStore) | class | ×5 | ×19 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:93-611` |
 | [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/chat_store.py:36` |
 | [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:39-40` |
+| [`_is_chat_key`](#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/chat_store.py:619-621` |
+| [`_tree_meta`](#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/chat_store.py:708-728` |
 | [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat in its canonical fields. Legacy files hold a bare message list. | `src/lib/chat_store.py:44-76` |
 | [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one tree operation, committed together. | `src/lib/chat_store.py:80-90` |
 | [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:732` |
@@ -101,6 +104,26 @@ class ParentDiverged(ValueError)
 ```
 
 The parent chat gained pairs after the branch point, so a merge would interleave histories.
+
+<a id="interface-_is_chat_key"></a>
+
+**`_is_chat_key`** · `src/lib/chat_store.py:619-621` · function · ×1 files · ×1 uses
+
+```python
+def _is_chat_key(key: str) -> bool
+```
+
+Whether the file at storage *key* is a chat.
+
+<a id="interface-_tree_meta"></a>
+
+**`_tree_meta`** · `src/lib/chat_store.py:708-728` · function · ×1 files · ×1 uses
+
+```python
+def _tree_meta(raw: object) -> Meta | None
+```
+
+Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat.
 
 <a id="interface-Chat"></a>
 

@@ -223,6 +223,7 @@ const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
+const selectHasEarlier = (state: LiveThreadState) => state.thread.earlier !== null
 const selectIsLive = ({ thread: { transcript } }: LiveThreadState) => transcript.status === "running" || transcript.streaming !== null
 const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
 const selectLiveNotices = (state: LiveThreadState) => state.notices
@@ -235,7 +236,9 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   const isPaused = !useTabShown() && isLive
   const heldTranscript = useMemo(() => isPaused ? selectTranscript(liveThread(threadId).store.get()) : null, [threadId, isPaused])
   const transcript = useThreadSelector(threadId, (state) => heldTranscript ?? selectTranscript(state))
-  return <ThreadTranscript transcript={transcript} {...props} />
+  const hasEarlier = useThreadSelector(threadId, selectHasEarlier)
+  const loadEarlier = useCallback(() => { void liveThread(threadId).loadEarlier() }, [threadId])
+  return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} {...props} />
 }
 
 export interface ThreadViewProps {

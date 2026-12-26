@@ -10,7 +10,7 @@
 
 import { useCallback, useRef, useState, type FormEvent, type ReactNode, type SetStateAction } from "react"
 import { ArrowUp, FileText, Loader2, Plus, Square, X } from "lucide-react"
-import { ComposerMicButton } from "@/components/ui/Composer"
+import { ComposerMicButton } from "@/components/ui/ComposerMicButton"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { cn, describeError } from "@/lib/utils"
 import { isImageFile } from "./composerFiles"

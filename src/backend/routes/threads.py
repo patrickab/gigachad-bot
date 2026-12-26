@@ -31,7 +31,9 @@
   without a workspace make no factory call
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
-- Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
+- Engine JSON (items, events, context usage) passes through; summaries are `lib.engine`'s camelCase models
+- Long tool outputs reach the browser shortened (`engine.OutputShortener`), in `GET /{id}/items` and in events alike;
+  `GET /{id}/tool-outputs/{callId}` answers a whole one when its row is opened
 - `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, under
   `content_policy`, so SVG among an agent's bytes runs no script on this origin (the legacy image route too);
   `imageId` is a path parameter: a Pi image id holds a `/` (its item id), which the URL decodes before routing
@@ -78,7 +80,7 @@
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Callable, Collection, Coroutine
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import asdict
 from datetime import datetime
@@ -136,6 +138,7 @@ from lib import (
     usage_report,
     usage_sync,
 )
+from lib.completions import THUMBNAIL_MIME, image_thumbnail
 from lib.factory_supervisors import supervisor_session_ids
 from lib.file_roots import FileRoots
 from lib.genai_host import ContractModel
@@ -300,8 +303,19 @@ class ToolStatusAnswer(ContractModel):
     lines: list[StatusLineView]
 
 
+class EarlierItemsAnswer(ContractModel):
+    before: str
+    tool_names: list[str]
+
+
 class ItemsAnswer(ContractModel):
     items: list[engine.Item]
+    # What the page leaves out: the `before` that reads the next older page, and the tools used there; null at the start
+    earlier: EarlierItemsAnswer | None
+
+
+class ToolOutputAnswer(ContractModel):
+    output: str
 
 
 class LegacyItemsAnswer(ContractModel):
@@ -435,9 +449,12 @@ class _ThreadConnection:
         Only a deleted thread's stream is complete: any other end is an `error` too, or the browser would wait on it forever.
         """
         last_event_type = None
+        shortener = engine.OutputShortener()
         try:
             async for event in engine.events(thread_id, cursor):
                 last_event_type = event.get("type")
+                if last_event_type in ("item.added", "item.updated"):
+                    event = {**event, "item": shortener.shorten(cast("engine.Item", event["item"]))}
                 if last_event_type == "pending.updated":
                     event = await _with_typed_texts(self.pool, thread_id, event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})
@@ -786,9 +803,13 @@ async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> li
     return [thread_id for thread_id in listed if thread_id not in hidden_originals]
 
 
-async def list_user_threads(owners: ThreadOwners, imports: ThreadImports) -> list[engine.ThreadSummary]:
-    """The user's threads but side questions, newest registered first."""
+async def list_user_threads(
+    owners: ThreadOwners, imports: ThreadImports, only: Collection[str] | None = None
+) -> list[engine.ThreadSummary]:
+    """The user's threads but side questions, newest registered first; those of *only* when given."""
     listed = await _listed_thread_ids(owners, imports)
+    if only is not None:
+        listed = [thread_id for thread_id in listed if thread_id in only]
     imports_by_thread = await asyncio.to_thread(imports.by_threads, listed)
     return await _summaries(listed, imports_by_thread)
 
@@ -813,12 +834,14 @@ async def get_threads(
     projects: Annotated[ProjectStore, Depends(get_project_store)],
     archived: bool | None = None,
     cwd: str | None = None,
+    thread_id: Annotated[list[str] | None, Query(alias="threadId")] = None,
 ) -> list[engine.ThreadSummary]:
     """The user's threads but side questions, newest registered first; a filter left out does not filter.
 
-    - Mounts the repositories of all the user's threads, filtered out ones included
+    - *thread_id* names the threads to answer, so a client re-reads the changed ones alone; one no list shows is left out
+    - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
     """
-    summaries = await list_user_threads(owners, imports)
+    summaries = await list_user_threads(owners, imports, thread_id)
     await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
     return [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
 
@@ -983,17 +1006,49 @@ async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadS
 
 
 @http_router.get("/{thread_id}/items")
-async def get_items(thread_id: OwnedThread, imports: Imports, owners: Owners) -> ItemsAnswer:
-    """The persisted transcript, oldest first, without unread extension output."""
+async def get_items(
+    thread_id: OwnedThread,
+    imports: Imports,
+    owners: Owners,
+    before: Annotated[str | None, Query()] = None,
+    since: Annotated[str | None, Query()] = None,
+    whole: Annotated[bool, Query()] = False,
+) -> ItemsAnswer:
+    """
+    A page of the persisted transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
+
+    `since` widens it back to that item, `whole` to the transcript's first.
+
+    Without unread extension output and with long tool outputs shortened.
+    """
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
-        return ItemsAnswer(items=[])
+        return ItemsAnswer(items=[], earlier=None)
     items = await engine.items(thread_id)
     forked_at = await asyncio.to_thread(owners.side_question_created_at, thread_id)
     if forked_at is not None:
         # The inherited copy can be megabytes, and the panel shows only what was asked in the fork
         items = [item for item in items if datetime.fromisoformat(str(item["at"])) > forked_at]
-    return ItemsAnswer(items=engine.without_unread_output(items))
+    shortener = engine.OutputShortener()
+    # Before the cut: the shortener reads a result's tool from the call it saw
+    shown = [shortener.shorten(item) for item in engine.without_unread_output(items)]
+    try:
+        page, earlier = engine.transcript_page(shown, before, since=since, whole=whole)
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail="Transcript item not found") from error
+    left_out = EarlierItemsAnswer(before=earlier.cursor, tool_names=earlier.tool_names) if earlier else None
+    return ItemsAnswer(items=page, earlier=left_out)
+
+
+@http_router.get("/{thread_id}/tool-outputs/{call_id:path}", dependencies=[Depends(engine_thread)])
+async def get_tool_output(thread_id: OwnedThread, call_id: str, response: Response) -> ToolOutputAnswer:
+    """The whole output of an ended tool call, whose items carry it shortened."""
+    output = await engine.tool_output(thread_id, call_id)
+    if output is None:
+        raise HTTPException(status_code=404, detail="Tool output not found")
+    # An ended call's output never changes, and each read makes the engine rebuild the transcript
+    response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+    return ToolOutputAnswer(output=output)
 
 
 @http_router.get("/{thread_id}/history")
@@ -1009,9 +1064,13 @@ async def get_history(thread_id: OwnedThread, imports: Imports) -> LegacyItemsAn
 
 
 @http_router.get("/{thread_id}/images/{image_id:path}", dependencies=[Depends(engine_thread)])
-async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)]) -> Response:
-    """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type."""
+async def get_image(
+    image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)], thumbnail: bool = False
+) -> Response:
+    """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type, or as a small WebP *thumbnail*."""
     content = await engine.image(image_id, mime)
+    if thumbnail and (small := await asyncio.to_thread(image_thumbnail, content)) is not None:
+        content, mime = small, THUMBNAIL_MIME
     # An image id never gets other bytes: the browser may keep it, each fetch runs through the engine
     headers = {
         "X-Content-Type-Options": "nosniff",

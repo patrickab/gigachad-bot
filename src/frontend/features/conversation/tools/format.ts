@@ -176,9 +176,9 @@ export function formatDuration(durationMs: number): string {
 
 const CHARS_PER_TOKEN = 4
 
-/** Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call. */
-export function formatTokenEstimate(text: string): string {
-  const tokens = Math.ceil(text.length / CHARS_PER_TOKEN)
+/** Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. Harnesses report no count per call. */
+export function formatTokenEstimate(chars: number): string {
+  const tokens = Math.ceil(chars / CHARS_PER_TOKEN)
   if (tokens === 0) return ""
   if (tokens < 1000) return `~${tokens}`
   return `~${(tokens / 1000).toFixed(tokens < 9950 ? 1 : 0)}k`

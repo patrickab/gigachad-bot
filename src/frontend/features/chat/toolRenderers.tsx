@@ -11,7 +11,9 @@ import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { toolPayload } from "@/lib/toolCalls"
 import { toolDisplay } from "@/features/chat/tools"
 import type { ToolCallRecord } from "@/lib/domain/types"
+import { useLoaded } from "@/hooks/useLoaded"
 import { useThemeName } from "@/hooks/useThemeName"
+import { fetchPlotFigure } from "@/lib/client"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { SandboxOutputElement } from "./messages/SandboxOutputElement"
@@ -33,6 +35,14 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
     </button>
     {open && children}
   </>
+}
+
+/** A plot whose figure is a stored file, read when the card is drawn. */
+function StoredPlot({ assetPath }: { assetPath: string }) {
+  const { value: figure, error } = useLoaded(assetPath, fetchPlotFigure)
+  if (figure) return <PlotElement figure={figure} />
+  if (error) return <p className="text-xs text-danger">The plot could not be loaded.</p>
+  return <div className="flex h-64 items-center justify-center text-xs text-ink-faint">Loading plot…</div>
 }
 
 /** The call's script, highlighted in the shell's theme. */
@@ -57,6 +67,7 @@ function chatToolBody(record: ToolCallRecord): ReactNode {
           </Disclosure>
         )}
         {shown.figure && <PlotElement figure={shown.figure} />}
+        {shown.figureAsset && <StoredPlot assetPath={shown.figureAsset} />}
         {shown.script && (
           <Disclosure label="Code">
             <div className="mt-2"><ScriptBlock script={shown.script} /></div>

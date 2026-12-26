@@ -40,7 +40,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ToolCategory`](#interface-ToolCategory) | type | ×2 | ×2 |  | `src/frontend/features/conversation/tools/format.ts:5` |
 | [`formatDuration`](#interface-formatDuration) | function | ×1 | ×2 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
-| [`formatTokenEstimate`](#interface-formatTokenEstimate) | function | ×1 | ×1 | Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call. | `src/frontend/features/conversation/tools/format.ts:180-185` |
+| [`formatTokenEstimate`](#interface-formatTokenEstimate) | function | ×1 | ×1 | Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. Harnesses report no count… | `src/frontend/features/conversation/tools/format.ts:180-185` |
 | [`formatToolCommand`](#interface-formatToolCommand) | function | ×1 | ×1 | The `$ …` line of the expanded row. | `src/frontend/features/conversation/tools/format.ts:128-138` |
 | [`getTodoSummary`](#interface-getTodoSummary) | function | ×1 | ×1 | Human summary of a todo tool call (`op` plus task), null when the arguments carry no `op`. | `src/frontend/features/conversation/tools/format.ts:61-87` |
 | [`getToolCategory`](#interface-getToolCategory) | function | ×1 | ×1 | Icon and wording group of a tool, from Pi's built-in names and omp's conventions. | `src/frontend/features/conversation/tools/format.ts:47-58` |
@@ -79,10 +79,10 @@ Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`).
 **`formatTokenEstimate`** · `src/frontend/features/conversation/tools/format.ts:180-185` · function · ×1 files · ×1 uses
 
 ```ts
-export function formatTokenEstimate(text: string): string
+export function formatTokenEstimate(chars: number): string
 ```
 
-Rough size of a text in the model's context (`~850`, `~1.2k`), empty for no text. Harnesses report no count per call.
+Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. Harnesses report no count per call.
 
 <a id="interface-formatToolCommand"></a>
 

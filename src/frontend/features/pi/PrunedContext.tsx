@@ -75,7 +75,7 @@ export function contextTokensLabel(freedTokens: number | null, freedChars: numbe
 
 /** Characters a tool call sent the model: its arguments and its result. */
 export function toolCallChars(item: Extract<ThreadItem, { kind: "toolCall" }>): number {
-  return JSON.stringify(item.args ?? {}).length + (item.result?.content.length ?? 0)
+  return JSON.stringify(item.args ?? {}).length + (item.result?.shortened?.chars ?? item.result?.content.length ?? 0)
 }
 
 /** Every pruned call and every summary of the transcript's `turns`, with the answers (turns) its calls sit in. */

@@ -11,6 +11,12 @@ export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: bo
   return dataOf(apiClient.GET("/api/fileroots/files", { signal }))
 }
 
+/** The files that match `query` best, ranked on the host; only those in `folder` when given. A blank query prepares the next search. */
+export async function searchRootFiles(query: string, folder: string | null, signal?: AbortSignal): Promise<RootFile[]> {
+  const { files } = await dataOf(apiClient.GET("/api/fileroots/search", { params: { query: { query, ...(folder ? { folder } : {}) } }, signal }))
+  return files
+}
+
 /** Whether any file root is mounted, without listing its files. */
 export async function fileRootsEnabled(signal?: AbortSignal): Promise<{ enabled: boolean }> {
   return dataOf(apiClient.GET("/api/fileroots/enabled", { signal }))
@@ -22,9 +28,19 @@ export async function fileRootPaths(): Promise<string[]> {
   return roots
 }
 
+/** What a read of the mount tree lists besides the mounts and their own entries. */
+export interface ShownFolders {
+  /** Worktrees shown instead of their clones. */
+  worktrees?: string[]
+  /** Folders whose entries are listed, with the folders leading to them. */
+  expanded?: string[]
+  /** Folders listed with everything below them. */
+  whole?: string[]
+}
+
 /** Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. */
-export async function fileRootTree(worktrees: string[] = [], signal?: AbortSignal): Promise<RootTree> {
-  return dataOf(apiClient.GET("/api/fileroots/tree", { params: { query: { worktree: worktrees } }, signal }))
+export async function fileRootTree({ worktrees = [], expanded = [], whole = [] }: ShownFolders = {}, signal?: AbortSignal): Promise<RootTree> {
+  return dataOf(apiClient.GET("/api/fileroots/tree", { params: { query: { worktree: worktrees, shallow: true, expanded, whole } }, signal }))
 }
 
 export async function addFileRoot(path: string): Promise<void> {
@@ -60,7 +76,7 @@ export async function readFileRootRendered(path: string): Promise<string> {
  */
 export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined> {
   const written = await dataOf(apiClient.POST("/api/fileroots/file", { body: { path, content, base } }))
-  return written.content ?? undefined
+  return written.content ?? (base === undefined ? undefined : content)
 }
 
 /** Read a file's text content (markdown / unknown-treated-as-text). */

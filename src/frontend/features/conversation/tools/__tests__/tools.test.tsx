@@ -1,5 +1,5 @@
 // How a tool call shows: its patches, its coloured output, its row, and HTML in its output as a framed page.
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { ToolCall, ToolRun } from "../types"
 import { getResultDiff } from "../DiffView"
@@ -148,6 +148,23 @@ describe("ToolCallRow", () => {
   it("names an MCP tool without its server", () => {
     render(<ToolCallRow call={callOf("mcp__gigachad__browser", { commands: ["open x", "snapshot"] })} run={doneWith("ok")} />)
     expect(screen.getByRole("button", { name: /done Browser open x, snapshot/ })).toBeTruthy()
+  })
+
+  it("reads a shortened output whole once the row opens, and names its full size before", async () => {
+    const fetchStub = vi.fn(async (..._request: unknown[]) => new Response(JSON.stringify({ output: "start\nmiddle\nend" }), { headers: { "Content-Type": "application/json" } }))
+    vi.stubGlobal("fetch", fetchStub)
+    const run: ToolRun = {
+      isError: false, running: false,
+      result: { content: [{ type: "text", text: "start\n⋯\nend" }], shortened: { threadId: "t1", callId: "call/7", chars: 40_000 } },
+    }
+    const { container } = render(<ToolCallRow call={callOf("bash", { command: "make" })} run={run} />)
+    expect(screen.getByText("~10k")).toBeTruthy()
+    expect(fetchStub).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: /done Shell/ }))
+    await waitFor(() => expect(container.querySelector(".pi-tool-call-output")!.textContent).toBe("start\nmiddle\nend"))
+    expect(String(fetchStub.mock.calls[0][0])).toContain("/api/threads/t1/tool-outputs/call%2F7")
+    vi.unstubAllGlobals()
   })
 
   it("shows output as text, never as markup", () => {

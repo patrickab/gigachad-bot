@@ -1,7 +1,7 @@
 /**
  * Composer highlighting: colours the markdown draft as typed and marks skill, command and mention tokens.
  *
- * - Requires the markdown language in the editor (`@codemirror/lang-markdown`); nested fence languages get the code colours
+ * - Requires the markdown language in the editor (`draftMarkdown`); nested fence languages get the code colours
  * - Tokens start at the text start or after whitespace and never sit inside inline code or code fences
  *   - `$<name>` opening the draft, with `skill:<name>` in `composerCommandNames`, and `/skill:<name>`: skill token, lucide lightbulb in the accent colour (`--md-link`)
  *   - `/<name>` with `<name>` in `composerCommandNames`: command token

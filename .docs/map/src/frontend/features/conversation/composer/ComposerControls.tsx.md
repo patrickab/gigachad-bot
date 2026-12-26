@@ -8,7 +8,7 @@ The composer's "+" menu for attaching, and the panel look its action menus share
 
 ## Imports
 
-- [`src/frontend/components/ui/Composer.tsx`](../../../components/ui/Composer.tsx.md)
+- [`src/frontend/components/ui/ComposerMicButton.tsx`](../../../components/ui/ComposerMicButton.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](ChatInput.tsx.md)

@@ -46,7 +46,11 @@ export type NoticeAction = Wire<engine.NoticeAction>
 type InjectedContext = Wire<engine.InjectedContext>
 /** A fold as the wire carries it, `from` / `to` being transcript item ids, an inclusive range; `ThreadContextFold` names them otherwise. */
 export type WireContextFold = Wire<engine.ContextFold>
-export type TranscriptItem = Wire<engine.TranscriptItem>
+type EngineTranscriptItem = Wire<engine.TranscriptItem>
+/** The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. */
+export type TranscriptItem =
+  | Exclude<EngineTranscriptItem, { type: "tool_result" }>
+  | (Extract<EngineTranscriptItem, { type: "tool_result" }> & { outputChars?: number })
 export type ContextUsage = Wire<engine.ContextUsage>
 export type DialogRequest = Wire<engine.DialogRequest>
 export type ThreadActivity = Wire<engine.SessionActivity>
@@ -104,11 +108,22 @@ export const isTurnInProgress = (status: ThreadStatus) => status === "running" |
 /** An image a transcript item shows, `url` under `/api/threads`. */
 export interface ThreadImage {
   url: string
+  /** A small preview of it, absent for an image only its original is served of. */
+  thumbUrl?: string
   mimeType: string
 }
 
+/** Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. */
+export interface ShortenedOutput {
+  threadId: ThreadId
+  callId: string
+  chars: number
+}
+
 export interface ToolResult {
+  /** The tool's text output; its beginning and end when `shortened` is set. */
   content: string
+  shortened?: ShortenedOutput
   isError: boolean
   images: ThreadImage[]
   /** The unified patch of the file change the call made. */
