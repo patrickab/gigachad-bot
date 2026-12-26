@@ -1,6 +1,19 @@
 # `src/lib/threads/user_threads.py`
 
-The life of a user's agent thread: start, fork, side question, archive, delete and list.
+Creates, forks, archives and deletes a user's agent threads, in the order their records must be made and removed.
+
+A thread consists of an engine session, an owner record, a configuration record and sometimes a factory workspace; this file is the one place that decides the order of those steps. The thread routes and the workbench chats call it.
+
+Consumes:
+- The engine client, the owner, configuration, import and secret records, and the thread's factory workspace
+
+Provides:
+- Start of a thread in a folder, or in a workspace of its own when the resolved role asks for a worktree
+- Forks and side questions that share the parent's record and workspace
+
+Facts:
+- Starting waits in sequence for: place resolution, opening the workspace, engine thread creation, owner registration, config record, workspace binding
+- Only the start in a workspace undoes something on failure: the workspace is released
 
 ## Directory
 

@@ -1,6 +1,7 @@
 // The Findings view against a faked backend: what stands where, what is read only once opened, and that a hidden panel reads nothing.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { FindingDetails, FindingHead, FindingSection, FindingsPanel } from "@/lib/client"
 import { FindingsView } from "../useThreadFindings"

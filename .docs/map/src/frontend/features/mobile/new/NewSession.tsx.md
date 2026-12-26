@@ -1,6 +1,12 @@
 # `src/frontend/features/mobile/new/NewSession.tsx`
 
-The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
+The phone screen that starts a new agent session or task and sends its first message.
+
+Consumes:
+- The thread API, agent, branch and default model reads
+
+Provides:
+- For a session: thread creation followed by the first message, reusing a created thread when only the send failed
 
 ## Directory
 

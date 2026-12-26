@@ -15,17 +15,17 @@ Provides:
 
 Invariants:
 - Every route needs host access and ownership of the thread; an unknown or foreign user's thread answers 404
-- In a preview instance of the app, review, land and rename answer 409 for a thread that preview did not create, and selecting starts nothing
+- In a preview instance of the app, review, land and rename answer 409 for a thread that preview did not create, and the preview routes change nothing
 - An ended workspace (landed or released) has no preview
 
 Facts:
-- Reading the state starts no stopped preview, but restarts one whose process ended after it was ready
+- One state read serves one thread and reconciles with the factory, reads the preview's status and, through the library, asks git for uncommitted and unmerged work
 - The workspace's state is not pushed: the browser has to poll it to see how a review or landing went
-- The review route only asks the thread's own agent: it starts the factory's review through its tool and fixes the findings, and the backend starts the merge once a review approved; land merges without review and gates
-- Review answers 409 while the agent answers from the main checkout; an idle reading session is moved back into its worktree first
+- Of the routes only preview select starts a preview; keep counts a running one as used and stop ends it
+- The review route only asks the thread's own agent: it starts the factory's review through its tool; land merges without review and gates
+- Review answers 409 while a reading turn runs; an idle reading session is moved back into its worktree first
 - A landing that hits a conflict goes to the agent and starts again by itself, so it counts as pending until settled and blocks review and land with 409
-- Selecting a preview answers 503 with the reason when the `preview` section is invalid or a first selection gets no ports or empty database; a failed database copy, setup or process shows as a preview in state `failed` instead
-- The browser selects whenever a tab comes to the front, so a refusal there for foreign threads would show as an error; it answers the state instead
+- Selecting a preview answers 503 with the reason when the preview cannot be set up
 
 ## Directory
 

@@ -14,27 +14,27 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | ------------------------------------------------------------------------- | --- |
 | [`__init__.py`](threads/__init__.py.md)                                   | ? |
 | [`decision_asks.py`](threads/decision_asks.py.md)                         | Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api). |
-| [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine: threads over genai-host's engine bridge (contract engine-client). |
-| [`factory_sessions.py`](threads/factory_sessions.py.md)                   | Terminal Pi sessions become the owner's threads: a background sweep adopts each settled one the engine knows. |
+| [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host over HTTP. |
+| [`factory_sessions.py`](threads/factory_sessions.py.md)                   | A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app. |
 | [`own_threads.py`](threads/own_threads.py.md)                             | Which threads this backend may change (contract own-threads): a preview only those it created. |
 | [`pi_pastes.py`](threads/pi_pastes.py.md)                                 | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
 | [`pyproject.toml`](threads/pyproject.toml.md)                             | ? |
 | [`repository_index.py`](threads/repository_index.py.md)                   | Keeps the list of folders on the host where a coding session may start. |
 | [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server). |
 | [`thread_configs.py`](threads/thread_configs.py.md)                       | Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent. |
-| [`thread_imports.py`](threads/thread_imports.py.md)                       | Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it. |
-| [`thread_owners.py`](threads/thread_owners.py.md)                         | Which user owns which agent thread: the one authoritative record, the `agent_threads` table. |
+| [`thread_imports.py`](threads/thread_imports.py.md)                       | Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt. |
+| [`thread_owners.py`](threads/thread_owners.py.md)                         | Records which user owns which agent thread and which threads the user's lists show. |
 | [`thread_secrets.py`](threads/thread_secrets.py.md)                       | Secrets an agent thread asks the user for: the request store and the resolution of the user's answer. |
-| [`thread_sends.py`](threads/thread_sends.py.md)                           | A user's message or harness command to an agent thread with everything gigachad does before its turn. |
+| [`thread_sends.py`](threads/thread_sends.py.md)                           | Sends a user's message or harness command to a thread after everything the app adds before its turn. |
 | [`thread_shell.py`](threads/thread_shell.py.md)                           | The Pi tab's `!` and `!!` on agent threads: a shell command run by gigachad, not by the harness (contract… |
 | [`thread_tool_status.py`](threads/thread_tool_status.py.md)               | Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP"). |
 | [`thread_ui_parts.py`](threads/thread_ui_parts.py.md)                     | UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context. |
-| [`thread_workspaces.py`](threads/thread_workspaces.py.md)                 | Which factory workspace an agent thread works in (contract thread-workspaces), and its life from start to end. |
-| [`user_threads.py`](threads/user_threads.py.md)                           | The life of a user's agent thread: start, fork, side question, archive, delete and list. |
+| [`thread_workspaces.py`](threads/thread_workspaces.py.md)                 | Ties agent threads to factory workspaces and decides in which folder, and whether, each turn may run. |
+| [`user_threads.py`](threads/user_threads.py.md)                           | Creates, forks, archives and deletes a user's agent threads, in the order their records must be made and removed. |
 | [`workbench_chats.py`](threads/workbench_chats.py.md)                     | The agent chats of a workbench file: opening, resuming and listing them (contract workbench-chat). |
 | [`workbench_prompts.py`](threads/workbench_prompts.py.md)                 | Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook. |
 | [`workspace_follow_up_store.py`](threads/workspace_follow_up_store.py.md) | What the backend still has to do for a thread's workspace, as stored, and the locks its steps run under. |
-| [`workspace_follow_ups.py`](threads/workspace_follow_ups.py.md)           | Carries on by itself what a review or merge started, by the agent's tools or a click (contract workspace-follow-ups). |
+| [`workspace_follow_ups.py`](threads/workspace_follow_ups.py.md)           | Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones. |
 
 ## Imports from
 

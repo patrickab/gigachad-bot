@@ -18,12 +18,12 @@ The agent factory, which has coding agents build changes in the background, is a
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](factory_client/__init__.py.md)                       | ? |
 | [`factory_changes.py`](factory_client/factory_changes.py.md)         | Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll. |
-| [`factory_cli.py`](factory_client/factory_cli.py.md)                 | The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract… |
+| [`factory_cli.py`](factory_client/factory_cli.py.md)                 | Runs the agent factory's actions for the backend, one `factory` command process per call. |
 | [`factory_images.py`](factory_client/factory_images.py.md)           | Stores images attached to a factory task or message where the coding agent can open them. |
 | [`factory_revert.py`](factory_client/factory_revert.py.md)           | Reverts a merged factory task's commit in its repository, so deleting the task also removes its code. |
-| [`factory_supervisors.py`](factory_client/factory_supervisors.py.md) | Which sessions started a factory wave: the app calls them supervisors. |
+| [`factory_supervisors.py`](factory_client/factory_supervisors.py.md) | Finds which sessions started a factory wave, which the app marks as supervisors. |
 | [`factory_task_code.py`](factory_client/factory_task_code.py.md)     | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
-| [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)   | Client of the factory's `workspaces.*` actions (contract factory-workspaces): one typed function per action the backend… |
+| [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)   | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release. |
 | [`plan_starts.py`](factory_client/plan_starts.py.md)                 | Factory work that was left behind (machine off, process died) goes on without any chat or client open: a background… |
 | [`pyproject.toml`](factory_client/pyproject.toml.md)                 | ? |
 

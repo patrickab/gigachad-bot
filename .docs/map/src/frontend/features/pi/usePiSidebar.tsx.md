@@ -14,12 +14,12 @@ Provides:
 - The status and unread marks of a session or a group of them
 
 State:
-- Deleted rows and changed pins are held in the component and shown before the list is read again; a failed call reverts them
+- Deleted rows are hidden in the component while their delete runs and shown again when it is refused or fails; pins change the shared list itself
 
 Facts:
 - Each session's checkout is resolved once per list refresh, not once per directory
-- Deleting a session also removes its composer draft, which would otherwise stay in `localStorage`
-- Sessions outside every known checkout are left out of the unmounted groups; the session picker still lists and opens them
+- A delete first asks before unmerged work goes, then also removes the composer draft, which would otherwise stay in `localStorage`
+- Sessions outside every known checkout are left out of the unmounted groups
 
 ## Directory
 

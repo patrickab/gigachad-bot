@@ -1,6 +1,8 @@
 # `src/frontend/features/threads/threadWorkspace.ts`
 
-Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view.
+Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads.
+
+React binding of the shared client-side workspace state, used by the desktop tab, the sidebar inbox and the phone. It also holds the one set of rules for what a workspace state is called and which actions it accepts.
 
 Consumes:
 - The shared client-side workspace state of a thread and its poll
@@ -10,13 +12,15 @@ Provides:
 - One poll per thread, however many components watch it
 - A read at once for every new watcher, also when the page or the tab comes back into view
 - The review or merge under way or due per thread, taken from what watchers already read
+- The set of threads with unmerged work, read every 30 s while the page is visible, and the warning before archiving or deleting one
+- The status label and offered actions of a workspace
 
 Invariants:
 - A change to the workspace answers the whole new state, and the caller must store it in the shared resource so that every reader sees it at once
 
 Facts:
 - An app tab stays mounted once it was opened, so without the tab check each such thread with a workspace would be polled
-- Outside a tab, as in the phone UI, only page visibility pauses the poll
+- Outside a tab, as in the phone UI and the sidebar, only page visibility pauses the poll
 - The state hook also reads once on mount, even in a tab that is not in front
 
 ## Directory

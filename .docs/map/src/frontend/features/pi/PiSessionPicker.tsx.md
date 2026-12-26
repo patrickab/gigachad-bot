@@ -1,38 +1,39 @@
 # `src/frontend/features/pi/PiSessionPicker.tsx`
 
-The Alt+A panel to find, preview, open, archive and delete the user's coding-agent sessions
+The Alt+A panel to find, preview, pin, open, archive and delete the user's coding-agent sessions
 
 It gives one keyboard-driven place over all agent threads, whatever project they belong to. Typing filters by title and folder and also searches the transcripts; picking a content hit opens the thread at that passage.
 
 Consumes:
-- The live list of session rows with their statuses, newest first
-- Archive, restore and delete that write their result into that list before they resolve
-- Whole transcripts for the previews: from the live state of a loaded open thread, else requested
-- The content search over threads, which answers none for a query under 2 characters
-- The title and folder match shared with the phone's search
+- The live list of session rows with their statuses, read since the app's chrome mounted, not on opening
+- Archive, restore, pin and delete that write their result into that list
+- Transcripts for the previews (newest page): from the live state of a loaded thread, else requested
+- The content search over threads
+- A confirmation step before archiving or deleting a session with unmerged work
 - Host access: without it the panel never opens
 
 Provides:
 - The session picker panel, which hands the chosen thread to its owner as a tab item
 - A search focus for the picked hit, set before the thread opens
+- Ctrl/Cmd+P pins or unpins the highlighted row, with the panel closed the front tab's thread
 
 Invariants:
 - Archived sessions show only at the Archive stop of the project filter; picking one there restores it first
-- Previews are read only for the highlighted row and its neighbours once the highlight rests, and a read is aborted when its row leaves that set
-- The preview cache holds more entries than one highlight reads (the row and its neighbours), else its reads would evict each other
+- Previews are read only for the highlighted row and its neighbours, and a read is aborted when its row leaves that set
+- The preview cache holds more entries than one highlight reads, else its reads would evict each other
 - Delete acts only on its second press on the same row; any other key disarms it, except Tab and Shift+Tab, which switch the project filter
-- A row is hidden only while its own archive, restore or delete request runs; afterwards the shared list alone decides where it shows
+- A row is hidden only while its own archive, restore or delete request runs
 
 State:
-- Read previews with their row version, in a module-level map that outlives the panel and holds the most recently used ones up to a fixed number; a dropped preview is read again
-- Keys of the rows with a running archive, restore or delete, the armed row, the query and the last action error, per mounted picker
+- Read previews with their row version, in a module-level map that outlives the panel; the 10 most recently used are kept
+- Keys of changing rows, the armed row, the query and the last action error, in the component
 
 Facts:
-- The shared list must hold an action's result before its row is unhidden, else the row flashes in its old list until the re-read answers; a failed action brings the row back unchanged
+- A preview read starts only 150 ms after the highlight rests, also on opening and for a thread already held live
 - A preview read in progress finishes before a newer version is read, else a running thread's preview would never arrive
 - The preview of an open thread is a snapshot per row version, it does not stream
 - A failed preview is not read again until it is retried or its row was left
-- The project order comes from the list being newest first
+- The project list and status map are computed over all rows on every render, also while the panel is closed
 - Content hits leave out threads already matched by title or folder
 - Removing the thread of the front tab sends that tab to the start page while the picker stays open
 

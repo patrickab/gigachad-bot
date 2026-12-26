@@ -1,6 +1,19 @@
 # `genai-host/src/library.ts`
 
-The store over HTTP (contract library-http): one list of what can be installed and what is, joined from the catalogues,…
+Serves the store over HTTP: searches, installs and removes agents, skills and connectors.
+
+Consumes:
+- The `agent-catalogues` package's sources
+- harness-bridge's library of installed items
+
+Provides:
+- Paged item lists with search, item details, install, add connector by address and delete
+
+Invariants:
+- An installed item stays listed whatever its catalogue does
+
+Facts:
+- A searched catalogue is asked with the query per request; otherwise all entries of the whole catalogues are read, matched and paged per request
 
 ## Directory
 

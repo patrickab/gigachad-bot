@@ -1,6 +1,15 @@
 # `src/frontend/features/store/useCatalogue.ts`
 
-The loaded pages of one store tab's search: first page, loading more, and repeating the search after something changed.
+Loads the pages of a store tab's search and repeats them after something changed.
+
+Consumes:
+- The tab's paged search function
+
+Provides:
+- Loaded entries, load more, refresh and error
+
+Invariants:
+- One request runs at a time; a newer one aborts it and an aborted answer is dropped
 
 ## Directory
 

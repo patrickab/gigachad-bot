@@ -1,6 +1,14 @@
 # `src/lib/previews/app_slots.py`
 
-App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one.
+A pool of warm running copies of the app whose code is switched to whichever agent's worktree claims one.
+
+Agents use it to test the app without a cold start. It pools running apps, not agent sessions or their worktrees.
+
+Consumes:
+- The preview runtime and the `preview.apps` entries of `factory.yaml`
+
+Provides:
+- Claim and release of an app running a given worktree's code, with idle apps frozen or ended
 
 ## Directory
 

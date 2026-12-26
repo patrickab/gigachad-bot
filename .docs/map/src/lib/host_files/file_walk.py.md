@@ -1,6 +1,24 @@
 # `src/lib/host_files/file_walk.py`
 
-Ignore-aware listing of a directory, as the file tree and the flat file lists show it.
+Lists a folder's files the way git would ignore them, for the file tree, file lists and search.
+
+Consumes:
+- The `.gitignore` files from the listed folder downward
+
+Provides:
+- An iterator over the listed files below a folder
+- A nested folder and file tree, optionally listing only the opened folders
+
+Invariants:
+- Ignored folders are never entered and directory symlinks never followed
+- LaTeX build output, linked worktrees below the listed folder, `.git` and `node_modules` are left out
+
+State:
+- Compiled `.gitignore` files per process, recompiled when the file's stat changes
+
+Facts:
+- One combined regular expression per `.gitignore` filters out unmatched entries before pathspec tests patterns one by one
+- The walk is single-threaded Python; on a tree of about 300,000 files it takes seconds
 
 ## Directory
 

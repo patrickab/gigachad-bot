@@ -1,29 +1,30 @@
 # `src/frontend/features/pi/composerInput.ts`
 
-Decides what a message typed to a Pi agent means and suggests `/` commands and `@` files while typing
+Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
 
-The composer sends one string; this file tells whether it is a prompt, a shell command (`!`) or a request to compact the context. It also ranks the suggestions the composer's menu shows.
+The composer sends one string; this file tells whether it is a prompt, a shell command (`!`) or a request to compact the context. It also ranks, in the browser, the suggestions the composer's menu shows.
 
 Consumes:
 - The commands the session offers and the user's skill library
-- The repository's file paths for `@` suggestions
+- The session folder's file paths for `@` suggestions, ranked with `lib/fuzzy`
 - The way the chat input joins a draft and its chips: blank-line separated, chips last
 
 Provides:
 - The action behind a send
 - The completion function of the composer and the command names the draft highlights
-- The test for a draft that is still a `/word`, which `/` suggestions complete
+- The test for a draft that is still a `/word` or `$word`, which command or skill suggestions complete
 - The key a session's unsent draft and chips are stored under (`pi:<session key>`)
 
 Invariants:
-- Chips are cut off the sent text before `!` is checked, but only where the text ends with them: with a pasted video its mention follows the chips, and they stay in the shell command
+- Chips are cut off the sent text before `!` is checked, but only where the text ends with them
 - A skill the session itself offers wins over the library's skill of the same name
 
 Facts:
 - `!!` runs a command but keeps its output out of the model's context
 - `/compact` is matched on the full sent text, so staged chips end up in its instructions
+- `/` lists commands without skills and `$` lists only skills; both work only while the draft is a single word
 - `compact` is suggested also without session commands; `reload` is highlighted as a command although the menu does not offer it
-- `/` suggestions appear only while the draft is a single word; file suggestions are capped at 50
+- `@` ranking scores every file on each request and then keeps 50 rows
 
 ## Directory
 

@@ -7,40 +7,35 @@ Each kind of item needs its own controls in the top bar and its own rules for ru
 Consumes:
 - The tab's shown item and settings from the tab context
 - The chat, already rendered, from the tab's content
-- The platform's features, which say whether LaTeX and notebooks can be hosted
-- The user's host access, which decides whether a canvas has a chat, and between a Pi chat and the PDF's local assistant
-- The table of item kinds, for the input that marks a tab as worked in
-- The layout of the main area, the tab's root and the tab stack (`data-tab-stack`) around it, to run a canvas under the sidebars
+- The platform's features (LaTeX, notebooks) and the user's host access
+- The table of item kinds
+- The layout of the main area, tab root and tab stack, to run a canvas under the sidebars
 
 Provides:
-- Named places in the top bar into which the views render their own controls
-- The public share link control of a canvas stored in the app, under the canvas's document key
-- The measured fit of the conversation bar to its controls and the chat column
-- The floating window of a factory agent, opened from anywhere in the surface
+- Named places in the top bar into which the views render their controls
+- The share link control of a canvas stored in the app
+- The measured fit of the conversation bar
+- The floating window of a factory agent
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
-- A canvas that fills the tab's whole width behind the sidebar and the file panel, also while they move
+- A canvas that fills the tab's whole width behind the sidebar and file panel
 
 Invariants:
 - Every item kind has a case that returns its bar and body
-- The item's kind alone picks the surface: `canvas` the document editor, `scratch` the unsaved canvas, `architecture` the architecture window
-- A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
-- The surface's `left` and `right` are written outside React, only while it runs under the sidebars: a style prop on it must not set them
-- The share button is keyed by the canvas, so a link created for one canvas is not shown for the next
+- A renamed workbench file keeps its `sessionKey`, which keeps its editor mounted
+- The surface's `left` and `right` are written outside React while it runs under the sidebars
+- The share button is keyed by the canvas
 
 State:
-- Which side chats are open, the bar's fit, the open agent window and the architecture's connection style, in component state
+- Which side chats are open, the bar's fit, the open agent window and the architecture's connection style
 
 Facts:
-- A canvas with an absolute path is a file of a mounted folder: it gets no share button, nor do the scratch canvas and an architecture, because share links point only to stored documents and assets
-- The sidebar insets are not custom properties: an inherited one restyles every element of the surface on each frame of a sidebar drag
-- The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
-- When the bar's controls cover the chat column even with their names collapsed, it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
-- A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
-- A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through
-- A canvas screenshot opens the canvas chat and lands in its draft; the scratch canvas has no chat
-- Closing a canvas's editor makes the tab show the scratch canvas; saving the scratch canvas makes it show the saved canvas
-- The architecture view shares the canvas's bar but starts below it and does not run under the sidebars
-- The chat and the harness choice share one model dropdown, so switching the harness inside it keeps it open
+- A canvas with an absolute path, the scratch canvas and an architecture get no share button
+- The sidebar insets are not custom properties: an inherited one would restyle every element on each drag frame
+- The insets are written once in a layout effect before the canvas places its camera
+- When the bar's controls cover the chat column even collapsed, it becomes a card
+- LaTeX items open as plain documents where the platform hosts no LaTeX workbench, notebooks likewise without Jupyter
+- A closed (put away) document view takes its top bar actions along
+- The chat and harness choice share one model dropdown
 
 ## Directory
 

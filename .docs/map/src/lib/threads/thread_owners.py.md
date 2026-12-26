@@ -1,6 +1,15 @@
 # `src/lib/threads/thread_owners.py`
 
-Which user owns which agent thread: the one authoritative record, the `agent_threads` table.
+Records which user owns which agent thread and which threads the user's lists show.
+
+Consumes:
+- The `agent_threads` table and a host-wide record file of created thread ids
+
+Provides:
+- Ownership checks, registration with a change notification, and the listed threads without side questions and factory sessions
+
+Facts:
+- Registration also writes the created-thread record that keeps the adoption sweep off a thread
 
 ## Directory
 

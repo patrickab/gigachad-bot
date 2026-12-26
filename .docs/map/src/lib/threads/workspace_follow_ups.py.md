@@ -1,6 +1,13 @@
 # `src/lib/threads/workspace_follow_ups.py`
 
-Carries on by itself what a review or merge started, by the agent's tools or a click (contract workspace-follow-ups).
+Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones.
+
+Consumes:
+- The stored follow-ups, the engine client and the factory's workspace actions
+
+Provides:
+- Pending merge and wake steps carried on without a click
+- Release of an open workspace whose threads were idle for an hour and whose folder no process uses
 
 ## Directory
 

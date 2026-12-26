@@ -3,18 +3,19 @@
 Backend calls for the plain chat: streaming a reply, saved histories, branches and search.
 
 Consumes:
-- The `/api/chat` event stream and the `/api/chat-histories` routes
+- The `/api/chat` event stream, the `/api/chat-histories` routes and stored plot assets
 
 Provides:
 - A reply stream that can be aborted and iterated
-- Loading, saving, moving, branching, merging, deleting and searching saved chats
+- Loading, saving, moving, branching, merging, deleting, listing and searching saved chats
+- The figure of a stored plot
 
 Invariants:
-- History filenames hold folders, so their slashes must stay path separators; the default path serializer would encode them
+- History filenames hold folders, so their slashes must stay path separators
 
 Facts:
-- A save sends null for title, usage, chat id or expected revision when the caller omits it; without an expected revision it overwrites
-- An unreadable chat's branch metadata is an empty object, so every field must be read as optional
+- A save without an expected revision overwrites
+- An unreadable chat's branch metadata is an empty object
 - Tool options are sent only when at least one tool is offered
 - Saved messages and usage are loose in the schema and only cast to the domain types
 

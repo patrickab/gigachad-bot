@@ -5,7 +5,7 @@ The coding-agent tab: shows one agent thread with all its panels, or the start s
 This is where the parts of an agent conversation come together: transcript, composer, factory panel, side questions, browser, preview, findings and workspace controls. Without a thread it is the launcher, where a person picks agent, folder, branch, host and model, and the first message creates the thread. A tab that still names an old Pi session is handed to the legacy view.
 
 Consumes:
-- The engine's catalog of harnesses (the programs that run a model as an agent) and their models
+- The engine's catalog of harnesses and their models
 - The backend's thread defaults for a folder and the picked agent, and the folder's branches
 - The live thread state and one hook per feature of the thread tab
 - The user settings for the launch model and the most recently used model
@@ -13,28 +13,26 @@ Consumes:
 Provides:
 - The agent tab for a view naming a repository and optionally a thread or old session
 - The harness choice an empty chat uses to start an agent instead of a chat
-- A failed start shows its reason with the composer's notices and keeps the draft
+- A failed start shows its reason and keeps the draft
 
 Invariants:
-- A streamed text delta must not re-render the top bar or the composer: hooks that read transcript items stay outside the thread tab's own component, over a memoized thread view
-- The launcher sends a model only when it was picked, kept as launch model, came from the chat or is the last used model; otherwise the thread follows the backend's default
+- A streamed text delta must not re-render the top bar or the composer: hooks that read transcript items stay outside the thread tab's own component
+- The launcher sends a model only when it was picked, kept as launch model, came from the chat or is the last used one
 - The last used model is not sent when the project or the picked agent sets a model
 - The first message is kept across the switch from launcher to thread and sent once the thread is read
 
 State:
-- The first message of a thread just created, in the tab
-- The launcher's picks of agent, branch and model, in the component; agent and model travel to another folder's launcher with the carried draft
-- The picked launch harness, in the per-user setting shared by all devices
-- The message a Fix in the findings panel made, until the composer took it
+- The first message of a thread just created
+- The launcher's picks of agent, branch and model, which travel to another folder's launcher with the carried draft
+- The picked launch harness, in a per-user setting
 
 Facts:
-- Shown model order in the launcher: the pick, the kept launch model, the chat's model, the last used model unless the project or agent sets one, then the backend's default
-- While a picked agent's defaults are unread no model shows, because the last used one could be wrong
-- A message sent before the branches were read waits for them; one that would carry the last used model also waits for the defaults, and starts nothing when these cannot be read
-- The defaults loader changes only with the agent, as `useLoaded` reads again for every new loader
+- The thread view is keyed by thread id, so showing another thread in a tab remounts it and every panel hook
+- The markdown renderer is requested as soon as a thread tab mounts
+- A message sent before the branches were read waits for them; one that would carry the last used model also waits for the defaults
+- While a picked agent's defaults are unread no model shows
 - A stored harness that is no longer offered falls back to Pi without changing the setting
-- The view-change callback to the owner goes through a ref, so the function that opens a thread stays the same across the owner's renders
-- A message from the findings panel goes before an insertion of the tab's owner, which stays until the composer has taken the first
+- The view-change callback goes through a ref, so the function that opens a thread stays the same
 
 ## Directory
 

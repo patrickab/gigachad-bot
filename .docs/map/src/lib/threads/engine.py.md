@@ -1,6 +1,18 @@
 # `src/lib/threads/engine.py`
 
-The backend's one client of the agent engine: threads over genai-host's engine bridge (contract engine-client).
+The backend's one client of the agent engine, which it reaches through genai-host over HTTP.
+
+Routes and thread modules call it to create, read, move and message threads; it turns engine refusals into the backend's own exceptions.
+
+Consumes:
+- genai-host's `/engine/call` and `/engine/resolve` routes
+
+Provides:
+- Typed thread operations and summaries
+- Engine errors as exceptions the routes map to answers
+
+Facts:
+- A thread is always created with a role name: genai-host's null role means no tools and no extensions
 
 ## Directory
 

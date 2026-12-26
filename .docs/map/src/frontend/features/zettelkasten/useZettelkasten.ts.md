@@ -1,6 +1,16 @@
 # `src/frontend/features/zettelkasten/useZettelkasten.ts`
 
-The zettelkasten's notes and folders as the window shows them, and the changes the user makes to them.
+Loads the zettelkasten's notes, folders and search hits, keeps them fresh and performs the user's changes.
+
+Consumes:
+- The zettelkasten calls of the frontend's data layer
+- The undo-delete context
+
+Provides:
+- Notes, matches, folders and changes; a delete runs after its undo time
+
+Facts:
+- Notes, matches and folders are each polled every 10 s while the page is visible, and again after a change
 
 ## Directory
 

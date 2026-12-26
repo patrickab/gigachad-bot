@@ -2,29 +2,29 @@
 
 Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions.
 
-A mount is a folder on the backend's disk added to the sidebar. Besides mounts it finds checkouts that hold agent (Pi) sessions without being mounted, and known repositories not used yet. The sidebar's tree builder turns the result into rows. It also holds the re-reads a tab switch triggers, which the sidebar's frame runs even while collapsed.
+A mount is a folder on the backend's disk added to the sidebar. Besides mounts it finds checkouts that hold agent sessions without being mounted, and known repositories not used yet; the sidebar's tree builder turns the result into rows. It also holds the re-reads a tab switch triggers.
 
 Consumes:
-- The shared mount tree resource, keyed by the worktrees currently shown in place of their clones
-- Agent sessions from the Pi sidebar data and known repositories from `threads/sessionCheckouts`
-- Host access, which gates the action to open a folder's agent factory
+- The shared mount tree resource, keyed by the shown worktrees and the open folders
+- The file watch's notices of changed git checkouts
+- Agent sessions from the Pi sidebar data and known repositories
 
 Provides:
 - Mounted, unmounted-with-sessions and unused checkouts as separate groups
-- Mounting that also refreshes the tree and the file picker's availability, usable without the sidebar's content, and removal with undo
-- The retry of the data layer's failed reads and the re-read of disk-backed project lists, once per tab switch
+- Mounting that also refreshes the tree and the file picker's availability, and removal with undo
+- The re-read of disk-backed values once per tab switch
 
 Invariants:
-- The sidebar reads the tree and worktrees only while its content is shown; opening it and switching tabs read them again
-- The tab-switch retry is called from the always mounted frame: it covers the whole data layer, not only the sidebar
+- The tab-switch re-read is called from the always mounted frame: it covers the whole data layer, not only the sidebar
 
 State:
-- The last loaded tree, kept on screen until the tree for a newly picked worktree arrives, so the section never empties
+- The last loaded tree, kept on screen until the tree for other worktrees or open folders arrives
 
 Facts:
-- No event reports a worktree's status or a change on disk that the app neither made nor watches, so bringing a tab to the front triggers a re-read shared by every tab
-- The worktree lists are read after the tree answered, because the tree names the mounts
-- A pending removal of a mount uses no component state, so it commits with the sidebar closed too
+- Every tab switch re-reads every loaded mount tree and worktree list, besides the disk-backed project lists, architectures and plugins
+- While the page is visible each shown root's checkout is watched, and a change re-reads the trees and that mount's worktrees
+- The watch cannot tell changes in a mount without git, of ignored files or to a worktree not shown, hence the tab-switch re-reads
+- The tree of folders open before is forgotten, so returning to them reads the disk
 
 ## Directory
 

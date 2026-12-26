@@ -1,6 +1,18 @@
 # `src/lib/factory_client/factory_cli.py`
 
-The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract…
+Runs the agent factory's actions for the backend, one `factory` command process per call.
+
+A release of the factory takes effect on the next call without a backend restart. Equal calls of a few list reads share one run.
+
+Consumes:
+- The `factory` command (`AGENT_FACTORY_CLI`, else on PATH) with JSON on stdin and one JSON document as answer
+
+Provides:
+- An action's result, or the factory's refusal as an exception with its code
+
+Facts:
+- Every call pays the command's process start
+- Only `waves.list`, `tasks.list` and `brainstorm.get` are coalesced; workspace calls are not
 
 ## Directory
 

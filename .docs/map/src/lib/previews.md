@@ -13,13 +13,13 @@ Changes made by agents have to be tried in a running app without touching the us
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
 | [`__init__.py`](previews/__init__.py.md)                   | ? |
-| [`app_slots.py`](previews/app_slots.py.md)                 | App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one. |
+| [`app_slots.py`](previews/app_slots.py.md)                 | A pool of warm running copies of the app whose code is switched to whichever agent's worktree claims one. |
 | [`factory_preview.py`](previews/factory_preview.py.md)     | On-demand previews of a factory task's code and of the commit a wave's review looks at, on… |
 | [`preview_cleanup.py`](previews/preview_cleanup.py.md)     | Previews nobody uses end by themselves: a background sweep stops the idle live ones (`workspace_preview.stop_idle`) and… |
 | [`preview_plans.py`](previews/preview_plans.py.md)         | Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app. |
 | [`preview_runtime.py`](previews/preview_runtime.py.md)     | The machinery every kind of preview runs on: processes on loopback ports with a database and a data folder of their own. |
 | [`pyproject.toml`](previews/pyproject.toml.md)             | ? |
-| [`workspace_preview.py`](previews/workspace_preview.py.md) | Live previews of factory workspaces (contract thread-workspaces), on `lib.previews.preview_runtime`. |
+| [`workspace_preview.py`](previews/workspace_preview.py.md) | Runs live previews of the app out of factory workspaces, so a user or agent can see the changes there. |
 
 ## Imports from
 
