@@ -2,7 +2,7 @@
  * The one reader of a session's entries (`agentSessionEntries`) on the Pi engine with harness-bridge's fake native
  * Pi: a thread's transcript in Pi's shapes, merged in time order with its session file's factory entries; and a followed
  * thread's events and run facts (`ThreadFollower`), how much of the thread it reads for them, that it cancels the
- * thread's dialogs, and when it writes the session's activity marker.
+ * thread's dialogs, and when it writes the session's activity marker and news file.
  * - No launch is recorded here, so prices are counted in the unscoped facts' file: `readRunFacts` shows them on launches only
  */
 import { expect, test } from "bun:test";
@@ -21,7 +21,7 @@ import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
 import type { PiEvent } from "../base/pi-events.ts";
 import { readToolFailures } from "./tool-failures.ts";
-import { agentSessionEntries, askThread, threadActivityPath, ThreadFollower } from "./thread-transcript.ts";
+import { agentSessionEntries, askThread, threadActivityPath, ThreadFollower, threadNewsPath } from "./thread-transcript.ts";
 
 useCoreFixture();
 
@@ -232,6 +232,47 @@ test(
       await follower.close();
 
       expect(noting.reads.longestPage).toBeLessThan(calls.length);
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a follower writes its session's news file at the first news, again within its own interval, and when the run ends and it closes",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    const activityIntervalMs = ENGINE_TEST_TIMEOUT_MS;
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      mkdirSync(workspace, { recursive: true });
+      const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      const newsPath = threadNewsPath("news-session-id");
+      const writtenAt = () => statSync(newsPath).mtimeMs;
+      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "news-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: () => {}, activityIntervalMs });
+      expect(existsSync(newsPath)).toBe(false);
+
+      const calls = Array.from({ length: 20 }, (_, index) => toolCall({ name: "bash", input: { command: `echo ${index}` }, output: `${index}` }));
+      const turn = await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(...calls, busyUntilAborted()) }] });
+      const writes: number[] = [];
+      await until(() => {
+        if (existsSync(newsPath) && writes.at(-1) !== writtenAt()) writes.push(writtenAt());
+        return writes.length > 1;
+      });
+      expect(writes[1] - writes[0]).toBeLessThan(activityIntervalMs);
+
+      await engine.interrupt(thread);
+      const result = await engine.awaitTurn(turn);
+      const beforeRunEnd = Date.now();
+      await follower.endRun(turn, result);
+      expect(writtenAt()).toBeGreaterThan(beforeRunEnd - FILE_TIME_STEP_MS);
+      await Bun.sleep(2 * FILE_TIME_STEP_MS);
+      const beforeClose = Date.now();
+      await follower.close();
+      expect(writtenAt()).toBeGreaterThan(beforeClose - FILE_TIME_STEP_MS);
     } finally {
       await pi.stop();
     }
