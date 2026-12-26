@@ -13,10 +13,10 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
 | [`compact_stored_data.py`](scripts/compact_stored_data.py.md)   | Shrinks what older versions stored: `compact_stored_data.py [--apply --backup &lt;fresh dump>]`, once per database. |
-| [`compress_ui.py`](scripts/compress_ui.py.md)                   | Prepares a built UI for transfer: `compress_ui.py &lt;build> [&lt;former build>]`, run by `redeploy.sh` before it switches. |
+| [`compress_ui.py`](scripts/compress_ui.py.md)                   | Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it. |
 | [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)         | Replaces the development database with a copy of production's, to try things on real data. |
-| [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this… |
-| [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Prints every setting of this machine, its effective value and where it comes from: one line `&lt;entry> &lt;value> &lt;source>`… |
+| [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's long job in a reserved terminal session on this or another machine and follows its log. |
+| [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Shell entry that prints this machine's settings, such as its name and core count, for scripts and services. |
 | [`setup-postgres.sh`](scripts/setup-postgres.sh.md)             | Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker. |
 | [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md) | Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them. |
 

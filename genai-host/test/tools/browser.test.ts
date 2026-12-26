@@ -27,6 +27,8 @@ class FakeAgentBrowser {
   captureSize = { width: 1440, height: 900 };
   page = { viewportHeight: 900, scrollHeight: 900 };
   plainStdout = "ok";
+  /** Commands that fail, by name. */
+  failing = new Set<string>();
   /** The `--profile` directory of the last session command. */
   profileDirectory = "";
   private screenshotDirectory: string;
@@ -50,6 +52,7 @@ class FakeAgentBrowser {
     this.screenshotDirectory = flagValue("--screenshot-dir") ?? this.sharedDirectory;
     this.commands.push(command);
     if (command[0] === "close") this.isRunning = false;
+    if (this.failing.has(command[0])) return { stdout: "", stderr: `${command[0]} went wrong`, exitCode: 1 };
     if (command[0] !== "--json") return { stdout: this.plainStdout, stderr: "", exitCode: 0 };
     return { stdout: JSON.stringify({ success: true, data: await this.jsonData(command.slice(1)), error: null }), stderr: "", exitCode: 0 };
   };
@@ -419,5 +422,28 @@ describe("drawing on the GPU", () => {
     await writeFile(join(devices, "card0"), "");
     expect(gpuSettings(devices)).toEqual({});
     expect(gpuSettings(join(devices, "missing"))).toEqual({});
+  });
+});
+
+describe("a command that failed", () => {
+  test("on an element answers with the page as it is now", async () => {
+    agentBrowser.failing.add("click");
+    agentBrowser.plainStdout = '- button "Save" [ref=e1]';
+    const result = await callBrowser({ command: "click text=Store" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("click went wrong");
+    expect(result.text).toContain('- button "Save" [ref=e1]');
+  });
+
+  test("on an unreadable page keeps its own error", async () => {
+    agentBrowser.failing = new Set(["click", "snapshot"]);
+    const result = await callBrowser({ command: "click text=Store" });
+    expect(result.text).toBe("click text=Store failed (exit 1): click went wrong");
+  });
+
+  test("without an element shows no page", async () => {
+    agentBrowser.failing.add("eval");
+    await callBrowser({ command: "eval nope()" });
+    expect(ranCommandNames()).not.toContain("snapshot");
   });
 });

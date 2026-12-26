@@ -603,6 +603,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── skills.ts                     Lists the user's personal skills on disk and reads one by name.
 │   │   │   ├── tools/                            The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP.
 │   │   │   │   ├── callOrder.ts                  The order of the calls of tools marked `inOrder` (./types.ts), per caller: bearer token and session. A harness sends…
+│   │   │   │   ├── failedBrowserCommand.ts       What an agent reads after a browser command that failed on the page: the error and the page as it is now, so the next…
 │   │   │   │   ├── index.ts                      Package entry of the tool server kit, which serves a consumer's own tools to agent threads.
 │   │   │   │   ├── mcp.ts                        Answers the MCP requests with which agent threads list and call the consumer's tools.
 │   │   │   │   ├── sessionEvents.ts              Keeps and streams live events for agent clients that connect on their own and cannot be woken by the engine.
@@ -833,10 +834,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
 ├── scripts/                                      Maintenance and helper commands: the development database, machine settings and jobs, and the factory's copied types.
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
-│   ├── compress_ui.py                            Prepares a built UI for transfer: `compress_ui.py <build> [<former build>]`, run by `redeploy.sh` before it switches.
+│   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
-│   ├── machine-job.sh                            Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this…
-│   ├── machine-settings.sh                       Prints every setting of this machine, its effective value and where it comes from: one line `<entry> <value> <source>`…
+│   ├── machine-job.sh                            Runs a project's long job in a reserved terminal session on this or another machine and follows its log.
+│   ├── machine-settings.sh                       Shell entry that prints this machine's settings, such as its name and core count, for scripts and services.
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
 ├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.

@@ -7,6 +7,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
 - `harness-bridge/tools`: the tool server kit, documented below
+- `harness-bridge/failed-browser-command`: what an agent reads after a browser command failed on the page
 - `harness-bridge/schema`: the schema builders, types and `compile` of Pi's schema library, so that a consumer's own code names no Pi package
 - `harness-bridge/conformance`: the suites every engine implementation runs (`runConformance`), documented under "Conformance suite" below
 - Consumers never import engine types: everything they need is in this package's contract

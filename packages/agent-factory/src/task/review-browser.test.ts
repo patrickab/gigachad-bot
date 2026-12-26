@@ -67,6 +67,17 @@ describe("runReviewBrowser", () => {
     expect(runs).toEqual([]);
   });
 
+  test("a click that finds nothing answers with the page as it is now", async () => {
+    const exec = async (argv: string[], _options: CommandOptions): Promise<CommandResult> => {
+      const isSnapshot = argv.includes("snapshot");
+      return { exitCode: isSnapshot ? 0 : 1, killed: false, timedOut: false, durationMs: 1, stdout: "", stdoutTruncated: false, output: isSnapshot ? '- button "Save" [ref=e1]' : "Element not found" };
+    };
+    const { text, isError } = await runReviewBrowser({ command: "click", args: ["text=Store"] }, reviewValues(PREVIEW_URL), exec, process.cwd());
+    expect(isError).toBe(true);
+    expect(text).toContain("Element not found");
+    expect(text).toContain('- button "Save" [ref=e1]');
+  });
+
   test("resolves an opened path against the preview URL", async () => {
     const { runs, exec } = fakeAgentBrowser();
     await runReviewBrowser({ command: "open", args: ["settings?tab=2"] }, reviewValues(PREVIEW_URL), exec, process.cwd());
