@@ -233,9 +233,9 @@ describe("the bookings of a factory home", () => {
   }
 
   /** A process of its own that runs `script`, with the module's exports in scope. */
-  const startScript = (script: string, env: Record<string, string> = {}) =>
+  const startScript = (script: string, env: Record<string, string> = {}, stderr: "inherit" | "pipe" = "inherit") =>
     Bun.spawn(["bun", "-e", `import * as budget from ${JSON.stringify(join(import.meta.dir, "core-budget.ts"))};\n${script}`], {
-      ...{ cwd: agentDir, stdout: "pipe", stderr: "inherit" },
+      ...{ cwd: agentDir, stdout: "pipe", stderr },
       env: { ...process.env, ...env },
     });
 
@@ -592,8 +592,31 @@ describe("the bookings of a factory home", () => {
   });
 
   describe("attached", () => {
-    const attached = (argv: string[], folder?: string) =>
-      startScript(`process.exit(await budget.runBookedAttached(${JSON.stringify(argv)}, ${JSON.stringify(REQUEST)}, ${JSON.stringify(folder)}));`);
+    const attached = (argv: string[], folder?: string, stderr?: "pipe") =>
+      startScript(`process.exit(await budget.runBookedAttached(${JSON.stringify(argv)}, ${JSON.stringify(REQUEST)}, ${JSON.stringify(folder)}));`, {}, stderr);
+
+    /** Without the line on unenforced cores, which depends on the machine. */
+    const waitLines = (stderr: string) => stderr.split("\n").filter((line) => line !== "" && !line.includes("not enforced"));
+
+    test("a command that must wait says for which cores and behind which command before it starts, and when it got them", async () => {
+      const holder = await holdProbe();
+      const run = attached(["sh", "-c", "echo out"], undefined, "pipe");
+      const errors = (run.stderr as ReadableStream<Uint8Array>).getReader();
+      const decoder = new TextDecoder();
+      let stderr = decoder.decode((await errors.read()).value);
+      expect(await isWaitingForCores([run.pid])).toBe(true);
+      expect(waitLines(stderr)).toEqual([expect.stringMatching(/4 cores.*`true`/)]);
+      await holder.release();
+      for (let chunk = await errors.read(); !chunk.done; chunk = await errors.read()) stderr += decoder.decode(chunk.value);
+      expect(waitLines(stderr)).toEqual([expect.any(String), expect.stringContaining("got 4 cores")]);
+      expect(await new Response(run.stdout).text()).toBe("out\n");
+    });
+
+    test("a command that starts at once says nothing about cores", async () => {
+      const run = attached(["true"], undefined, "pipe");
+      expect(waitLines(await new Response(run.stderr as ReadableStream).text())).toEqual([]);
+      expect(await run.exited).toBe(0);
+    });
 
     test("the command runs in the folder on the caller's streams, its exit code is the answer", async () => {
       const run = attached(["sh", "-c", "echo $PWD $FACTORY_TEST_JOBS; exit 7"], tmpdir());
@@ -625,6 +648,15 @@ describe("the bookings of a factory home", () => {
     expect(await run.exited).toBe(7);
     const { commands } = await readRunFacts("all");
     expect(commands.map((command) => ({ use: command.use, exit: command.exit }))).toEqual([{ use, exit: 7 }]);
+  });
+
+  test.each(["slot", "borrow"])("factory %s --help prints the usage while all cores are held", async (name) => {
+    const holder = await holdProbe();
+    const cli = join(import.meta.dir, "..", "cli.ts");
+    const run = Bun.spawn(["bun", cli, name, "--help"], { cwd: agentDir, stdout: "pipe", stderr: "inherit" });
+    expect(await run.exited).toBe(0);
+    expect(await new Response(run.stdout).text()).toStartWith("usage: factory");
+    await holder.release();
   });
 
   describe("factory slot in an environment as bare as that of factory/gates.sh", () => {

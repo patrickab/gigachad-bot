@@ -126,9 +126,9 @@ describe("a coder's handoff", () => {
   const relayTurns = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "orchestrator_launch" && event.turn === "relaying").length;
   const toldHandoffs = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
 
-  const cases: [name: string, setUp: () => unknown, reports: Record<string, string>, told: string][] = [
-    ["empty or absent: one relay turn tells each task as (no handoff)", skipReview, { a: "Done.\n**Handoff:**\n", b: "Done, nothing more." }, "(no handoff)"],
-    ["non-empty: one relay turn, then the wave is reviewed and lands", () => {}, { a: "Done.\nHandoff: b needs x" }, "b needs x"],
+  const cases: [name: string, setUp: () => unknown, reports: Record<string, string>, told: string[]][] = [
+    ["empty or absent: one relay turn tells each task's whole final message", skipReview, { a: "A is done.\n**Handoff:**\n", b: "B is done, nothing more." }, ["A is done.\n**Handoff:**", "B is done, nothing more."]],
+    ["non-empty: one relay turn, then the wave is reviewed and lands", () => {}, { a: "Done.\nHandoff: b needs x" }, ["Done.\nHandoff: b needs x"]],
   ];
   for (const [name, setUp, reports, told] of cases) {
     test(name, async () => {
@@ -142,7 +142,7 @@ describe("a coder's handoff", () => {
       const taskKeys = (await getWave()).tasks.map((task) => task.key);
       const relayPrompt = noted<{ prompt: string }>("reviewed").find((turn) => turn.prompt.includes("you are woken because"))?.prompt;
       expect([await relayTurns(), (await getWave()).stage]).toEqual([1, "merged"]);
-      expect(relayPrompt).toContain(told);
+      for (const text of told) expect(relayPrompt).toContain(text);
       expect((await toldHandoffs()).toSorted()).toEqual(taskKeys.toSorted());
     }, 30_000);
   }

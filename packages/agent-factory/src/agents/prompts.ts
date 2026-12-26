@@ -7,6 +7,7 @@
  * - A child starts with `--no-context-files`: Pi's own discovery gives every role the whole global prompt, the part
  *   written for a user too. So a role reads exactly its declared fragments, and the repository's `AGENTS.md` reaches it
  *   from there
+ * - The coder's prompt names `SCRATCH_FOLDER`, which `task/prepare-branch.ts` creates
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +26,9 @@ function roleFileBody(role: string): string {
 /** One wording for the roles that turn requirements into work: the orchestrator, the architect and the coder. */
 export const PROMPT_ESCALATE_DISPROPORTIONATE =
   "- A requirement that needs enormous effort for a benefit out of proportion to it: before building it, tell whoever gave you the work and propose to reconsider it or a cheap alternative with similar gain";
+
+/** The folder of a task's worktree for the coder's scratch and probe files; git ignores all of it. */
+export const SCRATCH_FOLDER = ".factory-scratch";
 
 /** What the coder asks the supervisor (never the owner); the orchestrator's role file holds the same rule. */
 const PROMPT_SUPERVISOR_ASKS_ONLY_WHEN =
@@ -62,7 +66,7 @@ const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's i
   - Each stale overview: \`map_write\` with the version you read as \`base\`; \`directory\` and \`base\` alone confirm it, a new \`summary\` and \`description\` replace it when it no longer holds
   - Each stale note: read it with \`map_read\` (\`files\`), then \`map_write\` it: a new note when it no longer holds, else confirm it; the task does not merge while one is stale
   - An overview says what a directory is for and how its files connect; a design or decision is a note, not an overview
-- **Handoff**: your report ends with a handoff for the tasks after yours, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat
+- **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff for the tasks after yours, opened by a line \`Handoff\`, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat
   - When the request asks for facts in the handoff, answer each one first, also with "not found" or "not measured"
 - **Output limit**: after many output tokens without a file change or a question, the factory asks you to report through \`factory_ask_supervisor\` (where you are, what is unclear, what you would do next): do so at once
   - At the hard limit the factory stops the round and asks for your handoff: write it then as text, with no further work and no tool calls (they are refused)
@@ -79,7 +83,8 @@ You are a coder of the agent factory: you build one task in your own worktree an
   - The factory runs the gates after your turn, at the task's merge the test files you changed and no others, the suites once before the wave merges, and commits for you: do not run them yourself
   - Run only the test file you are changing, and an existing one of the code you change when you expect it to break, through \`factory slot -- <command>\`, unless the repository's AGENTS.md says the command books its cores itself
   - Debug a failing test by running that one case alone with a short time limit, the way the repository's AGENTS.md names; run a failed test again only after a change
-- **Scratch files**: keep scratch and probe files inside your worktree (writes outside it, e.g. \`/tmp\`, are refused) and delete them before you end
+- **Scratch files**: keep scratch and probe files in your worktree's \`${SCRATCH_FOLDER}/\`, which is never committed (writes outside the worktree, e.g. \`/tmp\`, are refused)
+  - Asking the supervisor commits the worktree: HEAD moves, and \`git diff HEAD\` no longer shows your earlier work
 - **Docs**: update the docs your own change makes stale
 ${PROMPT_ESCALATE_DISPROPORTIONATE}
 ${PROMPT_TASK_AGENT_RULES}`;

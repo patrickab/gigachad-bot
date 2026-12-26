@@ -5,6 +5,7 @@
  * - The thread starts from `roles/coder.role.md` (`loadThreadRole`, `runRole`) on the tier's harness, with the task's model and thinking (`threadModel`),
  *   the definition made the factory's (`thread-agent.ts`): its system prompt is the factory's, the repository's coder
  *   prompt and the worktree section, its first message the task alone. One thread per task session (`thread.json`), kept for every later run; a later runner attaches its hooks
+ * - The slot gets the coder's scratch folder (`createScratchFolder`) before any run
  * - No place file applies. A message to an existing thread is never resolved again. A role file error fails the start
  *   like the engine's: the task blocks
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
@@ -89,6 +90,7 @@ import {
   type OpsDeps,
 } from "./ops.ts";
 import { readFactoryStates, readInboxOffset, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
+import { createScratchFolder } from "./prepare-branch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry, stepEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { readTask, signalTaskChanged, taskChangedPath } from "./tasks.ts";
@@ -230,6 +232,7 @@ interface ThreadTask {
 async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Promise<ThreadTask> {
   const { engine, session } = input;
   await moveSession(session, await sessionFile(session), input.slotDir);
+  await createScratchFolder(input.slotDir);
   const workspace = sessionFolder(session);
   const log = await openTaskLog(session, workspace);
   const taskRecord = await readTask(input.taskId);

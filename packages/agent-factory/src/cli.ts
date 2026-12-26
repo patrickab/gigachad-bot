@@ -13,6 +13,7 @@
  * `factory <action> --help`, `--help`, `--core-path` and `factory slot [--use <use>] -- <command...>` (a command on cores
  * booked by its use, `core-budget.ts`) and `factory borrow -- <command...>` (a probe in a prepared folder borrowed at the
  * caller's HEAD, `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
+ * `--help` in place of the command of either prints the usage and books nothing.
  *
  * - A scout thread's id is only among its agent values: `nameCallingScout` puts it into the environment, where the actions look
  * - A `FactoryError` goes to stderr as `factory: <code>: <message>`, exit 1 (`invalid`: exit 2)
@@ -145,8 +146,12 @@ async function borrowCall(args: string[]): Promise<number> {
   return commandCall("borrow", args, (argv) => runInBorrowedFolder(argv, { cwd: process.cwd(), owner: borrowOwner(), saveDeadHolderWork: saveDeadTaskWork }));
 }
 
-/** Runs the command of `args` through `run`: its exit code, 127 when it could not run. */
+/** Runs the command of `args` through `run`: its exit code, 127 when it could not run. `--help` instead of a command books nothing. */
 async function commandCall(name: "slot" | "borrow", args: string[], run: (argv: string[]) => Promise<number>): Promise<number> {
+  if (args[0] === "--help" || args[0] === "-h") {
+    process.stdout.write(`${USAGE}\n`);
+    return 0;
+  }
   const argv = args[0] === "--" ? args.slice(1) : args;
   if (argv.length === 0) {
     process.stderr.write(`${USAGE}\n`);

@@ -14,6 +14,10 @@
  * - `contracts.apply` (`applyContract`) and the orchestrator's and architect's `contract_write` (`writeWaveContract`,
  *   `writePlanContract`): one memory-store op on one fact; a contract the store lacks is created. An orchestrator's
  *   write carries its wave as `orchestrator`, so the change reaches every other orchestrator listing it, never the writer
+ * - A document is replaced whole, so `write_doc` on an existing one must name the `version` it was made from
+ *   (`requireCurrentVersion`): an outdated copy would drop another writer's changes. Writers read the version with the
+ *   fact ids (`withIds`); coders and stamps never see it
+ * - A wave's own contract (`WAVE_CONTRACT_PREFIX`) is never a document: its closing adds the fact `decisions` to it
  * - Imports only Bun, `node:` and plain plugin modules: the task runner loads it
  */
 import { createHash } from "node:crypto";
@@ -31,7 +35,9 @@ import { appendWaveEvent, appendWaveEvents, listWaves, pokeWave } from "./wave-s
 
 export const CONTRACT_DIR = "run/contract";
 export const WAVE_CONTRACT_PREFIX = "wave-";
-const CONTRACT_NAME = /^[A-Za-z0-9._-]+$/;
+/** A path segment memory-store can address: a contract's name, or a part of a fact's name. */
+const STORE_SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+const DOCUMENT_VERSION_LENGTH = 12;
 const LOCK_WAIT_MS = 30_000;
 
 /** A contract's facts: path in the store -> text. */
@@ -57,7 +63,7 @@ export function decisionsOfFact(text: string): string[] {
 }
 
 export function isContractName(name: string): boolean {
-  return CONTRACT_NAME.test(name) && name !== "." && name !== "..";
+  return STORE_SEGMENT.test(name);
 }
 
 function contractDir(name: string): string {
@@ -92,10 +98,14 @@ async function readDocument(store: string, path: string): Promise<string | null>
 
 /**
  * The text of a contract's fact `path` as memory-store's read renders it, since task records stamp it (`stampOf`):
- * a document's text, or a memory's facts newest first as `- <text>` (`- [<id>] <text>` with `withIds`).
+ * a document's text, or a memory's facts newest first as `- <text>`. `withIds` adds what a writer needs to change it:
+ * `[version <version>]` above a document's text, `- [<id>] <text>` per fact.
  */
 async function readFactText(store: string, path: string, withIds: boolean): Promise<string | null> {
-  if (path.endsWith(".md")) return (await readDocument(store, path))?.trim() ?? null;
+  if (path.endsWith(".md")) {
+    const text = (await readDocument(store, path))?.trim() ?? null;
+    return withIds && text !== null ? `[version ${documentVersion(text)}]\n\n${text}` : text;
+  }
   const lines = (await facts(store, path)).map((fact) => (withIds ? `- [${fact.id}] ${fact.text}` : `- ${fact.text}`));
   return lines.length === 0 ? "(no facts)" : lines.join("\n").trim();
 }
@@ -128,6 +138,11 @@ function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
+/** The version of a document's text, which a `write_doc` made from that text names. */
+function documentVersion(text: string): string {
+  return sha256(text.trim()).slice(0, DOCUMENT_VERSION_LENGTH);
+}
+
 export function stampOf(facts: ContractFacts): ContractStamp {
   const sorted = [...facts.entries()].sort(([a], [b]) => a.localeCompare(b));
   return { hash: sha256(JSON.stringify(sorted)), facts: Object.fromEntries(sorted.map(([path, text]) => [path, sha256(text)])) };
@@ -151,9 +166,12 @@ export function contractsPrefix(store: string, contracts: ReadonlyMap<string, Co
   const referencedSections = referencedNames.map((name) => {
     const facts = contracts.get(name);
     if (facts === undefined) return `### ${name} (missing from memory-store ${store})`;
+    const isOneDocument = facts.has(contractDocument(name));
     const namesWholeContract = refs.some((ref) => ref.name === name && ref.fact === undefined);
-    const factPaths = namesWholeContract ? [...facts.keys()].sort() : [...new Set(refs.filter((ref) => ref.name === name).map((ref) => `${contractDir(name)}/${ref.fact}`))].sort();
-    const factSections = factPaths.map((path) => (facts.has(path) ? `#### ${path}\n\n${facts.get(path)}` : `#### ${path} (missing from the contract)`));
+    const allPaths = [...facts.keys()].sort();
+    const referencedPaths = [...new Set(refs.filter((ref) => ref.name === name).map((ref) => `${contractDir(name)}/${ref.fact}`))].sort();
+    const factPaths = isOneDocument || namesWholeContract ? allPaths : referencedPaths;
+    const factSections = factPaths.map((path) => (facts.has(path) ? `#### ${path}\n\n${facts.get(path)}` : `#### ${path} (missing from the contract, which holds: ${allPaths.join(", ")})`));
     return [`### ${name}`, ...factSections].join("\n\n");
   });
   const unreferenced = contractsByStability([...contracts.keys()].filter((name) => !referencedNames.includes(name)));
@@ -379,13 +397,14 @@ export async function contractCheck(taskId: string): Promise<string | null> {
 
 const OPS = ["add", "update", "retire", "write_doc"];
 
-/** What `contracts.apply` answers: the changed parts, the fact an op added or edited, and who was told. */
+/** What `contracts.apply` answers: the changed parts, the fact an op added or edited or the document's new version, and who was told. */
 export type AppliedContract = {
   plan: string;
   name: string;
   changed: string[];
   changes: ContractChange[];
   fact?: { path: string; id: string };
+  version?: string;
   notified: Listed[];
   kept: Listed[];
   done: Listed[];
@@ -414,6 +433,9 @@ export async function waveContracts(plan: string | undefined, raw: string[] | un
 /** The op with its path in the store: a fact inside the contract's directory, or the contract's one document. */
 async function storeOp(store: string, name: string, raw: unknown): Promise<Record<string, unknown>> {
   if (!isRecord(raw) || typeof raw.op !== "string" || !OPS.includes(raw.op)) throw new FactoryError("invalid", `contracts.apply: op must be an object whose op is one of ${OPS.join(", ")}`);
+  if (raw.op === "write_doc" && name.startsWith(WAVE_CONTRACT_PREFIX)) {
+    throw new FactoryError("invalid", `contracts.apply: ${name}: names starting with ${WAVE_CONTRACT_PREFIX} are a wave's own contract, which holds facts; add facts, or write_doc under another name`);
+  }
   const existing = await contractKind(store, name);
   // A new contract is the one document (`write_doc`) or a directory of facts.
   const kind = existing ?? (raw.op === "write_doc" ? "document" : "facts");
@@ -424,12 +446,26 @@ async function storeOp(store: string, name: string, raw: unknown): Promise<Recor
     const document = `${CONTRACT_DIR}/${name}.md`;
     if (raw.op !== "write_doc") throw new FactoryError("refused", `contracts.apply: the contract ${name} is one document, only write_doc changes it`);
     if (given !== undefined && given !== `${name}.md` && given !== document) throw new FactoryError("invalid", `contracts.apply: the contract ${name} is the one document ${document}`);
+    await requireCurrentVersion(store, document, raw.version);
     return { ...raw, path: document };
   }
   if (given === undefined) throw new FactoryError("invalid", "contracts.apply: op.path names the fact (its path inside the contract)");
   const path = given.startsWith(dir) ? given : `${dir}${given}`;
-  if (path.split("/").some((part) => part === "" || part === "." || part === "..")) throw new FactoryError("invalid", `contracts.apply: ${given} is no fact path inside the contract ${name}`);
+  if (!path.split("/").every((part) => STORE_SEGMENT.test(part))) {
+    throw new FactoryError("invalid", `contracts.apply: ${JSON.stringify(given)} is no fact path inside the contract ${name}: allowed are A-Z a-z 0-9 . _ - in parts joined by "/", no part starting with a dot`);
+  }
+  if (raw.op === "write_doc" && path.endsWith(".md")) await requireCurrentVersion(store, path, raw.version);
   return { ...raw, path, ...(await factDefaults(store, name, raw, path)) };
+}
+
+/** Refuses a `write_doc` on the existing document `path` made from another text than its current one. */
+async function requireCurrentVersion(store: string, path: string, given: unknown): Promise<void> {
+  const text = await readDocument(store, path);
+  if (text === null) return;
+  const current = documentVersion(text);
+  if (given === current) return;
+  const problem = given === undefined ? "exists and op.version is missing" : `changed since version ${String(given)}`;
+  throw new FactoryError("invalid", `contracts.apply: ${path} ${problem}; its current version is ${current}: read it with \`memory-store read ${store} ${path}\`, merge your change into that text and write_doc with version ${current}`);
 }
 
 /**
@@ -463,13 +499,14 @@ export async function applyContract(plan: string, name: string, op: unknown, aut
     const [result] = await apply(plan, [storeChange]);
     const fact = result.ok && result.id !== undefined && storeChange.op !== "write_doc" ? { fact: { path: result.path, id: result.id } } : {};
     const after = await readContract(plan, name);
+    const version = storeChange.op === "write_doc" ? { version: documentVersion(after.get(result.path as string)!) } : {};
     const changes = contractChanges(before, after);
     const changed = [...new Set(changes.map((change) => change.path))].sort();
-    if (changes.length === 0) return { plan, name, changed, changes, ...fact, notified: [], kept: [], done: [], orchestrators: [] };
+    if (changes.length === 0) return { plan, name, changed, changes, ...fact, ...version, notified: [], kept: [], done: [], orchestrators: [] };
     const note = contractNote(name, changes);
     const stamp = stampOf(after);
     const reported = await reportContractChange(plan, name, changes, stamp, author, (record, state) => notifyTask(record, name, stamp, note, state === "running"));
-    return { plan, name, changed, changes, ...fact, ...reported };
+    return { plan, name, changed, changes, ...fact, ...version, ...reported };
   });
 }
 

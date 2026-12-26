@@ -116,7 +116,10 @@ describe("role tools", () => {
       for (const text of ["parser owns tokens", "one home per enum", "no cache", "files change often"]) expect(stored[0]).toContain(text);
       expect(await waveContracts(id)).toContain("wave-team-w-1");
       await orchestrator.close({ summary: "s", decisions: [decisions[0]] });
-      expect(readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"]).toHaveLength(2);
+      const replaced = readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"]!;
+      expect(replaced).toHaveLength(1);
+      expect(replaced[0]).toContain("parser owns tokens");
+      expect(replaced[0]).not.toContain("no cache");
     });
   });
 
@@ -170,14 +173,17 @@ describe("role tools", () => {
     }, plan);
   });
 
-  test("the orchestrator's contract_write creates a document contract with write_doc, replaces it, refuses add on it, and creates a directory contract with add that the wave lists", async () => {
+  test("the orchestrator's contract_write creates a document contract with write_doc, replaces it at the version its last answer named, refuses add on it, and creates a directory contract with add that the wave lists", async () => {
     await withOrchestratedWave(async (orchestrator, root, id) => {
       const contractWrite = (params: Record<string, unknown>) => orchestrator.run("contract_write", params);
-      expect((await contractWrite({ name: "api-doc", op: { op: "write_doc", text: "first" } })).isError).toBe(false);
+      const versionIn = ({ text }: AgentToolResult) => /version (\w+)/.exec(text)?.[1];
+      const first = await contractWrite({ name: "api-doc", op: { op: "write_doc", text: "first" } });
+      expect(first.isError).toBe(false);
       expect(Object.keys(readStore(root, "plan-adv").docs)).toEqual(["run/contract/api-doc.md"]);
-      expect((await contractWrite({ name: "api-doc", op: { op: "write_doc", text: "second" } })).isError).toBe(false);
+      const second = await contractWrite({ name: "api-doc", op: { op: "write_doc", version: versionIn(first), text: "second" } });
+      expect(second.isError).toBe(false);
       expect(readStore(root, "plan-adv").docs["run/contract/api-doc.md"]).toBe("second");
-      expect((await contractWrite({ name: "api-doc.md", op: { op: "write_doc", text: "third" } })).isError).toBe(false);
+      expect((await contractWrite({ name: "api-doc.md", op: { op: "write_doc", version: versionIn(second), text: "third" } })).isError).toBe(false);
       expect(Object.keys(readStore(root, "plan-adv").docs)).toEqual(["run/contract/api-doc.md"]);
       expect(readStore(root, "plan-adv").docs["run/contract/api-doc.md"]).toBe("third");
       expect((await contractWrite({ name: "api-doc", op: { op: "add", path: "x", description: "d", text: "t" } })).isError).toBe(true);

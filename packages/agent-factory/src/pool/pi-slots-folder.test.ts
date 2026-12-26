@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expectError, git } from "../base/base-test-kit.ts";
+import { expectError, git, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, testPath, useCoreFixture } from "../task/core-test-kit.ts";
 import { prepareSlotFolder, refreshSlotPackages, type SlotCheckout } from "./pi-slots-folder.ts";
 
@@ -235,6 +235,123 @@ describe("refreshSlotPackages with stand-ins of the agent-subvol CLI", () => {
       expect(existsSync(join(dir, HOOK_MARKER))).toBe(false);
     }
     expect(existsSync(join(slot, HOOK_MARKER))).toBe(false);
+  });
+});
+
+/** Whether bun links the workspace package `name` in the node_modules of `dir`. */
+const isLinked = (dir: string, name: string): boolean => existsSync(join(dir, "node_modules", name, "package.json"));
+
+/** Adds the workspace package `name` to `repo` and its bun.lock, and commits both; its node_modules stay as they are. */
+function addWorkspacePackage(repo: string, name: string): string {
+  mkdirSync(join(repo, "packages", name), { recursive: true });
+  writeFileSync(join(repo, "packages", name, "package.json"), JSON.stringify({ name, version: "1.0.0" }));
+  bunInstall(repo, "--lockfile-only");
+  return commitAll(repo, `add ${name}`);
+}
+
+function bunInstall(repo: string, ...args: string[]): void {
+  const result = Bun.spawnSync(["bun", "install", ...args], { cwd: repo, env: process.env });
+  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+}
+
+/** A bun workspace with the package `first` installed, whose installs hold `.git/packages.lock`. */
+function lockedWorkspaceRepo(): { repo: string; commit: string; lock: string } {
+  const repo = makeRepo(false);
+  const lock = join(repo, ".git", "packages.lock");
+  writeFileSync(lock, "");
+  writeFileSync(join(repo, ".gitignore"), "node_modules\n");
+  writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "root", private: true, workspaces: ["packages/*"] }));
+  writeFileSync(join(repo, "bunfig.toml"), '[install]\nlinker = "hoisted"\n');
+  const commit = addWorkspacePackage(repo, "first");
+  bunInstall(repo);
+  return { repo, commit, lock };
+}
+
+/** A `flock` first on PATH that creates the answered file and then runs the real one. */
+function withAnnouncedFlock(): string {
+  const bin = join(caseDir, "flock-bin");
+  const announced = join(caseDir, "flock-called");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "flock"), `#!/bin/sh\ntouch '${announced}'\nexec '${Bun.which("flock", { PATH: testPath })}' "$@"\n`);
+  chmodSync(join(bin, "flock"), 0o755);
+  process.env.PATH = `${bin}:${process.env.PATH}`;
+  return announced;
+}
+
+describe("prepareSlotFolder on a primary whose installs hold packages.lock", () => {
+  test("a clone waits for the install running in the primary", async () => {
+    withFakeAgentSubvol();
+    const { repo, commit, lock } = lockedWorkspaceRepo();
+    const dir = slotDir();
+    const lateFile = join("node_modules", "written-last");
+    const install = Bun.spawn(["flock", lock, "sh", "-c", "echo held; cat"], { stdin: "pipe", stdout: "pipe" });
+    try {
+      await install.stdout.getReader().read();
+      const flockCalled = withAnnouncedFlock();
+
+      const prepared = prepareSlotFolder(repo, dir, { commit });
+      await Promise.race([prepared, until(() => existsSync(flockCalled))]);
+      writeFileSync(join(repo, lateFile), "");
+      install.stdin.end();
+      await prepared;
+
+      expect(existsSync(join(dir, lateFile))).toBe(true);
+    } finally {
+      install.kill();
+      await install.exited;
+    }
+  });
+
+  test("a folder cloned from node_modules that lag behind the lockfile gets the missing package", async () => {
+    withFakeAgentSubvol();
+    const { repo } = lockedWorkspaceRepo();
+    const commit = addWorkspacePackage(repo, "second");
+    const dir = slotDir();
+
+    await prepareSlotFolder(repo, dir, { commit });
+
+    expect(isLinked(repo, "second")).toBe(false);
+    expect(isLinked(dir, "second")).toBe(true);
+  });
+
+  test("a reused folder whose record matches but whose node_modules lack a package gets it back", async () => {
+    withFakeAgentSubvol();
+    const { repo, commit } = lockedWorkspaceRepo();
+    const dir = slotDir();
+    await prepareSlotFolder(repo, dir, { commit });
+    rmSync(join(dir, "node_modules", "first"), { recursive: true });
+
+    await prepareSlotFolder(repo, dir, { commit });
+
+    expect(isLinked(dir, "first")).toBe(true);
+  });
+
+  test("a failed install fails the prepare with its reason and is done anew", async () => {
+    withFakeAgentSubvol();
+    const { repo, commit } = lockedWorkspaceRepo();
+    const dir = slotDir();
+    const lockfile = readFileSync(join(repo, "bun.lock"), "utf8");
+    writeFileSync(join(repo, "bun.lock"), "no lockfile\n");
+    const broken = commitAll(repo, "break the lockfile");
+
+    await expect(prepareSlotFolder(repo, dir, { commit: broken })).rejects.toThrow("bun install --frozen-lockfile");
+    writeFileSync(join(dir, "bun.lock"), lockfile);
+    expect(await refreshSlotPackages(dir)).toEqual(["."]);
+
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(await refreshSlotPackages(dir)).toEqual([]);
+    expect(isLinked(dir, "first")).toBe(true);
+  });
+
+  test("a branch whose manifest is ahead of its bun.lock fails the prepare naming the disagreement", async () => {
+    withFakeAgentSubvol();
+    const { repo } = lockedWorkspaceRepo();
+    const lockfile = readFileSync(join(repo, "bun.lock"), "utf8");
+    addWorkspacePackage(repo, "second");
+    writeFileSync(join(repo, "bun.lock"), lockfile);
+    const commit = commitAll(repo, "leave the lockfile behind");
+
+    await expect(prepareSlotFolder(repo, slotDir(), { commit })).rejects.toThrow("bun.lock disagree");
   });
 });
 

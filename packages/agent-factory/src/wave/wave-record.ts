@@ -153,7 +153,7 @@ export type WaveEvent =
    * `message` (with `key`): a `tasks.message` to the pending task, its sender line in, queued until it starts;
    * `delivered` (with `key`): its first that many queued messages were handed to its session (`startWaveTasks`).
    */
-  | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
+  | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; files?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
   /** The supervisor's word to the wave's orchestrator (`waves.message`): an answer to its question, or unasked. */
   | { at: string; kind: "message"; text: string }
   /**
@@ -648,6 +648,10 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
     if (event.after !== undefined) {
       task.after = [...event.after];
       fields.push("after");
+    }
+    if (event.files !== undefined) {
+      task.files = [...event.files];
+      fields.push("files");
     }
     if (event.model !== undefined) {
       task.model = event.model;

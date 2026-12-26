@@ -19,7 +19,7 @@ export const askSupervisorTool = (turnEnd: AskTurnEnd) => ({
   label: "Ask the supervisor",
   description: [
     "Ask whoever runs this factory task a question you cannot answer from the request or the code (a decision, missing information).",
-    `- ${turnEnd.rule}: the answer arrives as the next message and you continue the same round`,
+    `- ${turnEnd.rule}: the answer arrives as the next message and you continue the same round; the factory commits your worktree meanwhile`,
     "- Refused next to another tool call in the same message, while a message is queued for you, and outside a running task",
     "- A decision: fill `problem`, `implications` and `options` (each with its implications, exactly one `recommended`), and `default` when an option is safe to take unanswered",
     "- `question` alone: a free-text ask",

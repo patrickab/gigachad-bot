@@ -18,6 +18,8 @@
  *   its parent holds could deadlock
  * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`. Where
  *   it cannot enforce them the command runs all the same; only one on the caller's own streams says so, on stderr
+ * - A command on the caller's own streams that does not get its cores at once says so on stderr, naming the commands
+ *   that hold cores or whose turn comes first, and again when it got them
  * - Only a command on the caller's own streams gets a test report file. Where its tests make a report of
  *   `test-streaks.ts` due, a hint on stderr says so
  */
@@ -33,7 +35,7 @@ import { commandName, runMeasured, type MeasuredOptions, type MeasuredResult, ty
 import { readCommands } from "../base/run-facts.ts";
 import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
-import { ifMissing, isBusy, writeAtomic } from "../base/util.ts";
+import { duration, ifMissing, isBusy, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
 import { stuckTests } from "./test-streaks.ts";
 
@@ -42,6 +44,7 @@ const OVERTAKING_LIMIT_MS = 10 * 60_000;
 /** How often a waiting process looks again. */
 const POLL_MS = 1000;
 const LOCK_WAIT_MS = 60_000;
+const MINUTE_MS = 60_000;
 
 /** A browser is never booked. */
 export type CoreRequest = { use: Exclude<CommandUse, "browser">; by: "merge" | "agent" };
@@ -60,6 +63,8 @@ export type BookedOptions = Omit<MeasuredOptions, "use" | "cores" | "booking"> &
   stop?: () => boolean;
   /** Called once, when the cores are held and before the command starts; never inside a booked command. */
   onBooked?: (booking: CoreBooking) => void;
+  /** Called once, when the cores are not held at once, with one line on what the command waits for and behind what. */
+  onWait?: (line: string) => void;
 };
 
 /** What the decision sees of a booking: the cores it holds, or wants while it waits. */
@@ -71,6 +76,8 @@ type Booking = CoreClaim & {
   /** The start time of `pid`, which a reused pid never repeats. */
   processStart: string;
   parentPid: number;
+  /** The name the command is recorded under; absent in bookings of older releases. */
+  command?: string;
   /** null: it waits. */
   gotAt: string | null;
   /** Its process runs on cores another one granted it; absent in bookings of older releases. */
@@ -201,6 +208,7 @@ async function newBooking(request: CoreRequest, command: string): Promise<Bookin
   const cores = await wantedCores(request, command, machineSettings());
   return {
     ...request,
+    command,
     id: randomUUID(),
     cores,
     askedAt: new Date().toISOString(),
@@ -237,9 +245,29 @@ async function readHeldBooking(id: string): Promise<HeldBooking | null> {
   return isHeld(booking) ? booking : null;
 }
 
+const elapsedSince = (at: string): string => {
+  const ms = Date.now() - Date.parse(at);
+  return ms < MINUTE_MS ? `${Math.round(ms / 1000)}s` : duration(ms);
+};
+
+const bookingName = ({ command }: Booking): string => (command === undefined ? "a command of an older release" : `\`${command}\``);
+
+/** One line on the cores `own` waits for, the commands that hold cores and the waiting ones whose turn comes first. */
+async function describeWait(own: Booking): Promise<string> {
+  const others = (await readBookings()).filter((booking) => booking.id !== own.id);
+  const holding = others.filter(isHeld).map((booking) => `${bookingName(booking)} holds ${booking.cores}, running ${elapsedSince(booking.gotAt)}`);
+  const ahead = others
+    .filter((booking) => !isHeld(booking) && booking.takesGrants && byTurn(booking, own) < 0)
+    .sort(byTurn)
+    .map((booking) => `${bookingName(booking)} is ahead, waiting ${elapsedSince(booking.askedAt)}`);
+  const cores = Math.min(own.cores, bookableCores(machineSettings()));
+  return `factory: waiting for ${cores} cores: ${[...holding, ...ahead].join("; ")}`;
+}
+
 /** Waits until the cores of `own` are held; null when `stop()` ended the wait. The caller removes the booking. */
-async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBooking | null> {
+async function waitForCores(own: Booking, stop: () => boolean, onWait?: (line: string) => void): Promise<HeldBooking | null> {
   await writeBooking(own);
+  let hasSaidWait = false;
   while (!stop()) {
     // Before granting to others, which can wait for the lock while the cores already held stand idle.
     const heldBefore = await readHeldBooking(own.id);
@@ -247,6 +275,10 @@ async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBook
     await grantCores();
     const heldNow = await readHeldBooking(own.id);
     if (heldNow !== null) return heldNow;
+    if (onWait !== undefined && !hasSaidWait) {
+      onWait(await describeWait(own));
+      hasSaidWait = true;
+    }
     await Bun.sleep(POLL_MS);
   }
   return null;
@@ -254,7 +286,7 @@ async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBook
 
 /** Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. */
 export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<MeasuredResult> {
-  const { stop = () => false, onBooked, ...measuredOptions } = options;
+  const { stop = () => false, onBooked, onWait, ...measuredOptions } = options;
   const isInsideBooked = Boolean({ ...process.env, ...options.env }[SLOT_HELD_ENV]);
   if (isInsideBooked) {
     const { command, subject, exec = runCommand, ...commandOptions } = measuredOptions;
@@ -265,7 +297,7 @@ export async function runBooked(argv: string[], request: CoreRequest, options: B
   const own = await newBooking(request, command);
   let held: HeldBooking | null = null;
   try {
-    held = await waitForCores(own, stop);
+    held = await waitForCores(own, stop, onWait);
     if (held === null) return { ...KILLED, usage: NOTHING_MEASURED, limited: false };
     const { cores, askedAt, gotAt } = held;
     const booking: CoreBooking = { cores, askedAt, gotAt };
@@ -285,6 +317,7 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
   let signal = null as NodeJS.Signals | null;
   let child: ReturnType<typeof Bun.spawn> | null = null;
   let bookedCores: number | null = null;
+  let hasWaited = false;
   let recorded = null as RecordedCommand | null;
   const runAttached: Exec = async (command, { cwd, env, spawnAs }) => {
     if (signal !== null) return KILLED;
@@ -308,7 +341,14 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
       env,
       exec: runAttached,
       stop: () => signal !== null,
-      onBooked: ({ cores }) => (bookedCores = cores),
+      onWait: (line) => {
+        hasWaited = true;
+        console.error(line);
+      },
+      onBooked: ({ cores, askedAt }) => {
+        bookedCores = cores;
+        if (hasWaited) console.error(`factory: got ${cores} cores after ${elapsedSince(askedAt)}`);
+      },
       testReport: join(tmpdir(), `factory-test-report-${randomUUID()}`),
       onRecorded: (fact) => (recorded = fact),
     });

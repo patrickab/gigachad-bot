@@ -217,7 +217,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - `run.sh` syncs Python once and exports `GIGACHAD_DEPS_SYNCED=1`, so `run-backend.sh`/`run-frontend.sh` skip their own sync (it would race on the shared venv).
 - Default groups (`dev`, `sandbox-plot`) come with every `uv sync` and `uv run`; production's `--no-dev` drops only `dev`, so `polars` stays.
 - `pyproject.toml` requires uv 0.13+ (`required-version`): an older uv refuses rather than rewriting `uv.lock`.
-- The launchers of genai-host, the Pi engine and the backend each bring the bun workspace up to date when `bun.lock` or a manifest is newer than the root's `node_modules`, one at a time (`install_workspace_deps` in `deploy/lib.sh`).
+- The launchers of genai-host, the Pi engine and the backend each bring the bun workspace up to date when `bun.lock` or a manifest is newer than the root's `node_modules`, one at a time and under the checkout's `packages.lock` (`install_workspace_deps` in `deploy/lib.sh`).
 - The development frontend's install (`src/backend/install_deps.py`) runs `npm ci` only when `package.json`, the lock or `.npmrc` changed since the last successful install (stamp: `node_modules/.gigachad-npm-inputs.sha256`).
 - `run.sh` restarts only the frontend when it crashes or its dependencies changed (a commit to the npm inputs, or a replaced `node_modules`), and each start installs them: Next breaks when its packages change underneath it.
 - Keep the seven-day release cooldown (`exclude-newer`, the frontend `.npmrc`'s `min-release-age`, `minimumReleaseAge` in `bunfig.toml`) and disabled install scripts (`ignore-scripts`, `ignoreScripts`).

@@ -51,12 +51,12 @@ import { askRecordedAnswer, askSupervisorTool, handedOverAnswer, NOTE_TOOL, note
 import { brainstormOf, brainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { BRAINSTORM_TOOL, supervisorBrainstormTool, threadSupervisorDigest } from "./brainstorm-session.ts";
 import { DECISION_ASK_PARAMS, decisionAsk, renderDecisionAsk } from "../base/decision-ask.ts";
-import { errorText, FactoryError, isRecord } from "../base/util.ts";
+import { errorText, FactoryError } from "../base/util.ts";
 import { CommandRunner, runCommand } from "../base/run.ts";
 import { BROWSER_COMMANDS, runReviewBrowser } from "../task/review-browser.ts";
 import { readDiffText } from "../task/reviewer.ts";
 import { factoryToolError } from "../views/agent-view.ts";
-import { writePlanContract, writeWaveContract } from "../wave/contracts.ts";
+import { writePlanContract, writeWaveContract, type AppliedContract } from "../wave/contracts.ts";
 import { noteToSupervisor } from "../wave/wave-store.ts";
 import { FEEDBACK_SPEC, FEEDBACK_TOOL as FEEDBACK_TOOL_NAME, type FeedbackParams } from "../plan/feedback.ts";
 import { reportFindingTool, reportThreadFeedback, reportThreadFinding, threadFindingCategories } from "../plan/report-finding.ts";
@@ -369,12 +369,12 @@ const CONTRACT_WRITE_PARAMS = obj({
   name: str({ description: "The contract's name (A-Z a-z 0-9 . _ -)" }),
   op: map(unknown(), {
     description:
-      "{op: add | update | retire | write_doc, path?, id?, description?, text?}: path names the fact inside a directory contract; id is needed for update/retire only when the path holds several facts; description is optional, a new fact path gets a default; write_doc takes only text",
+      "{op: add | update | retire | write_doc, path?, id?, description?, version?, text?}: path names the fact inside a directory contract (A-Z a-z 0-9 . _ - /); id is needed for update/retire only when the path holds several facts; description is optional, a new fact path gets a default; write_doc takes text and, on an existing document, version",
   }),
 });
 
 /** One fact op on a contract of the plan: the orchestrator's lists it on its wave, the architect's on none. */
-function writeContract(name: string, op: unknown): Promise<unknown> {
+function writeContract(name: string, op: unknown): Promise<AppliedContract> {
   const role = childRole();
   if (role === "orchestrator") return writeWaveContract(orchestratorIds.wave, orchestratorIds.plan, name, op);
   if (role === "architect") return writePlanContract(architectStore(), name, op);
@@ -387,7 +387,7 @@ const CONTRACT_WRITE_TOOL: AgentTool = {
   description: [
     "One memory-store op on a contract of the plan (the contract is created when new):",
     "- add, update or retire one fact of a directory contract",
-    "- write_doc: the text of a document contract; a new name creates it, a later call replaces its text",
+    "- write_doc: the text of a document contract; a new name creates it (not `wave-...`, a wave's own contract); a later call replaces its text and needs the version of the text it was made from (`[version ...]` above it in your brief, or the last write's answer)",
     "- The waves listing the contract work by it from then on; pending tasks read it at their start",
   ].join("\n"),
   promptSnippet: "Write a contract of the plan",
@@ -397,9 +397,9 @@ const CONTRACT_WRITE_TOOL: AgentTool = {
     const name = params.name.replace(/\.md$/, "");
     if (isBlank(name)) return { text: "contract_write: name must not be empty", isError: true };
     try {
-      const result = await writeContract(name, params.op);
-      const fact = isRecord(result) && isRecord(result.fact) ? result.fact : undefined;
-      return { text: fact === undefined ? `Contract ${name} written.` : `Contract ${name} written: ${String(fact.path)}, fact id ${String(fact.id)}.`, isError: false };
+      const { fact, version } = await writeContract(name, params.op);
+      const written = fact === undefined ? `version ${version}` : `${fact.path}, fact id ${fact.id}`;
+      return { text: `Contract ${name} written: ${written}.`, isError: false };
     } catch (error) {
       return failure(error);
     }

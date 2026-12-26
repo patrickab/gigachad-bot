@@ -17,7 +17,7 @@
  */
 import { basename } from "node:path";
 import { scrub } from "./agent-view.ts";
-import { slotWait } from "./cards.ts";
+import { neverStarting, slotWait } from "./cards.ts";
 import { type AgentRow, type AgentRun, type AgentTable, type AgentType, type BrainstormLook, type FactoryTree, type GraphNode, PLAN_MAP_KEYS, type PerTask, type PlanMap, type PlanView, TASK_ROLES, type TaskRole, type TreeHeader, type TreeMark, type TreeRow, type TypeTotal, type Unknown, type WaveStage, type WaveView, type Window, type WorkspaceView } from "../answers.ts";
 import { recordGraph } from "../plan/brainstorm-graph.ts";
 import type { MapReport } from "../agents/map-use.ts";
@@ -70,15 +70,6 @@ function titleFields(title: string): Pick<TreeRow, "prefix" | "description"> {
   return { prefix, description: text };
 }
 
-/** `WaveView.stuck`, or building with tasks that can never start (`WaveView.unreachable`). */
-function isStuck(view: WaveView): boolean {
-  return view.stuck || (view.stage === "building" && !!view.unreachable?.length);
-}
-
-function needsSupervisor(view: WaveView): boolean {
-  return view.attention || isStuck(view);
-}
-
 /** The token column: output tokens of all the agent's own calls, every round (`AgentRun.usage`). */
 function agentNumbers(agent: AgentRow): Pick<TreeRow, "time" | "context" | "tier" | "cost" | "status" | "type"> {
   return { time: agent.time, context: agent.usage?.output ?? null, tier: agent.agent?.tier ?? null, cost: agent.usage?.cost ?? null, status: agent.status, type: agent.type };
@@ -101,13 +92,13 @@ function taskMark(task: WaveView["tasks"][number]): TreeMark {
 function waveMark(view: WaveView): TreeMark {
   if (view.stage === "merged") return "done";
   if (view.stage === "cancelled") return "cancelled";
-  if (needsSupervisor(view)) return "attention";
+  if (view.attention) return "attention";
   return view.stage === "queued" ? "waiting" : "working";
 }
 
 function waveStatus(view: WaveView): string {
   if (view.interrupted) return "interrupted";
-  if (isStuck(view)) return "stuck";
+  if (view.stuck) return "stuck";
   return view.stages.length > 0 ? view.stages.join(", ") : view.stage;
 }
 
@@ -131,7 +122,7 @@ function waveChildren({ view, agents }: TreeWave): TreeRow[] {
     const facts = kind === "orchestrator" && agent.usage !== null ? [`${kiloTokens(agent.usage.output)} out`] : [];
     rows.push({ ...EMPTY_ROW, ...agentNumbers(agent), id: agent.id, kind, mark: waveAgentMark(agent), name: kind, description: rowText(agent.description), facts, detail: { kind, id: view.id } });
   }
-  const why = needsSupervisor(view) ? rowText(view.detail ?? view.reason ?? "") : "";
+  const why = view.attention ? rowText(view.detail ?? view.reason ?? "") : "";
   if (why !== "") rows.push({ ...EMPTY_ROW, id: `why:${view.id}`, kind: "why", name: "", description: why });
   const isTaskFinished = (task: WaveView["tasks"][number]) => task.state === "done" || task.state === "cancelled";
   rows.push(...view.tasks.filter((task) => !isTaskFinished(task)).map((task) => taskRow(task, agents)));
@@ -162,9 +153,11 @@ function waveRow(wave: TreeWave, tags: ReadonlyMap<string, string>, now: number)
   const rejections = view.reviews.filter((review) => review.verdict === "rejected").length;
   const isQueued = view.stage === "queued";
   const waveNames = (ids: readonly string[]) => ids.map((id) => rowText(tags.get(id) ?? id.slice(0, 8))).join(", ");
+  const unstartable = neverStarting(view);
   const facts = [
     isQueued && view.after.length > 0 ? `after ${waveNames(view.after)}` : "",
     view.stackedOn.length > 0 ? `stacked on ${waveNames(view.stackedOn)}` : "",
+    unstartable === "" ? "" : `can never start: ${rowText(unstartable)}`,
     slotWait(view.waitingForSlot),
     rejections > 0 ? `${rejections} rejections` : "",
   ].filter((fact) => fact !== "");
@@ -233,7 +226,7 @@ interface WaveEntry {
 
 function lookEntry(look: TreeWave, tags: ReadonlyMap<string, string>, now: number): WaveEntry {
   const { view } = look;
-  return { plan: view.plan, specifications: view.specifications ?? [], stage: view.stage, createdAt: view.createdAt, ended: look.ended, cost: cost(look.runs), done: lookDoneTasks(view), needsRuling: needsSupervisor(view), look, row: waveRow(look, tags, now) };
+  return { plan: view.plan, specifications: view.specifications ?? [], stage: view.stage, createdAt: view.createdAt, ended: look.ended, cost: cost(look.runs), done: lookDoneTasks(view), needsRuling: view.attention, look, row: waveRow(look, tags, now) };
 }
 
 function foldEntry(fold: TreeFold): WaveEntry {

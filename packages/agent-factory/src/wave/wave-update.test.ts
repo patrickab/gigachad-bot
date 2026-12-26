@@ -97,6 +97,25 @@ describe("tasks.update of the order of tasks sharing a file", () => {
   });
 });
 
+describe("tasks.update of a pending task's files", () => {
+  test("replaced whole and read again; an overlap without an order, a started task and a bad list are refused", async () => {
+    const tasks = [{ ...spec("a"), files: ["src/a.ts"] }, { ...spec("b"), files: ["src/b.ts"] }, spec("s")];
+    const { id } = await writtenWave(9, tasks, ["s"]);
+    const end = await fakeRunner(id);
+    try {
+      expect((await update({ wave: id, key: "a", files: ["src/a.ts", "lib/"] })).changed).toBe(true);
+      expect((await readWave(id)).fold.tasks[0]?.files).toEqual(["src/a.ts", "lib/"]);
+      expect((await update({ wave: id, key: "a", files: ["src/a.ts", "lib/"] })).changed).toBe(false);
+      await expectError(update({ wave: id, key: "b", files: ["lib/x.ts"] }), "refused");
+      await expectError(update({ wave: id, key: "b", files: [" "] }), "invalid");
+      await expectError(update({ wave: id, key: "s", files: ["src/s.ts"] }), "refused");
+      expect((await readWave(id)).fold.tasks[1]?.files).toEqual(["src/b.ts"]);
+    } finally {
+      await end();
+    }
+  });
+});
+
 describe("tasks.update of a started task", () => {
   const OLD_REQUEST = "KEEP-LINE\nOLD-LINE\nLAST-LINE";
   const NEW_REQUEST = "KEEP-LINE\nNEW-LINE\nLAST-LINE";

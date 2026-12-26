@@ -25,32 +25,48 @@ useCoreFixture();
 const assistant = (text: string) => ({ type: "message", timestamp: "t", message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
 const handoffOf = (...texts: string[]) => summarize(texts.map(assistant)).handoff;
 
-test("the handoff runs from the last labelled line to the end of the report, the label left out", () => {
+test("a report with a labelled handoff is kept whole, one without is the last message only", () => {
   const cases: [string[], string | null][] = [
-    [["Done.\n## Handoff\nB needs x.\nAnd y."], "B needs x.\nAnd y."],
-    [["Done.\n**Handoff:**\nB needs x."], "B needs x."],
-    [["Done.\n**Handoff**: B needs x."], "B needs x."],
-    [["Done.\nHandoff: B needs x."], "B needs x."],
-    [["Done.\nhandoff\nB needs x."], "B needs x."],
-    [["Handoff: old\nmore\n### Handoff\nnew"], "new"],
-    [["Handoff: from the first report", "Second report.\nHandoff: from the second"], "from the second"],
-    [["Handoff: from the report", "Thanks, nothing else."], "from the report"],
+    [["Done.\n## Handoff\nB needs x.\nAnd y."], "Done.\n## Handoff\nB needs x.\nAnd y."],
+    [["Done.\n**Handoff:**\nB needs x."], "Done.\n**Handoff:**\nB needs x."],
+    [["Done.\n**Handoff**: B needs x."], "Done.\n**Handoff**: B needs x."],
+    [["Done.\nHandoff: B needs x."], "Done.\nHandoff: B needs x."],
+    [["Done.\nhandoff\nB needs x."], "Done.\nhandoff\nB needs x."],
+    [["Handoff: old\nmore\n### Handoff\nnew"], "Handoff: old\nmore\n### Handoff\nnew"],
+    [["Handoff: from the first report", "Second report.\nHandoff: from the second"], "Second report.\nHandoff: from the second"],
+    [["Handoff: from the report", "Thanks, nothing else."], "Handoff: from the report"],
     [["Done, nothing to hand over."], null],
     [["Done.\nHandoffs are none"], null],
     [["Done.\nHANDOFF-NOTES follow"], null],
     [["Done.\n**Handoff:**  \n  "], null],
     [["Handoff: earlier", "Done.\nHandoff:"], null],
   ];
-  for (const [texts, expected] of cases) expect([texts, handoffOf(...texts)]).toEqual([texts, expected]);
+  for (const [texts, expected] of cases) {
+    expect([texts, handoffOf(...texts)]).toEqual([texts, expected]);
+    expect(summarize(texts.map(assistant)).lastMessage).toBe(texts.at(-1)!.trim());
+  }
+});
+
+test("after an answered question only what the coder reports then counts", () => {
+  const question = { type: "custom", customType: "factory-question", timestamp: "t", data: { text: "Which?" } };
+  const waiting = [assistant("Halfway.\nHandoff: BEFORE"), question, stateEntry("waiting_answer"), assistant("I asked.\nHandoff: WAITING")];
+  const answered = [...waiting, stateEntry("running")];
+  const reportOf = (entries: object[]) => {
+    const { handoff, lastMessage } = summarize(entries as Record<string, unknown>[]);
+    return { handoff, lastMessage };
+  };
+  expect(reportOf(waiting).handoff).toBeNull();
+  expect(reportOf([...answered, assistant("FINAL")])).toEqual({ handoff: null, lastMessage: "FINAL" });
+  expect(reportOf([...answered, assistant("Handoff: FINAL")])).toEqual({ handoff: "Handoff: FINAL", lastMessage: "Handoff: FINAL" });
 });
 
 test("a handoff's time is its first report's, through later rounds; an emptied one starts anew", () => {
   const at = (timestamp: string, text: string) => ({ ...assistant(text), timestamp });
   const first = [at("t1", "Handoff: a"), at("t2", "Fixed.\nHandoff: b"), at("t3", "Fixed again.")];
   const times = (entries: ReturnType<typeof at>[]) => [summarize(entries).handoff, summarize(entries).handoffAt];
-  expect(times(first)).toEqual(["b", "t1"]);
+  expect(times(first)).toEqual(["Fixed.\nHandoff: b", "t1"]);
   expect(times([...first, at("t4", "Handoff:")])).toEqual([null, null]);
-  expect(times([...first, at("t4", "Handoff:"), at("t5", "Handoff: c")])).toEqual(["c", "t5"]);
+  expect(times([...first, at("t4", "Handoff:"), at("t5", "Handoff: c")])).toEqual(["Handoff: c", "t5"]);
 });
 
 test("the answer to the commit message ask is not the report", () => {
@@ -59,7 +75,7 @@ test("the answer to the commit message ask is not the report", () => {
     { type: "custom_message", customType: COMMIT_ASK_TYPE, timestamp: "t" },
     assistant("feat: add x\n\nHandoff: COMMIT"),
   ];
-  expect(summarize(entries).handoff).toBe("REPORT");
+  expect(summarize(entries).handoff).toBe("Done.\nHandoff: REPORT");
 });
 
 test("a thread's activity is what it did or started on, not what the factory wrote into its log or its running turn", () => {

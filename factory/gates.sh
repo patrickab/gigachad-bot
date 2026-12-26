@@ -111,7 +111,9 @@
 # - A worktree uses its main checkout's .venv (factory worktrees have none). Missing node_modules (a worktree whose
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
-#   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
+#   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75.
+#   So does a worktree whose node_modules lack a package or workspace link of the lockfile (`package_faults`): a copy made
+#   while the main checkout installed. The main checkout only reports such a fault, as 75, with the command that repairs it
 # - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
 #   packages are the root workspace's, for the python step too: tests/test_postgres_mode_end_to_end.py starts the service.
 #   Without them the c4 and types steps are 75, the Python tests skip
@@ -539,6 +541,9 @@ is_copying_packages() {
     [[ -f $pid_file ]] && kill -0 "$(<"$pid_file")" 2>/dev/null
 }
 
+# How long a copy of the main checkout's packages waits for an install there.
+MAIN_INSTALL_LIMIT_SECONDS=240
+
 # Waits up to 5 minutes for a node_modules that is still being copied, then brings it in line with the worktree's
 # lockfile. Fails at once when nobody copies one: the run may hold cores others wait for.
 need_node_modules() {
@@ -559,14 +564,18 @@ need_node_modules() {
 
 # A worktree made before the root bun workspace has genai-host/node_modules and none at the root. Once its branch has the
 # workspace (no genai-host/bun.lock), that copy would shadow the root's packages: drop it, and copy the main checkout's
-# root node_modules when the worktree has none and none is being copied (no node_modules.partial).
+# root node_modules when the worktree has none and none is being copied (no node_modules.partial). The lock, which installs
+# in the main checkout hold, keeps the copy from being half an install, and parallel steps from copying at once.
 adopt_root_workspace() {
     [[ $root != "$primary" && ! -f genai-host/bun.lock && -f bun.lock ]] || return 0
     [[ ! -d genai-host/node_modules || -d $primary/genai-host/node_modules ]] || rm -rf genai-host/node_modules
-    if [[ ! -d node_modules && ! -e node_modules.partial && -d $primary/node_modules ]]; then
+    [[ ! -d node_modules && ! -e node_modules.partial && -d $primary/node_modules ]] || return 0
+    (
+        flock -w "$MAIN_INSTALL_LIMIT_SECONDS" 9 || { printf 'an install in %s still holds its packages\n' "$primary"; exit 1; }
+        [[ ! -d node_modules ]] || exit 0
         rm -rf "$root.root.node_modules"
         cp -a --reflink=auto "$primary/node_modules" "$root.root.node_modules" && mv "$root.root.node_modules" node_modules
-    fi
+    ) 9>"$(git rev-parse --git-common-dir)/packages.lock"
 }
 
 # A checkout, main or worktree, that installed src/c4 before it joined the root workspace keeps npm's packages there
@@ -589,29 +598,105 @@ declare -A install_commands=(
 # In node_modules: the hash of the lockfile a sync installed them from.
 installed_stamp=.gates-installed-lockfile
 
-# A worktree's node_modules are a copy of the main checkout's, installed from its lockfile: a change that adds a
-# package would never find it. When the worktree's lockfile differs from the one its node_modules came from (the
-# stamp of an earlier sync, else the main checkout's lockfile), install its own. The main checkout installs after a
-# merge (factory.yaml), never here. Parallel steps share one install through a lock in the worktree's git dir, outside
-# node_modules, which `npm ci` deletes.
+# Prints what the node_modules of folder $1 lack of its lockfile, nothing when they are whole: packages without their
+# package.json and workspace packages without a link. With the main checkout's folder as $2 also packages of another version,
+# unless the main checkout has that one too: run-genai-host.sh installs the Pi SDK there past the lockfile.
+# Looks at each package's package.json alone, some 50 ms for 2000 packages.
+package_faults() {
+    "$python" - "$1/${lockfiles[$1]}" "${2:-}" <<'PYTHON'
+from collections.abc import Iterator
+import json
+from pathlib import Path
+import re
+import sys
+
+NAMED_FAULTS = 5
+
+
+def locked_packages(lockfile: Path) -> Iterator[tuple[str, str, bool]]:
+    """Each package's folder, version and whether an install may leave it out (made for another platform)."""
+    text = lockfile.read_text(encoding="utf-8")
+    if lockfile.name != "bun.lock":
+        for folder, package in json.loads(text)["packages"].items():
+            if folder:  # "" is the project itself
+                yield folder, package.get("version", ""), package.get("optional", False)
+        return
+    without_trailing_commas = re.sub(r",(\s*[}\]])", r"\1", text)
+    for key, (resolution, *details) in json.loads(without_trailing_commas)["packages"].items():
+        names = re.findall(r"(?:@[^/]+/)?[^/]+", key)  # "a/@b/c" is @b/c inside of a
+        is_for_a_platform = any(isinstance(detail, dict) and detail.keys() & {"os", "cpu"} for detail in details)
+        yield "node_modules/" + "/node_modules/".join(names), resolution.rpartition("@")[2], is_for_a_platform
+
+
+def installed_version(package: Path) -> str | None:
+    try:
+        return json.loads((package / "package.json").read_bytes()).get("version")
+    except (FileNotFoundError, ValueError):  # ValueError: a file that was cut off
+        return None
+
+
+lockfile, main_folder = Path(sys.argv[1]), sys.argv[2]
+faults = []
+for folder, version, is_optional in locked_packages(lockfile):
+    package = lockfile.parent / folder
+    if not (package / "package.json").is_file():
+        host = lockfile.parent / folder.rpartition("/node_modules/")[0]
+        is_left_out = not package.exists() and (is_optional or not host.exists())
+        if not is_left_out:
+            faults.append(str(package))
+    elif main_folder and version[:1].isdigit():  # a workspace or git package has no version to compare
+        installed = installed_version(package)
+        if installed not in (version, installed_version(Path(main_folder) / folder)):
+            faults.append(f"{package} (not {version})")
+
+more = [f"{len(faults) - NAMED_FAULTS} more"] if len(faults) > NAMED_FAULTS else []
+print(", ".join(faults[:NAMED_FAULTS] + more))
+PYTHON
+}
+
+# The main checkout installs after a merge (factory.yaml), never here: a dev server may run on its packages.
+check_main_node_modules() {
+    local dir="$1" faults
+    [[ -f $dir/${lockfiles[$dir]} ]] || return 0
+    faults="$(package_faults "$dir")" || { infra "$dir/${lockfiles[$dir]} cannot be compared with the installed packages"; return; }
+    [[ -z $faults ]] || infra "missing packages: $faults, run \`$(main_install_command "$dir")\`"
+}
+
+main_install_command() {
+    printf 'cd %s && flock %s/.git/packages.lock %s' "$primary/${1#.}" "$primary" "${install_commands[$1]}"
+}
+
+# A worktree's node_modules are a copy of the main checkout's, which may have been made before or during an install there,
+# or lack a package the worktree's change adds. Installs the worktree's own when its lockfile differs from the one its
+# node_modules came from (the stamp of an earlier sync, else the main checkout's lockfile) or they have faults.
+# Parallel steps share one install through a lock in the worktree's git dir, outside node_modules, which `npm ci` deletes.
 sync_node_modules() {
     local dir="$1" lockfile wanted lock
-    [[ $root != "$primary" ]] || return 0
+    [[ $root != "$primary" ]] || { check_main_node_modules "$dir"; return; }
     lockfile="$dir/${lockfiles[$dir]}"
     wanted="$(sha256sum <"$lockfile")"
     lock="$(git rev-parse --git-dir)/gates-install-${dir//\//-}.lock"
     (
         flock 9
-        installed="$(cat "$dir/node_modules/$installed_stamp" 2>/dev/null || sha256sum <"$primary/$lockfile" 2>/dev/null || true)"
-        [[ $installed == "$wanted" ]] && exit 0
-        # A linked node_modules is the main checkout's own: installing into it would change the main checkout.
-        [[ -L $dir/node_modules ]] && { infra "$dir/node_modules links to the main checkout's, which does not match $lockfile"; exit; }
-        printf 'installing %s packages: %s differs from the lockfile they came from\n' "$dir" "$lockfile"
-        if (cd "$dir" && ${install_commands[$dir]}); then
-            printf '%s\n' "$wanted" >"$dir/node_modules/$installed_stamp"
-        else
-            infra "installing $dir's packages failed, run \`cd $root/$dir && ${install_commands[$dir]}\`"
+        compared_checkout=""
+        if ! installed="$(cat "$dir/node_modules/$installed_stamp" 2>/dev/null)"; then
+            installed="$(sha256sum <"$primary/$lockfile" 2>/dev/null || true)"
+            compared_checkout="$primary/$dir"
         fi
+        reason="$lockfile differs from the lockfile they came from"
+        if [[ $installed == "$wanted" ]]; then
+            faults="$(package_faults "$dir" "$compared_checkout")" || { infra "$lockfile cannot be compared with the installed packages"; exit; }
+            [[ -n $faults ]] || exit 0
+            reason="missing packages: $faults"
+        fi
+        # A linked node_modules is the main checkout's own: installing into it would change the main checkout.
+        [[ -L $dir/node_modules ]] && { infra "$dir/node_modules links to the main checkout's: $reason, run \`$(main_install_command "$dir")\`"; exit; }
+        printf 'installing %s packages: %s\n' "$dir" "$reason"
+        repair="cd $root/$dir && ${install_commands[$dir]}"
+        (cd "$dir" && ${install_commands[$dir]}) || { infra "installing $dir's packages failed ($reason), run \`$repair\`"; exit; }
+        faults="$(package_faults "$dir")"
+        [[ -z $faults ]] || { infra "missing packages after an install: $faults, run \`rm -rf $root/$dir/node_modules && $repair\`"; exit; }
+        printf '%s\n' "$wanted" >"$dir/node_modules/$installed_stamp"
     ) 9>"$lock"
 }
 
@@ -962,8 +1047,8 @@ step_python() {
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
     fi
-    # Without them the tests that start the C4 service skip.
-    need_node_modules . || true
+    # Without any the tests that start the C4 service skip, with a part of them they would fail.
+    need_node_modules . || [[ ! -d node_modules ]] || return "$INFRA"
     cache="$(mktemp -d)"
     # Each worker has a database of its own (conftest.py in the repository's root).
     selection=("${python_tests[@]}")

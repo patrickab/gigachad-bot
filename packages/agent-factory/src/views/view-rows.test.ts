@@ -180,12 +180,14 @@ describe("factoryTree rows", () => {
     expect(facts).toEqual([["stacked on record"], [], ["after actions"]]);
   });
 
-  test("a building wave with an unreachable task is stuck and says why, though another task still runs", () => {
-    const tasks = [waveTask("actions", "running"), waveTask("record", "cancelled"), waveTask("docs", "pending", ["record"])];
-    const view = wave({ tasks, unreachable: ["docs"], detail: "docs can never start" });
+  test.each([
+    { stuck: false, status: "building", mark: "working" },
+    { stuck: true, status: "stuck", mark: "attention" },
+  ] as const)("a building wave with an unreachable task names it and, stuck $stuck, shows $status", ({ stuck, status, mark }) => {
+    const tasks = [waveTask("actions", stuck ? "done" : "running"), waveTask("record", "cancelled"), waveTask("docs", "pending", ["record"])];
+    const view = wave({ tasks, unreachable: ["docs"], stuck, attention: stuck });
     const [waveRow] = factoryTree({ ...empty, waves: [waveLook({ view, began: minutesBeforeNow(5) })] }, NOW).now;
-    expect(waveRow).toMatchObject({ status: "stuck", mark: "attention" });
-    expect(waveRow!.rows).toContainEqual(expect.objectContaining({ kind: "why", description: "docs can never start" }));
+    expect(waveRow).toMatchObject({ status, mark, facts: ["can never start: docs"] });
   });
 
   test("a cancelled task is listed under Finished but counted in no task figure", () => {

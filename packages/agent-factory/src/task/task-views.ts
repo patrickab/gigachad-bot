@@ -53,7 +53,10 @@ export interface SessionSummary {
   rounds: RoundData[];
   /** When the coder's turn ended (its last message is a finished assistant message; compaction and custom entries after it do not reopen the turn), null while it is open. */
   turnEnded: string | null;
-  /** The handoff of the coder's report (`reportHandoff`), null when its report has none or an empty one. */
+  /**
+   * The coder's last report with a handoff in it (`labelledHandoff`), whole. Null without one, when a later report's is
+   * empty, and from a question to the supervisor until the coder reports again after the answer.
+   */
   handoff: string | null;
   /** When the coder first reported a handoff; a later round's rewrite keeps it. Null without a handoff. */
   handoffAt: string | null;
@@ -66,7 +69,7 @@ const HANDOFF_LABEL = /^[\s#*_]*handoff(?=[\s:*_]|$)[*_]*:?[*_]*/i;
  * The handoff a report holds (contract coder-handoffs): from its last line labelled `Handoff` to its end, the
  * label left out. Null without such a line; "" when only whitespace follows the label.
  */
-function reportHandoff(text: string): string | null {
+function labelledHandoff(text: string): string | null {
   const lines = text.split("\n");
   const labelIndex = lines.findLastIndex((line) => HANDOFF_LABEL.test(line));
   if (labelIndex === -1) return null;
@@ -85,8 +88,8 @@ function isThreadActivity(entry: Record<string, unknown>, openTurn: unknown): bo
 }
 
 /**
- * The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and the handoff of
- * its report, the last message holding a `Handoff` label (neither counts its answer to the commit message ask).
+ * The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and its last report
+ * with a `Handoff` label (neither counts its answer to the commit message ask).
  */
 export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   let ownUsage: Usage | null = null;
@@ -96,6 +99,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   let handoffAt: string | null = null;
   let context: number | null = null;
   let answeringCommitAsk = false;
+  let isQuestionOpen = false;
   let threadActivityAt: string | null = null;
   let openTurn: unknown;
   const rounds: SessionSummary["rounds"] = [];
@@ -105,6 +109,12 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     if (entry.type === "custom" && entry.customType === "factory-round") rounds.push(entry.data as RoundData);
     if (entry.type === "custom_message" && entry.customType === COMMIT_ASK_TYPE) answeringCommitAsk = true;
     if (entry.type === "custom" && entry.customType === "factory-round") answeringCommitAsk = false;
+    if (entry.type === "custom" && entry.customType === "factory-question") {
+      isQuestionOpen = true;
+      handoff = null;
+      handoffAt = null;
+    }
+    if (entry.type === "custom" && entry.customType === "factory-state" && (entry.data as StateData).state === "running") isQuestionOpen = false;
     const requestUsage = callUsage(entry);
     ownUsage = addUsage(ownUsage, requestUsage);
     if (entry.type !== "message" || !isRecord(entry.message)) continue;
@@ -114,9 +124,10 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     if (message.role !== "assistant") continue;
     if (text !== "" && !answeringCommitAsk) {
       lastMessage = text;
-      const reported = reportHandoff(text);
-      if (reported !== null) {
-        handoff = reported === "" ? null : reported;
+      const labelled = labelledHandoff(text);
+      // What the coder writes while it waits for an answer is no report of its work.
+      if (labelled !== null && !isQuestionOpen) {
+        handoff = labelled === "" ? null : text;
         handoffAt = handoff === null ? null : (handoffAt ?? String(entry.timestamp));
       }
     }

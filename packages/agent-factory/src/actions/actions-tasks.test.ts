@@ -7,6 +7,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
+import { callFactoryTool } from "./factory-tool.ts";
 import { callAction } from "../core.ts";
 import { actionView } from "./factory-tool.ts";
 import { ACTIONS } from "./namespaces.ts";
@@ -556,6 +557,17 @@ describe("tasks.cancel of a wave's pending task", () => {
       ]);
       expect(startableKeys((await readWave(id)).fold, new Map())).toEqual(["b", "d"]);
       await expectError(callAction("tasks.cancel", { id: idOf("a") }), "refused");
+    } finally {
+      await end();
+    }
+  });
+
+  test("a message to a pending task answers without the wave's other tasks", async () => {
+    const { id, idOf, end } = await pendingWave(5);
+    try {
+      const { text, result } = await callFactoryTool({ action: "tasks.message", id: idOf("a"), text: "mind the cache" }, "supervisor", {});
+      expect(result).toMatchObject({ key: "a", queued: true, wave: { id } });
+      for (const other of ["b", "c", "d"]) expect(text).not.toContain(`Task ${other}`);
     } finally {
       await end();
     }

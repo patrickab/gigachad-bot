@@ -16,12 +16,13 @@ export const CONTRACTS = namespace({
       summary: "Change one fact of a contract and tell the waves that list it",
       help: [
         "- `op`: one memory-store op `{op: add|update|retire|write_doc, path, ...}`; `path` is the fact's path inside the contract; a one-document contract takes only write_doc, path omitted",
+        "- write_doc replaces the whole text: on an existing document `version` must be that of the text yours was made from; the answer holds the new one",
         "- Told: every open wave of the plan listing the contract",
         "  - Orchestrated wave: its orchestrator gets the change at its next turn (a building wave is poked); coders are not told directly",
         "  - Wave declared with tasks: running tasks get a follow-up, other started ones keep it for their next turn, pending ones read it at launch, done ones are reported",
-        "- Answers `{plan, name, changed, changes, notified, kept, done, orchestrators: {wave, tag}[]}`; nothing changed: empty lists; a change that only adds reports no done task",
+        "- Answers `{plan, name, changed, changes, version?, notified, kept, done, orchestrators: {wave, tag}[]}`; nothing changed: empty lists; a change that only adds reports no done task",
         "- A contract the plan does not hold is created: write_doc makes the one document, any other op a directory of facts",
-        "- Refused: an op other than write_doc on a one-document contract; an invalid op or path",
+        "- Refused: an op other than write_doc on a one-document contract; write_doc with a missing or outdated version (names the current one) or on a wave's own contract (`wave-...`); an invalid op; a fact path with other characters than A-Z a-z 0-9 . _ - /",
       ].join("\n"),
       params: {
         plan: str({ description: "The memory-store that holds the contract (the plan)" }),
@@ -36,6 +37,7 @@ export const CONTRACTS = namespace({
         const title = result.changes.length === 0 ? `contract ${result.name}: nothing changed` : `contract ${result.name}: ${plural(result.changes.length, "part")} changed`;
         return decision(card("contract", "quiet", ""), title, body, [
           ...(typeof op.op === "string" ? [{ label: op.op, text: typeof op.path === "string" ? op.path : result.name }] : []),
+          ...(result.version === undefined ? [] : [{ label: "version", text: result.version }]),
           ...result.changes.map(changeRow),
           ...(result.notified.length > 0 ? [{ label: "told", text: keysOf(result.notified) }] : []),
           ...(result.kept.length > 0 ? [{ label: "next turn", text: keysOf(result.kept) }] : []),
