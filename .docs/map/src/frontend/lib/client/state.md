@@ -156,8 +156,9 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`templateSetsResource`](state/resources.ts.md#interface-templateSetsResource) | constant | ×1 | ×1 | The LaTeX template sets a new file can start from. | `src/frontend/lib/client/state/resources.ts:117` |
 | [`threadOfSession`](state/sessionRows.ts.md#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:334-338` |
 | [`threadUsageResource`](state/threadUsage.ts.md#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:25-27` |
+| [`unmergedThreadsResource`](state/threadWorkspace.ts.md#interface-unmergedThreadsResource) | constant | ×1 | ×2 | The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. | `src/frontend/lib/client/state/threadWorkspace.ts:24-27` |
 | [`watchSessionRows`](state/sessionRows.ts.md#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:300-310` |
-| [`watchThreadWorkspace`](state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:75-89` |
+| [`watchThreadWorkspace`](state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:81-95` |
 | [`worktreesKey`](state/resources.ts.md#interface-worktreesKey) | constant | ×1 | ×2 | The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. | `src/frontend/lib/client/state/resources.ts:108` |
 | [`worktreesResource`](state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by `worktreesKey`. | `src/frontend/lib/client/state/resources.ts:111-114` |
 
@@ -881,6 +882,14 @@ The listed thread of Pi session `sessionId`: the thread with that id or imported
 export function threadUsageResource(threadId: string): Resource<ThreadUsage>
 ```
 
+**`unmergedThreadsResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:24-27` · constant · ×1 files · ×2 uses
+
+```ts
+export const unmergedThreadsResource
+```
+
+The ids of the threads whose workspace holds work not merged yet, also once its worktree was released.
+
 **`watchSessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:300-310` · function · ×1 files · ×1 uses
 
 ```ts
@@ -889,7 +898,7 @@ export function watchSessionRows(): () => void
 
 Keep every session row list live while anything watches; returns the stop.
 
-**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:75-89` · function · ×1 files · ×1 uses
+**`watchThreadWorkspace`** · `src/frontend/lib/client/state/threadWorkspace.ts:81-95` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchThreadWorkspace(threadId: string): () => void

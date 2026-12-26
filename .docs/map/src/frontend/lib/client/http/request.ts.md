@@ -71,8 +71,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](#interface-apiClient) | constant | ×24 | ×201 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`dataOf`](#interface-dataOf) | function | ×23 | ×194 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](#interface-apiClient) | constant | ×24 | ×202 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](#interface-dataOf) | function | ×23 | ×195 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`ApiError`](#interface-ApiError) | class | ×22 | ×30 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:216-221` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -86,7 +86,7 @@ Facts:
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×24 files · ×201 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×24 files · ×202 uses
 
 ```ts
 export const apiClient
@@ -96,7 +96,7 @@ The layer's one HTTP client, typed by the backend's schema; read results through
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×23 files · ×194 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×23 files · ×195 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

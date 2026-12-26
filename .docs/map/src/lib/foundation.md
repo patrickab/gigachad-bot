@@ -66,7 +66,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×17 | ×27 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
 | [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×16 | ×30 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×13 | ×22 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
-| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×16 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
+| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×17 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
@@ -106,11 +106,12 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`MAIN_CHECKOUT_VARIABLE`](foundation/heavy_jobs.py.md#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:36` |
 | [`MachineSettings`](foundation/machine_settings.py.md#interface-MachineSettings) | class | ×1 | ×3 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:28-42` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×1 | ×1 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:42-50` |
+| [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×1 | The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of the… | `src/lib/foundation/git_worktree.py:175-193` |
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:64-69` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | Strip fences, then parse the first JSON object, ignoring any prose around it. | `src/lib/foundation/llm_json.py:7-25` |
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×1 | ×1 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
-| [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:83-98` |
+| [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:131-156` |
 | [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:170-175` |
@@ -145,7 +146,7 @@ class UpstreamContractError(Exception)
 
 The upstream service answered with a shape the adapter does not know.
 
-**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×11 files · ×16 uses
+**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×11 files · ×17 uses
 
 ```python
 class GitError(RuntimeError)
@@ -503,6 +504,18 @@ Hold the lock *name* without blocking the event loop while another holds it.
 
 Polls: a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone.
 
+**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:175-193` · function · ×1 files · ×1 uses
+
+```python
+def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]
+```
+
+The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of
+the worktree that has the branch checked out.
+
+Judged by what a merge would change, so work that landed as one squashed commit counts as merged. A branch that is
+gone holds nothing; one whose target is gone counts as unmerged.
+
 **`cancel_jobs`** · `src/lib/foundation/heavy_jobs.py:64-69` · function · ×1 files · ×1 uses
 
 ```python
@@ -537,7 +550,7 @@ def is_same_text(one: str, other: str) -> bool
 
 Whether both texts have the same lines, a missing final newline does not count.
 
-**`list_worktrees`** · `src/lib/foundation/git_worktree.py:83-98` · function · ×1 files · ×1 uses
+**`list_worktrees`** · `src/lib/foundation/git_worktree.py:89-104` · function · ×1 files · ×1 uses
 
 ```python
 def list_worktrees(repository: Path) -> list[Worktree]

@@ -74,7 +74,7 @@ export function StatusDot({ tone, hollow = false, large = false, icon: Icon, cla
 })
 ```
 
-Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, two pulses of blue and two of yellow in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
+Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
 
 <a id="interface-StatusTone"></a>
 

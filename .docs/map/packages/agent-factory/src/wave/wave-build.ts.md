@@ -17,13 +17,15 @@ Provides:
 - The changelog entry of a reviewed wave that has an orchestrator, recorded in its log before the merge
 
 Invariants:
-- A building wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged; a retry of a blocked wave can send it there directly; it blocks, `conflict`, instead when a conflict task was cancelled and the branch lacks its commit, once per conflict
+- A building wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it comes after has merged; a retry of a blocked wave can send it there directly; it blocks, `conflict`, instead when a conflict task was cancelled and the branch lacks its commit, once per conflict
 - A building wave whose tasks were all cancelled is cancelled and looked at again, not rested: the look at the final wave runs the plan stage
 - Orchestrator turns are picked in a fixed order: a coder's question, a ruling, the orchestrating turn, a relay turn
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave
-- An orchestrating wave never blocks on a failed proof or a failed launch; that is left to its building stage
+- An orchestrating wave never blocks on a failed proof, a failed launch or a source's conflict in a protected file; that is left to its building stage
 - A ruling's closing is logged before the ruling event, so the plan report reads the closing as it stands after the ruling
 - Failing to write the changelog entry does not stop the merge: it is recorded as an empty entry, which is not tried again; the merge waits while the entry is written
+- After the gate proof passed and before tasks start, each look merges what the branch lacks of the waves it comes after; a new conflict there becomes a task first, one in a protected file blocks a building wave at once
+- While a conflict's task is open no orchestrating turn is picked, and an orchestrating wave waits instead of resting
 
 Facts:
 - A building wave blocks `infra` once a task rests blocked on a lost engine, naming the tasks lost at that look, so `waves.retry` can continue them; other coders go on, and no ruling turn follows
@@ -34,6 +36,7 @@ Facts:
 - A turn that ends with a closing while the wave holds no task keeps the wave orchestrating and resting until waves.message answers the orchestrator's question or a task is added
 - A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
 - An orchestrating turn that changed files in its folder blocks the wave, even when it ended with a closing
+- The event that begins the wait for unmerged waves, or else the review, says that the wave is built; a wave on a stack commit of an earlier release never says so, so what comes after it waits for its merge
 
 ## Directory
 

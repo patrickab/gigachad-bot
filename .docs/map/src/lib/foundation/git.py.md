@@ -68,11 +68,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×12 | ×22 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
+| [`GitError`](#interface-GitError) | class | ×12 | ×25 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
 | [`git_text`](#interface-git_text) | function | ×9 | ×22 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
-| [`run_git`](#interface-run_git) | function | ×5 | ×8 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
+| [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:112-124` |
-| [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
+| [`git_ok`](#interface-git_ok) | function | ×2 | ×3 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×2 | ×2 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:131-156` |
 | [`snapshot_tree`](#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:70-87` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/foundation/git.py:22` |
@@ -80,7 +80,7 @@ Facts:
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×12 files · ×22 uses
+**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×12 files · ×25 uses
 
 ```python
 class GitError(RuntimeError)
@@ -106,7 +106,7 @@ Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure rais
 
 <a id="interface-run_git"></a>
 
-**`run_git`** · `src/lib/foundation/git.py:29-47` · function · ×5 files · ×8 uses
+**`run_git`** · `src/lib/foundation/git.py:29-47` · function · ×6 files · ×9 uses
 
 ```python
 def run_git(
@@ -140,7 +140,7 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 
 <a id="interface-git_ok"></a>
 
-**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×2 files · ×2 uses
+**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×2 files · ×3 uses
 
 ```python
 def git_ok(directory: Path, *args: str) -> bool

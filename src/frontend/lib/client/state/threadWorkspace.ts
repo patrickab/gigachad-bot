@@ -8,8 +8,8 @@
 // - An unchanged answer notifies nobody, so the poll schedules its next read itself
 // - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the thread is in view
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
-import { readThreadWorkspace } from "../api"
-import { HUNG_REQUEST_MS, resourceFamily } from "./resource"
+import { readThreadWorkspace, readUnmergedThreads } from "../api"
+import { createResource, HUNG_REQUEST_MS, resourceFamily } from "./resource"
 
 const FAST_POLL_MS = 2_000
 const SLOW_POLL_MS = 10_000
@@ -17,6 +17,12 @@ const SLOW_POLL_MS = 10_000
 /** The workspace and preview of each thread, by its id. */
 export const threadWorkspaceResource = resourceFamily<ThreadWorkspaceState>(
   (threadId, signal) => readThreadWorkspace(threadId, signal),
+  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+)
+
+/** The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. */
+export const unmergedThreadsResource = createResource<string[]>(
+  (signal) => readUnmergedThreads(signal),
   { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
 )
 

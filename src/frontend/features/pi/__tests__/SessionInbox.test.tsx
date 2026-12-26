@@ -7,7 +7,7 @@ import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib
 import { SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -17,6 +17,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   },
   fetchPiRepositories: async () => [],
   readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => ({ workspace: api.workspaces[threadId] ?? null, preview: null }),
+  readUnmergedThreads: async () => api.unmerged,
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
@@ -51,6 +52,7 @@ afterEach(() => {
   api.threads = []
   api.workspaces = {}
   api.waves = []
+  api.unmerged = []
   api.factory.mockReset()
   api.archive.mockReset()
   api.rename.mockReset()
@@ -69,6 +71,13 @@ it("keeps a pinned session past the hour, grouped as pinned, until it needs the 
     { ...thread("kept question", 3000 * MINUTE), pinned: true, status: "waiting" }]
   await renderInbox(["kept question", "kept", "newer"])
   expect(within(screen.getByRole("region", { name: "Pinned" })).getByRole("button", { name: /^Archive / })).toHaveAccessibleName("Archive kept")
+})
+
+it("keeps a session with unmerged work past the hour as recent, marked, unless it is archived", async () => {
+  api.threads = [thread("parked", 3000 * MINUTE), thread("merged", 3000 * MINUTE), thread("shelved", 3000 * MINUTE, true)]
+  api.unmerged = ["parked", "shelved"]
+  await renderInbox(["parked"])
+  expect(within(screen.getByRole("region", { name: "Recent" })).getByRole("img", { name: "Unmerged changes" })).toBeTruthy()
 })
 
 it("keeps an unread session past the hour until it is read", async () => {
