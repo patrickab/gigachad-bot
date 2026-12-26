@@ -117,6 +117,7 @@ Facts:
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../features/editor/diff/FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](../features/editor/diff/ReviewAnnotations.tsx.md)
+- [`src/frontend/features/editor/diff/diffTree.tsx`](../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../features/editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../features/editor/diff/useReviewSession.ts.md)
@@ -274,7 +275,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×134 | ×382 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×135 | ×384 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×60 | ×84 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×45 | ×61 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×55 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
@@ -291,7 +292,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×134 files · ×382 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×135 files · ×384 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

@@ -42,6 +42,7 @@ Facts:
 - [`src/frontend/app/_components/TabContent.tsx`](TabContent.tsx.md)
 - [`src/frontend/app/_components/deepLink.ts`](deepLink.ts.md)
 - [`src/frontend/components/content/passages/commentStore.ts`](../../components/content/passages/commentStore.ts.md)
+- [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](../../components/ui/snap-view/SnapWindows.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
@@ -88,11 +89,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:55-292` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:56-294` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:55-292` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:56-294` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

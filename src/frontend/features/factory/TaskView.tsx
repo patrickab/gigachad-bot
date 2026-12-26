@@ -17,10 +17,12 @@ import { PillTabs } from "@/components/ui/PillTabs"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { callFactory } from "@/lib/client"
+import { callFactory, postTaskQuestion } from "@/lib/client"
+import type { SelectedPassage } from "@/components/content/passages/Passages"
 import type { FactoryTask, FactoryTaskAction, FactoryTaskCommand } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { useFreePanelFront } from "@/features/editor/FilePanel"
+import { ThreadAsk } from "@/features/pi/ThreadAsk"
 import { AgentPanel } from "./AgentPanel"
 import { PreviewPane } from "./PreviewPane"
 import { taskBrief } from "./taskBrief"
@@ -47,6 +49,12 @@ const PANES: readonly { value: TaskPane; label: string }[] = [
 /** The commands the header offers: those of the task `actions` the core accepts now. */
 function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean> {
   return { retry: actions.includes("tasks.retry"), cancel: actions.includes("tasks.cancel") }
+}
+
+/** The passage named so that an agent that knows nothing of the task finds its changes. */
+function inTask(passage: SelectedPassage, { title, branch, merged }: FactoryTask): SelectedPassage {
+  const change = merged ? `commit ${merged}` : `branch ${branch}, uncommitted work included`
+  return { ...passage, document: { ...passage.document, name: `${passage.document.name} in the changes of the task "${title}" (${change})` } }
 }
 
 const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} the task`
@@ -147,7 +155,9 @@ export function TaskView({ repo, taskId, onBack }: {
           ) : pane === "handoff" && handoff ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />
           ) : (
-            <BranchDiff files={diff.files} root={task.branch} review={review} />
+            <BranchDiff files={diff.files} root={task.branch} review={review} renderAsk={(ask) => (
+              <ThreadAsk {...ask} passage={inTask(ask.passage, task)} open={() => postTaskQuestion(task.id)} />
+            )} />
           )}
         </div>
       </div>

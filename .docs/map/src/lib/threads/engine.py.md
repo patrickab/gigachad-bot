@@ -14,6 +14,7 @@ The backend's one client of the agent engine: threads over genai-host's engine b
 
 ## Imported by
 
+- [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)

@@ -46,9 +46,9 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×22 | ×189 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×22 | ×190 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×21 | ×28 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×181 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×182 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:216-221` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -64,7 +64,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:192-194` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:90-108` |
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×22 files · ×189 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×22 files · ×190 uses
 
 ```ts
 export const apiClient
@@ -81,7 +81,7 @@ export class ApiError extends Error
 Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
 `detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×181 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×182 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

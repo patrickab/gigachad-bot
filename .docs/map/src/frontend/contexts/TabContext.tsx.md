@@ -70,6 +70,7 @@ Facts:
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](../features/editor/architecture/useNodeClipboard.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](../features/editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../features/editor/diff/useRootDiff.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](../features/factory/FactorySurface.tsx.md)
@@ -108,7 +109,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×24 | ×25 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`useTabActive`](#interface-useTabActive) | function | ×25 | ×26 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×22 | ×37 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](#interface-useTab) | function | ×14 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`fileItem`](#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
@@ -135,7 +136,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×24 files · ×25 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×25 files · ×26 uses
 
 ```tsx
 export function useTabActive(): boolean

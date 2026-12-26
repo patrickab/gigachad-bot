@@ -118,12 +118,12 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×19 | ×67 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×56 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:210` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×18 | ×63 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
-| [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×18 | ×53 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:210` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:266-268` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×15 | ×90 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:173-196` |
-| [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×14 | ×38 | A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:113` |
+| [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×14 | ×39 | A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:113` |
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:279-286` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×82 |  | `src/frontend/lib/domain/types.ts:152-159` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:92` |
@@ -174,7 +174,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`BranchChanges`](domain/files.ts.md#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against where it branched off its target (a factory task's, a thread workspace's). | `src/frontend/lib/domain/files.ts:52` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×10 | `qa_count` is null when the chat's messages are malformed. | `src/frontend/lib/domain/histories.ts:11` |
 | [`Checkpoint`](domain/threads.ts.md#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:83` |
-| [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:49` |
+| [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:10` |
 | [`FactoryAgentRow`](domain/factory.ts.md#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:199` |
 | [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×9 | One entry of a task's timeline, discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:170-172` |
@@ -440,11 +440,7 @@ export interface Attachment
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×63 uses
-
-Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
-
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:210` · type · ×18 files · ×53 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:210` · type · ×19 files · ×56 uses
 
 ```ts
 export type ThreadSummary
@@ -454,6 +450,10 @@ A thread as lists and headers show it; `role` is null or absent for a plain codi
 `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
 thread's work under it. `isSupervisor`: it started a factory wave.
 `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
+
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×63 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
 **`formatCost`** · `src/frontend/lib/domain/factory.ts:266-268` · function · ×16 files · ×25 uses
 
@@ -477,7 +477,7 @@ export type ThreadItem
 
 The engine-neutral transcript item every agent view renders (contract thread-view).
 
-**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:113` · type · ×14 files · ×38 uses
+**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:113` · type · ×14 files · ×39 uses
 
 ```ts
 export type FactoryTask
@@ -860,7 +860,7 @@ export type Checkpoint
 
 The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one.
 
-**`DiffStatus`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×7 uses
+**`DiffStatus`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×8 uses
 
 ```ts
 export type DiffStatus

@@ -10,7 +10,7 @@ import { dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import type { AskProps } from "@/components/content/passages/Passages"
-import { ThreadAsk } from "@/features/pi/ThreadAsk"
+import { forkOf, ThreadAsk } from "@/features/pi/ThreadAsk"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { LOAD_MESSAGES } from "@/features/editor/FilePanel"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
@@ -165,7 +165,7 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
         editor: actions,
         showPassage: editor.showPassage,
         saveUnsaved: editor.saveUnsaved,
-        comments: { recipient: `document:${project?.folder ?? path}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} threadId={chat.threadId} /> },
+        comments: { recipient: `document:${project?.folder ?? path}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} open={forkOf(chat.threadId)} /> },
       })}
       snap={snap}
       chat={snap.isFramed ? <WorkbenchMainChat state={chat} modelProps={chatProps.modelProps} /> : <WorkbenchChat state={chat} {...chatProps} />}

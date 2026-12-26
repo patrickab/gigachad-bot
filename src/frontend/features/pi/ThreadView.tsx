@@ -32,8 +32,8 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
-import { ThreadAsk } from "./ThreadAsk"
-import { readAnswerPassage } from "@/features/conversation/answerPassage"
+import { forkOf, ThreadAsk } from "./ThreadAsk"
+import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
@@ -516,7 +516,9 @@ export function ThreadView({
             root={column}
             recipient={piDraftKey(threadId)}
             read={readAnswerPassage}
-            renderAsk={(ask) => <ThreadAsk {...ask} threadId={() => Promise.resolve(threadId)} />}
+            documentKey={REPLY.key}
+            isPartial
+            renderAsk={(ask) => <ThreadAsk {...ask} open={forkOf(() => Promise.resolve(threadId))} />}
           />
         )}
         <ComposerDock dock={dock}>

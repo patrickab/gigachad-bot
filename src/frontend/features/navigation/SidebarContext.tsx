@@ -1,7 +1,9 @@
 "use client"
 
 import { createContext, useCallback, useMemo, type ReactNode } from "react"
+import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
+import { useStore } from "@/hooks/useStore"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 
 interface SidebarContextValue {
@@ -14,12 +16,21 @@ interface SidebarContextValue {
 
 const SidebarContext = createContext<SidebarContextValue | null>(null)
 
-/** Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. */
+/**
+ * Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
+ * While a view has taken the sidebar over, open or shut is that view's and nothing of it is remembered.
+ */
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
+  const [ownCollapsed, setOwnCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
   const [width, setWidth] = useDeviceSetting(DEVICE_SETTINGS.sidebarWidth)
 
-  const toggleCollapsed = useCallback(() => setCollapsed(!collapsed), [setCollapsed, collapsed])
+  const takenOpen = useStore(sidebarTakeover, (takeover) => takeover?.isOpen)
+  const collapsed = takenOpen === undefined ? ownCollapsed : !takenOpen
+  const toggleCollapsed = useCallback(() => {
+    const takeover = sidebarTakeover.get()
+    if (takeover) takeover.show({ isOpen: !takeover.isOpen })
+    else setOwnCollapsed(!ownCollapsed)
+  }, [setOwnCollapsed, ownCollapsed])
   const value = useMemo(() => ({ collapsed, toggleCollapsed, width, setWidth }), [collapsed, toggleCollapsed, width, setWidth])
 
   return (

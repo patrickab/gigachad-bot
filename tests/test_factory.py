@@ -14,9 +14,11 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.identity import get_request_identity
+from backend.routes.deps import get_thread_owners
 from backend.routes.factory import router
 from lib.factory_client import factory_cli
 from lib.previews import preview_runtime
+from lib.threads import engine
 from tests.support.routes import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
@@ -451,3 +453,76 @@ def test_the_diff_of_a_task_that_has_not_started_is_refused(client, host, tmp_pa
     host.tasks[TASK_ID] = _view(state=None) | {"repo": str(repo), "settings": None}
 
     assert client.get(f"/api/factory/tasks/{TASK_ID}/diff").status_code == 409
+
+
+class FakeThreads:
+    """The engine's and the owners' part in a question; `fails_reading`: the engine cannot open a thread read-only."""
+
+    def __init__(self, fails_reading: bool = False) -> None:
+        self.fails_reading = fails_reading
+        self.steps: list[tuple[Any, ...]] = []
+
+    def _summary(self, is_read_only: bool) -> engine.ThreadSummary:
+        return engine.ThreadSummary(
+            thread_id="question", title=None, cwd="/repo", harness="pi",
+            model=engine.ModelRef(harness="pi", model="anthropic/sonnet"),
+            created_at="2026-12-26T01:00:00Z", updated_at="2026-12-26T01:00:00Z",
+            status="idle", archived=False, pinned=False, parent_thread_id=None, is_read_only=is_read_only,
+        )
+
+    async def create_thread(self, folder: Path, _deviations: engine.Deviations) -> engine.ThreadSummary:
+        self.steps.append(("create", folder))
+        return self._summary(is_read_only=False)
+
+    async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
+        self.steps.append(("move", thread_id, folder, read_only))
+        if self.fails_reading:
+            raise RuntimeError("cannot open a session read-only")
+        return self._summary(is_read_only=True)
+
+    async def delete_thread(self, thread_id: str) -> None:
+        self.steps.append(("delete", thread_id))
+
+    def register_side_question(self, thread_id: str, _parent: str) -> None:
+        self.steps.append(("hide", thread_id))
+
+
+def _question_client(monkeypatch, threads: FakeThreads) -> TestClient:
+    for name in ("create_thread", "move_thread", "delete_thread"):
+        monkeypatch.setattr(engine, name, getattr(threads, name))
+    return route_client(router, overrides={get_request_identity: request_identity(), get_thread_owners: threads})
+
+
+def test_a_question_gets_a_hidden_thread_that_only_reads_the_tasks_folder(host, tmp_path, monkeypatch):
+    repo, _ = _repo_with_merged_task(tmp_path)
+    worktree = tmp_path / "worktree"
+    _git(repo, "worktree", "add", "-q", "-b", "task", str(worktree))
+    host.tasks[TASK_ID] = _view() | {"repo": str(repo)}
+    threads = FakeThreads()
+
+    response = _question_client(monkeypatch, threads).post(f"/api/factory/tasks/{TASK_ID}/questions")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["isReadOnly"] is True
+    assert threads.steps == [("create", worktree), ("move", "question", worktree, True), ("hide", "question")]
+
+
+def test_a_question_that_cannot_be_read_only_leaves_no_thread(host, monkeypatch):
+    host.tasks[TASK_ID] = _view() | {"merged": "abc123"}
+    threads = FakeThreads(fails_reading=True)
+
+    with pytest.raises(RuntimeError):
+        _question_client(monkeypatch, threads).post(f"/api/factory/tasks/{TASK_ID}/questions")
+
+    assert threads.steps == [
+        ("create", Path("/repo")), ("move", "question", Path("/repo"), True), ("delete", "question"),
+    ]
+
+
+def test_a_question_about_a_task_without_its_folder_is_refused(host, tmp_path, monkeypatch):
+    repo, _ = _repo_with_merged_task(tmp_path)
+    host.tasks[TASK_ID] = _view() | {"repo": str(repo)}
+    threads = FakeThreads()
+
+    assert _question_client(monkeypatch, threads).post(f"/api/factory/tasks/{TASK_ID}/questions").status_code == 409
+    assert threads.steps == []

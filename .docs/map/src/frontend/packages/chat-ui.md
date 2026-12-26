@@ -23,6 +23,7 @@ Chats, agent threads, the editor and the factory views all show model output and
 
 - [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
+- [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/composerEditor/`](../components/ui/composerEditor.md)
 - [`src/frontend/features/ambient/`](../features/ambient.md)

@@ -1110,7 +1110,7 @@ def test_a_run_books_a_suite_for_most_of_a_large_suite_and_nothing_without_tests
         assert (run.returncode, run.stderr.splitlines()[-1]) == (75, "factory: refused")
 
 
-@pytest.mark.parametrize(("path", "use"), [("tests/support/stores.py", "suite"), ("src/lib/foundation/text_merge.py", "probe")])
+@pytest.mark.parametrize(("path", "use"), [("tests/support/stores.py", "suite"), ("src/lib/foundation/llm_json.py", "probe")])
 def test_an_affected_run_books_a_suite_when_it_reaches_most_of_one(repository_copy, install_factory, path, use) -> None:
     python_tests = sorted((repository_copy / "tests").glob("test_*.py"))
     if use == "suite":

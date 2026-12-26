@@ -14,7 +14,7 @@ import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
-import { readAnswerPassage } from "@/features/conversation/answerPassage"
+import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
@@ -311,7 +311,7 @@ export function ChatContainer({
         )}
         {/* A chat has no side question: comments only, kept with its draft */}
         {column && draftKey && (
-          <Passages key={chatId} root={column} recipient={draftKey} read={readAnswerPassage} />
+          <Passages key={chatId} root={column} recipient={draftKey} read={readAnswerPassage} documentKey={REPLY.key} isPartial />
         )}
         <ComposerDock dock={dock} animate={launchedChatId === chatId}>
           <ChatInput

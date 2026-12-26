@@ -1053,6 +1053,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── Passages.tsx              Ask about or comment on text selected in rendered content: the one primitive for it.
 │   │   │   │   │   ├── commentStore.ts           The comments waiting to be sent, per recipient (a composer's draft key, a document's chat): they survive a reload.
 │   │   │   │   │   ├── passage.ts                A commented passage: how it is remembered, found again in a changed text, and told to an agent. Pure functions, no DOM.
+│   │   │   │   │   ├── passageText.ts            The selected passage of rendered Markdown as the agent reads it: Markdown, with formulas and code as their source.
 │   │   │   │   │   ├── shownText.ts              The text a container shows, with the way between its offsets and DOM ranges: what a passage's anchor is kept against.
 │   │   │   │   │   ├── sourceLines.ts            The source lines of a passage selected in rendered Markdown, for the agent and for showing it in Neovim.
 │   │   │   │   │   ├── usePassageMarks.ts        Highlights the commented passages of a container with the CSS Custom Highlight API: the content's DOM stays as it is,…
@@ -1116,10 +1117,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── PillTabs.tsx                  A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs.
 │   │   │       ├── PopoverSelector.tsx           A dropdown to pick one item from a list, with optional category tabs, footer and a settings view.
 │   │   │       ├── SaveAsModal.tsx               Small dialog asking for one name, e.g. to save a chat; Enter submits.
-│   │   │       ├── SelectionBubble.tsx           Speech-bubble button that appears at a text selection, to act on the selected text.
-│   │   │       ├── SelectionCard.tsx             The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and the…
+│   │   │       ├── SelectionCard.tsx             The floating card beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
 │   │   │       ├── SessionCard.tsx               What a list shows of one session, an agent's or a chat's: its title, state, place and age.
 │   │   │       ├── SidePanel.tsx                 The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
+│   │   │       ├── SidebarTakeover.tsx           Lets the view in front fill the app's left sidebar for as long as it shows, e.g. a diff with its changed files.
 │   │   │       ├── Skeleton.tsx                  Shimmering placeholder block shown where content is still loading.
 │   │   │       ├── StatusDot.tsx                 The small coloured dot showing whether something is idle, working, waiting on the user, done or failed.
 │   │   │       ├── StyledSelect.tsx              The app's own dropdown select, as a boxed form field or as plain inline text.
@@ -1199,7 +1200,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── TurnQuestion.tsx              The question and answer parts of a conversation turn, with their edit, copy and branch actions.
 │   │   │   │   ├── TurnRail.tsx                  Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click.
 │   │   │   │   ├── WideModeToggle.tsx            The top bar button that switches a conversation between its set column width and the full pane width.
-│   │   │   │   ├── answerPassage.ts              The selected passage of an answer in a conversation, for `Passages`: Markdown, with formulas and code as their source.
+│   │   │   │   ├── answerPassage.ts              The selected passage of an answer in a conversation, for `Passages`.
 │   │   │   │   ├── attachments.ts                What the message box and message views do with an attachment: re-reading a live reference from its source and saving…
 │   │   │   │   ├── composer/                     ?
 │   │   │   │   │   ├── AttachmentChip.tsx        The attachment chips above the message box: the draft's own and those of earlier messages, which can be switched off.
@@ -1319,7 +1320,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── clipboardPaste.ts             Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files near them.
 │   │   │   │   ├── diff/                         Code review views: show changed files as a diff, take comments on lines and send them as one review.
 │   │   │   │   │   ├── BranchDiff.tsx            Diff view of a branch (factory task or thread workspace) with line comments, without file editing
-│   │   │   │   │   ├── DiffSurface.tsx           The diff view itself: the changed files in a sidebar card beside per-file diff sections with review comments.
+│   │   │   │   │   ├── DiffSurface.tsx           The diff view itself: the changed files beside per-file diff sections with review comments.
 │   │   │   │   │   ├── DiffViewer.tsx            Folder diff view of a git checkout: live changes, line notes, sending the review, editing a file in Neovim
 │   │   │   │   │   ├── FileSection.tsx           Renders one file of a diff, unified or side by side, with its review notes under their lines
 │   │   │   │   │   ├── LazyDiffViewer.ts         Loads the code review views (folder diff, branch diff) on demand, in the browser only
@@ -1587,7 +1588,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ShellNotices.tsx              Shows the end of an agent's background shell session as one line in the transcript, and hides successful ones.
 │   │   │   │   ├── ShellOutput.tsx               Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.
 │   │   │   │   ├── SubagentMessages.tsx          Shows messages from subagents and other sessions in the transcript as folded one-line cards.
-│   │   │   │   ├── ThreadAsk.tsx                 A question about a passage, answered at the passage: by a hidden fork of the thread, as `/btw` does, so the thread is…
+│   │   │   │   ├── ThreadAsk.tsx                 A question about a passage, answered at the passage: by a hidden thread of its own (`open`), so the chat is untouched.
 │   │   │   │   ├── ThreadPreviewPanel.tsx        The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running.
 │   │   │   │   ├── ThreadTranscript.tsx          Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 │   │   │   │   ├── ThreadView.tsx                The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.

@@ -6,7 +6,10 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { ChatContainer } from "@/features/chat/ChatContainer"
 import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriver"
 import type { ThreadItem } from "@/lib/client"
-import { readAnswerPassage } from "@/features/conversation/answerPassage"
+import { addComment } from "@/components/content/passages/commentStore"
+import { anchorAt } from "@/components/content/passages/passage"
+import { piDraftKey } from "@/features/pi/composerInput"
+import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ThreadView } from "@/features/pi/ThreadView"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
@@ -104,6 +107,19 @@ describe("comments on an answer", () => {
     expect(message.match(/> They jump far\./g)).toHaveLength(2)
     expect(message).toContain("how far?")
     await waitFor(() => expect(tray()).toBeNull())
+  })
+
+  it.each([
+    ["marks one made on a reply", REPLY, true],
+    ["leaves one made on a plan unmarked where a reply has the same words", { key: "specification-2", name: "the specification", isReadable: true }, false],
+  ])("%s", async (_case, document, isMarked) => {
+    const threadId = `marks-${document.key}`
+    addComment(piDraftKey(threadId), { document, text: "They jump far.", lines: null, anchor: anchorAt("They jump far.", 0, 14), note: "how far?" })
+    render(<ThreadView threadId={threadId} cwd="/work" />)
+    expect(tray()).toHaveTextContent("1 comment")
+    await new Promise((resolve) => setTimeout(resolve, 400)) // the search for the passage runs after the text settled
+    fireEvent.click(answerLine(), { clientX: 20, clientY: 15 })
+    expect(screen.queryByRole("textbox", { name: "Comment" }) !== null).toBe(isMarked)
   })
 
   it("keeps them when the send fails", async () => {

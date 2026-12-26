@@ -80,6 +80,7 @@ Facts:
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
+- [`src/frontend/lib/client/api/factory.ts`](../client/api/factory.ts.md)
 - [`src/frontend/lib/client/api/threadWorkspace.ts`](../client/api/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/api/threads.ts`](../client/api/threads.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](../client/api/workbench.ts.md)
@@ -95,7 +96,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadSummary`](#interface-ThreadSummary) | type | ×18 | ×53 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:210` |
+| [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×56 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:210` |
 | [`ThreadItem`](#interface-ThreadItem) | type | ×15 | ×90 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:173-196` |
 | [`ModelRef`](#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:92` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
@@ -185,7 +186,7 @@ Facts:
 
 <a id="interface-ThreadSummary"></a>
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:210` · type · ×18 files · ×53 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:210` · type · ×19 files · ×56 uses
 
 ```ts
 export type ThreadSummary

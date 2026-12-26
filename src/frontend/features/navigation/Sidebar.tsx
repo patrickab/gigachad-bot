@@ -7,6 +7,7 @@
 
 import { Activity, memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { SidePanel } from "@/components/ui/SidePanel"
+import { useOffersSidebar } from "@/components/ui/SidebarTakeover"
 import { TabContext, useTab, type TabContextValue } from "@/contexts/TabContext"
 import { addFileRoot, cloneFileRoot } from "@/lib/client"
 import { FileMountPicker } from "./FileMountPicker"
@@ -42,6 +43,7 @@ export function Sidebar({ cover, ...props }: SidebarBodyProps & { cover?: ReactN
   if (!collapsed && content !== "visible") setContent("visible")
   const [fileMountPickerOpen, setFileMountPickerOpen] = useState(false)
   useActivationReads(tabId)
+  useOffersSidebar()
   // A row that switched tabs keeps no focus, so Tab and Space act on the tabs again, as when each tab's own sidebar went inert
   useEffect(() => {
     const focused = document.activeElement

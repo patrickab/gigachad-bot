@@ -6,6 +6,7 @@ import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm, post } from "../http/request"
 import type { FactoryActionName, FactoryPreview } from "@/lib/domain/factory"
 import type { BranchChanges } from "@/lib/domain/files"
+import type { ThreadSummary } from "@/lib/domain/threads"
 
 /**
  * Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the
@@ -27,6 +28,11 @@ const taskPath = (id: string) => ({ path: { task_id: id } })
 /** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
 export function getFactoryTaskDiff(id: string): Promise<BranchChanges> {
   return dataOf(apiClient.GET("/api/factory/tasks/{task_id}/diff", { params: taskPath(id) }))
+}
+
+/** A hidden thread that reads the task's folder, for a question about its changes; the caller deletes it. */
+export function postTaskQuestion(id: string): Promise<ThreadSummary> {
+  return dataOf(apiClient.POST("/api/factory/tasks/{task_id}/questions", { params: taskPath(id) })) as Promise<ThreadSummary>
 }
 
 /** The task's preview, null when none was started. */

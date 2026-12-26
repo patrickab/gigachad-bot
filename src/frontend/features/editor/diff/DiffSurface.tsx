@@ -1,4 +1,5 @@
-// The diff view itself: the changed files in a sidebar card beside per-file diff sections with review comments.
+// The diff view itself: the changed files beside per-file diff sections with review comments.
+// - While it shows, the files take over the app's sidebar (components/ui/SidebarTakeover); where there is none they lie in a card beside the diff
 // - ./DiffViewer (a folder) and ./BranchDiff (a branch) feed it files and a review; only the folder diff adds editing and a footer
 // - Undefined `files` means no file list was read: pending notes are then not reported as "no longer in diff"
 // - `files` keeps its identity while unchanged, the memoized tree relies on it
@@ -6,16 +7,21 @@
 // - Built from ./FileSection, ./ReviewAnnotations, ./diffTree and the scroll and layout hooks beside it
 "use client"
 
-import { useCallback, useRef, type ReactNode } from "react"
+import { useCallback, useRef, useState, type ReactNode } from "react"
+import { ListTree } from "lucide-react"
+import { PassageActions } from "@/components/content/passages/PassageActions"
+import type { AskProps } from "@/components/content/passages/Passages"
+import { wholeWords } from "@/components/content/passages/shownText"
 import { useColumnWidth } from "@/components/ui/columnResize"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { SelectionBubble } from "@/components/ui/SelectionBubble"
-import { SIDEBAR_CARD_CLASS } from "@/components/ui/SidePanel"
+import { SIDEBAR_CARD_CLASS, SidePanelScroll } from "@/components/ui/SidePanel"
+import { SidebarTakeoverContent, useSidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
+import { useTabActive } from "@/contexts/TabContext"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { cn, isModKey } from "@/lib/utils"
-import { selectedComment } from "./diffSelection"
+import { selectedComment, type SelectedComment } from "./diffSelection"
 import { ChangedFiles, ChangeSummary } from "./diffTree"
 import { FileSection } from "./FileSection"
 import type { ReviewNote } from "./review"
@@ -43,6 +49,13 @@ export interface DiffReview {
   patches: Record<string, FilePatch>
 }
 
+/** What the ask card gets for selected code; `path` names the file. */
+function askedPassage({ anchor, bounds, lines }: SelectedComment): AskProps["passage"] {
+  const text = anchor.selectedText ?? anchor.lineText
+  const name = anchor.side === "old" ? `${anchor.path} before the change` : anchor.path
+  return { document: { key: anchor.path, name, isReadable: anchor.side === "new" }, text, lines, bounds, anchor: { quote: text, before: "", after: "", at: 0, hash: "" } }
+}
+
 /** Editing files from the diff; while a file opens or is edited, file selection is blocked. */
 export interface DiffEditing {
   isEditable: (file: DiffSurfaceFile) => boolean
@@ -64,16 +77,18 @@ function Placeholder({ children }: { children: string }) {
  *
  * - `files` is undefined until a listing was read; `unavailable` says why there is no diff to read
  * - `root` names the folder or branch in the tree's label
- * - Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
+ * - Selected code offers a question (`renderAsk`) and a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
  */
-export function DiffSurface({ files, root, review, unavailable, editing, footer }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
   unavailable?: string
   editing?: DiffEditing
   footer?: ReactNode
+  /** Answers a question about selected code, absent where nobody does. */
+  renderAsk?: (props: AskProps) => ReactNode
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
   const shown = files ?? NO_FILES
@@ -87,6 +102,23 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer 
   const { notesByPath, draft, setDraft, actions, patches } = review
   const { selected: selectionAction, clear: clearSelectionAction } = useSelectionAction(scrollContainer, (container) => selectedComment(container, patches), { live: true })
 
+  const isTabActive = useTabActive()
+  const surface = useRef<HTMLDivElement>(null)
+  const claim = useSidebarTakeover(surface, isTabActive)
+  const [asked, setAsked] = useState<SelectedComment | null>(null)
+  /** The selected code grown to whole words; the selection is given up for the card or note opened on it. */
+  const takeSelection = (seen: SelectedComment): SelectedComment => {
+    const selection = window.getSelection()
+    if (selection && selection.rangeCount > 0) {
+      const { startContainer, startOffset, endContainer, endOffset } = wholeWords(selection.getRangeAt(0))
+      selection.setBaseAndExtent(startContainer, startOffset, endContainer, endOffset)
+    }
+    const taken = (scrollContainer.current && selectedComment(scrollContainer.current, patches)) ?? seen
+    clearSelectionAction()
+    selection?.removeAllRanges()
+    return taken
+  }
+
   const activePath = editedPath ?? (shown.some((file) => file.path === selected) ? selected : shown[0]?.path ?? null)
   const clearEditError = editing?.clearError
   const selectFile = useCallback((path: string) => {
@@ -97,20 +129,30 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer 
 
   const placeholder = unavailable ?? (!files ? "Loading changes" : files.length === 0 ? "No changes" : null)
 
-  return <div className="flex h-full">
-    <nav aria-label="Changed files" className={cn("mb-3 ml-3 flex w-72 shrink-0 flex-col border border-divider/50", SIDEBAR_CARD_CLASS)}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-        {shown.length > 0 && <ChangeSummary files={shown} />}
-        <ChangedFiles files={shown} activePath={activePath} onSelect={selectFile} root={root} notesByPath={notesByPath} />
-        {files && [...notesByPath].filter(([path]) => !files.some((file) => file.path === path)).map(([path, missingNotes]) => <div key={path} className="mt-3">
-          <p className="truncate px-1 text-xs text-ink-faint">{path} · no longer in diff</p>
-          <Annotations notes={missingNotes} draft={draft} showNewDraft={false} outdated actions={actions} className="pl-1" />
-        </div>)}
-      </div>
-      {footer}
-    </nav>
+  const sidebar = <>
+    <SidePanelScroll hasTopLine={claim !== null} className="px-2 py-3">
+      {shown.length > 0 && <ChangeSummary files={shown} />}
+      <ChangedFiles files={shown} activePath={activePath} onSelect={selectFile} root={root} notesByPath={notesByPath} hidesLabel={claim !== null} />
+      {files && [...notesByPath].filter(([path]) => !files.some((file) => file.path === path)).map(([path, missingNotes]) => <div key={path} className="mt-3">
+        <p className="truncate px-1 text-xs text-ink-faint">{path} · no longer in diff</p>
+        <Annotations notes={missingNotes} draft={draft} showNewDraft={false} outdated actions={actions} className="pl-1" />
+      </div>)}
+    </SidePanelScroll>
+    {footer}
+  </>
+
+  return <div ref={surface} className="flex h-full">
+    {claim
+      ? <SidebarTakeoverContent claim={claim} title="Changes" detail={root}>
+        <nav aria-label="Changed files" className="flex min-h-0 flex-1 flex-col">{sidebar}</nav>
+      </SidebarTakeoverContent>
+      : <nav aria-label="Changed files" className={cn("mb-3 ml-3 flex w-72 shrink-0 flex-col border border-divider/50", SIDEBAR_CARD_CLASS)}>{sidebar}</nav>}
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex h-7 shrink-0 items-center gap-3 px-3 text-[10px] text-ink-faint">
+        {claim && !(claim.isOpen && claim.isCovering) && <button type="button" onClick={() => claim.show({ isOpen: true, isCovering: true })}
+          className={cn("flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-ink-muted transition-colors hover:bg-hover hover:text-ink", FOCUS_RING)}>
+          <ListTree aria-hidden className="h-3 w-3" />Changed files
+        </button>}
         <span className="min-w-0 flex-1 truncate">{activePath ?? ""}</span>
         {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass={cn("rounded px-1.5 py-0.5 capitalize", FOCUS_RING)} activeClass="text-ink" inactiveClass="hover:text-ink" />}
       </div>
@@ -141,15 +183,12 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer 
             />)}
           </div>}
       </div>
-      {selectionAction && !isEditing && <SelectionBubble
+      {selectionAction && !isEditing && !asked && isTabActive && <PassageActions
         bounds={selectionAction.bounds}
-        label="Add comment to selection"
-        onActivate={() => {
-          setDraft({ anchor: selectionAction.anchor, noteId: null, comment: "" })
-          clearSelectionAction()
-          window.getSelection()?.removeAllRanges()
-        }}
+        onAsk={renderAsk && (() => setAsked(takeSelection(selectionAction)))}
+        onComment={() => setDraft({ anchor: takeSelection(selectionAction).anchor, noteId: null, comment: "" })}
       />}
+      {asked && renderAsk?.({ passage: askedPassage(asked), isHidden: !isTabActive, onClose: () => setAsked(null) })}
     </div>
   </div>
 }

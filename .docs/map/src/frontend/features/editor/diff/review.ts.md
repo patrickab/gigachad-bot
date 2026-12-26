@@ -51,7 +51,7 @@ Facts:
 | [`ReviewNote`](#interface-ReviewNote) | interface | ×6 | ×17 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
 | [`ReviewSide`](#interface-ReviewSide) | type | ×3 | ×4 |  | `src/frontend/features/editor/diff/review.ts:9` |
 | [`NoteAnchor`](#interface-NoteAnchor) | interface | ×2 | ×2 | Original line identity and quoted diff context. | `src/frontend/features/editor/diff/review.ts:12-22` |
-| [`anchorAt`](#interface-anchorAt) | function | ×2 | ×2 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
+| [`anchorAt`](#interface-anchorAt) | function | ×2 | ×3 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
 | [`locateNote`](#interface-locateNote) | function | ×2 | ×3 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
 | [`formatReview`](#interface-formatReview) | function | ×1 | ×1 | Format current locations and context, explicitly marking unresolved original locations. | `src/frontend/features/editor/diff/review.ts:92-106` |
 | [`useReviewNotes`](#interface-useReviewNotes) | function | ×1 | ×1 | Persist pending notes per worktree across remounts and reloads. | `src/frontend/features/editor/diff/review.ts:125-136` |
@@ -85,7 +85,7 @@ Original line identity and quoted diff context.
 
 <a id="interface-anchorAt"></a>
 
-**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:34-45` · function · ×2 files · ×2 uses
+**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:34-45` · function · ×2 files · ×3 uses
 
 ```ts
 export function anchorAt(path: string, lines: PatchLine[], index: number, side: ReviewSide): NoteAnchor | null

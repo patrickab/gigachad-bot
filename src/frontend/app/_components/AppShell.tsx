@@ -16,6 +16,7 @@ import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/fea
 import { piDraftKey } from "@/features/pi/composerInput"
 import { MemoryViewerProvider } from "@/features/memory/MemoryViewerContext"
 import { openSnapView, snapViewKind } from "@/components/ui/snap-view/defineSnapView"
+import { uncoverSidebar } from "@/components/ui/SidebarTakeover"
 import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
 import { SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { SnapWindows } from "@/components/ui/snap-view/SnapWindows"
@@ -138,6 +139,7 @@ export function AppShell() {
   const showInSidebar = useCallback(({ id }: Pick<OpenView, "id">) => {
     dockView(id, SIDEBAR_DOCK)
     setSidebarCollapsed(false)
+    uncoverSidebar()
   }, [setSidebarCollapsed])
 
   /** Show a stored canvas where it is open already (a tab, a side panel, the sidebar or a window), else in a new window. */

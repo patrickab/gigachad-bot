@@ -9,7 +9,7 @@ export function lastLineBounds(range: Range): DOMRect {
 }
 
 /**
- * The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
+ * The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`.
  *
  * - Captured on pointer or key release inside the container
  * - Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value

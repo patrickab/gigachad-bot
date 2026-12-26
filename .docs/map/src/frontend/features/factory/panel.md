@@ -45,6 +45,7 @@
 ## Imports from
 
 - [`src/frontend/components/content/`](../../components/content.md)
+- [`src/frontend/components/content/passages/`](../../components/content/passages.md)
 - [`src/frontend/components/diagram/`](../../components/diagram.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../../components/ui/file-tree.md)
@@ -71,6 +72,7 @@
 | [`AgentWindowContext`](panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`FACTORY_TAB_ID`](panel/factoryTab.ts.md#interface-FACTORY_TAB_ID) | constant | ×1 | ×1 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
 | [`OpenAgentWindow`](panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/agentWindow.ts:8` |
+| [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, as the factory selected and computed it. | `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` |
 
@@ -105,6 +107,14 @@ The panel's pinned tab in the file panel.
 ```ts
 export type OpenAgentWindow
 ```
+
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface PlanDiscussion
+```
+
+The chat beside the document: who gets its comments, and how a question about it is answered.
 
 **`SessionFactory`** · `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` · interface · ×1 files · ×5 uses
 

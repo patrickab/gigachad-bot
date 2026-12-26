@@ -45,12 +45,13 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](useSkillCommands.ts.md)
+- [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piDraftKey`](#interface-piDraftKey) | function | ×6 | ×8 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/pi/composerInput.ts:23-25` |
+| [`piDraftKey`](#interface-piDraftKey) | function | ×7 | ×9 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/pi/composerInput.ts:23-25` |
 | [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×3 | What a Pi composer send means, and the composer's `/` (commands), `$` (skills) and `@` (files) suggestions. | `src/frontend/features/pi/composerInput.ts:17-20` |
 | [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` or `$` token is highlighted for: builtins, Pi's commands, skills as `skill:&lt;name>`, plus `reload`. | `src/frontend/features/pi/composerInput.ts:44-46` |
 | [`composerAction`](#interface-composerAction) | function | ×1 | ×3 | The action of a send of `sent` with `chipTexts` staged. | `src/frontend/features/pi/composerInput.ts:57-67` |
@@ -62,7 +63,7 @@ Facts:
 
 <a id="interface-piDraftKey"></a>
 
-**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:23-25` · function · ×6 files · ×8 uses
+**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:23-25` · function · ×7 files · ×9 uses
 
 ```ts
 export function piDraftKey(sessionKey: string): string

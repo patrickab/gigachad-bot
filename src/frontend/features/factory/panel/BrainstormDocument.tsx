@@ -6,12 +6,16 @@
 // - Every editable piece is a card component of ./BrainstormCards with the caller's `actions`, so its refusal lands on the card id
 // - Points and feedback are read only; tab, drafts and scroll survive a re-read since nothing here is keyed by the answer
 // - The tab panel is keyed by its tab: an open editor ends with its tab, or its draft would be saved into the next specification
+// - Selected text can be asked about or commented on (`Passages`) when the caller names the chat (`discussion`); each tab is a
+//   document of its own, named by its record's id, which the chat's agent can look up
 // Consumes ./brainstormDocument (model, headings) and ./BrainstormCards (record pieces); FactorySidebar.tsx renders it.
 "use client"
 
-import { useId, type ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { Check } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { Passages, type AskProps } from "@/components/content/passages/Passages"
+import { passageText } from "@/components/content/passages/passageText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import type { BrainstormDecision, BrainstormPoint, BrainstormItem } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
@@ -28,6 +32,21 @@ import {
 import type { CardReference, QuestionLine, SpecificationLine, WaveLine } from "./brainstormOverview"
 
 const OUTLINE_LINK_CLASS = "rounded text-left text-ink-muted hover:text-ink hover:underline underline-offset-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+
+/** The chat beside the document: who gets its comments, and how a question about it is answered. */
+export interface PlanDiscussion {
+  /** Its composer's `commentStore` recipient. */
+  recipient: string
+  renderAsk: (props: AskProps) => ReactNode
+}
+
+/** How the chat's agent knows the shown page: the record's id is what its brainstorm tool takes. */
+function pageOf({ card }: BrainstormDocumentModel, specification: SpecificationLine | null) {
+  const [key, name] = specification === null
+    ? [card.id, `the ${card.kind} "${card.title}" (${card.id})`]
+    : [specification.specification.id, `the specification "${specification.specification.title ?? ""}" (${specification.specification.id}) of the plan "${card.title}"`]
+  return { key, name, isReadable: false }
+}
 
 /** Section contents by key; a key the tab's headings leave out is never asked for. */
 type SectionContents = Partial<Record<DocumentSectionKey, ReactNode>>
@@ -202,14 +221,18 @@ function SpecificationTabs({ document, tab, onSelectTab, idPrefix, panelId }: {
 }
 
 /** The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. */
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions }: {
+export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, discussion = null, isShown = true }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
   refusal: string | null
   onDismissRefusal: () => void
   actions: OverviewActions
+  discussion?: PlanDiscussion | null
+  /** Whether the panel is in sight: the cards at its passages hide with it. */
+  isShown?: boolean
 }) {
+  const [page, setPage] = useState<HTMLElement | null>(null)
   const idPrefix = useId()
   const { card } = document
   const shownTab = resolvedTab(document, tab)
@@ -222,6 +245,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
     : specificationContents(shownSpecification, actions)
   const headingId = (key: DocumentSectionKey) => `${idPrefix}-heading-${key}`
   const panelId = `${idPrefix}-panel`
+  const pageDocument = pageOf(document, shownSpecification)
   const jumpTo = (key: DocumentSectionKey) =>
     globalThis.document.getElementById(headingId(key))?.scrollIntoView({ block: "start", behavior: "smooth" })
 
@@ -232,7 +256,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
     </section>
   ))
   return (
-    <article aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-2 text-[11px] text-ink-muted">
+    <article ref={setPage} aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-2 text-[11px] text-ink-muted">
       <header className="flex min-w-0 flex-col gap-1">
         <RecordRow entry={recordOf(card)} actions={actions}
           extraButtons={<ParkToggle card={card} actions={actions} />}>
@@ -263,6 +287,12 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
           </div>
         </>
       ) : sections}
+      {page && discussion && (
+        <Passages key={pageDocument.key} root={page} documentKey={pageDocument.key} isShown={isShown} {...discussion} read={(range) => {
+          const text = passageText(range, page)
+          return text === null ? null : { text, document: pageDocument }
+        }} />
+      )}
     </article>
   )
 }

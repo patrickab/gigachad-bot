@@ -60,7 +60,7 @@ import { useUserSetting } from "@/lib/settings/userSettings"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn, describeError } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
-import { BrainstormDocument } from "./BrainstormDocument"
+import { BrainstormDocument, type PlanDiscussion } from "./BrainstormDocument"
 import { documentOf, OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { FactoryDocs } from "./FactoryDocs"
 import { FactoryReleaseRow } from "./FactoryRelease"
@@ -179,7 +179,7 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
  * - Plans: the brainstorm; Analytics: all waves of the machine, or one; Docs: the agents' view of the brainstorm repo's map; each says so
  *   when it has nothing to show
  */
-export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
+export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null, discussion = null }: {
   factory: FactoryPanelContent
   /** The factory session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. */
   origin?: string | null
@@ -188,6 +188,8 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   revealKey?: string | null
   /** Why the panel is not up to date, shown above the tabs. */
   error?: string | null
+  /** The chat beside the panel, which a document's selected text is discussed with. */
+  discussion?: PlanDiscussion | null
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const tabIdPrefix = useId()
@@ -234,7 +236,7 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.
             ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} origin={origin} scrollerRef={scroller}
-              shownOwnerIds={planScope === "local" ? ownIds : null} view={planView} isShown={isPlansShown} />
+              shownOwnerIds={planScope === "local" ? ownIds : null} view={planView} isShown={isPlansShown} discussion={discussion} />
             : <EmptyTabNote>This session has no brainstorm.</EmptyTabNote>}
           <DecidedForYouSection origin={origin} isShown={isPlansShown} />
         </FactoryTabPanel>
@@ -342,7 +344,7 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
  * The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way back in their place.
  * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
  */
-export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, view = "tree", isShown = true }: {
+export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, view = "tree", isShown = true, discussion = null }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
@@ -353,6 +355,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   view?: PlanView
   /** False while mounted but hidden: the brainstorm, the fast-lane tasks and the open asks are then not read. */
   isShown?: boolean
+  discussion?: PlanDiscussion | null
 }) {
   const openAgentWindow = useAgentWindow()
   const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
@@ -513,7 +516,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
       {openTarget !== null && openDocument !== null && (
         <BrainstormDocument key={openTarget.documentId} document={openDocument} tab={openTarget.tab}
           onSelectTab={(tab) => setOpenTarget({ ...openTarget, tab })} refusal={refusalsByCardId[openTarget.documentId] ?? null}
-          onDismissRefusal={() => setRefusal(openTarget.documentId, null)} actions={actionsFor(openDocument.card)} />
+          onDismissRefusal={() => setRefusal(openTarget.documentId, null)} actions={actionsFor(openDocument.card)} discussion={discussion} isShown={isShown} />
       )}
       {isListShown && (
         <div className="flex min-w-0 flex-col gap-3 pt-1">

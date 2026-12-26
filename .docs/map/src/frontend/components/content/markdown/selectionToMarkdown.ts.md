@@ -13,7 +13,7 @@ Copy as markdown: turns a selection in rendered markdown back into its source, f
 ## Imported by
 
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
-- [`src/frontend/features/conversation/answerPassage.ts`](../../../features/conversation/answerPassage.ts.md)
+- [`src/frontend/components/content/passages/passageText.ts`](../passages/passageText.ts.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces

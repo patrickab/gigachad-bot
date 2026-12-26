@@ -1,7 +1,7 @@
 import { anchorAt, type NoteAnchor, type ReviewSide } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
-export type SelectedComment = { anchor: NoteAnchor; bounds: DOMRect }
+export type SelectedComment = { anchor: NoteAnchor; bounds: DOMRect; lines: { start: number; end: number } }
 
 /** Capture code only, excluding gutters and comments, within one file and split-view side. */
 export function selectedComment(container: HTMLElement, patches: Record<string, FilePatch>): SelectedComment | null {
@@ -17,6 +17,7 @@ export function selectedComment(container: HTMLElement, patches: Record<string, 
   const lines = patches[path]?.lines
   if (!lines) return null
   const text: string[] = []
+  let firstCode: HTMLElement | null = null
   let lastCode: HTMLElement | null = null
   let bounds: DOMRect | null = null
   for (const code of start.closest("section")!.querySelectorAll<HTMLElement>("[data-diff-code]")) {
@@ -29,6 +30,7 @@ export function selectedComment(container: HTMLElement, patches: Record<string, 
     const blankInside = code.textContent === "" && range.compareBoundaryPoints(Range.START_TO_START, part) < 0 && range.compareBoundaryPoints(Range.END_TO_END, part) > 0
     if (selected || blankInside) {
       text.push(selected)
+      firstCode ??= code
       lastCode = code
       const rectangle = part.getBoundingClientRect()
       bounds = rectangle.height > 0 ? rectangle : code.getBoundingClientRect()
@@ -38,5 +40,7 @@ export function selectedComment(container: HTMLElement, patches: Record<string, 
   if (!selectedText.trim() || !lastCode || !bounds) return null
   const anchor = anchorAt(path, lines, Number(lastCode.dataset.index), lastCode.dataset.side as ReviewSide)
   if (!anchor) return null
-  return { anchor: { ...anchor, selectedText }, bounds }
+  // The two sides count their lines apart: a selection across them is named by its last line
+  const first = firstCode?.dataset.side === lastCode.dataset.side ? anchorAt(path, lines, Number(firstCode?.dataset.index), anchor.side) : null
+  return { anchor: { ...anchor, selectedText }, bounds, lines: { start: first?.line ?? anchor.line, end: anchor.line } }
 }

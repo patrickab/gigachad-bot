@@ -25,11 +25,13 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../../../components/ui/file-tree/useFileTree.ts.md)
 - [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -40,23 +42,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChangeSummary`](#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, then added and removed lines. | `src/frontend/features/editor/diff/diffTree.tsx:84-90` |
-| [`ChangedFiles`](#interface-ChangedFiles) | constant | ×1 | ×1 | Memoized: renders again only when a prop changes, so arriving patches skip the tree. | `src/frontend/features/editor/diff/diffTree.tsx:76-81` |
-| [`LineCountLabel`](#interface-LineCountLabel) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:23-28` |
+| [`ChangeSummary`](#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, added and removed lines, and a bar of their shares. | `src/frontend/features/editor/diff/diffTree.tsx:116-129` |
+| [`ChangedFiles`](#interface-ChangedFiles) | constant | ×1 | ×1 | Memoized: renders again only when a prop changes, so arriving patches skip the tree. | `src/frontend/features/editor/diff/diffTree.tsx:83-113` |
+| [`LineCountLabel`](#interface-LineCountLabel) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:30-35` |
 
 <a id="interface-ChangeSummary"></a>
 
-**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:84-90` · function · ×1 files · ×1 uses
+**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:116-129` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChangeSummary({ files }: { files: ChangedFile[] })
 ```
 
-Pull-request style totals: changed files, then added and removed lines.
+Pull-request style totals: changed files, added and removed lines, and a bar of their shares.
 
 <a id="interface-ChangedFiles"></a>
 
-**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:76-81` · constant · ×1 files · ×1 uses
+**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:83-113` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChangedFiles
@@ -66,7 +68,7 @@ Memoized: renders again only when a prop changes, so arriving patches skip the t
 
 <a id="interface-LineCountLabel"></a>
 
-**`LineCountLabel`** · `src/frontend/features/editor/diff/diffTree.tsx:23-28` · function · ×1 files · ×1 uses
+**`LineCountLabel`** · `src/frontend/features/editor/diff/diffTree.tsx:30-35` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LineCountLabel({ counts }: { counts: LineCounts })

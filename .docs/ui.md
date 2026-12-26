@@ -14,6 +14,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).
+  - A view with a navigation of its own (the diff's changed files) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. An arrow leads back to the app's navigation, and the user's open or shut sidebar returns with it.
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 
 ## Hints

@@ -38,7 +38,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                 | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |
 | [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                         | Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click. |
 | [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)             | The top bar button that switches a conversation between its set column width and the full pane width. |
-| [`answerPassage.ts`](conversation/answerPassage.ts.md)                 | The selected passage of an answer in a conversation, for `Passages`: Markdown, with formulas and code as their source. |
+| [`answerPassage.ts`](conversation/answerPassage.ts.md)                 | The selected passage of an answer in a conversation, for `Passages`. |
 | [`attachments.ts`](conversation/attachments.ts.md)                     | What the message box and message views do with an attachment: re-reading a live reference from its source and saving… |
 | [`useAttachmentLabel.ts`](conversation/useAttachmentLabel.ts.md)       | The name an attachment is shown under, on chips, message tiles and previews. |
 | [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)         | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
@@ -46,7 +46,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
-- [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
 - [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
@@ -87,6 +86,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`CompleteDraft`](conversation/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×2 | ×2 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
+| [`REPLY`](conversation/answerPassage.ts.md#interface-REPLY) | constant | ×2 | ×2 | Every answer of a conversation is one document: the agent wrote them and finds the quote. | `src/frontend/features/conversation/answerPassage.ts:7` |
 | [`RowFigures`](conversation/tools/RowFigures.tsx.md#interface-RowFigures) | function | ×2 | ×2 | Both cells stand in every row, also empty, so the figures of all rows align. | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` |
@@ -98,7 +98,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`isImageAttachment`](conversation/attachments.ts.md#interface-isImageAttachment) | function | ×2 | ×5 |  | `src/frontend/features/conversation/attachments.ts:6-8` |
 | [`liveReferencePaths`](conversation/attachments.ts.md#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/conversation/attachments.ts:17-19` |
 | [`moveComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×2 | Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` |
-| [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer; a triple click's range may end at the start of whatever… | `src/frontend/features/conversation/answerPassage.ts:26-37` |
+| [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:10-14` |
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier… | `src/frontend/features/conversation/useTextHighlights.ts:104-109` |
 | [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:117-121` |
 | [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` |
@@ -281,6 +281,14 @@ export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: s
 
 A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first.
 
+**`REPLY`** · `src/frontend/features/conversation/answerPassage.ts:7` · constant · ×2 files · ×2 uses
+
+```ts
+export const REPLY
+```
+
+Every answer of a conversation is one document: the agent wrote them and finds the quote.
+
 **`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -393,13 +401,13 @@ export function moveComposerDraft(from: string, to: string): void
 
 Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file.
 
-**`readAnswerPassage`** · `src/frontend/features/conversation/answerPassage.ts:26-37` · function · ×2 files · ×2 uses
+**`readAnswerPassage`** · `src/frontend/features/conversation/answerPassage.ts:10-14` · function · ×2 files · ×2 uses
 
 ```ts
 export function readAnswerPassage(range: Range): ReadPassage | null
 ```
 
-`range`, the current selection, when it lies in one answer; a triple click's range may end at the start of whatever follows it.
+`range`, the current selection, when it lies in one answer.
 
 **`scrollToRange`** · `src/frontend/features/conversation/useTextHighlights.ts:104-109` · function · ×2 files · ×2 uses
 
