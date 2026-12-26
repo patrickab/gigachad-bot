@@ -4,6 +4,8 @@
  * entries with the file's path, and `plans.report` where the details are (`stats/plan-report.ts`).
  * - A plan lands more than once: nothing of the waves an earlier landing covered appears again, so a later landing's
  *   notice stays short; the landing hands down which waves it covers (`LandingScope`)
+ * - `landPlanStore` is the one place that binds this card and the plan's report to a landing (`finishPlan`), for
+ *   `plans.finish` and the wave runner alike: both lie above plan
  */
 import { card, type FactoryCard } from "../base/card.ts";
 import { git } from "../base/git.ts";
@@ -11,12 +13,15 @@ import { runCommand } from "../base/run.ts";
 import { FactoryError, short, toCents } from "../base/util.ts";
 import { cost } from "../agents/metrics.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
-import type { LandingScope } from "../plan/plan-landing.ts";
+import { finishPlan, type LandingScope, type LandPlanStore } from "../plan/plan-landing.ts";
 import { ownerNotesPath } from "../plan/owner-notes.ts";
 import { planPoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { planView } from "../plan/plan-views.ts";
-import { orchestratorClosing, waveDecisions, waveReport } from "../stats/plan-report.ts";
+import { orchestratorClosing, waveDecisions, waveReport, writePlanReport } from "../stats/plan-report.ts";
+
+/** Lands one store of a plan (`finishPlan`), with the plan's report and landing card. */
+export const landPlanStore: LandPlanStore = (plan, { origin, env }) => finishPlan(plan, { origin, env, writePlanReport, planCard });
 
 /** The plan's landing card for the supervisor; no wave tag or id. */
 export async function planCard(store: string, scope: LandingScope): Promise<FactoryCard> {

@@ -22,6 +22,7 @@ import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
 import { readColdResumes, recordColdResumes, type ColdResumeItem } from "./cold-resumes.ts";
 import { insightsOf, insightWaveOf } from "./insights.ts";
+import { BYTES_PER_GIB, orUnknown, UNKNOWN, unmeasuredText } from "./insights-machine.ts";
 import { planSpecifications } from "../plan/plan-store.ts";
 import { planStageFields, planStageText, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
 import { planPoints, type Point } from "../plan/plan-points.ts";
@@ -439,19 +440,17 @@ function mapMarkdown(map: MapReport | undefined): string[] {
 
 // The machine section
 
-const UNKNOWN = "unknown";
 /** The cell of a figure that does not apply: nothing ran it could be of. */
 const NOTHING = "-";
 
-const textOf = (value: number | null, format: (value: number) => string) => (value === null ? UNKNOWN : format(value));
 const secondsText = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 /** Below a minute in seconds: `duration` would show it as 0m. */
 const timeText = (ms: number) => (ms < 60_000 ? secondsText(ms) : duration(ms));
-const memoryText = (bytes: number) => `${(bytes / 2 ** 30).toFixed(2)} GiB`;
+const memoryText = (bytes: number) => `${(bytes / BYTES_PER_GIB).toFixed(2)} GiB`;
 const shareText = (share: number) => `${(share * 100).toFixed(1)}%`;
-const spreadText = ({ median, p95 }: Spread, format: (value: number) => string) => `${textOf(median, format)} / ${textOf(p95, format)}`;
-const cpuText = ({ cpuUserMs, cpuSystemMs }: Pick<MachineUsage, "cpuUserMs" | "cpuSystemMs">) => textOf(sumAll([cpuUserMs, cpuSystemMs]), secondsText);
-const countWithUnmeasured = (count: number, unmeasured: number) => `${count}${unmeasured === 0 ? "" : ` (${unmeasured} unmeasured)`}`;
+const spreadText = ({ median, p95 }: Spread, format: (value: number) => string) => `${orUnknown(median, format)} / ${orUnknown(p95, format)}`;
+const cpuText = ({ cpuUserMs, cpuSystemMs }: Pick<MachineUsage, "cpuUserMs" | "cpuSystemMs">) => orUnknown(sumAll([cpuUserMs, cpuSystemMs]), secondsText);
+const countWithUnmeasured = (count: number, unmeasured: number) => `${count}${unmeasuredText(unmeasured)}`;
 
 /** A titled markdown table with its blank lines; nothing without a row. */
 function markdownTable(title: string, columns: readonly string[], rows: readonly (readonly string[])[]): string[] {
@@ -475,8 +474,8 @@ function oneMachineMarkdown({ machine, commands, roles, tasks, waves, stalled, p
     "",
     `- stalled: ${stalledText(shares)}`,
     `- worst span: ${worstSpanText(pressure)}`,
-    `- lowest available memory: ${textOf(lowestMemory, memoryText)}`,
-    `- sampler: ${textOf(recorderCpuMs, secondsText)} CPU over ${plural(samples, "sample")}`,
+    `- lowest available memory: ${orUnknown(lowestMemory, memoryText)}`,
+    `- sampler: ${orUnknown(recorderCpuMs, secondsText)} CPU over ${plural(samples, "sample")}`,
     "",
     ...markdownTable("Commands (cores used and core wait: median / 95th percentile)", ["use", "command", "runs", "runs per hour", "CPU", "cores used", "core wait", "peak memory", "peak processes"], commands.map(commandCells)),
     ...markdownTable("Agents by role", ["role", "launches", "CPU", "peak memory", "peak processes"], Object.entries(roles).map(([role, usage]) => [role, ...usageCells(usage)])),
@@ -488,7 +487,7 @@ function oneMachineMarkdown({ machine, commands, roles, tasks, waves, stalled, p
 type StalledShares = Pick<PressurePoint, "cpuStalledShare" | "heavyCpuStalledShare" | "agentsCpuStalledShare" | "memoryStalledShare">;
 
 function stalledText(shares: StalledShares): string {
-  return `machine ${textOf(shares.cpuStalledShare, shareText)}, heavy commands ${textOf(shares.heavyCpuStalledShare, shareText)}, agents ${textOf(shares.agentsCpuStalledShare, shareText)}, for memory ${textOf(shares.memoryStalledShare, shareText)}`;
+  return `machine ${orUnknown(shares.cpuStalledShare, shareText)}, heavy commands ${orUnknown(shares.heavyCpuStalledShare, shareText)}, agents ${orUnknown(shares.agentsCpuStalledShare, shareText)}, for memory ${orUnknown(shares.memoryStalledShare, shareText)}`;
 }
 
 /** The span in which the machine stalled most, for a core or for memory. */
@@ -497,7 +496,7 @@ function worstSpanText(pressure: readonly PressurePoint[]): string {
   const measured = pressure.filter((point) => point.cpuStalledShare !== null || point.memoryStalledShare !== null);
   const worst = measured.toSorted((first, second) => stalledShare(second) - stalledShare(first))[0];
   if (worst === undefined) return UNKNOWN;
-  return `from ${worst.at}: ${stalledText(worst)}; ${textOf(worst.agentsRunning, String)} agents and ${textOf(worst.heavyCommands, String)} heavy commands at most`;
+  return `from ${worst.at}: ${stalledText(worst)}; ${orUnknown(worst.agentsRunning, String)} agents and ${orUnknown(worst.heavyCommands, String)} heavy commands at most`;
 }
 
 function commandCells(command: CommandInsight): string[] {
@@ -505,12 +504,12 @@ function commandCells(command: CommandInsight): string[] {
     command.use ?? UNKNOWN,
     command.command,
     countWithUnmeasured(command.runs, command.unmeasured),
-    textOf(command.runsPerHour, (runs) => runs.toFixed(2)),
+    orUnknown(command.runsPerHour, (runs) => runs.toFixed(2)),
     cpuText(command),
     spreadText(command.coresUsed, (cores) => cores.toFixed(2)),
     spreadText(command.coreWaitMs, secondsText),
-    textOf(command.memoryPeakBytes, memoryText),
-    textOf(command.pidsPeak, String),
+    orUnknown(command.memoryPeakBytes, memoryText),
+    orUnknown(command.pidsPeak, String),
   ];
 }
 
@@ -521,13 +520,13 @@ function subjectTable(subject: "wave" | "task", rows: readonly { name: string; u
 
 function usageCells({ count, unmeasured, usage }: UsageSum): string[] {
   if (count === 0) return ["0", NOTHING, NOTHING, NOTHING];
-  return [countWithUnmeasured(count, unmeasured), cpuText(usage), textOf(usage.memoryPeakBytes, memoryText), textOf(usage.pidsPeak, String)];
+  return [countWithUnmeasured(count, unmeasured), cpuText(usage), orUnknown(usage.memoryPeakBytes, memoryText), orUnknown(usage.pidsPeak, String)];
 }
 
 function taskTimesMarkdown(taskTimes: readonly TaskTime[], tagOf: (wave: string | null) => string): string[] {
   if (taskTimes.length === 0) return [];
   const nameOf = (time: TaskTime) => `${tagOf(time.wave)} ${time.key}`;
-  const timeCells = (time: TaskTime) => [time.queuedMs, time.modelMs, time.toolsMs, time.testsMs, time.reviewMs].map((ms) => textOf(ms, timeText));
+  const timeCells = (time: TaskTime) => [time.queuedMs, time.modelMs, time.toolsMs, time.testsMs, time.reviewMs].map((ms) => orUnknown(ms, timeText));
   return [
     "### Task times",
     "",
@@ -539,8 +538,8 @@ function taskTimesMarkdown(taskTimes: readonly TaskTime[], tagOf: (wave: string 
   ];
 }
 
-const roundCpuText = ({ agentCpuMs, commandCpuMs }: Pick<TaskRound, "agentCpuMs" | "commandCpuMs">) => `agent CPU ${textOf(agentCpuMs, secondsText)}, command CPU ${textOf(commandCpuMs, secondsText)}`;
-const costText = (cost: number | null) => `cost ${textOf(cost, dollars)}`;
+const roundCpuText = ({ agentCpuMs, commandCpuMs }: Pick<TaskRound, "agentCpuMs" | "commandCpuMs">) => `agent CPU ${orUnknown(agentCpuMs, secondsText)}, command CPU ${orUnknown(commandCpuMs, secondsText)}`;
+const costText = (cost: number | null) => `cost ${orUnknown(cost, dollars)}`;
 
 function roundsText({ rounds, discarded }: TaskTime): string {
   if (rounds.length === 0) return `rounds ${UNKNOWN}`;

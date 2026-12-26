@@ -131,6 +131,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 - `commitMessage {id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
 - `rename`: `git branch -m`
 - `release`: commits open work, frees the slot; the branch stays until the target has its commits
+- `actions` of its view: what its state accepts now, by the one check every step throws (`workspaceRefusal` in `src/workspace/workspaces.ts`)
 - Only a landing or `release` ends it, never its age
 - `tasks.wait {workspaces}` waits for a land or review; it, `get` and `list` resume an interrupted one
 - Board: `workspaces` of `waves.list` (`VIEWS.md`)

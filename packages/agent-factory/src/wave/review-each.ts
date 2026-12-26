@@ -30,6 +30,7 @@ import { join } from "node:path";
 import { compose, type ContextInputs } from "../agents/context-launcher.ts";
 import { deliveredUses, taskMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { readFile } from "node:fs/promises";
 import { contractsByStability, readContract, stampOf, type ContractFacts } from "./contracts.ts";
@@ -143,9 +144,9 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const sessionId = taskId ?? fold.id;
   // The wave's base: the same role prompt at every review of the session.
   const { prompts } = await loadTaskFiles(deps.exec, fold.repo, fold.base);
-  const values: Record<string, string> = { FACTORY_REVIEW_WAVE: fold.id };
-  if (taskId !== null) values.FACTORY_REVIEW_TASK = taskId;
-  if (fold.plan !== null) values.FACTORY_REVIEW_PLAN = fold.plan;
+  const values: Record<string, string> = { [AGENT_VALUE.reviewWave]: fold.id };
+  if (taskId !== null) values[AGENT_VALUE.reviewTask] = taskId;
+  if (fold.plan !== null) values[AGENT_VALUE.reviewPlan] = fold.plan;
   // DECISION GATE: Wave reviewer tier and model: factory, the `reviewer` role tier of the settings stored with the wave; no thinking level (Pi default)
   const settings = resolveSettings([fold.overrides]);
   const tier = roleTier(settings, "reviewer");

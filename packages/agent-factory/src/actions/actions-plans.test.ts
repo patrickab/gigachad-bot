@@ -9,7 +9,9 @@ import { ANSWER_VERSIONS, type PlanAnswer } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import { caseTests, failure, registeredRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseTests, failure } from "../base/base-test-kit.ts";
+import { useCoreFixture } from "../task/core-test-kit.ts";
+import { registeredRepo } from "./actions-test-kit.ts";
 
 useCoreFixture();
 const test = caseTests();

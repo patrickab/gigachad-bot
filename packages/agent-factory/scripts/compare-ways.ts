@@ -30,7 +30,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { AgentSession } from "../src/agents/agent-contexts.ts";
 import type { WaveView } from "../src/answers.ts";
-import type { PiEvent } from "../src/pool/launch-record.ts";
+import type { PiEvent } from "../src/base/pi-events.ts";
 
 /** The commit before the first of the trial's changes landed. */
 const BASE_COMMIT = "e5b8cd7e3";
@@ -850,12 +850,12 @@ async function pruneProbe(trial: Trial): Promise<ProbeRecords> {
 
 /** One orchestrator turn that sends `ORDER_CALLS` for the queued wave `waveId` in one message. */
 async function orderTurn(home: string, waveId: string): Promise<OrderTurn> {
-  const { ORCHESTRATOR_PLAN_ENV, ORCHESTRATOR_WAVE_ENV } = await import("../src/wave/orchestrator.ts");
+  const { AGENT_VALUE } = await import("../src/base/agent-values.ts");
   const { readContract } = await import("../src/wave/contracts.ts");
   const { agentSessionEntries } = await import("../src/agents/thread-transcript.ts");
   const { sessionUsage } = await import("../src/agents/metrics.ts");
 
-  const values = { [ORCHESTRATOR_PLAN_ENV]: ORDER_PLAN, [ORCHESTRATOR_WAVE_ENV]: waveId };
+  const values = { [AGENT_VALUE.orchestratorPlan]: ORDER_PLAN, [AGENT_VALUE.orchestratorWave]: waveId };
   const { session } = await withProbeRole(home, "orchestrator", values, (turn) => {
     const directions = [
       "This tests your tools. Plan, orchestrate and check nothing else. Do exactly this:",
@@ -943,7 +943,7 @@ type ReviewedDiff = { uses: ToolUse[]; code: string; stated: string; patchChars:
 
 /** One reviewer turn on a diff that is in no file of its folder, so only `read_diff` tells its code. */
 async function reviewDiff(home: string): Promise<ReviewedDiff> {
-  const { REVIEW_DIFF_ENV } = await import("../src/task/reviewer.ts");
+  const { AGENT_VALUE } = await import("../src/base/agent-values.ts");
   const { agentSessionEntries } = await import("../src/agents/thread-transcript.ts");
   const { sessionUsage } = await import("../src/agents/metrics.ts");
 
@@ -951,7 +951,7 @@ async function reviewDiff(home: string): Promise<ReviewedDiff> {
   const diff = largeDiff(code);
   const diffFile = join(home, "probe-diff.json");
   writeFileSync(diffFile, JSON.stringify(diff));
-  const { answer, session } = await withProbeRole(home, "reviewer", { [REVIEW_DIFF_ENV]: diffFile }, (turn) => {
+  const { answer, session } = await withProbeRole(home, "reviewer", { [AGENT_VALUE.reviewDiff]: diffFile }, (turn) => {
     const directions = [
       "This tests your tools. It is no review: judge and check nothing. Do exactly this:",
       "1. Call read_diff once, without `paths`.",

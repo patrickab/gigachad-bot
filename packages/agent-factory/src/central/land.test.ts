@@ -5,7 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
+import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { COMMITS_REF, landingOf, makeCentralWithWork } from "./central-test-kit.ts";
 import { landCentral } from "./land.ts";
 

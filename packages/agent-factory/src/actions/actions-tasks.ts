@@ -45,8 +45,8 @@ import { findWave, listReadableWaves } from "../wave/wave-store.ts";
 import { updateTask } from "../wave/wave-update.ts";
 import { listedTasks, taskView } from "../wave/wave-views.ts";
 import { isWorkspaceRunning, waitForTasks, watchedIds, watchedNothing, watchedTag, watchedWave, type WatchedWorkspaces } from "../wave/wave-wait.ts";
-import { findWorkspace, workspaceView } from "../workspace/workspaces.ts";
-import { resumeWorkspaceJob } from "../workspace/workspace-land.ts";
+import { findWorkspace } from "../workspace/workspaces.ts";
+import { readWorkspace } from "../workspace/workspace-land.ts";
 
 /** A text param that must not be empty. */
 function requiredText(action: string, key: string, value: string): string {
@@ -58,12 +58,7 @@ function requiredText(action: string, key: string, value: string): string {
 /** The workspaces `ids` name (exact ids resolved once); reading one resumes its interrupted land or review first. */
 async function watchedWorkspaces(ids: string[], env: RunnerEnv): Promise<WatchedWorkspaces> {
   const exactIds = await Promise.all(ids.map(async (id) => (await findWorkspace(id)).id));
-  const read = async (id: string) => {
-    const record = await findWorkspace(id);
-    await resumeWorkspaceJob(record, env);
-    return workspaceView(await findWorkspace(id));
-  };
-  return { ids: exactIds, read };
+  return { ids: exactIds, read: (id) => readWorkspace(id, env) };
 }
 
 const TASK_BY_KEY = {

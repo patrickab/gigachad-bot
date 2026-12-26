@@ -2,13 +2,14 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, git, makeRepo, noted, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
-import type { PiEvent, RunEnd } from "../pool/launch-record.ts";
+import { git, noted, until } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
+import type { RunEnd } from "../pool/launch-record.ts";
 import { failingTurn, fakePiPrompt, recoveredError, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
-import { rateLimitError, runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
+import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
@@ -18,23 +19,6 @@ import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
 useCoreFixture();
-
-const assistantEnd = (usage: unknown): PiEvent => ({ type: "message_end", message: { role: "assistant", usage } });
-
-const RATE_LIMIT_MESSAGE = '429 {"type":"error","error":{"type":"rate_limit_error","message":"This request would exceed the rate limit"}}';
-const assistantError = (errorMessage: string): PiEvent => ({ type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage, usage: {} } });
-
-describe("rateLimitError", () => {
-  test.each([
-    ["a 429 error", [assistantError(RATE_LIMIT_MESSAGE)], RATE_LIMIT_MESSAGE],
-    ["a rate_limit_error", [assistantError("rate_limit_error: slow down")], "rate_limit_error: slow down"],
-    ["another error", [assistantError("500 internal")], null],
-    ["a 429 followed by a successful turn", [assistantError(RATE_LIMIT_MESSAGE), assistantEnd({})], null],
-    ["no message_end", [{ type: "agent_start" }], null],
-  ] as const)("%s", (_, events, expected) => {
-    expect(rateLimitError(events)).toBe(expected);
-  });
-});
 
 const HOST_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;

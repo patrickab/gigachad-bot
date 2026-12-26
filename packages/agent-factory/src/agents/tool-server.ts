@@ -73,7 +73,7 @@ export type SupervisorBinding = { session: string; engineSession?: string; works
 export type DeliveryRecord = { session: string; pid: number; start: string };
 
 /**
- * The assignment file shape (`actions/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
+ * The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
  * `factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
  */
 export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string };

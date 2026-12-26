@@ -4,7 +4,8 @@ import { join } from "node:path";
 import type { ReviewPreview } from "../base/config.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { caseDir, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewDeps, type WavePreviewRequest } from "./review-preview.ts";
 
 useCoreFixture();

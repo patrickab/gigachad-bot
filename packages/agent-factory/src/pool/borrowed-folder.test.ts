@@ -4,11 +4,12 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { readRunFacts } from "../base/run-facts.ts";
-import { assignAgentValues, caseDir, git, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
-import { borrowOwner } from "../actions/agent-values.ts";
+import { assignAgentValues, git } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { withBorrowedFolder } from "./borrowed-folder.ts";
 import { acquireSlot, lookPiSlots, type SlotOwner } from "./pi-slots.ts";
+import { borrowOwner } from "./borrowed-folder.ts";
 
 useCoreFixture();
 

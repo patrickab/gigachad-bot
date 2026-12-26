@@ -1,13 +1,14 @@
 /**
  * What one launch of an agent is made of and records.
- * - `recordLaunch`: the run facts (contract run-facts) of one launch, for both launch points (`task/runner.ts`,
- *   `agents/role-child.ts`): its `launch` fact, written before the agent's first turn so the session's later facts find
- *   its wave, its slot_wait and agent spans (a wave's agents only) and the provider events of its event stream. An
- *   event's time `at` counts instead of its arrival
- * - `PiEvent`: one object of an agent's event stream, in Pi's shapes (`agents/thread-transcript.ts`)
+ * - `recordLaunch`: the run facts (contract run-facts) of one launch, called by `agents/thread-launch.ts`: its `launch`
+ *   fact, written before the agent's first turn so the session's later facts find its wave, its slot_wait and agent
+ *   spans (a wave's agents only) and the provider events of its event stream. An event's time `at` counts instead of
+ *   its arrival
  */
 import { join } from "node:path";
 import type { AgentLaunch, AgentType, ProviderEventKind } from "../answers.ts";
+import { isAssistantEnd, RATE_LIMIT_PATTERN, type PiEvent } from "../base/pi-events.ts";
+import { releaseOfPath } from "../base/release-roots.ts";
 import { recordRunFact, type PromptPartInput, type RuntimeSpan } from "../base/run-facts.ts";
 
 export interface Assignment {
@@ -20,8 +21,6 @@ export interface Assignment {
   /** The first user message. */
   message: string;
 }
-
-export type PiEvent = Record<string, unknown>;
 
 export interface RunEnd {
   kind: "settled" | "failed" | "cancelled" | "lost";
@@ -51,7 +50,6 @@ export interface LaunchRecord {
 
 /** A model response that takes longer than this, request to its end, is a `slow_response`. */
 const SLOW_RESPONSE_LIMIT_MS = 180_000;
-export const RATE_LIMIT_PATTERN = /\b429\b|rate[ _-]?limit|too many requests/i;
 const OVERLOAD_PATTERN = /\b529\b|\b503\b|overloaded/i;
 /** Stop reasons of a response that ended as asked; "aborted" is the factory's own cancel, no provider trouble. */
 const NORMAL_STOP_REASONS = new Set(["stop", "toolUse", "aborted"]);
@@ -65,8 +63,8 @@ const FACTORY_ROOT = join(import.meta.dirname, "..", "..");
  * (a monorepo), so git knows no HEAD there.
  */
 function factoryRelease(): string | null {
-  const release = /\/releases\/([0-9a-f]{40})(?:\/|$)/.exec(FACTORY_ROOT);
-  if (release !== null) return release[1];
+  const release = releaseOfPath(FACTORY_ROOT);
+  if (release !== null) return release;
   const head = Bun.spawnSync(["git", "-C", FACTORY_ROOT, "rev-parse", "HEAD"]).stdout.toString().trim();
   return head === "" ? null : head;
 }
@@ -91,8 +89,6 @@ function providerTrouble(event: PiEvent): ProviderTrouble[] {
   if (stopReason !== "error") return [stop];
   return [stop, { kind: errorKind(errorMessage), message: errorMessage, latencyMs: null }];
 }
-
-export const isAssistantEnd = (event: PiEvent): boolean => event.type === "message_end" && (event.message as { role?: string } | undefined)?.role === "assistant";
 
 /**
  * Records the `launch` fact of `assignment` (awaited: call it before the agent's first turn) and the slot wait before it;

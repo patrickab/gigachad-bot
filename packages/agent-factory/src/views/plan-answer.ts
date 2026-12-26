@@ -1,19 +1,19 @@
 /**
- * The answer of `plans.get` (`planAnswer`) and what the plan's views and report share of it: a plan's stage, its waves
+ * The answer of `plans.get` (`planAnswer`), the plan as one document (`planMarkdown`, `planDocument`) and what the plan's views and report share of it: a plan's stage, its waves
  * and the specifications each wave serves, with their costs.
  * - Where a plan stands (`standing`) and what holds back one without a store come from `plan/plan-standing.ts` alone
  */
-import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStageFields, type PlanState, type SpecificationState, type Unknown, type WaveState, type WorkNode } from "../answers.ts";
+import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStageFields, type PlanState, type SpecificationState, type Unknown, type WaveState, type WaveTaskState, type WorkNode } from "../answers.ts";
 import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
 import { registeredRepos } from "../base/home.ts";
-import { FactoryError, nonEmpty, short } from "../base/util.ts";
+import { dollars, FactoryError, nonEmpty, short } from "../base/util.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { findBrainstorm, lookBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
 import { planStandings, planStoreWaves, type PlanStanding } from "../plan/plan-standing.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { planRecordOf, planSpecifications, wavesOfPlan } from "../plan/plan-store.ts";
+import { planRecordOf, planSpecifications, specificationMarkdown, wavesOfPlan } from "../plan/plan-store.ts";
 
 /** A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`. */
 export function standingText({ state, why }: Pick<WorkNode, "state" | "why">): string {
@@ -101,4 +101,36 @@ export async function planAnswer(store: string): Promise<PlanAnswer> {
   );
   const specificationStates = specifications.map((specification) => ({ ...specification, ...specificationState(specification, states) }));
   return { version: ANSWER_VERSIONS["plans.get"], plan: plan.plan, ...planStageFields(plan), standing: await planStanding(plan), specifications: specificationStates, waves: states, unknown };
+}
+
+function waveMarkdown(wave: WaveState): string[] {
+  const taskLine = (task: WaveTaskState) => {
+    const files = task.files.length > 0 ? ` (${task.files.join(", ")})` : "";
+    return `  - ${task.key}: ${task.state}${task.commit === null ? "" : ` ${short(task.commit)}`}, ${task.title}${files}`;
+  };
+  return [`- ${wave.tag}: ${wave.stage}, ${dollars(wave.cost)}`, ...wave.tasks.map(taskLine)];
+}
+
+/** The plan as one markdown document: per specification what was asked, then where it stands. */
+export function planMarkdown(state: PlanAnswer): string {
+  const specificationStateMarkdown = (specification: PlanSpecification & SpecificationState) => [
+    specificationMarkdown(specification),
+    "### State",
+    `cost: ${dollars(specification.cost)}`,
+    ...state.waves.filter((wave) => specification.waves.includes(wave.tag)).flatMap(waveMarkdown),
+    "",
+  ];
+  const unserved = state.waves.filter((wave) => wave.specifications.length === 0);
+  const unservedMarkdown = unserved.length === 0 ? [] : ["## Waves serving no specification", "", ...unserved.flatMap(waveMarkdown)];
+  return [...state.specifications.flatMap(specificationStateMarkdown), ...unservedMarkdown].join("\n").trimEnd();
+}
+
+/** The document of the plan of the store `store`; null for a store without a plan record. */
+export async function planDocument(store: string): Promise<string | null> {
+  try {
+    return planMarkdown(await planAnswer(store));
+  } catch (error) {
+    if (error instanceof FactoryError && error.code === "not_found") return null;
+    throw error;
+  }
 }

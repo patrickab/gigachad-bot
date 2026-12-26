@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { until } from "../task/core-test-kit.ts";
+import { until } from "./base-test-kit.ts";
 import { AGENTS_SLICE, BROWSER_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { lockFile, startRunner } from "./lock.ts";
 import { browserScope, holdBrowserCpuQuota, holdFactoryCpuWeight, spawnDetached } from "./spawn.ts";

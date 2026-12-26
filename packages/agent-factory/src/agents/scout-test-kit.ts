@@ -9,7 +9,8 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { scratch, until } from "../task/core-test-kit.ts";
+import { until } from "../base/base-test-kit.ts";
+import { scratch } from "../task/core-test-kit.ts";
 import { readScout, recordScoutState, SCOUT_RUNNER_PATH, scoutJob } from "./scouts.ts";
 
 export function startIdleScouts(): () => void {

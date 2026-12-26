@@ -12,6 +12,7 @@
 import { type ChildProcessByStdio, spawn } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 import type { Timeout } from "../answers.ts";
+import { AGENT_VALUE } from "./agent-values.ts";
 
 const KILL_GRACE_MS = 5000;
 /** How long the pipes of a command that has exited may still deliver output. */
@@ -21,7 +22,7 @@ const OUTPUT_KEEP_CHARS = 64_000;
 /** A git command that would open an editor (`rebase --continue`, `commit` without `-m`) takes the message as it is: no command has a TTY. */
 const NO_EDITOR_ENV = { GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" };
 /** The runners' own variables (`runner.ts`, `wave-runner.ts`), never passed on to a command or another runner. */
-const RUNNER_ONLY_ENV = ["FACTORY_TASK_SESSION", "FACTORY_TASK_LOCK", "FACTORY_TASK_WAVE"];
+const RUNNER_ONLY_ENV: readonly string[] = [AGENT_VALUE.taskSession, AGENT_VALUE.taskLock, AGENT_VALUE.taskWave];
 
 /** Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. */
 export const TEST_JOBS_ENV = "FACTORY_TEST_JOBS";

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { indexedTasks, listTasks, lockTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
 import { unlockFile } from "../base/lock.ts";
-import { restoreEnv } from "./core-test-kit.ts";
+import { restoreEnv } from "../base/base-test-kit.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-tasks-test-")));
 const savedEnv = { ...process.env };

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { callAction } from "../core.ts";
-import { commitSettings, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { commitSettings } from "../base/base-test-kit.ts";
+import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { defaultsCommand } from "./defaults-command.ts";
 
 useCoreFixture();

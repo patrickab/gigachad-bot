@@ -18,10 +18,8 @@ import type { Exec } from "../base/run.ts";
 import { browserScope } from "../base/spawn.ts";
 import { AGENT_BROWSER } from "../pool/app-claims.ts";
 import { FactoryError } from "../base/util.ts";
+import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
-export const REVIEW_PREVIEW_URL_VALUE = "FACTORY_REVIEW_PREVIEW_URL";
-export const REVIEW_BROWSER_SESSION_VALUE = "FACTORY_REVIEW_BROWSER_SESSION";
-export const REVIEW_SCREENSHOTS_VALUE = "FACTORY_REVIEW_SCREENSHOTS";
 
 /** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
 const CHROME_ARGS = "--force-prefers-reduced-motion";
@@ -62,11 +60,11 @@ export interface BrowserCall {
 }
 
 /** Reads one agent value of the current review. */
-export type ReviewValue = (name: string) => string | undefined;
+export type ReviewValue = (name: AgentValueName) => string | undefined;
 
 const refused = (message: string) => new FactoryError("refused", message);
 
-function requiredReviewValue(value: ReviewValue, name: string): string {
+function requiredReviewValue(value: ReviewValue, name: AgentValueName): string {
   const found = value(name);
   if (!found) throw new Error(`the review has a preview but no ${name}`);
   return found;
@@ -99,10 +97,10 @@ function nextScreenshotPath(directory: string): string {
 
 /** Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. */
 export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, exec: Exec, cwd: string): Promise<{ text: string; isError: boolean }> {
-  const previewUrlText = value(REVIEW_PREVIEW_URL_VALUE);
+  const previewUrlText = value(AGENT_VALUE.reviewPreviewUrl);
   if (!previewUrlText) throw refused("no preview runs for this review");
   const previewUrl = new URL(previewUrlText);
-  const session = requiredReviewValue(value, REVIEW_BROWSER_SESSION_VALUE);
+  const session = requiredReviewValue(value, AGENT_VALUE.reviewBrowserSession);
   const { command } = call;
   if (!Object.hasOwn(BROWSER_COMMAND_OPTIONS, command)) throw refused(`"${command}" is not allowed; allowed: ${BROWSER_COMMANDS.join(", ")}`);
   const args = call.args ?? [];
@@ -121,7 +119,7 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     commandArgs = ["-c", ...args];
   } else if (command === "screenshot") {
     if (args.some((arg) => arg !== "--full")) throw refused("screenshot takes only --full; the tool picks the path");
-    screenshotPath = nextScreenshotPath(requiredReviewValue(value, REVIEW_SCREENSHOTS_VALUE));
+    screenshotPath = nextScreenshotPath(requiredReviewValue(value, AGENT_VALUE.reviewScreenshots));
     commandArgs = [...args, screenshotPath];
   }
 

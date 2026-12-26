@@ -1,6 +1,7 @@
 /** Which commits count as a wave's merge or a plan's landing (`landedCommits` of `sync-facts.ts`), over a temp factory home. */
 import { expect } from "bun:test";
-import { caseTests, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseTests } from "../base/base-test-kit.ts";
+import { useCoreFixture } from "../task/core-test-kit.ts";
 import { appendWaveEvents, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
 import { declaration, uuid } from "../wave/wave-test-kit.ts";
 import { appendPlanEvent } from "./plan-state.ts";

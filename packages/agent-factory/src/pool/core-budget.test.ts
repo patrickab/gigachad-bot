@@ -12,7 +12,7 @@ import type { CoreBooking } from "../answers.ts";
 import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-group.ts";
 import { procStart } from "../base/lock.ts";
 import { readRunFacts } from "../base/run-facts.ts";
-import { until } from "../task/core-test-kit.ts";
+import { until } from "../base/base-test-kit.ts";
 import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked } from "./core-budget.ts";
 
 /** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */

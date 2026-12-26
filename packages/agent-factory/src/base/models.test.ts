@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { loadModels, modelsPath, requireModels, saveModels } from "./models.ts";
-import { restoreEnv } from "../task/core-test-kit.ts";
+import { restoreEnv } from "./base-test-kit.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-models-test-")));
 const savedEnv = { ...process.env };

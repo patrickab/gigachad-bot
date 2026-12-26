@@ -30,14 +30,11 @@ import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own sessions. */
 export const DEFAULT_CODER_THINKING: ThinkingLevel = "medium";
 
-/** The env var naming a wave task's wave to its runner, which pokes that wave when it ends with the task at rest. */
-export const TASK_WAVE_ENV = "FACTORY_TASK_WAVE";
-/** The agent value naming a task's id in its Pi's assignment and its thread's record: hooks and tools find their task by `readTask(value)`. */
-export const TASK_ID_VALUE = "FACTORY_TASK_ID";
 
 /** The entry of a task's runner below its factory root. */
 const RUNNER_ENTRY = "src/task/runner.ts";
@@ -307,7 +304,7 @@ export async function requireRunnerStarted(record: TaskRecord, statesBefore: num
 
 /**
  * Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output appended
- * to the task's log, with `env` (default `process.env`) plus the lock path, the task's wave (`TASK_WAVE_ENV`, which the
+ * to the task's log, with `env` (default `process.env`) plus the lock path, the task's wave (`AGENT_VALUE.taskWave`, which the
  * runner pokes when it ends with the task at rest). The caller holds the task lock (`lockTask`): it passes to the
  * runner, which removes it when it exits.
  */
@@ -320,8 +317,8 @@ export async function sendCommand(record: TaskRecord, message: string, env: Runn
     argv: [entry, record.id, record.sessionDir, record.sessionId, taskInboxPath(record.id), record.role ?? "coder", message],
     env,
     vars: {
-      FACTORY_TASK_LOCK: taskLockPath(record.id),
-      ...(record.wave === null ? {} : { [TASK_WAVE_ENV]: record.wave }),
+      [AGENT_VALUE.taskLock]: taskLockPath(record.id),
+      ...(record.wave === null ? {} : { [AGENT_VALUE.taskWave]: record.wave }),
     },
     log: taskLogPath(record.id),
     cwd: dirname(entry),

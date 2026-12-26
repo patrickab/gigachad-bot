@@ -1,7 +1,8 @@
 /** A review (`reviewer.ts`): parsing its verdict, the patch it reads, and its run as a thread in a reading folder. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { caseDir, git, makeRepo, noted, useCoreFixture } from "./core-test-kit.ts";
+import { git, noted } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder } from "../pool/reading-folders.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";

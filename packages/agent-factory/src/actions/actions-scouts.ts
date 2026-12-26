@@ -5,7 +5,7 @@
  * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended. An ended scout's
  *   report answered to the session that started it claims its notice (`claimWaitedNotice`), so it is not delivered again
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
- * - A scout starts no scout: its id is in `SCOUT_ID_ENV`, where the command line puts it for a scout on Pi (`cli.ts`)
+ * - A scout starts no scout: its id is in `AGENT_VALUE.scoutId`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { arr, bool, oneOf, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
@@ -14,9 +14,10 @@ import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
-import { realPath, SCOUT_ID_ENV, SCOUT_LENGTHS, scoutDirOf, scoutTier, scoutView, sendScout, SUPERVISOR_SCOUT_TIERS, waitForScout, type ScoutView } from "../agents/scouts.ts";
+import { realPath, SCOUT_LENGTHS, scoutDirOf, scoutTier, scoutView, sendScout, SUPERVISOR_SCOUT_TIERS, waitForScout, type ScoutView } from "../agents/scouts.ts";
 import { scoutCallerOf } from "../wave/scout-caller.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 function startTitle({ scout, timedOut, joined }: { scout: ScoutView; timedOut: boolean; joined: boolean }): string {
   const id = short(scout.id);
@@ -86,7 +87,7 @@ export const SCOUTS = namespace({
       mutates: true,
       run: async (params, context) => {
         const { cwd, env, origin, signal } = context;
-        if (process.env[SCOUT_ID_ENV] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
+        if (process.env[AGENT_VALUE.scoutId] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
         const concern = nonEmpty(params.concern)?.trim();
         if (concern === undefined) throw new FactoryError("invalid", "scouts.start needs a concern that is not empty");
         const questions = params.questions ?? [];

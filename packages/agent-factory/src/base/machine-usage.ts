@@ -20,6 +20,7 @@ import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandFact, CommandUse, CoreBooking, MachineUsage, UsageSubject } from "../answers.ts";
+import { AGENT_VALUE } from "./agent-values.ts";
 import { countProcesses, HEAVY_SLICE, isUserManagerReachable, readCpuWeight, readGroupUsage, sliceControlGroup, unitsInGroup, userRuntimeDirectory } from "./control-group.ts";
 import { launchedSubject, recordRunFact } from "./run-facts.ts";
 import { runCommand, type CommandOptions, type CommandResult, type Exec } from "./run.ts";
@@ -129,7 +130,7 @@ function canStart(argv: string[], { cwd, env }: CommandOptions): boolean {
 
 /** Whom the factory agent works for whose session the calling process runs in. */
 async function callingAgent(): Promise<UsageSubject> {
-  const session = process.env.PI_SESSION_ID;
+  const session = process.env[AGENT_VALUE.sessionId];
   if (!session) return NO_SUBJECT;
   try {
     return (await launchedSubject(session)) ?? NO_SUBJECT;

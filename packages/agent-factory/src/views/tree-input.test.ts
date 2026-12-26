@@ -2,7 +2,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect } from "bun:test";
-import { caseTests, fakeRecord, makeRepo, taskId, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseTests } from "../base/base-test-kit.ts";
+import { fakeRecord, makeRepo, taskId, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { noticeInputs, sessionAgents } from "./tree-input.ts";
 import { listWaveAnswer } from "./wave-answers.ts";
 import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";

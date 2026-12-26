@@ -5,15 +5,31 @@
  *   cap and is removed at the release
  * - The borrow can land on a dead coder's slot, so the caller passes what saves its work (`saveDeadHolderWork`)
  * - The folder holds the commit alone: nothing uncommitted of the caller's folder comes along
+ * - `borrowOwner` answers for whom `factory borrow` leases, from the caller's agent values
  * - `runInBorrowedFolder` borrows first and waits for its cores (`core-budget.ts`) inside the borrow
  */
 import { join } from "node:path";
+import { AGENT_VALUE, agentValues } from "../base/agent-values.ts";
 import { linkedDependencies } from "../base/dependency-checkouts.ts";
 import { git, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
+import { FactoryError } from "../base/util.ts";
 import { runBookedAttached } from "./core-budget.ts";
 import type { SlotDependencies } from "./pi-slots-folder.ts";
 import { acquireSlot, type SaveDeadHolderWork, type SlotOwner } from "./pi-slots.ts";
+
+/** Whom the calling reading agent works for, from its agent values; refused for any other caller. */
+export function borrowOwner(): SlotOwner {
+  const values = agentValues();
+  const owners: [SlotOwner["kind"], string | undefined][] = [
+    ["scout", values[AGENT_VALUE.scoutId]],
+    ["wave", values[AGENT_VALUE.reviewWave] ?? values[AGENT_VALUE.orchestratorWave]],
+    ["workspace", values[AGENT_VALUE.reviewWorkspace]],
+    ["plan", values[AGENT_VALUE.architectPlan]],
+  ];
+  for (const [kind, id] of owners) if (id !== undefined) return { kind, id };
+  throw new FactoryError("refused", "only a reading agent of the factory (reviewer, orchestrator, architect, scout) borrows a folder; run the command in your own with `factory slot -- <command>`");
+}
 
 /** Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. */
 export async function withBorrowedFolder<T>(

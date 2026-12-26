@@ -8,7 +8,8 @@ import { callAction } from "../core.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
 import { scoutDirOf, scoutDirs } from "../agents/scouts.ts";
 import { scoutNoticeKey } from "../notify/notify.ts";
-import { caseDir, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { until } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 
 useCoreFixture();
 

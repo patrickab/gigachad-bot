@@ -1,13 +1,14 @@
 /** What a supervisor session shows of its notifier's failing looks, against a stand-in Pi and a failing CLI child. */
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { caseDir, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
+import { until } from "../base/base-test-kit.ts";
+import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as notifiers from "../actions/notifier.ts";
 import { createScoutTracker } from "../actions/scout-tool.ts";
 import { createSupervisorSession, type SupervisorSession } from "./supervisor-session.ts";
 import * as cliCalls from "../actions/factory-call.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 useCoreFixture();
 useKeptCliSpecs();

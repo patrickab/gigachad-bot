@@ -28,6 +28,7 @@ import {
   SCOUT_BRIEF_INSTRUCTION,
 } from "./prompts.ts";
 import { agentConfig } from "../base/settings.ts";
+import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
 /**
  * - `actions`: the `factory` tool's actions the role may call; literals (`as const`, `satisfies`), which `actions/factory-tool.ts` checks are actions
@@ -51,7 +52,7 @@ export interface RoleRow {
   fastSystem?: readonly ContextPart[];
   firstMessages: Readonly<Record<string, readonly ContextPart[]>>;
   tools: RoleTools;
-  planValue?: string;
+  planValue?: AgentValueName;
 }
 
 const REPOSITORY_RULES: ContextPart = { file: ["AGENTS.md", "CLAUDE.md"], heading: "## The repository's rules ({file})" };
@@ -90,7 +91,6 @@ const REVIEWER_TOOLS = {
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 
-const REVIEW_PLAN_VALUE = "FACTORY_REVIEW_PLAN";
 
 export const ROLES = {
   coder: {
@@ -131,7 +131,7 @@ export const ROLES = {
       ],
     },
     tools: REVIEWER_TOOLS,
-    planValue: REVIEW_PLAN_VALUE,
+    planValue: AGENT_VALUE.reviewPlan,
   },
   scout: {
     system: [PROMPT_SCOUT, PROMPT_READ_ONLY_SHELL, REPOSITORY_RULES],
@@ -149,7 +149,7 @@ export const ROLES = {
       ],
     },
     tools: SCOUT_TOOLS,
-    planValue: "FACTORY_SCOUT_PLAN",
+    planValue: AGENT_VALUE.scoutPlan,
   },
   orchestrator: {
     system: [PROMPT_ORCHESTRATOR, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES, MAP_INDEX, MAP_READ_LINE],
@@ -171,7 +171,7 @@ export const ROLES = {
       ],
     },
     tools: ORCHESTRATOR_TOOLS,
-    planValue: "FACTORY_ORCHESTRATOR_PLAN",
+    planValue: AGENT_VALUE.orchestratorPlan,
   },
   architect: {
     system: [PROMPT_ARCHITECT, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES],
@@ -187,7 +187,7 @@ export const ROLES = {
       ],
     },
     tools: ARCHITECT_TOOLS,
-    planValue: "FACTORY_ARCHITECT_PLAN",
+    planValue: AGENT_VALUE.architectPlan,
   },
   committer: {
     system: [PROMPT_COMMITTER],
@@ -276,7 +276,6 @@ export function roleTools(role: ToolRole): RoleTools {
   return ROLES[role].tools;
 }
 
-export const AGENT_ROLE_ENV = "FACTORY_AGENT_ROLE";
 
 /** The one cache retention of every agent's pi. */
 export const CACHE_RETENTION: "short" | "long" = "short";

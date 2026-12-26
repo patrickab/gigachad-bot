@@ -13,7 +13,7 @@
  *   members' keys, which `notified.ts` claims with its own, so each block is delivered once
  */
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
-import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, unreachableTasks, waveNoticeCard } from "../views/cards.ts";
+import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
 import { card, type FactoryCard } from "../base/card.ts";
 import { needsAttention } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
@@ -169,7 +169,7 @@ export function waveNotice(
     [event, n, what] = ["interrupted", events.findLastIndex((entry) => !SUPERVISOR_EVENTS.includes(entry.kind)) + 1, "was interrupted"];
   } else if (view.stage === "building" && view.stuck) {
     // The keys, not a log index: the runner's `stage` event naming them lands after the task state that made them so.
-    [event, n, what] = ["unreachable", unreachableTasks(view.tasks).join(","), "has tasks that can never start"];
+    [event, n, what] = ["unreachable", view.unreachable?.join(",") ?? "", "has tasks that can never start"];
   } else if (view.stage === "queued" && view.stuck) {
     // Not the stage event's index: the core may judge it stuck before its `queued` event saying why lands.
     [event, n, what] = ["never", view.after.join(","), "can never start"];

@@ -12,15 +12,15 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
 import { BRAINSTORM_DIFF } from "../actions/brainstorm-session.ts";
 import { brainstormSession, brainstormStore, markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
-import { until } from "../task/core-test-kit.ts";
+import { until, restoreEnv } from "../base/base-test-kit.ts";
+import { stateEntry, TASK_AGENTS, TASK_ENTRY } from "../task/core-test-kit.ts";
 import type { Settings } from "../answers.ts";
 import type { Draft } from "../task/state.ts";
 import type { TaskAgents } from "../answers.ts";
-import { restoreEnv, stateEntry, TASK_AGENTS, TASK_ENTRY } from "../task/core-test-kit.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));

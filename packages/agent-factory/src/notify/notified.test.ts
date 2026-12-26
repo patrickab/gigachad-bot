@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { claimNotices, claimSendings, readDelivered, releaseSendings } from "./notified.ts";
-import { restoreEnv } from "../task/core-test-kit.ts";
+import { restoreEnv } from "../base/base-test-kit.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-notified-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));

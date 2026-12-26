@@ -7,7 +7,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { git } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
 import { brainstormDiffMessage, supervisorBrainstormTool } from "../actions/brainstorm-session.ts";
 import { markBrainstormSession, openBrainstorm, sessionsOf, type Brainstorm } from "../plan/brainstorm.ts";
 import { performUserCall } from "../plan/plan-approval.ts";

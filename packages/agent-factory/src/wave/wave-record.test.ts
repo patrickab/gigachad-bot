@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
-import { restoreEnv } from "../task/core-test-kit.ts";
+import { restoreEnv } from "../base/base-test-kit.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-waves-test-")));
 const savedEnv = { ...process.env };

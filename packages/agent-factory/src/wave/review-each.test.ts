@@ -15,7 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { commitSettings, git, noted, prompts, until } from "../task/core-test-kit.ts";
+import { commitSettings, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import * as launches from "../task/launch.ts";

@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandOptions, CommandResult } from "../base/run.ts";
-import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE, runReviewBrowser, type BrowserCall } from "./review-browser.ts";
+import { runReviewBrowser, type BrowserCall } from "./review-browser.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const PREVIEW_URL = "http://127.0.0.1:5173/app/";
 const SESSION = "review-task1-2";
@@ -32,9 +33,9 @@ function fakeAgentBrowser() {
 
 function reviewValues(previewUrl: string | undefined) {
   const values: Record<string, string | undefined> = {
-    [REVIEW_PREVIEW_URL_VALUE]: previewUrl,
-    [REVIEW_BROWSER_SESSION_VALUE]: SESSION,
-    [REVIEW_SCREENSHOTS_VALUE]: screenshots,
+    [AGENT_VALUE.reviewPreviewUrl]: previewUrl,
+    [AGENT_VALUE.reviewBrowserSession]: SESSION,
+    [AGENT_VALUE.reviewScreenshots]: screenshots,
   };
   return (name: string) => values[name];
 }

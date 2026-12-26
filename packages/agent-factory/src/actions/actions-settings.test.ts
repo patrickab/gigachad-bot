@@ -1,7 +1,8 @@
 /** The settings namespace's actions (`actions-settings.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect, test } from "bun:test";
 import { callAction } from "../core.ts";
-import { commitSettings, expectError, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { commitSettings, expectError, git } from "../base/base-test-kit.ts";
+import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
 
 useCoreFixture();

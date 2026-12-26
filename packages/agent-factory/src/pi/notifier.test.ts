@@ -10,15 +10,14 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, runnerHolding, TASK_ENTRY, until } from "../task/core-test-kit.ts";
+import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
+import { runnerHolding, TASK_ENTRY } from "../task/core-test-kit.ts";
 import factory from "./index.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import type { AgentTable, FactoryTree } from "../answers.ts";
 import { agentTable, factoryTree, type TreeInput } from "../views/view-rows.ts";
 import { callAction } from "../core.ts";
-import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { deliveryRecordPath, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -31,6 +30,8 @@ import { appendArchitectEvent } from "../plan/architect.ts";
 import type { NewWaveEvent } from "../wave/wave-record.ts";
 import { appendWaveEvent, createWave, noteToSupervisor, waveLockPath } from "../wave/wave-store.ts";
 import { card } from "../base/card.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-notifier-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -536,7 +537,7 @@ describe("the extension delivers notices", () => {
 
   test("a task's own session delivers nothing: a runner's Pi, or a session holding a factory-task entry", async () => {
     await taskOf(1, "sess-A", "blocked");
-    const unassign = assignAgentValues({ [TASK_SESSION_ENV]: "1" });
+    const unassign = assignAgentValues({ [AGENT_VALUE.taskSession]: "1" });
     const runner = piSession("sess-A");
     await runner.emit("session_start");
     unassign();

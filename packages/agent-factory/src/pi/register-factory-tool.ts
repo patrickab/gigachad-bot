@@ -8,11 +8,10 @@
  * - A call passes the session's id as `origin`: `tasks.start` and `waves.start` record it, notifications go there
  */
 import type { ExtensionAPI, ToolExposure } from "@earendil-works/pi-coding-agent";
-import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
-import { agentChildEnv } from "../actions/agent-values.ts";
 import { factoryToolRenderers, type CardSwitch } from "./cards-tui.ts";
 import type { ScoutTracker } from "../actions/scout-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, factoryView, isTaskSession, toolError, toolFailureLine, toolRole, toolText } from "../actions/factory-call.ts";
+import { AGENT_VALUE, agentChildEnv } from "../base/agent-values.ts";
 
 /** `view`: the session's card switch (`registerCardRenderers`), shared with the notices.
  * `exposure`: a supervisor session passes `hidden` until the user asks for the factory; re-register to change. */
@@ -25,7 +24,7 @@ export function registerFactoryTool(
   // An assigned role is known at registration (the session registers again once it holds a task); a session that
   // gets its task later is checked per call.
   const role = toolRole([]);
-  const { description, parameters } = cliJsonSync<{ description: string; parameters: object }>(["--tool-spec"], { ...agentChildEnv(), [AGENT_ROLE_ENV]: role });
+  const { description, parameters } = cliJsonSync<{ description: string; parameters: object }>(["--tool-spec"], { ...agentChildEnv(), [AGENT_VALUE.agentRole]: role });
   pi.registerTool({
     name: FACTORY_TOOL_NAME,
     label: "Factory",

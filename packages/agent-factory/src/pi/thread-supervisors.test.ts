@@ -8,16 +8,17 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
-import { caseSerial, caseTests, restoreEnv, TASK_ENTRY, until } from "../task/core-test-kit.ts";
+import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
+import { TASK_ENTRY } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { deliveryRecordPath, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { procStart } from "../base/lock.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));

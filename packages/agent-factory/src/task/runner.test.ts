@@ -5,7 +5,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, stateOf, TASK_AGENTS, until, useCoreFixture } from "./core-test-kit.ts";
+import { git, until } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, stateOf, TASK_AGENTS, useCoreFixture } from "./core-test-kit.ts";
 import { busyUntilAborted, callServerTool, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { transcriptItems } from "../agents/thread-transcript.ts";

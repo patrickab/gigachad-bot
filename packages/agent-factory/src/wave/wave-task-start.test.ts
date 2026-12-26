@@ -2,11 +2,12 @@
 import { describe, expect } from "bun:test";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, caseTests, fakeRecord, getWave, git, makeRepo, spec, taskEntry, taskId, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseTests, git, until } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, makeRepo, spec, taskEntry, taskId, taskOf, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
+import { getWave, stubTaskRunners } from "../actions/actions-test-kit.ts";
 import { callAction } from "../core.ts";
 import { unlockFile } from "../base/lock.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
-import { stubTaskRunners } from "../actions/actions-test-kit.ts";
 import { readAgentRecords } from "../agents/agent-runs.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";

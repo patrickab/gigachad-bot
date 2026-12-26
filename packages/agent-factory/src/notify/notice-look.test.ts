@@ -2,7 +2,8 @@
 import { afterEach, expect, setSystemTime } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, caseTests, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseTests } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import { lockFile } from "../base/lock.ts";
 import { proofsDir } from "../central/central.ts";

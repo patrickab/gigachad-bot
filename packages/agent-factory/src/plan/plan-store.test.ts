@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
-import { approvedPlanStore, caseDir, expectError, git, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
+import { expectError, git } from "../base/base-test-kit.ts";
+import { approvedPlanStore, caseDir, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
 import { planSpecifications, syncPlanCentral } from "./plan-store.ts";
 
 useCoreFixture();

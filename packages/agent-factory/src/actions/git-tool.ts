@@ -5,8 +5,8 @@
  */
 import { arr, obj, str, type Static } from "harness-bridge/schema";
 import type { AgentTool, AgentToolResult } from "./agent-tools.ts";
-import { agentChildEnv } from "./agent-values.ts";
 import { ALLOWED_GIT_TEXT, gitRefusal } from "../base/read-only-bash.ts";
+import { agentChildEnv } from "../base/agent-values.ts";
 
 const MAX_OUTPUT_CHARACTERS = 50_000;
 

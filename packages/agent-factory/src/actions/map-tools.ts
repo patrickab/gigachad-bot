@@ -12,6 +12,8 @@
  *   (`NOTE_READER_GUIDANCE`, `NOTE_WRITER_GUIDANCE`, `OVERVIEW_WRITER_GUIDANCE` embedded unchanged)
  * - Map-use log (`map-use.ts`): one `read` line per found directory of a directories read (index and file reads log
  *   nothing) and a line per write, also a refused one
+ * - A task's context (`taskMapContext`) reads and checks at a snapshot of its worktree: a coder never commits, and an
+ *   overview written against the snapshot is current once the same content merges
  * - A scout's accepted writes (`scoutDir` in the context) are appended to its written log
  * - With `writes` in the context `map_write` refuses every other directory's overview; notes are not limited by it
  * - `MAP_TOOL_SPECS`: the tools the agent tool table (`agent-tools.ts`) serves; `pi/map-tools.ts` registers them in Pi
@@ -40,6 +42,9 @@ import {
 import { directoryOverviewState, recordMapUse, type MapUse, type NoteOutcome } from "../agents/map-use.ts";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { directoryPath, writtenLog } from "../agents/scouts.ts";
+import { snapshotCommit } from "../base/git.ts";
+import { runCommand } from "../base/run.ts";
+import type { TaskRecord } from "../task/tasks.ts";
 import { toolError, toolText } from "./factory-call.ts";
 
 export const MAP_TOOLS = ["map_read", "map_write"] as const;
@@ -61,6 +66,12 @@ export async function mapLocation(cwd: string, commit: string): Promise<MapLocat
 /** The map context of the repository `cwd` is a checkout of, at `commit`. */
 export async function mapToolContext(cwd: string, commit: string, agent: MapAgent): Promise<MapToolContext> {
   return { ...(await mapLocation(cwd, commit)), ...agent };
+}
+
+/** The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. */
+export async function taskMapContext({ id, role = "coder", plan }: TaskRecord, cwd: string, session: string): Promise<MapToolContext> {
+  const commit = await snapshotCommit(runCommand, cwd, `chore: the working tree of task ${id}`);
+  return mapToolContext(cwd, commit, { role, author: { role, id }, plan, session });
 }
 
 const directoryName = (directory: string) => (directory === "" ? "the root" : directory);

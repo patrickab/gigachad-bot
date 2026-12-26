@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
-import { restoreEnv, TASK_AGENTS } from "../task/core-test-kit.ts";
+import { restoreEnv } from "../base/base-test-kit.ts";
+import { TASK_AGENTS } from "../task/core-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_STOP_TYPE } from "../task/output-limits.ts";
 

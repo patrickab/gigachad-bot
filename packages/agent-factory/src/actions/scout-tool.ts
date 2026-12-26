@@ -15,7 +15,7 @@ import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { isRecord, short } from "../base/util.ts";
 import { callFactoryToolChild, cliJsonSync, factoryCall, factoryView } from "./factory-call.ts";
-import { agentChildEnv } from "./agent-values.ts";
+import { agentChildEnv } from "../base/agent-values.ts";
 
 export const SCOUT_TOOL_NAME = "scout";
 /** The custom message that carries a scout's report to a coder. */

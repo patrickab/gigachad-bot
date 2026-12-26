@@ -17,7 +17,7 @@
  *   finishes that landing (`finishLanding`): each step asks whether it happened. A step that throws ends the landing: it
  *   is told, not repeated. The due plans' sweep wakes a wave of the plan for it (`plan-due.ts`)
  * - A landing covers the waves it read, not those declared until it is recorded (`newlyCoveredWaves`)
- * - The report and the card lie above plan: the caller hands them down (`LandingCaller`)
+ * - The report and the card lie above plan: `landPlanStore` (`views/plan-card.ts`) hands them down (`LandingCaller`)
  * - The landing records one changelog entry per merged wave it covers first (`CentralLanding.changelog`)
  * - A module map that could not be rendered into the landing commit is told in the landing note
  * - The central branch's proof and the central worktree's merge gates see the plan store's cross-repository
@@ -64,6 +64,9 @@ export interface LandingCaller {
   writePlanReport(store: string): Promise<void>;
   planCard(store: string, scope: LandingScope): Promise<FactoryCard>;
 }
+
+/** `finishPlan` with the plan's report and card bound (`landPlanStore`, `views/plan-card.ts`), as the plan stage is handed it. */
+export type LandPlanStore = (plan: string, caller: Pick<LandingCaller, "origin" | "env">) => Promise<PlanLanding>;
 
 /**
  * Lands the central branch on the plan's target with `landCentral`: its tip proven green

@@ -2,7 +2,8 @@
 import { expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fakeRecord, git, ID_1, makeRepo, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
+import { fakeRecord, ID_1, makeRepo, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
 import { stackCommit } from "./launch.ts";
 import { taskDiff } from "./task-steps.ts";
 import { runCommand } from "../base/run.ts";

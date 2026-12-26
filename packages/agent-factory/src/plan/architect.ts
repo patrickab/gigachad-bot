@@ -2,8 +2,8 @@
  * The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map and
  * the store's contracts, writes the contracts between the specifications (`contract_write`) and ends with
  * `architect_done`: its decisions and per specification the contracts it provides and consumes.
- * - They are the turn's typed handoff (`ARCHITECT_DONE_PARAMS`), checked here by the `recordArchitecture`
- *   (`architecture-result.ts`) the runner entry passes in; a refused one goes back to the thread
+ * - They are the turn's typed handoff (`ARCHITECT_DONE_PARAMS`), checked by `recordArchitecture`
+ *   (`architecture-result.ts`); a refused one goes back to the thread
  *   (`RoleLaunch.takeHandoff`) before the turn fails
  * - Asked by the plan record's `architect: yes` (`architectPending`); `startArchitect` starts its detached runner
  *   (`architect-runner.ts`) as a job of `src/base/job.ts` (`architectJob`, id: the store, the origin a runner argument),
@@ -36,15 +36,12 @@ import { factoryHome } from "../base/home.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { ls } from "../base/store.ts";
-import { ROLES } from "../agents/agent-roles.ts";
-import { ARCHITECT_DONE_PARAMS, ARCHITECT_DONE_TOOL } from "./architecture-result.ts";
+import { ARCHITECT_DONE_PARAMS, ARCHITECT_DONE_TOOL, recordArchitecture, type ArchitectDoneParams } from "./architecture-result.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
-export const ARCHITECT_PLAN_ENV = ROLES.architect.planValue;
 
 type Decision = { decision: string; reason: string };
 type ArchitectDone = { decisions: Decision[]; specifications: SpecificationContracts[] };
-/** `architect_done`'s check of a thread's handoff against the plan's store; throws why it is refused. */
-export type RecordArchitecture = (store: string, done: ArchitectDone) => Promise<ArchitectDone>;
 export type ArchitectEvent =
   | { at: string; kind: "launch"; id: string; agent: AgentLaunch }
   | { at: string; kind: "turn"; id: string; origin: string | null }
@@ -156,7 +153,7 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
 type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; origin: string | null };
 
 /** One turn: its directory, reading folder and child; the done call's details, or why it failed. */
-async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void, recordArchitecture: RecordArchitecture): Promise<ArchitectDone | string> {
+async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone | string> {
   const dir = join(architectDir(input.plan), turn);
   await mkdir(dir, { recursive: true });
   const tip = await git(runCommand, input.repo, ["rev-parse", `${input.branch}^{commit}`]);
@@ -164,11 +161,11 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const settings = resolveSettings([await loadSettings(input.repo)]);
   const tier = roleTier(settings, "architect");
   const agent: AgentLaunch = { tier, model: settings.models[tier], thinking: "medium" };
-  const values = { [ARCHITECT_PLAN_ENV]: input.plan };
+  const values = { [AGENT_VALUE.architectPlan]: input.plan };
   const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
   let architecture: ArchitectDone | null = null;
   const takeHandoff = async (handoff: Json) => {
-    architecture = await recordArchitecture(input.plan, handoff as ArchitectDone);
+    architecture = await recordArchitecture(input.plan, handoff as ArchitectDoneParams);
   };
   const run = await withRoleSlot(slotRequest, async (slot) => {
     const briefFile = join(dir, "brief.md");
@@ -188,10 +185,10 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */
-export async function runArchitect(input: ArchitectInput, log: (text: string) => void, recordArchitecture: RecordArchitecture): Promise<string | null> {
+export async function runArchitect(input: ArchitectInput, log: (text: string) => void): Promise<string | null> {
   const id = crypto.randomUUID();
   await appendArchitectEvent(input.plan, { kind: "turn", id, origin: input.origin });
-  const result = await architectTurnResult(input, id, log, recordArchitecture).catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
+  const result = await architectTurnResult(input, id, log).catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
   if (typeof result === "string") {
     await appendArchitectEvent(input.plan, { kind: "end", id, state: "failed", error: result });
     return result;

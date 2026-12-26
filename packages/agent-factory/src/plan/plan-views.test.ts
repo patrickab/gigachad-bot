@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { appendArchitectEvent, architectDir } from "./architect.ts";
 import { callAction } from "../core.ts";
-import { caseSerial, caseTests, makeRepo, useCoreFixture, type Listing } from "../task/core-test-kit.ts";
+import { caseSerial, caseTests } from "../base/base-test-kit.ts";
+import { makeRepo, useCoreFixture, type Listing } from "../task/core-test-kit.ts";
 import { seedAgentRecord } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();

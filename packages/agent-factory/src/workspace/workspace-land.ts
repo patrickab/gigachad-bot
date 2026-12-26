@@ -27,7 +27,8 @@
  *   an error after the target holds the intent's commit is no refusal: the record stays `landing` for that resume
  * - Consumes: `landCentral` (commit, queue, merge) and `followLanding` (publishing) of `central/`, the change's gates
  *   of `task/gates.ts`, the commit message of `task/commitmsg.ts` and `task/commit-writer.ts`
- * - Provides: the land job (`landJob`) behind `workspaces.land`, its outcome in the record's `lastLand`
+ * - Provides: the land job (`landJob`) behind `workspaces.land`, its outcome in the record's `lastLand`; the read of a
+ *   workspace for a caller (`readWorkspace`), here because it resumes this job and the review's
  */
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -44,7 +45,7 @@ import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
+import { errorText, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
 import { followLanding, isPublished, landCentral } from "../central/central.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
@@ -52,12 +53,25 @@ import { runGates } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
-import { findWorkspace, listWorkspaces, releaseLanded, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, workspaceCentral, type WorkspaceRecord } from "./workspaces.ts";
+import {
+  findWorkspace,
+  listWorkspaces,
+  readRecord,
+  releaseLanded,
+  requireNoTurn,
+  requireTargetBranch,
+  requireWorkspaceAction,
+  restingState,
+  updateWorkspace,
+  withWorkspace,
+  workspaceCentral,
+  workspaceRefusal,
+  workspaceView,
+  type WorkspaceRecord,
+} from "./workspaces.ts";
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
-
-const LANDABLE_STATES: readonly WorkspaceRecord["state"][] = ["open", "conflict"];
 
 /** How long after its last turn a thread is asked: as long as the engine keeps an idle session's process and Pi its cache. */
 const CACHED_CONTEXT_MS = 30 * 60_000;
@@ -84,7 +98,7 @@ export async function startLand(id: string, env: RunnerEnv, { skipsGates = false
   // Check and change share one hold of the record's lock: a turn begins before it or not at all.
   const claimLanding = () =>
     withWorkspace(exactId, async (record, save) => {
-      if (!LANDABLE_STATES.includes(record.state)) throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only an open workspace lands`);
+      requireWorkspaceAction(record, "workspaces.land");
       await requireNoTurn(record.id);
       return save({ ...record, state: "landing", skipsGates });
     });
@@ -95,7 +109,7 @@ export async function startLand(id: string, env: RunnerEnv, { skipsGates = false
     env,
     cwd: repo,
     declare: async () => {
-      if (LANDABLE_STATES.includes(found.state)) await requireTargetBranch(found);
+      if (workspaceRefusal(found, "workspaces.land") === null) await requireTargetBranch(found);
       landing = await claimLanding();
     },
     discard: async () => {
@@ -118,10 +132,17 @@ async function resumeLand(record: WorkspaceRecord, env: RunnerEnv): Promise<void
 }
 
 /** Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. */
-export async function resumeWorkspaceJob(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
+async function resumeWorkspaceJob(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   if (isSandboxCall()) return;
   if (record.state === "landing") await resumeLand(record, env);
   if (record.state === "reviewing") await resumeReview(record, env);
+}
+
+/** The view of the workspace `id` (or a unique prefix) for a caller; its interrupted land or review starts again first. */
+export async function readWorkspace(id: string, env: RunnerEnv): Promise<WorkspaceView> {
+  const record = await findWorkspace(id);
+  await resumeWorkspaceJob(record, env);
+  return workspaceView(await readRecord(record.id));
 }
 
 /** Records the intent of the land's merge right before the target moves; the resume reads it. */

@@ -7,13 +7,12 @@
  */
 import { realpathSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { procAlive, procStart } from "./lock.ts";
 import { releasesDir } from "./home.ts";
+import { releaseOfPath } from "./release-roots.ts";
 import { ifMissing, writeAtomic } from "./util.ts";
 
-/** The folder name of a release: its full commit. */
-export const RELEASE_NAME = /^[0-9a-f]{40}$/;
 /** A mark's file name; an unfinished `writeAtomic` file beside it is none. */
 const MARK_NAME = /^\d+$/;
 
@@ -22,8 +21,8 @@ const usersDir = (): string => join(releasesDir(), "users");
 /** Marks the release holding `codeDir` as used by this process; code outside the releases marks nothing. */
 export async function markReleaseUse(codeDir: string): Promise<void> {
   // Resolved before the first await: a path through `current` must name the release that was just loaded
-  const release = relative(releasesDir(), realpathSync(codeDir)).split("/")[0]!;
-  if (!RELEASE_NAME.test(release)) return;
+  const release = releaseOfPath(realpathSync(codeDir));
+  if (release === null) return;
   const start = await procStart(process.pid);
   if (start === null) throw new Error(`the start time of process ${process.pid} cannot be read from /proc`);
   await writeAtomic(join(usersDir(), release, String(process.pid)), `${process.pid} ${start}\n`);

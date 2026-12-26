@@ -17,7 +17,7 @@ import type { ModelSettings } from "../answers.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { composedPrompt, runRoleChild, type RoleRun } from "../agents/role-child.ts";
-import { isAssistantEnd, type PiEvent } from "../pool/launch-record.ts";
+import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import type { AgentLaunch, Usage } from "../answers.ts";
 import { addUsage, NO_USAGE, piUsage } from "../base/util.ts";

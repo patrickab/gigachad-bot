@@ -9,7 +9,8 @@ import type { HarnessId, ModelId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { FAKE_PI_REPLY_PREFIX, fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
-import { caseDir, fakePiEngine, useCoreFixture } from "../task/core-test-kit.ts";
+import { fakePiEngine } from "./base-test-kit.ts";
+import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { agentEngine, closeEngine, connectEngine, viewEngine } from "./engine.ts";
 import { agentConfigPath } from "./settings.ts";
 

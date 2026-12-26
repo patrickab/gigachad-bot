@@ -17,10 +17,9 @@
  *   none; one it left answered, passed on or not, records the coder's `answer_wait` span (contract run-facts) from its
  *   `waiting_answer` state on. A runner delivering the answer
  *   counts as answered: `messageTask` returns before the state leaves `waiting_answer`
- * The runner entry hands down the plan's document and
- * `orchestration_done`'s effect on a thread's closing (actions/, plan/ and pi/ lie above wave).
+ * The runner entry hands down the plan's document (views/ lies above wave).
  */
-import { answerQuestion, relayChanges, ruleOn, runOrchestrator, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type RecordClosing, type TurnDeps } from "./orchestrator.ts";
+import { answerQuestion, relayChanges, ruleOn, runOrchestrator, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { afterLook } from "./wave-queue.ts";
 import { proofGate } from "./wave-proof-gate.ts";
@@ -41,8 +40,8 @@ import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import { ENGINE_REASON_PREFIX, isEngineBlock } from "../task/thread-task.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 
-/** Reads the plan's document of an orchestrated wave (`plan-stage.ts`, handed down by the runner entry). */
-type PlanDocumentOf = (fold: WaveFold) => Promise<string | null>;
+/** Reads the document of an orchestrated wave's plan store (`planDocument`, `views/plan-answer.ts`, handed down by the runner entry). */
+type PlanDocumentOf = (store: string) => Promise<string | null>;
 
 /** An orchestrator turn as a background job; it answers true: its end frees the turn for the next. */
 type TurnJob = () => Promise<boolean>;
@@ -52,7 +51,7 @@ type TurnJob = () => Promise<boolean>;
  * it to `building`); tasks that can never start while nothing else runs make the runner rest (the stage's detail names
  * them, once); an orchestrating wave that awaits the supervisor's answer rests until `waves.message` answers it.
  */
-export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<Next> {
+export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf): Promise<Next> {
   const { id, stage } = fold;
   const { states, views } = await waveTaskViews(fold);
   const move = async (to: WaveStage, reason: WaveReason | null, detail: string | null = null) => ((await moveStage(fold, stage, choice(to, reason, detail))) === null ? "again" : "rest");
@@ -78,7 +77,7 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, reco
   if (stopping) return "wait";
   const isStrandedCancelled = await stopStrandedTasks(fold, states, env);
   if (!isJobRunning("turn")) {
-    const turn = await dueOrchestratorTurn(fold, states, views, planDocumentOf, recordClosing);
+    const turn = await dueOrchestratorTurn(fold, states, views, planDocumentOf);
     if (turn !== null) runInBackground(id, "turn", turn);
   }
   for (const review of await dueReviews(fold, states, reviewDeps)) {
@@ -150,17 +149,17 @@ async function startTasks(fold: WaveFold): Promise<boolean | { reason: WaveReaso
   }
 }
 
-const turnDeps = (id: string, recordClosing: RecordClosing): TurnDeps => ({ cancelled: () => stopping || runner.cancelled, signal: stopped.signal, log: (text: string) => log(id, text), recordClosing });
+const turnDeps = (id: string): TurnDeps => ({ cancelled: () => stopping || runner.cancelled, signal: stopped.signal, log: (text: string) => log(id, text) });
 
 // DECISION GATE: Which orchestrator turn runs next (question, ruling, orchestrating, relay): factory, from the wave's fold and log
 /** The orchestrator turn due on an orchestrated wave, null when none is. */
-async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<TurnJob | null> {
+async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, planDocumentOf: PlanDocumentOf): Promise<TurnJob | null> {
   if (fold.goal === undefined) return null;
   const { fold: now, events } = await readWave(fold.id);
   // A turn that ended during this look may have moved the wave: the pickers read the fold of now, and no turn on a stale stage.
   if (now.stage !== fold.stage) return null;
-  const deps = turnDeps(fold.id, recordClosing);
-  return questionTurn(now, views, events, deps) ?? rulingTurn(now, views, events, recordClosing) ?? orchestratingTurn(now, events, planDocumentOf, deps) ?? (await relayTurn(now, states, events, deps));
+  const deps = turnDeps(fold.id);
+  return questionTurn(now, views, events, deps) ?? rulingTurn(now, views, events) ?? orchestratingTurn(now, events, planDocumentOf, deps) ?? (await relayTurn(now, states, events, deps));
 }
 
 /** Whether the orchestrator passed on the question `task` asked at its state entry. */
@@ -207,7 +206,7 @@ function questionTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, even
 }
 
 /** The wave's first task blocked after its rounds that its orchestrator has not ruled on: one ruling turn. */
-function rulingTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events: readonly WaveEvent[], recordClosing: RecordClosing): TurnJob | null {
+function rulingTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events: readonly WaveEvent[]): TurnJob | null {
   const blocked = [...views].find(([key, task]) => isRoundsBlock(task) && awaitsRuling(events, key, task.at ?? ""));
   if (blocked === undefined) return null;
   const [key, task] = blocked;
@@ -215,7 +214,7 @@ function rulingTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events
   const handoff = task.reason === OUTPUT_LIMIT_REASON ? (task.lastMessage ?? "") : "";
   const detail = [task.reason ?? "", task.failure ?? "", handoff, ...findings].filter((line) => line !== "").join("\n");
   return async () => {
-    await rule(fold, { id: task.id, key }, detail, recordClosing);
+    await rule(fold, { id: task.id, key }, detail);
     return true;
   };
 }
@@ -241,7 +240,7 @@ async function orchestrate(fold: WaveFold, planDocumentOf: PlanDocumentOf, deps:
   const situation = await orchestratingSituation(fold);
   let planDocument: string | null;
   try {
-    planDocument = await planDocumentOf(fold);
+    planDocument = await planDocumentOf(fold.plan as string);
   } catch (error) {
     await moveStage(fold, "orchestrating", choice("blocked", "infra", `the plan's document: ${oneLine(errorText(error))}; waves.retry`));
     return;
@@ -377,8 +376,8 @@ async function stopStrandedTasks(fold: WaveFold, states: TaskStates, env: Runner
  * - Its `orchestration_done` closing goes in an `orchestrated` event before the `ruling`, so the plan report reads the closing
  *   as it stands after the ruling; a ruling without one leaves the earlier closing standing
  */
-export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string, recordClosing: RecordClosing): Promise<void> {
-  const run = await ruleOn({ ...fold, plan: fold.plan as string }, task, detail, turnDeps(fold.id, recordClosing));
+export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string): Promise<void> {
+  const run = await ruleOn({ ...fold, plan: fold.plan as string }, task, detail, turnDeps(fold.id));
   if (run === null) return;
   const orchestrated: NewWaveEvent[] = run.closing === null ? [] : [{ kind: "orchestrated", ...run.closing, goal: fold.goal as string }];
   await appendWaveEvents(fold.id, [...orchestrated, { kind: "ruling", key: task?.key ?? null }]);
@@ -389,13 +388,13 @@ export async function rule(fold: WaveFold, task: { id: string; key: string } | n
  * `waveLanding`'s fallback, it never holds back the merge. Nothing for a wave without an orchestrator, nor where
  * `factory.yaml` keeps no changelog.
  */
-export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[], recordClosing: RecordClosing): Promise<void> {
+export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void> {
   const { plan } = fold;
   if (plan === null || fold.goal === undefined || events.some((event) => event.kind === "changelog")) return;
   let text: string | null;
   try {
     if (!(await targetConfig(fold, fold.repo)).config.changelog) return;
-    text = await writeChangelog({ ...fold, plan }, turnDeps(fold.id, recordClosing));
+    text = await writeChangelog({ ...fold, plan }, turnDeps(fold.id));
   } catch (error) {
     log(fold.id, `writing the changelog entry failed: ${errorText(error)}`);
     text = "";

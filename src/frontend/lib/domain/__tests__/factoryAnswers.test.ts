@@ -89,6 +89,8 @@ const FAILED_PROMOTION = {
 const releaseWithPromotion = { ...CAPTURED_RELEASE_STATUS, lastPromotion: FAILED_PROMOTION }
 const releaseWithoutLog = { ...CAPTURED_RELEASE_STATUS, lastPromotion: { ...FAILED_PROMOTION, log: undefined } }
 
+const wavesOfOlderFactory = { ...LIST, waves: LIST.waves.map((wave) => ({ ...wave, unreachable: undefined })) }
+
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
@@ -96,6 +98,7 @@ const CASES: Case[] = [
   ["the plans.get sample", "plans.get", PLAN, null],
   ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
   ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],
+  ["an older factory's waves without unreachable", "waves.list", wavesOfOlderFactory, null],
   ["a newer answer", "plans.get", { ...PLAN, version: 2 }, "the frontend is older than the factory"],
   ["a newer nested brainstorm", "waves.list", { ...LIST, brainstorm: { ...BRAINSTORM, version: 2 } }, "brainstorm answer version 2"],
   ["a fractional version", "brainstorm.get", { ...BRAINSTORM, version: 1.5 }, "version 1.5 is not a positive integer"],

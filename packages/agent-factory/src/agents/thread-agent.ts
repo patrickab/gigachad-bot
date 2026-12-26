@@ -1,6 +1,6 @@
 /**
  * What a factory agent run as an engine thread starts with (contract factory-thread-agents): what its Pi process gets, in a
- * thread's terms. `role-child.ts` and `thread-task.ts` pass it as `runRole`'s `adaptAgent`, so a running thread keeps it.
+ * thread's terms. `thread-launch.ts` passes it as `runRole`'s `adaptAgent`, so a running thread keeps it.
  * - Its harness, model and thinking level are `threadModel`'s: the engine refuses a level the model does not list, where
  *   Pi moves it to one the model has, so the thread is started with that one
  * - The system prompt is the launcher's composed one, whole: the first message holds the task or prompt only

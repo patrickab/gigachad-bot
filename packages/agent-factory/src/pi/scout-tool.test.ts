@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
-import { caseDir, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { until } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { readDelivered } from "../notify/notified.ts";
 import { scoutNoticeKey } from "../notify/notify.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";

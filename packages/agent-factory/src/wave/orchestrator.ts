@@ -5,7 +5,7 @@
  * wave's runner calls its turns one after another; the sessions of a plan's waves run side by side, each turn in a reading folder
  * of its own at the tip of the wave's central branch as the turn starts (detached), released at the turn's end.
  * - Launched like the reviewer (`withRoleSlot`, `runRoleChild`): its tools are the role's (`agents/agent-roles.ts`), its values name
- *   the wave (`ORCHESTRATOR_PLAN_ENV`); a folder it changed is put back and its turn is void; its folder links the
+ *   the wave (`AGENT_VALUE.orchestratorPlan`); a folder it changed is put back and its turn is void; its folder links the
  *   wave's cross-repository dependencies (`waveSlotDependencies`)
  * - An orchestrating turn's brief (`brief.md`) holds the documents its session starts from: the goal, the wave's tasks with
  *   their states, the plan document (`plans.get`'s text, fetched by the runner), the whole facts of the contracts the wave
@@ -14,8 +14,8 @@
  * - Its turn ends with `orchestration_done {summary, deviations, owner_changes, breaking, follow_ups, limits}`, the entries
  *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage
  * - The session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
- *   typed handoff (`ORCHESTRATION_DONE_PARAMS`), recorded by `TurnDeps.recordClosing` (`orchestration_done`'s effect, handed
- *   down by the runner entry); a refused one goes back to the thread (`RoleLaunch.takeHandoff`). An answer or relay turn
+ *   typed handoff (`ORCHESTRATION_DONE_PARAMS`), recorded by `recordOrchestration` (`orchestration_done`'s
+ *   effect); a refused one goes back to the thread (`RoleLaunch.takeHandoff`). An answer or relay turn
  *   ends with `OPTIONAL_CLOSING_HANDOFF`: a closing only when the plan changed. How a turn
  *   ends is told by the turn's last prompt line (`ThreadHandoff.ending`), never by the role text
  * - A session that ran on a Pi process of its own has no thread: a turn outside orchestrating opens the new one with
@@ -50,7 +50,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { withLock } from "../base/lock.ts";
-import { ORCHESTRATION_DONE_PARAMS, ORCHESTRATION_DONE_TOOL } from "./orchestration-closing.ts";
+import { ORCHESTRATION_DONE_PARAMS, ORCHESTRATION_DONE_TOOL, recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type RoleLaunch, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -61,7 +61,6 @@ import { ls } from "../base/store.ts";
 import { planScouts, type PlanScout } from "../agents/scouts.ts";
 import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { ROLES } from "../agents/agent-roles.ts";
 import { type AgentLaunch, type Tier } from "../answers.ts";
 import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
@@ -77,12 +76,8 @@ import { dueOrchestratorNotice, ORCHESTRATOR_NOTICE_TYPE, stepEntry, type Sessio
 import { askThread, bareToolName } from "../agents/thread-transcript.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { agentEngine } from "../base/engine.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
-export const ORCHESTRATOR_PLAN_ENV = ROLES.orchestrator.planValue;
-export const ORCHESTRATOR_WAVE_ENV = "FACTORY_ORCHESTRATOR_WAVE";
-/** The task whose coder's question the orchestrator's turn answers: its `ask_supervisor` passes that question on. */
-export const ORCHESTRATOR_QUESTION_TASK_ENV = "FACTORY_ORCHESTRATOR_QUESTION_TASK";
-export const ORCHESTRATOR_WORKTREE_ENV = "FACTORY_ORCHESTRATOR_WORKTREE";
 /** In the orchestrator's directory: what its last orchestrating turn was told. */
 const BRIEF_FILE = "brief.md";
 /** In the orchestrator's directory: held while a turn runs, so views know one does. */
@@ -102,9 +97,6 @@ export type OrchestrationClosing = {
   limits: string[];
   owner_notes: OwnerNote[];
 };
-
-/** `orchestration_done`'s effect on a thread's closing handoff: checks it, stores its decisions in the wave's contract, answers the closing. */
-export type RecordClosing = (handoff: Json, ids: { wave: string; plan: string }) => Promise<OrchestrationClosing>;
 
 /** What an orchestrating turn produced: the last `orchestration_done` closing (null: it ended without one) and whether it edited. */
 export type OrchestratorRun = { closing: OrchestrationClosing | null; edited: string[] };
@@ -306,18 +298,18 @@ function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, isEm
 
 type TurnKind = "orchestrate" | "answer" | "rule_on_block" | "rule_on_rejection" | "relay" | "changelog";
 
-export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; recordClosing: RecordClosing; turnFailed?: (error: string) => void };
+export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; turnFailed?: (error: string) => void };
 
 /**
  * How a thread's turn ends: its output schema, the prompt's last line that says so and the `orchestration_done`
  * parameters its handoff holds, null for none.
  */
-type ThreadHandoff = { schema: NonNullable<RoleLaunch["outputSchema"]>; ending: string; closingOf: (handoff: Json) => Json | null };
+type ThreadHandoff = { schema: NonNullable<RoleLaunch["outputSchema"]>; ending: string; closingOf: (handoff: Json) => OrchestrationDoneParams | null };
 
 const CLOSING_HANDOFF: ThreadHandoff = {
   schema: ORCHESTRATION_DONE_PARAMS,
   ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with its parameters as your final structured answer.`,
-  closingOf: (handoff) => handoff,
+  closingOf: (handoff) => handoff as OrchestrationDoneParams,
 };
 
 /** A thread's ending of a turn that may leave the plan as it is: answering a coder or taking in handoffs. */
@@ -332,7 +324,7 @@ const OPTIONAL_CLOSING_HANDOFF: ThreadHandoff = {
     additionalProperties: false,
   },
   ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with a final structured answer. done says what you did; closing holds the parameters of ${ORCHESTRATION_DONE_TOOL}, only when the turn changed the plan.`,
-  closingOf: (handoff) => (handoff as { closing?: Json }).closing ?? null,
+  closingOf: (handoff) => (handoff as { closing?: OrchestrationDoneParams }).closing ?? null,
 };
 
 /** A thread's ending of the changelog turn: the entry alone. */
@@ -406,13 +398,13 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     let recorded: OrchestrationClosing | null = null;
     const takeHandoff = async (answer: Json) => {
       const params = handoff.closingOf(answer);
-      recorded = params === null ? null : await deps.recordClosing(params, { wave: fold.id, plan: fold.plan });
+      recorded = params === null ? null : await recordOrchestration(params, { wave: fold.id, plan: fold.plan });
     };
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
       const prompt = [...brief, ...sinceLastTurn(untold), turnPrompt.text, "", handoff.ending].join("\n");
-      const values = { [ORCHESTRATOR_PLAN_ENV]: fold.plan, [ORCHESTRATOR_WAVE_ENV]: fold.id, [ORCHESTRATOR_WORKTREE_ENV]: folder, ...(turn.questionTask === null ? {} : { [ORCHESTRATOR_QUESTION_TASK_ENV]: turn.questionTask }) };
+      const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder, ...(turn.questionTask === null ? {} : { [AGENT_VALUE.orchestratorQuestionTask]: turn.questionTask }) };
       const systemMap = { mapIndex: map.inputs.mapIndex };
       const launch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator" as const, handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, outputSchema: handoff.schema, takeHandoff, afterStep: outputNoticeHook() };
       const run = await runRoleChild("orchestrator", launch);

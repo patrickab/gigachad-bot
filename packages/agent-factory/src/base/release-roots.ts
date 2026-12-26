@@ -1,17 +1,32 @@
 /**
- * Which release of the factory runs: the release links and the factory roots runners start from.
+ * Which release of the factory runs: the release links, the factory roots runners start from, the release that holds a
+ * path and the commits a release lags behind.
  * - A factory root is the absolute folder of the factory's package in one release (contract release-starts): a new
  *   runner starts from `currentFactoryRoot`, a runner of a wave's task from the live wave runner's (`taskFactoryRoot`),
  *   read from that process's command line
  * - The release links lie in `releasesDir` (`home.ts`); `src/release.ts` writes them
+ * - A path belongs to a release by its `releases/<commit>` part, whichever factory home holds it: the scenarios run a
+ *   release's code under a home of their own
  * - Imports `lock.ts`, so `lock.ts` and `machine-sampler.ts` never import this module
  */
 import { realpathSync } from "node:fs";
 import { readFile, readlink, realpath } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { git, releasedPathspec } from "./git.ts";
 import { releasesDir, waveLockPath } from "./home.ts";
 import { lockRunner } from "./lock.ts";
+import { runCommand } from "./run.ts";
 import { ifMissing } from "./util.ts";
+
+const COMMIT_PATTERN = "[0-9a-f]{40}";
+/** The folder name of a release: its full commit. */
+export const RELEASE_NAME = new RegExp(`^${COMMIT_PATTERN}$`);
+const PATH_IN_RELEASE = new RegExp(`/releases/(${COMMIT_PATTERN})(?:/|$)`);
+
+/** The commit of the release that holds `path`, null for a path outside every release. */
+export function releaseOfPath(path: string): string | null {
+  return PATH_IN_RELEASE.exec(path)?.[1] ?? null;
+}
 
 /** What the link `name` (`current`, `previous`) points at, relative to the releases folder: `<commit>` or `<commit>/<package dir>`. */
 export const linkTarget = (name: string): Promise<string | null> => ifMissing(readlink(join(releasesDir(), name)), null);
@@ -19,6 +34,21 @@ export const linkTarget = (name: string): Promise<string | null> => ifMissing(re
 /** The commit the link `name` (`current`, `previous`) points at, null without one. */
 export async function linkedCommit(name: string): Promise<string | null> {
   return (await linkTarget(name))?.split("/")[0] ?? null;
+}
+
+/**
+ * The commits of `head` that the release `current` lacks and that touch what the factory in `packageDir` runs on, newest
+ * first; without a release, all of `head`'s.
+ */
+export async function commitsBehindRelease(repo: string, current: string | null, head: string, packageDir: string): Promise<{ hash: string; subject: string }[]> {
+  const range = current === null ? head : `${current}..${head}`;
+  const pathspec = await releasedPathspec(runCommand, repo, head, packageDir);
+  const log = await git(runCommand, repo, ["log", "--format=%h%x00%s", range, ...pathspec]);
+  if (log === "") return [];
+  return log.split("\n").map((line) => {
+    const [hash = "", subject = ""] = line.split("\0");
+    return { hash, subject };
+  });
 }
 
 /** The factory root of the running code. */

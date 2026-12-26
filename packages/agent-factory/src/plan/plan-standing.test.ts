@@ -7,7 +7,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { WaveStage, WorkLink, WorkState } from "../answers.ts";
 import { lockFile } from "../base/lock.ts";
-import { git } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";

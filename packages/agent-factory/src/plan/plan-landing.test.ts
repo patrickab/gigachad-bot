@@ -5,7 +5,9 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { approvedPlanStore, caseDir, expectError, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { expectError, git, until } from "../base/base-test-kit.ts";
+import { approvedPlanStore, caseDir, useCoreFixture } from "../task/core-test-kit.ts";
+import { registeredRepo } from "../actions/actions-test-kit.ts";
 import type { PlanState, WaveStage } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { PLAN_FIX_WAVES } from "./plan-landing.ts";

@@ -15,7 +15,7 @@ import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
 import { proofsOfCommit } from "../central/proof.ts";
 import { callAction } from "../core.ts";
-import { git } from "../task/core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";

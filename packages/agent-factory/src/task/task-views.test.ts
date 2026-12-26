@@ -12,7 +12,8 @@ import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi
 import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { caseDir, fakePiEngine, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
+import { fakePiEngine } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
 import { currentTasks, summarize, taskLook, tasksIn, taskTimeline } from "./task-views.ts";
 import type { TimelineEntry } from "../answers.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { until } from "../task/core-test-kit.ts";
+import { until } from "./base-test-kit.ts";
 import { STANDING_SLICE } from "./control-group.ts";
 import { lockRunner, procStart } from "./lock.ts";
 import { readMachine, SAMPLER_ENV, samplerLock, sampleOf, startMachineSampler, type MachineReading, type SamplerWatch } from "./machine-sampler.ts";

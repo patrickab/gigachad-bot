@@ -7,7 +7,7 @@ import { agentConfig, checkSettings, factoryExtensions, loadDefaults, resolveSet
 import { committedSettings } from "./config.ts";
 import { factoryHome, registeredRepos, registerRepo } from "./home.ts";
 import { FactoryError } from "./util.ts";
-import { commitSettings, git, GIT_ENV, restoreEnv } from "../task/core-test-kit.ts";
+import { commitSettings, git, GIT_ENV, restoreEnv } from "./base-test-kit.ts";
 
 let agentDir: string;
 const savedEnv = { ...process.env };

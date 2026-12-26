@@ -5,12 +5,13 @@ import { basename, join } from "node:path";
 import { BRAINSTORM_RECORDS } from "../answers.ts";
 import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
-import { caseDir, caseTests, expectError, failure, git, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseTests, expectError, failure, git } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
-import { callFactoryTool } from "./factory-tool.ts";
+import { landPlanStore } from "../views/plan-card.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, listWaves, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -225,7 +226,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
     const wave = (await planWaves(repo, store)).find((declaration) => declaration.tag === `p/specification-${name.slice(1)}`)!;
     await appendWaveEvent(wave.id, { kind: "merge", from: "f".repeat(40), to: git(worktree, "rev-parse", "HEAD") });
     await appendWaveEvent(wave.id, { kind: "stage", stage: "merged", reason: null });
-    await landFinishedPlan((await readWave(wave.id)).fold, callFactoryTool);
+    await landFinishedPlan((await readWave(wave.id)).fold, landPlanStore);
   };
 
   expect(await startApprovedPlan(first, "p", {})).toEqual({ declared: ["p/specification-1"], updated: [], waiting: ["specification-2", "specification-3"], waitsFor: null });
@@ -247,7 +248,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
   const [firstLanded, secondLanded] = [await landedOf(firstStore), await landedOf(secondStore)];
   expect(firstLanded.at < secondLanded.at).toBe(true);
   const [lastWave] = await planWaves(first, firstStore);
-  await landFinishedPlan((await readWave(lastWave.id)).fold, callFactoryTool);
+  await landFinishedPlan((await readWave(lastWave.id)).fold, landPlanStore);
   expect([await landedOf(firstStore), await landedOf(secondStore)]).toEqual([firstLanded, secondLanded]);
   const { target } = firstLanded;
   for (const name of ["s1", "s3"]) expect(git(first, "show", `${target}:${name}.txt`)).toBe(name);
@@ -294,7 +295,7 @@ async function commitOnPlanCentral(store: string, name: string): Promise<{ from:
 async function mergeAndLand(waveId: string, merge: { from: string; to: string }): Promise<void> {
   await appendWaveEvent(waveId, { kind: "merge", ...merge });
   await appendWaveEvent(waveId, { kind: "stage", stage: "merged", reason: null });
-  await landFinishedPlan((await readWave(waveId)).fold, callFactoryTool);
+  await landFinishedPlan((await readWave(waveId)).fold, landPlanStore);
 }
 
 test("a dependent wave's slots see the built-on repository's merged commit read-only at .deps, unmoved by later merges, and the plan lands on both targets", async () => {

@@ -8,30 +8,15 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { ASSIGNMENT_ENV } from "../actions/agent-values.ts";
-import {
-  caseTests,
-  failure,
-  getWave,
-  git,
-  ID_1,
-  makeCurrentRelease,
-  messagesTaken,
-  recordById,
-  registeredRepo,
-  spec,
-  startTask,
-  startWave,
-  taskOf,
-  until,
-  useCoreFixture,
-  writeRestingTask,
-} from "../task/core-test-kit.ts";
+import { caseTests, failure, git, makeCurrentRelease, until } from "../base/base-test-kit.ts";
+import { ID_1, messagesTaken, recordById, spec, taskOf, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
+import { getWave, registeredRepo, startTask, startWave } from "../actions/actions-test-kit.ts";
 import { liveRunners, stopRunners } from "../task/launch.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
+import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const agents = useInProcessAgents();
 useCoreFixture();
@@ -174,7 +159,8 @@ describe("a start from an older release", () => {
     const chatRoot = makeCurrentRelease(COMMIT_A);
     changeSource(chatRoot, "src/actions/actions-tasks.ts", '"no tasks"', '"no tasks, says A"');
     const chat = await openChat(chatRoot, repo);
-    changeSource(makeCurrentRelease(COMMIT_B), "src/base/config.ts", "const KNOWN_KEYS = [", `const KNOWN_KEYS = ["${NEW_KEY}", `);
+    const keysTable = "const KEYS: Record<string, { schema: Schema; default?: unknown }> = {";
+    changeSource(makeCurrentRelease(COMMIT_B), "src/base/config.ts", keysTable, `${keysTable} ${NEW_KEY}: { schema: bool() },`);
     commitNewKey(repo);
 
     expect(await chat.factory({ action: "tasks.list" })).toContain("no tasks, says A");

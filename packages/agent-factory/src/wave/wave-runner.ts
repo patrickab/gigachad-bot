@@ -11,8 +11,8 @@
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
- * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps: points, closing minors task)
- *   and its orchestrator turns `orchestration_done`'s effect on a thread's closing
+ * - The process's composition root: it hands its stages what lies above them: the plan's document
+ *   (`planDocument`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
  */
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -28,19 +28,15 @@ import { targetMoved } from "../central/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
-import { landFinishedPlan, wavePlanDocument } from "../plan/plan-stage.ts";
+import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
 import { syncedState } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
-import { callFactoryTool } from "../actions/factory-tool.ts";
-import { recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
-import type { RecordClosing } from "./orchestrator.ts";
-
-/** The handoff was checked against `ORCHESTRATION_DONE_PARAMS`, the parameters of `orchestration_done`. */
-const recordClosing: RecordClosing = (handoff, ids) => recordOrchestration(handoff as OrchestrationDoneParams, ids);
+import { planDocument } from "../views/plan-answer.ts";
+import { landPlanStore } from "../views/plan-card.ts";
 
 /**
  * How long a building wave waits for a poke before it looks at its tasks again. `FACTORY_WAVE_POLL_MS` (tests only)
@@ -118,15 +114,15 @@ async function step(id: string, reported: ReportedSync): Promise<Next> {
   if (awaitsWaveRuling(fold.stage, fold.goal !== undefined, events)) {
     const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingLine);
     const detail = fold.reason === "rejected" ? [fold.detail ?? "", ...findings].join("\n") : await suiteRulingDetail(fold);
-    await rule(fold, null, detail, recordClosing);
+    await rule(fold, null, detail);
     return "again";
   }
   if (waveRests(fold.stage)) {
     if (await retriedOnGreenTarget(fold)) return "again";
     return isLandingWaiting ? "wait" : "rest";
   }
-  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, (planned) => wavePlanDocument(planned, callFactoryTool), recordClosing);
-  if (fold.stage === "merging") await recordChangelog(fold, events, recordClosing);
+  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, planDocument);
+  if (fold.stage === "merging") await recordChangelog(fold, events);
   const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, closingMinorsTask)) : await merge(fold, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") {
@@ -141,7 +137,7 @@ async function step(id: string, reported: ReportedSync): Promise<Next> {
 /** `landFinishedPlan`; a record it misses, e.g. the plan's in the brainstorm, is noted to the supervisor once and leaves nothing to wait for. */
 async function landPlanOrNote({ fold, events }: WaveFile): Promise<boolean> {
   try {
-    return await landFinishedPlan(fold, callFactoryTool);
+    return await landFinishedPlan(fold, landPlanStore);
   } catch (error) {
     if (fold.plan === null || !isNotFound(error)) throw error;
     const text = `plan ${planNameOf(fold.plan)} cannot land: ${errorText(error)}`;

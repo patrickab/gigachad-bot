@@ -4,7 +4,8 @@ import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { contextPart, recordContext, type AgentContext } from "../agents/agent-contexts.ts";
 import { callAction } from "../core.ts";
-import { caseDir, expectError, useCoreFixture } from "../task/core-test-kit.ts";
+import { expectError } from "../base/base-test-kit.ts";
+import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 
 useCoreFixture();
 

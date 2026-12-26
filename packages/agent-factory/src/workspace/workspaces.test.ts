@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { WorkspaceView } from "../answers.ts";
+import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
 import { registerRepo } from "../base/home.ts";
 import { acquireSlot, lookPiSlots, unpinSlot } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
-import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { git, until } from "../base/base-test-kit.ts";
+import { makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob } from "./workspace-land.ts";
 import { workspaceOfRoot } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace, workspacesDir, workspaceTargets, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
@@ -185,15 +186,13 @@ test("release commits open work to the kept branch, frees the slot, and a second
   expect(released).toMatchObject({ state: "released", path: null });
   expect(git(repo, "show", `${workspace.branch}:work.txt`)).toBe("work");
   expect(await slotOwners()).toEqual([null]);
-  const { lastActiveAt: _first, ...releasedRest } = released;
-  const { lastActiveAt: _second, ...againRest } = await callAction("workspaces.release", { id: workspace.id });
-  expect(againRest).toEqual(releasedRest);
+  expect(await callAction("workspaces.release", { id: workspace.id })).toEqual(released);
 });
 
 test("an idle workspace stays open however old it is", async () => {
   const repo = await registeredRepo();
   const idle = await open(repo);
-  await updateWorkspace(idle.id, (record) => ({ ...record, lastActiveAt: "2020-01-01T00:00:00.000Z" }));
+  await updateWorkspace(idle.id, (record) => ({ ...record, createdAt: "2020-01-01T00:00:00.000Z" }));
 
   await open(repo);
   await callAction("workspaces.list", {});
@@ -292,6 +291,49 @@ test("commitMessage replaces an earlier message, refuses an empty title as inval
   await callAction("workspaces.release", { id: workspace.id });
   await expect(store("Too late")).rejects.toMatchObject({ code: "refused" });
   expect((await findWorkspace(workspace.id)).commitMessage).toBe("Keep the name\n\nThe form cleared it.");
+});
+
+const BEFORE_LANDING: WorkspaceActionName[] = ["workspaces.sync", "workspaces.commitMessage", "workspaces.changelog", "workspaces.release"];
+
+test.each<[WorkspaceRecord["state"], WorkspaceActionName[]]>([
+  ["open", [...WORKSPACE_ACTIONS]],
+  ["conflict", [...BEFORE_LANDING, "workspaces.land", "workspaces.rename"]],
+  ["reviewing", BEFORE_LANDING],
+  ["landing", []],
+  ["landed", ["workspaces.release"]],
+  ["released", ["workspaces.release"]],
+])("the view of a workspace in state %s lists the actions it accepts, and every other one is refused", async (state, accepted) => {
+  const { id } = await open(await registeredRepo());
+  const isEnded = state === "landed" || state === "released";
+  const record = await updateWorkspace(id, (current) => ({ ...current, state, ...(isEnded ? { path: null } : {}) }));
+  const calls: Record<WorkspaceActionName, () => Promise<unknown>> = {
+    "workspaces.sync": () => callAction("workspaces.sync", { id }),
+    "workspaces.land": () => callAction("workspaces.land", { id }),
+    "workspaces.review": () => callAction("workspaces.review", { id }),
+    "workspaces.commitMessage": () => callAction("workspaces.commitMessage", { id, message: "Fix the form" }),
+    "workspaces.changelog": () => callAction("workspaces.changelog", { id, text: "- The form works" }),
+    "workspaces.rename": () => callAction("workspaces.rename", { id, branch: "fix/the-form" }),
+    "workspaces.release": () => callAction("workspaces.release", { id }),
+  };
+
+  const { actions } = await workspaceView(record);
+
+  expect([...actions].sort()).toEqual([...accepted].sort());
+  for (const action of WORKSPACE_ACTIONS.filter((name) => !accepted.includes(name))) {
+    await expect(calls[action]()).rejects.toMatchObject({ code: "refused" });
+  }
+  // A land and a review start a job: their own tests show that they are accepted. The release is the last of the others.
+  for (const action of actions.filter((name) => name !== "workspaces.land" && name !== "workspaces.review")) {
+    await updateWorkspace(id, (current) => ({ ...current, state }));
+    await calls[action]();
+  }
+});
+
+test("a stored record of an older release that holds lastActiveAt reads as active at its creation", async () => {
+  const { id, createdAt } = await open(await registeredRepo());
+  await updateWorkspace(id, (record) => ({ ...record, ...{ lastActiveAt: "2020-01-01T00:00:00.000Z" } }));
+
+  expect(await callAction("workspaces.get", { id })).toMatchObject({ lastActiveAt: createdAt, releasesAt: null });
 });
 
 const RUNNING_FULL_RUN: FullRun = { proof: "9c1d2e3f-aaaa-4bbb-8ccc-dddddddddddd", state: "running", failing: null, fixTask: null };

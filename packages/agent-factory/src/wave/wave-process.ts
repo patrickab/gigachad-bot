@@ -1,14 +1,12 @@
 /**
  * What the wave runner process's steps share: its `CommandRunner` and stop flag, the log, stage changes, the held
- * review pi-slot, its background jobs, and the type of what the runner entry hands down from above wave
- * (`FactoryToolCall`). Imported only by the runner's modules (the plan stage in plan/ among them): its state is the process's.
+ * review pi-slot and its background jobs. Imported only by the runner's modules (the plan stage in plan/ among them): its state is the process's.
  * - A stage change is a compare-and-append on the stage it left: a `waves.add` that came first wins
  * - Background jobs: at most one orchestrator turn and one review per task at a time (reviews of different tasks run
  *   together, queued only at the cap on reading folders); the runner awaits them before it ends
  */
 import { writeFile } from "node:fs/promises";
 import { errorText, withoutPaths } from "../base/util.ts";
-import type { FactoryCard } from "../base/card.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { abortLeftoverRebase, git } from "../base/git.ts";
 import { acquireSlot, type PiSlot, type SlotLease } from "../pool/pi-slots.ts";
@@ -42,12 +40,6 @@ export function log(id: string, text: string): void {
 
 /** A stage change: where to, why, and the events that go before its `stage` event. */
 export type StageChoice = { to: WaveStage; reason: WaveReason | null; detail: string | null; events: NewWaveEvent[] };
-
-/**
- * The `factory` tool (`callFactoryTool`) called as the supervisor by the wave's modules (plan stage: `plans.finish`,
- * `plans.get`): the runner entry hands it to them, actions/ lies above wave.
- */
-export type FactoryToolCall = (params: Record<string, unknown>, role: "supervisor", options: { origin?: string }) => Promise<{ card: FactoryCard; result: unknown }>;
 
 /** Chooses a stage change from the wave's fold read under its log lock. */
 export type Chooser = (now: WaveFold) => StageChoice;

@@ -1,7 +1,8 @@
 /** The committer (`commit-writer.ts`) as a thread of the fake Pi engine: the answer it plays is scripted in the diff. */
 import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
-import { caseDir, git, makeRepo, useCoreFixture } from "./core-test-kit.ts";
+import { git } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import { fakePiPrompt, failingTurn, reply, FAKE_PI_MESSAGE_USAGE } from "../../../harness-bridge/test/support/fakePi.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
 import { resolveSettings } from "../base/settings.ts";

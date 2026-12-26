@@ -1,38 +1,32 @@
 /**
- * What the tests that run the factory's processes share: real git repos in a temp dir (never a model, never the real
- * `agent-worktree`).
+ * What the tests that run the factory's tasks and waves share: real git repos in a temp dir (never a model, never the
+ * real `agent-worktree`). Helpers that need only base/ are in `base/base-test-kit.ts`, those that run an action in
+ * `actions/actions-test-kit.ts`; this kit imports neither `core.ts` nor an action.
  *
  * - `useCoreFixture()`, called once at the top of a test file: its own scratch dir, a fresh case dir (`caseDir`) and
  *   environment per test, every runner stopped after each, the scratch dir removed after the file
  * - `setMachine`: the machine file of a test, for the cores and pi-slots it runs with; every case starts with one
- * - The helpers read the fixture of the file running (`caseDir`, `$FAKE_PI_LOG`): call them only inside its tests
- * - `makeRepo`: a copy of a repo made once per process (`copyRepoTemplate`), so two repos share their first commit
- * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
- *   release a start runs from
- * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
- *   (`hangingThread`: an agent's thread on it that worked and now writes nothing)
+ * - The helpers read the fixture of the file running (`caseDir`): call them only inside its tests
+ * - `makeRepo`: a copy of a template repo, so two repos share their first commit
+ * - `hangingThread`: an agent's thread on `fakePiEngine` that worked and now writes nothing
  * - A task at rest: `writeRestingTask` writes it without a process
- * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
- *   even when the body outlives its timeout and the next test has started
  */
-import { factoryHome, releasesDir } from "../base/home.ts";
+import { factoryHome } from "../base/home.ts";
 import { loadDefaults } from "../base/settings.ts";
-import { ownFactoryRoot } from "../base/release-roots.ts";
-import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash, randomBytes } from "node:crypto";
-import { afterAll, afterEach, beforeEach, expect, test as bunTest } from "bun:test";
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { caseDigits, caseSerial, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv, RUN, until } from "../base/base-test-kit.ts";
+import { createHash } from "node:crypto";
+import { afterAll, afterEach, beforeEach } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { join } from "node:path";
 import type { HarnessId, ModelId } from "harness-bridge";
 import type { MachineSettings } from "machine-settings";
-import { callAction, FactoryError, type TaskView } from "../core.ts";
+import type { TaskView } from "../answers.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import type { AgentTable, FactoryTree, PlanState, State, StoredSettings, TaskAgents, WaveView } from "../answers.ts";
+import type { AgentTable, FactoryTree, PlanState, State, TaskAgents, WaveView } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
 import { handLockFile, lockFile, lockHeld } from "../base/lock.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
@@ -40,89 +34,17 @@ import type { PiSlot } from "../pool/pi-slots.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { listTasks, writeTask, type TaskRecord } from "./tasks.ts";
 import { stopWaveRunners, listWaves, planNameOf } from "../wave/wave-store.ts";
-import { stopService } from "../../../harness-bridge/src/pi/client.ts";
-import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, fakePiPrompt, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { recordSessionThread, sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { transcriptItems } from "../agents/thread-transcript.ts";
 import { connectEngine } from "../base/engine.ts";
-
-// Without the preload (bunfig.toml), the factory home and memory-store root are the real ones and fixtures leak into them.
-const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
-if (memoryStoreRoot === undefined) throw new Error("MEMORY_STORE_ROOT is unset: run the tests from the repository root so the preload src/test-preload.ts (bunfig.toml) sets it");
-const tempDir = resolve(tmpdir());
-for (const [name, path] of [["factory home", factoryHome()], ["memory-store root", memoryStoreRoot]]) {
-  if (relative(tempDir, resolve(path)).startsWith("..")) {
-    throw new Error(`The ${name} ${path} is outside the temp dir: run the tests from the repository root so the preload src/test-preload.ts (bunfig.toml) sets them`);
-  }
-}
-
-/** What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. */
-export function noted<T = unknown>(kind: string): T[] {
-  const log = process.env.FAKE_PI_LOG as string;
-  if (!existsSync(log)) return [];
-  return readFileSync(log, "utf8")
-    .split("\n")
-    .filter((line) => line.startsWith(`${kind} `))
-    .map((line) => JSON.parse(line.slice(kind.length + 1)) as T);
-}
-
-/** The prompts the stand-in task runners got, oldest first. */
-export const prompts = (): string[] => noted<string>("prompt");
-
-const scope = new AsyncLocalStorage<number>();
-let serial = 0;
-
-/** The running test's serial, 1 and up; 0 outside a `caseTests` body. */
-export const caseSerial = (): number => scope.getStore() ?? 0;
-
-/** `n` as the last group of an id: 12 digits. */
-export const caseDigits = (n = caseSerial()): string => String(n).padStart(12, "0");
-
-/** A `test` whose body (after `setup`, when given) runs in a scope of its own. */
-export function caseTests(setup?: () => void | Promise<void>): (name: string, body: () => unknown, timeoutMs?: number) => void {
-  return (name, body, timeoutMs) =>
-    bunTest(
-      name,
-      () =>
-        scope.run(++serial, async () => {
-          await setup?.();
-          return body();
-        }),
-      timeoutMs,
-    );
-}
-
-/** The git identity and config every fixture runs git with. */
-export const GIT_ENV = {
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_SYSTEM: "/dev/null",
-  GIT_AUTHOR_NAME: "test",
-  GIT_COMMITTER_NAME: "test",
-  GIT_AUTHOR_EMAIL: "test@example.com",
-  GIT_COMMITTER_EMAIL: "test@example.com",
-};
 
 export let scratch: string;
 /** A PATH without any directory that holds `agent-worktree`. */
 export let testPath: string;
 export let caseDir: string;
 let caseCount = 0;
-
-/** Gives a pi extension in this process `values` as its agent values (an assignment file); returns the undo. */
-export function assignAgentValues(values: Record<string, string>): () => void {
-  const saved = process.env.FACTORY_PI_SLOT_ASSIGNMENT;
-  const dir = mkdtempSync(join(tmpdir(), "factory-assignment-"));
-  const file = join(dir, "assignment.json");
-  const role = values.FACTORY_AGENT_ROLE ?? "coder";
-  writeFileSync(file, JSON.stringify({ role, systemPrompt: "", values, startedAt: Date.now() }));
-  process.env.FACTORY_PI_SLOT_ASSIGNMENT = file;
-  return () => {
-    if (saved === undefined) delete process.env.FACTORY_PI_SLOT_ASSIGNMENT;
-    else process.env.FACTORY_PI_SLOT_ASSIGNMENT = saved;
-    rmSync(dir, { recursive: true, force: true });
-  };
-}
 
 /** As many pi-slots and reading folders as a test starts agents: a test runs the same on every machine. */
 const TEST_FOLDERS = 64;
@@ -131,6 +53,13 @@ const TEST_FOLDERS = 64;
 export function setMachine(settings: Partial<MachineSettings>, dir = caseDir): void {
   process.env.GIGACHAD_MACHINE_FILE = join(dir, "machine.yaml");
   writeFileSync(process.env.GIGACHAD_MACHINE_FILE, Bun.YAML.stringify({ agentSlots: TEST_FOLDERS, ...settings }));
+}
+
+/** Stops the runners of every wave and task of the factory home, as a case's cleanup does. */
+export async function stopAllRunners(): Promise<void> {
+  // Wave runners first: they would start tasks while the tasks' runners stop.
+  for (const wave of await listWaves({ scope: "all" })) await stopWaveRunners(wave.declaration.id);
+  for (const record of await listTasks()) await stopRunners(record);
 }
 
 /** Sets up the test file's fixture and registers its hooks; call once at the top of the file. */
@@ -153,31 +82,11 @@ export function useCoreFixture(): void {
   });
 
   afterEach(async () => {
-    // Wave runners first: they would start tasks while the tasks' runners stop.
-    for (const wave of await listWaves({ scope: "all" })) await stopWaveRunners(wave.declaration.id);
-    for (const record of await listTasks()) await stopRunners(record);
+    await stopAllRunners();
     restoreEnv(savedEnv);
   });
 
   afterAll(() => removeHome(scratch));
-}
-
-/** The factory's package inside a release, as in the monorepo. */
-const RELEASE_PACKAGE_DIR = join("packages", "agent-factory");
-
-/**
- * Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.
- * Its package is a copy, free to be broken by a test; the packages it depends on are the checkout's own.
- */
-export function makeCurrentRelease(commit: string): string {
-  const release = join(releasesDir(), commit);
-  const root = join(release, RELEASE_PACKAGE_DIR);
-  cpSync(ownFactoryRoot, root, { recursive: true, filter: (path) => !path.endsWith(".test.ts") });
-  symlinkSync(resolve(ownFactoryRoot, "..", "..", "node_modules"), join(release, "node_modules"));
-  const current = join(releasesDir(), "current");
-  rmSync(current, { force: true });
-  symlinkSync(join(commit, RELEASE_PACKAGE_DIR), current);
-  return root;
 }
 
 /** Stops the tool server of the test's home, which outlives the runners that started it. */
@@ -195,28 +104,6 @@ export function folderStateDir(slot: PiSlot): string {
   return stateDirs.find((dir) => existsSync(join(dir, "slot.json")))!;
 }
 
-/** A Pi engine on harness-bridge's fake native Pi, its agent and state dirs under a test's own dir. */
-export type FakePiEngine = {
-  agentDir: string;
-  stateDir: string;
-  /** `<factoryHome>/agents.yaml` text whose `engine` key names this engine. */
-  agentsYaml(): string;
-  /** Stops the engine's service: it outlives the process that started it. */
-  stop(): Promise<void>;
-};
-
-export function fakePiEngine(dir: string): FakePiEngine {
-  const agentDir = join(dir, "pi-agent");
-  const stateDir = join(dir, "pi-state");
-  mkdirSync(agentDir, { recursive: true });
-  return {
-    agentDir,
-    stateDir,
-    agentsYaml: () => Bun.YAML.stringify({ engine: { agentDir, stateDir, piCommand: fakePiNativeCommand() } }),
-    stop: () => stopService(stateDir),
-  };
-}
-
 /** Gives `session` a thread on the configured engine whose turn ran one tool and then hangs; answers the time of its last item. */
 export async function hangingThread(session: AgentSession): Promise<string> {
   const engine = await connectEngine(() => {});
@@ -232,68 +119,6 @@ export async function hangingThread(session: AgentSession): Promise<string> {
   return (await lastItem())!.at;
 }
 
-/** Stops every process whose command line holds `home` (a unique temporary directory), then removes it. */
-export function removeHome(home: string): void {
-  const prefix = `${home}/`;
-  const holders = () =>
-    readdirSync("/proc")
-      .filter((name) => /^\d+$/.test(name) && Number(name) !== process.pid)
-      .filter((name) => {
-        try {
-          return readFileSync(`/proc/${name}/cmdline`, "utf8").includes(prefix);
-        } catch {
-          return false;
-        }
-      })
-      .map(Number);
-  // A parent that dies may have started a child a moment before: kill until none is left.
-  for (let round = 0; round < 50 && holders().length > 0; round++) {
-    for (const pid of holders()) {
-      try {
-        process.kill(pid, round < 5 ? "SIGTERM" : "SIGKILL");
-      } catch {}
-    }
-    Bun.sleepSync(20);
-  }
-  // Dependency checkouts (`dependency-checkouts.ts`) have no write bits: rm could not empty their folders.
-  Bun.spawnSync(["chmod", "-R", "u+w", home]);
-  rmSync(home, { recursive: true, force: true });
-}
-
-/** Sets the environment back to `saved`: a variable set since is removed. */
-export function restoreEnv(saved: NodeJS.ProcessEnv): void {
-  for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
-  Object.assign(process.env, saved);
-}
-
-export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
-
-/** The template folders by the key of `copyRepoTemplate`: building a repo costs a process per git command. */
-const repoTemplates = new Map<string, string>();
-
-/**
- * Makes `repo` as `build` does, which gets an empty repo with `main` unborn. The process's first call per `key` builds,
- * so a key names the whole content; each repo is a copy of its own. `build` leaves no linked worktree and no absolute
- * path behind: the copy lies elsewhere.
- */
-export function copyRepoTemplate(repo: string, key: string, build: (template: string) => void): void {
-  let template = repoTemplates.get(key);
-  if (template === undefined) {
-    // In the run's folder, not the file's: one process may run several files, and this map outlives each one's scratch dir.
-    template = mkdtempSync(join(tempDir, "repo-template-"));
-    // Without git's template folder: its sample hooks are half the files of a new repo.
-    git(template, "init", "--quiet", "--template=", "-b", "main");
-    for (const dir of ["hooks", "info"]) mkdirSync(join(template, ".git", dir));
-    build(template);
-    repoTemplates.set(key, template);
-  }
-  cpSync(template, repo, { recursive: true });
-  // The index holds the inodes of the template's files: a command that trusts it would take every file for changed.
-  git(repo, "update-index", "-q", "--refresh");
-}
-
 /** A repo on `main` with one commit, `factory.yaml` in it unless `withConfig` is false. */
 export function makeRepo(withConfig = true, name = "repo"): string {
   const repo = join(caseDir, name);
@@ -304,25 +129,6 @@ export function makeRepo(withConfig = true, name = "repo"): string {
     git(template, "commit", "--quiet", "-m", "init");
   });
   return repo;
-}
-
-/** Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s checked-out `main`, where the factory reads it. */
-export function commitSettings(repo: string, settings: StoredSettings): void {
-  const branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD");
-  if (branch !== "main") throw new Error(`commitSettings: ${repo} must have main checked out, not ${branch}`);
-  const path = join(repo, "factory.yaml");
-  const config: unknown = existsSync(path) ? Bun.YAML.parse(readFileSync(path, "utf8")) : null;
-  writeFileSync(path, Bun.YAML.stringify({ ...(config as object | null), settings }, null, 2));
-  git(repo, "add", "factory.yaml");
-  git(repo, "commit", "--quiet", "-m", "settings");
-}
-
-export async function until(check: () => boolean | Promise<boolean>, timeoutMs = 30_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (!(await check())) {
-    if (Date.now() > deadline) throw new Error("timed out waiting");
-    await Bun.sleep(20);
-  }
 }
 
 export const stateOf = async (record: TaskRecord) => (await lastFactoryState(record.sessionDir, record.sessionId))?.state;
@@ -360,10 +166,6 @@ export async function recordOf(view: TaskView): Promise<TaskRecord> {
   return record;
 }
 
-export async function startTask(repo: string, title = "feat: add b"): Promise<TaskRecord> {
-  return recordOf((await callAction("tasks.start", { title, request: "add b.txt" }, { cwd: repo })) as TaskView);
-}
-
 /** The state entry of a written session: `gates` is why a started task is left `blocked`. */
 export const stateEntry = (state: State) => ({ type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state, round: 1, reason: state === "blocked" ? "gates" : "start" } });
 
@@ -383,22 +185,7 @@ export async function writeRestingTask(repo: string, state: State = "blocked", f
   return record;
 }
 
-/** The `FactoryError` `promise` rejects with. */
-export async function failure(promise: Promise<unknown>): Promise<FactoryError> {
-  const error = await promise.then(
-    () => undefined,
-    (caught: unknown) => caught,
-  );
-  if (!(error instanceof FactoryError)) throw new Error(`expected a FactoryError, got ${String(error)}`);
-  return error;
-}
-
-export async function expectError(promise: Promise<unknown>, code: FactoryError["code"]): Promise<void> {
-  expect((await failure(promise)).code).toBe(code);
-}
-
-/** Part of every fixed id and session id here: a concurrent test run (another worktree) never matches these runners. */
-export const RUN = randomBytes(2).toString("hex");
+/** Fixed task ids of this run. */
 export const ID_1 = `abc10000-${RUN}-4000-8000-000000000001`;
 export const ID_2 = `abc20000-${RUN}-4000-8000-000000000002`;
 
@@ -442,18 +229,6 @@ export const spec = (key: string, after: string[] = []) => ({ key, title: `feat:
 export const taskEntry = (key: string, after: string[] = []) => ({ ...spec(key, after), id: crypto.randomUUID() });
 export const TAG = "factory/w1";
 
-export async function registeredRepo(withConfig = true): Promise<string> {
-  const repo = makeRepo(withConfig);
-  await callAction("repos.add", {}, { cwd: repo });
-  return repo;
-}
-
-export async function startWave(repo: string, tasks: unknown, extra: Record<string, unknown> = {}): Promise<WaveView> {
-  const params = { tag: TAG, title: "feat: Wave one", request: "review the wave", tasks, ...extra };
-  return ((await callAction("waves.start", params, { cwd: repo, origin: "session-0" })) as { wave: WaveView }).wave;
-}
-
-export const getWave = async (id: string) => ((await callAction("waves.get", { id })) as { wave: WaveView }).wave;
 export const recordById = async (id: string | null) => {
   const record = (await listTasks()).find((task) => task.id === id);
   if (!record) throw new Error(`no task ${id}`);

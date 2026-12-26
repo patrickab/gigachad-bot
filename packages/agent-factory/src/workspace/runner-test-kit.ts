@@ -15,13 +15,13 @@ import { basename, dirname, join } from "node:path";
 import * as locks from "../base/lock.ts";
 import * as spawns from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
-import { TASK_WAVE_ENV } from "../task/launch.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveDir, wavePokePath } from "../wave/wave-store.ts";
 import { syncMovedTarget } from "./target-moved-runner.ts";
 import { landWithFullRun } from "./workspace-full-run.ts";
 import { landWorkspace } from "./workspace-land.ts";
 import { runWorkspaceReview } from "./workspace-review-runner.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** How long a runner has to end after its test: only one a failed test left waiting takes this long. */
 const END_WAIT_MS = 20_000;
@@ -141,7 +141,7 @@ async function standInTaskRun({ lock, vars }: RunnerStart, args: string[]): Prom
   if (message.startsWith(START)) custom("factory-task", { mainBranch: "main", ...(JSON.parse(message.slice(START.length)) as object) });
   for (const state of standInStates(message)) custom("factory-state", { state, round: 1, reason: "stand-in" });
   await locks.unlockFile(lock);
-  const wave = vars?.[TASK_WAVE_ENV];
+  const wave = vars?.[AGENT_VALUE.taskWave];
   // As the real runner: a wave that ended is not poked.
   if (wave !== undefined && !waveFinal((await readWave(wave)).fold.stage)) await pokeWave(wave);
 }

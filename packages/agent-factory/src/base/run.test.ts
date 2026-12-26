@@ -3,8 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommandRunner, commandEnv, runCommand } from "./run.ts";
-import { until } from "../task/core-test-kit.ts";
-import { restoreEnv } from "../task/core-test-kit.ts";
+import { until, restoreEnv } from "./base-test-kit.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-run-test-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));

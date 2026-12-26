@@ -6,19 +6,19 @@
  * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
  *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). A checkout that is not
  *   ready then either (off the branch, mid rebase or merge) has its work kept under a ref (`saveDeadTaskWork`)
- * - Every run records its run facts (`recordLaunch`) before the agent starts: its system parts here, the role part and
+ * - Every run records its run facts (`recordThreadLaunch`) before the agent starts: its system parts here, the role part and
  *   first message of a start with the start itself (`ops.ts`); wave and plan from the task record
  * - A wave's task links the wave's cross-repository dependencies into its slot (`waveSlotDependencies`)
  * - Imports node built-ins, flat `src/` modules and packages from the checkout's `node_modules`
  */
 import { TASK_ROLES, type TaskRole } from "../answers.ts";
-import { recordAgentLaunch, sessionEntries, sessionFile } from "../agents/agent-runs.ts";
+import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { contractCheck } from "../wave/contracts.ts";
-import { compose, factParts } from "../agents/context-launcher.ts";
-import { recordContext } from "../agents/agent-contexts.ts";
+import { compose } from "../agents/context-launcher.ts";
+import { recordThreadLaunch } from "../agents/thread-launch.ts";
 import { acquireSlot, type PiSlot } from "../pool/pi-slots.ts";
 import { measureThreadAgent } from "../pool/agent-usage.ts";
-import { isAssistantEnd, recordLaunch, type Assignment, type PiEvent, type SlotWait } from "../pool/launch-record.ts";
+import type { Assignment, SlotWait } from "../pool/launch-record.ts";
 import { agentEngine } from "../base/engine.ts";
 import { retitleTask, taskRunWave } from "../wave/wave-update.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
@@ -29,12 +29,12 @@ import { rebuild, isResting, type StartPayload } from "./state.ts";
 import { unlockFile } from "../base/lock.ts";
 import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
 import { runCommand } from "../base/run.ts";
-import { cacheHitRate, errorText, FactoryError, piUsage } from "../base/util.ts";
-import { lastFactoryState, readFactoryStates, TASK_SESSION_ENV } from "./session-inbox.ts";
+import { errorText, FactoryError } from "../base/util.ts";
+import { lastFactoryState, readFactoryStates } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
 import { noteUndelivered } from "../wave/wave-update.ts";
-import { TASK_ID_VALUE, TASK_WAVE_ENV } from "./launch.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** Commits the task's work in `worktree` on its branch, whatever state its agent left it in; false when that failed, which is logged. */
 async function commitTaskWork(worktree: string, sessionDir: string, sessionId: string): Promise<boolean> {
@@ -123,28 +123,27 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
       agent: coder,
       systemPrompt: composed.system,
       session: contextSession,
-      values: { [TASK_SESSION_ENV]: "1", [TASK_ID_VALUE]: taskId },
+      values: { [AGENT_VALUE.taskSession]: "1", [AGENT_VALUE.taskId]: taskId },
       message,
     };
     if (stopping.signal.aborted) return 0;
-    const handle = `${role}:${taskId}`;
-    const systemParts = composed.parts.filter((part) => part.stable);
-    if (isStartRun) await recordContext(contextSession, { type: "launch", at: new Date().toISOString(), role, parts: systemParts });
-    await recordAgentLaunch({ handle, role, caller: { kind: "task", id: taskId }, session: contextSession, at: new Date().toISOString() });
-    const launchRecord = await recordLaunch({ agent: handle, role, wave: record.wave, plan: record.plan }, assignment, factParts(systemParts), slotWait);
-    let firstAnswerRecord: Promise<void> | undefined;
-    const observeLaunch = (event: PiEvent) => {
-      launchRecord.observe(event);
-      if (!isStartRun || firstAnswerRecord !== undefined || !isAssistantEnd(event)) return;
-      const cacheShare = cacheHitRate(piUsage((event.message as { usage?: unknown }).usage));
-      firstAnswerRecord = recordContext(contextSession, { type: "first_answer", cacheShare });
-    };
+    const recordedLaunch = await recordThreadLaunch({
+      handle: `${role}:${taskId}`,
+      role,
+      caller: { kind: "task", id: taskId },
+      wave: record.wave,
+      plan: record.plan,
+      assignment,
+      parts: composed.parts.filter((part) => part.stable),
+      isContextRecorded: isStartRun,
+      slotWait,
+    });
     let engine: Awaited<ReturnType<typeof agentEngine>>;
     try {
       engine = await agentEngine((line) => console.error(`runner: ${line}`));
     } catch (error) {
       console.error(`runner: the agent did not start: ${errorText(error)}`);
-      await launchRecord.exited();
+      await recordedLaunch.exited();
       return 1;
     }
     const measurement = measureThreadAgent(sessionId, engine);
@@ -166,14 +165,13 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
         contractNotes: () => contractNotes(taskId),
         onEvent: (event) => {
           measurement.observe(event);
-          observeLaunch(event);
+          void recordedLaunch.observe(event);
         },
         signal: stopping.signal,
       },
       message,
     ).finally(() => measurement.end());
-    await firstAnswerRecord;
-    await launchRecord.exited();
+    await recordedLaunch.exited();
     return code;
   }
 }
@@ -183,7 +181,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
  * started for it does nothing, and the task runners `waves.cancel` stops would start one after it stopped the wave's.
  */
 async function pokeTaskWave(sessionDir: string, sessionId: string): Promise<void> {
-  const wave = process.env[TASK_WAVE_ENV];
+  const wave = process.env[AGENT_VALUE.taskWave];
   if (wave === undefined || wave === "") return;
   const state = await lastFactoryState(sessionDir, sessionId);
   if (state === undefined || !isResting(state.state)) return;
@@ -205,7 +203,7 @@ if (import.meta.main) {
     .then(async (code) => {
       await pokeTaskWave(sessionDir, sessionId).catch((error: unknown) => console.error(`runner: poking the task's wave: ${errorText(error)}`));
       // The task lock handed to this runner, unless it names another holder by now.
-      const lock = process.env.FACTORY_TASK_LOCK;
+      const lock = process.env[AGENT_VALUE.taskLock];
       if (lock) await unlockFile(lock).catch((error: unknown) => console.error(`runner: releasing the task lock: ${errorText(error)}`));
       process.exit(code);
     });

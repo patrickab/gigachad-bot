@@ -5,7 +5,7 @@ import type { WaveReason, WaveStage, WaveView } from "../answers.ts";
 import { proofRests, proofsOfCommit, proofView, proveBranch, type ProofState } from "../central/central.ts";
 import { callAction } from "../core.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import { expectError, git, until } from "../task/core-test-kit.ts";
+import { expectError, git, until } from "../base/base-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { conflictTask } from "./wave-fixes.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";

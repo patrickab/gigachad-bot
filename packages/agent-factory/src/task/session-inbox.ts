@@ -11,8 +11,6 @@ import { rebuild } from "./state.ts";
 import type { StateData } from "../answers.ts";
 import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 
-/** Set to `1` in the agent values of a runner's agent: it holds a task's session (`actions/factory-call.ts` reads it). */
-export const TASK_SESSION_ENV = "FACTORY_TASK_SESSION";
 
 /** The `factory-state` entries of the session file so far: how many, and the data of the last one. */
 export async function readFactoryStates(sessionDir: string, sessionId: string): Promise<{ count: number; last: StateData | undefined }> {

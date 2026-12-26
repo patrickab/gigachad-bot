@@ -15,15 +15,13 @@
 import { join } from "node:path";
 import { factoryToolError } from "../views/agent-view.ts";
 import type { FactoryCard } from "../base/card.ts";
-import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import type { ToolRole } from "../agents/agent-roles.ts";
-import { AGENT_ROLE_ENV } from "../agents/agent-roles.ts";
 import type { ActionName, ActionResult } from "./namespaces.ts";
 import { callCli, CLI_ENTRY, runCliChild } from "../base/release-call.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { FactoryError } from "../base/util.ts";
-import { agentChildEnv, agentValue } from "./agent-values.ts";
 import { onPath } from "../base/spawn.ts";
+import { AGENT_VALUE, agentChildEnv, agentValue } from "../base/agent-values.ts";
 
 /** A Pi tool's text result, and its error form. */
 export const toolText = (text: string, details: unknown = undefined) => ({ content: [{ type: "text" as const, text }], details });
@@ -57,7 +55,7 @@ export type FactoryToolCall = { params: Record<string, unknown>; role: ToolRole;
 /** Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot run a `FactoryError`. */
 export async function callFactoryToolChild(call: FactoryToolCall): Promise<{ text: string; result: unknown; card: FactoryCard }> {
   const { action, ...params } = call.params;
-  const env = { ...agentChildEnv(), PI_SESSION_ID: call.origin, [AGENT_ROLE_ENV]: call.role };
+  const env = { ...agentChildEnv(), [AGENT_VALUE.sessionId]: call.origin, [AGENT_VALUE.agentRole]: call.role };
   try {
     const answer = (await runCliChild(ownFactoryRoot, String(action), "--tool", params, { cwd: call.cwd, env, signal: call.signal })) as { text: string; result: unknown; card: FactoryCard } | { error: string };
     if ("error" in answer) throw new ToolCallFailure(answer.error);
@@ -86,20 +84,20 @@ export function cliJsonSync<Answer extends object>(args: string[], env: Record<s
 /** Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. */
 export async function factoryCall<N extends ActionName>(action: N, params: Record<string, unknown>, options: { cwd: string; origin?: string; signal?: AbortSignal }): Promise<ActionResult<N>> {
   // Without an origin the child must not inherit this session's id as one.
-  const env = { ...agentChildEnv(), PI_SESSION_ID: options.origin };
+  const env = { ...agentChildEnv(), [AGENT_VALUE.sessionId]: options.origin };
   return callCli<ActionResult<N>>(ownFactoryRoot, action, params, { cwd: options.cwd, env, signal: options.signal });
 }
 
 /** Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a `factory-task` entry. */
 export function isTaskSession(branch: Iterable<{ type: string }>): boolean {
-  if (agentValue(TASK_SESSION_ENV) === "1") return true;
+  if (agentValue(AGENT_VALUE.taskSession) === "1") return true;
   for (const entry of branch) if (entry.type === "custom" && (entry as { customType?: unknown }).customType === "factory-task") return true;
   return false;
 }
 
 /** The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor. */
 export function toolRole(branch: Iterable<{ type: string }>): ToolRole {
-  const assignedRole = agentValue(AGENT_ROLE_ENV);
+  const assignedRole = agentValue(AGENT_VALUE.agentRole);
   if (assignedRole !== undefined) return assignedRole as ToolRole;
   return isTaskSession(branch) ? "coder" : "supervisor";
 }

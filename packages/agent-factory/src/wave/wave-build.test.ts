@@ -8,7 +8,7 @@ import { appendFileSync, existsSync, writeFileSync } from "node:fs";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { git, noted, until } from "../task/core-test-kit.ts";
+import { git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { readRunFacts } from "../base/run-facts.ts";

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseDir, expectError, git, makeRepo, testPath, useCoreFixture } from "../task/core-test-kit.ts";
+import { expectError, git } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, testPath, useCoreFixture } from "../task/core-test-kit.ts";
 import { prepareSlotFolder, refreshSlotPackages, type SlotCheckout } from "./pi-slots-folder.ts";
 
 useCoreFixture();

@@ -1,14 +1,35 @@
 /**
- * What the tests of the actions share beside `core-test-kit.ts`: a stub of the task runners, for tests of what an action
- * records, answers or sends rather than of the run itself.
+ * What the tests that run actions (`callAction`) share beside `task/core-test-kit.ts`: starting and reading tasks and
+ * waves in its fixture, and a stub of the task runners, for tests of what an action records, answers or sends rather
+ * than of the run itself.
  * - `stubTaskRunners` replaces `startRunner` (`base/lock.ts`) for the whole process: a file using it registers
  *   `afterEach(() => mock.restore())`, else the stub reaches the test files after it
  */
 import { spyOn, type Mock } from "bun:test";
 import { appendFileSync } from "node:fs";
 import { sessionFile } from "../agents/agent-runs.ts";
+import type { TaskView, WaveView } from "../answers.ts";
 import * as lock from "../base/lock.ts";
-import { fakeRecord, stateEntry, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
+import { callAction } from "../core.ts";
+import { fakeRecord, makeRepo, recordOf, stateEntry, TAG, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
+import type { TaskRecord } from "../task/tasks.ts";
+
+export async function startTask(repo: string, title = "feat: add b"): Promise<TaskRecord> {
+  return recordOf((await callAction("tasks.start", { title, request: "add b.txt" }, { cwd: repo })) as TaskView);
+}
+
+export async function registeredRepo(withConfig = true): Promise<string> {
+  const repo = makeRepo(withConfig);
+  await callAction("repos.add", {}, { cwd: repo });
+  return repo;
+}
+
+export async function startWave(repo: string, tasks: unknown, extra: Record<string, unknown> = {}): Promise<WaveView> {
+  const params = { tag: TAG, title: "feat: Wave one", request: "review the wave", tasks, ...extra };
+  return ((await callAction("waves.start", params, { cwd: repo, origin: "session-0" })) as { wave: WaveView }).wave;
+}
+
+export const getWave = async (id: string) => ((await callAction("waves.get", { id })) as { wave: WaveView }).wave;
 
 /** Stands in for every task runner the test starts: it leaves the task `blocked` at once, without a process. */
 export function stubTaskRunners(): Mock<typeof lock.startRunner> {

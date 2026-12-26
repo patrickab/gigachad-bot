@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { AGENT_ROLES, type ContextRole, ROLES, roleTools, threadServerTools, visibleTools } from "./agent-roles.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { compose } from "./context-launcher.ts";
-import { restoreEnv } from "../task/core-test-kit.ts";
+import { restoreEnv } from "../base/base-test-kit.ts";
 
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
 const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];

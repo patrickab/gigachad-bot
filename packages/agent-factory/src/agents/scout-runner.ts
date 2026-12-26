@@ -21,27 +21,13 @@ import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import {
-  readScout,
-  recordScoutState,
-  runningScouts,
-  SCOUT_LIMIT,
-  scoutJob,
-  scoutSnapshotRef,
-  scoutsDir,
-  SCOUT_COMMIT_ENV,
-  SCOUT_DIR_ENV,
-  SCOUT_ID_ENV,
-  SCOUT_MAP_STORE_ENV,
-  SCOUT_PLAN_ENV,
-  writtenLog,
-  type ScoutDeclaration,
-} from "./scouts.ts";
+import { readScout, recordScoutState, runningScouts, SCOUT_LIMIT, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const POLL_MS = 1_000;
 
@@ -108,12 +94,12 @@ async function main(dir: string): Promise<void> {
   const snapshot = await git(runCommand, declaration.repo, ["rev-parse", scoutSnapshotRef(declaration.id)]);
   const facts = { wave: await callerWave(declaration.caller), plan: declaration.plan };
   const values: Record<string, string> = {
-    [SCOUT_ID_ENV]: declaration.id,
-    [SCOUT_DIR_ENV]: dir,
-    [SCOUT_MAP_STORE_ENV]: declaration.mapStore,
-    [SCOUT_COMMIT_ENV]: declaration.commit,
+    [AGENT_VALUE.scoutId]: declaration.id,
+    [AGENT_VALUE.scoutDir]: dir,
+    [AGENT_VALUE.scoutMapStore]: declaration.mapStore,
+    [AGENT_VALUE.scoutCommit]: declaration.commit,
   };
-  if (declaration.plan !== null) values[SCOUT_PLAN_ENV] = declaration.plan;
+  if (declaration.plan !== null) values[AGENT_VALUE.scoutPlan] = declaration.plan;
   const run = await withRoleSlot(
     { repo: declaration.repo, commit: snapshot, owner: { kind: "scout", id: declaration.id }, child: declaration.caller.kind !== "session", cancelled: () => isStopping },
     async (slot) => {
