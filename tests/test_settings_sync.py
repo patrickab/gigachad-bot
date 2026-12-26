@@ -279,6 +279,7 @@ def test_the_route_answers_for_the_login_serve_names(postgres_pool, monkeypatch)
 
     monkeypatch.setattr("backend.identity.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.config.get_postgres_pool", lambda: postgres_pool)
+    monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", "owner@example.com")
     owner = Host(postgres_pool, "owner@example.com")
     client = TestClient(app, base_url="http://localhost")
     change = {"settings/theme": {"value": "light", "changed_at": datetime.now(UTC).isoformat()}}

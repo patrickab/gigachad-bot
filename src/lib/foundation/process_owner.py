@@ -42,6 +42,7 @@ BACKEND_ONLY_ENV = frozenset({
     "GIGACHAD_PLUGINS_SOCKET",
     "C4_SERVICE_URL",
     "GIGACHAD_SESSION_OWNER_LOGIN",
+    "GIGACHAD_ALLOWED_LOGINS",
     "VIRTUAL_ENV",  # the backend's .venv: uv and other tools would use it in the program's other repository
 })
 

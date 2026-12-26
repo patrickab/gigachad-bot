@@ -95,7 +95,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×9 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:51-94` |
+| [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×9 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:52-96` |
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:39-44` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`EmptyNote`](features/mobile/ui.tsx.md#interface-EmptyNote) | function | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:223-225` |
@@ -235,7 +235,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`useSeedEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:39-46` |
 | [`useSharedResource`](features/sharing/useSharedResource.ts.md#interface-useSharedResource) | function | ×1 | ×1 | `resource` is undefined while loading or after a failed load, null for a link that opens nothing. | `src/frontend/features/sharing/useSharedResource.ts:9-13` |
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:51-94` · function · ×9 files · ×22 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:52-96` · function · ×9 files · ×22 uses
 
 ```tsx
 export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)

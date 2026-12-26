@@ -98,7 +98,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:23-24` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
 | [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
-| [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:141-144` |
+| [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`validate_key`](lib/storage/data_store.py.md#interface-validate_key) | function | ×3 | ×3 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:59-60` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:54-55` |
@@ -146,7 +146,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`is_neovim_installed`](lib/host_programs/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/host_programs/neovim_session.py:91-94` |
 | [`is_project_document`](lib/content/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/content/references.py:157-159` |
 | [`kind_of`](lib/content/attachments.py.md#interface-kind_of) | function | ×2 | ×5 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/content/attachments.py:67-76` |
-| [`reap_orphans`](lib/foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:147-149` |
+| [`reap_orphans`](lib/foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
 | [`resolve_user`](lib/storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/content/attachments.py:79-85` |
 | [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:192-208` |
@@ -579,7 +579,7 @@ def is_foreign_thread(thread_id: str) -> bool
 
 Whether this process is a preview that did not create the thread.
 
-**`stop_owned`** · `src/lib/foundation/process_owner.py:141-144` · function · ×3 files · ×3 uses
+**`stop_owned`** · `src/lib/foundation/process_owner.py:142-145` · function · ×3 files · ×3 uses
 
 ```python
 def stop_owned() -> list[int]
@@ -954,7 +954,7 @@ def kind_of(name: str, mime: str = "") -> AttachmentKind
 
 What an attachment is, by *mime* when given, else by the suffix of *name* alone.
 
-**`reap_orphans`** · `src/lib/foundation/process_owner.py:147-149` · function · ×2 files · ×2 uses
+**`reap_orphans`** · `src/lib/foundation/process_owner.py:148-150` · function · ×2 files · ×2 uses
 
 ```python
 def reap_orphans() -> list[int]

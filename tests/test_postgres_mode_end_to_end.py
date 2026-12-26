@@ -26,6 +26,7 @@ from tests.support.threads import idle_all_threads_events_fixture, repository_st
 @pytest.fixture
 def client(database_url, clean_database, monkeypatch):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
+    monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", "alice@example.test,bob@example.test")
     from lib.storage import postgres_pool
 
     monkeypatch.setattr(postgres_pool, "_postgres_pool", None)
@@ -55,6 +56,54 @@ def test_mounting_host_folders_needs_the_host_capability(client, tmp_path):
 
 def test_unidentified_request_is_rejected(client):
     assert client.get("/api/architecture/project").status_code == 401
+
+
+def test_a_login_neither_sees_nor_changes_the_data_of_another(client):
+    alice, bob = headers("alice@example.test", str(uuid4())), headers("bob@example.test", str(uuid4()))
+    slug, secret = f"private-{uuid4().hex[:8]}", f"secret-{uuid4().hex}"
+    chat = {"messages": [{"role": "user", "content": secret}], "chat_id": "c1"}
+    assert client.post("/api/projects", json={"name": slug}, headers=alice).status_code == 200
+    assert client.put("/api/chat-histories/private.json", json=chat, headers=alice).status_code == 200
+    written = client.post("/api/documents/write", json={"slug": slug, "name": "private.md", "content": secret}, headers=alice)
+    note = client.post("/api/documents/write", json={"slug": "", "name": "note.md", "content": secret}, headers=alice)
+    paths = [written.json()["path"], note.json()["path"]]
+
+    def owned() -> list[str]:
+        answers = [
+            client.get("/api/chat-histories/private.json", headers=alice),
+            client.get(f"/api/projects/{slug}", headers=alice),
+            *(client.get("/api/fileviewer/text", params={"path": path}, headers=alice) for path in paths),
+        ]
+        assert [answer.status_code for answer in answers] == [200] * 4
+        return [answer.text for answer in answers]
+
+    before = owned()
+
+    lists = ["/api/chat-histories", "/api/chat-histories/all", f"/api/chat-histories/search?q={secret}", "/api/projects",
+             "/api/documents/all", "/api/documents/notes"]
+    for path in lists:
+        answer = client.get(path, headers=bob)
+        assert answer.status_code == 200, path
+        assert not [text for text in (secret, slug, "private.json", "note.md") if text in answer.text.replace(f"q={secret}", "")], path
+
+    refused = [
+        client.get("/api/chat-histories/private.json", headers=bob),
+        client.get(f"/api/projects/{slug}", headers=bob),
+        client.get(f"/api/documents?slug={slug}", headers=bob),
+        client.patch(f"/api/projects/{slug}", json={"name": "taken"}, headers=bob),
+        client.post("/api/documents/write", json={"slug": slug, "name": "private.md", "content": "bob"}, headers=bob),
+    ]
+    assert [answer.status_code for answer in refused] == [404] * len(refused), [answer.text for answer in refused]
+    assert [client.get("/api/fileviewer/text", params={"path": path}, headers=bob).status_code for path in paths] == [403, 403]
+
+    # The same names are bob's own: what he writes or deletes under them never reaches alice's.
+    client.put("/api/chat-histories/private.json", json={"messages": [], "chat_id": "c1"}, headers=bob)
+    client.post("/api/documents/write", json={"slug": "", "name": "note.md", "content": "bob"}, headers=bob)
+    client.delete("/api/chat-histories/private.json", headers=bob)
+    client.delete("/api/documents", params={"slug": "", "path": paths[1]}, headers=bob)
+    client.delete(f"/api/projects/{slug}", headers=bob)
+
+    assert owned() == before
 
 
 @pytest.fixture(scope="module")

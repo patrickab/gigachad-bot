@@ -6,13 +6,14 @@
 // forgetting of a deleted project's list, `revalidateOnActivation` and `revalidateMounts` for what changes without an event, and
 // `watchDocumentLists`, the one subscription that keeps the lists current through change events and file events.
 
-import { createResource, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
+import { createResource, HUNG_REQUEST_MS, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  ApiError, fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
   type ClaudeAccounts, type ShownFolders,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
+import { ApiError, currentConnectionPool, leaveConnectionPool } from "../http/request"
 import { onFileChange, onFileMove, onFileRemoval } from "./fileEvents"
 import { subscribeToChanges, syncCursorReady } from "../streams/changes"
 import { architectureSlug, isArchitecturePath } from "@/lib/domain/architecturePaths"
@@ -28,6 +29,43 @@ export const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stri
 
 /** The backend's config for this login: default models, host access, Neovim, the animated background. */
 export const backendConfigResource = createResource((signal) => fetchBackendConfig(signal))
+
+const CONFIG_RETRY_MS = 2_000
+
+/**
+ * Load the config for a page without a `SettingsProvider` (the phone's), again until it is read. Each attempt is bounded:
+ * one that hangs on a dead connection is aborted and the next takes a fresh one. A refused login
+ * (401, 403) is not repeated. Returns the stop.
+ */
+export function loadBackendConfigAtStart(): () => void {
+  const stopped = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const run = async () => {
+    if (stopped.signal.aborted || backendConfigResource.get()) return
+    const pool = currentConnectionPool()
+    const attempt = new AbortController()
+    const stopAttempt = () => attempt.abort()
+    stopped.signal.addEventListener("abort", stopAttempt, { once: true })
+    const bound = setTimeout(() => {
+      attempt.abort()
+      leaveConnectionPool(pool)
+    }, HUNG_REQUEST_MS)
+    try {
+      await backendConfigResource.load(attempt.signal)
+    } catch (cause) {
+      const isRefused = cause instanceof ApiError && (cause.status === 401 || cause.status === 403)
+      if (!stopped.signal.aborted && !isRefused) timer = setTimeout(() => { void run() }, CONFIG_RETRY_MS)
+    } finally {
+      clearTimeout(bound)
+      stopped.signal.removeEventListener("abort", stopAttempt)
+    }
+  }
+  void run()
+  return () => {
+    clearTimeout(timer)
+    stopped.abort()
+  }
+}
 
 export const modelsResource = createResource((signal) => fetchModels(signal))
 

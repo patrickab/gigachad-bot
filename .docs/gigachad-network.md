@@ -56,7 +56,8 @@ Setting up a new host from scratch: [deployment.md, "Bring up a new machine"](de
 | Identity | Authority |
 | --- | --- |
 | Host-capable login | Host-user execution through OMP, Neovim, factory, and files outside mounts, excluding credential stores |
-| Other login | Own mounted roots only |
+| Login in `GIGACHAD_ALLOWED_LOGINS` of that host ([deployment.md](deployment.md#4-provide-secrets-and-configuration)) | Chat and own data, own mounted roots only |
+| Any other login | Refused, no account |
 | Trusted ingress | Tailscale v1.92+ accepts `gigachad.local/cap/host` and forwards `Tailscale-App-Capabilities`, stripping client-supplied copies |
 | Backend / gate | Trust only private ingress to loopback (`src/backend/identity.py`) |
 

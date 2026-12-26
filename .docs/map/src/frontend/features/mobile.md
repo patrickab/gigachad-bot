@@ -89,7 +89,7 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×9 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:51-94` |
+| [`MobileScreen`](mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×9 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:52-96` |
 | [`CANVASES_HREF`](mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`EmptyNote`](mobile/ui.tsx.md#interface-EmptyNote) | function | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:223-225` |
 | [`SESSIONS_HREF`](mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:8` |
@@ -125,7 +125,7 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 | [`useCanvasDocument`](mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` |
 | [`useChatSession`](mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:51-94` · function · ×9 files · ×22 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:52-96` · function · ×9 files · ×22 uses
 
 ```tsx
 export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)

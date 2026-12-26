@@ -59,6 +59,7 @@ EMBEDDED_ROUTES = {
 }
 
 GUEST = {"Tailscale-User-Login": "guest@example.test"}
+UNAPPROVED = {"Tailscale-User-Login": "mallory@example.test"}
 HOST = {"Tailscale-User-Login": "owner@example.test", CAPABILITIES_HEADER: f'{{"{HOST_CAPABILITY}": [{{}}]}}'}
 APP_PAGE = {"Origin": "http://localhost:2999"}
 FOREIGN_PAGE = {"Origin": "https://evil.example"}
@@ -127,6 +128,7 @@ def effects(monkeypatch) -> list[str]:
 @pytest.fixture
 async def client(monkeypatch, tmp_path, effects) -> AsyncIterator[httpx.AsyncClient]:
     monkeypatch.setattr(identity, "resolve_user", lambda *_args: uuid4())
+    monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", GUEST["Tailscale-User-Login"])
     # Without a token file genai-host's routes refuse everybody, whatever they compare
     token_file = tmp_path / "genai-host.token"
     token_file.write_text("genai-host-full-token")
@@ -187,6 +189,26 @@ async def test_every_host_route_refuses_before_anything_runs(client, effects, he
     let_in = {request: status for request, status in (await _answers(client, requests, headers)).items() if status != 403}
 
     assert let_in == {}
+    assert effects == []
+
+
+async def test_no_route_answers_a_login_that_is_not_approved(client, effects):
+    requests = _requests("host") + _requests("login")
+
+    let_in = {request: status for request, status in (await _answers(client, requests, UNAPPROVED)).items() if status != 403}
+
+    assert let_in == {}
+    assert effects == []
+
+
+@pytest.mark.usefixtures("admitting_sockets")
+@pytest.mark.parametrize("path", SOCKET_PATHS)
+async def test_no_socket_opens_for_a_login_that_is_not_approved(effects, path):
+    address = JUPYTER_SOCKET if path.startswith("/api/jupyter/") else _address(path)
+
+    messages = await _socket_messages(address, UNAPPROVED | APP_PAGE)
+
+    assert _is_refusal(messages), messages
     assert effects == []
 
 

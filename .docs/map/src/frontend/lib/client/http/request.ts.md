@@ -67,17 +67,18 @@ Facts:
 - [`src/frontend/lib/client/api/workbench.ts`](../api/workbench.ts.md)
 - [`src/frontend/lib/client/api/zettelkasten.ts`](../api/zettelkasten.ts.md)
 - [`src/frontend/lib/client/http/bytes.ts`](bytes.ts.md)
+- [`src/frontend/lib/client/state/resources.ts`](../state/resources.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`apiClient`](#interface-apiClient) | constant | ×25 | ×212 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`ApiError`](#interface-ApiError) | class | ×23 | ×31 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`ApiError`](#interface-ApiError) | class | ×23 | ×32 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`dataOf`](#interface-dataOf) | function | ×23 | ×195 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:216-221` |
-| [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
-| [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
+| [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:55-57` |
+| [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×4 | ×3 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
 | [`relayedDataOf`](#interface-relayedDataOf) | function | ×3 | ×18 | `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. | `src/frontend/lib/client/http/request.ts:168-174` |
 | [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError. | `src/frontend/lib/client/http/request.ts:202-209` |
 | [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | `retryOffline` sends a POST again too when the backend was unreachable: only for one that is safe to repeat. | `src/frontend/lib/client/http/request.ts:74` |
@@ -97,7 +98,7 @@ The layer's one HTTP client, typed by the backend's schema; read results through
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×23 files · ×31 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×23 files · ×32 uses
 
 ```ts
 export class ApiError extends Error
@@ -126,7 +127,7 @@ export function fileForm(file: File | Blob, filename?: string): FormData
 
 <a id="interface-currentConnectionPool"></a>
 
-**`currentConnectionPool`** · `src/frontend/lib/client/http/request.ts:55-57` · function · ×3 files · ×2 uses
+**`currentConnectionPool`** · `src/frontend/lib/client/http/request.ts:55-57` · function · ×4 files · ×3 uses
 
 ```ts
 export function currentConnectionPool(): number
@@ -134,7 +135,7 @@ export function currentConnectionPool(): number
 
 <a id="interface-leaveConnectionPool"></a>
 
-**`leaveConnectionPool`** · `src/frontend/lib/client/http/request.ts:60-62` · function · ×3 files · ×2 uses
+**`leaveConnectionPool`** · `src/frontend/lib/client/http/request.ts:60-62` · function · ×4 files · ×3 uses
 
 ```ts
 export function leaveConnectionPool(pool: number): void

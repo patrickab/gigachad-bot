@@ -4,7 +4,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary } from "@/lib/domain/threads"
-import { archiveSessionRow, deleteSessionRow, markThreadRead, resetResources, sessionForest, sessionRows, threadOfSession, type SessionNode } from "@/lib/client"
+import {
+  archiveSessionRow, backendConfigResource, deleteSessionRow, loadBackendConfigAtStart, markThreadRead, resetResources, sessionForest, sessionRows, threadOfSession, type SessionNode,
+} from "@/lib/client"
 import { useSessionRows, useThreadSessionStatus } from "../threadSessions"
 
 /** A socket that never opens: the lists are read over HTTP only. */
@@ -16,6 +18,10 @@ class SilentSocket {
   onclose = null
   send() {}
   close() {}
+  static opened = 0
+  constructor() {
+    SilentSocket.opened += 1
+  }
 }
 
 function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
@@ -25,7 +31,7 @@ function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummar
   }
 }
 
-const backend = { threads: [] as ThreadSummary[], queries: [] as string[], isListHanging: false }
+const backend = { threads: [] as ThreadSummary[], queries: [] as string[], isListHanging: false, hasHostAccess: true, isConfigFailing: false, configFailure: 502, isConfigHanging: false }
 
 function json(value: unknown): Response {
   return new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -35,6 +41,10 @@ async function fakeFetch(input: RequestInfo | URL | Request, init?: RequestInit)
   const request = input instanceof Request ? input : new Request(new URL(String(input), "http://localhost"), init)
   const url = new URL(request.url)
   backend.queries.push(`${url.pathname}${url.search}`)
+  if (url.pathname.endsWith("/config")) {
+    if (backend.isConfigFailing) return new Response("", { status: backend.configFailure })
+    return backend.isConfigHanging ? new Promise(() => {}) : json({ host_access: backend.hasHostAccess })
+  }
   if (url.pathname.endsWith("/threads")) return backend.isListHanging ? new Promise(() => {}) : json(backend.threads)
   if (request.method === "DELETE" || url.pathname.endsWith("/archive")) return json({})
   throw new Error(`Unexpected request ${url.pathname}`)
@@ -50,6 +60,11 @@ afterEach(() => {
   backend.threads = []
   backend.queries = []
   backend.isListHanging = false
+  backend.hasHostAccess = true
+  backend.isConfigFailing = false
+  backend.configFailure = 502
+  backend.isConfigHanging = false
+  SilentSocket.opened = 0
 })
 
 const keysOf = (nodes: SessionNode[]): unknown[] => nodes.map((node) => (node.forks.length > 0 ? [node.row.key, keysOf(node.forks)] : node.row.key))
@@ -64,6 +79,65 @@ describe("sessionRows", () => {
     ])
     expect(rows.map((row) => row.key)).toEqual(["fork", "other", "parent", "orphan"])
     expect(keysOf(sessionForest(rows))).toEqual(["other", ["parent", ["fork"]], "orphan"])
+  })
+})
+
+describe("live lists", () => {
+  // The backend refuses that socket without host access: opening it left the whole app "Reconnecting" for good.
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("opens the thread socket only once a config read after a failed one grants it: host access %s", async (hasHostAccess, sockets) => {
+    backend.hasHostAccess = hasHostAccess
+    backend.isConfigFailing = true
+    const { unmount } = renderHook(() => useSessionRows())
+    await expect(act(() => backendConfigResource.load())).rejects.toThrow()
+    expect(SilentSocket.opened).toBe(0)
+    backend.isConfigFailing = false
+    await act(() => backendConfigResource.load())
+    expect(SilentSocket.opened).toBe(sockets)
+    unmount()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 2_100))) // the socket's idle close
+  })
+
+  it("leaves the config read to its owner, whose abort then ends it", async () => {
+    const { unmount } = renderHook(() => useSessionRows())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(backend.queries.filter((query) => query.endsWith("/config"))).toEqual([])
+    unmount()
+  })
+})
+
+describe("loadBackendConfigAtStart", () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it("reads again after a failure and after a hung request, until the config is read", async () => {
+    vi.useFakeTimers()
+    const reads = () => backend.queries.filter((query) => query.endsWith("/config")).length
+    backend.isConfigFailing = true
+    const stop = loadBackendConfigAtStart()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(reads()).toBe(1)
+    backend.isConfigFailing = false
+    backend.isConfigHanging = true
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(reads()).toBe(2)
+    backend.isConfigHanging = false
+    await vi.advanceTimersByTimeAsync(17_100)
+    expect(reads()).toBe(3)
+    expect(backendConfigResource.get()?.host_access).toBe(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(reads()).toBe(3)
+    stop()
+  })
+
+  it.each([401, 403])("does not ask again after a refusal (%s)", async (status) => {
+    vi.useFakeTimers()
+    Object.assign(backend, { isConfigFailing: true, configFailure: status })
+    const stop = loadBackendConfigAtStart()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(backend.queries.filter((query) => query.endsWith("/config"))).toHaveLength(1)
+    stop()
   })
 })
 

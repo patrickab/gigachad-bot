@@ -1,7 +1,8 @@
 // The rows of the Pi session lists (sidebar, session picker, workspace picker, tab dots, notifications): the user's threads.
 // React binds them in `features/threads/threadSessions.ts`.
-// - Lists stay live while watched: `threads_changed` (the backend announces every owned thread, subscribed or not), a
-//   socket reopen after a drop and the app returning to the foreground re-read them
+// - Lists stay live while watched: `threads_changed` (the backend announces every owned thread, subscribed or not),
+//   every open of the thread socket, the first too, and the app returning to the foreground re-read them
+// - The socket is followed only once the loaded config grants host access: the backend refuses it to every other login
 // - Unread marks are gigachad-side and follow `updatedAt`: a thread is unread once its `updatedAt` passed the one last read; a
 //   thread seen for the first time counts as read (baseline), so old threads do not all show unread. Persisted in the
 //   platform's storage, read on first use (the platform is configured after this module loads)
@@ -13,6 +14,7 @@ import {
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
 import { isThreadSocketOpen, observeThreadSocket } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
+import { backendConfigResource } from "./resources"
 import { createResource, onResourcesReset, type Resource } from "./resource"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
@@ -287,11 +289,35 @@ function invalidateThreads(threadIds: readonly string[]) {
 let watchers = 0
 let stopWatching: (() => void) | null = null
 
+/**
+ * Follow the thread socket while the loaded config grants host access: the backend refuses it to every other login, whose
+ * socket would reconnect forever and show the whole app as "Reconnecting". The config is only followed here, never loaded:
+ * a caller without a bound would keep a hung startup read alive that its retry then joins.
+ * The lists are usually read before the socket opens, so they are read again once it does: a change in between is announced to nobody.
+ */
 function startWatching(): () => void {
-  const stopObserving = observeThreadSocket({ onThreadsChanged: invalidateThreads, onResync: invalidateLists }, { hold: true })
+  let stopObserving: (() => void) | null = null
+  const followHostAccess = () => {
+    const config = backendConfigResource.get()
+    if (!config) return
+    if (!config.host_access) {
+      stopObserving?.()
+      stopObserving = null
+      return
+    }
+    stopObserving ??= observeThreadSocket({ onThreadsChanged: invalidateThreads, onOpen: invalidateLists }, { hold: true })
+  }
+  const stopFollowing = backendConfigResource.subscribe(() => {
+    const wasObserving = stopObserving !== null
+    followHostAccess()
+    // A thread's own subscription may have opened the socket already: no open follows
+    if (!wasObserving && stopObserving && isThreadSocketOpen()) invalidateLists()
+  })
+  followHostAccess()
   const stopForeground = onForeground(invalidateLists)
   return () => {
-    stopObserving()
+    stopFollowing()
+    stopObserving?.()
     stopForeground()
   }
 }

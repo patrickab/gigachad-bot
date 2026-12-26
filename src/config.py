@@ -50,6 +50,12 @@ def session_owner_login() -> str | None:
     return os.environ.get("GIGACHAD_SESSION_OWNER_LOGIN") or None
 
 
+def allowed_logins() -> frozenset[str]:
+    """The Tailscale logins without host access that may use the app, in lower case; empty when unset."""
+    logins = os.environ.get("GIGACHAD_ALLOWED_LOGINS", "").split(",")
+    return frozenset(login.strip().lower() for login in logins if login.strip())
+
+
 # Tells the factory CLI that a preview calls it, and which variables are the preview's own (agent-factory's AGENTS.md,
 # "Calls from a sandbox"). Set by `lib.previews.preview_runtime` for every preview.
 FACTORY_SANDBOX_VARIABLE = "FACTORY_SANDBOX_ENV"

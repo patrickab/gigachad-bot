@@ -649,7 +649,7 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
   - Anything else, or an address this machine cannot bind, fails before serving with the reason
   - A non-loopback address first prints that the map is readable by every machine that can reach it, and opens no browser
   - Example, a Tailscale address of this machine: `repo-map --host 100.101.102.103`, then open the printed URL on the laptop
-- `--allow-host <name>`: repeatable; a DNS host name the server answers besides its own, e.g. the tailnet name a local reverse proxy forwards (see Explorer service on the tailnet)
+- `--allow-host <name>`: repeatable; a DNS host name the server answers besides its own, e.g. the tailnet name a local reverse proxy forwards (see Explorer service)
   - One or more labels of ASCII letters, digits and hyphens joined by dots; anything else (a port, a scheme, a path, a wildcard, a trailing dot) is a usage error
   - Changes neither the bind nor the printed URL; ignored with `--export`
 - Over SSH (`SSH_CONNECTION` or `SSH_TTY` set) no browser is opened; the URL is the last line printed. To browse from the local machine, either:
@@ -714,19 +714,19 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 - The page stores only its theme and layout preferences (localStorage)
 - The API (`ts/index.ts`) exports nothing of the viewer and never loads it
 
-### Explorer service on the tailnet
+### Explorer service
 
-`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/gigachad-bot` on `127.0.0.1:4350` and restarts it on failure and after a reboot. Tailscale Serve publishes it over HTTPS to the tailnet only; the server never binds a non-loopback address.
+`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/gigachad-bot` on `127.0.0.1:4350` and restarts it on failure and after a reboot. The server has no login and never binds a non-loopback address. On a gigachad host it gets no Tailscale Serve route: gigachad's Docs view shows it to logins with host access.
 
 - The unit runs `deploy/run-repo-map-explorer.sh --no-open --host 127.0.0.1 --port 4350`, which starts `cli.ts` with bun directly (an installed `repo-map` wrapper may add a `--host` of its own) and adds `--allow-host <tailnet host>`
 - The tailnet host, resolved at each start:
   - `REPO_MAP_ALLOW_HOST` when set and not empty, e.g. in the optional `~/.config/repo-map-explorer.env`
   - Else `<name>.<tailnet>` of the machine file (`packages/machine-settings/README.md`), read through `scripts/machine-settings.sh`
-  - Without a `tailnet` there: none, the explorer answers loopback only and a request through Serve gets a 403
+  - Without a `tailnet` there: none, the explorer answers loopback only and a request under a tailnet name gets a 403
 - A machine file with an error stops the start; the log names the entry
-- Port 4350 lies outside 4321–4341, the range an ad hoc `repo-map` takes; the Serve target's port must be the unit's port
-  - When 4350 is taken the server binds one of the next 20 ports and Serve reaches nothing: free the port, or change `--port` in the unit and the Serve target together
-- Never Funnel, no authentication: every machine of the tailnet reads every listed repository's notes
+- Port 4350 lies outside 4321–4341, the range an ad hoc `repo-map` takes; gigachad's `REPO_MAP_EXPLORER_URL` must name the unit's port
+  - When 4350 is taken the server binds one of the next 20 ports and gigachad reaches nothing: free the port, or change `--port` in the unit and `REPO_MAP_EXPLORER_URL` together
+- Never publish it with Tailscale Serve or Funnel: whoever reaches it reads every listed repository's notes
 
 Install on the backend machine, once:
 
@@ -745,14 +745,11 @@ loginctl enable-linger "$USER"   # start at boot, without a login
 - Update after `git pull` in `~/git/gigachad-bot`: `systemctl --user restart repo-map-explorer` (after `systemctl --user daemon-reload` when the unit file changed)
 - A changed tailnet host: edit the machine file (or `~/.config/repo-map-explorer.env` when it sets the host), then restart
 
-Tailscale Serve, on an HTTPS port of its own that no other Serve entry uses (`tailscale serve status` lists them), here 8448:
+From another machine, e.g. for the desktop app, reach it through an SSH tunnel, which asks for a login on the backend machine. While it runs, `http://127.0.0.1:4350/` opens the explorer there:
 
 ```sh
-tailscale serve --bg --https=8448 http://127.0.0.1:4350
-tailscale serve status   # https://<machine>.<tailnet>.ts.net:8448 (tailnet only)
+ssh -N -L 4350:127.0.0.1:4350 <user>@<machine>
 ```
-
-The Serve configuration persists across reboots. The laptop opens `https://<machine>.<tailnet>.ts.net:8448/`, in a browser or as the desktop app's server address. A 403 there means the explorer's tailnet host is unset or differs from the name in that URL.
 
 ### Desktop app
 
@@ -779,11 +776,11 @@ mise run install             # builds and installs; running it again is the upda
 
 **Run**
 
-- First start asks for the server address: the Serve URL of the backend, `https://gigachad-backend.tail8cc40f.ts.net:8448/`, valid once the steps of Explorer service on the tailnet are done there
+- First start asks for the server address: `http://127.0.0.1:4350/` on the machine that runs the explorer service, and on another one while an SSH tunnel to it is open (see Explorer service)
   - A pasted address may carry quotes, backticks or angle brackets; a missing scheme means `https://`, a path is kept
   - From then on the app opens it at start; no request goes to any server before an address is chosen
 - Change it with the menu Server › Change server address… or Ctrl+Shift+L, on any page, also when the server is unreachable or answers 403
-- An unreachable server shows the prompt with the failed address and the reason; a 403 shows the server's text (see Explorer service on the tailnet)
+- An unreachable server shows the prompt with the failed address and the reason; a 403 shows the server's text (see Explorer service)
 - Keys the app owns:
 
   | Keys | Effect |
@@ -812,7 +809,7 @@ mise run install             # builds and installs; running it again is the upda
 - [ ] The mouse back/forward buttons step one view per press, also back from the address prompt to the explorer
 - [ ] Window size (and position, if Hyprland honours it) is kept after a restart
 - [ ] Opening the Server menu with the mouse; pasting an address from the clipboard
-- [ ] The tailnet address `https://gigachad-backend.tail8cc40f.ts.net:8448/` loads the explorer
+- [ ] `http://127.0.0.1:4350/` through the SSH tunnel loads the explorer
 - [ ] A link in a note to another site opens in the system browser, exactly once, from the binary and from the AppImage
 - [ ] The AppImage itself starts and shows the explorer
 

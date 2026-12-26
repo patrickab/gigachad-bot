@@ -11,6 +11,7 @@ from tests.support.routes import request_identity, route_client
 
 @pytest.fixture
 def postgres_identity(monkeypatch, postgres_pool, clean_database):
+    monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", "alice@example.test,bob@example.test")
     monkeypatch.setattr(identity, "get_postgres_pool", lambda: postgres_pool)
 
 
@@ -64,6 +65,7 @@ def host_client(monkeypatch):
     """A client of a route that answers its login, on a development backend with the development login `me`."""
     monkeypatch.setenv("GIGACHAD_ENV", "development")
     monkeypatch.setenv("GIGACHAD_DEV_USER", "me")
+    monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", "carol@example.test, Alice@Example.test")
     monkeypatch.setattr(identity, "get_postgres_pool", lambda: None)
     monkeypatch.setattr(identity, "resolve_user", lambda *_args: uuid4())
     router = APIRouter()
@@ -85,6 +87,30 @@ def test_a_tailscale_login_works_on_any_host(host_client, host):
     answer = host_client.get("/login", headers={"Host": host, "Tailscale-User-Login": "alice@example.test"})
 
     assert answer.json() == "alice@example.test"
+
+
+@pytest.mark.parametrize("approved", [None, "", "alice@example.test"])
+def test_a_tailnet_login_that_is_not_approved_is_refused_and_gets_no_user(postgres_identity, postgres_pool, monkeypatch, approved):
+    if approved is None:
+        monkeypatch.delenv("GIGACHAD_ALLOWED_LOGINS")
+    else:
+        monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", approved)
+
+    with pytest.raises(HTTPException) as exc:
+        identity.get_request_identity(tailscale_login="mallory@example.test", capabilities_header=None, device_id=str(uuid4()))
+
+    assert (exc.value.status_code, exc.value.detail) == (403, identity.LOGIN_NOT_APPROVED)
+    with postgres_pool.connection() as connection:
+        assert connection.execute("SELECT count(*) FROM users WHERE tailscale_login = 'mallory@example.test'").fetchone() == (0,)
+
+
+def test_a_login_with_host_access_needs_no_approval(postgres_identity, monkeypatch):
+    monkeypatch.delenv("GIGACHAD_ALLOWED_LOGINS")
+    granted = f'{{"{identity.HOST_CAPABILITY}":[{{}}]}}'
+
+    signed_in = identity.get_request_identity(tailscale_login="owner@example.test", capabilities_header=granted, device_id=None)
+
+    assert signed_in.has_host_access
 
 
 def test_postgres_identity_requires_uuid_device_id(postgres_identity):

@@ -1,6 +1,6 @@
 // The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched thread.
 // - The socket runs on the shared stream core (`connection.ts`): backoff, connection state, idle close after 2 s so a remount
-//   reuses it; a reopen after a drop is the core's `resync` for observers (frames sent while down are lost): lists re-read,
+//   reuses it; every open, the first too, tells the observers (`onOpen`: frames sent before are lost): lists re-read,
 //   threads are not reloaded, they resume from their cursors; only the server's `resync` frame (the engine refused the
 //   thread's cursor: expired or invalid) reloads a thread, so a refused cursor is never retried
 // - Per-thread resume lives here, not in the core (one cursor per stream there): each thread keeps its last event cursor and
@@ -45,8 +45,8 @@ export interface SocketObserver {
   onSecretsChanged?: (threadId: ThreadId) => void
   /** The thread's subscription stands: frames sent before now may not have been delivered. */
   onSubscribed?: (threadId: ThreadId) => void
-  /** The socket reopened after a drop: frames sent while it was down are lost. */
-  onResync?: () => void
+  /** The socket opened, for the first time or after a drop: whatever changed before was announced to nobody here. */
+  onOpen?: () => void
 }
 
 interface WatchedThread {
@@ -164,12 +164,13 @@ function openThreadSocket(_cursor: null, link: StreamLink<ThreadServerFrame, nev
   const socket = new WebSocket(threadsSocketUrl())
   socket.onopen = () => {
     openSocket = socket
-    // The resubscribes go out before the core's reaction to the open (state, observers' `onResync`)
+    // The resubscribes go out before the reactions to the open (the core's state, observers' `onOpen`)
     for (const [threadId, watched] of watchedThreads) {
       cancelRetry(watched)
       sendSubscribe(threadId, watched)
     }
     link.opened()
+    for (const observer of observers) observer.onOpen?.()
   }
   socket.onmessage = (message) => link.deliver(JSON.parse(String(message.data)) as ThreadServerFrame)
   socket.onclose = () => {
@@ -198,10 +199,7 @@ threadStream.subscribeState(() => {
 /** Keep the socket connected; returns the release. The last release lets the core close it after the idle delay. */
 function holdSocket(): () => void {
   holds += 1
-  releaseStream ??= threadStream.subscribe({
-    onFrame: receive,
-    onResync: () => { for (const observer of observers) observer.onResync?.() },
-  })
+  releaseStream ??= threadStream.subscribe({ onFrame: receive })
   let isHeld = true
   return () => {
     if (!isHeld) return
