@@ -8,7 +8,7 @@ Consumes:
 - The presence of Tauri's injected globals, which decides for the desktop app
 
 Provides:
-- The contract both platforms fulfil: feature support, server origin, mode, external links, showing and closing notifications, file picking
+- The contract both platforms fulfil: feature support, server origin, mode, external links, notifications, file picking
 - A synchronous server origin: null in the browser and in an app without a chosen server
 
 Invariants:
@@ -22,7 +22,6 @@ Facts:
 - Importing this module in the desktop app has side effects: it installs link and zoom handlers and may start an app update
 - Without a `window` (static prerender) the browser platform is used
 - Every feature counts as supported on both platforms today; the backend's own checks still apply on top
-- Closing a notification does nothing in the desktop app, whose notifications have no `close`
 
 ## Directory
 
@@ -35,10 +34,11 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/app/_components/AppEntry.tsx`](../../app/_components/AppEntry.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../../features/notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
@@ -53,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×11 | ×20 |  | `src/frontend/lib/platform/index.ts:52` |
+| [`platform`](#interface-platform) | constant | ×12 | ×24 |  | `src/frontend/lib/platform/index.ts:52` |
 | [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:25-45` |
 | [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:15-23` |
 | [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:9` |
@@ -62,7 +62,7 @@ Facts:
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×11 files · ×20 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×12 files · ×24 uses
 
 ```ts
 export const platform: Platform

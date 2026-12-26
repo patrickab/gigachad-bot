@@ -1,4 +1,4 @@
-// The Tauri desktop platform, over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
+// The platform of the Tauri app (Linux, Windows and Android; "desktop" names all three), over the globals Tauri injects (no `@tauri-apps/*` package, contract desktop-app).
 // - Plugin commands called: `plugin:opener|open_url` (openExternal and the external-link handler); notifications go
 //   through the notification plugin's Web Notification shim (`browser.ts`)
 // - Creating it installs the one external-link handler: clicks on links and `window.open` calls to http(s) URLs of
@@ -12,10 +12,10 @@
 //   `desktop_settings_set` and drops the key; nothing else reads that key
 // - Creating it applies the stored page zoom (`core:webview:allow-set-webview-zoom`) and installs Ctrl+= / Ctrl+- /
 //   Ctrl+0 to change it; the zoom lives in `localStorage` too. Ctrl+wheel changes it as well, except over an element
-//   that marks itself with `OWN_WHEEL_ATTRIBUTE`
+//   that marks itself with `OWN_WHEEL_ATTRIBUTE`. Not on Android: its webview has no such command, and the phone UI fits the screen
 // - Creating it with a stored server origin runs the one update check of this page load (`desktop_update_check`, no arguments), and
 //   on `available` shows an app-wide "Updating…" pill and calls `desktop_update_install`, which relaunches the app on
-//   success; failures only `console.warn` and remove the pill. Never later in a session: a running turn stays untouched
+//   success (Android installs it after the app is left); failures only `console.warn` and remove the pill. Never later in a session: a running turn stays untouched
 import { closeWebNotification, notifyThroughWebApi, pickFilesThroughInput } from "./browser"
 import type { Platform } from "./index"
 
@@ -32,11 +32,13 @@ export interface DesktopSettings {
   serverOrigin: string | null
 }
 
-type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals; __GIGACHAD_DESKTOP__?: DesktopSettings }
+/** `os` is Rust's `std::env::consts::OS`. */
+type InjectedGlobal = DesktopSettings & { os?: string }
+type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals; __GIGACHAD_DESKTOP__?: InjectedGlobal }
 
 // The contract's reading of a missing settings file; the bundled page and the app ship together, so the global is
 // absent only in tests that fake no settings
-const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = { mode: "prod", serverOrigin: null }
+const DEFAULT_DESKTOP_SETTINGS: InjectedGlobal = { mode: "prod", serverOrigin: null }
 
 /** The old place of the server origin, read once for the migration only. */
 export const SERVER_ORIGIN_STORAGE_KEY = "server-origin"
@@ -83,8 +85,18 @@ export function normalizeServerOrigin(input: string): string {
   return url.origin
 }
 
+/** Hosts a page on https may call over plain http. */
+const LOOPBACK_HOST = /^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\])$/
+
+/** Refuse an address whose every request the webview would block as mixed content (`https://tauri.localhost`, Windows and Android). */
+function assertReachableFrom(page: Window, serverOrigin: string): void {
+  const { protocol, hostname } = new URL(serverOrigin)
+  if (page.location.protocol !== "https:" || protocol !== "http:" || LOOPBACK_HOST.test(hostname)) return
+  throw new Error(`On this system the app reaches a server only over https, got "${serverOrigin}"`)
+}
+
 /** The settings the Tauri side injected for this page load. */
-function injectedSettings(page: Window): DesktopSettings {
+function injectedSettings(page: Window): InjectedGlobal {
   return (page as TauriWindow).__GIGACHAD_DESKTOP__ ?? DEFAULT_DESKTOP_SETTINGS
 }
 
@@ -260,7 +272,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
     await internals.invoke("plugin:opener|open_url", { url })
   }
   installExternalLinkHandler(page, openExternal)
-  installZoom(page, internals)
+  if (injectedSettings(page).os !== "android") installZoom(page, internals)
   migrateStoredServerOrigin(page, internals)
   if (injectedSettings(page).serverOrigin) void updateApp(page, internals)
   return {
@@ -268,7 +280,9 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
     hasFeature: () => true,
     serverOrigin: () => injectedSettings(page).serverOrigin,
     setServerOrigin: async (origin) => {
-      await setDesktopSettings(internals, { serverOrigin: normalizeServerOrigin(origin) })
+      const serverOrigin = normalizeServerOrigin(origin)
+      assertReachableFrom(page, serverOrigin)
+      await setDesktopSettings(internals, { serverOrigin })
     },
     mode: () => injectedSettings(page).mode,
     setMode: (mode) => setDesktopSettings(internals, { mode }),

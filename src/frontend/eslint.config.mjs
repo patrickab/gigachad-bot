@@ -136,6 +136,7 @@ export default defineConfig([
           crossFeature("mobile", "sign-in"),
           crossFeature("mobile", "editor"),
           crossFeature("mobile", "chat"),
+          crossFeature("mobile", "settings"),
           crossFeature("zettelkasten", "editor"),
         ],
       }],

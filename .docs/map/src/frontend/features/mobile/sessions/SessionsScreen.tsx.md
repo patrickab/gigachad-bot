@@ -26,11 +26,13 @@ Facts:
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](SessionActions.tsx.md)
 - [`src/frontend/features/mobile/sessions/sessionEntries.ts`](sessionEntries.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/settings/ServerAddress.tsx`](../../settings/ServerAddress.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../../../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/platform/index.ts`](../../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -41,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionsScreen`](#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:115-172` |
+| [`SessionsScreen`](#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:129-186` |
 
 <a id="interface-SessionsScreen"></a>
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:115-172` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:129-186` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()

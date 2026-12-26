@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-type DesktopSettings = { mode: "prod" | "dev"; serverOrigin: string | null }
+type DesktopSettings = { mode: "prod" | "dev"; serverOrigin: string | null; os?: string }
 type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown; __GIGACHAD_DESKTOP__?: DesktopSettings }
 
 /** The platform module as a fresh load would resolve it now. */
@@ -113,6 +113,26 @@ describe("desktop platform", () => {
     expect(settingsCalls()).toEqual([])
   })
 
+  it.each([
+    ["https:", "http://host.example:8001", false],
+    ["https:", "http://127.0.0.1:8001", true],
+    ["https:", "http://localhost:8001", true],
+    ["https:", "https://host.example", true],
+    ["tauri:", "http://host.example:8001", true],
+  ])("on a %s page, whether it takes %s: %s", async (protocol, address, isTaken) => {
+    const page = new Proxy(window, {
+      get: (target, key) => {
+        const value = key === "location" ? { protocol } : Reflect.get(target, key)
+        return typeof value === "function" ? value.bind(target) : value
+      },
+    })
+    const { createDesktopPlatform } = await import("../desktop")
+    const internals = { invoke: fakeTauri({ mode: "prod", serverOrigin: null, os: "android" }) }
+    const stored = createDesktopPlatform(page, internals).setServerOrigin(address)
+    await (isTaken ? expect(stored).resolves.toBeUndefined() : expect(stored).rejects.toThrow("only over https"))
+    expect(settingsCalls()).toHaveLength(isTaken ? 1 : 0)
+  })
+
   it("opens external URLs through the opener plugin", async () => {
     const invoke = fakeTauri()
     await (await loadPlatform()).openExternal("https://example.com/page")
@@ -134,6 +154,12 @@ describe("desktop platform", () => {
     document.removeEventListener("click", keepPage)
     external.remove()
     internal.remove()
+  })
+
+  it("leaves the zoom alone on Android, whose webview has no command for it", async () => {
+    const invoke = fakeTauri({ mode: "prod", serverOrigin: null, os: "android" })
+    await loadPlatform()
+    expect(invoke).not.toHaveBeenCalled()
   })
 
   it("applies the default zoom, and Ctrl+= / Ctrl+- / Ctrl+0 change and store it", async () => {

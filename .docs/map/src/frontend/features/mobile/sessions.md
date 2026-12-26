@@ -26,11 +26,13 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
+- [`src/frontend/features/settings/`](../settings.md)
 - [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/platform/`](../../lib/platform.md)
 
 ## Imported by
 
@@ -42,7 +44,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:25-86` |
-| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:115-172` |
+| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:129-186` |
 
 **`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:25-86` · function · ×1 files · ×1 uses
 
@@ -55,7 +57,7 @@ export function SessionActions({ row, onDone, onGone }: {
 })
 ```
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:115-172` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:129-186` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()

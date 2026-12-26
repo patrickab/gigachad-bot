@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "GigaChad Bot",
+  "identifier": "dev.gigachadbot.app",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "GigaChad Bot",
+        "url": "m",
+        "useHttpsScheme": true
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/patrickab/gigachad-bot/releases/download/desktop-latest/latest-android.json"
+      ]
+    }
+  },
+  "bundle": {
+    "android": {
+      "minSdkVersion": 26
+    }
+  }
+}

@@ -23,19 +23,19 @@ Facts:
 
 ## Imported by
 
-- [`src/desktop/src/main.rs`](main.rs.md)
+- [`src/desktop/src/lib.rs`](lib.rs.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpdateCheck`](#interface-UpdateCheck) | type | ×0 | ×0 |  | `src/desktop/src/updates.rs:17-20` |
-| [`desktop_update_check`](#interface-desktop_update_check) | function | ×0 | ×0 |  | `src/desktop/src/updates.rs:23-31` |
-| [`desktop_update_install`](#interface-desktop_update_install) | function | ×0 | ×0 | Download, verify and install the update, then relaunch; resolves only when no update is available. | `src/desktop/src/updates.rs:35-47` |
+| [`UpdateCheck`](#interface-UpdateCheck) | type | ×0 | ×0 |  | `src/desktop/src/updates.rs:21-24` |
+| [`desktop_update_check`](#interface-desktop_update_check) | function | ×0 | ×0 |  | `src/desktop/src/updates.rs:40-45` |
+| [`desktop_update_install`](#interface-desktop_update_install) | function | ×0 | ×0 | Download the update; resolves once Android holds it, the app itself goes on. | `src/desktop/src/updates.rs:50-54` |
 
 <a id="interface-UpdateCheck"></a>
 
-**`UpdateCheck`** · `src/desktop/src/updates.rs:17-20` · type · ×0 files · ×0 uses
+**`UpdateCheck`** · `src/desktop/src/updates.rs:21-24` · type · ×0 files · ×0 uses
 
 ```rust
 pub enum UpdateCheck
@@ -43,7 +43,7 @@ pub enum UpdateCheck
 
 <a id="interface-desktop_update_check"></a>
 
-**`desktop_update_check`** · `src/desktop/src/updates.rs:23-31` · function · ×0 files · ×0 uses
+**`desktop_update_check`** · `src/desktop/src/updates.rs:40-45` · function · ×0 files · ×0 uses
 
 ```rust
 pub async fn desktop_update_check(app: AppHandle) -> Result<UpdateCheck, String>
@@ -51,10 +51,10 @@ pub async fn desktop_update_check(app: AppHandle) -> Result<UpdateCheck, String>
 
 <a id="interface-desktop_update_install"></a>
 
-**`desktop_update_install`** · `src/desktop/src/updates.rs:35-47` · function · ×0 files · ×0 uses
+**`desktop_update_install`** · `src/desktop/src/updates.rs:50-54` · function · ×0 files · ×0 uses
 
 ```rust
 pub async fn desktop_update_install(app: AppHandle) -> Result<(), String>
 ```
 
-Download, verify and install the update, then relaunch; resolves only when no update is available.
+Download the update; resolves once Android holds it, the app itself goes on.
