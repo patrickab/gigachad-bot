@@ -303,7 +303,7 @@ Deeper behavior from here on.
     - a preview runs the task's genai-host, backend and frontend; genai-host on its own ports and token files, without the OMP
       gateway, connected to the one shared Pi engine service (`connectPi` defaults, `~/.pi/agent/harness-bridge`), which
       a preview never restarts or stops
-    - its model calls are pinned to `mistral/mistral-5-0-nano` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin)
+    - its model calls are pinned to the mini tier of `factory.yaml` (`GIGACHAD_PREVIEW_MODEL`, contract preview-model-pin), in live previews of worktrees too: a thread made before the pin moves to it with its next message; only messages sent while a turn from before the pin still runs stay on the old model
   - the factory's review preview (`review_preview` in `factory.yaml`, `factory/preview.sh start|stop`, contract
     review-preview): the wave's final review, when the wave's diff touches `user_visible` paths, runs the preview of the wave's central branch's
     reviewed commit under the state key `review-<wave id>` (the value of `FACTORY_TASK_ID`; never a task's UI preview), plus a preview gate of its own on a port of the same range; `start` and `stop` run in a pi-slot borrowed for as long as the preview runs, not in the reviewer's folder
@@ -786,7 +786,7 @@ thread-workspaces).
     - The copying process logs to `database-copy.log` in `$XDG_STATE_HOME/gigachad-bot/factory-previews/live-<workspace id>/`
   - gigachad copies without `assets`, which takes `share_links` along: share links are gone and old uploaded files show
     as missing
-  - gigachad's live preview also runs unpinned models, signs in as the backend's OS user and, through
+  - gigachad's live preview also signs in as the backend's OS user and, through
     `GIGACHAD_OWN_THREADS_FILE`, changes only threads it created; the owner's other threads are read-only there
   - **Only the database is a copy** (and the preview's data directory its own): mounted files and factory actions are
     real, the latter unless the preview was fed with the owner's plans (`factory/preview.sh plans`)
