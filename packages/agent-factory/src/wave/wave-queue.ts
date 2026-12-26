@@ -1,108 +1,85 @@
 /**
- * Waves that come after others (`after`, their upstreams): resolving the names `after` gives, the look at the waves a wave
- * waits for or builds on, a stalled or never-starting queued wave, the start of a queued wave, the sources of its central
- * branch (contracts central-sources and wave-sync-seams) and the pokes of the waves after one that moved on.
- * - A queued wave starts on the target's tip once every upstream is built (`WaveFold.isBuilt`). The upstreams' work comes in
- *   as sources (`waveSources`), which the wave's runner merges before the first task starts (`syncSources`, `wave-sync.ts`)
+ * What a wave does about the waves it waits for or builds on, its upstreams (`waveUpstreams`, `wave-links.ts`): the start of
+ * a queued wave, one stalled in the queue, why a wave waits, the note on an upstream that was cancelled or deleted, the
+ * sources of its central branch (contracts central-sources and wave-sync-seams), the pokes of the waves linked to one that
+ * moved on, and the names a wave without goals gives in `after`.
+ * - The caller looks the upstreams up once per look and hands them on; nothing here stores one or a reason to wait
+ * - A queued wave starts on the target's tip, proven unless known green, once no upstream holds its start. The upstreams'
+ *   work comes in as sources (`waveSources`), which the wave's runner merges before the first task starts (`syncSources`,
+ *   `wave-sync.ts`)
+ * - An upstream that was cancelled or deleted holds the wave back like one not built: the wave keeps its work and waits
  * - No sources: a wave on a stack commit of an earlier release, a copy of its upstreams' changes, and an upstream that
  *   landed squashed. Merging the original commits beside such a copy would conflict; their work comes through the target
  * - `cutCentralBranch` moves only a central branch without work of the wave's own; `wave-proof-gate.ts` uses it to prove a
- *   wave's base again. Sources merged in are no such work: a wave whose `after` changed then is cut anew
+ *   wave's base again. Sources merged in are no such work: a wave whose upstreams changed then is cut anew
  */
 import { git, isAncestor, mergeTrees } from "../base/git.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { runCommand } from "../base/run.ts";
-import type { CentralBranch, CentralSource } from "../central/central.ts";
+import type { CentralBranch, CentralSource, LandedCommits } from "../central/central.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
+import { servesGoals, upstreamsHolding, upstreamText, wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { proveBase } from "./wave-proof-gate.ts";
 import { waveCentral, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { appendWaveEvents, listWaves, readWave, liveWaveRunners, pokeWave, UnreadableWave } from "./wave-store.ts";
-import { wavesAfter } from "./wave-views.ts";
-
-type AfterLook = { waiting: string[]; stackedOn: string[]; never: string | null };
+import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWave, readWave } from "./wave-store.ts";
 
 /**
- * A queued wave that can start and that nothing starts: every wave it names is built, and neither its
- * runner nor one of theirs lives (a built wave's runner died before it poked). It counts as interrupted; `waves.retry`
- * pokes it.
+ * A queued wave that can start and that nothing starts: no upstream holds its start, and neither its runner nor one of
+ * theirs lives (a built wave's runner died before it poked). It counts as interrupted; `waves.retry` pokes it.
  */
-export async function queueStalled(fold: WaveFold, look: AfterLook, running: boolean): Promise<boolean> {
-  if (fold.stage !== "queued" || running || look.never !== null || look.waiting.length > 0) return false;
-  for (const id of fold.after) if ((await liveWaveRunners(id)).length > 0) return false;
+export async function queueStalled(fold: WaveFold, upstreams: readonly WaveUpstream[], running: boolean): Promise<boolean> {
+  if (fold.stage !== "queued" || running || upstreamsHolding("start", upstreams).length > 0) return false;
+  for (const { wave } of upstreams) if (wave !== null && (await liveWaveRunners(wave.id)).length > 0) return false;
   return true;
 }
 
-/**
- * One walk over the waves `fold` names, in `after` order. `waiting`: those that keep a wave not started from starting
- * (not built); `stackedOn`: those it builds on that are not merged, for a started wave every one not merged;
- * `never`: why it can never start or merge (a named wave cancelled, or removed before it started), else null. A
- * removed wave counts as merged for a started wave: the removal guard lets only a merged wave go under it. `all`: the
- * waves a view read already (else each is read); only with it an unreadable named wave counts as not merged, else it throws.
- */
-export async function afterLook(fold: WaveFold, all?: readonly WaveFile[]): Promise<AfterLook> {
-  const waiting: string[] = [];
-  const stackedOn: string[] = [];
-  for (const id of fold.after) {
-    const shown = short(id);
-    let file = all?.find((candidate) => candidate.declaration.id === id);
-    if (file === undefined) {
-      try {
-        file = await readWave(id);
-      } catch (error) {
-        if (all !== undefined && error instanceof UnreadableWave) {
-          (fold.started ? stackedOn : waiting).push(id);
-          continue;
-        }
-        if (!(error instanceof FactoryError && error.code === "not_found")) throw error;
-        if (fold.started) continue;
-        return { waiting, stackedOn, never: `it waits for wave ${shown}, which was removed: it can never start; waves.cancel or waves.remove it` };
-      }
-    }
-    const named = file.fold;
-    if (named.stage === "cancelled") {
-      const never = fold.started
-        ? `it is stacked on wave ${named.tag} (${shown}), which was cancelled: its branch holds that wave's change, which never merges`
-        : `it waits for wave ${named.tag} (${shown}), which was cancelled: it can never start; waves.cancel or waves.remove it`;
-      return { waiting, stackedOn, never };
-    }
-    if (named.stage === "merged") continue;
-    if (fold.started || named.isBuilt) stackedOn.push(id);
-    else waiting.push(id);
-  }
-  return { waiting, stackedOn, never: null };
-}
-
-/** Why a built wave waits: the waves `ids` it comes after have not merged. */
-export function mergeWaitDetail(ids: readonly string[]): string {
-  return `its tasks are done; it reviews once the waves it comes after merged: ${ids.map(short).join(", ")}`;
-}
-
-/** Records why the queued wave can never start (one `stage` event, still `queued`, once). True when it never can. */
-export async function recordNeverStart(fold: WaveFold): Promise<boolean> {
-  const { never } = await afterLook(fold);
-  if (never === null) return false;
-  await appendWaveEvents(fold.id, (now) => (now.stage === "queued" && now.detail !== never ? [{ kind: "stage", stage: "queued", reason: null, detail: never }] : null));
-  return true;
+/** Which upstreams the wave waits for now, as a sentence; null when none holds back its next step. `isWorkDone`: all its tasks are merged. */
+export function upstreamWaitDetail({ stage }: Pick<WaveFold, "stage">, upstreams: readonly WaveUpstream[], isWorkDone: boolean): string | null {
+  const isWaitingToReview = stage === "building" && isWorkDone;
+  if (stage !== "queued" && !isWaitingToReview) return null;
+  const holding = upstreamsHolding(stage === "queued" ? "start" : "merge", upstreams);
+  if (holding.length === 0) return null;
+  const names = holding.map(upstreamText).join("; ");
+  return stage === "queued" ? `it starts once it can build on ${names}` : `its tasks are done; it reviews once merged: ${names}`;
 }
 
 /**
- * The wave's runner on a queued wave: when every wave it names is built it starts (its central branch moved to the
- * target's tip, then a `start` event with that commit as `base`), else it rests, recording why when it never can. Its
- * central branch holding commits of its own, or the move failing: `blocked`. Resolves with whether the wave moved on (look again).
+ * Tells the wave's supervisor of each upstream that was cancelled or deleted, once each: the wave waits for it and nothing
+ * the factory does lets it go on.
  */
-export async function startQueuedWave(id: string): Promise<boolean> {
-  const { fold } = await readWave(id);
-  if (fold.stage !== "queued") return true;
-  if (await recordNeverStart(fold)) return false;
-  const { waiting } = await afterLook(fold);
-  if (waiting.length > 0) return false;
-  let base: string;
+export async function noteLostUpstreams({ fold, events }: WaveFile, upstreams: readonly WaveUpstream[]): Promise<void> {
+  const lost = upstreams.filter(({ state }) => state === "cancelled" || state === "deleted");
+  const notedTexts = new Set(events.flatMap((event) => (event.kind === "note" ? [event.text] : [])));
+  const newTexts = lost.map((upstream) => lostUpstreamText(fold, upstream)).filter((text) => !notedTexts.has(text));
+  if (newTexts.length === 0) return;
+  await appendWaveEvents(fold.id, newTexts.map((text) => ({ kind: "note", text, taskId: null, by: "upstream" })));
+}
+
+/** It names the upstream wave by its id too: a second wave of the goal that is cancelled is told again. */
+function lostUpstreamText(fold: WaveFold, upstream: WaveUpstream): string {
+  const id = upstream.wave === null ? "" : ` (${short(upstream.wave.id)})`;
+  const replacement = upstream.state === "cancelled" ? "A new wave for that goal lets it go on, or " : "";
+  const wayOut = servesGoals(fold) ? `${replacement}graph.apply removes the link` : "waves.update changes its after while none of its tasks started, waves.cancel ends it";
+  return `Wave ${fold.tag} keeps its work and waits for ${upstreamText(upstream)}${id}. ${wayOut}.`;
+}
+
+/**
+ * The wave's runner on a queued wave: when no upstream holds its start it starts (its central branch moved to the target's
+ * tip, that tip proven unless known green, then a `start` event with it as `base`), else it rests. Its central branch
+ * holding commits of its own, or the move failing: `blocked`. Resolves with whether the wave moved on (look again).
+ */
+export async function startQueuedWave(fold: WaveFold, upstreams: readonly WaveUpstream[], isPlanLanding: LandedCommits["isPlanLanding"]): Promise<boolean> {
+  if (upstreamsHolding("start", upstreams).length > 0) return false;
+  let events: Parameters<typeof appendWaveEvents>[1];
   try {
-    base = await cutCentralBranch(fold);
+    const base = await cutCentralBranch(fold);
+    const proof = await proveBase(fold, base, process.env, isPlanLanding);
+    events = (now) => (now.stage === "queued" ? [{ kind: "start", base }, proof] : null);
   } catch (error) {
     const detail = `its branch ${fold.branch} cannot start on ${fold.target}: ${oneLine(errorText(error))}; waves.retry`;
-    return (await appendWaveEvents(id, (now) => (now.stage === "queued" ? [{ kind: "stage", stage: "blocked", reason: "infra", detail }] : null))) !== null;
+    events = (now) => (now.stage === "queued" ? [{ kind: "stage", stage: "blocked", reason: "infra", detail }] : null);
   }
-  await appendWaveEvents(id, (now) => (now.stage === "queued" ? [{ kind: "start", base }] : null));
+  await appendWaveEvents(fold.id, events);
   return true;
 }
 
@@ -123,12 +100,12 @@ export async function cutCentralBranch(fold: WaveFold): Promise<string> {
 }
 
 /**
- * Whether all that the wave's branch holds beyond its target came from waves it comes or came after (`after` may have
- * changed since): their commits, and merges whose content is what git alone makes of their parents.
+ * Whether all that the wave's branch holds beyond its target came from other waves: their commits, and merges whose content
+ * is what git alone makes of their parents. Any other wave counts: that a link was removed meanwhile is recorded nowhere.
  */
 async function holdsOnlyUpstreams(fold: WaveFold): Promise<boolean> {
   const { repo, branch, target } = fold;
-  const foreign = [`^refs/heads/${target}`, ...(await everyUpstreamRef(fold)).map((ref) => `^${ref}`)];
+  const foreign = [`^refs/heads/${target}`, ...(await otherWavesRefs(fold)).map((ref) => `^${ref}`)];
   const commits = await git(runCommand, repo, ["rev-list", "--parents", `refs/heads/${branch}`, ...foreign]);
   for (const line of commits.split("\n").filter(Boolean)) {
     const [commit = "", ours, theirs, ...others] = line.split(" ");
@@ -141,16 +118,13 @@ async function holdsOnlyUpstreams(fold: WaveFold): Promise<boolean> {
   return true;
 }
 
-/** The refs that still exist of every wave the wave was ever set to come after, whatever became of it. */
-async function everyUpstreamRef({ id, repo }: WaveFold): Promise<string[]> {
-  const { declaration, events } = await readWave(id);
-  const changedAfters = events.flatMap((event) => (event.kind === "update" && event.key === undefined ? (event.after ?? []) : []));
+/** The refs that still exist of the repository's other waves; of one that cannot be read none, so its commits count as the wave's own. */
+async function otherWavesRefs({ id, repo }: WaveFold): Promise<string[]> {
+  const { waves } = await listReadableWaves({ repo, scope: "all" });
   const refs: string[] = [];
-  for (const upstreamId of new Set([...(declaration.after ?? []), ...changedAfters])) {
-    const upstream = await foldUnlessRemoved(upstreamId);
-    if (upstream === null) continue;
-    const candidates = [`refs/heads/${upstream.branch}`, ...(upstream.merge?.ref === undefined ? [] : [upstream.merge.ref])];
-    for (const ref of candidates) if (await isCommit(repo, ref)) refs.push(ref);
+  for (const { fold: other } of waves.filter(({ fold }) => fold.id !== id)) {
+    const ref = other.merge?.ref ?? `refs/heads/${other.branch}`;
+    if (await isCommit(repo, ref)) refs.push(ref);
   }
   return refs;
 }
@@ -167,28 +141,20 @@ async function isCommit(repo: string, revision: string): Promise<boolean> {
 }
 
 /**
- * The upstreams whose branches the wave's branch follows beside its target: every built one, by its central branch while it
- * is open and by the ref that keeps its last commit once it merged. `waves`: the waves read already; a missing one is read.
- * An upstream that is not built, cancelled or removed, that landed squashed or whose ref is gone is left out.
+ * The upstreams whose branches the wave's branch follows beside its target: every built one of its repository, of any plan,
+ * by its central branch while it is open and by the ref that keeps its last commit once it merged. `upstreams`: those of
+ * the caller's look, else they are read. One that is not built, cancelled or removed, that landed squashed or whose ref is
+ * gone is left out.
  */
-export async function waveSources(fold: WaveFold, waves: readonly WaveFile[] = []): Promise<CentralSource[]> {
-  if (fold.after.length === 0 || (await isOnStackCommit(fold))) return [];
+export async function waveSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralSource[]> {
+  const candidates = (upstreams ?? (await waveUpstreams(fold))).filter(({ isSameRepository }) => isSameRepository);
+  if (candidates.length === 0 || (await isOnStackCommit(fold))) return [];
   const sources: CentralSource[] = [];
-  for (const id of fold.after) {
-    const upstream = waves.find(({ declaration }) => declaration.id === id)?.fold ?? (await foldUnlessRemoved(id));
-    const ref = upstream === null ? null : await sourceRef(upstream);
-    if (upstream !== null && ref !== null) sources.push({ id, label: `wave ${upstream.tag}`, ref });
+  for (const { wave } of candidates) {
+    const ref = wave === null ? null : await sourceRef(wave);
+    if (wave !== null && ref !== null) sources.push({ id: wave.id, label: `wave ${wave.tag}`, ref });
   }
   return sources;
-}
-
-async function foldUnlessRemoved(id: string): Promise<WaveFold | null> {
-  try {
-    return (await readWave(id)).fold;
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
 }
 
 /** The ref by which `upstream`'s commits come in, null when they come through the target or not at all. */
@@ -204,32 +170,44 @@ async function sourceRef({ repo, branch, stage, isBuilt, merge }: WaveFold): Pro
 }
 
 /** The wave's central branch with its sources, as a sync or a look at its own change takes it. */
-export async function centralWithSources(fold: WaveFold, waves?: readonly WaveFile[]): Promise<CentralBranch> {
-  return { ...waveCentral(fold), sources: await waveSources(fold, waves) };
+export async function centralWithSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralBranch> {
+  return { ...waveCentral(fold), sources: await waveSources(fold, upstreams) };
 }
 
 /**
- * Pokes every wave not final that names the wave `id`: a queued one that waited for this one last starts. A poke
- * that fails is left to the next one (`waves.retry`); the error is returned for the runner's log.
+ * Pokes every wave not final that has `fold` as an upstream, of any plan: a queued one that waited for this one last
+ * starts. A poke that fails is left to the next one (`waves.retry`); the error is returned for the runner's log.
  */
-export async function pokeQueuedAfter(id: string, env?: RunnerEnv): Promise<string[]> {
+export async function pokeLinkedWaves(fold: WaveFold, env?: RunnerEnv): Promise<string[]> {
   const failures: string[] = [];
-  for (const fold of wavesAfter(id, await listWaves({ scope: "open" }))) {
-    await pokeWave(fold.id, env).catch((error: unknown) => failures.push(`wave ${short(fold.id)}: ${oneLine(errorText(error))}`));
+  for (const { id } of await wavesLinkedTo(fold, await listWaves({ scope: "open" }))) {
+    await pokeWave(id, env).catch((error: unknown) => failures.push(`wave ${short(id)}: ${oneLine(errorText(error))}`));
   }
   return failures;
 }
 
+/** After an upstream of the wave `id` was cancelled: its live runner looks and notes that itself, for a wave without one it is noted here. */
+export async function tellOfLostUpstream(id: string, env: RunnerEnv | undefined): Promise<void> {
+  if ((await liveWaveRunners(id)).length > 0) {
+    await pokeWave(id, env);
+    return;
+  }
+  const wave = await readWave(id);
+  await noteLostUpstreams(wave, await waveUpstreams(wave.fold));
+}
+
 /**
- * The ids of the waves `after` names among `waves` (the repository's) on `wave.target`: an id or a unique prefix of
- * one, or a tag (the newest wave carrying it that is not cancelled). `wave`: the wave that waits (`id: ""` for one
- * being declared). The wave itself, a wave waiting for it (a cycle), a name no wave of the target carries, a
- * cancelled wave: `invalid`, the text starting with `action`.
+ * The ids of the waves `after` names among `waves` (the repository's) on `wave.target` and of the wave's own plan (without
+ * one: of none), so that no loop between plans gets past the check of the goals' links: an id or a unique prefix of one, or
+ * a tag (the newest wave carrying it that is not cancelled). `wave`: the wave that waits (`id: ""` for one being declared).
+ * The wave itself, a wave waiting for it (a cycle), a name no such wave carries, a cancelled wave: `invalid`, the text
+ * starting with `action`.
  */
-export function resolveAfter(raw: string[] | undefined, waves: readonly WaveFile[], wave: { id: string; tag: string; target: string }, action: string): string[] {
+export function resolveAfter(raw: string[] | undefined, waves: readonly WaveFile[], wave: Pick<WaveFold, "id" | "tag" | "plan" | "target">, action: string): string[] {
   if (raw === undefined) return [];
-  const folds = waves.map((file) => file.fold).filter((fold) => fold.target === wave.target);
-  const afterOf = (id: string) => folds.find((fold) => fold.id === id)?.after ?? [];
+  const folds = waves.map((file) => file.fold).filter((fold) => fold.target === wave.target && fold.plan === wave.plan);
+  // A wave of goals waits for waves of goals alone, never for one that names its upstreams.
+  const afterOf = (id: string) => folds.find((fold) => fold.id === id && !servesGoals(fold))?.after ?? [];
   const waitsForWave = (id: string, seen: Set<string>): boolean => {
     if (seen.has(id)) return false;
     seen.add(id);
@@ -247,7 +225,7 @@ export function resolveAfter(raw: string[] | undefined, waves: readonly WaveFile
       if (matches.length > 1) throw new FactoryError("invalid", `${action}: after names "${name}", which matches ${matches.length} waves, give more of the id`);
       found = matches[0];
     }
-    if (found === undefined) throw new FactoryError("invalid", `${action}: after names "${name}", no wave of this repository on ${wave.target}`);
+    if (found === undefined) throw new FactoryError("invalid", `${action}: after names "${name}", no wave of this repository on ${wave.target} ${wave.plan === null ? "without a plan" : `of its plan ${wave.plan}`}`);
     if (found.id === wave.id) throw new FactoryError("invalid", `${action}: after names ${name}, the wave itself`);
     if (found.stage === "cancelled") throw new FactoryError("invalid", `${action}: after names wave ${found.tag} (${short(found.id)}), which is cancelled: the wave could never start`);
     const isCycle = wave.id !== "" && waitsForWave(found.id, new Set());

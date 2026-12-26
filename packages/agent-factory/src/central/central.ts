@@ -196,6 +196,7 @@ export {
   proveCentral,
   redProof,
   runProof,
+  recordedTargetGate,
   targetGate,
   type EndedProof,
   type LandedCommits,

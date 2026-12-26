@@ -6,7 +6,8 @@
  * - A handover is appended to a pending task's text as read under the lock; a `tasks.update` that gives a new text
  *   replaces the whole text, its handovers included
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
- * - A changed `after` queues a wave none of whose tasks started after other waves
+ * - A changed `after` queues a wave none of whose tasks started after other waves of its plan; a wave that serves goals
+ *   takes none (`refuseNamedUpstreams`)
  * - A task's changed `after` keeps an order between open tasks sharing a file, as `addWaveTasks` does
  * - A pending task changes whole; a started one only its body, while its wave is orchestrating or building and the task
  *   is neither done, cancelled nor merging: its coder is sent the changed parts of its rendering first, then the body is stored
@@ -14,7 +15,7 @@
  */
 import { findTask, findTaskOrPending, findWaveTask, isPending, messageTask, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
-import { specificationIds, type WavePlanSteps } from "./wave-declare.ts";
+import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
 import type { Tier, WaveView } from "../answers.ts";
@@ -262,14 +263,14 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
   const specifications = specificationIds("waves.update", update.specifications);
   if (title === undefined && request === undefined && goal === undefined && names === undefined && specifications === undefined) throw new FactoryError("invalid", "waves.update needs title, request, goal, specifications or after");
   const file = await findWave(update.id);
+  refuseNamedUpstreams("waves.update", names, specifications ?? file.fold.specifications);
+  const { id, tag, target, repo, plan } = file.declaration;
   if (specifications !== undefined) {
-    const { plan } = file.declaration;
-    if (plan === null) throw new FactoryError("refused", `wave ${short(file.declaration.id)} has no plan, it serves no specifications`);
+    if (plan === null) throw new FactoryError("refused", `wave ${short(id)} has no plan, it serves no specifications`);
     if (specifications.length > 0) await planSteps.requireSpecifications("waves.update", plan, specifications);
   }
-  const { id, tag, target, repo } = file.declaration;
   const waves = names === undefined ? [] : await listWaves({ repo, scope: "all" });
-  const after = names === undefined ? undefined : resolveAfter(names, waves, { id, tag, target }, "waves.update");
+  const after = names === undefined ? undefined : resolveAfter(names, waves, { id, tag, plan, target }, "waves.update");
   let poke = false;
   const appended = await appendWaveEvents(id, async (fold) => {
     if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, it cannot change`);

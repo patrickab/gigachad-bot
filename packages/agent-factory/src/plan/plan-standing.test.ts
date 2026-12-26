@@ -37,13 +37,29 @@ class World {
   }
 
   /** A plan record with one specification; `approved` unless said otherwise. */
-  async plan(planName: string, record: { approved?: "yes" | "no"; parked?: "yes"; after?: string[] } = {}): Promise<string> {
+  async plan(planName: string, record: { approved?: "yes" | "no"; parked?: "yes" } = {}): Promise<string> {
     await this.specification(planName);
     return (await this.brainstorm.logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   }
 
-  async specification(planName: string, repo = ""): Promise<string> {
-    return (await this.brainstorm.logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, repo }, "user")).id;
+  async specification(planName: string, repo = "", after: string[] = []): Promise<string> {
+    return (await this.brainstorm.logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, repo, after }, "user")).id;
+  }
+
+  /** Links the first specification of the plan to the goals `after` names. */
+  async link(planName: string, ...after: string[]): Promise<void> {
+    const { specification } = this.brainstorm.logs;
+    const [goal] = await specification.query((item) => item.plan_name === planName);
+    await specification.edit(goal!.id, { after }, "user", goal!.seq);
+  }
+
+  /** A started plan `p` with its only wave in `stage` behind the goal of the plan `upstream`, whose wave is in `upstreamStage`. */
+  async planBehindWave(upstreamStage: WaveStage, stage: WaveStage = "queued"): Promise<{ id: string; waveId: string; upstreamWaveId: string }> {
+    const upstream = await this.startedPlan("upstream");
+    const upstreamWaveId = await this.wave(upstream.store, upstreamStage, { tag: "upstream/w" });
+    const { id, store } = await this.startedPlan("p");
+    await this.link("p", "specification-1: its API");
+    return { id, waveId: await this.wave(store, stage), upstreamWaveId };
   }
 
   /** Adds a store in the new repository `other` to the started plan `id`, without a wave or a specification. */
@@ -422,96 +438,115 @@ const CASES: Case[] = [
     },
   },
   {
-    name: "behind a landed plan",
+    name: "not started, its goal linked to one of a landed plan and one of a draft",
     state: "ready",
-    after: [link("plan-1", true, "its store")],
+    after: [link("plan-1", true, "its store"), link("plan-2", false)],
     async arrange(world) {
-      await world.landedPlan("dependency");
-      return world.plan("p", { after: ["plan-1: its store"] });
+      const { store } = await world.startedPlan("landed");
+      const waveId = await world.wave(store, "building");
+      const landed = git(world.repo, "rev-parse", "main");
+      await appendWaveEvent(waveId, { kind: "merge", from: "f".repeat(40), to: landed, ref: landed });
+      await appendWaveEvent(waveId, { kind: "stage", stage: "merged", reason: null });
+      await appendPlanEvent(store, { kind: "landed", target: "main", commit: landed });
+      await world.plan("draft", { approved: "no" });
+      const id = await world.plan("p");
+      await world.link("p", "specification-1: its store", "specification-2");
+      return id;
     },
   },
   {
-    name: "behind a landed plan with a store without waves and specifications",
-    state: "ready",
-    after: [link("plan-1", true)],
-    async arrange(world) {
-      const { id } = await world.landedPlan("dependency");
-      await world.otherStore(id);
-      return world.plan("p", { after: ["plan-1"] });
-    },
-  },
-  {
-    name: "behind a plan reopened after its landing",
-    state: "ready",
-    after: [link("plan-1", true)],
-    async arrange(world) {
-      const { store } = await world.landedPlan("dependency");
-      await world.wave(store, "building", { createdAt: AFTER_LANDING });
-      return world.plan("p", { after: ["plan-1"] });
-    },
-  },
-  {
-    name: "behind a running plan and a landed one",
+    name: "its only wave queued behind a wave at work of another plan",
     state: "waiting",
-    why: ["plan-2 (running)"],
-    after: [link("plan-2", false), link("plan-1", true)],
-    async arrange(world) {
-      await world.landedPlan("landed");
-      await world.startedPlan("running");
-      return world.plan("p", { after: ["plan-2", "plan-1"] });
-    },
+    why: ["upstream/w", "plan upstream"],
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
+    arrange: async (world) => (await world.planBehindWave("building")).id,
   },
   {
-    name: "behind a draft",
+    name: "a chain of its waves behind a wave of another plan",
     state: "waiting",
-    why: ["plan-1", "needs approval"],
-    after: [link("plan-1", false)],
+    why: ["it waits for wave upstream/w of plan upstream"],
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
     async arrange(world) {
-      await world.plan("dependency", { approved: "no" });
-      return world.plan("p", { after: ["plan-1"] });
+      const { id } = await world.planBehindWave("building");
+      const last = await world.specification("p", "", ["specification-2"]);
+      await world.wave(`${basename(world.repo)}/p`, "queued", { tag: "p/last", specifications: [last] });
+      return id;
     },
   },
   {
-    name: "behind a parked plan",
+    name: "one wave queued behind another plan, another at work",
+    state: "running",
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.planBehindWave("building");
+      await world.wave(`${basename(world.repo)}/p`, "building", { tag: "p/other", specifications: [await world.specification("p")] });
+      return id;
+    },
+  },
+  {
+    name: "its wave queued behind a built one, so it starts",
+    state: "running",
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
+    async arrange(world) {
+      const { id, upstreamWaveId } = await world.planBehindWave("building");
+      await appendWaveEvent(upstreamWaveId, { kind: "stage", stage: "building", reason: null, built: true });
+      return id;
+    },
+  },
+  {
+    name: "its built wave behind an unmerged one",
     state: "waiting",
-    why: ["plan-1", "is parked"],
+    why: ["upstream/w"],
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
+    async arrange(world) {
+      const { id, waveId, upstreamWaveId } = await world.planBehindWave("building", "building");
+      for (const built of [waveId, upstreamWaveId]) await appendWaveEvent(built, { kind: "stage", stage: "building", reason: null, built: true });
+      return id;
+    },
+  },
+  {
+    name: "merged, its landing held back by a wave that has not landed",
+    state: "waiting",
+    why: ["upstream/w"],
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
+    arrange: async (world) => (await world.planBehindWave("reviewing", "merged")).id,
+  },
+  ...(["cancelled", "blocked"] as const).map((stage): Case => ({
+    name: `its wave queued behind a ${stage} one`,
+    state: "stuck",
+    why: ["upstream/w", "plan upstream"],
+    after: [link("plan-1", false, "its API")],
+    isStarted: true,
+    arrange: async (world) => (await world.planBehindWave(stage)).id,
+  })),
+  {
+    name: "its wave queued behind a deleted goal",
+    state: "stuck",
+    why: ["specification-1", "deleted"],
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.planBehindWave("building");
+      await world.brainstorm.logs.specification.purge("specification-1", "user");
+      return id;
+    },
+  },
+  {
+    name: "a goal without a wave behind a goal without one in another repository",
+    state: "waiting",
+    why: ["specification-2", "plan upstream", "has no wave yet"],
     after: [link("plan-1", false)],
+    isStarted: true,
     async arrange(world) {
-      await world.plan("dependency", { approved: "no", parked: "yes" });
-      return world.plan("p", { after: ["plan-1"] });
-    },
-  },
-  {
-    name: "behind a cancelled plan",
-    state: "stuck",
-    why: ["plan-1", "cancelled"],
-    after: [link("plan-1", false)],
-    async arrange(world) {
-      await world.cancelledPlan("dependency");
-      return world.plan("p", { after: ["plan-1"] });
-    },
-  },
-  {
-    name: "a chain behind a stuck plan",
-    state: "stuck",
-    why: ["plan-2", "stuck"],
-    after: [link("plan-2", false)],
-    async arrange(world) {
-      await world.failedPlan("dependency");
-      await world.plan("between", { after: ["plan-1"] });
-      return world.plan("p", { after: ["plan-2"] });
-    },
-  },
-  {
-    name: "a link to a deleted plan beside one to a running plan",
-    state: "stuck",
-    why: ["plan-1"],
-    after: [link("plan-2", false)],
-    async arrange(world) {
-      await world.plan("deleted");
-      await world.startedPlan("running");
-      const id = await world.plan("p", { after: ["plan-1", "plan-2"] });
-      await world.brainstorm.logs.plan.purge("plan-1", "user");
+      const { repo } = await world.otherStore((await world.startedPlan("upstream")).id);
+      const linked = await world.specification("upstream", repo);
+      const { id } = await world.startedPlan("p");
+      await world.link("p", linked);
       return id;
     },
   },

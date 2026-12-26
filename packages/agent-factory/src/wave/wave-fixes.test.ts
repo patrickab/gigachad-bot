@@ -9,12 +9,12 @@ import { getWave } from "../actions/actions-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { unlockFile } from "../base/lock.ts";
 import * as releaseRoots from "../base/release-roots.ts";
-import { syncDependents, type LandedCommits } from "../central/central.ts";
+import { syncDependents, type CentralBranch, type LandedCommits, type SyncConflict } from "../central/central.ts";
 import { mergeTask } from "../task/merge.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { cancelledConflictDetail, conflictTask, markersCommit, ProtectedConflictError } from "./wave-fixes.ts";
-import type { NewWaveEvent } from "./wave-record.ts";
+import { waveCentral, type NewWaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, createWave, listWaves, lockWave, pokeWave, readWave, waveLockPath } from "./wave-store.ts";
 import { syncedWaves } from "./wave-sync.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -250,6 +250,32 @@ describe("waves", () => {
     expect(conflict?.events[0]).toMatchObject({ kind: "conflict", phase: "sync", head, onto: source, files: ["g.txt"], from });
     const request = JSON.stringify(conflict?.events[1]);
     for (const named of [`${source.slice(0, 12)} of wave plan/upstream`, branch, "feat: the upstream's g"]) expect(request).toContain(named);
+  });
+
+  test("a sync conflict in a protected file keeps no other conflict of that sync from becoming a task", async () => {
+    const { id, repo, start, target } = await conflictingWave(
+      { "g.txt": "base\n", "locked.txt": "base\n" },
+      { "g.txt": "wave\n", "locked.txt": "wave\n" },
+      { "factory.yaml": "gates: []\nprotected: [locked.txt]\n", "g.txt": "main\n" },
+    );
+    git(repo, "checkout", "--quiet", "-b", "upstream", start);
+    writeFileSync(join(repo, "locked.txt"), "upstream\n");
+    git(repo, "commit", "--quiet", "-am", "feat: the upstream's locked");
+    const source = git(repo, "rev-parse", "HEAD");
+    const central: CentralBranch = { ...waveCentral((await readWave(id)).fold), sources: [{ id: "upstream-id", label: "upstream", ref: "refs/heads/upstream" }] };
+    const conflicts: SyncConflict[] = [
+      { from: { kind: "source", id: "upstream-id" }, commit: source, files: ["locked.txt"] },
+      { from: { kind: "target" }, commit: target, files: ["g.txt"] },
+    ];
+    const landed: LandedCommits = { isWaveMerge: async () => true, isPlanLanding: async () => true };
+    const records = { landed, servedSpecifications: async () => [], isWaveConflictTask: async () => false };
+    await lockWave(id);
+    try {
+      await syncedWaves(records, (of) => listWaves({ repo: of })).settle?.(central, conflicts, process.env);
+    } finally {
+      await unlockFile(waveLockPath(id));
+    }
+    expect((await readWave(id)).fold.conflicts).toMatchObject([{ onto: target, files: ["g.txt"] }]);
   });
 
   test("a wave blocks once before its review for a conflict task that was cancelled, and no sync adds a second", async () => {

@@ -403,7 +403,7 @@ describe("a wave that comes after another and builds on its branch", () => {
       await until(async () => (await readWave(WAVE())).fold.isBuilt, 20_000);
       const held = await readWave(WAVE());
       expect([held.fold.stage, held.fold.reviews, git(repo, "rev-parse", "main")]).toEqual(["building", [], main]);
-      expect(held.fold.detail).toContain(upstream.slice(0, 8));
+      expect((await getWave()).detail).toContain("factory/p0");
       expect(holds(repo, git(repo, "rev-parse", UPSTREAM))).toBe(true);
 
       const last = upstreamCommit(repo, null);
@@ -499,12 +499,19 @@ describe("a wave stacked on a wave not merged", () => {
     return { repo, predecessor };
   }
 
-  const heldDetail = async () => (await timeline()).find((event) => event.kind === "stage" && event.stage === "building" && event.detail !== undefined);
+  /** Once the runner took a second poke, a look since the first one ended: the wave waits for its predecessor. */
+  async function runnerLooked(): Promise<void> {
+    for (let poke = 0; poke < 2; poke += 1) {
+      await pokeWave(WAVE());
+      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
+    }
+  }
 
   test("it reviews only after its predecessor landed, then lands only its own commits onto the landed change", async () => {
     const { repo, predecessor } = await stackedWave("done");
     const running = runWave(WAVE());
-    await until(async () => (await heldDetail()) !== undefined, 20_000);
+    await runnerLooked();
+    expect((await getWave()).detail).toContain("factory/p0");
     expect((await timeline()).some((event) => event.stage === "reviewing")).toBe(false);
     expect((await getWave()).stage).toBe("building");
     const landed = commit(repo, "p.txt", "landed\n", "feat: p landed");
@@ -517,20 +524,22 @@ describe("a wave stacked on a wave not merged", () => {
     expect(git(repo, "diff", "--name-only", landed, "main").split("\n")).toEqual(["b.txt", "c.txt"]);
   }, 40_000);
 
-  test("a rejected predecessor keeps it building; a cancelled one cancels it and its unfinished task", async () => {
+  test("a rejected predecessor keeps it building, and so does a cancelled one, its unfinished task at work", async () => {
     const { repo, predecessor } = await stackedWave("done");
     const b = taskRecord(repo, "b", 2);
     git(repo, "branch", b.branch, BRANCH);
     await appendWaveEvent(predecessor, { kind: "stage", stage: "blocked", reason: "rejected" });
     const running = runWave(WAVE());
-    await until(async () => (await heldDetail()) !== undefined, 20_000);
+    await runnerLooked();
     expect((await getWave()).stage).toBe("building");
     setState("b", "running");
     await callAction("waves.cancel", { id: predecessor });
-    await running;
+    await runnerLooked();
     const wave = await getWave();
-    expect([wave.stage, wave.detail === null]).toEqual(["cancelled", false]);
-    expect(wave.tasks.find((task) => task.key === "b")?.state).toBe("cancelled");
+    expect([wave.stage, wave.tasks.find((task) => task.key === "b")?.state]).toEqual(["building", "running"]);
+    expect((await timeline()).filter((event) => event.kind === "note")).toHaveLength(1);
+    await callAction("waves.cancel", { id: WAVE() });
+    await running;
   }, 40_000);
 });
 

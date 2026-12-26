@@ -1,0 +1,148 @@
+/**
+ * The pure rules of links between goals (contract wave-links): goal A needs the result of goal B. A goal is a
+ * `specification` record of the brainstorm; its field `after` stores one link per line, `<specification id>` or
+ * `<specification id>: <reason>`. A record without the field has the specifications of its own plan that its `from`
+ * names as links.
+ * Values in, values out: reads no store and no git, and never imports the central branches; callers hand in the live
+ * records and how far each upstream is.
+ */
+import type { Item } from "memory-store";
+import { FactoryError } from "../base/util.ts";
+
+/** One goal another needs; `reason` null when none was given. */
+export type GoalLink = { id: string; reason: string | null };
+
+/** How far an upstream is, as the caller found it. `held`: the target of the dependent's plan holds its merge. */
+export type UpstreamState = "no_wave" | "open" | "built" | "merged" | "held" | "cancelled" | "deleted";
+export type LinkStep = "start" | "merge" | "land";
+
+const LINK_LINE = /^([^\s:]+)(?::(.*))?$/s;
+
+function parseLink(line: string): GoalLink | null {
+  const match = LINK_LINE.exec(line.trim());
+  return match === null ? null : { id: match[1]!, reason: match[2]?.trim() || null };
+}
+
+const malformedLineText = (line: string): string => `the link ${JSON.stringify(line)} is malformed: write "<specification id>" or "<specification id>: <reason>"`;
+
+/** The link of one stored line. */
+export function linkOf(line: string): GoalLink {
+  const link = parseLink(line);
+  if (link === null) throw new FactoryError("invalid", malformedLineText(line));
+  return link;
+}
+
+/** The stored lines of a specification; for a record without `after`, the ids its `from` implies. */
+function linkLinesOf(specification: Item, specifications: readonly Item[]): string[] {
+  const stored = specification.after as string[] | undefined;
+  if (stored !== undefined) return stored;
+  const planSpecificationIds = new Set(specifications.filter((other) => other.plan_name === specification.plan_name).map((other) => other.id));
+  const origins = new Set((specification.from as string[] | undefined) ?? []);
+  return [...origins].filter((id) => planSpecificationIds.has(id));
+}
+
+/** The links of a stored specification, in stored order, older records included. */
+export function goalLinksOf(specification: Item, specifications: readonly Item[]): GoalLink[] {
+  return linkLinesOf(specification, specifications).map(linkOf);
+}
+
+/** The lines to store for these links. */
+export function goalLinkLines(links: readonly GoalLink[]): string[] {
+  return links.map(({ id, reason }) => (reason === null ? id : `${id}: ${reason}`));
+}
+
+/** The nodes from `start` to `end` along `nextOf`, both included; null when `end` is not reachable. */
+function pathBetween(start: string, end: string, nextOf: ReadonlyMap<string, string[]>): string[] | null {
+  const visited = new Set<string>();
+  const pathFrom = (node: string): string[] | null => {
+    if (node === end) return [node];
+    if (visited.has(node)) return null;
+    visited.add(node);
+    for (const next of nextOf.get(node) ?? []) {
+      const path = pathFrom(next);
+      if (path !== null) return [node, ...path];
+    }
+    return null;
+  };
+  return pathFrom(start);
+}
+
+/** The loops with distinct members, so that one loop found from two of its links is told once. */
+function distinctLoops<Loop extends { members: string[] }>(loops: Loop[]): Loop[] {
+  const keys = loops.map((loop) => JSON.stringify([...loop.members].sort()));
+  return loops.filter((_, index) => keys.indexOf(keys[index]!) === index);
+}
+
+/** The faults of one goal's own lines. */
+function lineFaults(goalId: string, lines: readonly string[], liveIds: ReadonlySet<string>): string[] {
+  const malformed = lines.filter((line) => parseLink(line) === null).map((line) => `${goalId}: ${malformedLineText(line)}`);
+  const linkedIds = lines.flatMap((line) => parseLink(line)?.id ?? []);
+  const repeatedIds = new Set(linkedIds.filter((id, index) => linkedIds.indexOf(id) !== index));
+  const unknownIds = new Set(linkedIds.filter((id) => !liveIds.has(id)));
+  return [
+    ...malformed,
+    ...[...repeatedIds].map((id) => `${goalId} names the link to ${id} twice`),
+    ...(linkedIds.includes(goalId) ? [`${goalId} cannot wait for itself`] : []),
+    ...[...unknownIds].map((id) => `${goalId} links to ${id}, which names no live specification`),
+  ];
+}
+
+/** The loops of goals through a changed goal; a goal's link to itself is a fault of its lines, not a loop. */
+function goalLoopFaults(linkedIdsOf: ReadonlyMap<string, string[]>, changedIds: ReadonlySet<string>): string[] {
+  const loops = [...changedIds].flatMap((goalId) => {
+    for (const linkedId of linkedIdsOf.get(goalId) ?? []) {
+      const pathBack = linkedId === goalId ? null : pathBetween(linkedId, goalId, linkedIdsOf);
+      if (pathBack !== null) return [{ members: pathBack, text: [goalId, ...pathBack].join(" -> ") }];
+    }
+    return [];
+  });
+  return distinctLoops(loops).map((loop) => `goals would wait for each other in a loop: ${loop.text}`);
+}
+
+/** The loops of plans closed by a link from or to a changed goal. */
+function planLoopFaults(specifications: readonly Item[], linkedIdsOf: ReadonlyMap<string, string[]>, changedIds: ReadonlySet<string>): string[] {
+  const planOf = new Map(specifications.map((specification) => [specification.id, String(specification.plan_name)]));
+  const linksAcrossPlans = [...linkedIdsOf].flatMap(([from, linkedIds]) =>
+    linkedIds.filter((to) => planOf.has(to) && planOf.get(to) !== planOf.get(from)).map((to) => ({ from, to, fromPlan: planOf.get(from)!, toPlan: planOf.get(to)! })),
+  );
+  const awaitedPlansOf = new Map<string, string[]>();
+  for (const { fromPlan, toPlan } of linksAcrossPlans) awaitedPlansOf.set(fromPlan, [...(awaitedPlansOf.get(fromPlan) ?? []), toPlan]);
+  const changedLinks = linksAcrossPlans.filter(({ from, to }) => changedIds.has(from) || changedIds.has(to));
+  const loops = changedLinks.flatMap((closing) => {
+    const plansBack = pathBetween(closing.toPlan, closing.fromPlan, awaitedPlansOf);
+    if (plansBack === null) return [];
+    const linksBack = plansBack.slice(1).map((toPlan, index) => linksAcrossPlans.find((link) => link.fromPlan === plansBack[index] && link.toPlan === toPlan)!);
+    const linkTexts = [closing, ...linksBack].map(({ from, to }) => `${from} -> ${to}`);
+    return [{ members: plansBack, text: `${[closing.fromPlan, ...plansBack].join(" -> ")} (links ${linkTexts.join(", ")})` }];
+  });
+  return distinctLoops(loops).map((loop) => `plans would wait for each other in a loop: ${loop.text}`);
+}
+
+/**
+ * Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they may.
+ * Judges only what involves a changed goal, so that an old fault elsewhere refuses nothing.
+ */
+export function linkFaults(specifications: readonly Item[], changedIds: ReadonlySet<string>): string[] {
+  const linesOf = new Map(specifications.map((specification) => [specification.id, linkLinesOf(specification, specifications)]));
+  const liveIds = new Set(linesOf.keys());
+  const linkedIdsOf = new Map([...linesOf].map(([id, lines]) => [id, lines.flatMap((line) => parseLink(line)?.id ?? [])]));
+  return [
+    ...[...changedIds].flatMap((goalId) => lineFaults(goalId, linesOf.get(goalId) ?? [], liveIds)),
+    ...goalLoopFaults(linkedIdsOf, changedIds),
+    ...planLoopFaults(specifications, linkedIdsOf, changedIds),
+  ];
+}
+
+type Upstream = { link: GoalLink; state: UpstreamState; isSameRepository: boolean; isSamePlan: boolean };
+
+/** The upstream states that let the dependent take `step`. */
+function passingStates(step: LinkStep, { isSameRepository, isSamePlan }: Upstream): UpstreamState[] {
+  if (step === "start" && isSameRepository) return ["built", "merged", "held"];
+  const isLandingAcrossPlans = step === "land" && isSameRepository && !isSamePlan;
+  return isLandingAcrossPlans ? ["held"] : ["merged", "held"];
+}
+
+/** The links that still hold back `step`; empty: it may go on. */
+export function linksHolding(step: LinkStep, links: readonly Upstream[]): GoalLink[] {
+  return links.filter((upstream) => !passingStates(step, upstream).includes(upstream.state)).map((upstream) => upstream.link);
+}

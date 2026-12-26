@@ -13,7 +13,7 @@
 import { basename, join } from "node:path";
 import type { Item } from "memory-store";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
-import { appendPlanEvent, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
+import { appendPlanEvent, lastLandingCovers, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
@@ -22,6 +22,7 @@ import { FactoryError } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
 import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central/central.ts";
 import { requireTarget } from "../task/launch.ts";
+import { goalLinksOf } from "../wave-graph/goal-links.ts";
 import { waveFinal, type WaveConflict, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
@@ -68,15 +69,10 @@ export async function planSpecificationOf(brainstorm: Brainstorm, item: Item): P
 export async function planSpecifications(plan: string): Promise<PlanSpecification[]> {
   const state = await readPlanState(plan);
   if (state === null) throw new FactoryError("not_found", `${plan} is no plan store; give the plan store <repo dir>/<plan name>`);
-  const specifications = await allPlanSpecifications(state);
-  return specifications.filter((specification) => specification.repo === state.repo);
-}
-
-/** Every specification of the plan `state` belongs to, in every repository, in brainstorm order. */
-async function allPlanSpecifications(state: PlanState): Promise<PlanSpecification[]> {
   const { brainstorm, record } = await planRecordOf(state);
   const items = (await brainstorm.logs.specification.state()).filter((item) => item.plan_name === record.plan_name);
-  return Promise.all(items.map((item) => planSpecificationOf(brainstorm, item)));
+  const specifications = await Promise.all(items.map((item) => planSpecificationOf(brainstorm, item)));
+  return specifications.filter((specification) => specification.repo === state.repo);
 }
 
 /** One store of a plan and the ids of the plan's specifications in its repository. */
@@ -90,25 +86,27 @@ export type PlanStoreShare = { store: string; specifications: string[] };
  */
 export async function planStoresInLandingOrder(state: PlanState): Promise<PlanStoreShare[]> {
   const planName = planNameOf(state.plan);
+  const { brainstorm, record } = await planRecordOf(state);
   const shares = new Map<string, string[]>();
-  for (const specification of buildsOnOrder(await allPlanSpecifications(state))) {
-    const store = `${basename(specification.repo)}/${planName}`;
-    shares.set(store, [...(shares.get(store) ?? []), specification.id]);
+  for (const item of linkedOrder(String(record.plan_name), await brainstorm.logs.specification.state())) {
+    const store = `${basename(await specificationRepo(brainstorm, item))}/${planName}`;
+    shares.set(store, [...(shares.get(store) ?? []), item.id]);
   }
   if (!shares.has(state.plan)) shares.set(state.plan, []);
   return [...shares].map(([store, specifications]) => ({ store, specifications }));
 }
 
-/** `specifications` in topological order of their builds-on links within them: built-on first, ties in the given order. */
-function buildsOnOrder(specifications: PlanSpecification[]): PlanSpecification[] {
-  const ids = new Set(specifications.map((specification) => specification.id));
+/** The specifications of the plan `planName` among all live `specifications`, in topological order of their links: built-on first, ties in the given order. */
+function linkedOrder(planName: string, specifications: readonly Item[]): Item[] {
+  const goals = specifications.filter((item) => item.plan_name === planName);
+  const goalIds = new Set(goals.map((goal) => goal.id));
   const placed = new Set<string>();
-  const isReady = (specification: PlanSpecification) => !placed.has(specification.id) && specification.from.every((id) => !ids.has(id) || placed.has(id));
-  const ordered: PlanSpecification[] = [];
-  while (ordered.length < specifications.length) {
-    const next = specifications.find(isReady);
-    // The approval refuses a cycle; one written since then leaves no order to land in.
-    if (next === undefined) throw new FactoryError("invalid", `the specifications ${specifications.filter((specification) => !placed.has(specification.id)).map((specification) => specification.id).join(", ")} build on each other in a cycle`);
+  const isReady = (goal: Item) => !placed.has(goal.id) && goalLinksOf(goal, specifications).every(({ id }) => !goalIds.has(id) || placed.has(id));
+  const ordered: Item[] = [];
+  while (ordered.length < goals.length) {
+    const next = goals.find(isReady);
+    // A write of links refuses a cycle; one implied by the `from` of old records leaves no order to land in.
+    if (next === undefined) throw new FactoryError("invalid", `the specifications ${goals.filter((goal) => !placed.has(goal.id)).map((goal) => goal.id).join(", ")} build on each other in a cycle`);
     ordered.push(next);
     placed.add(next.id);
   }
@@ -134,17 +132,17 @@ export async function requireSpecifications(action: string, plan: string, ids: r
 }
 
 /**
- * The plan store `<basename(repo)>/<planName>` with its central branch `planName` off the branch checked out in `repo`, its
- * worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
+ * The plan store `<basename(repo)>/<planName>` with its central branch `planName` off `target`, by default the
+ * branch checked out in `repo`, its worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
  * lies in it; the caller holds the claim on the store.
  */
-export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined): Promise<PlanState> {
+export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined, givenTarget?: string): Promise<PlanState> {
   if (planName === "map") throw new FactoryError("invalid", "the plan name map is the repository's map; choose another name");
   if (planName === "brainstorm") throw new FactoryError("invalid", "the plan name brainstorm is the repository's brainstorm store; choose another name");
   const plan = `${basename(repo)}/${planName}`;
   const branch = planName;
   if ((await readPlanState(plan)) !== null) throw new FactoryError("refused", `the store ${plan} exists already; choose another name`);
-  const target = await checkedOutBranch(runCommand, repo);
+  const target = givenTarget ?? (await checkedOutBranch(runCommand, repo));
   await requireTarget(repo, target);
   const central = { kind: "plan", id: plan, repo, branch, target, rules: RULES.plan } as const;
   await removeLeftover({ ...central, worktree: null });
@@ -268,14 +266,9 @@ export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined {
   return waves.toSorted((first, second) => endedAt(first).localeCompare(endedAt(second))).at(-1);
 }
 
-/**
- * The `waves` of `plan` its last landing does not cover: those declared after it read the plan's waves. A landing waits
- * for all of the plan's waves to be final, so it covers each wave declared until then.
- */
-export function newlyCoveredWaves({ landed }: PlanState, waves: readonly WaveFile[]): WaveFile[] {
-  if (landed === null) return [...waves];
-  const coveredUntil = landed.wavesReadAt ?? landed.at;
-  return waves.filter((wave) => wave.declaration.createdAt > coveredUntil);
+/** The `waves` of `plan` its last landing does not cover (`lastLandingCovers`). */
+export function newlyCoveredWaves(plan: PlanState, waves: readonly WaveFile[]): WaveFile[] {
+  return waves.filter((wave) => !lastLandingCovers(plan, wave.declaration.createdAt));
 }
 
 /** Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan. */

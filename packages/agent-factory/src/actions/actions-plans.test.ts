@@ -9,7 +9,9 @@ import { ANSWER_VERSIONS, type PlanAnswer } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import { caseTests, failure } from "../base/base-test-kit.ts";
+import { caseTests, failure, git } from "../base/base-test-kit.ts";
+import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "./actions-test-kit.ts";
 
@@ -61,28 +63,31 @@ test("plans.get answers a started plan's standing, and its error for an approved
   const repo = await registeredRepo();
   const { logs } = await openBrainstorm(repo);
   const storeOf = (planName: string) => `${basename(repo)}/${planName}`;
-  const addPlan = async (planName: string, record: { after?: string[]; factory_plans?: string[] } = {}) => {
-    await logs.specification.add({ plan_name: planName, title: `feat: ${planName}` }, "user");
-    return logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user");
+  const addPlan = async (planName: string, after: string[] = [], title = `feat: ${planName}`) => {
+    await logs.specification.add({ plan_name: planName, title, after }, "user");
+    return logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
   };
   const addStartedPlan = async (planName: string, after: string[] = []) => {
-    const plan = await addPlan(planName, { after });
+    const plan = await addPlan(planName, after);
     await logs.plan.edit(plan.id, { factory_plans: [storeOf(planName)] }, "factory", plan.seq);
     await appendPlanEvent(storeOf(planName), { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
     return plan;
   };
   const landed = await addStartedPlan("base");
-  await appendPlanEvent(storeOf("base"), { kind: "landed", target: "main", commit: "abc" });
-  const running = await addStartedPlan("engine", [`${landed.id}: it needs the base`]);
-  await addPlan("view", { after: [running.id] });
+  await appendPlanEvent(storeOf("base"), { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
+  const baseWave = crypto.randomUUID();
+  await createWave(declaration(baseWave, { repo, plan: storeOf("base"), specifications: ["specification-1"], createdAt: "2026-01-01T00:00:00.000Z" }));
+  await appendWaveEvent(baseWave, { kind: "stage", stage: "merged", reason: null });
+  await addStartedPlan("engine", ["specification-1: it needs the base"]);
+  await addPlan("view", ["specification-2"], "not conventional");
   await logs.plan.add({ plan_name: "empty", approved: "yes" }, "user");
 
   const answer = (await callAction("plans.get", { plan: storeOf("engine") })) as PlanAnswer;
   expect(answer.standing).toEqual({ state: "running", why: null, after: [{ id: landed.id, reason: "it needs the base", fulfilled: true }] });
 
-  const waiting = await failure(callAction("plans.get", { plan: storeOf("view") }));
-  expect(waiting.code).toBe("not_found");
-  expect(waiting.message).toContain(`${running.id} (engine)`);
+  const unstarted = await failure(callAction("plans.get", { plan: storeOf("view") }));
+  expect(unstarted.code).toBe("not_found");
+  expect(unstarted.message).toContain("conventional");
   const refused = await failure(callAction("plans.get", { plan: storeOf("empty") }));
   expect(refused.message).toContain("has no specification");
 });

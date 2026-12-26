@@ -773,6 +773,57 @@ test("validate sees in a batch the items as the earlier changes leave them", asy
   ]);
 });
 
+type TitleResult = { changes: readonly { id: string; data: object }[]; items: Item[] };
+/** A log whose whole-write rule refuses two items with one title; `results` collects what the rule was handed. */
+const newUniqueTitleLog = () => {
+  const results: TitleResult[] = [];
+  const entry = record("entry", {
+    describe: "An entry.",
+    fields: { title: line() },
+    validateResult(result) {
+      results.push(result);
+      const titles = result.items.map((item) => item.title);
+      if (new Set(titles).size < titles.length) throw new MemoryStoreError("refused", "titles must be unique");
+    },
+  });
+  return { log: new Log(entry, file, {}), results };
+};
+
+test("validateResult judges a batch by the state it ends in and a refused write writes nothing", async () => {
+  const { log } = newUniqueTitleLog();
+  const first = await log.add({ title: "a" }, "user");
+  const second = await log.add({ title: "b" }, "user");
+  await log.appendWith(() => [
+    { op: "edit", id: first.id, data: { title: "b" } },
+    { op: "edit", id: second.id, data: { title: "a" } },
+  ], "user");
+  expect((await log.state()).map((item) => item.title)).toEqual(["b", "a"]);
+
+  const before = await readFile(file, "utf8");
+  const writes: (() => Promise<unknown>)[] = [
+    () => log.add({ title: "a" }, "user"),
+    async () => log.edit(first.id, { title: "a" }, "user", (await log.lastSeq())),
+    () => log.appendWith(() => [{ op: "add", data: { title: "c" } }, { op: "add", data: { title: "c" } }], "user"),
+  ];
+  for (const write of writes) await expect(write()).rejects.toMatchObject({ code: "refused" });
+  expect(await readFile(file, "utf8")).toBe(before);
+});
+
+test("validateResult sees the adds and edits of a write and the items after it, and is not called without either", async () => {
+  const { log, results } = newUniqueTitleLog();
+  const added = await log.add({ title: "a" }, "user");
+  const edited = await log.edit(added.id, { title: "b" }, "user", added.seq);
+  await log.appendWith(() => [{ op: "add", data: { title: "c" } }, { op: "remove", id: added.id }], "user");
+  await log.appendWith(() => [{ op: "event", data: {} }], "user");
+  await log.remove("entry-2", "user");
+  expect(results).toMatchObject([
+    { changes: [{ id: added.id, data: { title: "a" } }], items: [{ id: added.id, title: "a" }] },
+    { changes: [{ id: added.id, data: { title: "b" } }], items: [{ id: added.id, title: edited.title }] },
+    { changes: [{ id: "entry-2", data: { title: "c" } }], items: [{ id: "entry-2", title: "c" }] },
+  ]);
+  expect(results).toHaveLength(3);
+});
+
 test("a log written before its rule existed stays readable", async () => {
   await writeFile(file, `${JSON.stringify({ ...validAction, id: "verdict-1", data: { title: "old", status: "closed", why: "" } })}\n`);
   const { log, writes } = newVerdictLog();

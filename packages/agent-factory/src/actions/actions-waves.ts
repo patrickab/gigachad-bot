@@ -45,7 +45,7 @@ export const WAVES = namespace({
   actions: {
     "waves.start": action({
       summary: "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
-      help: "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
+      help: "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed in the brainstorm (brainstorm.call, the brainstorm tool), never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
       params: {
         repo: REPO,
         tag: { ...TAG, description: "Its tasks carry it" },
@@ -155,7 +155,7 @@ export const WAVES = namespace({
     }),
     "waves.cancel": action({
       summary: "Stop a wave and cancel its unfinished tasks",
-      help: "- Stops its runner; its central branch stays\n- Waves after it that have not started can never start; started ones stacked on it are told\n- Answers `{wave}`\n- Refused: the wave is merged or cancelled already\n- Failed: cancelled, but cleaning up its tasks or central branch failed; the error names what to do by hand",
+      help: "- Stops its runner; its central branch stays\n- The waves linked to it, also of other plans, are not cancelled: they keep their work and wait, and the supervisor of each is told once. A new wave for its goal lets them go on, or removing the link does\n- Answers `{wave}`\n- Refused: the wave is merged or cancelled already\n- Failed: cancelled, but cleaning up its tasks or central branch failed; the error names what to do by hand",
       params: { id: WAVE_ID },
       mutates: true,
       run: (params, { env }) => cancelWave(params.id, env),
@@ -164,7 +164,7 @@ export const WAVES = namespace({
     }),
     "waves.remove": action({
       summary: "Delete a wave's record and its tasks",
-      help: "- Tasks are removed as tasks.remove does; one with uncommitted work only with force\n- Its central branch is deleted only when the wave is merged, or never started and empty, and no open wave holds it\n- Answers `{removed: id}`\n- Refused: the wave has a runner (cancel it; right after it ended, try again shortly); one of its tasks is not removable; a wave comes after it (cancel or remove that first)",
+      help: "- Tasks are removed as tasks.remove does; one with uncommitted work only with force\n- Its central branch is deleted only when the wave is merged, or never started and empty, and no open wave holds it\n- Answers `{removed: id}`\n- Refused: the wave has a runner (cancel it; right after it ended, try again shortly); one of its tasks is not removable; a wave without goals comes after it (cancel or remove that first); a goal of a plan that has not landed links to its goal (remove that link first)",
       params: { id: WAVE_ID, force: opt(bool({ description: "Also drop its tasks' commits their target lacks and uncommitted changes" })) },
       mutates: true,
       run: (params) => removeWaveWithTasks(params.id, params.force === true),
@@ -192,10 +192,10 @@ export const WAVES = namespace({
         "- `request`: an extra instruction for the wave's reviewer beside its goal; a review that already runs keeps the text it started with",
         "- `goal`: whole new requirements of an orchestrated wave; a started wave returns to `orchestrating` and its orchestrator writes or changes the tasks; coders learn of it only through the orchestrator",
         "- `specifications`: replaces the ids of the plan's specifications the wave serves (`[]`: none); a link only, no turn, no stage change",
-        "- `after`: replaces the waves it waits for (`[]`: none); it then starts on the target's tip once they are merged",
+        "- `after`: replaces the waves it waits for (`[]`: none); it then starts on the target's tip once they are built, as in waves.start. Only for a wave without specifications: the links of goals are changed in the brainstorm",
         "- A changed goal or order pokes the runner; title, request and specifications poke nothing",
         "- Answers `{wave, changed}`",
-        "- Refused: the wave is merged or cancelled; goal for a wave declared with tasks (no orchestrator) or one reviewing, merging, merged or cancelled (declare a new wave); specifications for a wave without a plan or ids the plan lacks; after once a task started",
+        "- Refused: the wave is merged or cancelled; goal for a wave declared with tasks (no orchestrator) or one reviewing, merging, merged or cancelled (declare a new wave); specifications for a wave without a plan or ids the plan lacks; after once a task started or for a wave that serves goals",
       ].join("\n"),
       params: {
         id: WAVE_ID,
@@ -217,5 +217,5 @@ export const WAVES = namespace({
       decides: (params) => waveCause(params.id),
     }),
   },
-  toolBlurb: "A wave's after names waves it waits for; a task's after names keys of its wave.",
+  toolBlurb: "A wave's after names waves it waits for, one with specifications waits by their links instead; a task's after names keys of its wave.",
 });

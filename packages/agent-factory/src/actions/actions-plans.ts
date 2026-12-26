@@ -3,7 +3,7 @@
  * (`plan-approval.ts`, `plan-landing.ts`, `plan-answer.ts`, `plan-report.ts`, `plan-points.ts`), and the notice of an
  * ended landing's push and hook.
  * - `plans.start` is how another release's process has an approved plan started here (`startApprovedPlan`, contract
- *   release-starts), and without `plan` how every due plan is (`startDuePlans`, contract plan-starts), also by the
+ *   release-starts), and without `plan` how every due plan is (`startDuePlans`), also by the
  *   backend's sweep; without a view it is offered to no agent
  */
 import { arr, bool, opt, str } from "harness-bridge/schema";
@@ -80,9 +80,9 @@ export const PLANS = namespace({
       help: [
         "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat",
         "- Answers {declared, updated, waiting, waitsFor}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved",
-        "- waitsFor: what holds an approved plan back by its links to other plans, the three lists then empty; else null",
+        "- waitsFor: always null, kept for callers of an earlier release: a plan waits for no other plan, its waves wait for the goals they link to",
         "- Refused when the approved plan cannot start; brainstorm.call lists why",
-        "- Without plan: starts each approved plan whose linked plans have all landed, and each start that was cut off, as the plan's own session; tells the owner once which plans stay behind a cancelled or stuck one",
+        "- Without plan: starts each approved plan that has not started and completes each start that was cut off, as the plan's own session; wakes queued waves and finished plans whose links hold them back no more; tells the owner once which plans were refused their start",
         "- Without plan it answers {due: [{plan, declared, error}]}: the plan's name, the tags of the waves declared, why its start failed or null; one failed start keeps no other from starting",
       ].join("\n"),
       params: { repo: { ...REPO, description: "A path inside the brainstorm's repository. Default: the current directory" }, plan: opt(str({ description: "The plan's name (`plan_name`), not its store. Default: every due plan" })) },
@@ -102,6 +102,7 @@ export const PLANS = namespace({
         "- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes",
         "- Answers {plan, branch, target, commit, checkoutCollides} while uncommitted files of the target's checkout (the owner's) collide with the landing: nothing moved, the files are noted once per commit, the plan lands by itself once they are gone",
         "- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it",
+        "- Refused while links of the plan's goals in this repository hold the landing back, naming the waves: nothing is recorded, the plan lands by itself once the target holds them or the links are removed",
         "- Refused while a wave of the plan is not merged or cancelled",
         "- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan",
         "- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:",
@@ -156,12 +157,12 @@ export const PLANS = namespace({
         "- Answers {version, plan, stage, landed, landingFailure, minorsWaves, standing, specifications, waves, unknown}:",
         "  - version: the answer's shape version, raised on a break (absent counts as 1)",
         "  - stage: open, landed or landing_failed; landed {target, commit, at} | null: the last landing; landingFailure {reason, at} | null: the last failed landing, cleared by a landing; minorsWaves: ids of the minors waves the plan declared",
-        "  - standing {state, why, after}: the whole plan over all its repositories, as brainstorm.get's work says it: state draft, waiting, ready, running, done (landed), cancelled or stuck; why: what it waits for or needs, else null; after {id, reason, fulfilled}[]: the plans it is linked to",
+        "  - standing {state, why, after}: the whole plan over all its repositories, as brainstorm.get's work says it: state draft, waiting, ready, running, done (landed), cancelled or stuck; why: what it waits for or needs, else null; after {id, reason, fulfilled}[]: the plans its goals link to, fulfilled once that link no longer holds back the landing",
         "  - specifications: the brainstorm specifications of the plan for its repository in order, each as stored {id, title, repo, today, requirements, constraints, from} plus cost (its waves' known costs summed) and waves (tags naming it, oldest first); a wave serving several counts whole in each",
         "  - costs in dollars, unrounded, null when unknown; unknown: {kind, id, why}[] each agent whose usage is unknown",
         "  - waves: every wave of the plan once: {id, tag, title, stage, specifications, cost (its agents' runs, its orchestrator included; a final wave's from its kept record), tasks: {key, title, state, commit (of its last merge) | null, files (declared)}[]}",
         "- The text holds the stage, the standing with its links, one line per specification (id, title, cost, its waves with their stages) and the waves serving no specification; `full: true` adds the whole plan document: each specification as written with its waves' tasks",
-        "- Not found for a plan without a store; an approved one that has not started: the error says what it waits for or why its start is refused",
+        "- Not found for a plan without a store; an approved one that has not started: the error says why its start is refused",
       ].join("\n"),
       params: { plan: PLAN, full: opt(bool({ description: "true: the text adds every specification's whole document and its waves' tasks. Default: one line per specification" })) },
       mutates: false,

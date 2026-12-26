@@ -1,6 +1,6 @@
 // The plan graph on the shared diagram surface: plans from left to right, each opening in place into its waves and tasks, to look at and not to edit.
 // - planGraphModel decides what is visible, planGraphLayout where it lies, components/diagram draws the surface, the frames and the lines
-//   and routes the connections; this joins them and holds what is open and the ended and parked switches
+//   and routes the connections, those between waves of two plans in the pieces of planGraphCrossings; this joins them and holds what is open and the ended and parked switches
 // - The waves of a plan open and close together: what is open is held by `openKey`, so that a wave of a later answer joins them
 // - Connections are painted in the order of `edges`: those of the selected card's chain come last, on top of stretches they share
 // - Every size is a constant, so nodes carry their measurements from the start: the first frame is final,
@@ -23,8 +23,9 @@ import type { Point } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import { CardActionsContext, PlanGraphCard, type CardActions, type PlanGraphCardNode } from "./PlanGraphCard"
+import { joinPieces, splitAtBorders } from "./planGraphCrossings"
 import { CARD_SIZE, FRAME_PADDING, layoutPlanGraph } from "./planGraphLayout"
-import { cardSummary, chainOf, isParked, planCounts, visibleGraph, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
+import { cardSummary, chainOf, isParked, pathTo, planCounts, visibleGraph, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
 interface PlanGraphSurfaceProps {
@@ -69,7 +70,9 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, factsById }),
     [work, shownPlanIds, openIds, areEndedShown, areParkedShown, factsById])
   const placedCards = useMemo(() => layoutPlanGraph(graph.cards, graph.connections), [graph])
-  const routes = useFrameRoutes(placedCards, graph.connections, FRAME_PADDING)
+  const routable = useMemo(() => splitAtBorders(placedCards, graph.connections), [placedCards, graph])
+  const pieceRoutes = useFrameRoutes(routable.cards, routable.pieces, FRAME_PADDING)
+  const routes = useMemo(() => joinPieces(routable.pieceIdsByConnection, pieceRoutes), [routable, pieceRoutes])
   const chain = useMemo(() => selectedId === null ? null : chainOf(graph, selectedId), [graph, selectedId])
 
   const linkedCardIds = useMemo(() => {
@@ -178,13 +181,6 @@ function PlanSwitch({ kind, planCount, areShown, onToggle }: {
       <span className="@max-md:sr-only">{planCount === 1 ? " plan" : " plans"}</span>
     </button>
   )
-}
-
-/** The node and all that hold it, its plan first; empty for no node. */
-function pathTo(id: string | null, nodeById: ReadonlyMap<string, WorkNode>): WorkNode[] {
-  const path: WorkNode[] = []
-  for (let node = nodeById.get(id ?? ""); node; node = nodeById.get(node.parent ?? "")) path.unshift(node)
-  return path
 }
 
 /** What opens and closes a card: the waves of one plan share it, every other card has its own. */

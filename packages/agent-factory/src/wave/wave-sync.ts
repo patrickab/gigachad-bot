@@ -17,7 +17,8 @@ import { affectedFiles, changedFiles, syncCentral, syncMessage, syncMoveError, t
 import { isFinal } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
 import type { FoldedTask, WaveFile, WaveFold } from "./wave-record.ts";
-import { conflictTask, openConflict } from "./wave-fixes.ts";
+import { conflictTask, openConflict, ProtectedConflictError } from "./wave-fixes.ts";
+import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import { appendWaveEvents, appendWaveSync, pokeWave, readWave, readWaveSyncs } from "./wave-store.ts";
 import { waveTaskViews } from "./wave-views.ts";
@@ -32,7 +33,7 @@ export const syncedWaves = (records: SyncRecords, recentWaves: RecentWaves): Syn
   openBranches: async (repo) => {
     const waves = await recentWaves(repo);
     const folds = waves.map(({ fold }) => fold).filter(takesSyncs);
-    return Promise.all(folds.map((fold) => centralWithSources(fold, waves)));
+    return Promise.all(folds.map(async (fold) => centralWithSources(fold, await waveUpstreams(fold, waves))));
   },
   syncOwn: async (central, commit) => {
     const { fold } = await readWave(central.id);
@@ -58,8 +59,8 @@ export interface SourceSync {
  * Merges what the wave's branch lacks of its sources into it, also while its review has begun; nothing without sources.
  * Throws when the branch cannot move. `withTarget`: the target's tip too, as it is; that it conflicts is left to the caller.
  */
-export async function mergeSources(fold: WaveFold, { withTarget }: { withTarget: boolean }): Promise<SourceSync> {
-  const central = await centralWithSources(fold);
+export async function mergeSources(fold: WaveFold, upstreams: readonly WaveUpstream[], { withTarget }: { withTarget: boolean }): Promise<SourceSync> {
+  const central = await centralWithSources(fold, upstreams);
   if (central.sources.length === 0) return { central, conflicts: [] };
   const { conflicts, refusedMove } = await syncCentral(central, withTarget ? undefined : null);
   if (refusedMove !== undefined) throw syncMoveError(central, refusedMove.output);
@@ -70,14 +71,14 @@ export async function mergeSources(fold: WaveFold, { withTarget }: { withTarget:
  * The look of the building wave's own runner at its sources: merges them and makes a new conflict a task of the wave;
  * answers whether it did. Throws `ProtectedConflictError` for a conflict no task may resolve.
  */
-export async function syncSources(fold: WaveFold, env: RunnerEnv): Promise<boolean> {
-  const { central, conflicts } = await mergeSources(fold, { withTarget: false });
+export async function syncSources(fold: WaveFold, upstreams: readonly WaveUpstream[], env: RunnerEnv): Promise<boolean> {
+  const { central, conflicts } = await mergeSources(fold, upstreams, { withTarget: false });
   return conflicts.length > 0 && settleConflicts(central, conflicts, env);
 }
 
 /**
- * Makes the first new conflict of a sync a task of the wave and answers whether it did; one conflict is worked on at a time,
- * the sync after its merge meets the others.
+ * Makes the first new conflict of a sync that can be one a task of the wave and answers whether it did; one conflict is
+ * worked on at a time, the sync after its merge meets the others.
  * - A commit that has a `conflict` event gets no second task, also when its task was cancelled: the wave blocks for that
  *   before its review
  * - Nothing while a live runner of another release drives the wave: it would move the central branch onto the commit
@@ -86,15 +87,30 @@ async function settleConflicts(central: CentralBranch, conflicts: readonly SyncC
   const { fold } = await readWave(central.id);
   if (!takesSyncs(fold) || (await taskFactoryRoot(fold.id)) !== ownFactoryRoot) return false;
   if (openConflict(fold, (await waveTaskViews(fold)).states) !== null) return false;
-  const conflict = conflicts.find(({ commit }) => !fold.conflicts.some(({ onto }) => onto === commit));
-  if (conflict === undefined) return false;
-  const task = await conflictTask(fold, "sync", conflict.files, conflict, conflictLabel(central, conflict));
+  const unhandled = conflicts.filter(({ commit }) => !fold.conflicts.some(({ onto }) => onto === commit));
+  const task = await firstConflictTask(fold, central, unhandled);
   if (task === null) return false;
   const isUnchanged = (now: WaveFold) => takesSyncs(now) && now.conflicts.length === fold.conflicts.length;
   const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) ? task.events : null));
   if (written === null) return false;
   await pokeWave(fold.id, env);
   return true;
+}
+
+/** The task of the first conflict that gets one. A protected conflict is thrown only when no other gets a task. */
+async function firstConflictTask(fold: WaveFold, central: CentralBranch, conflicts: readonly SyncConflict[]) {
+  let protectedError: ProtectedConflictError | null = null;
+  for (const conflict of conflicts) {
+    try {
+      const task = await conflictTask(fold, "sync", conflict.files, conflict, conflictLabel(central, conflict));
+      if (task !== null) return task;
+    } catch (error) {
+      if (!(error instanceof ProtectedConflictError)) throw error;
+      protectedError ??= error;
+    }
+  }
+  if (protectedError !== null) throw protectedError;
+  return null;
 }
 
 /** What a conflict's request calls the branch its commit is of. */

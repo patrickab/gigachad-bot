@@ -74,7 +74,7 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListPar
   const scope = listing.all === true ? "all" : openScope;
   const { waves: chosen, unreadable } = listing.id === undefined ? await listReadableWaves({ repo, tag, plan, scope }) : { waves: [await findWave(listing.id)], unreadable: [] };
   const files = chosen.filter((file) => (origin === undefined || file.declaration.origin === origin) && (listing.open !== true || !waveFinal(file.fold.stage)));
-  // Every open wave, for the waves after each listed one (`removalBlockers`, `afterLook`): a targeted or tag-narrowed answer misses them.
+  // Every open wave, for the upstreams of each listed one and what its removal would take from others (`waveUpstreams`, `removalBlockers`): a targeted or tag-narrowed answer misses them.
   const isNarrowed = listing.id !== undefined || plan !== undefined || tag !== undefined;
   // A session's tree holds every wave it ever declared: those outside the listing from their folds.
   const isSessionTotal = origin !== undefined && listing.id === undefined && plan === undefined;

@@ -24,7 +24,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
 import { MERGE_ATTEMPTS, moveBranch } from "merge-queue";
-import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, taskBase, treeWithPathsOf, worktreeChangedPaths } from "../base/git.ts";
+import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, stackBase, taskBase, treeWithPathsOf, worktreeChangedPaths } from "../base/git.ts";
 import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
@@ -221,20 +221,29 @@ async function commitCount(cwd: string, from: string, tips: readonly string[]): 
 
 /**
  * A commit whose diff to the branch's tip is only what the branch itself changed: `taskBase`, with the commits of the
- * target and the sources the branch holds merged in.
+ * target and the sources the branch holds merged in. With sources it starts on the target's own line
+ * (`heldFirstParentCommit`): a source that also landed there is a second merge base, whose lines must not win.
  * - The target's lines where those conflict, so what the branch resolved between them counts as its own change
  * - Creates commits without a ref, moves nothing
  */
 export async function ownChangeBase({ repo, branch, target, sources, startedOn }: CentralBranch): Promise<string> {
   const tip = `refs/heads/${branch}`;
-  let base = await taskBase(runCommand, repo, { mainBranch: target, baseSha: startedOn ?? "" }, tip);
-  if (sources.length === 0) return base;
+  const started = { mainBranch: target, baseSha: startedOn ?? "" };
+  if (sources.length === 0) return taskBase(runCommand, repo, started, tip);
+  let base = (await stackBase(runCommand, repo, started, tip)) ?? (await heldFirstParentCommit(repo, target, tip));
   // All merge bases: a source that reached the target too leaves the branch with more than one.
   for (const ref of [`refs/heads/${target}`, ...sources.map((source) => source.ref)]) {
     const held = await git(runCommand, repo, ["merge-base", "--all", tip, ref]);
     for (const commit of held.split("\n")) base = await withCommit(repo, base, commit);
   }
   return base;
+}
+
+/** The newest commit of the target's first-parent history that `tip` holds. */
+async function heldFirstParentCommit(repo: string, target: string, tip: string): Promise<string> {
+  const ahead = await git(runCommand, repo, ["rev-list", "--first-parent", `refs/heads/${target}`, `^${tip}`]);
+  const oldestAhead = ahead.split("\n").at(-1);
+  return commitOf(repo, oldestAhead ? `${oldestAhead}^` : `refs/heads/${target}`);
 }
 
 /** `base` with `commit` merged in, `base`'s lines where both conflict; `base` itself when it holds `commit`. */

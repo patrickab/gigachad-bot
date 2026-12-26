@@ -181,6 +181,16 @@ describe("messages and a changed order", () => {
     }
   });
 
+  test("a changed after drops the conflicts with their tasks, also from what other tasks wait for", async () => {
+    const changed = await read([
+      { at: "t1", kind: "tasks", tasks: [spec("a")] },
+      { at: "t2", kind: "conflict", phase: "sync", key: "conflict-1", head: "h", onto: "o", files: ["g.txt"], from: { kind: "source", id: "w8" } },
+      { at: "t3", kind: "tasks", tasks: [spec("conflict-1"), { ...spec("b"), after: ["conflict-1", "a"] }] },
+      { at: "t4", kind: "update", after: ["w9"] },
+    ]);
+    expect([changed.conflicts, changed.tasks.map((task) => [task.key, task.after])]).toEqual([[], [["a", []], ["b", ["a"]]]]);
+  });
+
   test("untoldMessages: the messages after those told, each with the question it answers", () => {
     const question = (text: string, taskId: string | null = null): WaveEvent => ({ at: "t", kind: "note", by: "orchestrator", taskId, text });
     const message = (text: string): WaveEvent => ({ at: "t", kind: "message", text });

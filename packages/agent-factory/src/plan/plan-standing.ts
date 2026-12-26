@@ -2,47 +2,57 @@
  * The standing of a brainstorm's plans: whether each is a draft, is parked, waits, may start, runs, landed, was cancelled
  * or is stuck, and why (contract work-graph, the states of a plan). The one place that decides it: the start, the notes and
  * every answer read it here.
- * - A plan has started once its record names a store; a dependency is fulfilled once every store of it recorded a
- *   landing, also when a later wave reopened it
+ * - A plan has started once its record names a store. No other plan holds its start back: an approved one is `ready` or
+ *   its start refused
+ * - What a started plan waits for follows from its goals' links (`wave-links.ts`): it is `waiting` while they alone hold
+ *   it back, `stuck` when an upstream that does was cancelled, deleted or has a blocked wave. As soon as one of its waves
+ *   may go on it is `running` again, which the due plans' sweep (`plan-due.ts`) relies on to land it
+ * - A link to another plan (`after`) is fulfilled once it no longer holds back the landing; of a landed plan every one is
  * - A leftover store (never landed, without a wave and without a specification of the plan, e.g. after its last one
  *   moved to another plan) is not waited for once another store landed: the landing (`plan-stage.ts`) skips it too
  * - A store still to land whose repository folder is gone makes the plan stuck, whatever else of the plan runs: no
  *   work can make it land. Any other obstacle counts only while no wave is open and no architect is at work
  * - A failed landing counts only while no wave of the plan ended after it: a later end lands the plan again, as in
  *   `landFinishedPlan` (`plan-stage.ts`)
- * - A specification without any wave does not make a plan stuck: its wave is declared once another repository's
- *   architect or landing is through. A store without waves whose latest architect turn failed does: only the
+ * - A specification without any wave does not make a plan stuck by itself: its wave is declared once its store's
+ *   architect is through and its upstreams in other repositories merged. A store without waves whose latest architect turn failed does: only the
  *   plan's next approval run (`startApprovedPlan`) begins a new one. So does one whose architect was cut off
  *   `MAX_CUT_OFF_TURNS` times in a row; before that the due plans' sweep (`plan-due.ts`) starts it again
  * - An architect is at work while its runner lives, and from being asked for until its first turn begins; a failed turn
  *   or one whose runner died is not
- * - Links form no loop (`plan-links.ts` refuses one), which the walk along them relies on
- * Reads the plan stores (`plan-state.ts`), their architect turns (`architect.ts`) and what refuses a start
- * (`plan-startable.ts`); writes nothing.
+ * Reads the plan stores (`plan-state.ts`), their architect turns (`architect.ts`), what refuses a start
+ * (`plan-startable.ts`) and the upstreams of goals and waves (`wave-links.ts`); writes nothing.
  */
 import { existsSync } from "node:fs";
 import type { Item } from "memory-store";
 import type { BrainstormLook, PlanState, WorkLink, WorkState } from "../answers.ts";
 import { readJob } from "../base/job.ts";
 import { FactoryError } from "../base/util.ts";
-import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
+import { goalLinksOf } from "../wave-graph/goal-links.ts";
+import { upstreamsHolding, upstreamText, waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
+import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { architectJob, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
+import { isOpenTask } from "../wave/wave-tasks.ts";
+import { waveTaskViews } from "../wave/wave-views.ts";
+import { architectJob, architectPending, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import type { Brainstorm } from "./brainstorm.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
-import { planLinksOf, type PlanLink } from "./plan-links.ts";
-import { approvedSpecifications, requireStartable, storeOf } from "./plan-startable.ts";
+import { approvedSpecifications, goalUpstreams, holdingDeclaration, linksByGoal, requireStartable, storeOf, storeTarget, type GoalUpstreams } from "./plan-startable.ts";
 import { readPlanState } from "./plan-state.ts";
 import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, specificationRepo } from "./plan-store.ts";
 
-/** `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. */
+/** `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to. */
 export type PlanStanding = { state: WorkState; why: string | null; after: WorkLink[]; isStarted: boolean };
 type Judgement = Pick<PlanStanding, "state" | "why">;
 type WavesOfStore = ReadonlyMap<string, WaveFile[]>;
 /** A plan with the stores its record names and its specifications in every repository. */
 type PlanParts = { planName: string; stores: readonly string[]; specifications: readonly Item[] };
 
+/** A goal of a plan: the store it belongs to, whether a wave serves it, also a cancelled one, and what it waits for. */
+type PlanGoal = { id: string; store: string; hasWave: boolean; upstreams: GoalUpstreams };
+
 const storesOf = (plan: Item) => plan.factory_plans as string[];
+const planParts = (plan: Item, specifications: readonly Item[]): PlanParts => ({ planName: String(plan.plan_name), stores: storesOf(plan), specifications });
 
 /** The waves of every store the plan records of `look` name, whatever their age or stage, by store. */
 export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>> {
@@ -52,9 +62,13 @@ export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, 
 
 /** The stores the plan's specifications belong to; a repository that is gone counts by its recorded path. */
 async function specificationStores(brainstorm: Brainstorm, { planName, specifications }: PlanParts): Promise<Set<string>> {
-  const recordedRepo = (item: Item) => String(item.repo) || brainstorm.repo;
-  const repos = await Promise.all(specifications.map((item) => specificationRepo(brainstorm, item).catch(() => recordedRepo(item))));
+  const repos = await Promise.all(specifications.map((item) => recordedRepo(brainstorm, item)));
   return new Set(repos.map((repo) => storeOf(repo, planName)));
+}
+
+/** The repository of a specification; one that is gone counts by its recorded path. */
+function recordedRepo(brainstorm: Brainstorm, item: Item): Promise<string> {
+  return specificationRepo(brainstorm, item).catch(() => String(item.repo) || brainstorm.repo);
 }
 
 /** The plan's stores that never landed and have neither a wave nor a specification of it: nothing will land them. */
@@ -71,6 +85,15 @@ async function leftoverStores(brainstorm: Brainstorm, plan: PlanParts, wavesOfSt
 /** Whether a store of the plan landed and each other one did too or is a leftover. */
 function isLandedAsWhole(stores: readonly string[], landed: ReadonlySet<string>, leftovers: ReadonlySet<string>): boolean {
   return landed.size > 0 && stores.every((store) => landed.has(store) || leftovers.has(store));
+}
+
+/** Whether the work of the plan `record` landed once, also when a later wave reopened it. */
+export async function hasEverLanded(brainstorm: Brainstorm, record: Item, specifications: readonly Item[]): Promise<boolean> {
+  const plan = planParts(record, specifications);
+  const wavesOfStore = new Map(await Promise.all(plan.stores.map(async (store) => [store, await listWaves({ plan: store })] as const)));
+  const states = await Promise.all(plan.stores.map(readPlanState));
+  const landed = new Set(plan.stores.filter((_, index) => states[index]?.landed != null));
+  return isLandedAsWhole(plan.stores, landed, await leftoverStores(brainstorm, plan, wavesOfStore));
 }
 
 /** The `stores` that landed and were not reopened by a later wave. */
@@ -149,6 +172,84 @@ async function landingObstacle(brainstorm: Brainstorm, plan: PlanParts, isArchit
   return architectObstacles.find((obstacle) => obstacle !== null) ?? null;
 }
 
+/** The plan's store in `repo` as the plan's start will declare it, for what its goals wait for before that. */
+async function storeBeforeStart(brainstorm: Brainstorm, plan: Item, repo: string): Promise<PlanState> {
+  const planName = String(plan.plan_name);
+  // Without a branch checked out the start is refused, and no branch holds anything yet.
+  const target = await storeTarget({ brainstormRepo: brainstorm.repo, plan }, repo).catch(() => "");
+  return { plan: storeOf(repo, planName), planName, repo, branch: planName, worktree: "", target, brainstormRepo: brainstorm.repo, origin: null, stage: "open", landed: null, landingFailure: null, minorsWaves: [] };
+}
+
+/** The goals of the plan `record` with what each waits for; none of a repository that is gone. `all`: every live specification. */
+async function planGoals(brainstorm: Brainstorm, record: Item, { planName, specifications }: PlanParts, all: readonly Item[], wavesOfStore: WavesOfStore): Promise<PlanGoal[]> {
+  const repos = await Promise.all(specifications.map((item) => recordedRepo(brainstorm, item)));
+  const goalsByRepo = Map.groupBy(specifications, (_, index) => repos[index]!);
+  const goalLinks = linksByGoal(all);
+  const goals: PlanGoal[] = [];
+  for (const [repo, items] of goalsByRepo) {
+    if (!existsSync(repo)) continue;
+    const store = storeOf(repo, planName);
+    const servedIds = new Set((wavesOfStore.get(store) ?? []).flatMap((wave) => wave.fold.specifications ?? []));
+    const state = (await readPlanState(store)) ?? (await storeBeforeStart(brainstorm, record, repo));
+    const upstreams = await goalUpstreams(state, items.map((item) => item.id), goalLinks);
+    goals.push(...items.map(({ id }) => ({ id, store, hasWave: servedIds.has(id), upstreams: upstreams.get(id)! })));
+  }
+  return goals;
+}
+
+/** The upstreams that hold back the next step of an open wave; empty while something of it is at work, blocked or may go on. */
+async function holdingWave(fold: WaveFold, waves: readonly WaveFile[]): Promise<WaveUpstream[]> {
+  if (fold.stage === "queued") return upstreamsHolding("start", await waveUpstreams(fold, waves));
+  // A built wave stays at the stage of its work until its upstreams merged; only then is it reviewed.
+  const isAwaitingReview = fold.isBuilt && (fold.stage === "building" || fold.stage === "orchestrating");
+  if (!isAwaitingReview) return [];
+  const { states } = await waveTaskViews(fold);
+  const isAtWork = fold.tasks.some((task) => isOpenTask(task, states));
+  return isAtWork ? [] : upstreamsHolding("merge", await waveUpstreams(fold, waves));
+}
+
+/**
+ * What holds a started plan back when nothing but links does: the start or merge of its waves, the declaration of the
+ * others, or its landing. Empty while anything of it is at work or may go on.
+ */
+async function linksAloneHolding({ planName, stores }: PlanParts, goals: readonly PlanGoal[], isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<WaveUpstream[]> {
+  const openWaves = stores.flatMap((store) => wavesOfStore.get(store)!).filter((wave) => !waveFinal(wave.fold.stage));
+  const goalsWithoutWave = goals.filter((goal) => !goal.hasWave);
+  const isLandingNext = openWaves.length === 0 && goalsWithoutWave.length === 0;
+  if (isLandingNext) return distinctUpstreams(upstreamsHolding("land", goals.flatMap((goal) => goal.upstreams.linked)));
+
+  const allWaves = [...wavesOfStore.values()].flat();
+  const heldSteps = [...(await Promise.all(openWaves.map((wave) => holdingWave(wave.fold, allWaves)))), ...goalsWithoutWave.map((goal) => holdingDeclaration(goal.upstreams))];
+  if (heldSteps.some((holding) => holding.length === 0)) return [];
+  const architectsAtWork = await Promise.all(stores.map((store) => isArchitectAtWork(store, isArchitectAskedFor)));
+  if (architectsAtWork.includes(true)) return [];
+  const holding = distinctUpstreams(heldSteps.flat());
+  // A wave or goal of the plan itself is held back too, by what is named beside it.
+  const isHeldItself = (upstream: WaveUpstream) => upstream.planName === planName && !standsStill(upstream);
+  const roots = holding.filter((upstream) => !isHeldItself(upstream));
+  return roots.length > 0 ? roots : holding;
+}
+
+/** One entry per upstream, however many goals link to it. */
+function distinctUpstreams(upstreams: readonly WaveUpstream[]): WaveUpstream[] {
+  return [...new Map(upstreams.map((upstream) => [upstream.link.id, upstream])).values()];
+}
+
+/** Whether the upstream goes on only once someone acts. */
+function standsStill({ state, wave }: WaveUpstream): boolean {
+  return state === "cancelled" || state === "deleted" || wave?.stage === "blocked";
+}
+
+/** Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in another repository holds it back. */
+export async function hasDeclarableGoal(brainstorm: Brainstorm, look: BrainstormLook, record: Item, wavesOfStore: WavesOfStore): Promise<boolean> {
+  const all = look.logs.specification.items;
+  const parts = planParts(record, all.filter((item) => item.plan_name === record.plan_name));
+  const goals = await planGoals(brainstorm, record, parts, all, wavesOfStore);
+  const declarable = goals.filter((goal) => !goal.hasWave && holdingDeclaration(goal.upstreams).length === 0);
+  const areArchitectsPending = await Promise.all([...new Set(declarable.map((goal) => goal.store))].map(architectPending));
+  return areArchitectsPending.includes(false);
+}
+
 /** Why the start of the approved plan `planName` is refused; null when it may start. */
 async function startRefusal(brainstorm: Brainstorm, planName: string): Promise<string | null> {
   try {
@@ -166,67 +267,60 @@ async function startRefusal(brainstorm: Brainstorm, planName: string): Promise<s
  * every store the records name (`planStoreWaves`).
  */
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>> {
-  const plans = new Map(look.logs.plan.items.map((plan) => [plan.id, plan as Item]));
-  const standings = new Map<string, Promise<PlanStanding>>();
-
-  const standingOf = (plan: Item): Promise<PlanStanding> => {
-    const known = standings.get(plan.id);
-    if (known !== undefined) return known;
-    const standing = judgePlan(plan);
-    standings.set(plan.id, standing);
-    return standing;
-  };
-
-  const partsOf = (plan: Item): PlanParts => {
-    const planName = String(plan.plan_name);
-    const specifications = look.logs.specification.items.filter((item) => item.plan_name === planName);
-    return { planName, stores: storesOf(plan), specifications };
-  };
-
-  const hasLanded = async (plan: Item): Promise<boolean> => {
-    const parts = partsOf(plan);
-    const states = await Promise.all(parts.stores.map(readPlanState));
-    const landed = new Set(parts.stores.filter((_, index) => states[index]?.landed != null));
-    return isLandedAsWhole(parts.stores, landed, await leftoverStores(brainstorm, parts, wavesOfStore));
-  };
+  const specifications: readonly Item[] = look.logs.specification.items;
+  const partsOf = (plan: Item): PlanParts => planParts(plan, specifications.filter((item) => item.plan_name === plan.plan_name));
 
   const judgePlan = async (plan: Item): Promise<PlanStanding> => {
-    const links = planLinksOf(plan);
-    const liveLinks = links.filter((link) => plans.has(link.id));
-    const after = await Promise.all(liveLinks.map(async (link) => ({ ...link, fulfilled: await hasLanded(plans.get(link.id)!) })));
-    const isStarted = storesOf(plan).length > 0;
-    const judgement = isStarted ? await judgeStarted(plan) : await judgeUnstarted(plan, links, after);
-    return { ...judgement, after, isStarted };
+    const parts = partsOf(plan);
+    const isStarted = parts.stores.length > 0;
+    const status = await planStatusOf(brainstorm, parts, wavesOfStore);
+    if (status === "landed") return { state: "done", why: null, after: landedLinks(parts), isStarted };
+    const goals = await planGoals(brainstorm, plan, parts, specifications, wavesOfStore);
+    const judgement = isStarted ? await judgeStarted(plan, parts, status, goals) : await judgeUnstarted(plan);
+    return { ...judgement, after: planLinks(parts.planName, goals), isStarted };
   };
 
-  const judgeStarted = async (plan: Item): Promise<Judgement> => {
-    const parts = partsOf(plan);
-    const status = await planStatusOf(brainstorm, parts, wavesOfStore);
-    if (status === "landed") return { state: "done", why: null };
+  const planIdOf = (planName: string | null) => look.logs.plan.items.find((plan) => plan.plan_name === planName)?.id;
+
+  /** The links of a landed plan to other plans: each is fulfilled, so no wave is looked at. */
+  const landedLinks = ({ planName, specifications: goals }: PlanParts): WorkLink[] => {
+    const planNameOfGoal = new Map(specifications.map((item) => [item.id, String(item.plan_name)]));
+    const links = goals.flatMap((goal) => goalLinksOf(goal, specifications));
+    const linksByPlan = Map.groupBy(links, (link) => planNameOfGoal.get(link.id) ?? null);
+    linksByPlan.delete(planName);
+    return [...linksByPlan].flatMap(([name, [first]]) => {
+      const id = planIdOf(name);
+      return id === undefined ? [] : [{ id, reason: first!.reason, fulfilled: true }];
+    });
+  };
+
+  /** The other plans the goals link to, each fulfilled once none of its goals holds the landing back. */
+  const planLinks = (planName: string, goals: readonly PlanGoal[]): WorkLink[] => {
+    const upstreamsByPlan = Map.groupBy(goals.flatMap((goal) => goal.upstreams.linked), (upstream) => upstream.planName);
+    upstreamsByPlan.delete(planName);
+    return [...upstreamsByPlan].flatMap(([name, upstreams]) => {
+      const id = planIdOf(name);
+      return id === undefined ? [] : [{ id, reason: upstreams[0]!.link.reason, fulfilled: upstreamsHolding("land", upstreams).length === 0 }];
+    });
+  };
+
+  const judgeStarted = async (plan: Item, parts: PlanParts, status: PlanStatus, goals: readonly PlanGoal[]): Promise<Judgement> => {
     if (status === "cancelled") return { state: "cancelled", why: null };
     const obstacle = await landingObstacle(brainstorm, parts, plan.architect === "yes", wavesOfStore);
-    return { state: obstacle === null ? "running" : "stuck", why: obstacle };
+    if (obstacle !== null) return { state: "stuck", why: obstacle };
+    const holding = await linksAloneHolding(parts, goals, plan.architect === "yes", wavesOfStore);
+    if (holding.length === 0) return { state: "running", why: null };
+    const standing = holding.filter(standsStill);
+    const named = standing.length > 0 ? standing : holding;
+    return { state: standing.length > 0 ? "stuck" : "waiting", why: `it waits for ${named.map(upstreamText).join("; ")}` };
   };
 
-  const judgeUnstarted = async (plan: Item, links: PlanLink[], after: WorkLink[]): Promise<Judgement> => {
+  const judgeUnstarted = async (plan: Item): Promise<Judgement> => {
     if (plan.approved !== "yes") return { state: plan.parked === "yes" ? "parked" : "draft", why: null };
-    const deletedIds = links.map((link) => link.id).filter((id) => !plans.has(id));
-    if (deletedIds.length > 0) return { state: "stuck", why: `it waits for ${deletedIds.join(", ")}, which was deleted: change its links` };
-    const unfulfilled = after.filter((link) => !link.fulfilled).map((link) => plans.get(link.id)!);
-    if (unfulfilled.length > 0) return judgeWaiting(unfulfilled);
     const refusal = await startRefusal(brainstorm, String(plan.plan_name));
     return { state: refusal === null ? "ready" : "stuck", why: refusal };
   };
 
-  const judgeWaiting = async (dependencies: Item[]): Promise<Judgement> => {
-    const awaited = await Promise.all(dependencies.map(async (plan) => ({ name: `${plan.id} (${plan.plan_name})`, state: (await standingOf(plan)).state })));
-    const blockers = awaited.filter(({ state }) => state === "cancelled" || state === "stuck");
-    if (blockers.length > 0) return { state: "stuck", why: `it waits for ${blockers.map(({ name, state }) => `${name}, which is ${state}`).join("; ")}` };
-    const notes: Partial<Record<WorkState, string>> = { draft: ", which needs approval", parked: ", which is parked" };
-    const named = awaited.map(({ name, state }) => `${name}${notes[state] ?? ""}`);
-    return { state: "waiting", why: `it waits for ${named.join("; ")}` };
-  };
-
-  const entries = [...plans].map(async ([id, plan]) => [id, await standingOf(plan)] as const);
+  const entries = look.logs.plan.items.map(async (plan) => [plan.id, await judgePlan(plan)] as const);
   return new Map(await Promise.all(entries));
 }

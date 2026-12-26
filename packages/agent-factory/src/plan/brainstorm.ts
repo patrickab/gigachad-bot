@@ -6,16 +6,24 @@
  * The role tables live here, not in memory-store's log: they name this repository's Logs, which the package cannot know
  * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.
- * A plan's `after` names the plans it waits for (contract plan-links, checked by `plan-links.ts`), not where it comes from.
- * `withPlanRecordsLock` keeps a plan's start apart from writes of plan links, approvals and names; such a write takes it itself,
- * so its holder must make none, only writes of other fields (the approval's `factory_plans`).
- * A plan's specifications belong to it by name: the plan log's `edit` moves them with a new name, under that lock.
+ * A plan's `after` holds links to other plans written before links named goals: no role writes it, only `plan-links.ts`
+ * reads it and turns its lines into links of goals.
+ * A specification's `after` is the only home of its goal's links (contract wave-links): every write that sets it or
+ * `plan_name` is refused when `linkFaults` finds a fault in the state the whole write ends in. A record stored before the
+ * field existed stays without it when read, since only then its links are taken from its `from`: never fill in a default.
+ * `withPlanRecordsLock` keeps a plan's start apart from writes of approvals and names; such a write takes it itself,
+ * so its holder must make none, only writes of other fields (the start's `factory_plans`, `target` and `after`).
+ * A plan's `target`, the branch its store in this repository lands on, is stored by the same write that approves it, so
+ * that no start sees the approval without it; which branch that is, the caller of `approvingBrainstorm` says, since a
+ * session's workspace is out of reach here.
+ * A plan's specifications belong to it by name: the plan log's `edit` moves them with a new name, under that lock and
+ * the specification log's; a name under which their links would be faulty is refused before either log is written.
  * `sessions` names the factory sessions a record belongs to, set on add: the writing session's own, else the union of
  * its `from` records'; absent on records older than the field until a session's edit adopts them. No role's schema shows
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
- * Provides `withPlanRecordsLock`, `openBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
+ * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
@@ -26,7 +34,7 @@ import { withLock } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { factoryHome } from "../base/home.ts";
 import { FactoryError, writeAtomic } from "../base/util.ts";
-import { requirePlanLinks } from "./plan-links.ts";
+import { linkFaults } from "../wave-graph/goal-links.ts";
 
 /** How a value of `field` is written, e.g. `an array of single-line strings`. */
 function formatOf(field: Field): string {
@@ -66,7 +74,7 @@ function isValidValue(field: Field, value: unknown): boolean {
 }
 
 /** A record whose every field's description starts with its value format. */
-function formattedRecord<F extends Fields>(name: string, definition: { describe: string; fields: F; validate?: RecordType<NoInfer<F>>["validate"] }): RecordType<F> {
+function formattedRecord<F extends Fields>(name: string, definition: { describe: string; fields: F } & Pick<RecordType<NoInfer<F>>, "validate" | "validateResult">): RecordType<F> {
   const describedFields = Object.fromEntries(
     Object.entries(definition.fields).map(([fieldName, field]) => [fieldName, { ...field, describe: [formatOf(field), field.describe].filter((part) => part !== "").join(": ") }]),
   ) as F;
@@ -116,19 +124,17 @@ const decisionRecord = formattedRecord("decision", {
 });
 
 /** Whether the plan record names a plan store: its start was claimed. */
-const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
+export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
 
 /**
- * Refuses wrong links, and new links, a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
+ * Refuses a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
  * For the same reason no plan is renamed to the name of a started one, whose specifications it would join.
  * A parked plan is a draft set aside: a plan is never both parked and approved, nor parked once started.
  */
 function validatePlanWrite({ id, values, changes, items }: Pick<RecordWrite, "id" | "values" | "changes" | "items">): void {
-  const after = changes.after as string[] | undefined;
   const current = items.find((plan) => plan.id === id);
   const isStarted = isStartedPlan(current);
-  const isHistoryChange = after !== undefined || changes.approved === "no";
-  if (isStarted && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
+  if (isStarted && changes.approved === "no") throw new FactoryError("refused", `${id} has started: its approval can no longer change`);
   const isRename = changes.plan_name !== undefined && changes.plan_name !== current?.plan_name;
   if (isStarted && isRename) throw new FactoryError("refused", `${id} has started: its name ${current?.plan_name} can no longer change, its stores and waves are found by it`);
   const isNameOfStartedPlan = items.some((plan) => plan.plan_name === changes.plan_name && isStartedPlan(plan));
@@ -138,7 +144,6 @@ function validatePlanWrite({ id, values, changes, items }: Pick<RecordWrite, "id
   const isParkedAndApproved = values.parked === "yes" && values.approved === "yes";
   if (isParkedAndApproved && isParking) throw new FactoryError("refused", `${id} is approved: withdraw its approval (approved no) before parking it`);
   if (isParkedAndApproved) throw new FactoryError("refused", `${id} is parked: unpark it (parked no) before approving it`);
-  if (after !== undefined) requirePlanLinks(id, after, items);
 }
 
 const planRecord = formattedRecord("plan", {
@@ -146,10 +151,11 @@ const planRecord = formattedRecord("plan", {
   validate: validatePlanWrite,
   fields: {
     plan_name: line({ describe: "the plan's name" }),
-    after: lines({ describe: "the plans it waits for, one `<plan record id>` or `<plan record id>: <reason>` per line; approved, it starts once all of them landed" }),
+    after: lines({ describe: "links to other plans written before links named goals; the factory turns them into links of its specifications", editable: false }),
     approved: choice(["yes", "no"], { describe: "yes once the user approved the plan" }),
     architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),
+    target: line({ describe: "the branch the plan's work in this repository starts from and lands on; stored with the approval, empty before", editable: false }),
     priority: priority({ describe: "ordering, higher first" }),
     parked: choice(["yes", "no"], { describe: "yes while the owner has set the unapproved plan aside", initial: "no" }),
     from: fromField(),
@@ -157,10 +163,25 @@ const planRecord = formattedRecord("plan", {
   },
 });
 
+/** Refuses links of the goals `changedIds` that may not stand among all live `specifications`. */
+function requireGoalLinks(specifications: readonly Item[], changedIds: ReadonlySet<string>): void {
+  const faults = linkFaults(specifications, changedIds);
+  if (faults.length > 0) throw new FactoryError("refused", `the links between specifications are refused: ${faults.join("; ")}`);
+}
+
+/** Judges the links of the goals whose `after` or `plan_name` a write set, as it leaves them; one it also removed has none. */
+function validateSpecificationLinks({ changes, items }: { changes: readonly { id: string; data: Record<string, unknown> }[]; items: Item[] }): void {
+  const liveIds = new Set(items.map((item) => item.id));
+  const linkChanges = changes.filter(({ id, data }) => liveIds.has(id) && ("after" in data || "plan_name" in data));
+  if (linkChanges.length > 0) requireGoalLinks(items, new Set(linkChanges.map((change) => change.id)));
+}
+
 const specificationRecord = formattedRecord("specification", {
   describe: "A goal of a plan: what is today, what must hold, and its limits; approving its plan declares its wave.",
+  validateResult: validateSpecificationLinks,
   fields: {
     plan_name: line({ describe: "the plan the specification belongs to" }),
+    after: lines({ describe: "the goals whose result it needs, also of other plans, one `<specification id>` or `<specification id>: <reason>` per line; an edit replaces the whole list" }),
     title: line({ describe: "the goal in one line, a conventional commit title (feat: ..., fix: ...): its wave's title" }),
     repo: line({ describe: "absolute path of the repository its wave is built in; empty: this brainstorm's repository", initial: "" }),
     today: lines({ describe: "how things are today" }),
@@ -169,7 +190,7 @@ const specificationRecord = formattedRecord("specification", {
     estimate: text({ describe: "the supervisor's estimate of the work, free text; empty: none given" }),
     priority: priority({ describe: "ordering, higher first" }),
     from: lines({
-      describe: "ids of the ideas, questions, decisions, plans or specifications this record comes from; the specifications of the same plan named here are the ones it builds on: its wave waits for theirs",
+      describe: "ids of the ideas, questions, decisions, plans or specifications this record comes from; what its wave waits for stands in after",
     }),
     sessions: sessionsField(),
   },
@@ -230,14 +251,20 @@ class LinkedLog<F extends Fields> extends Log<F> {
     this.requireFormats(data, { op: "add" });
     const linkedItems = await this.requireLinkedItems(data);
     const sessions = this.origin === null ? [...new Set(linkedItems.flatMap(sessionsOf))] : [this.origin];
-    return super.add({ ...data, sessions } as Changes<F>, by, reason);
+    return super.add({ ...data, ...(await this.derivedFields(data, undefined)), sessions } as Changes<F>, by, reason);
   }
 
   override async edit(id: string, changes: Changes<F>, by: string, based_on_seq: number, reason?: string): Promise<Item<F>> {
     this.requireFormats(changes, { op: "edit", id, based_on_seq });
     await this.requireLinkedItems(changes);
-    const ownedChanges = { ...changes, ...this.adoption(await this.get(id)) };
-    return super.edit(id, ownedChanges as Changes<F>, by, based_on_seq, reason);
+    const item = await this.get(id);
+    const storedChanges = { ...changes, ...(await this.derivedFields(changes, item)), ...this.adoption(item) };
+    return super.edit(id, storedChanges as Changes<F>, by, based_on_seq, reason);
+  }
+
+  /** The fields the log itself stores with a write of `changes` to `item`, undefined on add. */
+  protected async derivedFields(_changes: Changes<F>, _item: Item | undefined): Promise<Record<string, unknown>> {
+    return {};
   }
 
   /** The fields by which this log's session becomes the owner of an edited record that has none. */
@@ -274,9 +301,13 @@ class LinkedLog<F extends Fields> extends Log<F> {
   }
 }
 
+/** The branch a plan approved now lands on; `""` leaves it to the plan's start. */
+export type ApprovalTarget = () => Promise<string>;
+
 /**
- * The log of the plan records: a write of links, an approval or a name waits for a plan's start, and a start for it.
- * A new name moves the plan's specifications before the lock is released, so no start sees the plan without them.
+ * The log of the plan records: a write of an approval or a name waits for a plan's start, and a start for it.
+ * A new name moves the plan's specifications before the lock is released, so no start sees the plan without them, and
+ * is refused when their links may not stand under it.
  * Plan names are not unique: while a started plan has the old name too, the specifications stay with it.
  */
 class PlanLog extends LinkedLog<typeof planRecord.fields> {
@@ -285,6 +316,7 @@ class PlanLog extends LinkedLog<typeof planRecord.fields> {
     logOf: LogOf,
     origin: string | null,
     private readonly repo: string,
+    private readonly approvalTarget: ApprovalTarget | null,
   ) {
     super(planRecord, file, roleSchemas(planRecord), logOf, origin);
   }
@@ -294,28 +326,43 @@ class PlanLog extends LinkedLog<typeof planRecord.fields> {
   }
 
   override edit(...write: Parameters<LinkedLog<typeof planRecord.fields>["edit"]>) {
-    const [id, changes, by, , reason] = write;
-    const setsStartCondition = "after" in changes || "approved" in changes || "plan_name" in changes;
+    const [id, changes] = write;
+    const setsStartCondition = "approved" in changes || "plan_name" in changes;
     if (!setsStartCondition) return super.edit(...write);
     return withPlanRecordsLock(this.repo, async () => {
-      const oldName = (await this.get(id))?.plan_name;
-      const plan = await super.edit(...write);
-      const isRename = plan.plan_name !== oldName;
-      const isOldNameStarted = (await this.state()).some((other) => other.plan_name === oldName && isStartedPlan(other));
-      if (isRename && !isOldNameStarted) await this.moveSpecifications(oldName as string, plan.plan_name as string, by, reason);
-      return plan;
+      const plans = await this.state();
+      const oldName = plans.find((plan) => plan.id === id)?.plan_name;
+      const isRename = changes.plan_name !== undefined && changes.plan_name !== oldName;
+      const isOldNameStarted = plans.some((plan) => plan.plan_name === oldName && isStartedPlan(plan));
+      const movesSpecifications = isRename && oldName !== undefined && !isOldNameStarted;
+      return movesSpecifications ? this.renameWithSpecifications(oldName, write) : super.edit(...write);
     });
   }
 
-  /** Moves every specification of the plan `oldName` to `newName` in one append, which no concurrent edit makes stale. */
-  private async moveSpecifications(oldName: string, newName: string, by: string, reason: string | undefined): Promise<void> {
-    await this.logOf("specification").appendWith(
-      ({ items }) =>
-        items
-          .filter((specification) => specification.plan_name === oldName)
-          .map((specification) => ({ op: "edit", id: specification.id, data: { plan_name: newName, ...this.adoption(specification) }, reason })),
-      by,
-    );
+  /** The `target` stored with an approval of a plan that has not started. */
+  protected override async derivedFields(changes: Changes<typeof planRecord.fields>, plan: Item | undefined): Promise<{ target?: string }> {
+    const isApproval = changes.approved === "yes" && !isStartedPlan(plan);
+    return isApproval && this.approvalTarget !== null ? { target: await this.approvalTarget() } : {};
+  }
+
+  /**
+   * Runs `write`, which renames the plan `oldName`, and moves every specification of it in one append.
+   * The plan is written under the specification log's lock, after the moved links were judged: a refusal of either
+   * write leaves both logs as they were.
+   */
+  private async renameWithSpecifications(oldName: string, write: Parameters<LinkedLog<typeof planRecord.fields>["edit"]>): Promise<Item<typeof planRecord.fields>> {
+    const [, { plan_name: newName }, by, , reason] = write;
+    let renamedPlan: Item<typeof planRecord.fields>;
+    await this.logOf("specification").appendWith(async ({ items }) => {
+      const movedIds = new Set(items.filter((specification) => specification.plan_name === oldName).map((specification) => specification.id));
+      const itemsAfterMove = items.map((specification) => (movedIds.has(specification.id) ? { ...specification, plan_name: newName } : specification));
+      requireGoalLinks(itemsAfterMove, movedIds);
+      renamedPlan = await super.edit(...write);
+      return items
+        .filter((specification) => movedIds.has(specification.id))
+        .map((specification) => ({ op: "edit", id: specification.id, data: { plan_name: newName, ...this.adoption(specification) }, reason }));
+    }, by);
+    return renamedPlan!;
   }
 }
 
@@ -354,7 +401,7 @@ export function brainstormStore(repo: string): string {
 
 const runDirectory = (repo: string): string => join(memoryStoreRoot(), brainstormStore(repo), "run");
 
-/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's links, approval or name; not reentrant. */
+/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's approval or name; not reentrant. */
 export function withPlanRecordsLock<T>(repo: string, run: () => Promise<T>): Promise<T> {
   return withLock(join(runDirectory(repo), "plan-records.lock"), `the plans of ${brainstormStore(repo)} are being changed or started`, Infinity, run);
 }
@@ -365,6 +412,17 @@ export function brainstormOf(repo: string, origin: string | null): Brainstorm {
   const key = JSON.stringify([repo, origin]);
   const known = brainstorms.get(key);
   if (known) return known;
+  const brainstorm = createBrainstorm(repo, origin, null);
+  brainstorms.set(key, brainstorm);
+  return brainstorm;
+}
+
+/** The brainstorm of `repo` as the session `origin` writes it, an approval storing `approvalTarget`'s branch with the plan. */
+export function approvingBrainstorm(repo: string, origin: string, approvalTarget: ApprovalTarget): Brainstorm {
+  return createBrainstorm(repo, origin, approvalTarget);
+}
+
+function createBrainstorm(repo: string, origin: string | null, approvalTarget: ApprovalTarget | null): Brainstorm {
   const fileOf = (name: BrainstormRecordName): string => join(runDirectory(repo), `${name}.jsonl`);
   // SAFETY: logOf callers use only the record-independent Log API, never record fields
   const logOf: LogOf = (name) => logs[name] as unknown as Log;
@@ -373,7 +431,7 @@ export function brainstormOf(repo: string, origin: string | null): Brainstorm {
     idea: linkedLog(ideaRecord),
     question: linkedLog(questionRecord),
     decision: linkedLog(decisionRecord),
-    plan: new PlanLog(fileOf("plan"), logOf, origin, repo),
+    plan: new PlanLog(fileOf("plan"), logOf, origin, repo, approvalTarget),
     specification: linkedLog(specificationRecord),
     point: linkedLog(pointRecord),
     feedback: linkedLog(feedbackRecord),
@@ -387,7 +445,6 @@ export function brainstormOf(repo: string, origin: string | null): Brainstorm {
       return new Role(name, BRAINSTORM_RECORDS.map((recordName) => [brainstorm.log(recordName), name]));
     },
   };
-  brainstorms.set(key, brainstorm);
   return brainstorm;
 }
 
@@ -402,10 +459,10 @@ export function findBrainstorm(repo: string): Brainstorm | null {
   return existsSync(runDirectory(repo)) ? brainstormOf(repo, null) : null;
 }
 
-/** The brainstorm of `repo`, its writes as `origin`'s like `openBrainstorm`'s; `not_found` when it has no brainstorm store. */
-export function requireBrainstorm(repo: string, origin?: string): Brainstorm {
+/** The brainstorm of `repo`; `not_found` when it has no brainstorm store. */
+export function requireBrainstorm(repo: string): Brainstorm {
   if (findBrainstorm(repo) === null) throw new FactoryError("not_found", `${repo} has no brainstorm store`);
-  return brainstormOf(repo, origin ?? null);
+  return brainstormOf(repo, null);
 }
 
 /** `seqs`: each log's last seq when the session opened the brainstorm; absent in marks written before it was stored. */

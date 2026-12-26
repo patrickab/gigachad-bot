@@ -12,8 +12,8 @@ import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
-import { stackOf, startsTasks, stuckKeys, unreachableKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
+import { isWaveId, listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
+import { readyForReview, stackOf, startsTasks, stuckKeys, unreachableKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 import { openConflict } from "./wave-fixes.ts";
 import { lockHeld } from "../base/lock.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -21,7 +21,8 @@ import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } fr
 import { runsUsage, taskCount, unknownRuns, waveTime } from "../agents/metrics.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { afterLook, queueStalled } from "./wave-queue.ts";
+import { removalBlockers, upstreamsHolding, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { queueStalled, upstreamWaitDetail } from "./wave-queue.ts";
 import { readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
 
 /**
@@ -89,31 +90,23 @@ export async function waveTaskViews(
   return { states, looks, views: ofLooks((look) => look.view), spents: ofLooks((look) => look.spent), missing };
 }
 
-/**
- * The waves among `files` not final that name the wave `id` in `after`, started or not: once built or final it
- * pokes them, a cancel makes those not started never start, and the wave is not removed under them.
- */
-export function wavesAfter(id: string, files: readonly WaveFile[]): WaveFold[] {
-  return files.map((file) => file.fold).filter((fold) => !waveFinal(fold.stage) && fold.after.includes(id));
-}
-
-/** The waves after `fold` that keep it from being removed: those not started, and every one while it is not merged. */
-export function removalBlockers(fold: WaveFold, files: readonly WaveFile[]): WaveFold[] {
-  return wavesAfter(fold.id, files).filter((after) => !after.started || fold.stage !== "merged");
+/** The ids of the upstreams that have a wave; of a removed one that the wave itself names, its id. */
+function upstreamIds(upstreams: readonly WaveUpstream[]): string[] {
+  return upstreams.map(({ wave, link }) => wave?.id ?? link.id).filter(isWaveId);
 }
 
 /**
  * No runner lives and nothing moves the wave on by itself: its stage is a resting one, it is interrupted, or it is
- * stuck (`stuckKeys`: tasks that can never start and nothing else running, where its runner rests too; or queued after
- * a cancelled wave). A queued wave that can still start does not rest: it starts once the waves it waits for are built.
+ * stuck (`stuckKeys`: tasks that can never start and nothing else running, where its runner rests too). A queued wave does
+ * not rest: it starts once its upstreams let it, also behind a cancelled one, whose goal can get a new wave.
  */
 export function waveLookRests({ view }: { view: WaveView }): boolean {
   return view.interrupted || (!view.running && (view.stuck || (view.stage !== "queued" && waveRests(view.stage))));
 }
 
 /**
- * It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck
- * (building, whether or not its runner has rested yet, or queued after a cancelled wave).
+ * It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck (whether or not its runner has
+ * rested yet).
  */
 export function waveNeedsAttention(look: { view: WaveView }): boolean {
   return look.view.stuck || (waveLookRests(look) && look.view.attention);
@@ -169,7 +162,7 @@ function conflictHoldDetail(fold: WaveFold, states: TaskStates): string | null {
 /**
  * The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and
  * runs. `known`: waves read already, every open one among them (else the open ones are read). Final ones are not needed:
- * they neither wait for this wave nor block its removal, and `afterLook` reads each wave it misses there.
+ * they neither wait for this wave nor block its removal, and `waveUpstreams` reads each wave it misses there.
  */
 export async function lookWave(id: string, known?: readonly WaveFile[]): Promise<WaveLook> {
   // Liveness before the log: a runner writes its last stage before it exits, so the log read after a dead runner is its
@@ -185,12 +178,11 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
   const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isWaitingForPiSlot ? "pi-slot" : null;
   const waves = known ?? (await listWaves({ scope: "open" }));
-  const look = full.started || fold.stage === "queued" ? await afterLook(full, waves) : null;
-  const stackedOn = full.started && !waveFinal(fold.stage) ? (look?.stackedOn ?? []) : [];
-  const queue = fold.stage === "queued" ? look : null;
-  const stuck = (fold.stage === "building" && stuckKeys(full, states).length > 0) || (queue !== null && queue.never !== null);
+  const upstreams = await waveUpstreams(full, waves);
+  const stackedOn = full.started && !waveFinal(fold.stage) ? upstreamIds(upstreamsHolding("merge", upstreams)) : [];
+  const stuck = fold.stage === "building" && stuckKeys(full, states).length > 0;
   const isWaitingForAnswer = awaitsOrchestratorAnswer(full, file.events);
-  const interrupted = (!waveRests(fold.stage) && !held && !stuck && !isWaitingForAnswer) || (queue !== null && (await queueStalled(full, queue, running)));
+  const interrupted = (!waveRests(fold.stage) && !held && !stuck && !isWaitingForAnswer) || (await queueStalled(full, upstreams, running));
   const tasks = fold.tasks.map((task) => {
     const state = waveTaskState(task, states);
     const isStacked = task.started && state !== "done" && state !== "cancelled";
@@ -216,8 +208,8 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
     "waves.retry": (fold.stage === "blocked" && fold.reason !== "rejected") || interrupted,
     "waves.cancel": !waveFinal(fold.stage),
     // `tasks.remove` of a task maybe only with force, as for the task itself; its done tasks go with the wave. Not
-    // while a wave after it has not started, or is stacked on it unmerged.
-    "waves.remove": !running && [...views.values()].every((view) => refusal(view, "tasks.remove", null) === null) && removalBlockers(full, waves).length === 0,
+    // while a wave or a goal still needs it.
+    "waves.remove": !running && [...views.values()].every((view) => refusal(view, "tasks.remove", null) === null) && (await removalBlockers(full, waves)).length === 0,
   };
   const actions = (Object.keys(allowed) as WaveActionName[]).filter((name) => allowed[name]);
   const attention = interrupted || stuck || waveAttention(fold.stage);
@@ -227,7 +219,8 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const isReviewerWorking = running && isReviewerLaunched(full, [...views.values()]);
   const agents = await waveAgents(full, isReviewerWorking, looks, orchestrator, reviewerReads, waveScoutReads, waveRecords);
   const runs = [...agents, ...missing.map((task) => missingTaskRun(full, task))];
-  const view: WaveView = { ...fold, detail: conflictHoldDetail(full, states) ?? fold.detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
+  const detail = conflictHoldDetail(full, states) ?? upstreamWaitDetail(full, upstreams, readyForReview(full, states)) ?? fold.detail;
+  const view: WaveView = { ...fold, after: upstreamIds(upstreams), detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
   const began = full.started ? (file.events.find((event) => event.kind === "start")?.at ?? full.createdAt) : null;
   const ended = waveFinal(full.stage) ? full.spent.since : null;
   const lastFacts = waveLastFacts(full, orchestrator, waveScoutReads, looks);

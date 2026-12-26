@@ -16,8 +16,8 @@
  *   (`planDocument`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
  */
 import { existsSync } from "node:fs";
-import { afterLook, pokeQueuedAfter, startQueuedWave } from "./wave-queue.ts";
-import { cancelWaveWork } from "./wave-cancel.ts";
+import { waveUpstreams } from "./wave-links.ts";
+import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, isBusy } from "../base/util.ts";
 import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
@@ -25,7 +25,7 @@ import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePo
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { targetMoved } from "../central/central.ts";
-import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
+import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
@@ -87,36 +87,31 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
 interface Reported {
   /** What it reported moved last; null before its first report. */
   tips: SyncedTips | null;
-  /** It poked the waves after this one because this one is built. */
+  /** It poked the waves linked to this one because this one is built. */
   isBuilt: boolean;
 }
 
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
 /**
- * One look at the wave and the step its stage asks for. `queued`: starts when every wave it waits for is built
- * (`startQueuedWave`), else rests until one of them pokes it. Built (once per runner) or final: pokes the waves that
- * come after it; a final one also lands its plan,
+ * One look at the wave and the step its stage asks for, its upstreams read once for all of it. `queued`: starts when none
+ * of them holds its start (`startQueuedWave`), else rests until one of them pokes it. Built (once per runner) or final:
+ * pokes the waves that have it as an upstream; a final one also lands its plan,
  * and waits instead of resting while that landing waits on uncommitted files of the target's checkout (nothing pokes it).
  */
 async function step(id: string, reported: Reported): Promise<Next> {
   const wave = await readWave(id);
   const { fold, events } = wave;
-  if (fold.stage === "queued") return (await startQueuedWave(id)) ? "again" : "rest";
+  const upstreams = waveFinal(fold.stage) ? [] : await waveUpstreams(fold);
+  await noteLostUpstreams(wave, upstreams);
+  if (fold.stage === "queued") return (await startQueuedWave(fold, upstreams, WAVE_RETRY_STEPS.isPlanLanding)) ? "again" : "rest";
   const isNewlyBuilt = fold.isBuilt && !reported.isBuilt;
   if (isNewlyBuilt || waveFinal(fold.stage)) {
-    const failures = await pokeQueuedAfter(id, process.env);
-    for (const failure of failures) log(id, `poking a queued wave failed: ${failure}`);
+    const failures = await pokeLinkedWaves(fold, process.env);
+    for (const failure of failures) log(id, `poking a wave linked to it failed: ${failure}`);
     reported.isBuilt = failures.length === 0;
   }
   const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
-  if (fold.started && !waveFinal(fold.stage)) {
-    const { never } = await afterLook(fold);
-    if (never !== null) {
-      await cancelStranded(fold, never);
-      return "again";
-    }
-    await reportMovedTarget(fold, reported);
-  }
+  if (fold.started && !waveFinal(fold.stage)) await reportMovedTarget(fold, reported);
   if (awaitsWaveRuling(fold.stage, fold.goal !== undefined, events)) {
     const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingLine);
     const detail = fold.reason === "rejected" ? [fold.detail ?? "", ...findings].join("\n") : await suiteRulingDetail(fold);
@@ -127,9 +122,9 @@ async function step(id: string, reported: Reported): Promise<Next> {
     if (await retriedOnGreenTarget(fold)) return "again";
     return isLandingWaiting ? "wait" : "rest";
   }
-  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, planDocument);
+  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, planDocument);
   if (fold.stage === "merging") await recordChangelog(fold, events);
-  const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, closingMinorsTask)) : await merge(fold, recordWavePoints);
+  const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, upstreams, closingMinorsTask)) : await merge(fold, upstreams, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") {
     await rewritePlanReport(id);
@@ -199,14 +194,6 @@ async function rewritePlanReport(id: string): Promise<void> {
   } catch (error) {
     log(id, `rewriting the plan's report: ${errorText(error)}`);
   }
-}
-
-/** Cancels a wave stacked on a cancelled wave: its work first, so a runner dying in between repeats the step. */
-async function cancelStranded(fold: WaveFold, never: string): Promise<void> {
-  const failures = await cancelWaveWork(fold.id, process.env);
-  for (const failure of failures) log(fold.id, `cancelling the wave's work failed: ${failure}`);
-  const detail = failures.length === 0 ? never : `${never}; the clean-up failed: ${failures.join("; ")}`;
-  await moveStage(fold, fold.stage, choice("cancelled", null, detail));
 }
 
 /** Waits until a poke marker appears, `POLL_MS` passes or the runner stops. */

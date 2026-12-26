@@ -4,7 +4,7 @@
  */
 import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
 import { caseTests, commitSettings, git, noted } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
@@ -21,6 +21,8 @@ import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-st
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { runWave } from "./wave-runner.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
+import { addGoal, goalWave } from "./wave-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, waveContractName } from "./contracts.ts";
 import { relayReason } from "./wave-build.ts";
@@ -257,20 +259,25 @@ test("two waves of one repository from the same base run in its reading folder w
   expect(readFileSync(files[0], "utf8")).toContain("## The map's index");
   expect(readFileSync(files[0], "utf8")).toBe(readFileSync(files[1], "utf8"));
 }, 30_000);
-test("the brief puts the parts shared by the plan's waves first and the wave's own part last", async () => {
-  const store = `plan-${crypto.randomUUID()}`;
-  const before = await orchestrateableWave("GOAL", [{ kind: "contract", name: "api", paths: ["run/contract/api/f"], changes: [], done: [] }], store);
-  const { id, repo } = await orchestrateableWave("OWN-GOAL", [{ kind: "contract", name: "own", paths: ["run/contract/own/f"], changes: [], done: [] }], store, [before.id], undefined, "plan/w2");
-  await appendWaveEvent(id, { at: new Date().toISOString(), kind: "update", specifications: ["g1"] });
-  writeStore(join(caseDir, "stores"), store, { memories: { "run/contract/api/f": ["PRED-FACT"], "run/contract/own/f": ["OWN-FACT"] }, docs: {}, dirs: ["run"] });
+test("the brief puts the parts shared by the plan's waves first and the wave's own part last; an earlier wave's contracts come from its own plan", async () => {
+  const { id, repo } = await orchestrateableWave("OWN-GOAL", [{ kind: "contract", name: "own", paths: ["run/contract/own/f"], changes: [], done: [] }], undefined, undefined, undefined, "plan/w2");
+  const store = (await readWave(id)).fold.plan!;
+  await appendPlanEvent(store, { kind: "declared", repo, planName: "p", branch: "main", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+  const earlierGoal = await addGoal(repo, "q");
+  const goal = await addGoal(repo, "p", [earlierGoal]);
+  await appendWaveEvent(id, { at: new Date().toISOString(), kind: "update", specifications: [goal] });
+  writeStore(join(caseDir, "stores"), store, { memories: { "run/contract/api/f": ["SAME-NAME-FACT"], "run/contract/own/f": ["OWN-FACT"] }, docs: {}, dirs: ["run"] });
+  writeStore(join(caseDir, "stores"), `${basename(repo)}/q`, { memories: { "run/contract/api/f": ["PRED-FACT"] }, docs: {}, dirs: ["run"] });
+  const earlier = await goalWave(repo, "q", "w1", [earlierGoal], { target: "main" });
+  await appendWaveEvent(earlier, { kind: "contract", name: "api", paths: ["run/contract/api/f"], changes: [], done: [] });
   await orchestrate(id, repo, {}, "PLAN-DOC");
   const brief = briefOf(id);
   const waveStart = brief.indexOf("# Wave plan/w2");
   const shared = brief.slice(0, waveStart);
   const sharedOrder = ["## The plan", "PLAN-DOC", "## The contracts of the waves you come after", "PRED-FACT", "## Your contracts", "OWN-FACT"].map((text) => shared.indexOf(text));
   expect(sharedOrder.every((position, index) => position >= 0 && (index === 0 || position > sharedOrder[index - 1]))).toBe(true);
-  for (const text of ["plan/w2", repo, "The wave serves the specifications"]) expect(shared).not.toContain(text);
-  for (const text of ["OWN-GOAL", "The wave serves the specifications: g1", "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
+  for (const text of ["plan/w2", repo, "The wave serves the specifications", "SAME-NAME-FACT"]) expect(shared).not.toContain(text);
+  for (const text of ["OWN-GOAL", `The wave serves the specifications: ${goal}`, "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
 }, 30_000);
 test("the brief's free pi-slots count no slot for the orchestrator's own turn", async () => {
   setMachine({ agentSlots: 3 });

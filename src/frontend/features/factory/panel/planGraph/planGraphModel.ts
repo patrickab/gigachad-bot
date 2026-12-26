@@ -2,6 +2,8 @@
 // - Pure, no React and no React Flow: the graph's surface and details only draw what these functions answer
 // - Parents, dependencies and states are read from `work` as given, never derived from other parts of the brainstorm
 // - A brainstorm holds thousands of nodes: every function indexes once and stays linear in nodes and links
+// - A wave may wait for a wave of another plan (contract wave-links). A link is drawn between the innermost visible cards of its two
+//   ends, so one into a closed plan ends at the plan's card; a plan's own link is left out where a wave's shows the same more closely
 // - `nodeLook` is the one rule for a node's state in words and tone: card, counts and details all name a node by it, never by `state` alone
 // - Running work with no agent of its own, whose unfinished parts all wait, reads as what they wait for
 // - What needs somebody is an issue: one per cause, never one per node waiting behind it. Every holder of the cause answers it too
@@ -11,12 +13,12 @@
 
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
-import type { AgentType, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
+import type { AgentType, WorkAction, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
 import { agentEntry, type AgentEntry } from "../brainstormOverview"
 import type { DecisionItem } from "../decideInbox"
 
 export interface GraphCard { id: string; parent: string | null; node: WorkNode; isOpen: boolean; canOpen: boolean }
-/** Runs from the dependency (`source`) to the node waiting for it (`target`); `parent` holds both. */
+/** Runs from the dependency (`source`) to the card waiting for it (`target`); `parent` is the innermost card that holds both, null for none. */
 export interface GraphConnection {
   id: string; source: string; target: string; parent: string | null; fulfilled: boolean; isMoving: boolean
 }
@@ -53,7 +55,7 @@ export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph {
     drawablePlans.filter((plan) => foldedPlanIds.has(plan.id)).sort((a, b) => endedAtMs(b) - endedAtMs(a)).forEach(addCard)
   }
 
-  return { cards, connections: connectionsBetween(cards), endedPlanCount: foldedPlanIds.size, parkedPlanCount: parkedPlans.length }
+  return { cards, connections: connectionsBetween(cards, work), endedPlanCount: foldedPlanIds.size, parkedPlanCount: parkedPlans.length }
 }
 
 export const isParked = (node: WorkNode): boolean => node.state === "parked"
@@ -66,16 +68,61 @@ function foldedEndedPlanIds(shownPlans: readonly WorkNode[]): Set<string> {
   return new Set(foldedPlans.map((plan) => plan.id))
 }
 
-function connectionsBetween(cards: readonly GraphCard[]): GraphConnection[] {
-  const nodeById = new Map(cards.map((card) => [card.id, card.node]))
-  return cards.flatMap(({ node: target }) => target.after.flatMap((link) => {
-    const source = nodeById.get(link.id)
-    if (!source) return []
-    return [{
-      id: `${source.id}->${target.id}`, source: source.id, target: target.id, parent: target.parent,
-      fulfilled: link.fulfilled, isMoving: source.state === "running",
-    }]
+interface Nested { id: string; parent: string | null }
+
+/** The item and all that hold it, the outermost first; empty for an unknown id. */
+export function pathTo<Item extends Nested>(id: string | null, itemById: ReadonlyMap<string, Item>): Item[] {
+  const path: Item[] = []
+  for (let item = itemById.get(id ?? ""); item; item = itemById.get(item.parent ?? "")) path.unshift(item)
+  return path
+}
+
+/** The paths to both ends of a connection from where they part: their first items are siblings, held by `parent`. */
+export function partingPaths<Item extends Nested>(
+  { source, target }: { source: string; target: string }, itemById: ReadonlyMap<string, Item>,
+): { parent: string | null; sourcePath: Item[]; targetPath: Item[] } {
+  const [sourcePath, targetPath] = [pathTo(source, itemById), pathTo(target, itemById)]
+  const isShared = (item: Item, depth: number) => item.id === targetPath[depth]?.id
+  const sharedCount = sourcePath.filter(isShared).length
+  return {
+    parent: sourcePath[sharedCount - 1]?.id ?? null, sourcePath: sourcePath.slice(sharedCount), targetPath: targetPath.slice(sharedCount),
+  }
+}
+
+const connectionId = (source: string, target: string) => `${source}->${target}`
+
+function connectionsBetween(cards: readonly GraphCard[], work: WorkGraph): GraphConnection[] {
+  const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
+  const cardById = new Map(cards.map((card) => [card.id, card]))
+  const visibleCardOf = (id: string) => pathTo(id, nodeById).findLast((node) => cardById.has(node.id))?.id
+  const links = work.nodes.flatMap((node) => node.after.flatMap(({ id, fulfilled }) => {
+    const [source, target] = [visibleCardOf(id), visibleCardOf(node.id)]
+    if (source === undefined || target === undefined || source === target) return []
+    const isBetweenCards = source === id && target === node.id
+    return [{ source, target, fulfilled, isMoving: nodeById.get(id)?.state === "running", isBetweenCards }]
   }))
+
+  const linksByConnection = groupBy(links, ({ source, target }) => connectionId(source, target))
+  const connections = [...linksByConnection].map(([id, sameEnds]): GraphConnection => {
+    const [{ source, target }] = sameEnds
+    // The cards' own link tells more of them than the links of what they hide
+    const ownLinks = sameEnds.filter(({ isBetweenCards }) => isBetweenCards)
+    const shownLinks = ownLinks.length > 0 ? ownLinks : sameEnds
+    return {
+      id, source, target, parent: partingPaths({ source, target }, cardById).parent,
+      fulfilled: shownLinks.every((link) => link.fulfilled), isMoving: shownLinks.some((link) => link.isMoving),
+    }
+  })
+  const repeatedIds = new Set(connections.flatMap((connection) => connectionIdsAround(connection, cardById)))
+  const connectionsByTarget = groupBy(connections.filter(({ id }) => !repeatedIds.has(id)), ({ target }) => target)
+  return cards.flatMap(({ id }) => connectionsByTarget.get(id) ?? [])
+}
+
+/** The ids of the connections that would show the same link between cards holding its ends. */
+function connectionIdsAround(connection: GraphConnection, cardById: ReadonlyMap<string, GraphCard>): string[] {
+  const { sourcePath, targetPath } = partingPaths(connection, cardById)
+  const ids = sourcePath.flatMap((source) => targetPath.map((target) => connectionId(source.id, target.id)))
+  return ids.filter((id) => id !== connection.id)
 }
 
 export interface GraphChain { cardIds: ReadonlySet<string>; connectionIds: ReadonlySet<string> }
@@ -83,33 +130,45 @@ export interface GraphChain { cardIds: ReadonlySet<string>; connectionIds: Reado
 /**
  * What to highlight for a card: all it waits for and all that waits for it, transitively, with their holders and contents.
  *
- * Its connections are only those on a path through the card. Empty for an id without a visible card.
+ * - Its connections are only those on a path through the card
+ * - A connection between a card's contents and a card outside counts as the card's too: an open plan waits through its waves
+ * - Empty for an id without a visible card
  */
 export function chainOf(graph: VisibleGraph, id: string): GraphChain {
   const cardById = new Map(graph.cards.map((card) => [card.id, card]))
   if (!cardById.has(id)) return { cardIds: new Set(), connectionIds: new Set() }
 
-  const connectionsByTarget = groupBy(graph.connections, (connection) => connection.target)
-  const connectionsBySource = groupBy(graph.connections, (connection) => connection.source)
-  const dependencyIds = reachableFrom(id, (cardId) => (connectionsByTarget.get(cardId) ?? []).map(({ source }) => source))
-  const dependentIds = reachableFrom(id, (cardId) => (connectionsBySource.get(cardId) ?? []).map(({ target }) => target))
-  const connectionsOnPath = graph.connections.filter(({ source, target }) => dependencyIds.has(target) || dependentIds.has(source))
+  const ends = graph.connections.map((connection) => ({ connection, ...partingPaths(connection, cardById) }))
+  const entering = groupBy(ends.flatMap(({ connection, targetPath }) => targetPath.map((card) => ({ card, connection }))), ({ card }) => card.id)
+  const leaving = groupBy(ends.flatMap(({ connection, sourcePath }) => sourcePath.map((card) => ({ card, connection }))), ({ card }) => card.id)
+  const connectionsInto = (cardId: string) => (entering.get(cardId) ?? []).map(({ connection }) => connection)
+  const connectionsFrom = (cardId: string) => (leaving.get(cardId) ?? []).map(({ connection }) => connection)
+  const dependencyIds = reachableFrom(id, (cardId) => connectionsInto(cardId).map(({ source }) => source))
+  const dependentIds = reachableFrom(id, (cardId) => connectionsFrom(cardId).map(({ target }) => target))
+  const connectionsOnPath = [...[...dependencyIds].flatMap(connectionsInto), ...[...dependentIds].flatMap(connectionsFrom)]
 
-  const cardIds = new Set([...dependencyIds, ...dependentIds])
+  const linkedIds = new Set([...dependencyIds, ...dependentIds])
+  const cardIds = new Set(linkedIds)
   // A parent precedes its children, so one pass reaches contents at any depth
   for (const card of graph.cards) {
     if (card.parent !== null && cardIds.has(card.parent)) cardIds.add(card.id)
   }
-  // Every linked card is a sibling of `id`: its holders are the holders of all
-  for (let holderId = cardById.get(id)?.parent; holderId; holderId = cardById.get(holderId)?.parent) cardIds.add(holderId)
+  for (const linkedId of linkedIds) pathTo(linkedId, cardById).forEach((holder) => cardIds.add(holder.id))
   return { cardIds, connectionIds: new Set(connectionsOnPath.map((connection) => connection.id)) }
 }
 
-export interface GraphRelation { node: WorkNode; reason: string | null; fulfilled: boolean }
+/** `otherPlan`: the plan that holds `node`, null when it is the asked node's own or `node` is a plan itself. */
+export interface GraphRelation { node: WorkNode; otherPlan: WorkNode | null; reason: string | null; fulfilled: boolean }
 
 /** A node's direct links in both directions, over the whole `work`, also plans not shown. */
 export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelation[]; neededBy: GraphRelation[] } {
   const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
+  const planOf = (nodeId: string) => pathTo(nodeId, nodeById).at(0)
+  const relation = (node: WorkNode, { reason, fulfilled }: WorkLink): GraphRelation => {
+    const plan = planOf(node.id)
+    const isInOtherPlan = plan !== undefined && plan !== node && plan !== planOf(id)
+    return { node, otherPlan: isInOtherPlan ? plan : null, reason, fulfilled }
+  }
   const waitsFor = (nodeById.get(id)?.after ?? []).flatMap((link) => {
     const node = nodeById.get(link.id)
     return node ? [relation(node, link)] : []
@@ -118,7 +177,8 @@ export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelat
   return { waitsFor, neededBy }
 }
 
-const relation = (node: WorkNode, { reason, fulfilled }: WorkLink): GraphRelation => ({ node, reason, fulfilled })
+/** What the owner may do to the node now. An earlier release still names `edit_links`, but a plan has no links of its own to edit. */
+export const offeredActions = (node: WorkNode): WorkAction[] => node.actions.filter((action) => action !== "edit_links")
 
 /** `owner`: the owner has to decide. `blocked`: does not go on by itself, first the affair of its wave's orchestrator. */
 export type StateTone = "done" | "running" | "review" | "merging" | "waiting" | "owner" | "blocked" | "quiet"
@@ -282,7 +342,7 @@ function ownIssues(node: WorkNode, decisions: readonly DecisionItem[], nodeById:
   ]
 }
 
-/** Whether a node is stuck for another reason than a sibling that is stuck itself; a cancelled sibling is such a reason. */
+/** Whether a node is stuck for another reason than a stuck node it waits for; a cancelled one is such a reason. */
 function isCauseOfBlock(node: WorkNode, nodeById: ReadonlyMap<string, WorkNode>): boolean {
   if (node.state !== "stuck") return false
   const awaitedStates = node.after.filter((link) => !link.fulfilled).map((link) => nodeById.get(link.id)?.state)
@@ -375,7 +435,7 @@ function undecidedDraftLook(decisions: readonly DecisionItem[]): StateLook {
  * A node's state in words and tone.
  *
  * - Running work reads by its phase, where known, and as waiting while all it has left waits
- * - A node stuck only behind a blocked sibling waits
+ * - A node stuck only behind another blocked one waits
  * - A draft plan needs the owner only while a decision of his is open on it
  */
 export function nodeLook(node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>): StateLook {
@@ -398,7 +458,7 @@ function waitingLook({ waitingFor }: WorkNode, fallbackLabel = STATE_LOOKS.waiti
 /** The factory's sentence for a `waitingFor` of a newer factory, which has no words here. */
 const unnamedWaitReason = ({ waitingFor, why }: WorkNode): string | null => waitingFor && !isKnownWait(waitingFor) ? why : null
 
-/** Stuck, but the cause is a blocked sibling, which alone counts as blocked; false without `facts`, which tell the cause. */
+/** Stuck, but the cause is another blocked node, which alone counts as blocked; false without `facts`, which tell the cause. */
 const isStuckBehindAnother = (node: WorkNode, facts: NodeFacts | undefined): boolean =>
   node.state === "stuck" && facts !== undefined && !facts.issues.some(({ kind }) => kind === "blocked")
 
@@ -478,24 +538,6 @@ export function planCounts(work: WorkGraph, shownPlanIds: ReadonlySet<string>, f
     .filter(({ planIds }) => planIds.length > 0)
 }
 
-/** The plans `planId` may still link to without closing a loop. */
-export function linkCandidates(work: WorkGraph, planId: string): WorkNode[] {
-  const plans = work.nodes.filter((node) => node.kind === "plan")
-  const linkedIds = new Set(plans.find((plan) => plan.id === planId)?.after.map((link) => link.id))
-  const links = plans.flatMap((plan) => plan.after.map((link) => ({ dependencyId: link.id, dependentId: plan.id })))
-  const linksByDependency = groupBy(links, (link) => link.dependencyId)
-  const selfAndDependentIds = reachableFrom(planId, (id) => (linksByDependency.get(id) ?? []).map((link) => link.dependentId))
-  return plans.filter((plan) => plan.state !== "cancelled" && !linkedIds.has(plan.id) && !selfAndDependentIds.has(plan.id))
-}
-
-/** A plan's `after` lines (contract plan-links): `<id>` or `<id>: <reason>`. */
-export function linkLines(links: readonly Pick<WorkLink, "id" | "reason">[]): string[] {
-  return links.map(({ id, reason }) => {
-    const reasonLine = (reason ?? "").replace(/\s+/g, " ").trim()
-    return reasonLine ? `${id}: ${reasonLine}` : id
-  })
-}
-
 function groupBy<Value, Key>(values: readonly Value[], keyOf: (value: Value) => Key): Map<Key, Value[]> {
   const groups = new Map<Key, Value[]>()
   for (const value of values) {
@@ -508,7 +550,7 @@ function groupBy<Value, Key>(values: readonly Value[], keyOf: (value: Value) => 
 }
 
 /** `startId` and every id reached from it over `nextIds`. */
-function reachableFrom(startId: string, nextIds: (id: string) => string[]): Set<string> {
+export function reachableFrom(startId: string, nextIds: (id: string) => string[]): Set<string> {
   const reachedIds = new Set([startId])
   // A Set iterates over ids added while iterating
   for (const id of reachedIds) nextIds(id).forEach((nextId) => reachedIds.add(nextId))

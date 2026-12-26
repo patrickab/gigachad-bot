@@ -1,10 +1,10 @@
 /** The wave as clients see it: lookWave (`wave-views.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { caseTests, commitSettings, fakePiEngine, until } from "../base/base-test-kit.ts";
+import { caseTests, commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { getWave } from "../actions/actions-test-kit.ts";
 import { orchestratorHome } from "./orchestrator.ts";
@@ -17,7 +17,9 @@ import type { TaskView } from "../answers.ts";
 import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { taskCard, waveCard } from "../views/cards.ts";
 import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
-import { seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
+import { createPlanStore } from "../plan/plan-store.ts";
+import { addGoal, goalWave, seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -193,6 +195,26 @@ describe("waves", () => {
     expect((await getWave(id)).unreachable).toEqual(["direct", "indirect"]);
   });
 
+  test("a waiting wave names the wave and the plan it waits for, or the goal that has no wave", async () => {
+    const repo = makeRepo();
+    for (const name of ["p", "q"]) await createPlanStore(repo, name, repo, undefined);
+    const upstreamGoal = await addGoal(repo, "q");
+    const queued = await goalWave(repo, "p", "w1", [await addGoal(repo, "p", [upstreamGoal])], { isQueued: true });
+    const waiting = async () => {
+      const { after, detail, stuck } = await getWave(queued);
+      return { after, detail, stuck };
+    };
+    expect(await waiting()).toEqual({ after: [], detail: expect.stringMatching(new RegExp(`${upstreamGoal} of plan q`)), stuck: false });
+    const upstream = await goalWave(repo, "q", "w7", [upstreamGoal]);
+    expect(await waiting()).toEqual({ after: [upstream], detail: expect.stringMatching(/q\/w7 of plan q/), stuck: false });
+    // The upstream's record is still needed: by a goal of a plan that has not landed.
+    await appendWaveEvent(upstream, { kind: "stage", stage: "merged", reason: null });
+    await appendWaveEvent(queued, { kind: "stage", stage: "merged", reason: null });
+    expect((await getWave(upstream)).actions).not.toContain("waves.remove");
+    await appendPlanEvent(`${basename(repo)}/p`, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
+    expect((await getWave(upstream)).actions).toContain("waves.remove");
+  });
+
   test("a wave's look without a handed list judges what it waits for and what blocks its removal as with every recent wave", async () => {
     const repo = makeRepo();
     const declare = async (n: number, end: "open" | "merged" | "cancelled", after: string[] = [], isStarted = true) => {
@@ -208,7 +230,7 @@ describe("waves", () => {
     const building = await declare(23, "open");
     const queued = await declare(24, "open", [mergedAwaited, building], false);
     const stacked = await declare(25, "open", [mergedFree, building]);
-    const neverStarting = await declare(26, "open", [cancelled], false);
+    const behindCancelled = await declare(26, "open", [cancelled], false);
     const finalAfter = await declare(27, "merged", [mergedFree]);
     const cancelledAfter = await declare(28, "cancelled", [mergedFree, stacked], false);
 
@@ -224,9 +246,9 @@ describe("waves", () => {
       expect(alone).toEqual(await shown(declaration.id, recentWaves));
       if (alone.actions.includes("waves.remove")) removable.push(declaration.id);
     }
-    expect(removable.sort()).toEqual([mergedFree, queued, stacked, neverStarting, finalAfter, cancelledAfter].sort());
+    expect(removable.sort()).toEqual([mergedFree, queued, stacked, behindCancelled, finalAfter, cancelledAfter].sort());
     expect((await shown(stacked)).stackedOn).toEqual([building]);
-    expect([(await shown(queued)).stuck, (await shown(neverStarting)).stuck]).toEqual([false, true]);
+    expect([(await shown(queued)).stuck, (await shown(behindCancelled)).stuck]).toEqual([false, false]);
   });
 
   test("a task or wave whose runner waits for cores says so in its view and on its card, the other does not", async () => {

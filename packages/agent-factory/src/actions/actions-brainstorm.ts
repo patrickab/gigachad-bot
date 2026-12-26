@@ -3,7 +3,7 @@
  * `user`, and the notice of a plan's ended architect turn.
  * - `brainstorm.get` reads every log and their relation graph, `brainstorm.call` runs one of the user's generated tools
  *   as the calling session (its records belong to that session) through `Log.perform` (`performUserCall`, `plan-approval.ts`), which then runs the approval of a written plan or
- *   specification
+ *   specification; links it changed take effect in the same call (`withLinksChanged`, `link-changes.ts`)
  * - `brainstorm.get` and `brainstorm.call` have no view: an agent is never offered them, since they write under the user's name
  * - `brainstorm.open` marks the calling session as a factory session of the repository's brainstorm (creating the store);
  *   it has a view, so the supervisor's `factory` tool offers it
@@ -15,13 +15,15 @@ import { lookBrainstorm, markBrainstormSession, requireBrainstorm, type Brainsto
 import { lineNotice, notice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { Notice } from "../notify/notify.ts";
+import { withLinksChanged } from "../plan/link-changes.ts";
 import { performUserCall } from "../plan/plan-approval.ts";
 import { FactoryError } from "../base/util.ts";
+import { sessionBrainstorm } from "./brainstorm-session.ts";
 import { brainstormAnswer } from "../views/brainstorm-answer.ts";
 import { splitSettled } from "../views/brainstorm-settled.ts";
 
-async function brainstormOf(repoParam: string | undefined, cwd: string | undefined, origin?: string): Promise<Brainstorm> {
-  return requireBrainstorm(await primaryOf(repoParam as string, cwd), origin);
+async function brainstormOf(repoParam: string | undefined, cwd: string | undefined): Promise<Brainstorm> {
+  return requireBrainstorm(await primaryOf(repoParam as string, cwd));
 }
 
 /** The notice of a plan's ended latest architect turn, to the session it ran for; none while it runs. */
@@ -59,8 +61,9 @@ export const BRAINSTORM = namespace({
         "    - `status`: a question's `open` or `answered` (while a live decision closes it); a parked plan's `parked`; any other plan's from its stores (`factory_plans`): `planned` names none, `landed` all landed, else `building`; else derived for the node's subtree: `parked`, `open`, `decided`, `planned`, `building` or `landed`",
         "    - `state`: a wave's stage, a task's state, an agent's status; null for a record. `missing`: linked ids that name no node",
         "  - `work`: `{nodes: {kind, id, title, state, why, progress, parent, after, actions}[]}`: the plans, their waves and those waves' tasks as work to follow; ids as in `graph`",
-        "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (starts by itself once every `after` is fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
-        "    - `after`: `{id, reason, fulfilled}[]`, the siblings it waits for; `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `edit_links`, `park`, `unpark` (an edit of `parked`)",
+        "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
+        "    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step",
+        "    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)",
         "- With `held` what hangs under ended plans (their waves, tasks, agents and points) is left out of the above and comes as `settled`: `{key, part: {graphNodes, workNodes, points}}`",
         "  - `held`: the `key` of the part you already hold, empty for none; `part` is null while that key still holds",
         "- Refused (`not_found`) when the repository has no brainstorm store",
@@ -84,16 +87,21 @@ export const BRAINSTORM = namespace({
         "  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`",
         "  - question: `title`, `text`; it is answered while a live decision's `from` names it",
         "  - decision: `title`, `text`, `priority`; answers the questions its `from` names",
-        "  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`, `after`: the plans it waits for, an array of `<plan record id>` or `<plan record id>: <reason>` lines, each plan once; an edit replaces the whole list; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again",
-        "  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; the same plan's specifications its `from` names are the ones it builds on",
+        "  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again",
+        "  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; `after`: its links, the goals (specifications) whose result it needs, also of other plans, an array of `<specification id>` or `<specification id>: <reason>` lines, each goal once; an edit replaces the whole list. Its `from` is origin only and orders nothing",
         "  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record",
         "  - feedback: no new ones, agents report findings; what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record",
-        "- Approving a plan (`approved` `yes`) means: start when its turn comes. It starts in this call when every plan its `after` names has landed, else it stays approved and starts by itself once they have; until it starts, `after` may change and `approved` `no` withdraws the approval",
+        "- Approving a plan (`approved` `yes`) starts it in this call, whatever its goals link to: a plan waits for no other plan, its waves wait for the goals they link to. `approved` `no` withdraws the approval of a plan whose start was refused",
+        "  - The approval stores the branch the plan starts from and lands on in this repository as the plan's `target`, which no op may set: the one the calling session's workspace lands on, else the one checked out; approving again before the start stores it anew. In another repository it is the branch checked out at the start",
         "- Another `plan_name` for a plan that has not started renames it and moves all its specifications to that name in the same write: do not edit them yourself. While a started plan has the old name too, the specifications stay with that one",
-        "- After a write of a plan or specification its approved plan starts unless it waits: a plan store per repository of its specifications, a wave per specification whose builds-on specifications have theirs (another repository's merged and landed)",
-        "  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no builds-on path to or from its own (direct or through others): their waves may change the same code side by side, and a `from` link orders them",
+        "- After a write of a plan or specification its approved plan starts, or goes on starting: a plan store per repository of its specifications and a wave per specification; only one that links to a goal of another repository gets its wave once that goal's merged",
+        "- What a link holds back, inside a plan and across plans alike: the wave starts once the linked goal's wave is built (all its tasks merged into its branch), merges once that one merged, and the plan lands once its target holds the linked goals of other plans. A linked goal of another repository must have merged for each of these",
+        "  - A linked goal without a wave, with a cancelled one or deleted holds back too: the wave keeps its work and waits; for a cancelled or deleted one its supervisor is told once",
+        "  - Changed links take effect in this call: waves and landings that nothing holds back any more go on. A wave that has started works on under a new link; it merges once that is fulfilled",
+        "  - A link removed from a wave that has merged into its plan takes no code back: what it took from the other plan's wave lands with its own plan; `notes` and a note to the wave's supervisor say so",
+        "  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no path of links to or from its own (direct or through others): their waves may change the same code side by side, and a link in `after` orders them",
         "- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change",
-        "- Answers `{item, started}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write and for an approved plan that waits for others (`plans.start` with its `plan` answers `waitsFor`, what it waits for)",
+        "- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write; its `waitsFor` is always null. `notes`: one sentence per removed link whose code still lands with the plan",
         "- Refused:",
         "  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have",
         "  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call",
@@ -101,13 +109,14 @@ export const BRAINSTORM = namespace({
         "  - a call without a calling session; an edit or purge of a record of another brainstorm session, except an idea's purge or an edit of an idea's or a plan's `parked` alone (the record keeps its session)",
         "  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (cancel its waves instead), and `approved` `yes` on a parked plan (unpark it first): nothing is written",
         "  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since",
-        "  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change",
+        "  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change. Its `after` alone stays editable until its plan has landed",
+        "  - a specification's `after` or `plan_name`, or the rename of a plan, that leaves a malformed line, a goal named twice, the goal itself, an id of no live specification, or a loop of goals or of plans waiting for each other: nothing is written. So a goal that links to a deleted goal cannot be moved, nor its plan renamed, until that link is removed",
         "  - another `plan_name` for a specification that has a wave, unless that wave is cancelled: nothing is written",
-        "  - an `after` with a malformed line, a plan named twice, the plan itself, an id of no live plan record, or a loop of plans waiting for each other: nothing is written",
-        "  - `after`, `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written",
+        "  - a plan's `after`, which older plans linked by: links stand on the specifications",
+        "  - `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written",
         "  - another `plan_name` that a started plan already has: nothing is written",
         "  - `purge` of a plan that has started and is still running or stuck; a landed or cancelled one can be deleted",
-        "  - after the write, when the approved plan cannot start, also when it has to wait: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, a builds-on cycle, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the repository's checked-out branch; the item stays written",
+        "  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, goals that wait for each other, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the branch the plan lands on; the item stays written",
       ].join("\n"),
       params: {
         repo: REPO,
@@ -123,9 +132,13 @@ export const BRAINSTORM = namespace({
         const record = params.record as BrainstormRecordName;
         if (!BRAINSTORM_RECORDS.includes(record)) throw new FactoryError("invalid", `brainstorm.call: ${record} is no brainstorm record`);
         if (!origin) throw new FactoryError("invalid", "brainstorm.call needs the calling session (origin): every record belongs to the brainstorm session it is written from");
-        const brainstorm = await brainstormOf(params.repo, cwd, origin);
+        const { repo } = await brainstormOf(params.repo, cwd);
         const { op, id, based_on_seq, data, reason } = params;
-        return performUserCall(brainstorm, record, { op, id, based_on_seq, data, reason }, { origin, env });
+        const brainstorm = sessionBrainstorm(repo, origin);
+        const context = { origin, env };
+        const write = () => performUserCall(brainstorm, record, { op, id, based_on_seq, data, reason }, context);
+        const { answer, notes } = await withLinksChanged(brainstorm, context, write);
+        return { ...answer, notes };
       },
     }),
     "brainstorm.open": action({

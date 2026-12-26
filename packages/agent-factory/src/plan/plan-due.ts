@@ -1,18 +1,21 @@
 /**
- * The due plans of a brainstorm (contract plan-starts): starts every approved plan nothing holds back any more, and
- * tells the owner once which plans stay behind a cancelled or stuck one, or were refused their start.
- * - Run after a landing (`plan-landing.ts`), at the end of the wave runner's plan stage (`plan-stage.ts`), both through
- *   `pokeDuePlans`, and by `plans.start` without `plan` (the backend's sweep). Repeated and simultaneous runs are
+ * The due plans of a brainstorm: starts every approved plan that has not started, completes the starts that were cut off
+ * or have a goal whose wave may be declared since, and tells the owner once which plans were refused their start.
+ * - Run after a landing (`plan-landing.ts`), at the end of the wave runner's plan stage (`plan-stage.ts`) and after a
+ *   change of links (`link-changes.ts`), all through `pokeDuePlans`, and by `plans.start` without `plan` (the backend's sweep). Repeated and simultaneous runs are
  *   harmless: `startApprovedPlan` is idempotent and the notes are checked and written under one lock
+ * - Also wakes each queued wave whose links hold its start back no more: a runner of an earlier release does not poke the
+ *   waves behind its own unless their records name it
  * - Also wakes the last ended wave of a plan whose landing died, after the target moved or before (it waited for its proof
  *   or for the target's checkout): its plan stage goes on with that landing, which nothing else would call
  * - Starts an architect again whose turn died with its process, until `MAX_CUT_OFF_TURNS` in a row did (`architect.ts`):
  *   that of a store without waves, once no wave of the plan is open (an open wave's end runs the approval)
- * - A sandbox resumes neither
+ * - A sandbox resumes and wakes none of these
  * - What is due is read from the plans' standing (`plan-standing.ts`), in the current release (`startInRelease`)
  * - A plan whose architect ended failed is not due: a repeated turn would cost money without end. Nor is a finished plan
  *   whose landing failed since its last wave ended woken
- * - A waiting plan has no wave to note on: the note goes to a wave of the plan it waits for, and is left out without one
+ * - A plan refused its start has no wave to note on: the note goes to a wave of a plan its goals link to, and is left out
+ *   without one
  */
 import { basename, join } from "node:path";
 import type { Item } from "memory-store";
@@ -26,15 +29,15 @@ import { factoryHome } from "../base/home.ts";
 import { readJob } from "../base/job.ts";
 import { errorText } from "../base/util.ts";
 import { proofKind, proofView } from "../central/central.ts";
-import type { PlanState } from "../answers.ts";
+import type { BrainstormLook, PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
+import { upstreamsHolding, waveUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
-import { findBrainstorm, lookBrainstorm, sessionsOf } from "./brainstorm.ts";
+import { findBrainstorm, lookBrainstorm, sessionsOf, type Brainstorm } from "./brainstorm.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
-import { planLinksOf } from "./plan-links.ts";
-import { planStandings, planStoreWaves, standingLandingFailure, type PlanStanding } from "./plan-standing.ts";
+import { hasDeclarableGoal, planStandings, planStoreWaves, standingLandingFailure, type PlanStanding } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
 import { landingLockPath, lastEndedWave, unfinishedLanding } from "./plan-store.ts";
 
@@ -63,7 +66,7 @@ export async function pokeDuePlans(brainstormRepo: string, context: DueContext):
 }
 
 /** Records a failure nobody waits for as a tool failure of the factory. */
-async function recordFailure(action: string, error: unknown): Promise<void> {
+export async function recordFailure(action: string, error: unknown): Promise<void> {
   await appendToolFailure(null, { tool: "plans", action, error: errorText(error), agent: "" }, "factory").catch((logError: unknown) => {
     console.error(`factory: recording a failure to ${action} failed`, error, logError);
   });
@@ -85,13 +88,16 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
     for (const plan of plans.values()) {
       await wakeInterruptedLanding(plan, wavesOfStore, env).catch((error: unknown) => recordFailure("wake an interrupted landing", error));
     }
+    await wakeFreedWaves([...wavesOfStore.values()].flat(), env);
   }
 
   const due: DuePlans["due"] = [];
   const notes: OwnerNote[] = [];
   for (const plan of plans.values()) {
-    if (!(await isDue(plan, wavesOfStore))) {
-      notes.push(...(await heldBackNotes(plan, plans)));
+    if (!(await isDue(brainstorm, look, plan, wavesOfStore))) {
+      const { state, isStarted, why } = plan.standing;
+      const isStartRefused = !isStarted && state === "stuck";
+      if (isStartRefused) notes.push(...(await refusedStartNotes(plan, plans, why!)));
       continue;
     }
     const planName = String(plan.record.plan_name);
@@ -105,6 +111,18 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
   }
   if (notes.length > 0) await noteOnce(brainstormRepo, notes);
   return { due };
+}
+
+/** Pokes the queued ones of `waves` whose links hold their start back no more; one that fails keeps no other asleep. */
+async function wakeFreedWaves(waves: readonly WaveFile[], env: RunnerEnv | undefined): Promise<void> {
+  for (const { fold } of waves.filter((wave) => wave.fold.stage === "queued")) {
+    try {
+      const isHeld = upstreamsHolding("start", await waveUpstreams(fold)).length > 0;
+      if (!isHeld) await pokeWave(fold.id, env);
+    } catch (error) {
+      await recordFailure("wake a queued wave", error);
+    }
+  }
 }
 
 /** Pokes the plan's last ended wave when a landing of one of its stores was interrupted or the finished plan was left unlanded. */
@@ -166,14 +184,16 @@ async function isBeingProven(plans: readonly PlanState[]): Promise<boolean> {
 }
 
 /**
- * Whether the plan starts now: it is `ready`, or its start was cut off before its first architect turn, leaving no wave,
- * or within the turn of a store without waves, no wave of the plan being open. An architect that failed, or was cut off
- * too often, makes such a plan `stuck`.
+ * Whether the plan's start is to run now: it is `ready`; or a goal without a wave may get one, its upstreams in other
+ * repositories having merged or its declaration having been cut off; or the start was cut off before its first architect
+ * turn, leaving no wave, or within the turn of a store without waves, no wave of the plan being open. An architect that
+ * failed, or was cut off too often, makes such a plan `stuck`.
  */
-async function isDue({ record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>): Promise<boolean> {
+async function isDue(brainstorm: Brainstorm, look: BrainstormLook, { record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>): Promise<boolean> {
   if (standing.state === "ready") return true;
   // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
   if (standing.state !== "running" || record.approved !== "yes") return false;
+  if (await hasDeclarableGoal(brainstorm, look, record, wavesOfStore)) return true;
   const stores = storesOf(record);
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   if (waves.some((wave) => !waveFinal(wave.fold.stage))) return false;
@@ -187,29 +207,7 @@ async function isDue({ record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap
   return !isSandboxCall() && !isArchitectAtWork && isStoreCutOff;
 }
 
-/** The notes on a plan that does not start: one per cancelled or stuck plan it waits for, or one on its refused start. */
-async function heldBackNotes(plan: JudgedPlan, plans: ReadonlyMap<string, JudgedPlan>): Promise<OwnerNote[]> {
-  const { state, after, isStarted, why } = plan.standing;
-  if (isStarted || state !== "stuck") return [];
-  const unfulfilled = after.filter((link) => !link.fulfilled).map((link) => plans.get(link.id)!);
-  const blockers = unfulfilled.filter(({ standing }) => standing.state === "cancelled" || standing.state === "stuck");
-  if (blockers.length > 0) return blockers.map((blocker) => blockedNote(plan, blocker));
-  // Behind a deleted plan it is not due, whatever its other links say.
-  const isStartRefused = after.length === planLinksOf(plan.record).length;
-  return isStartRefused ? refusedStartNotes(plan, plans, why!) : [];
-}
-
-function blockedNote({ record }: JudgedPlan, blocker: JudgedPlan): OwnerNote {
-  const { state, why } = blocker.standing;
-  const reason = why === null ? state : `${state}: ${why}`;
-  return {
-    dependency: blocker.record,
-    headline: `${labelOf(record)} stays behind ${labelOf(blocker.record)}`,
-    detail: `${blocker.record.id} is ${reason}. ${record.id} starts by itself once ${blocker.record.id} landed; to start it without, change its links.`,
-  };
-}
-
-/** The note on a refused start, on the plan's dependency that landed last; none for a plan without one. */
+/** The note on a refused start, on the plan among those its goals link to that landed last; none for a plan without one. */
 async function refusedStartNotes({ record, standing }: JudgedPlan, plans: ReadonlyMap<string, JudgedPlan>, refusal: string): Promise<OwnerNote[]> {
   const dependencies = standing.after.map((link) => plans.get(link.id)!.record);
   const landings = await Promise.all(dependencies.map(async (dependency) => ({ dependency, at: await landedAt(dependency) })));

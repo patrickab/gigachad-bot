@@ -166,16 +166,13 @@ export function waveNotice(
   let event: string;
   let n: number | string;
   let what: string;
-  // The event the key names; a key without one event (interrupted, unreachable, never) has the wave's latest.
+  // The event the key names; a key without one event (interrupted, unreachable) has the wave's latest.
   let stateIndex = events.length - 1;
   if (view.interrupted) {
     [event, n, what] = ["interrupted", events.findLastIndex((entry) => !SUPERVISOR_EVENTS.includes(entry.kind)) + 1, "was interrupted"];
   } else if (view.stage === "building" && view.stuck) {
     // The keys, not a log index: the runner's `stage` event naming them lands after the task state that made them so.
     [event, n, what] = ["unreachable", view.unreachable?.join(",") ?? "", "has tasks that can never start"];
-  } else if (view.stage === "queued" && view.stuck) {
-    // Not the stage event's index: the core may judge it stuck before its `queued` event saying why lands.
-    [event, n, what] = ["never", view.after.join(","), "can never start"];
   } else {
     // A cancel is said when it ends a milestone, or carries a detail because the factory cancelled it.
     // A cancel by the supervisor writes no detail and stays unsaid.
@@ -300,12 +297,13 @@ function attentionCard(view: WaveView, changed: ReadonlySet<string> | undefined,
 /**
  * The reviewer's word to the supervisor: its `note` events and the `fix:` tasks it started, information each.
  * The orchestrator's questions ask for an answer; its ordering of the wave (`update` with `why`) is quiet; the
- * factory's automatic retry of a wave blocked by gates is one line.
+ * factory's automatic retry of a wave blocked by gates is one line; an upstream cancelled or deleted is information too:
+ * the wave keeps its work and waits.
  */
 function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskIds: ReadonlySet<string>, landedPlans: ReadonlySet<string>, changed: ReadonlySet<string> | undefined): Notice[] {
   const noticesOf = (entry: NoticeWave["events"][number], index: number): Notice[] => {
     if (entry.kind === "note") {
-      const { text, taskId, to, by, card: noteCard } = entry as { kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry"; card?: FactoryCard };
+      const { text, taskId, to, by, card: noteCard } = entry as { kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "upstream"; card?: FactoryCard };
       const key = noteKey(view.id, index);
       if (by === "plan") {
         // A landing note from before notes carried the plan's card was delivered already.
@@ -332,6 +330,10 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
         // A done task refuses tasks.message: the question is closed, a reminder would repeat it forever.
         const needsAnswer = taskId !== null && openTaskIds.has(taskId) && !waveFinal(view.stage);
         return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "tasks.message"), { withText: true }), needsAnswer }];
+      }
+      if (by === "upstream") {
+        const title = `wave ${view.tag} waits for a wave or goal that does not go on by itself`;
+        return [notice(key, origin, title, () => attentionCard(view, changed, title, text), { withText: true })];
       }
       if (by === "retry") {
         const title = `wave ${view.tag} retried by the factory: ${text}`;

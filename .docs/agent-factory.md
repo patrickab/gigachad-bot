@@ -109,13 +109,13 @@ sequenceDiagram
 
 - **Declared once**: `waves.start {repo, tag, title, request, tasks: [{key, title, request, after?, model?, review?}]}`. The
   wave's central branch is named from the supervisor's branch and the tag.
-- **Waves after others** (`after`, their upstreams): a wave is built once all its tasks merged into its central branch.
-  A waiting wave then starts, cut from the target, with the branches of the upstreams not yet merged merged in; later
-  changes of them follow by syncs. It is reviewed and merges only once all upstreams merged and their last commits are in
-  its branch, and until then says what it waits for.
+- **Waves after others** (upstreams: by the links of its goals, else its `after`): a wave is built once all its tasks
+  merged into its central branch. A waiting wave starts once its upstreams are built, cut from the target, with their
+  branches merged in; later changes of them follow by syncs. It is reviewed and merges only once all upstreams merged and
+  their last commits are in its branch, and until then says what it waits for.
 - **Conflicts** of a sync, review or merge merge nothing and become a task of the wave; while one is open, no other task
   of it starts. A conflict in a protected file blocks the wave, naming the files.
-- **Gate proof**: a wave without `after` lets its tasks start only once `merge_gates` passed on its target's tip. A tip that a wave's
+- **Gate proof**: a wave lets its tasks start only once `merge_gates` passed on the target tip it starts on. A tip that a wave's
   merge or a plan's latest landing produced needs no proof, one a plan only found on its target does; `waves.retry` after a failed or interrupted proof still proves a plan's landing.
 - **The reviewer only judges.** Findings go to the supervisor, who decides and adds fix tasks. The factory never
   creates fix tasks and never talks back to a finished coder.
@@ -129,14 +129,17 @@ sequenceDiagram
 
 ### Plans and their order
 
-A plan is a brainstorm record whose specifications each become a wave on the plan's central branch. It can wait for other plans of the same brainstorm;
-the states and rules are in `packages/agent-factory/README.md`, "Plans that wait for plans".
+A plan is a brainstorm record whose specifications (goals) each become a wave on the plan's central branch. Goals can
+need the result of others, also of other plans; the states and rules, and the branch a plan lands on, are in
+`packages/agent-factory/README.md`, "Links between goals".
 
-- **Link**: names a plan to wait for, with an optional reason for the reader; it is fulfilled once that plan has landed.
-- **Approval** means "start when its turn comes": the owner can approve a whole chain at once, and each plan starts by
-  itself when the plans it links to have landed, with no chat open.
-- **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
-- **History**: links and approval can change until the plan starts, never after.
+- **Link**: stands on a specification and names a goal it needs, with an optional reason for the reader. It holds back
+  the start and merge of the goal's wave and the landing of its plan, never the plan's start.
+- **Approval** starts the plan at once; the owner can approve a whole chain, whose waves then wait for each other. Every
+  goal gets its wave right away, except one with an upstream in another repository that has not merged yet.
+- **A cancelled or deleted upstream** cancels nothing: the wave keeps its work and waits; its supervisor is told once.
+- **History**: links can change (`brainstorm.call`, the supervisor's `brainstorm` tool) until the plan has landed and
+  take effect with the write; an approval is final once the plan started.
 - **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
 - **Interrupted landings** are finished by the same sweep: one that died after the target moved is recorded, pushed,
   `after_land` started, reported; one that died before (waiting for its proof or the checkout) lands. A landing that failed
@@ -154,7 +157,7 @@ fails and its summary goes back to the coder.
 |---|---|---|
 | `gates` | after every coder turn; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
 | `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
-| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
+| `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); a task outside a wave at its merge; in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
@@ -505,7 +508,8 @@ group without a plan, has ended, or brings a plan message. No session has to pol
 | a task asks, is blocked or interrupted | the task's block with its question or failure |
 | a wave is rejected | the findings |
 | a wave is blocked, interrupted, or has tasks that can never start | why |
-| a plan waits behind a cancelled or stuck plan, or the start of a plan that is due is refused | why, once |
+| a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
+| the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the commit range and what the review left open |
 | a plan message, to the session that supervises the plan now | sender, text, how to answer ([Plan messages](../packages/agent-factory/README.md#plan-messages)) |
 
@@ -647,7 +651,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     an idea or plan, and deleting an idea, which stays with its session
   - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
     plans into waves and tasks; an answer without `work` (older release) has only the list
-  - A selected card's details panel answers its open decisions, approves or links a plan and leads to its related cards and
+    - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
+  - A selected card's details panel answers its open decisions, approves or parks a plan and leads to its related cards and
     its agents' windows; a figure the factory does not know reads "unknown"
   - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas

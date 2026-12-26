@@ -23,7 +23,7 @@ test("each attention state of a task or wave is one notice to its origin, the re
     wave({ stage: "merged" }),
     wave({ stage: "reviewing", interrupted: true }),
     wave({ stuck: true, unreachable: ["b"], tasks: [waveTask("a", "cancelled"), waveTask("b", "pending", ["a"])] }),
-    wave({ stage: "queued", stuck: true, after: [WAVE_ID] }),
+    wave({ stage: "queued", tasks: [] }, [{ kind: "note", by: "upstream", taskId: null, text: "waits" } as NoticeWave["events"][number]]),
   ];
   for (const input of waves) {
     const notices = pendingNotices([], [input]);

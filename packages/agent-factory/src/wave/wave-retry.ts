@@ -18,6 +18,7 @@ import { readTask } from "../task/tasks.ts";
 import { isEngineBlock } from "../task/thread-task.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
+import { upstreamsHolding, waveUpstreams } from "./wave-links.ts";
 import { appendWaveEvents, findWave, noteToSupervisor, pokeWaveRunner } from "./wave-store.ts";
 import { reproveWave } from "./wave-proof-gate.ts";
 import { proofsOfCommit, type LandedCommits, type ProofView } from "../central/central.ts";
@@ -65,7 +66,7 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
   if (conflict !== null) return blockOnConflict(`${conflict}; waves.retry tries again after that merge`);
   const { states, views } = await waveTaskViews(file.fold);
   // Blocked with tasks not started or not finished (a launch failed): build again, the runner starts them. Blocked
-  // otherwise: review and merge again from the rebase. Interrupted: the runner resumes the stage the log holds.
+  // otherwise: review and merge again, the target brought in anew. Interrupted: the runner resumes the stage the log holds.
   if (view.stage === "blocked") {
     const restored = await restoreConflictBranch(file.fold, states);
     if (restored !== null && !restored.isBack) return blockOnConflict(restored.detail);
@@ -89,7 +90,8 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
   if (view.stage === "blocked") {
     // Blocked at its start: queued again, it starts once its branch can.
     const unfinished = view.tasks.some((task) => task.state !== "done" && task.state !== "cancelled");
-    let to: WaveStage = unfinished || view.stackedOn.length > 0 ? "building" : "reviewing";
+    const isHeldBack = upstreamsHolding("merge", await waveUpstreams(file.fold)).length > 0;
+    let to: WaveStage = unfinished || isHeldBack ? "building" : "reviewing";
     // An orchestrator that ended without orchestration or without a task: its turn runs again.
     if (file.fold.goal !== undefined && file.fold.orchestration === null) to = "orchestrating";
     if (!file.fold.started) to = "queued";

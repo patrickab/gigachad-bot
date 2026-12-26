@@ -30,7 +30,7 @@ export type WaveTaskEntry = { key: string; title: string; after: string[]; model
 
 /**
  * One row per stage: `rests`: no runner drives it (`queued` too: a wave it waits for pokes it once built,
- * `pokeQueuedAfter`); `final`: nothing leaves it; `attention`: it waits for the supervisor (`interrupted` and stuck too:
+ * `pokeLinkedWaves`); `final`: nothing leaves it; `attention`: it waits for the supervisor (`interrupted` and stuck too:
  * `WaveView.attention`); `closed`: it takes no more tasks (`merging` too: its central branch is in the merge queue);
  * `keepsReview`: entering it does not begin the review; `tasksMerged`: all its tasks are merged into its central branch
  * (whether a wave after it may start is `WaveFold.isBuilt`).
@@ -172,9 +172,10 @@ export type WaveEvent =
    * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (`factory_note`); `by` the
    * orchestrator: its `ask_supervisor`, passing on the question of `taskId`'s coder when not null; `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
-   * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one.
+   * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;
+   * `by` upstream: an upstream of the wave was cancelled or deleted, the wave waits (`noteLostUpstreams`).
    */
-  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded"; card?: FactoryCard; ask?: DecisionAsk }
+  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded" | "upstream"; card?: FactoryCard; ask?: DecisionAsk }
   /** The orchestrator's ruling turn on the block of task `key` (null: on the wave's rejection) ended. */
   | { at: string; kind: "ruling"; key: string | null }
   /** A step of its runner ran into a limit (`timedOut`). */
@@ -250,9 +251,9 @@ export type FoldedTask = {
 
 /** Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. */
 export interface WaveFold extends WaveDeclaration {
-  /** The waves it waits for, `[]` when none. */
+  /** The waves its record names, `[]` when none. What a wave waits for is `waveUpstreams`' to say (`wave-links.ts`). */
   after: string[];
-  /** Declared without `after`, or its `start` event came. */
+  /** Declared without `after` and `isQueued`, or its `start` event came. */
   started: boolean;
   stage: WaveStage;
   /**
@@ -324,12 +325,14 @@ export function waveSpentUntil(fold: WaveFold, interrupted: boolean, now: string
   return waveFinal(fold.stage) ? fold.spent.ms : closeSpan(fold.spent, interrupted ? "blocked" : fold.stage, now).ms;
 }
 
-/** A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after`. */
+/** A declared wave's state: `building` (`orchestrating` with a goal), `queued` with `after` or `isQueued`. */
 export function initialFold(declaration: WaveDeclaration): WaveFold {
-  const after = declaration.after ?? [];
-  const queued = after.length > 0;
+  // Left out of the fold: it only says how the wave starts.
+  const { isQueued = false, ...declared } = declaration;
+  const after = declared.after ?? [];
+  const queued = isQueued || after.length > 0;
   const stage: WaveStage = queued ? "queued" : firstStage(declaration);
-  return { ...declaration, after: [...after], started: !queued, stage, isBuilt: false, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
+  return { ...declared, after: [...after], started: !queued, stage, isBuilt: false, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
 }
 
 /** The stage a wave starts in: `orchestrating` when declared with a goal. */
@@ -583,6 +586,17 @@ export function untoldStuckTests(events: readonly WaveEvent[], stuck: readonly S
   return stuck.filter((report) => !told.has(stuckTestKey(report)));
 }
 
+/**
+ * Drops the wave's conflicts and their tasks: its order changes only while no task started, and a conflict with a wave
+ * it no longer comes after must not be merged in.
+ */
+function dropConflicts(fold: WaveFold): void {
+  const keys = new Set(fold.conflicts.map(({ key }) => key));
+  const kept = fold.tasks.filter((task) => !keys.has(task.key));
+  fold.tasks = kept.map((task) => ({ ...task, after: task.after.filter((key) => !keys.has(key)) }));
+  fold.conflicts = [];
+}
+
 /** Applies an `update` event: to the task `key`, else to the wave. */
 function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }>): void {
   const fields: string[] = [];
@@ -606,6 +620,7 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
       fold.stage = "queued";
       fold.reason = null;
       fold.detail = null;
+      dropConflicts(fold);
     }
     fold.title = event.title ?? fold.title;
     fold.request = event.request ?? fold.request;

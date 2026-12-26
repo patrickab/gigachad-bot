@@ -1,43 +1,55 @@
 /**
  * The work graph of a brainstorm (contract work-graph): its plans, their waves and those waves' tasks as nodes with one
- * state, what each waits for among its siblings, its progress and what the owner may do to it.
+ * state, what each waits for, its progress and what the owner may do to it.
  * - A plan's state, `why` and links are its standing's (`plan-standing.ts`); a wave's and a task's are judged here
  * - A wave hangs under the first plan record that claims its store; a wave of no plan record is left out
- * - A wave or task not started is judged by what it waits for; a dependency that is no sibling is only named in `why`
- * - A started wave's links stay fulfilled, also when the wave it builds on is blocked later
+ * - A wave links to its upstream waves, of any plan (contract wave-links). A link is fulfilled once it no longer holds
+ *   back the wave's next step: its start, then its merge. An upstream without a wave is no link, only named in `why`
+ * - A wave not started, or built and held back from its merge, is judged by the upstreams that hold it. Behind a
+ *   cancelled, deleted or stuck one it reads stuck, since none of these goes on by itself
+ * - A final wave waits for nothing: its links are read from the records and all fulfilled, no upstream is looked up
  * - A started wave or task waits (`waitingFor`) while its base's gate proof runs, or it waits for cores or a pi-slot
  *   and nothing is at work. Of a wave only its tasks' own runners count: a reviewer or orchestrator counts as running
  *   also while it queues for its pi-slot
- * Pure: `brainstormAnswer` (`views/brainstorm-answer.ts`) gathers the input, the looks its relation graph is built from.
+ * Pure: `brainstormAnswer` (`views/brainstorm-answer.ts`) gathers the input: the looks its relation graph is built from
+ * and the upstreams of `wave/wave-links.ts`.
  */
-import type { BrainstormItem, BrainstormLook, SlotWait, WaveStage, WaveView, WorkAction, WorkGraph, WorkLink, WorkNode } from "../answers.ts";
-import { short } from "../base/util.ts";
+import type { Item } from "memory-store";
+import type { BrainstormItem, BrainstormLook, SlotWait, State, WaveStage, WaveView, WorkAction, WorkGraph, WorkLink, WorkNode } from "../answers.ts";
+import { isFinal } from "../task/state.ts";
+import { goalLinksOf } from "../wave-graph/goal-links.ts";
+import { upstreamsHolding, upstreamText, type WaveUpstream } from "../wave/wave-links.ts";
+import { waveFinal } from "../wave/wave-record.ts";
 import { waveTitle } from "./brainstorm-graph.ts";
 import type { PlanStanding } from "./plan-standing.ts";
 
 /** `failure`: why the task is blocked (`TaskView.failure`), null when unknown. */
 export type WorkTaskInput = Pick<WaveView["tasks"][number], "key" | "id" | "title" | "after" | "state" | "interrupted"> & { failure: string | null; waitingForSlot?: SlotWait };
 type WaveFields = "id" | "tag" | "title" | "plan" | "specifications" | "stage" | "reason" | "detail" | "after" | "interrupted" | "stuck" | "counts";
-/** `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs. */
+/**
+ * `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.
+ * `after` is read only of a final wave without goals; any other wave's links are its `upstreams` or its goals'.
+ */
 export type WorkWaveInput = Pick<WaveView, WaveFields | "waitingForSlot"> & { isStarted: boolean; isBuilt: boolean; isProofRunning: boolean; tasks: WorkTaskInput[] };
-/** What is known of a wave outside the plan of the wave that names it. */
-export type OtherWave = { tag: string; stage: WaveStage; isBuilt: boolean };
 /**
  * `standings`: of every plan record (`planStandings`). `waves`: in declared order.
- * `otherWaves`: the waves read by id, whatever their plan; `waves` may be among them.
+ * `upstreams`: of every wave not final (`waveUpstreams`), by wave id.
  */
-export type WorkGraphInput = { logs: Pick<BrainstormLook["logs"], "plan" | "specification">; standings: ReadonlyMap<string, PlanStanding>; waves: WorkWaveInput[]; otherWaves: ReadonlyMap<string, OtherWave> };
+export type WorkGraphInput = { logs: Pick<BrainstormLook["logs"], "plan" | "specification">; standings: ReadonlyMap<string, PlanStanding>; waves: WorkWaveInput[]; upstreams: ReadonlyMap<string, readonly WaveUpstream[]> };
 
 type Judgement = Pick<WorkNode, "state" | "why" | "waitingFor">;
-/** A dependency that still holds a node back; `gone`: it was removed. */
-type Awaited = { name: string; state: WorkNode["state"] | "gone" };
-/** A wave or task among its siblings. `own`: its judgement once it started or ended, else null: what it waits for decides. */
-type Sibling = { key: string; name: string; own: Judgement | null; awaitedSiblings: string[]; awaitedOthers: Awaited[] };
+/** Something that holds a node back, as `why` names it; `isStandstill`: it does not go on by itself. */
+type Obstacle = { text: string; isStandstill: boolean };
+/** An obstacle that is a node itself, whose own judgement tells whether it goes on. */
+type AwaitedNode = { key: string; name: string };
+/** A wave or task. `own`: its judgement by itself; null while what it waits for decides. */
+type Dependent = { key: string; own: Judgement | null; awaited: (AwaitedNode | Obstacle)[] };
+
+/** The waves under a plan, in declared order. */
+type WavesOf = (plan: BrainstormItem) => readonly WorkWaveInput[];
 
 const claimedStores = (plan: BrainstormItem) => plan.factory_plans as string[];
-/** Whether a wave after it may start. */
-const mayBeBuiltOn = ({ stage, isBuilt }: Pick<OtherWave, "stage" | "isBuilt">): boolean => isBuilt && stage !== "cancelled";
-const link = (id: string, fulfilled: boolean): WorkLink => ({ id, reason: null, fulfilled });
+const isTaskOver = (state: State | "pending"): boolean => state !== "pending" && isFinal(state);
 
 const WAITING_WHY: Record<NonNullable<WorkNode["waitingFor"]>, string> = {
   proof: "its tasks start once the gate proof of its base passed",
@@ -52,29 +64,35 @@ function isTaskAtWork({ state, interrupted, waitingForSlot }: WorkTaskInput): bo
   return isOwnStep && !interrupted && waitingForSlot === undefined;
 }
 
-/** The judgement of a node that waits for `awaited`: stuck behind one that does not go on by itself. */
-function judgeWaiting(awaited: readonly Awaited[]): Judgement {
-  if (awaited.length === 0) return { state: "waiting", why: null };
-  const blockers = awaited.filter(({ state }) => state === "gone" || state === "cancelled" || state === "stuck");
-  if (blockers.length > 0) return { state: "stuck", why: `it waits for ${blockers.map(({ name, state }) => `${name}, which is ${state}`).join("; ")}` };
-  return { state: "waiting", why: `it waits for ${awaited.map(({ name }) => name).join("; ")}` };
+/** The judgement of a node held back by `obstacles`, all of them named. */
+function judgeWaiting(obstacles: readonly Obstacle[]): Judgement {
+  if (obstacles.length === 0) return { state: "waiting", why: null };
+  const isStuck = obstacles.some(({ isStandstill }) => isStandstill);
+  // Two goals of one wave may need the same upstream.
+  const names = [...new Set(obstacles.map(({ text }) => text))];
+  return { state: isStuck ? "stuck" : "waiting", why: `it waits for ${names.join("; ")}` };
 }
 
-/** The judgement of each sibling by key, those not started along what they wait for. */
-function judgeSiblings(siblings: readonly Sibling[]): Map<string, Judgement> {
-  const byKey = new Map(siblings.map((sibling) => [sibling.key, sibling]));
+/** The judgement of each dependent by key, those without one of their own along what they wait for. */
+function judgeDependents(dependents: readonly Dependent[]): Map<string, Judgement> {
+  const byKey = new Map(dependents.map((dependent) => [dependent.key, dependent]));
   const judgements = new Map<string, Judgement>();
-  const judge = (sibling: Sibling): Judgement => {
-    const known = judgements.get(sibling.key);
+  const obstacleOf = ({ key, name }: AwaitedNode): Obstacle => {
+    const { state } = judge(byKey.get(key)!);
+    const isStandstill = state === "cancelled" || state === "stuck";
+    return { text: isStandstill ? `${name}, which is ${state}` : name, isStandstill };
+  };
+  const judge = (dependent: Dependent): Judgement => {
+    const known = judgements.get(dependent.key);
     if (known !== undefined) return known;
     // Ends the walk on a cycle, which only a hand-edited log holds.
-    judgements.set(sibling.key, { state: "waiting", why: null });
-    const awaitedSiblings = sibling.awaitedSiblings.map((key) => byKey.get(key)!).map((awaited) => ({ name: awaited.name, state: judge(awaited).state }));
-    const judgement = sibling.own ?? judgeWaiting([...awaitedSiblings, ...sibling.awaitedOthers]);
-    judgements.set(sibling.key, judgement);
+    judgements.set(dependent.key, { state: "waiting", why: null });
+    const obstacles = dependent.awaited.map((awaited) => ("key" in awaited ? obstacleOf(awaited) : awaited));
+    const judgement = dependent.own ?? judgeWaiting(obstacles);
+    judgements.set(dependent.key, judgement);
     return judgement;
   };
-  siblings.forEach(judge);
+  dependents.forEach(judge);
   return judgements;
 }
 
@@ -87,8 +105,8 @@ function progressOf(done: number, total: number, state: WorkNode["state"]): Work
 function planActions({ state, isStarted }: PlanStanding): WorkAction[] {
   if (isStarted) return [];
   if (state === "parked") return ["unpark"];
-  if (state === "draft") return ["approve", "edit_links", "park"];
-  return ["withdraw", "edit_links"];
+  if (state === "draft") return ["approve", "park"];
+  return ["withdraw"];
 }
 
 function planNode(plan: BrainstormItem, input: WorkGraphInput): WorkNode {
@@ -103,8 +121,8 @@ function planNode(plan: BrainstormItem, input: WorkGraphInput): WorkNode {
   return { kind: "plan", id: plan.id, title: String(plan.plan_name), state, why, progress, parent: null, after, actions: planActions(standing) };
 }
 
-/** A wave's judgement by itself; null while it is queued. */
-function judgeWave({ stage, reason, detail, interrupted, stuck, isProofRunning, waitingForSlot, tasks }: WorkWaveInput): Judgement | null {
+/** A wave's judgement by itself; null while its upstreams decide: it is queued, or `isMergeHeld` with nothing at work. */
+function judgeWave({ stage, reason, detail, interrupted, stuck, isProofRunning, waitingForSlot, tasks }: WorkWaveInput, isMergeHeld: boolean): Judgement | null {
   if (stage === "merged") return { state: "done", why: null };
   if (stage === "cancelled") return { state: "cancelled", why: null };
   if (interrupted) return { state: "stuck", why: "its runner ended: the wave needs a retry" };
@@ -113,37 +131,79 @@ function judgeWave({ stage, reason, detail, interrupted, stuck, isProofRunning, 
   if (stuck) return { state: "stuck", why: "its remaining tasks wait for a cancelled one: they can never start" };
   if (isProofRunning) return waitingFor("proof");
   if (waitingForSlot !== undefined && !tasks.some(isTaskAtWork)) return waitingFor(waitingForSlot);
+  if (isMergeHeld) return null;
   return { state: "running", why: null };
 }
 
-/** The dependency `id` of `wave` outside its plan, while it holds the wave back. */
-function awaitedOtherWave(wave: WorkWaveInput, id: string, otherWaves: WorkGraphInput["otherWaves"]): Awaited[] {
-  const other = otherWaves.get(id);
-  // Not known: final and long ended, or removed. It holds only a stuck wave back.
-  if (other === undefined) return wave.stuck ? [{ name: `the wave ${short(id)}`, state: "gone" }] : [];
-  if (mayBeBuiltOn(other)) return [];
-  const name = `the wave ${other.tag}`;
-  if (other.stage === "cancelled") return [{ name, state: "cancelled" }];
-  return [{ name, state: other.stage === "blocked" ? "stuck" : "running" }];
+/** The upstreams that hold back the wave's next step: its start, once started its merge. */
+function holdingUpstreams(wave: WorkWaveInput, upstreams: readonly WaveUpstream[]): WaveUpstream[] {
+  return upstreamsHolding(wave.isStarted ? "merge" : "start", upstreams);
 }
 
-/** The nodes of one plan's `waves`. */
-function waveNodes(planId: string, waves: readonly WorkWaveInput[], otherWaves: WorkGraphInput["otherWaves"]): WorkNode[] {
-  const byId = new Map(waves.map((wave) => [wave.id, wave]));
-  const isFulfilled = (wave: WorkWaveInput, id: string) => wave.isStarted || mayBeBuiltOn(byId.get(id)!);
-  const siblingIds = (wave: WorkWaveInput) => [...new Set(wave.after)].filter((id) => byId.has(id));
-  const judgements = judgeSiblings(waves.map((wave) => ({
-    key: wave.id,
-    name: `the wave ${wave.tag}`,
-    own: judgeWave(wave),
-    awaitedSiblings: siblingIds(wave).filter((id) => !isFulfilled(wave, id)),
-    awaitedOthers: wave.after.filter((id) => !byId.has(id)).flatMap((id) => awaitedOtherWave(wave, id, otherWaves)),
-  })));
-  return waves.map((wave) => {
-    const judgement = judgements.get(wave.id)!;
-    const after = siblingIds(wave).map((id) => link(id, isFulfilled(wave, id)));
-    return { kind: "wave", id: wave.id, title: waveTitle(wave), ...judgement, progress: progressOf(wave.counts.done, wave.counts.total, judgement.state), parent: planId, after, actions: [] };
+/** What the upstream holds back with; `nodeIds`: the waves that are nodes. */
+function awaitedUpstream(upstream: WaveUpstream, nodeIds: ReadonlySet<string>): AwaitedNode | Obstacle {
+  const { wave, state } = upstream;
+  const text = upstreamText(upstream);
+  if (state === "cancelled" || state === "deleted") return { text, isStandstill: true };
+  if (wave === null) return { text, isStandstill: false };
+  if (nodeIds.has(wave.id)) return { key: wave.id, name: text };
+  return wave.stage === "blocked" ? { text: `${text}, which is stuck`, isStandstill: true } : { text, isStandstill: false };
+}
+
+/** The first link to each wave: two goals of a wave may need the same upstream, and one goal two goals of it. */
+function firstPerWave(links: readonly WorkLink[]): WorkLink[] {
+  return links.filter(({ id }, index) => links.findIndex((other) => other.id === id) === index);
+}
+
+/** The links of a wave not final to the upstreams that have a wave. */
+function openWaveLinks(wave: WorkWaveInput, upstreams: readonly WaveUpstream[]): WorkLink[] {
+  const holding = new Set(holdingUpstreams(wave, upstreams));
+  return upstreams.flatMap((upstream) => (upstream.wave === null ? [] : [{ id: upstream.wave.id, reason: upstream.link.reason, fulfilled: !holding.has(upstream) }]));
+}
+
+/** The links of a final wave, all fulfilled: its goals' to the waves that serve the goals they name, else those its record names. */
+function finalWaveLinks(wave: WorkWaveInput, specifications: readonly Item[], waveIdOfGoal: ReadonlyMap<string, string>): WorkLink[] {
+  const goalIds = new Set(wave.specifications ?? []);
+  if (goalIds.size === 0) return wave.after.map((id) => ({ id, reason: null, fulfilled: true }));
+  const goals = specifications.filter(({ id }) => goalIds.has(id));
+  const linksToOthers = goals.flatMap((goal) => goalLinksOf(goal, specifications)).filter(({ id }) => !goalIds.has(id));
+  return linksToOthers.flatMap(({ id, reason }) => {
+    const waveId = waveIdOfGoal.get(id);
+    return waveId === undefined ? [] : [{ id: waveId, reason, fulfilled: true }];
   });
+}
+
+/** The current wave of each goal in the goal's plan: the newest not cancelled, else the newest cancelled one. */
+function currentWaveIds(plans: readonly BrainstormItem[], wavesOf: WavesOf, specifications: readonly Item[]): Map<string, string> {
+  return new Map(specifications.flatMap((goal) => {
+    const planWaves = plans.filter((plan) => plan.plan_name === goal.plan_name).flatMap(wavesOf);
+    const serving = planWaves.filter((wave) => wave.specifications?.includes(goal.id));
+    const current = serving.findLast((wave) => wave.stage !== "cancelled") ?? serving.at(-1);
+    return current === undefined ? [] : [[goal.id, current.id] as const];
+  }));
+}
+
+/** The nodes of every plan's waves, plan by plan. */
+function waveNodes(plans: readonly BrainstormItem[], wavesOf: WavesOf, { logs, upstreams }: WorkGraphInput): WorkNode[] {
+  const waves = plans.flatMap(wavesOf);
+  const nodeIds = new Set(waves.map(({ id }) => id));
+  const upstreamsOf = (wave: WorkWaveInput) => upstreams.get(wave.id) ?? [];
+  const judgements = judgeDependents(waves.map((wave) => {
+    const holding = waveFinal(wave.stage) ? [] : holdingUpstreams(wave, upstreamsOf(wave));
+    const isAtRest = wave.stage === "building" && wave.isBuilt && wave.tasks.every(({ state }) => isTaskOver(state));
+    const own = judgeWave(wave, isAtRest && holding.length > 0);
+    return { key: wave.id, own, awaited: holding.map((upstream) => awaitedUpstream(upstream, nodeIds)) };
+  }));
+  // SAFETY: `goalLinksOf` reads fields of the stored specification records, which these items are.
+  const specifications = logs.specification.items as Item[];
+  const waveIdOfGoal = currentWaveIds(plans, wavesOf, specifications);
+  const linksOf = (wave: WorkWaveInput) => (waveFinal(wave.stage) ? finalWaveLinks(wave, specifications, waveIdOfGoal) : openWaveLinks(wave, upstreamsOf(wave)));
+  const nodeOf = (wave: WorkWaveInput, parent: string): WorkNode => {
+    const judgement = judgements.get(wave.id)!;
+    const progress = progressOf(wave.counts.done, wave.counts.total, judgement.state);
+    return { kind: "wave", id: wave.id, title: waveTitle(wave), ...judgement, progress, parent, after: firstPerWave(linksOf(wave)), actions: [] };
+  };
+  return plans.flatMap((plan) => wavesOf(plan).map((wave) => nodeOf(wave, plan.id)));
 }
 
 /** A task's judgement by itself; null while it has not started in a wave that goes on. */
@@ -164,15 +224,11 @@ function taskNodes({ id: waveId, stage, tasks }: WorkWaveInput): WorkNode[] {
   const byKey = new Map(tasks.map((task) => [task.key, task]));
   const isMerged = (key: string) => byKey.get(key)!.state === "done";
   const siblingKeys = (task: WorkTaskInput) => [...new Set(task.after)].filter((key) => byKey.has(key));
-  const judgements = judgeSiblings(tasks.map((task) => ({
-    key: task.key,
-    name: `the task "${task.title}"`,
-    own: judgeTask(task, stage),
-    awaitedSiblings: siblingKeys(task).filter((key) => !isMerged(key)),
-    awaitedOthers: task.after.filter((key) => !byKey.has(key)).map((key) => ({ name: `the task ${key}`, state: "gone" as const })),
-  })));
+  const unmergedSiblings = (task: WorkTaskInput): AwaitedNode[] => siblingKeys(task).filter((key) => !isMerged(key)).map((key) => ({ key, name: `the task "${byKey.get(key)!.title}"` }));
+  const goneSiblings = (task: WorkTaskInput): Obstacle[] => task.after.filter((key) => !byKey.has(key)).map((key) => ({ text: `the task ${key}, which is gone`, isStandstill: true }));
+  const judgements = judgeDependents(tasks.map((task) => ({ key: task.key, own: judgeTask(task, stage), awaited: [...unmergedSiblings(task), ...goneSiblings(task)] })));
   return tasks.map((task) => {
-    const after = siblingKeys(task).map((key) => link(byKey.get(key)!.id, isMerged(key)));
+    const after = siblingKeys(task).map((key) => ({ id: byKey.get(key)!.id, reason: null, fulfilled: isMerged(key) }));
     return { kind: "task", id: task.id, title: task.title, ...judgements.get(task.key)!, progress: null, parent: waveId, after, actions: [] };
   });
 }
@@ -182,10 +238,10 @@ export function workGraph(input: WorkGraphInput): WorkGraph {
   const plans = input.logs.plan.items;
   const claimingPlanId = (wave: WorkWaveInput) => plans.find((plan) => wave.plan !== null && claimedStores(plan).includes(wave.plan))?.id;
   const wavesByPlan = Map.groupBy(input.waves, claimingPlanId);
-  const wavesOf = (plan: BrainstormItem) => wavesByPlan.get(plan.id) ?? [];
+  const wavesOf: WavesOf = (plan) => wavesByPlan.get(plan.id) ?? [];
   const nodes = [
     ...plans.map((plan) => planNode(plan, input)),
-    ...plans.flatMap((plan) => waveNodes(plan.id, wavesOf(plan), input.otherWaves)),
+    ...waveNodes(plans, wavesOf, input),
     ...plans.flatMap((plan) => wavesOf(plan).flatMap(taskNodes)),
   ];
   return { nodes };

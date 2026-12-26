@@ -4,10 +4,10 @@
  * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
  * - The review and the merge bring the target into the wave's central branch by the one rule of `integrateTarget` (`prepare-branch.ts`):
  *   the target is merged in, the branch never rebased, since other branches hold its commits
- * - Neither goes on while a wave this one comes after is unmerged, a conflict is open or the branch lacks a source's last
+ * - Neither goes on while an upstream holds the merge back (`waveUpstreams`, read for the look), a conflict is open or the branch lacks a source's last
  *   commit (`upstreamHold`): the wave builds again until that is settled. A moved target alone never sends it back
  * - The review sees the wave's own change alone (`ownChangeBase`): not what its target, its sources and the commits of its
- *   merged conflict tasks brought, but how the wave resolved them
+ *   merged conflict tasks brought, but how the wave resolved them. What it holds of a wave it no longer links to is its own
  * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
  *   central branch's `review_preview` and its change against the target); its `review` event records its UI checks
@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
-import { cleanUpCentral, followLanding, landCentral, ownChangeBase, type CentralBranch, type CentralSource, type SyncConflict } from "../central/central.ts";
+import { cleanUpCentral, followLanding, landCentral, ownChangeBase, recordedTargetGate, tipOf, type CentralBranch, type CentralSource, type SyncConflict } from "../central/central.ts";
 import { failingTests, innerReruns, runGates } from "../task/gates.ts";
 import type { GateData, GateStep } from "../answers.ts";
 import { ownSubjects, type MergeLanding } from "../task/landing-commit.ts";
@@ -33,8 +33,10 @@ import type { FailedGateRun } from "../task/merge.ts";
 import { integrateTarget, type MergedTask } from "../task/prepare-branch.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { conflictTask, openConflict, ProtectedConflictError, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
-import { afterLook, centralWithSources, mergeWaitDetail } from "./wave-queue.ts";
+import { upstreamsHolding, type WaveUpstream } from "./wave-links.ts";
+import { centralWithSources } from "./wave-queue.ts";
 import { conflictLabel, mergeSources } from "./wave-sync.ts";
+import { isWaveMerge } from "./wave-proof-gate.ts";
 import { fitFix, reviewFit } from "./review-each.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
 import { errorText, ifMissing, oneLine } from "../base/util.ts";
@@ -131,15 +133,14 @@ export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[
  * own, whatever the sync runs did: it merges what the branch lacks of its sources and makes a conflict work of the wave,
  * also one whose task was cancelled before (`waves.retry`).
  */
-async function upstreamHold(fold: WaveFold): Promise<Chooser | null> {
-  const { stackedOn } = await afterLook(fold);
-  if (stackedOn.length > 0) return choice("building", null, mergeWaitDetail(stackedOn));
+async function upstreamHold(fold: WaveFold, upstreams: readonly WaveUpstream[]): Promise<Chooser | null> {
+  if (upstreamsHolding("merge", upstreams).length > 0) return choice("building", null);
   const open = openConflict(fold, (await waveTaskViews(fold)).states);
   if (open !== null) return choice("building", null, `task ${open.key} resolves a conflict on ${open.files.join(", ")}`);
   try {
     // The target too, right after an upstream merged into it: a sync run at work would else move the branch while a folder
     // for it is made. A conflict with the target is met and settled by the review and the merge themselves.
-    const { central, conflicts } = await mergeSources(fold, { withTarget: true });
+    const { central, conflicts } = await mergeSources(fold, upstreams, { withTarget: true });
     const [conflict] = conflicts;
     return conflict === undefined ? null : await sourceConflicted(fold, conflict, conflictLabel(central, conflict));
   } catch (error) {
@@ -148,8 +149,8 @@ async function upstreamHold(fold: WaveFold): Promise<Chooser | null> {
 }
 
 /** The wave's central branch as its own change is judged: the commits its merged conflict tasks brought in count as sources. */
-async function reviewedCentral(fold: WaveFold): Promise<CentralBranch> {
-  const central = await centralWithSources(fold);
+async function reviewedCentral(fold: WaveFold, upstreams: readonly WaveUpstream[]): Promise<CentralBranch> {
+  const central = await centralWithSources(fold, upstreams);
   const resolved: CentralSource[] = [];
   for (const { key, onto } of fold.conflicts) {
     // Not held: its task was cancelled.
@@ -167,9 +168,9 @@ async function reviewedCentral(fold: WaveFold): Promise<CentralBranch> {
  * - The review folder is released before the reviewer runs: until `suite` holds it again, `root` is somebody else's
  * - Null, so the step runs again from its start: cut short, or the branch moved off the reviewed commit
  */
-export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
+export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[], closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
   const { id } = fold;
-  const hold = await upstreamHold(fold);
+  const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
   const task = waveTask(fold);
   let root: string;
@@ -189,7 +190,7 @@ export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTas
     // The target's .gitignore came in: a file it stopped ignoring is no gate output.
     if (await worktreeChanges(runner.run, root, true)) return choice("blocked", "dirty", await dirtyDetail(root));
     const tip = await git(runner.run, root, ["rev-parse", "HEAD"]);
-    const base = await ownChangeBase(await reviewedCentral(fold));
+    const base = await ownChangeBase(await reviewedCentral(fold, upstreams));
     const diff = await treeDiff(runner.run, root, base, await git(runner.run, root, ["rev-parse", "HEAD^{tree}"]));
     // Nothing differs from the target: nothing to review, but its merge is made and recorded, as what builds on it waits
     // for that. Unless a conflict of an earlier release (no `from`) moved the branch onto the target
@@ -375,7 +376,7 @@ export type RecordPoints = (view: WaveView, events: readonly WaveEvent[]) => Pro
  * `merging`: held back by `upstreamHold`, else the merge queue, merge gates and the move of the target to the wave's merge commit. The merge gates
  * are skipped on the commit they passed on after the review (`gatedCommit`): they run again only when the target moved since.
  */
-export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise<Chooser | null> {
+export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], recordPoints: RecordPoints): Promise<Chooser | null> {
   const { id } = fold;
   /** The end of a landing: the branch gone, the `merge` event, the wave's points on its plan's list. */
   const landed = async (merge: Omit<WaveMerge, "at">, gate: NewWaveEvent[]) => {
@@ -389,7 +390,7 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
     return null;
   });
   if (done !== null) return landed(done, []);
-  const hold = await upstreamHold(fold);
+  const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
   const mergeLanding: MergeLanding = { ref: waveCommitsRef(fold), message: (subjects) => landingMessage(fold, subjects), replaced: fold.conflicts.map((conflict) => conflict.head) };
   let root: string;
@@ -422,7 +423,8 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
       renderError = reason;
     },
     acceptanceTests: fold.tasks.flatMap((task) => testFiles(task, ["acceptance"])),
-    provenCommit: fold.gatedCommit,
+    // A wave that reviewed nothing has no gated commit.
+    provenCommit: fold.gatedCommit ?? (await unchangedGreenTip(fold)),
     stop: () => stopping,
     merge: mergeLanding,
     // A plan's wave is in the changelog once its plan lands.
@@ -461,10 +463,20 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
   }
 }
 
+/** The wave's tip when it changes no file of a target tip known green, so that merge gates would only judge the target. */
+async function unchangedGreenTip({ repo, branch, target }: WaveFold): Promise<string | null> {
+  const [tip, targetTip] = await Promise.all([tipOf(repo, branch), tipOf(repo, target)]);
+  const trees = await git(runner.run, repo, ["rev-parse", `${tip}^{tree}`, `${targetTip}^{tree}`]);
+  const [tree, targetTree] = trees.split("\n");
+  if (tree !== targetTree) return null;
+  const gate = await recordedTargetGate(repo, targetTip, { isWaveMerge });
+  return gate?.state === "green" ? tip : null;
+}
+
 /**
  * What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit
- * green without a proof. Nothing for a wave that had nothing to merge. The landing stands whatever fails here: the
- * supervisor is told.
+ * green without a proof. Nothing without that record: a wave of an earlier release that had nothing to merge has none.
+ * The landing stands whatever fails here: the supervisor is told.
  */
 export async function followWaveLanding(id: string): Promise<void> {
   const { fold } = await readWave(id);

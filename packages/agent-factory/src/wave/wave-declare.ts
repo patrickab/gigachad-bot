@@ -2,8 +2,9 @@
  * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
  * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
- * - A wave without `after` starts at once on a base proof (`central/proof.ts`), or on none when a wave's merge or a
- *   plan's landing produced its base; one with `after` waits in the queue (`wave-queue.ts`)
+ * - A wave with upstreams waits in the queue (`wave-queue.ts`): one with `after`, or one whose goals link to other goals
+ *   (`wave-links.ts`; its record says `isQueued` and stores no upstreams). Any other starts at once on a base proof
+ *   (`central/proof.ts`), or on none when a wave's merge or a plan's landing produced its base
  * - One declared for a conflict of its plan's branch with the plan's target (`WaveInput.conflict`) starts at once on that
  *   branch as it is, without sync or proof: neither can hold back what resolves the conflict
  * - The plan's steps (`WavePlanSteps`) come from the caller in plan/ or actions/: plan/ lies above wave
@@ -34,6 +35,7 @@ import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import type { PlanConflict } from "./wave-fixes.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
 import { resolveAfter } from "./wave-queue.ts";
+import { hasGoalUpstreams } from "./wave-links.ts";
 
 /** The name of the central branch of a wave `tag` on `target`: `<target>-<tag with "/" as "-">`. */
 export function waveCentralBranchName(target: string, tag: string): string {
@@ -91,6 +93,12 @@ export function specificationIds(action: string, specifications: unknown): strin
   return [...new Set(specifications)];
 }
 
+/** Refuses `after` for a wave that serves goals: what it waits for follows from its goals' links, a second list would contradict them. */
+export function refuseNamedUpstreams(action: string, after: readonly string[] | undefined, specifications: readonly string[] | undefined): void {
+  if (after === undefined || specifications === undefined || specifications.length === 0) return;
+  throw new FactoryError("refused", `${action}: the wave serves goals (${specifications.join(", ")}) and waits for what they link to: change their links with graph.apply, not after`);
+}
+
 /** What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary checkout. */
 export interface WaveInput {
   repo: string;
@@ -139,6 +147,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   if (goal === undefined && params.tasks === undefined) throw new FactoryError("invalid", "waves.start needs tasks, a goal (its orchestrator writes the tasks) or both");
   if (goal !== undefined && params.plan === undefined) throw new FactoryError("invalid", "waves.start: a wave with a goal needs a plan");
   const specifications = specificationIds("waves.start", params.specifications);
+  refuseNamedUpstreams("waves.start", params.after, specifications);
   if (specifications !== undefined && params.plan === undefined) throw new FactoryError("invalid", "waves.start: specifications need a plan");
   const specs = params.tasks === undefined ? [] : validateTaskSpecs(params.tasks);
   if (specifications !== undefined && specifications.length > 0) await planSteps.requireSpecifications("waves.start", params.plan as string, specifications);
@@ -164,17 +173,19 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   }
   // Every wave, however long ago it ended: a plan may go on days after its last wave merged.
   const waves = params.after === undefined ? [] : await listWaves({ repo, scope: "all" });
-  const after = resolveAfter(params.after, waves, { id: "", tag, target }, "waves.start");
+  const after = resolveAfter(params.after, waves, { id: "", tag, plan: params.plan ?? null, target }, "waves.start");
+  const hasLinkedGoals = plan !== null && specifications !== undefined && (await hasGoalUpstreams(plan.brainstormRepo, specifications));
+  const isQueued = after.length > 0 || hasLinkedGoals;
   checkFileOverlaps(specs);
-  // The tip proven below holds what landed on the plan's target meanwhile; a wave with after starts on its waves' merges.
-  if (plan !== null && after.length === 0 && conflict === undefined) await planSteps.syncCentralBranch(plan);
+  // The tip proven below holds what landed on the plan's target meanwhile; a queued wave starts on the tip of its later start.
+  if (plan !== null && !isQueued && conflict === undefined) await planSteps.syncCentralBranch(plan);
   // Last of the checks: freeing changes git state, so a refused start leaves it as it was.
   if (await localBranchExists(repo, branch)) await freeCancelledWavesBranch(repo, branch, target, tag);
-  // A queued wave's central branch moves to the target's tip when it starts (`startQueuedWave`); one without `after` starts at once, its tasks wait for the proof.
+  // A queued wave's central branch moves to the target's tip when it starts (`startQueuedWave`); any other starts at once, its tasks wait for the proof.
   const base = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
-  // A wave after others starts on a tip their merge produced: known green.
   const proofDependencies = params.plan === undefined ? null : { plan: planNameOf(params.plan), dependencies };
-  const proof = after.length > 0 || conflict !== undefined ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
+  // A queued wave's base is not the commit it starts on: nothing to prove yet.
+  const proof = isQueued || conflict !== undefined ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
   const declaration: WaveDeclaration = {
     id: crypto.randomUUID(),
     repo,
@@ -190,6 +201,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     target,
     base,
     ...(after.length > 0 ? { after } : {}),
+    ...(hasLinkedGoals ? { isQueued: true } : {}),
     ...(proof === null ? {} : { proof }),
     ...(contracts === undefined ? {} : { contracts }),
     ...(dependencies.length > 0 ? { dependencies } : {}),

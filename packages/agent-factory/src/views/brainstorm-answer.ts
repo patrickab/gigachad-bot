@@ -10,6 +10,7 @@
  *   view (`taskSpan`), an agent's last fact from the looks' `lastFacts`, merged tasks' commit titles from one git call per repository
  * - What it takes from a final wave at rest (`WaveInput`) is computed once and kept in `<factory home>/cache/brainstorm-waves/<wave id>.json`
  *   under its `InputKey`. Only a cache: what can change without the wave's log (specifications' records, commits) stays out
+ * - A wave's upstreams (`waveUpstreams`) are looked up only while it is not final, over the waves read here
  * - Whether a wave's gate proof runs is read (`proofGate`), never started; a final wave's is not asked
  */
 import { readFile } from "node:fs/promises";
@@ -29,12 +30,13 @@ import { isFinal, SNAPSHOT_VERSION } from "../task/state.ts";
 import { taskLastFacts, taskLook, taskSpan } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
 import { listTasks } from "../task/tasks.ts";
+import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { proofGate } from "../wave/wave-proof-gate.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listReadableWaves, wavePath } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
 import { lookWave, taskWave, type WaveLook } from "../wave/wave-views.ts";
-import { workGraph, type OtherWave, type WorkTaskInput, type WorkWaveInput } from "../plan/work-graph.ts";
+import { workGraph, type WorkTaskInput, type WorkWaveInput } from "../plan/work-graph.ts";
 import { taskAgents } from "./tree-input.ts";
 
 /** The plan stores of each brainstorm plan name (`planNamesByStore`); a name without a store has none. */
@@ -120,6 +122,12 @@ async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], rec
   return input;
 }
 
+/** The upstreams of each of `files` that is not final, by wave id; `known`: every wave read already. */
+async function openWaveUpstreams(files: readonly WaveFile[], known: readonly WaveFile[]): Promise<Map<string, WaveUpstream[]>> {
+  const openFiles = files.filter(({ fold }) => !waveFinal(fold.stage));
+  return new Map(await Promise.all(openFiles.map(async ({ fold }) => [fold.id, await waveUpstreams(fold, known)] as const)));
+}
+
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer> {
   const planItems = [...look.logs.plan.items, ...look.logs.specification.items];
   const planNames = [...new Set(planItems.map((item) => String(item.plan_name)))];
@@ -161,7 +169,10 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   }
   const graph = brainstormGraph({ logs: look.logs, plans, waves, tasks, agents });
   const standings = await planStandings(brainstorm, look, wavesOfStore);
-  const otherWaves = new Map<string, OtherWave>(openWaves.map(({ fold }) => [fold.id, fold]));
-  const work = workGraph({ logs: look.logs, standings, waves: waveInputs.map((input) => input.work), otherWaves });
+  const planWaves = waveFiles.map(({ file }) => file);
+  const planWaveIds = new Set(planWaves.map(({ fold }) => fold.id));
+  const knownWaves = [...planWaves, ...openWaves.filter(({ fold }) => !planWaveIds.has(fold.id))];
+  const upstreams = await openWaveUpstreams(planWaves, knownWaves);
+  const work = workGraph({ logs: look.logs, standings, waves: waveInputs.map((input) => input.work), upstreams });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }

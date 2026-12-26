@@ -1,4 +1,5 @@
 // The area order (contract area-order), its one home: a module imports only modules of its own tier or a lower one.
+// - `wave-graph` and `central` share a tier and never import each other (contract graph-directories)
 // - Reads sources as text, so type-only imports count too (Bun's transpiler drops them)
 // - Counted: static `import … from`, side-effect `import "…"`, `export … from`, dynamic `import("…")` of a relative path
 // - Not checked: tests, test kits, test-preload, scenarios; scripts/ lies outside src/
@@ -19,6 +20,7 @@ const AREA_TIERS: Record<string, number> = {
   agents: 2,
   task: 3,
   central: 3,
+  "wave-graph": 3,
   wave: 4,
   plan: 5,
   workspace: 6,
@@ -28,6 +30,9 @@ const AREA_TIERS: Record<string, number> = {
   actions: 8,
   pi: 9,
 };
+/** Files below their directory's tier: they read and write records, so `wave/` may read them. */
+const FILE_TIERS: Record<string, number> = { "plan/brainstorm.ts": 3, "plan/plan-state.ts": 3 };
+const SEPARATED_AREAS = ["central", "wave-graph"];
 
 const STATIC_IMPORT = /(?:^|[\n;])\s*(?:import|export)\s+(?:[^'";]*?\sfrom\s+)?["'](\.{1,2}\/[^"']+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*([^)]*?)\s*\)/g;
@@ -45,7 +50,7 @@ const isRunnerEntry = (file: string): boolean => file === "task/runner.ts" || fi
 function tierOf(file: string): number {
   if (PUBLISHED_MODULES.includes(file)) return PUBLISHED_TIER;
   if (!file.includes("/") || isRunnerEntry(file)) return ENTRY_TIER;
-  const tier = AREA_TIERS[file.split("/")[0]];
+  const tier = FILE_TIERS[file] ?? AREA_TIERS[file.split("/")[0]];
   if (tier === undefined) throw new Error(`${file}: its directory has no tier in the area order`);
   return tier;
 }
@@ -68,9 +73,15 @@ function importsOf(file: string): Import[] {
   }));
 }
 
+const areaOf = (file: string): string => file.split("/")[0];
+
+const isBetweenSeparatedAreas = ({ importer, imported }: Import): boolean =>
+  areaOf(importer) !== areaOf(imported) && [importer, imported].every((file) => SEPARATED_AREAS.includes(areaOf(file)));
+
 /** Why an import breaks the order, or null when it keeps it. */
 function violation({ importer, imported }: Import): string | null {
   if (isRunnerEntry(imported)) return `${importer} imports ${imported}: no module imports a runner entry`;
+  if (isBetweenSeparatedAreas({ importer, imported })) return `${importer} imports ${imported}: ${SEPARATED_AREAS.join(" and ")} never import each other`;
   const importerTier = tierOf(importer);
   const importedTier = tierOf(imported);
   if (importedTier <= importerTier) return null;
@@ -117,6 +128,11 @@ test("a violation names the importing file and the imported path", () => {
     [{ importer: "central/sync.ts", imported: "wave/wave-store.ts" }, "central/sync.ts (tier 3) imports wave/wave-store.ts (tier 4)"],
     [{ importer: "stats/plan-report.ts", imported: "views/cards.ts" }, null],
     [{ importer: "wave/wave-runner.ts", imported: "pi/tool.ts" }, null],
+    [{ importer: "wave-graph/goal-links.ts", imported: "central/central.ts" }, "wave-graph/goal-links.ts imports central/central.ts: central and wave-graph never import each other"],
+    [{ importer: "central/sync.ts", imported: "wave-graph/goal-links.ts" }, "central/sync.ts imports wave-graph/goal-links.ts: central and wave-graph never import each other"],
+    [{ importer: "wave/wave-links.ts", imported: "plan/brainstorm.ts" }, null],
+    [{ importer: "wave/wave-links.ts", imported: "plan/plan-state.ts" }, null],
+    [{ importer: "wave/wave-links.ts", imported: "plan/plan-links.ts" }, "wave/wave-links.ts (tier 4) imports plan/plan-links.ts (tier 5)"],
   ];
   for (const [found, expected] of cases) expect(violation(found)).toBe(expected);
 });

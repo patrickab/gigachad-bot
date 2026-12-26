@@ -2,7 +2,7 @@
  * A wave cancelled (`cancelWave`, `waves.cancel`) and the clean-up after it: its scouts and tasks cancelled, a conflict
  * task's branch move undone (`cancelWaveWork`). The wave's central branch stays.
  * - `cancelWave` appends the stage first: a runner (or a poke) that looks then sees the wave rest and starts nothing
- * - `cancelWaveWork` stops no runner: the wave's own runner calls it too
+ * - A wave linked to it keeps its work and waits; its supervisor is told once (`tellOfLostUpstream`)
  * - `cancelWave` wakes the runner of a plan's wave last: its look at the final wave runs the plan stage (`plan-stage.ts`)
  */
 import type { WaveView } from "../answers.ts";
@@ -13,9 +13,10 @@ import { isFinal } from "../task/state.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { waveFinal } from "./wave-record.ts";
 import { appendWaveEvents, findWave, listWaves, pokeWave, readWave, stopWaveRunners, waveRecords } from "./wave-store.ts";
-import { lookWave, taskView, waveTaskViews, wavesAfter } from "./wave-views.ts";
+import { wavesLinkedTo } from "./wave-links.ts";
+import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { undoConflictBranch } from "./wave-fixes.ts";
-import { recordNeverStart } from "./wave-queue.ts";
+import { tellOfLostUpstream } from "./wave-queue.ts";
 import { recordWaveKept } from "./wave-kept.ts";
 
 export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Promise<{ wave: WaveView }> {
@@ -25,11 +26,10 @@ export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Pr
     return [{ kind: "stage", stage: "cancelled", reason: null }];
   });
   await stopWaveRunners(id);
-  // The waves not started that wait for it can never start: each records why (once). A started one is stacked on
-  // it: a poke lets its runner see that.
-  for (const fold of wavesAfter(id, await listWaves({ scope: "open" }))) {
-    if (fold.started) await pokeWave(fold.id, env).catch(() => undefined);
-    else await recordNeverStart(fold).catch(() => undefined);
+  const { fold: cancelled } = await readWave(id);
+  for (const linked of await wavesLinkedTo(cancelled, await listWaves({ scope: "open" }))) {
+    // The next look of its runner notes it otherwise.
+    await tellOfLostUpstream(linked.id, env).catch(() => undefined);
   }
   const failures = await cancelWaveWork(id, env);
   await recordWaveKept(id);
@@ -43,9 +43,9 @@ export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Pr
 
 /**
  * The work of a wave whose stage is `cancelled` already: its scouts and tasks cancelled, a conflict task's move of its
- * branch undone. Resolves with what failed. It stops no runner: the wave's own runner calls it too.
+ * branch undone. Resolves with what failed.
  */
-export async function cancelWaveWork(id: string, env?: RunnerEnv): Promise<string[]> {
+async function cancelWaveWork(id: string, env?: RunnerEnv): Promise<string[]> {
   await cancelScouts({ kind: "wave", id });
   const failures: string[] = [];
   for (const record of await waveRecords(id)) {

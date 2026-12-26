@@ -299,7 +299,8 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
   throw new Error(`git merge-base --is-ancestor ${ancestor} ${commit}: ${outputTail(result.output)}`);
 }
 
-async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean> {
+/** Whether the repository still has `commit`, a hash or a ref. */
+export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean> {
   return (await exec(["git", "cat-file", "-e", `${commit}^{commit}`], { cwd: root })).exitCode === 0;
 }
 

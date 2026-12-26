@@ -8,7 +8,7 @@ import { loadDefaults } from "../base/settings.ts";
 import { basename, join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
-import { git } from "../base/base-test-kit.ts";
+import { git, until } from "../base/base-test-kit.ts";
 import { isPlanLanded } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
@@ -135,6 +135,31 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     expect(waves.map((wave) => wave.declaration.origin)).toEqual([null]);
   });
 
+  test("a finished plan linked to a wave of a plan that has not landed stays unlanded without a failure, and lands right after the other plan landed", async () => {
+    const { repo, store: upstreamStore, waveId: upstreamWave } = await endedPlan("held-back");
+    const { logs } = await openBrainstorm(repo);
+    const [upstreamGoal] = await logs.specification.state();
+    await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [] }, "user");
+    await logs.plan.add({ plan_name: "next", approved: "yes" }, "user");
+    await startApprovedPlan(repo, "next", {});
+    const store = `${basename(repo)}/next`;
+    commit((await readPlanState(store))!.worktree, "next.txt", "next\n", "feat: next");
+    const [{ declaration }] = await listWaves({ plan: store });
+    const goal = (await logs.specification.state()).find((specification) => specification.plan_name === "next")!;
+    await logs.specification.edit(goal.id, { after: [upstreamGoal.id] }, "user", goal.seq);
+    await appendWaveEvent(declaration.id, { kind: "stage", stage: "merged", reason: null });
+
+    await land(declaration.id);
+    expect(await readPlanState(store)).toMatchObject({ landed: null, landingFailure: null });
+    expect((await readWave(declaration.id)).events.filter((event) => event.kind === "note")).toEqual([]);
+
+    // From here on the wake of the waiting plan runs its wave's runner.
+    pokes.mockRestore();
+    await land(upstreamWave);
+    expect(await isPlanLanded(upstreamStore)).toBe(true);
+    await until(() => isPlanLanded(store));
+  }, 30_000);
+
   test("a failed landing is recorded and tried again only after a wave of the plan ends", async () => {
     const { store, waveId } = await endedPlan("fails");
     const dirt = join((await readPlanState(store))!.worktree, "dirt.txt");
@@ -215,7 +240,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     const brainstorm = await openBrainstorm(app);
     const dependent = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: app", today: [], requirements: ["REQ app"], constraints: [] }, "user");
     const builtOn = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: base", today: [], requirements: ["REQ base"], constraints: [], repo: base }, "user");
-    await brainstorm.logs.specification.edit(dependent.id, { from: [builtOn.id] }, "user", dependent.seq);
+    await brainstorm.logs.specification.edit(dependent.id, { after: [builtOn.id] }, "user", dependent.seq);
     await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
     await startApprovedPlan(app, "p", {});
     const [appStore, baseStore] = [`${basename(app)}/p`, `${basename(base)}/p`];

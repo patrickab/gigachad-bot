@@ -9,9 +9,9 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
 | **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` and `map` rounds have their own limit); `outputStopTokens` blocks it |
 | **gates** | The `factory.yaml` commands a landing must pass |
-| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started by `after`, reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
+| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built ("Links between goals"), reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
-| **plan link** | "This plan waits for that one", between plans of one brainstorm, with an optional reason: free text for people, which decides nothing. Fulfilled once the other plan landed, also if that one is reopened later |
+| **link** | Goal A needs the result of goal B: A's wave is the dependent, B's the upstream. Goals of one brainstorm, of the same or another plan; an optional reason is for people and decides nothing |
 | **plan message** | A stored message to the supervisor of a plan or to the planner; it binds nobody ([Plan messages](#plan-messages)) |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
@@ -47,7 +47,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 
 - **Task**: `running` → `reviewing` (a wave's task only) → `merging` → `done`; or `waiting_answer`, `blocked`, `cancelled`
 - **Wave**: `queued` → `orchestrating` → `building` → `reviewing` → `merging` → `merged`; or `blocked` (`conflict`, `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`
-  - A wave is **built** once all its tasks merged into its central branch. A wave after it (`after`, its upstream) then starts, cut from the target, with the branches of the upstreams not yet merged merged in before its first task or orchestrator turn; what an upstream still changes follows by the syncs
+  - A wave is **built** once all its tasks merged into its central branch. A wave that waits for it then starts, cut from the target, with the upstreams' branches merged in before its first task or orchestrator turn; what an upstream still changes follows by the syncs
   - It is reviewed and merges only once all its upstreams merged and their last commits are in its branch; until then it is `building` and says what it waits for
 - **Plan**: `declared` → waves merge (open minors: minors tasks) → `landed`, or `landing_failed` (a fix wave, then landing again)
   - A conflict of the plan's branch with its target gets a fix wave as soon as a sync meets it, also before any wave of the plan merged (`src/plan/plan-fix-waves.ts`)
@@ -55,21 +55,40 @@ Background coding for agents. A **task** is one request in its own git worktree 
     - One conflict is worked on at a time; while its fix wave is open, the plan's other waves can be started and retried
     - A cancelled one is not declared again for the same commit: the landing then fails naming the conflict. A conflict in a protected file declares none
 
-### Plans that wait for plans
+### Links between goals
+
+- **A link stands on a specification** (its goal), in its field `after` (`<specification id>[: <reason>]` per line), and names a goal whose result it needs, of the same or another plan. No plan waits for another as such; its waves do
+  - A goal's upstream wave is the newest one serving it that is not cancelled, else the cancelled one
+  - A wave that serves no goal (a fix wave, one declared without a plan) keeps `after` in its own record and may name only waves of its own plan there
+  - Refused: a malformed line, an unknown goal, a goal linked twice or to itself, goals or plans that would wait for each other in a loop
+
+| Step of the dependent | Upstream in the same repository | In another repository |
+|---|---|---|
+| wave starts | built | merged there |
+| wave merges into its plan | merged into its plan | merged there |
+| plan lands | same plan: merged; other plan: the landing plan's target holds its merge | merged there |
+
+- **A held landing** records no failure; it goes on by itself once the links allow it, and `plans.finish` is refused until then
+- **Changing links** (a write of the specification) works until the dependent's plan has landed and takes effect with the write (`src/plan/link-changes.ts`)
+  - A removed link holds nothing back any more, but takes no code back: what the wave holds of the upstream stays in its branch and counts as its own change
+  - Removed after the wave merged into its plan, the code lands with that plan; the supervisor is told if it is another plan's code that the target does not hold yet
+- **Plan records' own `after`** (links between plans, written by an earlier release) is turned once into links of goals before a start (`src/plan/plan-links.ts`)
 
 | State | A plan that |
 |---|---|
 | `draft` | is not approved |
-| `waiting` | is approved and starts by itself once every link is fulfilled; a linked draft still needs its own approval |
-| `ready` | has nothing left to wait for and is about to start |
+| `waiting` | has started, but only links hold it back now: the start or merge of its waves, or its landing; a linked draft still needs its own approval |
+| `ready` | is approved and about to start |
 | `running` | has started and is not finished |
 | `done` | has landed; a store left without waves and specifications is not waited for |
 | `cancelled` | ended without a result: all its waves were cancelled |
-| `stuck` | needs someone to act, e.g. after a failed landing, a refused start or an architect cut off three times in a row, with a repository still to land whose folder is gone, or behind a cancelled, stuck or deleted plan |
+| `stuck` | needs someone to act, e.g. after a failed landing, a refused start or an architect cut off three times in a row, with a repository still to land whose folder is gone, or held back by a goal whose wave is blocked or was cancelled, or that was deleted |
 
-- **Approving means "start when its turn comes"**: at once without open links, else when the last linked plan lands; no chat or supervisor has to be open
-- **Behind a cancelled or failed plan** nothing starts: the plans keep waiting as `stuck` and the owner is told once. They go on when the failed plan lands after all or their links are changed
-- **Before the start** links and approval may change any number of times; **a started plan's links and approval are history** and cannot be edited
+- **Approving starts the plan**, whatever its goals link to; no chat or supervisor has to be open
+- **The approval decides where the plan lands** in the brainstorm's repository: on the branch the approving session's workspace lands on, else the one checked out then; approving again before the start decides anew. In another repository it is the branch checked out at the start
+- **A cancelled upstream wave or deleted goal** cancels nothing: the dependent keeps its work and waits, and its supervisor is told once. It goes on once a new wave serves that goal or the link is removed. A wave without goals whose `after` is fixed by a started task can only be cancelled
+- A wave is not removed while a goal of a plan that has not landed links to its goal
+- **A started plan's approval is history** and cannot be edited
 - **Missed starts**: every landing starts the plans then due, and `plans.start` without `plan` catches up what was missed; gigachad's backend calls it regularly. Repeated or simultaneous calls never start a plan twice
 
 | Who | Decides |
@@ -152,7 +171,7 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 
 ## The supervisor's loop
 
-1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts. A plan that builds on another links to it and can be approved right away
+1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts. A goal that builds on another, also of another plan, links to it; its plan can be approved right away
 2. Wait: notices arrive in Pi, else `tasks.wait`; decide from the view's `next:` line: answer, correct, retry after fixing the cause, or cancel
 3. At landing read the plan's card, `plans.report`
 

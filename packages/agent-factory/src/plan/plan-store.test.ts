@@ -1,12 +1,17 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { expectError, git } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
-import { planSpecifications, syncPlanCentral } from "./plan-store.ts";
+import { callAction } from "../core.ts";
+import * as waveStore from "../wave/wave-store.ts";
+import { startApprovedPlan } from "./plan-approval.ts";
+import { readPlanState } from "./plan-state.ts";
+import { planSpecifications, planStoresInLandingOrder, syncPlanCentral } from "./plan-store.ts";
 
 useCoreFixture();
+afterEach(() => mock.restore());
 
 describe("planSpecifications", () => {
   test("answers the plan record's specifications of the plan's own repository, [] without one, not_found without a plan record", async () => {
@@ -28,6 +33,46 @@ describe("planSpecifications", () => {
 
     const { plan: withoutRecord } = await startPlanStore(repo);
     await expectError(planSpecifications(withoutRecord), "not_found");
+  });
+});
+
+test("a plan's stores land in the order of links through after alone, the built-on repository first", async () => {
+  mkdirSync(join(caseDir, "stores"), { recursive: true });
+  const [repo, builtOnRepo] = [makeRepo(true, "dependent"), makeRepo(true, "built-on")];
+  const { plan, specificationIds } = await approvedPlanStore(repo, [{ title: "feat: dependent" }, { title: "feat: built on", repo: builtOnRepo }]);
+  const { specification } = (await openBrainstorm(repo)).logs;
+  const [dependent, builtOn] = specificationIds as [string, string];
+  await specification.edit(dependent, { after: [`${builtOn}: its API`] }, "user", (await specification.get(dependent))!.seq);
+
+  expect((await planStoresInLandingOrder(plan)).map((share) => share.specifications)).toEqual([[builtOn], [dependent]]);
+});
+
+describe("the target of a plan's store", () => {
+  const cases: { name: string; stored?: string; target: string }[] = [
+    { name: "stored with the approval", stored: "release", target: "release" },
+    { name: "not stored: the branch checked out at the start", target: "feature" },
+  ];
+  test.each(cases)("$name", async ({ stored, target }) => {
+    // The plan's wave is declared without its runner, which would start an orchestrator.
+    spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+    spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+    mkdirSync(join(caseDir, "stores"), { recursive: true });
+    const repo = makeRepo(true, `target-${target}`);
+    await callAction("repos.add", {}, { cwd: repo });
+    for (const branch of ["release", "feature"]) {
+      git(repo, "switch", "--quiet", "-c", branch, "main");
+      git(repo, "commit", "--quiet", "--allow-empty", "-m", `feat: ${branch}`);
+    }
+    const { logs } = await openBrainstorm(repo);
+    await logs.specification.add({ plan_name: "p", title: "feat: a" }, "user");
+    const { id } = await logs.plan.add({ plan_name: "p", approved: "yes", ...(stored === undefined ? {} : { target: stored }) }, "user");
+
+    await startApprovedPlan(repo, "p", {});
+
+    const plan = (await readPlanState(`${basename(repo)}/p`))!;
+    expect(plan.target).toBe(target);
+    expect(git(repo, "rev-parse", plan.branch)).toBe(git(repo, "rev-parse", target));
+    expect((await logs.plan.get(id))!.target).toBe(target);
   });
 });
 

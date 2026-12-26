@@ -433,6 +433,20 @@ describe("waves.update with after", () => {
     await expectError(updateWave({ id: target.id, after: [waiting.tag] }), "invalid");
   });
 
+  test("after is refused for a wave that serves goals, and names waves of the wave's own plan only", async () => {
+    const repo = makeRepo();
+    const declare = async (plan: string | null, specifications: string[] = []) => {
+      count += 1;
+      const id = `${String(count).padStart(8, "5")}-${RUN}-4000-8000-000000000053`;
+      await createWave({ id, repo, tag: `plan/order${count}`, plan, title: "feat: Wave", request: "review it", branch: `main-order-${count}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, specifications });
+      return id;
+    };
+    const [fix, own, foreign, free, serving] = [await declare("repo/p"), await declare("repo/p"), await declare("repo/q"), await declare(null), await declare("repo/p", ["specification-1"])];
+    for (const after of [[foreign], [free]]) await expectError(updateWave({ id: fix, after }), "invalid");
+    expect((await held(fix, () => updateWave({ id: fix, after: [own] }))).wave.after).toEqual([own]);
+    for (const after of [[own], []]) await expectError(updateWave({ id: serving, after }), "refused");
+  });
+
   test("a wave that merged two days ago is accepted in after", async () => {
     const wave = sharedRepo();
     setSystemTime(new Date(Date.now() - 2 * RECENT_WAVES_MS));

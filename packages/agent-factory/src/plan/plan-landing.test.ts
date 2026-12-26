@@ -18,6 +18,7 @@ import { PLAN_FIX_WAVES } from "./plan-landing.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { proofsDir, proofView } from "../central/central.ts";
+import { openBrainstorm } from "./brainstorm.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
 import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
@@ -83,6 +84,32 @@ describe("plans.finish on a landing stop", () => {
     await expectError(finish(plan), "refused");
     expect([headOf(plan, plan.branch), headOf(plan, plan.target)]).toEqual([centralBefore, targetBefore]);
     expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
+  });
+
+  test("finishing by hand is refused naming the wave and its plan while a link holds, and lands after the link is removed", async () => {
+    const repo = await registeredRepo();
+    const { logs } = await openBrainstorm(repo);
+    /** A plan with one goal, served by a wave that rests in `stage`. */
+    const planWithGoal = async (stage: WaveStage, after: string[]) => {
+      const { plan } = await approvedPlanStore(repo);
+      const goal = await logs.specification.add({ plan_name: planNameOf(plan.plan), title: "feat: w", today: [], requirements: ["REQ"], constraints: [], after }, "user");
+      const wave = await endedWave(plan, "w1", stage);
+      await appendWaveEvent(wave, { kind: "update", specifications: [goal.id] });
+      return { plan, goal };
+    };
+    const upstream = await planWithGoal("blocked", []);
+    const { plan, goal } = await planWithGoal("merged", [upstream.goal.id]);
+    commit(plan.worktree, "planned.txt", "planned\n");
+    const targetBefore = headOf(plan, plan.target);
+
+    const upstreamName = planNameOf(upstream.plan.plan);
+    await expect(finish(plan)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining(`wave ${upstreamName}/w1 of plan ${upstreamName}`) });
+    expect(headOf(plan, plan.target)).toBe(targetBefore);
+    expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
+
+    await logs.specification.edit(goal.id, { after: [] }, "user", goal.seq);
+    await finish(plan);
+    expect(await isPlanLanded(plan.plan)).toBe(true);
   });
 
   /** The started task of the plan's first fix wave. */

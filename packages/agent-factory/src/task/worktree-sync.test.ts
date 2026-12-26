@@ -84,6 +84,20 @@ test("a tip that conflicts with the coder's commits is told once, a new one agai
   expect(await sync()).toContain(newTip);
 });
 
+test("neither a wave's conflict task nor a merge's conflict round is told of a conflict", async () => {
+  writeFileSync(join(worktree, "README.md"), "task readme\n");
+  gitIn(worktree, "commit", "--quiet", "-am", "task's round");
+  commitOnMain("README.md", "main readme\n");
+  const record = { id: "t", wave: "w", repo, origin: null };
+  const conflictTaskRecords: SyncRecords = { ...RECORDS, isWaveConflictTask: async () => true };
+  const task = { ...TASK, baseSha: "" };
+
+  const ofConflictTask = await boundarySync(runCommand, worktree, task, record, conflictTaskRecords);
+  const inConflictRound = await boundarySync(runCommand, worktree, task, record, RECORDS, true);
+
+  expect([ofConflictTask, inConflictRound]).toEqual([null, null]);
+});
+
 test("a task on a stack commit is not synced when its predecessor lands: the landed form of what it edits is no conflict", async () => {
   const base = gitIn(repo, "rev-parse", "main");
   const landed = commitOnMain("other.txt", "predecessor\n");

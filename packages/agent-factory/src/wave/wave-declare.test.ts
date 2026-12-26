@@ -14,6 +14,9 @@ import { approvedPlanStore, startPlanStore, caseDir, makeRepo, recordById, revie
 import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { listTasks, taskStart } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { createPlanStore } from "../plan/plan-store.ts";
+import { addGoal } from "./wave-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -269,6 +272,18 @@ describe("waves", () => {
     for (const [tag, name] of [["factory/by-id", merged.id], ["factory/by-tag", merged.tag]]) {
       expect((await startWave(repo, [spec("b")], { tag, after: [name] })).after).toEqual([merged.id]);
     }
+  });
+
+  test("waves.start of a goal that links to another queues the wave, without a proof, and its record names no upstreams", async () => {
+    const repo = await standInRepo();
+    const plan = await createPlanStore(repo, "p", repo, undefined);
+    await (await openBrainstorm(repo)).logs.plan.add({ plan_name: "p", approved: "no" }, "user");
+    const goal = await addGoal(repo, "p", [await addGoal(repo, "p")]);
+    const wave = await startWave(repo, [spec("a")], { plan: plan.plan, specifications: [goal] });
+    const { declaration, fold } = await readWave(wave.id);
+    expect([fold.stage, fold.started, fold.after]).toEqual(["queued", false, []]);
+    expect(declaration.after).toBeUndefined();
+    expect(declaration.proof).toBeUndefined();
   });
 
   test("waves.start that fails midway (its runner does not start) leaves no branch and no record behind", async () => {

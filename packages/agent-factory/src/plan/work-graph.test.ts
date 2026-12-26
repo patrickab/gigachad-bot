@@ -1,8 +1,12 @@
 /** The guarantees of contract work-graph that `work-graph.ts` keeps by itself: links, parents, states, progress, actions. */
 import { describe, expect, test } from "bun:test";
 import type { BrainstormItem, WorkNode } from "../answers.ts";
+import type { UpstreamState } from "../wave-graph/goal-links.ts";
+import type { WaveUpstream } from "../wave/wave-links.ts";
+import { initialFold } from "../wave/wave-record.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import type { PlanStanding } from "./plan-standing.ts";
-import { workGraph, type WorkGraphInput, type WorkTaskInput, type WorkWaveInput } from "./work-graph.ts";
+import { workGraph, type WorkTaskInput, type WorkWaveInput } from "./work-graph.ts";
 
 const RUNNING: PlanStanding = { state: "running", why: null, after: [], isStarted: true };
 
@@ -17,12 +21,19 @@ function wave(id: string, fields: Partial<WorkWaveInput> = {}): WorkWaveInput {
   return { id, tag: `p/${id}`, title: "feat", plan: "app/p", specifications: [], stage, reason: null, detail: null, after: [], interrupted: false, stuck: false, counts, isStarted: stage !== "queued", isBuilt: stage === "reviewing" || stage === "merged", isProofRunning: false, tasks, ...fields };
 }
 
+type UpstreamFields = { planName?: string; reason?: string | null; stage?: WorkWaveInput["stage"] };
+/** The upstream wave `id` of the plan `planName`; `id` null: the goal `goal-1` without a wave. */
+function upstream(id: string | null, state: UpstreamState, { planName = "p", reason = null, stage = "building" }: UpstreamFields = {}): WaveUpstream {
+  const wave = id === null ? null : { ...initialFold(declaration(id, { tag: `${planName}/${id}` })), stage };
+  return { link: { id: "goal-1", reason }, wave, planName, state, isSameRepository: true, isSamePlan: planName === "p" };
+}
+
 /** The nodes of the plans `plans`, each running unless `standings` says otherwise. */
-function nodesOf(input: { plans?: BrainstormItem[]; specifications?: BrainstormItem[]; standings?: Record<string, PlanStanding>; waves?: WorkWaveInput[]; otherWaves?: WorkGraphInput["otherWaves"] }): WorkNode[] {
-  const { plans = [plan("plan-1", ["app/p"])], specifications = [], standings = {}, waves = [], otherWaves = new Map() } = input;
+function nodesOf(input: { plans?: BrainstormItem[]; specifications?: BrainstormItem[]; standings?: Record<string, PlanStanding>; waves?: WorkWaveInput[]; upstreams?: Record<string, WaveUpstream[]> }): WorkNode[] {
+  const { plans = [plan("plan-1", ["app/p"])], specifications = [], standings = {}, waves = [], upstreams = {} } = input;
   const logs = { plan: { seq: 1, items: plans }, specification: { seq: 1, items: specifications } };
   const allStandings = new Map(plans.map(({ id }) => [id, standings[id] ?? RUNNING]));
-  return workGraph({ logs, standings: allStandings, waves, otherWaves }).nodes;
+  return workGraph({ logs, standings: allStandings, waves, upstreams: new Map(Object.entries(upstreams)) }).nodes;
 }
 const nodeOf = (nodes: WorkNode[], id: string) => nodes.find((node) => node.id === id)!;
 
@@ -34,34 +45,69 @@ describe("waves", () => {
   });
 
   test.each([
-    ["building", false, "waiting"],
-    ["reviewing", true, "waiting"],
-    ["merged", true, "waiting"],
-    ["blocked", false, "stuck"],
-    ["cancelled", false, "stuck"],
-  ] as const)("a queued wave after a %s one: fulfilled %p, %s", (stage, isFulfilled, state) => {
-    const second = nodeOf(nodesOf({ waves: [wave("w1", { stage }), wave("w2", { stage: "queued", after: ["w1"] })] }), "w2");
+    ["open", "building", false, "waiting"],
+    ["built", "reviewing", true, "waiting"],
+    ["merged", "merged", true, "waiting"],
+    ["open", "blocked", false, "stuck"],
+    ["cancelled", "cancelled", false, "stuck"],
+  ] as const)("a queued wave after a %s one in stage %s: fulfilled %p, %s", (upstreamState, stage, isFulfilled, state) => {
+    const waves = [wave("w1", { stage }), wave("w2", { stage: "queued" })];
+    const second = nodeOf(nodesOf({ waves, upstreams: { w2: [upstream("w1", upstreamState, { stage })] } }), "w2");
     expect(second.after).toEqual([{ id: "w1", reason: null, fulfilled: isFulfilled }]);
     expect(second.state).toBe(state);
     expect(second.why?.includes("p/w1") ?? false).toBe(!isFulfilled);
   });
 
-  test("a started wave's link stays fulfilled once the wave it is stacked on is blocked", () => {
-    const second = nodeOf(nodesOf({ waves: [wave("w1", { stage: "blocked" }), wave("w2", { after: ["w1"] })] }), "w2");
-    expect([second.after[0]!.fulfilled, second.state]).toEqual([true, "running"]);
+  const afterOtherPlan = (fields: Partial<WorkWaveInput>, state: UpstreamState, stage: WorkWaveInput["stage"] = "building") =>
+    nodeOf(nodesOf({ waves: [wave("w2", fields)], upstreams: { w2: [upstream("w9", state, { planName: "q", reason: "it reads the records", stage })] } }), "w2");
+
+  test("a wave of another plan is a link with its reason, named in why while it holds the wave back", () => {
+    const held = afterOtherPlan({ stage: "queued" }, "open");
+    expect(held).toMatchObject({ after: [{ id: "w9", reason: "it reads the records", fulfilled: false }], state: "waiting", why: expect.stringContaining("q/w9 of plan q") });
+    expect(afterOtherPlan({ stage: "queued" }, "cancelled", "cancelled").state).toBe("stuck");
+    expect(afterOtherPlan({ stage: "queued" }, "open", "blocked").state).toBe("stuck");
+    expect(afterOtherPlan({ stage: "queued" }, "merged", "merged").why).toBeNull();
   });
 
-  test("a dependency of another plan is no link, only named in why while it holds the wave back", () => {
-    const waitingFor = (other: Parameters<typeof wave>[1]) => {
-      const otherWaves = new Map([["other-wave", wave("w9", other)]]);
-      return nodeOf(nodesOf({ waves: [wave("w2", { stage: "queued", after: ["other-wave"] })], otherWaves }), "w2");
-    };
-    const held = waitingFor({ stage: "building" });
-    expect([held.after, held.state, held.why]).toEqual([[], "waiting", expect.stringContaining("p/w9")]);
-    expect(waitingFor({ stage: "cancelled" }).state).toBe("stuck");
-    expect(waitingFor({ stage: "merged" }).why).toBeNull();
-    const removed = nodeOf(nodesOf({ waves: [wave("w2", { stage: "queued", after: ["abcdef12-gone"], stuck: true })] }), "w2");
-    expect([removed.after, removed.state, removed.why]).toEqual([[], "stuck", expect.stringContaining("abcdef12")]);
+  test("a started wave's link is fulfilled once its merge may go on: until then it runs, and waits once its tasks are done", () => {
+    const linkAndState = (node: WorkNode) => [node.after[0]!.fulfilled, node.state];
+    const allDone = { isBuilt: true, tasks: [task("a", "done"), task("b", "cancelled")] };
+    const atWork = { isBuilt: true, tasks: [task("a", "done"), task("b", "running")] };
+    expect(linkAndState(afterOtherPlan({ stage: "queued" }, "built"))).toEqual([true, "waiting"]);
+    expect(linkAndState(afterOtherPlan(atWork, "built"))).toEqual([false, "running"]);
+    expect(linkAndState(afterOtherPlan(allDone, "merged", "merged"))).toEqual([true, "running"]);
+    const held = afterOtherPlan(allDone, "built");
+    expect([...linkAndState(held), held.why]).toEqual([false, "waiting", expect.stringContaining("q/w9 of plan q")]);
+    expect(linkAndState(afterOtherPlan(allDone, "cancelled", "cancelled"))).toEqual([false, "stuck"]);
+  });
+
+  test("a wave behind a node of another plan that is stuck is stuck", () => {
+    const plans = [plan("plan-1", ["app/p"]), plan("plan-2", ["app/q"])];
+    const waves = [wave("w1", { interrupted: true }), wave("w2", { plan: "app/q", stage: "queued" })];
+    expect(nodeOf(nodesOf({ plans, waves, upstreams: { w2: [upstream("w1", "open")] } }), "w2").state).toBe("stuck");
+  });
+
+  test.each([
+    ["no_wave", "waiting"],
+    ["deleted", "stuck"],
+  ] as const)("an upstream without a wave (%s) is no link, only named in why: %s", (upstreamState, state) => {
+    const node = nodeOf(nodesOf({ waves: [wave("w2", { stage: "queued" })], upstreams: { w2: [upstream(null, upstreamState)] } }), "w2");
+    expect(node).toMatchObject({ after: [], state, why: expect.stringContaining("goal-1") });
+  });
+
+  test("a final wave lists its links as fulfilled: its goals' to the newest wave not cancelled of each, once per wave", () => {
+    const goal = (id: string, planName: string, after: string[] = []) => item({ id, plan_name: planName, after });
+    const plans = [plan("plan-1", ["app/p"]), plan("plan-2", ["app/q"])];
+    const specifications = [goal("s1", "plan-1", ["s2", "s3: it draws them", "s4: the same wave", "s5"]), goal("s2", "plan-1"), goal("s3", "plan-2"), goal("s4", "plan-2"), goal("s5", "plan-2")];
+    const waves = [
+      wave("current", { plan: "app/q", specifications: ["s3", "s4"] }),
+      wave("cancelled", { plan: "app/q", specifications: ["s3", "s4"], stage: "cancelled" }),
+      wave("merged", { stage: "merged", specifications: ["s1", "s2"], after: ["stored-by-an-earlier-release"] }),
+      wave("fix", { stage: "merged", after: ["merged"] }),
+    ];
+    const nodes = nodesOf({ plans, specifications, waves });
+    expect(nodeOf(nodes, "merged").after).toEqual([{ id: "current", reason: "it draws them", fulfilled: true }]);
+    expect(nodeOf(nodes, "fix").after).toEqual([{ id: "merged", reason: null, fulfilled: true }]);
   });
 
   test.each([
@@ -138,11 +184,18 @@ describe("progress", () => {
   });
 });
 
+test("a plan has one link per plan its standing waits for, and that standing's why", () => {
+  const after = [{ id: "plan-2", reason: "it reads the records", fulfilled: false }, { id: "plan-3", reason: null, fulfilled: true }];
+  const standing: PlanStanding = { state: "waiting", why: "it waits for wave q/w9 of plan q", after, isStarted: true };
+  const nodes = nodesOf({ plans: [plan("plan-1"), plan("plan-2"), plan("plan-3")], standings: { "plan-1": standing } });
+  expect(nodeOf(nodes, "plan-1")).toMatchObject({ after, state: "waiting", why: standing.why, actions: [] });
+});
+
 test.each([
-  ["draft", false, ["approve", "edit_links", "park"]],
+  ["draft", false, ["approve", "park"]],
   ["parked", false, ["unpark"]],
-  ["waiting", false, ["withdraw", "edit_links"]],
-  ["stuck", false, ["withdraw", "edit_links"]],
+  ["waiting", false, ["withdraw"]],
+  ["stuck", false, ["withdraw"]],
   ["stuck", true, []],
   ["running", true, []],
 ] as const)("the actions of a %s plan, started %p", (state, isStarted, actions) => {

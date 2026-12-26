@@ -382,6 +382,8 @@ export interface WaveDeclaration {
   target: string;
   base: string;
   after?: string[];
+  /** It starts `queued` without naming its upstreams: they follow from the links of the specifications it serves. Stored only: not part of a `WaveView`. */
+  isQueued?: true;
   /** The gate proof of `base` its tasks wait for (`proveCentral` in `central/proof.ts`); a `proof` event replaces it in the fold, whose flaky names reach the reviewer. */
   proof?: string;
   /** The contracts (memory-store, the store is `plan`) its tasks work by (absent: none). */
@@ -423,22 +425,22 @@ export type WaveUpdate = { at: string; key: string | null; fields: string[] };
 /** A scout as a view row: `usage` its own calls (cost in dollars, unrounded; null: unknown), `context` the tokens its session holds now. */
 export type ScoutRow = { id: string; concern: string; state: ScoutState | "interrupted"; usage: Usage | null; context: number | null };
 /** A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. */
-export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "base" | "contracts"> {
-  /** The ids of the waves it waits for (`queued` until every one is built: its tasks merged into its central branch), `[]` when none. */
+export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "isQueued" | "base" | "contracts"> {
+  /** The ids of its current upstream waves, also of other plans (`queued` until each is built: its tasks merged into its central branch), `[]` when none. An upstream without a wave stands in `detail` alone. */
   after: string[];
-  /** A started wave not final: the waves of `after` not merged, whose change its branch holds (`afterLook`); else []. */
+  /** A started wave not final: the ids of the upstream waves that still hold back its merge, also of other plans; else []. */
   stackedOn: string[];
   stage: WaveStage;
   /** Every stage active now (`activeStages`), several at once possible; `stage` is the stored one. */
   stages: string[];
   reason: WaveReason | null;
-  /** Why the wave is at its stage, when its last `stage` event says (`WaveFold.detail`); null otherwise. Added in factory/w2. */
+  /** Its open conflict; else what its links make it wait for, worded on each look; else why it is at its stage, when its last `stage` event says; null otherwise. */
   detail: string | null;
   running: boolean;
   interrupted: boolean;
   /**
-   * It builds with tasks that can never start while nothing else moves it (`stuckKeys`), or it is queued after a wave
-   * that was cancelled or removed (`afterLook`). A stuck wave rests (its runner does too); it is not interrupted.
+   * It builds with tasks that can never start while nothing else moves it (`stuckKeys`). A stuck wave rests (its runner
+   * does too); it is not interrupted. A queued wave is never stuck: behind a cancelled wave it waits.
    */
   stuck: boolean;
   /** The keys of its pending tasks that can never start (`unreachableKeys`), whatever its stage; the wave need not be `stuck`; absent in the answer of a release before it. */
@@ -556,7 +558,7 @@ export interface PlanSpecification {
   today: string[];
   requirements: string[];
   constraints: string[];
-  /** Brainstorm ids; a specification of the same plan here means: its wave waits for that one. */
+  /** Brainstorm ids of the records it comes from: origin only. What its wave waits for are the links of its goal. */
   from: string[];
 }
 /** What a plan's answers carry of its state besides the waves. */
@@ -599,16 +601,20 @@ export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
 export type WorkKind = "plan" | "wave" | "task";
 /**
  * draft: a plan the owner has not approved. parked: such a plan set aside by the owner.
- * waiting: starts by itself once every `after` link is fulfilled, or once what `waitingFor` names is there.
+ * waiting: starts by itself once every `after` link is fulfilled, or once what `waitingFor` names is there. Also a started
+ * wave whose tasks are done and which only its links keep from its review and merge.
  * ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
  * done: a landed plan, a merged wave, a merged task. cancelled: final without result.
  * stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
- * behind a dependency that is cancelled or stuck).
+ * behind a dependency that is cancelled, deleted or stuck).
  */
 export type WorkState = "draft" | "parked" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
-/** `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without one and for waves and tasks. */
+/**
+ * `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its merge).
+ * `reason`: the text stored with the link between the goals; null without one and for tasks.
+ */
 export type WorkLink = { id: string; reason: string | null; fulfilled: boolean };
-/** What the owner may do to the node now through `brainstorm.call` (contract plan-links). */
+/** What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it. */
 export type WorkAction = "approve" | "withdraw" | "edit_links" | "park" | "unpark";
 export type WorkNode = {
   kind: WorkKind;
@@ -623,7 +629,10 @@ export type WorkNode = {
   progress: { done: number; total: number } | null;
   /** The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task. */
   parent: string | null;
-  /** What it waits for, in stored order. */
+  /**
+   * What it waits for, in stored order. A plan names plans, a task tasks of its wave, a wave its upstream waves: also of
+   * other plans, and ones that are no node of this graph. An upstream without a wave stands in `why` alone.
+   */
   after: WorkLink[];
   /** Empty for waves and tasks. */
   actions: WorkAction[];

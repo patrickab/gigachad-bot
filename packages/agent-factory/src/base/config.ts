@@ -42,7 +42,7 @@ export interface FactoryConfig {
   gates: string[][];
   /**
    * In the merge queue, on the branch rebased onto the target, before the fast-forward: the tests. `gates` when unset.
-   * A wave runs them once on its rebased central branch after its review approved, a task outside a wave at its merge.
+   * A wave runs them once on its central branch, the target merged in, after its review approved, a task outside a wave at its merge.
    */
   merge_gates: string[][];
   /**

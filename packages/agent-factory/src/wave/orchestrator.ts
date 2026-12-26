@@ -73,6 +73,7 @@ import { CONTRACT_DIR, contractNote, contractsByStability, readContract } from "
 import { FactoryError, ifMissing, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
 import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
 import type { Json, JsonSchema, RunStep, StepDecision, TurnId } from "harness-bridge";
@@ -139,14 +140,18 @@ async function waveContractLines(fold: WaveFold & { plan: string }): Promise<str
   ];
 }
 
-/** Per wave this one comes after: its tag and every fact of the contracts it lists that this wave does not. */
-async function earlierContractsSection(fold: WaveFold & { plan: string }): Promise<string[]> {
+/**
+ * Per wave this one comes after: its tag and every fact of the contracts it lists, each read from that wave's own plan
+ * store, without those of the same store that this wave lists too.
+ */
+async function earlierContractsSection(fold: WaveFold & { plan: string }, earlierWaves: readonly WaveFold[]): Promise<string[]> {
   const ownContracts = fold.contracts ?? [];
   const sections = await Promise.all(
-    fold.after.map(async (id) => {
-      const earlier = (await readWave(id)).fold;
-      const names = contractsByStability(earlier.contracts ?? []).filter((name) => !ownContracts.includes(name));
-      const contracts = await Promise.all(names.map(async (name) => [`#### ${name}`, "", ...[...(await readContract(fold.plan, name, true))].map(([path, text]) => `##### ${path}\n\n${text}\n`)]));
+    earlierWaves.map(async (earlier) => {
+      const store = earlier.plan;
+      const listed = store === null ? [] : contractsByStability(earlier.contracts ?? []).map((name) => ({ store, name }));
+      const others = listed.filter(({ store, name }) => store !== fold.plan || !ownContracts.includes(name));
+      const contracts = await Promise.all(others.map(async ({ store, name }) => [`#### ${name}`, "", ...[...(await readContract(store, name, true))].map(([path, text]) => `##### ${path}\n\n${text}\n`)]));
       const facts = contracts.flat();
       return [`### ${earlier.tag}`, "", ...(facts.length === 0 ? ["(no contract beside yours)", ""] : facts)];
     }),
@@ -154,16 +159,21 @@ async function earlierContractsSection(fold: WaveFold & { plan: string }): Promi
   return sections.flat();
 }
 
+/** The waves of the upstreams, without those cancelled: what they agreed on holds for nobody. */
+function standingWaves(upstreams: readonly WaveUpstream[]): WaveFold[] {
+  return upstreams.flatMap(({ wave }) => (wave === null || wave.stage === "cancelled" ? [] : [wave]));
+}
+
 /**
  * What its branch holds of the waves it comes after not merged yet: their commits, or for a wave an earlier release started a
  * stack commit, which holds their change in its files, not in its history.
  */
-async function upstreamLines(fold: WaveFold): Promise<string[]> {
-  const earlierWaves = await Promise.all(fold.after.map(async (id) => (await readWave(id)).fold));
-  const notMerged = earlierWaves.filter((earlier) => earlier.stage !== "merged");
-  if (notMerged.length === 0) return [];
-  const tags = notMerged.map((earlier) => earlier.tag).join(", ");
-  if (!(await isOnStackCommit(fold))) {
+async function upstreamLines(fold: WaveFold, earlierWaves: readonly WaveFold[]): Promise<string[]> {
+  const isOnStack = await isOnStackCommit(fold);
+  const held = earlierWaves.filter((earlier) => earlier.repo === fold.repo && earlier.stage !== "merged" && (earlier.isBuilt || isOnStack));
+  if (held.length === 0) return [];
+  const tags = held.map((earlier) => earlier.tag).join(", ");
+  if (!isOnStack) {
     return [`Its central branch holds the commits of the waves ${tags}, not merged yet: what they still change, such as a review fix, is merged into it as it comes.`];
   }
   return [`Its central branch starts on a stack commit holding the changes of the waves ${tags}, not merged yet: their code is in its files, not in its history (git log shows one stack commit, none of their commits).`];
@@ -220,18 +230,19 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
         ? `The goal changed: write the tasks for what was added or changed (waves.add; waves.add with replaces for a task not done that no longer fits; tasks.update for a task of yours whose fields change; tasks.message for a started task the changed goal affects without changing its fields; contract_write for a contract that changes), add none for what the tasks cover already, then end the turn with ${ORCHESTRATION_DONE_TOOL}. ${startNowFirst}`
         : `The goal did not change: add the tasks the wave still lacks, from the code as it is now (waves.add), then end the turn with ${ORCHESTRATION_DONE_TOOL}. ${startNowFirst}`;
   const specifications = fold.specifications ?? [];
+  const earlierWaves = standingWaves(await waveUpstreams(fold));
   const header = [
     `# Wave ${fold.tag}: ${fold.title}`,
     "",
     `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: its index with files is in your system prompt, the full views of the directories your goal names follow the goal, map_read reads any other directory or file.`,
     ...(await waveContractLines(fold)),
-    ...(await upstreamLines(fold)),
+    ...(await upstreamLines(fold, earlierWaves)),
   ];
   const lines = (section: string[]): string => section.join("\n").trim();
   const context = await compose("orchestrator", {
     root: folder,
     planDocument: planDocument ?? `The store ${fold.plan} has no plan record.`,
-    earlierContracts: fold.after.length === 0 ? undefined : lines(await earlierContractsSection(fold)),
+    earlierContracts: earlierWaves.length === 0 ? undefined : lines(await earlierContractsSection(fold, earlierWaves)),
     ownContracts: lines(await contractsSection(fold)),
     header: lines(header),
     goal: fold.goal,

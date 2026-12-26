@@ -46,6 +46,20 @@ describe("ownChangeBase", () => {
     expect(await ownFiles(central)).toEqual(["own.txt"]);
   });
 
+  test("a source that also landed on the target leaves the branch's resolution in its change", async () => {
+    const { repo, central } = makeBranches();
+    commitOn(repo, "main", "shared.txt", "main\n");
+    merge(repo, "work", "main");
+    commitOn(repo, "up", "shared.txt", "up\n");
+    git(repo, "merge", "--quiet", "--no-commit", "-X", "theirs", "up");
+    git(repo, "commit", "--quiet", "--no-edit");
+    git(repo, "switch", "--quiet", "main");
+    git(repo, "merge", "--quiet", "--no-ff", "--no-edit", "-X", "ours", "up");
+    git(repo, "switch", "--quiet", "work");
+
+    expect(await ownFiles({ ...central, sources: [UPSTREAM] })).toEqual(["own.txt", "shared.txt"]);
+  });
+
   test("what an open source brought is not the branch's change", async () => {
     const { repo, central } = makeBranches();
     commitOn(repo, "up", "up.txt", "up\n");

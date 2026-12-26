@@ -13,7 +13,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { approveBranch, BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, REVIEWER, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { addGoal, approveBranch, BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
@@ -31,6 +31,7 @@ import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-ki
 import { readDiffText } from "../task/reviewer.ts";
 import * as merges from "../task/merge.ts";
 import * as reviews from "./review-each.ts";
+import { proofView, proveCentral } from "../central/central.ts";
 
 const agents = useInProcessAgents();
 const runners = useInProcessRunners();
@@ -112,6 +113,16 @@ describe("the wave runner", () => {
       const wave = await getWave();
       expect([wave.stage, runs(count), wave.gates.map((gate) => gate.phase)]).toEqual(["merged", 1, ["review"]]);
       expectLandedAsOne(repo, "init");
+    }, 30_000);
+
+    test("a wave that changes nothing on a target tip known green runs none", async () => {
+      const count = join(caseDir, "merge-gates");
+      const repo = await waveRepo(config(count));
+      git(repo, "branch", "--force", BRANCH, "main");
+      const proof = await proveCentral(repo, "main", git(repo, "rev-parse", "main"), null, process.env);
+      await until(async () => (await proofView(proof!)).state === "passed", 20_000);
+      await runWave(WAVE());
+      expect([(await getWave()).stage, runs(count)]).toEqual(["merged", 1]);
     }, 30_000);
 
     test("a rejected round runs none", async () => {
@@ -662,6 +673,33 @@ describe("the change the final review reads", () => {
     expect(diff).toContain("+resolved a");
   }, 30_000);
 });
+
+test("a wave is held until its upstream in another plan merged there; without the link it merges, its review showing the upstream's code it holds", async () => {
+  const [ownPlan, otherPlan] = ["p", "q"].map((name) => `${name}-${crypto.randomUUID().slice(0, 8)}`) as [string, string];
+  for (const name of [ownPlan, otherPlan]) mkdirSync(join(memoryStoreRoot(), "repo", name), { recursive: true });
+  const repo = await waveRepo(undefined, "done", {}, `repo/${ownPlan}`);
+  await appendPlanEvent(`repo/${ownPlan}`, { kind: "declared", repo, planName: ownPlan, branch: "main", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+  await (await openBrainstorm(repo)).logs.plan.add({ plan_name: ownPlan, approved: "no" }, "user");
+  const upstreamGoal = await addGoal(repo, otherPlan);
+  const goal = await addGoal(repo, ownPlan, [upstreamGoal]);
+  const upstream = await goalWave(repo, otherPlan, "w1", [upstreamGoal], { target: "main" });
+  await setBuilt(upstream);
+  await appendWaveEvent(WAVE(), { kind: "update", specifications: [goal] });
+
+  const running = runWave(WAVE());
+  await until(async () => (await readWave(WAVE())).fold.isBuilt);
+  const held = await getWave();
+  expect([held.stage, held.after, held.stackedOn]).toEqual(["building", [upstream], [upstream]]);
+  expect(held.detail).toContain(otherPlan);
+  const { specification } = (await openBrainstorm(repo)).logs;
+  await specification.edit(goal, { after: [] }, "user", (await specification.get(goal))!.seq);
+  await pokeWave(WAVE());
+  await running;
+
+  expect((await getWave()).stage).toBe("merged");
+  const diff = readDiffText(noted<{ diff: string }>("reviewed")[0]!.diff);
+  expect(diff).toContain(`${otherPlan}-w1.txt`);
+}, 60_000);
 
 describe("the merge takes the review folder as it is (invariant 2)", () => {
   test("a merge gate that rewrites a tracked file blocks it as dirty: the gated tree is not the one that would merge", async () => {

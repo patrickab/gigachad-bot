@@ -13,6 +13,7 @@ import { proofKind, proofsDir } from "../central/central.ts";
 import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
 import { runnerHolding } from "../task/core-test-kit.ts";
+import { waveUpstreams } from "../wave/wave-links.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
@@ -40,22 +41,23 @@ async function plannedRepo() {
   const { logs } = await openBrainstorm(repo, OWN_SESSION);
 
   /** An approved plan with one specification in `specificationRepo` ("": this repository); answers its record id. */
-  const plan = async (planName: string, record: { after?: string[]; approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string } = {}): Promise<string> => {
+  const plan = async (planName: string, record: { after?: string[]; approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
     await logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, requirements: ["REQ"], ...specification }, "user");
     return (await logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   };
-  /** A started plan, with a wave in `stage` unless null; answers its record id, store and wave. */
+  /** A started plan, with a wave in `stage` that serves its goal unless null; answers its record id, store, goal and wave. */
   const startedPlan = async (planName: string, stage: WaveStage | null) => {
     const id = await plan(planName);
+    const [goal] = await logs.specification.query((item) => item.plan_name === planName);
     const store = `${basename(repo)}/${planName}`;
     await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
     await logs.plan.edit(id, { factory_plans: [store] }, "factory", (await logs.plan.get(id))!.seq);
     const waveId = crypto.randomUUID();
     if (stage !== null) {
-      await createWave(declaration(waveId, { repo, plan: store, tag: `${planName}/w`, specifications: [] }));
+      await createWave(declaration(waveId, { repo, plan: store, tag: `${planName}/w`, specifications: [goal!.id] }));
       await appendWaveEvent(waveId, { kind: "stage", stage, reason: null });
     }
-    return { id, store, waveId };
+    return { id, store, goal: goal!.id, waveId };
   };
   const landedPlan = async (planName: string) => {
     const started = await startedPlan(planName, "merged");
@@ -77,37 +79,113 @@ test("only the due plans start, as their own session, and one failing start leav
   commit(failingRepo, "factory.yaml", "gates: []\n", "init");
   // Git keeps no branch `failing` beside `failing/part`: only creating the plan's central branch fails, no check before it.
   git(failingRepo, "branch", "failing/part");
-  await plan("failing", { after: [landed.id] }, { repo: failingRepo });
-  await plan("behind-landed", { after: [landed.id] });
-  await plan("behind-running", { after: [landed.id, running.id] });
+  await plan("failing", {}, { repo: failingRepo, after: [landed.goal] });
+  await plan("behind-landed", {}, { after: [landed.goal] });
+  await plan("behind-running", {}, { after: [landed.goal, running.goal] });
   await plan("draft", { approved: "no" });
   await plan("unlinked");
 
   const { due } = await startDuePlans(repo, {});
 
-  expect(due.map(({ plan: planName, declared }) => [planName, declared.length])).toEqual([["failing", 0], ["behind-landed", 1], ["unlinked", 1]]);
-  expect(due.map(({ error }) => error !== null)).toEqual([true, false, false]);
+  expect(due.map(({ plan: planName, declared }) => [planName, declared.length])).toEqual([["failing", 0], ["behind-landed", 1], ["behind-running", 1], ["unlinked", 1]]);
+  expect(due.map(({ error }) => error !== null)).toEqual([true, false, false, false]);
   const started = (await listWaves({ repo })).filter((wave) => wave.declaration.origin === OWN_SESSION);
-  expect(started.map((wave) => wave.declaration.plan).toSorted()).toEqual([`${basename(repo)}/behind-landed`, `${basename(repo)}/unlinked`]);
+  expect(started.map((wave) => wave.declaration.plan).toSorted()).toEqual(["behind-landed", "behind-running", "unlinked"].map((planName) => `${basename(repo)}/${planName}`));
   expect(await ownerNotes(landed.waveId)).toEqual([expect.stringContaining("(failing)")]);
 }, 30_000);
 
-test("a cancelled plan starts nothing behind it and is noted once over two runs at the same time and a later one", async () => {
-  const { repo, plan, startedPlan } = await plannedRepo();
-  const cancelled = await startedPlan("cancelled", "cancelled");
-  const waiting = await plan("waiting", { after: [cancelled.id] });
+test("two plans queued behind a third by plan links both start, their first waves queued behind its last ones", async () => {
+  const { repo, plan } = await plannedRepo();
+  const { logs } = await openBrainstorm(repo);
+  const goal = async (planName: string, after: string[]) => (await logs.specification.add({ plan_name: planName, title: "feat: last", requirements: ["REQ"], after }, "user")).id;
+  const third = await plan("third");
+  const lastOfThird = await goal("third", ["specification-1"]);
+  await plan("one", { after: [`${third}: its API`] });
+  const secondOfOne = await goal("one", ["specification-3"]);
+  await plan("two", { after: [third] });
 
-  const runs = [...(await Promise.all([startDuePlans(repo, {}), startDuePlans(repo, {})])), await startDuePlans(repo, {})];
+  const { due } = await startDuePlans(repo, {});
 
-  expect(runs).toEqual([{ due: [] }, { due: [] }, { due: [] }]);
-  expect(await listWaves({ repo })).toHaveLength(1);
-  expect(await ownerNotes(cancelled.waveId)).toEqual([expect.stringContaining(waiting)]);
+  expect(due.map(({ plan: planName, declared, error }) => [planName, declared.length, error])).toEqual([["third", 2, null], ["one", 2, null], ["two", 1, null]]);
+  const waves = await listWaves({ repo });
+  const upstreams = await Promise.all(waves.map(async ({ declaration: { specifications, isQueued }, fold }) => [specifications![0], isQueued ?? false, (await waveUpstreams(fold)).map(({ link }) => link)] as const));
+  expect(upstreams.toSorted(([first], [second]) => first!.localeCompare(second!))).toEqual([
+    ["specification-1", false, []],
+    [lastOfThird, true, [{ id: "specification-1", reason: null }]],
+    ["specification-3", true, [{ id: lastOfThird, reason: "its API" }]],
+    [secondOfOne, true, [{ id: "specification-3", reason: null }]],
+    ["specification-5", true, [{ id: lastOfThird, reason: null }]],
+  ]);
+}, 30_000);
+
+test("the sweep wakes a queued wave whose upstream is built, not one behind a wave at work", async () => {
+  const { repo, startedPlan } = await plannedRepo();
+  const { logs } = await openBrainstorm(repo);
+  const linkGoal = async (id: string, after: string) => logs.specification.edit(id, { after: [after] }, "user", (await logs.specification.get(id))!.seq);
+  const [built, atWork] = [await startedPlan("built", "building"), await startedPlan("at-work", "building")];
+  await appendWaveEvent(built.waveId, { kind: "stage", stage: "building", reason: null, built: true });
+  const [freed, held] = [await startedPlan("freed", "queued"), await startedPlan("held", "queued")];
+  await linkGoal(freed.goal, built.goal);
+  await linkGoal(held.goal, atWork.goal);
+
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    await startDuePlans(repo, {});
+    expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([freed.waveId]);
+  } finally {
+    pokeWave.mockRestore();
+  }
 });
 
-test("a due plan whose start is refused is noted once on the plan it waited for", async () => {
+test("a finished plan whose landing links held back is woken once its target holds the upstream", async () => {
+  const { repo, startedPlan } = await plannedRepo();
+  const { logs } = await openBrainstorm(repo);
+  const upstream = await startedPlan("upstream", "building");
+  const finished = await startedPlan("finished", "merged");
+  await logs.specification.edit(finished.goal, { after: [upstream.goal] }, "user", (await logs.specification.get(finished.goal))!.seq);
+
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    await startDuePlans(repo, {});
+    expect(pokeWave).not.toHaveBeenCalled();
+
+    const landed = git(repo, "rev-parse", "main");
+    await appendWaveEvent(upstream.waveId, { kind: "merge", from: "f".repeat(40), to: landed, ref: landed });
+    await appendWaveEvent(upstream.waveId, { kind: "stage", stage: "merged", reason: null });
+    await appendPlanEvent(upstream.store, { kind: "landed", target: "main", commit: landed });
+    await startDuePlans(repo, {});
+    expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([finished.waveId]);
+  } finally {
+    pokeWave.mockRestore();
+  }
+});
+
+test("a goal without a wave gets one once its upstream in another plan's repository merged", async () => {
+  const { repo, plan, startedPlan } = await plannedRepo();
+  const otherRepo = join(caseDir, "other-repo");
+  mkdirSync(otherRepo);
+  git(otherRepo, "init", "--quiet", "-b", "main");
+  commit(otherRepo, "factory.yaml", "gates: []\n", "init");
+  await callAction("repos.add", {}, { cwd: otherRepo });
+  const upstream = await startedPlan("upstream", "building");
+  await plan("dependent", {}, { repo: otherRepo, after: [upstream.goal] });
+
+  expect(await startDuePlans(repo, {})).toEqual({ due: [{ plan: "dependent", declared: [], error: null }] });
+  expect(await startDuePlans(repo, {})).toEqual({ due: [] });
+
+  git(repo, "branch", "upstream");
+  const merged = git(repo, "rev-parse", "main");
+  await appendWaveEvent(upstream.waveId, { kind: "merge", from: "f".repeat(40), to: merged, ref: merged });
+  await appendWaveEvent(upstream.waveId, { kind: "stage", stage: "merged", reason: null });
+  expect(await startDuePlans(repo, {})).toEqual({ due: [{ plan: "dependent", declared: ["dependent/specification-2"], error: null }] });
+  const [wave] = await listWaves({ repo: otherRepo });
+  expect(wave!.declaration.dependencies).toEqual([{ repo, commit: merged }]);
+}, 30_000);
+
+test("a due plan whose start is refused is noted once on the plan its goal links to", async () => {
   const { repo, plan, landedPlan } = await plannedRepo();
   const landed = await landedPlan("landed");
-  await plan("refused", { after: [landed.id] }, { title: "not conventional" });
+  await plan("refused", {}, { title: "not conventional", after: [landed.goal] });
 
   await startDuePlans(repo, {});
   await startDuePlans(repo, {});
@@ -239,6 +317,8 @@ test("an interrupted landing wakes the plan's last ended wave, and no wave of an
   await landedPlan("landed");
   await startedPlan("running", "building");
   const unmoved = await startedPlan("target-unmoved", "merged");
+  // Unfinished, so that only an interrupted landing could wake it.
+  await createWave(declaration(crypto.randomUUID(), { repo, plan: unmoved.store, tag: "target-unmoved/open", specifications: [] }));
   await intend(unmoved.store, git(repo, "commit-tree", "main^{tree}", "-m", "feat: never landed"));
   const landing = await startedPlan("still-landing", "merged");
   await intend(landing.store, landedCommit);

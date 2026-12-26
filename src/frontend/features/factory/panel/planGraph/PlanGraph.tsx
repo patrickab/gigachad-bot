@@ -2,7 +2,7 @@
 // - Holds the selection and where each plan's changes stand; what is open and the camera belong to the surface, which also
 //   brings a newly selected card into view
 // - Changes are kept per plan, not in the details: a plan's lock blocks a second change however often the selection moves, and
-//   a refusal or a new link typed so far is still there when the owner comes back to the card
+//   a refusal is still there when the owner comes back to the card
 // - Loaded only through ./LazyPlanGraph.ts; fills its parent's box
 "use client"
 
@@ -45,7 +45,7 @@ export function PlanGraph({
   useEffect(() => {
     if (selectedId !== null) lastSelectedId.current = selectedId
   }, [selectedId])
-  const { changeStateOf, change, updateChangeState } = usePlanChanges(changePlan, detailsRef)
+  const { changeStateOf, change } = usePlanChanges(changePlan, detailsRef)
   const factsById = useMemo(() => nodeFacts(work, graphNodes, decisionsByNodeId), [work, graphNodes, decisionsByNodeId])
   const nowMs = useNowMs(CLOCK_TICK_MS, work.nodes.some(({ state }) => state === "running"))
 
@@ -53,8 +53,7 @@ export function PlanGraph({
   const changeState = changeStateOf(selectedId)
   const details = node && (
     <PlanGraphDetails key={node.id} ref={detailsRef} work={work} node={node} factsById={factsById} nowMs={nowMs}
-      onSelect={setSelectedId} renderDecisions={renderDecisions} changeState={changeState}
-      change={(changes) => change(node.id, changes)} onNewLinkChange={(newLink) => updateChangeState(node.id, { newLink })} />
+      onSelect={setSelectedId} renderDecisions={renderDecisions} refusal={changeState.refusal} />
   )
   const actions = node && (
     <PlanActions node={node} isChanging={changeState.isChanging} onChange={(changes) => void change(node.id, changes)}
@@ -80,29 +79,27 @@ function selectButtonOf(cardId: string | null, diagram: HTMLElement): HTMLElemen
   return card?.querySelector<HTMLElement>("button[aria-pressed]") ?? null
 }
 
-const UNCHANGED: PlanChangeState = { isChanging: false, refusal: null, newLink: null }
+const UNCHANGED: PlanChangeState = { isChanging: false, refusal: null }
 
 /** Runs one change per plan at a time and keeps where each plan's changes stand. */
 function usePlanChanges(changePlan: PlanGraphProps["changePlan"], detailsRef: RefObject<HTMLElement | null>) {
   const [changeStates, setChangeStates] = useState<ReadonlyMap<string, PlanChangeState>>(new Map())
   const changeStateOf = (planId: string | null) => changeStates.get(planId ?? "") ?? UNCHANGED
-  const updateChangeState = (planId: string, fields: Partial<PlanChangeState>) =>
-    setChangeStates((states) => new Map(states).set(planId, { ...(states.get(planId) ?? UNCHANGED), ...fields }))
+  const setChangeState = (planId: string, changeState: PlanChangeState) =>
+    setChangeStates((states) => new Map(states).set(planId, changeState))
 
-  /** True once the factory accepted the change, false with its refusal kept. */
-  const change = async (planId: string, changes: PlanChanges): Promise<boolean> => {
-    if (changeStateOf(planId).isChanging) return false
+  /** Settles once the factory accepted the change or its refusal is kept. */
+  const change = async (planId: string, changes: PlanChanges): Promise<void> => {
+    if (changeStateOf(planId).isChanging) return
     // The pressed button is disabled now and would drop the focus, and Escape with it, out of the panel
     if (document.activeElement instanceof HTMLButtonElement) detailsRef.current?.focus({ preventScroll: true })
-    updateChangeState(planId, { isChanging: true, refusal: null })
+    setChangeState(planId, { isChanging: true, refusal: null })
     try {
       await changePlan(planId, changes)
-      updateChangeState(planId, { isChanging: false })
-      return true
+      setChangeState(planId, UNCHANGED)
     } catch (failure) {
-      updateChangeState(planId, { isChanging: false, refusal: describeError(failure) })
-      return false
+      setChangeState(planId, { isChanging: false, refusal: describeError(failure) })
     }
   }
-  return { changeStateOf, change, updateChangeState }
+  return { changeStateOf, change }
 }

@@ -106,7 +106,6 @@ export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet"
 
 export function waveState(view: WaveView): string {
   if (view.interrupted) return "interrupted";
-  if (view.stage === "queued" && view.stuck) return "queued: can never start";
   return view.stage;
 }
 

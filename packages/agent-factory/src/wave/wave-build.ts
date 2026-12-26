@@ -26,7 +26,8 @@
  */
 import { answerQuestion, relayChanges, ruleOn, runOrchestrator, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
-import { afterLook, isOnStackCommit, mergeWaitDetail } from "./wave-queue.ts";
+import { upstreamsHolding, upstreamText, type WaveUpstream } from "./wave-links.ts";
+import { isOnStackCommit } from "./wave-queue.ts";
 import { syncSources } from "./wave-sync.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
@@ -56,8 +57,9 @@ type TurnJob = () => Promise<boolean>;
  * One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves
  * it to `building`); tasks that can never start while nothing else runs make the runner rest (the stage's detail names
  * them, once); an orchestrating wave that awaits the supervisor's answer rests until `waves.message` answers it.
+ * `upstreams`: the wave's (`waveUpstreams`), read for this look.
  */
-export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf): Promise<Next> {
+export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], planDocumentOf: PlanDocumentOf): Promise<Next> {
   const { id, stage } = fold;
   const { states, views } = await waveTaskViews(fold);
   const move = async (to: WaveStage, reason: WaveReason | null, detail: string | null = null) => ((await moveStage(fold, stage, choice(to, reason, detail))) === null ? "again" : "rest");
@@ -77,7 +79,7 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf): Pro
   const reviewDeps = { ...reviewEachDeps, env, log: (text: string) => log(id, text) };
   const handedOver = await handOverVerdicts(fold, states, reviewDeps);
   if (typeof handedOver === "string") return move("blocked", "infra", handedOver);
-  const started = await startTasks(fold);
+  const started = await startTasks(fold, upstreams);
   if (typeof started !== "boolean") return move("blocked", started.reason, started.detail);
   // A stopping runner started what it could not stop; it judges nothing more.
   if (stopping) return "wait";
@@ -94,7 +96,7 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf): Pro
   if (isJobRunning()) return "wait";
   // The orchestrator's turn waits for the conflict's task.
   if (stage === "orchestrating") return openConflict(fold, states) === null ? "rest" : "wait";
-  if (readyForReview(fold, states)) return reviewWhenUpstreamsMerged(fold, states, move);
+  if (readyForReview(fold, states)) return reviewWhenUpstreamsMerged(fold, upstreams, states, move);
   const stuck = stuckKeys(fold, states);
   if (stuck.length === 0) return "wait";
   const detail = `${stuck.length === 1 ? "task" : "tasks"} ${stuck.join(", ")} can never start (a task waited for was cancelled or removed) and no task runs: waves.add (which drops them) or waves.cancel`;
@@ -118,26 +120,26 @@ async function sayWhileBuilding(id: string, detail: string): Promise<boolean> {
 }
 
 /**
- * A wave whose tasks are all final is built: it waits while a wave it comes after has not merged, then reviews, or blocks
- * for a conflict task that was cancelled. The event of the wait or the review says `built`, but for a wave on a stack commit:
+ * A wave whose tasks are all final is built: it waits while an upstream holds its merge back, then reviews, or blocks for a
+ * conflict task that was cancelled. The event of the wait or the review says `built`, but for a wave on a stack commit:
  * its branch copies changes of other waves, so what comes after it waits for its merge.
  */
-async function reviewWhenUpstreamsMerged(fold: WaveFold, states: TaskStates, move: (to: WaveStage, reason: WaveReason | null, detail?: string) => Promise<Next>): Promise<Next> {
+async function reviewWhenUpstreamsMerged(fold: WaveFold, upstreams: readonly WaveUpstream[], states: TaskStates, move: (to: WaveStage, reason: WaveReason | null, detail?: string) => Promise<Next>): Promise<Next> {
   const built = (await isOnStackCommit(fold)) ? {} : { built: true as const };
   // A task added or a conflict met since the look began: the next look builds it.
   const isUnchanged = (now: WaveFold) => now.stage === "building" && now.tasks.length === fold.tasks.length;
-  const { stackedOn } = await afterLook(fold);
-  if (stackedOn.length === 0) {
+  const holding = upstreamsHolding("merge", upstreams);
+  if (holding.length === 0) {
     const cancelledConflict = await cancelledConflictDetail(fold, states, (await readWave(fold.id)).events);
     if (cancelledConflict !== null) return move("blocked", "conflict", cancelledConflict);
     await moveStage(fold, "building", (now) => ({ to: isUnchanged(now) ? "reviewing" : "building", reason: null, detail: null, events: [], ...(isUnchanged(now) ? built : {}) }));
     return "again";
   }
-  const detail = mergeWaitDetail(stackedOn);
-  const isNews = (now: WaveFold) => now.detail !== detail || (built.built === true && !now.isBuilt);
-  const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) && isNews(now) ? [{ kind: "stage", stage: "building", reason: null, detail, ...built }] : null));
+  // A detail left from before would hide the wait, which the wave's view words itself.
+  const isNews = (now: WaveFold) => now.detail !== null || (built.built === true && !now.isBuilt);
+  const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) && isNews(now) ? [{ kind: "stage", stage: "building", reason: null, ...built }] : null));
   if (written === null) return "wait";
-  log(fold.id, detail);
+  log(fold.id, `its tasks are done; it waits for ${holding.map(upstreamText).join("; ")}`);
   return "again";
 }
 
@@ -146,7 +148,7 @@ async function reviewWhenUpstreamsMerged(fold: WaveFold, states: TaskStates, mov
  * conflict with a source became one, else the block of a building wave (a failed proof, a conflict in a protected file, a
  * failed launch); an orchestrating wave leaves these to `building`.
  */
-async function startTasks(fold: WaveFold): Promise<boolean | { reason: WaveReason; detail: string }> {
+async function startTasks(fold: WaveFold, upstreams: readonly WaveUpstream[]): Promise<boolean | { reason: WaveReason; detail: string }> {
   const { id } = fold;
   const isBuilding = fold.stage === "building";
   const gate = await proofGate(fold);
@@ -157,7 +159,7 @@ async function startTasks(fold: WaveFold): Promise<boolean | { reason: WaveReaso
     return false;
   }
   try {
-    if (await syncSources(fold, process.env)) return true;
+    if (await syncSources(fold, upstreams, process.env)) return true;
     const started = await startWaveTasks(id, process.env, stopped.signal);
     if (started.length > 0) log(id, `started ${started.join(", ")}`);
     return started.length > 0;

@@ -17,7 +17,8 @@ import { FactoryError, isBusy, short } from "../base/util.ts";
 import { waveCentral, waveFinal } from "./wave-record.ts";
 import { findWave, liveWaveRunners, listWaves, lockWave, readWave, removeWave, waveLockPath, waveRecords } from "./wave-store.ts";
 import { hasLandedWithWave, withTaskLock } from "./wave-task-steps.ts";
-import { removalBlockers, taskView } from "./wave-views.ts";
+import { removalBlockers } from "./wave-links.ts";
+import { taskView } from "./wave-views.ts";
 
 /** `waves.remove` removes a done task with its wave: it refuses only a running task or one waiting for its answer. */
 function requireRemovable(view: TaskView): void {
@@ -46,12 +47,8 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
     if ((await liveWaveRunners(id)).length > 0) throw await runnerRefusal(id);
     const removed = (await readWave(id)).fold;
     const { stage, branch, started } = removed;
-    const blockers = removalBlockers(removed, await listWaves({ scope: "open" }));
-    if (blockers.length > 0) {
-      const names = blockers.map((fold) => `${fold.tag} (${short(fold.id)}, ${fold.stage}, ${fold.started ? "started on its change" : "not started"})`).join(", ");
-      const one = blockers.length === 1;
-      throw new FactoryError("refused", `wave ${shown}: the ${one ? "wave" : "waves"} ${names} ${one ? "comes" : "come"} after it, cancel or remove ${one ? "that" : "those"} first`);
-    }
+    const blockers = await removalBlockers(removed, await listWaves({ scope: "open" }));
+    if (blockers.length > 0) throw new FactoryError("refused", `wave ${shown} cannot be removed: ${blockers.join("; ")}`);
     const records = await waveRecords(id);
     for (const record of records) {
       try {

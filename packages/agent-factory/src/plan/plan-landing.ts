@@ -3,6 +3,8 @@
  * lands on the target through `landCentral` and `followLanding` of `central/`; a fresh landing writes the plan's report,
  * appends its owner notes (`owner-notes.ts`), notes its card and runs the approval again (`plan-approval.ts`).
  * - However a call ends, a landed store starts the plans due since (`plan-due.ts`), outside the landing's lock
+ * - A landing the links of the plan's goals hold back (`requireUpstreamsHeld`, contract wave-links) is refused and
+ *   records nothing: no wave of the plan can end it. The plan stage asks the same before it lands (`plan-stage.ts`)
  * - A conflict with the target gets the same fix wave a sync gives it (`plan-fix-waves.ts`), without limit: each comes
  *   from a new commit. Once the wave of a commit ended without resolving it, the same conflict fails the landing
  * - Any other stop (worktree changes that do not apply, red proof or merge gate) declares the plan's fix wave
@@ -49,6 +51,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type SyncConflict } from "../central/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
+import { planUpstreams, upstreamsHolding, upstreamText } from "../wave/wave-links.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave } from "../wave/wave-declare.ts";
@@ -149,6 +152,14 @@ async function failLanding(plan: PlanState, why: string): Promise<never> {
   throw new FactoryError("failed", reason);
 }
 
+/** Throws `refused`, naming the waves, while links of the plan's goals hold its landing back. */
+async function requireUpstreamsHeld(plan: PlanState): Promise<void> {
+  const holding = upstreamsHolding("land", await planUpstreams(plan));
+  if (holding.length === 0) return;
+  const awaited = holding.map(upstreamText).join("; ");
+  throw new FactoryError("refused", `plans.finish: ${plan.plan} cannot land on ${plan.target} before what its goals link to: ${awaited}. It lands by itself after that; to land it without, remove the link`);
+}
+
 /**
  * Finishes an interrupted landing and nothing else, whatever waves came since; a sandbox call only answers its commit.
  * `alreadyLanded` when the target holds the central tip: an earlier caller landed it, nothing runs again. Else the
@@ -176,6 +187,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
     await appendPlanEvent(plan.plan, { kind: "landing_failed", reason });
     throw new FactoryError("refused", reason);
   }
+  if (!isLandedWith(plan, waves)) await requireUpstreamsHeld(plan);
 
   const { target } = plan;
   const landedTip = await git(runCommand, plan.repo, ["rev-parse", `refs/heads/${plan.branch}`]);
