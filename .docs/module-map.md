@@ -46,6 +46,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── .vscode/                                      Launch configuration for developers who open this repository in the Visual Studio Code editor.
 │   └── launch.json                               Debugger launch settings for Visual Studio Code: run the open test file, or a Streamlit app.
 ├── AGENTS.md                                     The rules every coding agent follows here: dev server, testing, packages, and which document to read when.
+├── CHANGELOG.md                                  Written on every merge: do not edit by hand.
 ├── CONTEXT.md                                    The project's glossary: what memory, sessions, branches and worktrees mean, and which words to avoid.
 ├── DECISIONS.md                                  Generated log of the decisions behind the agent factory, memory store and repository map, with their reasons.
 ├── PRODUCT.md                                    Product brief: who the app is for, what it should feel like, and the design principles its interface follows.
@@ -2374,6 +2375,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`.repomixignore`](map/.repomixignore.md)
 - [`.vscode/`](map/.vscode.md)
 - [`AGENTS.md`](map/AGENTS.md.md)
+- [`CHANGELOG.md`](map/CHANGELOG.md.md)
 - [`CONTEXT.md`](map/CONTEXT.md.md)
 - [`DECISIONS.md`](map/DECISIONS.md.md)
 - [`PRODUCT.md`](map/PRODUCT.md.md)

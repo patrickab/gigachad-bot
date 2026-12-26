@@ -1,0 +1,2599 @@
+<!-- Written on every merge: do not edit by hand. -->
+
+# 2026-12-26
+
+## feat(chat): smooth zoomable diagrams and a diagram prompt for agents
+
+*Interactive session*
+
+- Diagrams and mind maps in chats zoom and move as smoothly as the drawing canvas, and never get wider than the message
+- The wheel keeps scrolling the chat until you click into a diagram. Escape or a click outside gives it back, a double click shows the whole diagram
+- Small diagrams keep their natural size, large ones start fully visible, also in canvases and opened files
+- Agents in gigachad know that you see diagrams, and draw one when it explains more than text
+- Mind maps use the app's font
+
+<details><summary>What changed</summary>
+
+- One frame for both kinds of diagram: `components/diagram/PictureFrame.tsx`
+- The drawing canvas and the diagrams share their gestures: `hooks/useCameraGestures.ts`
+- The agents' prompt is `templates/thread/diagrams.md`, included by `roles/thread.role.md`
+
+</details>
+
+## fix(factory): no lost handoffs, no overwritten contracts, clearer answers
+
+*Brainstorm plan findings-factory*
+
+- A command that waits for processor cores says so at once and names what it waits for. Try `factory slot -- <command>` while a full check runs.
+- `factory slot --help` answers at once instead of waiting.
+- A message to a task that has not started is confirmed in one line instead of the whole wave listing.
+- Missing packages in a worktree are installed by factory/gates.sh or reported as a broken environment with the repair command. In the main checkout they are only reported.
+
+## docs(factory): architecture overview and a document per large feature
+
+*Factory task*
+
+## docs(factory): explain how planning with the wave graph works
+
+*Brainstorm plan stacked-plans*
+
+- How planning works is explained in one document, packages/agent-factory/.docs/planning.md, with a diagram and an example of two linked plans.
+
+## refactor(factory): directories central-worktree and wave-graph
+
+*Brainstorm plan stacked-plans*
+
+- refactor(factory): name the directory of central branches central-worktree
+- refactor(factory): keep the rules of links between goals in wave-graph
+- fix: the minor findings of wave stacked-plans/specification-255
+
+## feat(factory): the architect links across plans, an optional planner cuts links
+
+*Brainstorm plan stacked-plans*
+
+- You or a supervisor can have the links between open plans checked and reduced: ask a supervisor chat for the planner, or run `factory planner.start`. `factory planner.get` shows the latest run. Approved plans never wait for it.
+- The architect of a plan now also links the plan's goals to waves of other open plans, by what the code really needs. Changing the same files in different places is no longer a reason to wait.
+- Supervisors of plans the planner changed get one message with what changed and why, and can object or change it back.
+- The chat that started the planner is told how the run ended, including goals that contradict each other and are yours to decide.
+
+## feat(factory): read and change the graph of waves in one step
+
+*Brainstorm plan stacked-plans*
+
+- A supervisor can show the whole graph of a repository's open plans at once. To try it, ask a supervisor session for `graph.get`.
+- A supervisor can rearrange links and move goals that have not started to another plan in one step with reasons, and no notice of a cancelled wave appears. To try it, ask it to move a queued goal to another approved plan.
+
+## feat(factory): waves link to waves of any plan
+
+*Brainstorm plan stacked-plans*
+
+- An approved plan starts at once. A wave that needs a wave of another plan starts when that one is built, and the plan graph names the wave and plan it waits for.
+- Links between plans can no longer be edited in the plan graph. Links are set on specifications, to specifications of any plan, can be changed until the plan has landed, and take effect with the change.
+- Cancelling a wave no longer cancels the waves that build on it. They keep their work and wait, and their supervisor is told. The same holds when the specification they link to is deleted.
+- A plan lands on the branch it was approved from. In a gigachad session that is the branch the session lands on.
+
+## feat(factory): waves sync early and merge without false conflicts
+
+*Brainstorm plan stacked-plans*
+
+- The history of a target shows a wave or plan as one merge commit instead of one squashed commit. `git log --first-parent` shows one entry per wave; plain `git log` also lists the tasks' commits.
+- A wave starts as soon as the waves it comes after are built, and merges only once they have merged.
+- A conflict shows up as a task of the wave, or as a fix wave of the plan, as soon as a sync meets it instead of at the landing. Such fix waves do not use up the plan's limit of fix waves.
+- A wave or plan that changes no file still leaves a merge commit on its target.
+
+## feat(factory): supervisors, architects and the planner message each other by plan
+
+*Brainstorm plan stacked-plans*
+
+- Supervisors can agree directly: in a supervisor session, ask it to message the supervisor of another plan by the plan's name. The other session gets it as a factory notice and starts a turn, also when it is closed.
+
+## feat(zettelkasten): search notes by regex and edit their files directly
+
+*Interactive session*
+
+- Agents find zettelkasten notes with regex search: `#raft /databases` for tag and folder, `#raft|/databases` for either. The search field in the app takes the same syntax.
+- Agents change an existing note directly in its file, so a small edit no longer rewrites the whole note. Notes they edit are marked unread by themselves.
+- The notice that a session reads the main checkout no longer sits in your message: it is one thin row, shown once instead of with every message. Notices about a new worktree and conflicts look the same.
+
+<details><summary>What changed</summary>
+
+- `zettelkasten_search` answers `$ZK_ROOT/<folder>/<note>.md` paths; `zettelkasten_read` is gone
+- `ZK_ROOT` replaces `GIGACHAD_ZETTELKASTEN_DIR`; its default is set by `export_zk_root` in `deploy/lib.sh`, an environment file may name another folder
+- New Pi extension `genai-host/extensions/zettelkasten.ts` resolves `$ZK_ROOT` for the file tools
+- Workspace notices are injected context (`engine.add_context`); new column `thread_workspaces.told_reading`
+
+</details>
+
+## feat(ui): raise floating surfaces and flag unmerged workspaces
+
+*Interactive session*
+
+- Floating windows and dialogs now use the same surface level as the rest of the app, in the Store, usage dashboard, Memory window, project dashboard and confirmation dialogs too.
+- The Store detail pane and the usage dashboard blocks are set apart as inset tiles, with more readable faint text.
+- The composer no longer shows the "Worktree" label. "Read-only" still appears.
+- The branch icon is yellow for uncommitted or unmerged work, also for parked and merged workspaces, and its popover says which.
+
+## chore(factory): run mini on Haiku and add the cheap tier on DeepSeek
+
+*Interactive session*
+
+- Small factory tasks and scouts on the `mini` tier now run on Claude Haiku 5.5 instead of DeepSeek
+- Sorting zettelkasten notes and all model calls in previews stay on DeepSeek, now set as the `cheap` tier in `factory.yaml`
+
+## feat(sessions): ask before archiving or deleting unmerged work
+
+*Interactive session*
+
+- Archiving a session with unmerged changes now asks first, so work no longer slips out of view unnoticed
+- Deleting such a session asks too, and says that it cannot be restored
+- The changes stay on the session's branch either way; sessions without unmerged work are archived and deleted as before
+
+<details><summary>What changed</summary>
+
+- One shared question for the inbox, session picker, document chat and sidebar; the phone asks in its own sheet
+- The check reads the unmerged work freshly, waits 3 seconds at most and never blocks the action when it fails
+
+</details>
+
+## feat(zettelkasten): let agents write notes to browse, link and edit
+
+*Interactive session*
+
+- **Zettelkasten**: say "write a note about X to my zk" in a coding thread. The note is written in the background, and a link to it appears in the chat
+- **Read and organise notes** with the books icon at the top left of the sidebar: folders, search by words or `#tag`, unread dots, links between notes, a graph, and editing of a note with its YAML header
+- **New notes sort themselves**: a cheap model picks the folder and tags
+- **No more diffs in the chat**: when new changes are merged into a thread's branch or conflict with it, you see one line you can expand, on the phone too
+- **Open a thread's preview** with the eye icon in the message box
+
+<details><summary>What changed</summary>
+
+- Notes are Markdown files in `~/zettelkasten`, readable in Obsidian and Neovim
+- New tools `zettelkasten_search`, `zettelkasten_read` and `zettelkasten_write`, only for coding threads started in gigachad
+- A note lost to a restart of gigachad is reported at the next start
+- New factory tier `cheap`, by default `mistral/deepseek-v4-1-flash-1017`. It is not set in `factory.yaml` yet, and no factory agent uses it
+- `rfm` is understood as short for review, fix & merge
+
+</details>
+
+## feat(inbox): keep sessions with unmerged work under Recent
+
+*Interactive session*
+
+- Sessions with unmerged work stay under "Recent" until the work is merged or you archive them, also after their worktree was released
+- This includes edits made while a merge was running, which the merge left on the branch
+- A small branch icon marks these sessions in the inbox
+- A supervisor whose waves run and merge at once now changes colour on every pulse: one blue, one yellow
+
+<details><summary>What changed</summary>
+
+- New route `GET /api/threads/unmerged`: the threads whose workspace holds uncommitted files or work its target branch lacks
+- Work that landed as one squashed commit counts as merged; a conflict with the target or a git failure counts as unmerged
+- A branch renamed through the factory is stored for its session when the workspace is read
+- The inbox reads the unmerged sessions every 30 seconds while the page is visible
+
+</details>
+
+## refactor: gigachad's intercom is a message pool of all sessions
+
+*Brainstorm plan message-pools*
+
+- Messages between sessions through the intercom survive a restart of genai-host. To try it: let one agent thread send another a message; the second wakes with the whole text and the sender.
+- A terminal Pi confirms the intercom messages it received; until then they stay stored and are offered again. Reload running terminal Pis once after the update, or they get no intercom messages.
+- A message to a session that was deleted before it arrived goes back to its sender, who is told that it never arrived.
+
+## feat: message pools in harness-bridge let agents talk to each other
+
+*Brainstorm plan message-pools*
+
+- feat(harness-bridge): define the types of message pools
+- feat(harness-bridge): an injected context with a key is given exactly once
+- feat(harness-bridge): keep the messages of message pools on disk
+- feat(harness-bridge): sessions the engine does not run receive and confirm pool messages
+- feat(harness-bridge): deliver pool messages once and return those that cannot arrive
+- feat(harness-bridge): agents list, message, ask and answer through one pool tool
+- feat(harness-bridge): message pools let agents of any harness talk to each other
+
+## fix(tests): the factory release finds the test run folder helper
+
+*Factory task*
+
+## fix(workbench): closing a document takes its top bar controls along
+
+*Interactive session*
+
+- Closing a workbench document's window now also removes its controls from the top bar
+- Click the file in the sidebar to bring the document back, including text you had not saved in Neovim
+- A document closed with `:q` comes back with a working editor
+
+<details><summary>What changed</summary>
+
+- A closed document stays mounted in its tab; opening its file, or another file of the same LaTeX project, returns it to the tab
+- `:q` starts a fresh Neovim session behind the closed window
+- The separate "Show document" button is gone
+
+</details>
+
+## feat(ui): pulse the branch icon while a review or merge runs
+
+*Interactive session*
+
+- The branch icon next to the message field pulses yellow while a review or merge runs or is scheduled. It stays a steady yellow when the worktree only has uncommitted changes, and red after a conflict or failed merge.
+
+## fix(tests): test runs leave nothing behind in /tmp
+
+*Factory task*
+
+## feat(ui): live supervisor status and sidebar that follows disk changes
+
+*Interactive session*
+
+- A supervisor session shows as running in the inbox while its factory waves work, even when the session itself is idle.
+- Its dot pulses yellow while a wave is reviewed or merged, and changes gradually between blue and yellow when waves run and merge at once.
+- The sidebar's changed files follow edits, new and deleted files, commits and branch switches by themselves, usually within a second.
+
+<details><summary>What changed</summary>
+
+- The rows of the factory's wave list name the session that declared the wave (`origin`).
+- The backend watches the folders of the shown git checkouts that git does not ignore, and only while the page is visible. It tries again after a failure, rests between looks and leaves out checkouts with more than 5,000 folders.
+- A change in one checkout reads only that checkout's git status and worktrees again.
+- The end-to-end scenarios of the agent factory share Pi's compiled plugin files and start fewer programs, which makes them cheaper for releases.
+- The test for hung check runs no longer fails now and then under load.
+- Eight repeated test cases of the check script were removed. One runner now covers what is the same for all three.
+
+</details>
+
+## feat(previews): fill test apps and give previews their own engine and C4
+
+*Interactive session*
+
+- Agents that check gigachad's interface now get an app that already holds a small repository, a document and a chat
+- Chats that agents start in such a test app no longer appear among yours and are deleted with it
+- Architecture diagrams in a preview use the previewed code instead of the main checkout's
+
+<details><summary>What changed</summary>
+
+- `factory.yaml`: previews start their own C4 service and, except live previews of worktrees, their own Pi engine (`GIGACHAD_ENGINE_DIR`)
+- `factory.yaml`: claiming the app `main` runs `factory/preview_seed.py`
+
+</details>
+
+## fix(previews): agents can carry out UI checks in a claimed app
+
+*Brainstorm plan findings-ui-checks*
+
+- Once the factory.yaml lines are in, agent sessions started for UI checks in a claimed app no longer appear in your session lists and are gone after the release. Sessions already left there are not removed.
+
+## feat(store): browse and install agents, skills and connectors from trusted sources
+
+*Brainstorm plan agent-library*
+
+- Settings > Store now has the tabs Agents, Skills, Connectors and Pi packages. Search, pick an entry to see what it contains and where it comes from, then install, update or remove it.
+- An installed agent can be chosen in the message box of a new thread in a folder.
+- Connectors start with a hand-picked list of 25 servers that vendors run themselves, such as Notion, Linear and GitHub. Others can be added by their address, or found with the filter MCP registry, which is marked as not curated. An installed connector can be signed in to right there.
+
+## feat(harness-bridge): MCP connectors by name, with sign-in
+
+*Brainstorm plan agent-library*
+
+- Where an agent reports a connector that is not signed in, you can sign in right there: in the agent picker of a new session, in the popover of a running thread's agent label, and on the phone in the agent choice of a new session and in a session's menu
+- Agents can use the connectors they name. To try it, sign in to an installed connector and start a thread with an agent that names it; the agent finds the connector's tools by searching for them
+
+## feat(composer): choose the agent of a new thread
+
+*Brainstorm plan agent-library*
+
+- The composer of a new thread shows the pickers in the order agent, project, branch, host. To try it, open a new tab and pick a project; on the phone, open the new-session screen.
+- The agent picker lists `Coding` and your agents with name and description. Your own agents are files in ~/.os/chezmoi/dot_agents/agents/. That folder did not exist when the wave was planned, so until you add one only `Coding` is offered.
+- Every coding thread names its agent: on the desktop in the composer's row, on the phone in the session menu. A chosen agent also shows what does not work for it at the moment. The chat beside a document names none.
+
+## feat(login): one general sign-in for everything that needs a login
+
+*Brainstorm plan agent-library*
+
+- Model picker, Manage models, From Pi: shows which model providers are signed in, also those without models for chats. Open a provider to sign in again or sign out, or use 'Sign in to a provider' to find a further one. It works with a key, the browser or a device code, also from another machine's browser.
+- Sidebar, usage section, Anthropic, 'Add account': opens the same sign-in dialog, with a link to open or copy and a field for the code. Listing, switching and removing accounts work as before.
+
+## feat(harness-bridge): install agents, plugin bundles and skills from outside formats
+
+*Brainstorm plan agent-library*
+
+- Once the wave is merged, installed Claude agents and plugin bundles are offered as agents, with the fields of agents, commands and bundles that have no effect named. Installing them from the interface comes with the store.
+
+## feat(harness-bridge): one general agent definition with optional layers
+
+*Brainstorm plan agent-library*
+
+- You can define your own agent: put a Markdown file with name, description and optional prompts, tools and skills into ~/.os/chezmoi/dot_agents/agents/. An edit reaches running threads with their next turn.
+- A thread can be started with such an agent only through the API for now (POST /api/threads with `agent`, for example `own:reviewer`). The picker in the composer comes with specification-235.
+
+## feat(settings): one store window, with Pi packages as its first tab
+
+*Brainstorm plan agent-library*
+
+- Settings now has a row `Store` instead of `Pi packages`. It opens the new store window, which shows Pi packages with everything the old window did. To try it: open Settings, then Store.
+
+## feat(previews): run every preview model request on the mini tier
+
+*Interactive session*
+
+- Previews always answer with DeepSeek V4.1 Flash, whatever model is picked in the page, so trying things out no longer uses up your Claude limit
+- Older chats switch to it with their next message in a preview
+- Your normal gigachad keeps all its models
+
+<details><summary>What changed</summary>
+
+- The mini tier in `factory.yaml` is `mistral/deepseek-v4-1-flash-1017`; previews take their model from it, so it is defined once
+- Scouts on the mini tier run on DeepSeek too
+- genai-host moves a thread made before the pin to the pinned model before its process starts
+
+</details>
+
+## feat(ui): show uncommitted worktree changes in yellow
+
+*Interactive session*
+
+- The worktree icon in the composer turns yellow while the worktree holds uncommitted changes. Red for conflicts and failed merges still comes first
+- Its popover also says "Uncommitted changes in the worktree"
+
+<details><summary>What changed</summary>
+
+- The backend reads `git status` each time the page asks for a thread's workspace and answers `has_uncommitted_changes`; ignored files do not count
+
+</details>
+
+## test: end terminal sockets cleanly and reserve preview test ports
+
+*Interactive session*
+
+- Two groups of tests no longer fail at random, so fewer checks have to be repeated
+
+<details><summary>What changed</summary>
+
+- The terminal test ends its connection cleanly before it leaves: 0 of 800 repeats failed, 57 of 800 before
+- The preview tests take their ports from a range the system does not hand to other programs, through one shared helper
+
+</details>
+
+## perf(tests): run the frontend first and share workers in full runs
+
+*Interactive session*
+
+- Complete test runs use about 15 % less CPU and finish about 10 % sooner
+- A test run that hangs no longer blocks all other runs: it is stopped after 30 minutes, frees its cores and says which suite hung
+- One flaky wave test is fixed
+
+<details><summary>What changed</summary>
+
+- In a complete run the Python tests and the packages start after the frontend, and the suites share the booked cores as workers instead of each starting that many. Small checks are unchanged
+- Measured with complete runs in turn: about 1,200 to 1,010 CPU seconds, 123 to 109 s
+- `factory/gates.sh` ends steps that take longer than 30 minutes as a broken environment (exit 75), without counting the wait for cores, and keeps their logs
+- `actions-waves.test.ts` sends its message while the receiving process is still alive
+
+</details>
+
+## feat(diff): ask and comment on diffs and plans, files in the sidebar
+
+*Interactive session*
+
+- Select code in a factory task's changes to ask about it or comment on it: an agent answers at the passage, comments go to the task's coder
+- Ask and Comment also work on plans, specifications and ideas in the Factory panel beside a chat
+- While a diff is open, the left sidebar shows its changed files, with a filter and the number of changed lines. Your navigation comes back when you leave the diff
+- Chats can report friction as a finding
+
+<details><summary>What changed</summary>
+
+- `SidebarTakeover` lets a view fill the app's sidebar for a while, the navigation returns afterwards
+- `POST /api/factory/tasks/{id}/questions` starts a hidden read-only agent in the task's folder
+- `PassageActions` replaces `SelectionBubble`, selections grow to whole words
+- A chat's answers mark only comments made on a reply
+- `categories_findings` in `factory.yaml` lists the categories of findings
+
+</details>
+
+## feat(threads): load whole threads in the background after opening
+
+*Interactive session*
+
+- Threads still open with their newest part, then the rest loads in the background, so you can scroll through the whole thread without waiting
+- On the phone, older messages appear by themselves as you scroll up
+- Thread updates are no longer lost when a connection falls far behind, for example after a long disconnect from a busy thread
+- Notices about changes merged into an agent's work show as one line instead of a full diff in the chat; click it for the details
+
+<details><summary>What changed</summary>
+
+- The rest of a thread is read in one request a second after opening, and only while the thread is shown and the app is visible. This replaces the read-ahead of single pages
+- The longest threads transfer about 3 MB more after they are on screen, usual threads about 0.3 MB
+- genai-host waits for a slow websocket to drain instead of letting messages drop past 16 MiB
+- The chat has its own display for `factory-sync` messages
+
+</details>
+
+## fix: resolve the conflict of master merged into monorepo-restructuring
+
+*Brainstorm plan monorepo-restructuring*
+
+- fix: resolve the conflict of master merged into monorepo-restructuring
+- fix: the open minor findings of plan monorepo-restructuring
+
+## refactor: split the Python code into packages with their own tests
+
+*Brainstorm plan monorepo-restructuring*
+
+- PDF extraction and deep research run in an environment of their own. After landing, restart the development stack once, which installs it in the background, or run `uv sync --locked --project src/heavy_jobs` in the main checkout. Production deploys install it themselves. A failed installation is reported and does not stop the deploy.
+- While that environment is missing or outdated, deep research and a PDF sent with a chat message show an error that names the install command. The open PDF view shows a short error in its toolbar; hover over it, or ask about selected text, to see the command. After installing, the next attempt works without a restart.
+- A failed deep research run shows the last line of its error in the chat, for example `RuntimeError: no model answered`.
+
+## refactor: bring the frontend into the shared workspace
+
+*Brainstorm plan monorepo-restructuring*
+
+- build(c4): the diagram service joins the Bun workspace
+- chore(frontend): try src/frontend as a member of the Bun workspace
+- refactor(factory): the factory's desktop screens live in one folder
+- docs: say why the frontend stays outside the Bun workspace
+
+## refactor: define the package boundaries and check them automatically
+
+*Brainstorm plan monorepo-restructuring*
+
+- refactor(threads): store a workspace's waiting merges in one module of their own
+- feat(gates): judge imports by a list of packages with public interfaces
+- refactor(threads): reach genai-host from the engine client through a public function
+- refactor(workbench): turn the workbench and prompts folders of src/lib into plain modules
+- build(python): give src/lib a list of packages with public interfaces and allowed imports
+
+## perf(tests): cut waits and needless processes from the slow test suites
+
+*Interactive session*
+
+- Complete test runs finish sooner: about 115 s instead of 136 s, together with the earlier frontend change
+- A wave test that often failed for no reason (`release-starts`) is stable
+- No protection was removed: the slow tests lost waiting time and needless processes, not checks
+
+<details><summary>What changed</summary>
+
+- The largest Python test file is split in two, so both halves run at the same time
+- Python files are compiled once per fresh checkout instead of once per worker
+- memory-store's test files share three workers
+- agent-factory tests wait for events instead of fixed pauses, and run some helper programs in the test process
+- The check whether a preview still runs no longer scans every process of the machine first
+
+</details>
+
+## feat: chats report findings, and the Findings panel shows the important ones first
+
+*Brainstorm plan report-finding*
+
+- The Findings panel shows critical findings first, then high ones, each with its explanation. Medium ones and those the explainer closed are folded behind one line with their number. Open the Findings panel of any agent session to see it.
+- Findings can be fixed or dismissed one by one, as a group or all at once. Fix writes them into the chat's message box and sends nothing by itself. A dismissal can be undone.
+- The Clean up button has an agent check all open findings of the repository. Findings the explainer closed are listed with their reason and can be reopened.
+- The panel's numbers per category highlight a category when more than half of its reported findings were dismissed or turned out not to be real.
+- Coding chats can report findings themselves with the tool report_finding, in the categories the repository sets in factory.yaml. A new report also starts the explainer.
+
+## feat: an explainer turns critical and high findings into a readable problem with solutions
+
+*Brainstorm plan report-finding*
+
+- Critical and high findings that agents report get a plain explanation with solutions and a recommendation by themselves. Findings that are not real, or not worth their complexity, are closed with a reason.
+- The tier of the explainer can be set in factory.yaml under settings.roles.explainer. The default is big.
+- Findings the explainer closed stay in the log with their reason and can be reopened with `memory-store exploration reopen <exploration> <finding id>`. The explainer never closes a reopened one again.
+- A clean-up over all open findings can be started with the factory action explainers.cleanUp, which takes the repository's folder as `repo`. The button for it comes with specification-251.
+- `repo-map populate --explore` has its findings checked and explained by explainers instead of judges. `--only explain` runs that step alone.
+
+## feat: report_finding replaces feedback as the one tool for what an agent notices
+
+*Brainstorm plan report-finding*
+
+- Factory agents now report what they notice as findings with evidence. The Findings panel of the chat a plan came from shows them in the exploration named reported.
+- The old feedback records can be imported as findings of category friction and impact medium: in packages/agent-factory, bun scripts/import-feedback.ts, with --dry-run to only see the numbers. It is tried on a copy first, whose folder MEMORY_STORE_ROOT names; the supervisor then runs it on the live data. Running it again imports only new records.
+- A repository can set its own categories with the key categories_findings in factory.yaml, read from its default branch. Without it, security, data-loss, performance and, for factory agents, friction hold.
+
+## perf(threads): read older pages ahead and pace the live browser
+
+*Interactive session*
+
+- Scrolling back through a long agent thread is quick again: the next older messages load while you scroll up
+- Watching an agent's live browser uses 50 to 75% less data on a fast connection; when you take control it runs at full speed
+- The live browser picture pauses while its window is hidden and shows the current page when you return
+
+<details><summary>What changed</summary>
+
+- `liveThread.readAhead` holds at most one older transcript page and starts only when the reader scrolls up
+- The live browser asks for at most 15 frames per second unless you hold control, and withholds its frame ack while the page is hidden
+- New client message `gigachad.resume` on the browser stream: genai-host lets a quiet stream go on when its viewer returns
+- Measured on a 12,981-item thread on the phone view: 73 ms per step back instead of 687 ms
+
+</details>
+
+## fix: repair the full gates after 6352462a
+
+*Factory task*
+
+## test(frontend): share test workers between files
+
+*Interactive session*
+
+- The frontend tests need about 70% less CPU and finish in less than half the time: about 104 instead of 367 CPU-seconds and 18 instead of 50 seconds with 8 workers
+- All tests are still there, and each test file still starts with fresh app code, its own mocks and a clean page
+
+<details><summary>What changed</summary>
+
+- Test files share worker processes, so jsdom, React and other libraries are loaded once per worker instead of once per file
+- `src/frontend/vitest.runner.ts` undoes what a test file changes on globals, browser classes, listeners, timers and the page
+- A test file that changes a global for good, or whose clean-up fails, now fails by name
+- `vitest --isolate` still runs each file in its own worker, to check whether sharing causes a failure
+
+</details>
+
+## fix: miss no thread event, keep the thread list current and snapshot nested repositories
+
+*Brainstorm plan judged-leftovers-core*
+
+- finding-231: opening a session while its agent works shows every event. To try it, open a running session from the list and compare it with the same session after a page reload.
+- finding-471: after the engine connection was lost, for example by a redeploy while agents run, sessions that finished meanwhile no longer stay shown as running. The list updates without a reload.
+- finding-572: an agent can claim the running app for a worktree that contains another git repository. The nested repository is left out of the app's files.
+
+## fix: resolve the conflict of master merged into one-owner-core
+
+*Brainstorm plan one-owner-core*
+
+- fix: resolve the conflict of master merged into one-owner-core
+
+## refactor(services): one owner for each duplicated or mixed concern in backend, services and memory-store
+
+*Brainstorm plan one-owner-core*
+
+- No visible change is intended in the app. Loading the code that connects to the Pi engine takes about 9 ms instead of 31 ms; how much faster a whole factory command gets was not measured
+
+## refactor(factory): one owner for each duplicated or mixed concern in the factory
+
+*Brainstorm plan one-owner-core*
+
+- refactor(agent-factory): start and record every agent thread in one module
+- refactor(agent-factory): have the wave and architect runners call typed functions
+- refactor(agent-factory): declare the keys of factory.yaml in one table
+- refactor(agent-factory): move the insights card to the statistics
+- refactor(agent-factory): build a coder's map context in one place
+- refactor(agent-factory): answer a wave's unreachable tasks once
+- refactor(agent-factory): decide a workspace's actions and view in one place
+- refactor(agent-factory): name the release of a path in one place
+- refactor(agent-factory): name the values handed to agents in one table
+- test(agent-factory): split the shared test kit by what it depends on
+- fix(agent-factory): keep the guidance in a workspace card's next row
+- fix: findings of the wave's review round 1
+
+## perf(gates): skip suites that already passed on the same inputs
+
+*Interactive session*
+
+- Full test runs skip suites that already passed on exactly the same files, so waves and merges repeat less work. In a replay of 372 past runs this saved about 20% of their CPU.
+
+<details><summary>What changed</summary>
+
+- `merge_gates` runs `factory/gates.sh --reuse`
+- A kept pass only counts for the same installed Python packages, and never when tests skipped because the database or the C4 packages were missing
+- A kept pass of the Python suite only counts while no code outside the desktop app changed, because some of its tests read agent-factory and frontend files
+- Changes to exploration logs no longer start any test suite
+
+</details>
+
+## feat(browser): show agents the page after a failed browser command
+
+*Interactive session*
+
+- When an agent's click or input in the browser fails, it now sees what is on the page and can go on from there, instead of guessing again
+- Factory agents without a running app are told how to get one
+- The canvas's colour swatches have names for screen readers and agents
+
+<details><summary>What changed</summary>
+
+- A shared helper adds a fresh page snapshot to failed element commands, for chats and factory agents
+- A lint rule refuses new buttons without a name
+
+</details>
+
+## fix(factory): make debugging a failing test fast and report an agent stuck in it
+
+*Brainstorm plan debug-loops*
+
+- `factory/gates.sh FILE::CASE` runs one case of a bun or vitest file, `--timeout SECONDS` shortens the limit per test, and a failed named test is not run again until a file changes; `--again` forces it.
+- When a coder fails the same slow test three times in a row, the wave's orchestrator is told; for a task without an orchestrator the supervisor session is.
+
+## perf(factory): build plan trees only when their cards are open
+
+*Interactive session*
+
+- The Factory panel's Plans list updates with much shorter hitches: finished plans in closed sections no longer cost anything
+
+<details><summary>What changed</summary>
+
+- A plan's tree, chain and agents are built only when its card is open: about 90 ms per update before, under 20 ms now
+
+</details>
+
+## feat(claude-accounts): switch Pi's Claude account in the sidebar
+
+*Interactive session*
+
+- Switch between your Claude subscriptions in the sidebar: **Usage** → **anthropic** lists your accounts, and a click makes one active for Pi on all hosts
+- Add another account there with **Add account**: sign in on claude.ai and paste the code. **Copy link** helps to open it in a private window
+- A failed sign-in now tells you why
+- Links opened from a preview panel no longer end in "refused to connect" on sites such as claude.ai
+
+<details><summary>What changed</summary>
+
+- Accounts not in use are kept in Pi's `auth.json` as `anthropic@<name>` and shared with the other hosts, but only renewed when you switch to them
+- The latest switch decides the active account on every host, also on one that was off meanwhile. Of each account the login that ends last is kept
+- A switch whose login cannot be renewed puts the previous account back
+- New database columns `login_changes.chosen_at` and `login_changes.account`; the logins themselves stay out of the database
+- Normal chats use OMP's own login and do not follow the switch
+- Preview frames allow the tabs they open to leave the sandbox
+
+</details>
+
+## perf(factory): reload plans without what hangs under ended ones
+
+*Interactive session*
+
+- The Factory panel no longer reloads everything while Plans is open: about 1.2 MB instead of 7.4 MB per update, so the regular freezes get much shorter
+- When a document cannot be attached to a chat, your comments stay in the comment bar with the reason instead of going to the document's old chat. Send tries again
+
+<details><summary>What changed</summary>
+
+- `brainstorm.get` takes `held` and leaves out what hangs under ended plans when the page already holds it
+- The page falls back to the whole answer with a factory release that does not know `held`
+
+</details>
+
+## feat(frontend): pin sessions to the sidebar inbox with Ctrl+P
+
+*Interactive session*
+
+- Ctrl+P pins or unpins the current session. A pinned one stays in the sidebar's inbox until you unpin it.
+- Pinned sessions carry a pin icon in the inbox and the Alt+A panel.
+- In the Alt+A panel, Ctrl+P pins the highlighted session.
+
+## feat(latex): write LaTeX from any chat and snap the document in
+
+*Interactive session*
+
+- Write a LaTeX document from any chat: ask for it, name an example by its path, then use **Open in workbench** on the file
+- Snap a document beside a chat to attach it: your comments go to that chat, and the chat appears in the document's history
+- LaTeX titles are short topics now, with an optional subtitle; speaker notes are written only when you ask
+- Markdown and LaTeX files opened from the sidebar get their own tab instead of replacing the agent chat in front
+
+<details><summary>What changed</summary>
+
+- One LaTeX guide, `skills/gigachad-latex/SKILL.md`, serves ordinary and workbench chats
+- A chat a document is attached to learns its path with the next message, wherever that is typed
+- A rebuild leaves an unchanged PDF untouched
+- File links in answers understand paths that start with `~/`
+
+</details>
+
+## refactor(factory): harness-bridge is the only way to run an agent
+
+*Brainstorm plan factory-only-bridge*
+
+- Every factory agent runs as a thread of the engine service gigachad already uses; nothing has to be set in agents.yaml.
+- To go back to agents as Pi processes for a short time: `bun src/release.ts rollback <repo>` in packages/agent-factory, as long as the release with Pi processes is still the previous one.
+- To go back for good, land a revert of the deletion on master. This wave lands as one commit, so do not revert that commit whole: make the revert from the single changes, which are kept under refs/factory/waves/factory-only-bridge-specification-210-8fd2da7a once the wave has landed, newest first: c07b4674 (the package no longer depends on Pi's schema package), 18a73610 (the core names no Pi package), 070b939d (the documents), c4772ab8 (nothing outside the factory's source names the direct Pi way), then 30859d91 (agents run only as engine threads, the deletion itself). This revert has not been tried. Later changes of this wave touch some of the same files and should stay, so expect conflicts: the fix 'what a run on the final code shows', the merge with the plan's newer work and the fixes of the minor findings.
+- Factory agents do not appear in your session lists on desktop or phone; you read them in the factory's views. Sessions you start yourself stay listed, also those that use /factory start.
+- When the engine service or an agent's process is lost while a wave builds, the wave blocks and names the engine as the reason, and waves.retry continues its coders and its orchestrator where they were. Before, only the task blocked with a general agent error and waves.retry was refused.
+
+## perf(app): load and transfer less for threads, files and canvases
+
+*Interactive session*
+
+- Pages, threads, folders and canvases load with far less data: the phone's first load is about 80% smaller, and long agent threads open with their newest part first.
+- Older messages load as you scroll up or search, and long tool outputs load in full when you open them.
+- Folders load as you open them, usually without a wait, and the phone's file search now runs on the host.
+- Plots are stored once instead of inside every chat, and image previews are small versions of the picture.
+- Reload open windows and the desktop app once, otherwise new plots can be missing there.
+
+<details><summary>What changed</summary>
+
+- Transcript paging: `GET /api/threads/{id}/items` takes `before`, `since` and `whole`; shortened tool outputs are read through `/tool-outputs/{callId}`.
+- The thread socket compresses with a 32 KB window.
+- `GET /api/fileroots/tree?shallow=true` lists only open folders and one level ahead; `GET /api/fileroots/search` ranks files on the host from a cached listing.
+- The thread list re-reads only the threads that changed.
+- The markdown renderer, KaTeX, the block editor and the composer's grammars load on use.
+- JSON uploads from 2 KB are compressed, and a save answers the text only when it differs from the one sent.
+- Canvas snapshots can pack stroke points without loss.
+- A LaTeX rebuild without a visible change keeps the published PDF.
+- `scripts/compact_stored_data.py` shrinks stored canvas ink and moves plots out of saved chats: run once per database after the deploy, with a fresh backup.
+
+</details>
+
+## feat: passage comments, `$` skills and drag-out floating views
+
+*Interactive session*
+
+- Select text in Markdown, PDFs or chat answers and choose **Ask** for an answer right at the passage, or **Comment** to leave a note
+- Comments collect in a bar and go to the agent together; they follow the text when it moves and tell you when it changed
+- Pointing at a comment marks the text it refers to in Neovim, for built LaTeX PDFs the source line
+- `$` calls a skill in the composer, `/` lists only commands
+- Floating views snap in twice as fast and follow the pointer at once when pulled out
+
+<details><summary>What changed</summary>
+
+- One primitive in `src/frontend/components/content/passages` replaces `PassageComments` and the PDF's own version
+- Comments are stored per document or chat, survive a reload and follow a renamed file
+- Orchestrators may choose the big or the small tier for coders; small is the default, the guidance is `PROMPT_CODER_TIERS`
+
+</details>
+
+# 2026-12-25
+
+## perf(frontend): compress UI and API transfers, ship a smaller sea video
+
+*Interactive session*
+
+- The app loads with about 71% less data on phone and laptop: its code is now sent compressed.
+- The animated ocean background is a 1.2 MB download instead of 10.9 MB, and an update no longer makes the browser fetch it again when it has not changed.
+- Lists, chats and threads arrive in smaller answers.
+
+<details><summary>What changed</summary>
+
+- Deploys write Brotli and gzip copies of the UI, and the backend serves the one the browser accepts.
+- API answers use Brotli where the browser accepts it, gzip otherwise.
+- Files that did not change between two deploys keep their version tag.
+- The ocean video is 1600×900 instead of 2560×1440 and part of the repository, so a build no longer downloads it.
+
+</details>
+
+## feat(ui): add floating snap views and live Markdown block editing
+
+*Interactive session*
+
+- Canvases, C4 diagrams, plugins, PDFs, images, plots and Markdown open as floating windows. Drag one to the top for its own tab, to the right for the side panel, or to the left to fill the sidebar.
+- The Markdown and LaTeX workbench floats and snaps too: the document sits in the window, its chat fills the middle, and unsaved text in Neovim stays.
+- Rendered Markdown and Neovim follow each other while you type, in both directions. Text typed in Neovim is still only saved by `:w`.
+- Formulas turn into coloured LaTeX while your cursor is in them, also in the chat composer.
+- Your old scratch canvas is kept as a named canvas under "general".
+
+<details><summary>What changed</summary>
+
+- `components/ui/snap-view` is the one primitive for floating and snapping views; its README shows how to add a kind of view.
+- A view's content stays mounted while it moves, so embedded pages keep their state. Only "Open as tab" loads it again; the workbench keeps its state there as well.
+- A document's unsaved text is saved before it moves between tab and window. If that fails, the document stays where it is.
+- Closing the window of a workbench document puts it away; "Show document" in the chat's top bar brings it back.
+- A page edit in lines that Neovim has not saved yet stays unsaved with them until `:w`.
+- Unsaved text in Neovim is kept when the page or an agent changes the line next to it. If both change the same line, the incoming edit wins.
+- Open menus lie above floating windows.
+- `KeyScope` decides which box a key press belongs to: the one with the focus, or the last used one when nothing has it.
+- Unsent canvas strokes are sent again after a move, a close or a lost connection, as long as the page stays open.
+
+</details>
+
+## fix(ui): center modals in the app window instead of the content area
+
+*Interactive session*
+
+- Windows, dialogs and pickers are centred on the whole app and keep their full width, whether the sidebars are open or closed
+- The usage window is no longer squeezed into the chat column
+- Image previews always open in full above the chat, never cut off at its edge
+
+<details><summary>What changed</summary>
+
+- The shared backdrop no longer measures the space between the sidebars; `ContentArea.tsx` and its registrations are gone
+- The image preview and the canvas's save dialog render at the page root and leave the screen with their tab
+
+</details>
+
+## feat(usage): show usage per host and redesign the dashboard
+
+*Interactive session*
+
+- The usage dashboard shows how much each of your hosts used: cost, share and tokens, adding up to the total
+- The dashboard is one calm page in gigachad's own style, with the chart at full width
+- The breakdown table can be sorted by any column, and each model shows its provider
+- The development app counts the other hosts' usage too
+
+<details><summary>What changed</summary>
+
+- `usage_daily` has a `host` column (migration 0044); the first refresh after the update rebuilds the daily sums once
+- A request kept on several hosts counts once, for the host whose dashboard is open
+- The development backend runs `usage_sync`, which only reads from the other hosts; previews never do
+- The "Projects" chart switch is gone: it showed the same chart as "Daily"
+
+</details>
+
+## fix: resolve the conflict of master merged into one-owner-frontend
+
+*Brainstorm plan one-owner-frontend*
+
+- fix: resolve the conflict of master merged into one-owner-frontend
+
+## refactor(app): one owner for each remaining duplicated or mixed concern in the frontend
+
+*Brainstorm plan one-owner-frontend*
+
+- Factory views show the same tokens, cost, duration and task state everywhere, the plan graph included; a waiting task reads "Waiting for supervisor" in the session's factory panel too.
+- The phone shows the folder of a project that is tied to it only by name: open /m/files.
+- The phone's sessions list names an agent session's place by repository and worktree, like the desktop: open /m/sessions.
+- A file picked in an empty chat opens as the tab's content instead of an overlay.
+- The shell terminal retries its load and shows a lasting failure; copying from Neovim also works on pages without https.
+- The chat beside a document holds a message the agent cannot take yet and sends it later.
+- In the browser, opening an agent thread closes its notifications.
+- A saved Plotly figure (.plot.json, or a .json written by fig.to_json()) is drawn as a chart in the file finder's preview and in the side panel's read-only file preview, instead of shown as text.
+- The phone's chat model picker groups and sorts models like the desktop, with one group per Pi provider such as Anthropic or Mistral: open a chat under /m/sessions and tap the model.
+- The Deep Research model choices in the settings menu no longer offer models that are currently unavailable, and list them in the model picker's order.
+- Each tab keeps the chat tools chosen in it when the page is reloaded; before, a reload gave every tab the last choice made in any tab. Switch a tool in one of two chat tabs and reload.
+- The inline edit and the assistant side panels of editors and PDFs send a request again, at most twice, when the connection drops before the reply starts, as the chat already does; only then do they show the error.
+
+## refactor(frontend): one owner for everything that is written twice
+
+*Brainstorm plan one-owner-frontend*
+
+- The subagent list above the message box is gone; old chats keep their transcript. The cost in brackets in the composer row counts the factory's agents only
+- Running factory and memory calls shimmer like other tool calls, and their rows open and close with the same motion
+- In the diff of a factory task or a thread's branch, the left and right arrow keys jump between your notes, as in the folder diff
+- Mermaid diagrams and mind maps use exactly the app's theme colours; text in light diagrams is darker than before
+- A reviewer's window in the web app shows the results of interface checks, as Pi does
+- The task timeline names the reason of a round that the map check opened
+
+## fix: architecture editor bugs left by the diagram rebuild
+
+*Brainstorm plan one-owner-frontend*
+
+- Architecture editor: after Ctrl+D or Ctrl+V the new copy is selected, so it can be moved or duplicated again at once, also after it is saved. Try it: select a card and press Ctrl+D twice.
+- Architecture editor: in a saved view, copying a top-level card adds nothing any more; before, it wrote a new system into the view's file. Cards inside a frame can still be copied.
+- Architecture editor: clicking another file right after an edit shows that file's cards at once, not the previous file's for a moment.
+
+## fix: close the judged leftovers in checks, the factory watcher and desktop zoom
+
+*Brainstorm plan judged-leftovers*
+
+- Desktop app: Ctrl+wheel or a pinch over a diagram, mind map or drawing canvas zooms only that, no longer the whole app. Try it over an architecture diagram.
+
+## refactor(factory): give each remaining step of a landing one owner
+
+*Brainstorm plan merge-queue-package*
+
+- fix: the minor findings of wave merge-queue-package/specification-244
+- refactor(factory): give preparing, building and installing a landing a module each
+- refactor(factory): publish every landing through one function
+- refactor(factory): say what lands and which gates it passes instead of combining flags
+- docs(factory): describe the merge-queue package and who owns each step of a landing
+- refactor(factory): build every tree without a checkout through one scratch index
+- refactor(factory): say what lands and which gates it passes instead of combining flags
+- fix: the open minor findings of plan merge-queue-package
+
+## refactor(factory): move the merge queue into a package of its own
+
+*Brainstorm plan merge-queue-package*
+
+- The factory's release status now also counts commits to the workspace packages the factory uses (merge-queue, memory-store, harness-bridge, machine-settings), so it can offer a promotion after a change outside packages/agent-factory. To try it: `bun run release-status` in packages/agent-factory.
+
+## fix: wait for installs during deploys and carry minor findings once
+
+*Interactive session*
+
+- Updates no longer fail when they start while packages are still being installed: the page build waits for the install to finish
+- If an install takes longer than 5 minutes or was cut off, the current page stays up and the deploy report says why
+
+<details><summary>What changed</summary>
+
+- `redeploy.sh` waits for the factory's `after_merge` and holds `.git/packages.lock` while it copies `src/frontend/node_modules`
+- Packages of an install that was cut off are not taken over
+- The development launcher's `npm ci` takes the same lock
+
+</details>
+
+## fix(factory): the open gaps of the landed fixes, and one oversized fix made smaller
+
+*Brainstorm plan fix-leftovers-factory*
+
+- A failed push or deploy after a workspace's merge is told to the session that asked for the merge, also when that session's process was closed meanwhile.
+- Uncommitted work of a coder that died in the middle of a merge or rebase is kept under a git ref below refs/factory/ instead of being lost; the log names the ref.
+
+## feat(ui): smooth canvas pan and zoom, colour-code work under way
+
+*Interactive session*
+
+- The drawing canvas pans and zooms as smoothly as the plan graph, also with thousands of strokes
+- On a trackpad two fingers now pan the canvas and pinching zooms; a mouse wheel still zooms
+- One set of status colours everywhere: blue is running, yellow is reviewing or merging, green is finished
+- "Needs you" is a bright dot in every list, so it no longer looks like a review
+
+<details><summary>What changed</summary>
+
+- The canvas camera moves finished layers during a gesture and redraws sharply once it settles
+- Diagrams and the canvas share one wheel gesture hook
+- New theme colour for work under way, used by the shared status dot
+
+</details>
+
+## fix: resolve the conflict of master merged into factory-on-bridge
+
+*Brainstorm plan factory-on-bridge*
+
+- fix: resolve the conflict of master merged into factory-on-bridge
+- fix: the open minor findings of plan factory-on-bridge
+- fix(harness-bridge): leave no process of a Pi session behind when the service stops
+
+## feat(factory): every agent role runs well through harness-bridge
+
+*Brainstorm plan factory-on-bridge*
+
+- Nothing changes by default: agents still run as Pi processes. With engine.agents: true in ~/.pi/agent/factory/agents.yaml, waves declared from then on run their agents through harness-bridge; waves already declared keep their way.
+- The trial ran the same small plan once each way with real models: both landed it and every role succeeded. Pi processes: 4.63 USD, 418 s. harness-bridge: 3.63 USD, 357 s, with a first model request after 0.4 to 1.4 s (Pi 0.6 to 1.9 s). A coder's memory peak was 169 MB instead of 358 MB. The memory and CPU of reviewers, orchestrators, architects and scouts are not comparable in this run: their shell commands ran outside the measured agent, which has been changed since.
+- packages/agent-factory/scripts/compare-ways.ts repeats that comparison with real models (about 10 USD for both ways together) and prints success, start time, memory and cost per role; the records of this trial are in ~/.cache/factory-compare-ways/r3.
+- Factory agents run through harness-bridge get only what ~/.pi/agent/factory/agents.yaml gives them, as Pi processes do. ~/.config/agents/place.md says it is meant for factory agents too; that no longer holds. The file was not changed: correct its comment yourself if you want it to be right.
+- A message sent to a task that finishes before reading it now comes back to the supervisor as a note instead of being lost.
+- The timeline of a task whose coder ran through harness-bridge now shows the coder's messages, as it does for a Pi process.
+- The factory's tool server switches to a newly promoted release by itself; it no longer keeps running old code until it is restarted by hand.
+- The Pi process of every engine session, your own threads included, runs in a systemd scope of its own (harness-bridge-pi-<uuid>.scope), so systemctl --user lists them one by one.
+- A task or workspace review that failed now says why.
+
+## feat(agent-factory): summarize what stands out in the wave analytics
+
+*Interactive session*
+
+- The factory's Analytics tab opens with what stands out: what got worse, what is worth knowing and what got better, each with its comparison and links to the waves behind it
+- A daily trend shows cost, time and tasks sent back
+- Unusually expensive waves are listed with the role furthest above its usual cost
+- The former charts are under "Details"
+- Analytics also opens in sessions without waves of their own, and the factory's tabs keep their state when you switch
+
+<details><summary>What changed</summary>
+
+- The factory's `insights` answer has a new optional field `summary`, computed by fixed rules in `packages/agent-factory/src/stats/insights-summary.ts`
+- Findings and trend appear once the installed factory release includes this change
+- The daily trend replaces the trend per plan
+
+</details>
+
+## fix: resolve the conflict of master merged into perf-app
+
+*Brainstorm plan perf-app*
+
+- fix: resolve the conflict of master merged into perf-app
+
+## fix: resolve the conflict of master merged into perf-app
+
+*Brainstorm plan perf-app*
+
+- fix: resolve the conflict of master merged into perf-app
+- fix: the open minor findings of plan perf-app
+
+## perf(app): remove the confirmed repeated work in backend, services and pages
+
+*Brainstorm plan perf-app*
+
+- Thread search needs ripgrep (`rg`) on the host: without it a search answers an error, and a redeploy reports the Pi engine as failed.
+- A thread's slash commands load when you first type in its message box; right after opening a thread the list can show as loading for a few seconds.
+- Open canvases of a page share one live connection, so more than six canvases and streams in one browser no longer block each other.
+- A canvas's edit log keeps 30 days for edits made from now on; a device that was away longer reloads the canvas instead of replaying edits.
+- A thread browser's screenshots now lie in that session's own folder and go with the session.
+- The repository map viewer's start page shows its counts without loading every graph, and an open map costs no traffic while nothing changes.
+- Web search in the plain chat takes one model call less per turn: the chat model plans the search in its tool call.
+- The backend installs the diagram service's packages at its start only when their lock file changed; a second build of an unchanged LaTeX document takes about 0.15 s instead of 4.5 s.
+
+## perf(factory-panel): read only what is visible, every 10 seconds
+
+*Brainstorm plan perf-app*
+
+- Factory views read again at most every 10 s after a factory notice; your own actions and a view that becomes visible read at once
+- Phone /m/factory: Finished starts with the recent tasks, Show more loads the older ones; Supervisors lists the sessions behind the tasks loaded
+- Open questions come from one source on desktop and phone, refreshed every 10 s (phone: was 20 s) while visible and when the window regains focus; a failed read keeps them shown
+- A factory task's Changes are read when its Changes or Handoff pane opens, or while it has pending review comments
+- A starting preview is no longer polled while the page is hidden
+
+## perf(app): fewer git calls, session reads and editor stalls
+
+*Brainstorm plan perf-app*
+
+- Sidebar: the change counts of worktrees come back in under 0.1 s instead of about 1.5 s on a repository with about 100 worktrees (202 git commands down to 6); worktrees the sidebar does not show are no longer asked. Try: switch tabs with the sidebar open, then select another checkout in a Worktrees folder and see its counts.
+- A large diff in the unified layout redraws about nine times faster once loaded (1.30 s to 0.14 s at 13,261 lines); jumping to a file, scrolling up and commenting on a line behave as before. Try: open a big branch diff, choose unified, click a file far down in the changed-files tree.
+- Opening a file with a chat reads the chat's transcript once instead of twice; the 'File:' lead line still goes only with the first message. Try: open a Markdown file whose chat has messages, send one more, reload.
+- Hovering a long editable Markdown document no longer stalls: the block lookup on a second hover fell from 96 ms to 0.05 ms at 49,063 characters.
+- The agent browser's live stream stops while its panel is collapsed or another panel tab is shown, and starts again on expanding or reselecting (open streams while collapsed: 1 before, 0 after).
+
+## feat(network): share usage records and Pi logins across hosts
+
+*Interactive session*
+
+- Log in to Anthropic, Mistral or OpenRouter through Pi on one host, and your other hosts take the login over within seconds. A logout counts everywhere too
+- The usage dashboard adds up all your hosts. A request saved on several hosts counts once, and a host that is off still counts
+- Threads that started with a skill instead of a message show their content
+
+<details><summary>What changed</summary>
+
+- One host renews a shared login an hour early, so the hosts do not log each other out
+- Logins go only to hosts with host access, never to workhorses, and are neither stored in the database nor logged
+- Claude Code, Codex and `~/.secrets` stay on each machine
+- The background video is downloaded only when it is missing, so a failed download no longer breaks an update
+- New migrations: `0042_usage_hosts.sql`, `0043_login_changes.sql`
+
+</details>
+
+## feat(pi): session findings, panel tabs and always-visible screenshots
+
+*Interactive session*
+
+- Findings, Browser, Preview and Factory are now ordinary tabs in the right sidebar
+- Scrolling lists in the sidebars end at a thin line instead of fading out
+- Findings have a Local/Global switch: this session (default) or the whole repository. Findings from before this change show only under Global
+- Browser screenshots stay visible in the chat when process details are closed, the turn is collapsed or the call was pruned
+
+<details><summary>What changed</summary>
+
+- Findings store the session they came from, also those of `/explore` runs in the terminal; this needs a restarted genai-host
+- The findings API takes `session` to narrow its answer
+- In a narrow sidebar only the active tab shows its name
+
+</details>
+
+## test(harness-bridge): wait for the extension turn before next send
+
+*Interactive session*
+
+- No visible change: a test of the chat commands that sometimes failed for no real reason now waits for the first reply to finish.
+
+## feat(factory): the plan graph gets clearly visible cards, clean lines and waves that open together
+
+*Brainstorm plan graph-polish*
+
+- Factory > Plans > Graph: cards stand out clearly in both themes, and plan, wave and task cards look different
+- Opening or closing one wave opens or closes all waves of that plan
+- Lines to the same target run together as one line that branches, on evenly spaced columns; select a card to see its own chain
+- Building, in review, merging and waiting have a sign and colour of their own, and a card says when it waits for a gate proof, cores, a work folder or a dependency
+- A plan that is not approved can be parked in the plans list or in the graph's details: it leaves the graph and Needs you, and can be shown again with "Show parked plans" and unparked
+- Cards of architecture diagrams stand out more; everything else there stays as it was
+- Screenshots of the check with real plans, in /home/noob/.agent-browser/tmp/screenshots/ (dark, light): wide 1600 px screenshot-1798205280613.png, screenshot-1798205282083.png; sidebar in a 1100 px window screenshot-1798205289700.png, screenshot-1798205291064.png; phone 390 px screenshot-1798205298573.png, screenshot-1798205299816.png
+
+## feat(hosts): sync selections across hosts, reserve machines in tmux
+
+*Interactive session*
+
+- Your theme, background, Neovim setting, models, chat tools and system prompts are now the same on every host; the newest change wins
+- A host that was off gets your latest selections once it is back
+- Agents can run jobs on your own machines without installing `screen`: they use `tmux`
+- Updates no longer fail on outdated frontend packages, and a failing update is retried less often
+
+<details><summary>What changed</summary>
+
+- Keys, logins, chats, projects and panel sizes stay on each host: a synced model answers only where its login exists
+- Only the machine owner's account is synced, over `POST /api/settings/sync`; new table `setting_changes`
+- Jobs live in gigachad's own server: `tmux -L gigachad ls`. Machines without tmux 3.2 use `screen`
+- A catch-up that fails on the same commit waits 15, 45, then 105 minutes and stops after five tries
+
+</details>
+
+## feat(pi): move panel buttons from the top bar into the file panel
+
+*Interactive session*
+
+- Findings, browser, preview and factory moved from the topbar into the right sidebar, as one group of buttons at its top right
+- The topbar now only holds context, theme and the sidebar toggle
+- The button of the panel you are looking at is highlighted, and the browser button shows a dot while the agent is using it
+- The sidebar toggle also opens the sidebar when nothing is open in it yet
+
+## fix(editor): no save overwrites a change made elsewhere, and the other open editor gaps
+
+*Brainstorm plan fix-leftovers-app*
+
+- Uploading a file whose name the project already has is refused and the message names it; the other picked files are uploaded. Try it with the sidebar's upload of the same file twice.
+- A `:w` in Neovim no longer overwrites a change that lands while it saves: it is merged, or Neovim says the save was refused and keeps your text.
+- A canvas file closed before its drawing could be saved shows the drawing again when you reopen it on the same device, with a message. If the file changed meanwhile, it is not overwritten: the message says so, and Ctrl+S replaces the file with your drawing.
+- The scratch canvas keeps what you drew in several tabs.
+- Text typed into a canvas note after pasting an image can be undone.
+- Attaching a canvas that holds windows to a chat says that the picture leaves them out.
+- An open architecture window, diagram and source text, updates when an agent or git changes its files in the project's folder.
+
+## fix(app): the open gaps of the landed fixes in chats, phone and the agent services
+
+*Brainstorm plan fix-leftovers-app*
+
+- Chats no longer start cold because a terminal Pi wrote its usage file
+- The phone shows an error notice when a queued message could not start; it disappears by itself after some seconds, as on the desktop
+- Sending a message with a referenced PDF whose text extraction failed now fails with a message naming the file
+- The phone's factory page loads recent tasks only; older finished ones and their sessions come on request or not at all in the Supervisors list
+- The result of opening a brainstorm shows as a factory card
+
+## feat(mobile): filter sessions by project and switch hosts from New
+
+*Interactive session*
+
+- Phone: pick a project at the top of Sessions. It starts on All projects and works together with search and the All, Agents and Chats filters
+- Phone: pick the host on the New screen, for agent sessions, chats and factory tasks. Your text and project go along, attached images do not
+- New page `.docs/gigachad-network.md`: what the network of your machines does, how it works, how to configure it and what to check when something fails
+
+<details><summary>What changed</summary>
+
+- The Factory and Sessions screens share one header picker
+- Desktop and phone share one host list and one hand-over to another host
+- Host access and job machines moved from `.docs/deployment.md` to the new page
+
+</details>
+
+## chore(factory): move the huge model tier from Fable to Opus
+
+*Interactive session*
+
+- The factory's architects run on Opus 5.6 instead of Fable 5.2, also in repositories without a setting of their own. Coders and scouts stay on Sonnet 5.6.
+
+## feat(pi): add a Findings panel and settle findings in bulk
+
+*Interactive session*
+
+- **Findings** button next to Factory: see the open findings of a codebase exploration by category and priority, always up to date
+- Every confirmed finding now carries its gain and complexity, and a small gain at high complexity is refused
+- Settle, close or reopen many findings by number in one step
+
+<details><summary>What changed</summary>
+
+- `memory-store exploration` has `settle`, `close`, `reopen` and `overview`; `resolve` is replaced by `settle` and `close`
+- The automatic judges of `repo-map populate --explore` weigh gain and complexity too, by one shared scale
+- New routes `/api/pi/findings` and `/api/pi/findings/overview`
+- A factory scenario test no longer fails when two waves land in the other order
+
+</details>
+
+## fix(app): the second round of confirmed bugs in chats, phone and app shell
+
+*Brainstorm plan bugs-2-app*
+
+- Escape in an open menu or picker inside a dialog closes only the menu; the dialog and what you typed in it stay. Try it in Factory settings or New factory task
+- Alt+R no longer empties a chat; in the OCR panel it still takes a new image
+- Saving a document or diagram source that changed elsewhere merges both versions, or says that the same lines changed and saves nothing; saving again in the editor replaces the file
+- Saving an edited chat attachment whose source changed elsewhere merges both versions too; if that is not possible nothing is saved, and you open the attachment again to edit its current text
+- A canvas file changed elsewhere while you draw stops saving by itself and says so; Ctrl+S replaces the file with your version
+- A Markdown file of your own beside a PDF of the same name has its own row in the sidebar and stays when the PDF is deleted
+- On the phone, a chat message is answered on the turns other devices added meanwhile; if the chat cannot be read, nothing is sent and your text stays in the message field
+- On the phone, sessions are found by name and folder, archived ones appear only in search, Stop and Steer stay available while an agent waits for an answer, and your default model and theme are loaded
+- The sidebar follows chats created, moved or deleted on other devices without a reload
+- A factory plan can no longer be renamed to the name of a plan that has started; the rename is refused with the reason
+
+## fix(editor): the second round of confirmed bugs in editors, canvas and notebooks
+
+*Brainstorm plan bugs-2-app*
+
+- While Neovim is stopped, the rendered pane keeps following the file, and Restart Neovim opens its current text: an agent's change is no longer lost to a preview edit
+- Open canvases follow a file renamed in the sidebar or on another device, in windows and images, and drop it when it is really removed
+- Canvas windows and shared canvases say when edits are not saved and offer Retry
+- When two people edit a canvas at once, a stroke that arrives just before your own edit is no longer deleted by it
+- A second finger or a resting palm no longer moves or drops what you drag on a canvas
+- Cards of a read-only architecture view can no longer be edited by keyboard
+- The folder diff loads a file again after 'Could not load diff' by itself
+- The audience window is black around the slide in the light theme, and a paused slide video shows its play badge
+- The canvas's add menu no longer offers canvas files from mounted folders, whose windows could never load
+
+## fix(agents): the second round of confirmed bugs in the agent screens
+
+*Brainstorm plan bugs-2-app*
+
+- Desktop app: a thread that finishes, waits or fails again while out of view now notifies every time. Try it by letting one thread finish twice while another tab is in front.
+- Factory panel: renaming an approved plan that still waits for other plans now works, and its specifications follow. A started plan still refuses a new name and says why.
+- Settings such as theme and the model picks per harness, changed in another tab, show in open pages at once. Those changed on another device show when the page comes back into view.
+- Agent message box: a refused or failed ! command leaves staged text chips in place once instead of twice.
+
+## fix: make the merge gate bash factory/gates.sh pass on security-2
+
+*Brainstorm plan security-2*
+
+- fix: make the merge gate bash factory/gates.sh pass on security-2
+
+## fix(security): close the confirmed gaps in stored files, LaTeX, shared folders and foreign requests
+
+*Brainstorm plan security-2*
+
+- Renaming a project no longer moves its workbench folders (latex/<slug>, markdown/<slug>) when the login has no host access, another user has a project of the same name, or a document of another user contains a path into these folders; the project is renamed, its documents stay under the old folder name and keep working.
+- LaTeX builds ignore every latexmkrc (the folder's, ~/.latexmkrc and the system's). Documents without one build as before.
+- Findings: 422 fixed by this wave, 525 fixed by this wave, 430 already fixed for stored and host files, this wave adds the transcript images, 678 and 679 already fixed on the target branch (app-wide Origin and Host checks).
+
+## feat(memory-store): findings of an exploration show whether they are resolved
+
+*Brainstorm plan findings-resolved*
+
+- `memory-store exploration resolve <exploration> <finding id>` marks a finding fixed, obsolete or dropped, with the commit it was checked at and a one-line reason; `reopen` takes it back. The verdict stays.
+- `memory-store exploration report` and `list` show open findings only, with counts of open and resolved per kind; `--all` shows everything.
+- `repo-map populate --explore <new name>` tells its finders which findings earlier explorations already hold. One marked fixed or obsolete is recorded again as a new finding when a finder still sees the problem; one dropped on purpose is not.
+
+## fix(factory): a waiting test suite is overtaken for one minute at most
+
+*Factory task*
+
+## fix: resolve the conflict of master merged into bugs-2-backend
+
+*Brainstorm plan bugs-2-backend*
+
+- fix: resolve the conflict of master merged into bugs-2-backend
+
+## fix(backend): the second round of confirmed bugs in the backend
+
+*Brainstorm plan bugs-2-backend*
+
+- Branching, merging, moving or deleting a chat no longer drops a turn another device adds at the same moment, and an old page can no longer overwrite a moved chat.
+- When merging a chat branch is refused, its row in the sidebar now says why.
+- Editing a file in the Markdown workbench's preview, or in the phone's source editor, keeps changes made to the file on disk meanwhile. Try it: change one paragraph in the preview while an agent edits another.
+- The `<n> running` control in an agent thread opens the processes that thread runs. Try it: have the agent start a long command with its terminal tool, then click the control.
+- A folder you unmount stays unmounted, even when agent threads ran in it. Mounting it by hand brings it back.
+- Thread search finds your older threads too, however many other sessions the machine holds.
+- Stop in a chat really ends the model call and a running deep research.
+- A diff that is too large says which files it leaves out, on the desktop and on the phone.
+- Diffs also show files that are not UTF-8 text encoded.
+- Saving a file with Windows line endings changes only the lines you edited.
+- On the factory board, deleting a task with unmerged work asks `Delete anyway`.
+- A `!` command that leaves a process in the background answers at once, and the process goes on. Try it: `!sleep 60 & echo started`.
+- Terminals, Neovim, notebooks and plugins started in the app no longer see the backend's database credentials.
+- In a notebook on the app's own kernel, `!pip` and `!python` no longer use the backend's Python environment. Use `%pip` to install into the kernel.
+- The Tutor prompt is corrected for new installations only. Your stored copy keeps the old text: edit the two passages on visuals in the app's prompt editor, following templates/prompts/tutor.md.
+
+## fix(services): the second round of confirmed bugs in the agent engine and services
+
+*Brainstorm plan bugs-2-backend*
+
+- A coding session in the app is woken for the factory work it started also after its idle agent process was closed (about 30 minutes without use): the notice arrives as a short line in the conversation and starts a turn where a card would have. To try: start a wave from a coding thread, leave the thread idle until its process is closed, and let the wave finish.
+- The factory's tool server now runs without an `engine` key in ~/.pi/agent/factory/agents.yaml: it connects to the Pi service that already runs and never starts one. Supervisor grants work without the key as well; running agents as engine threads still needs `engine.agents: true`.
+- Deleting an agent thread ends the terminal processes it started and removes their log files. To try: start a long-running process in a thread with the terminal tool, delete the thread, and look for the process.
+- A message that was queued behind a running turn and then cannot start its own turn now shows an error notice in the conversation instead of vanishing.
+- A status line, an exit report of a terminal process or a widget an agent sends while the backend restarts is sent again once the backend answers, in the order it was sent.
+
+## chore(factory): raise merge batch size from 2 to 4
+
+*Interactive session*
+
+- Up to four merges waiting for the same branch now share one full test run instead of two, so several plans finishing close together land sooner.
+
+<details><summary>What changed</summary>
+
+- `factory.yaml`: `merge_batch` raised from 2 to 4. If a shared run fails, each merge is tested on its own as before.
+
+</details>
+
+## feat(network): run gigachad on several hosts and share their compute
+
+*Interactive session*
+
+- Pick the host in the composer through its computer icon: that host's gigachad opens with your draft text
+- Agents can run GPU and CPU jobs on your workhorses over SSH; jobs survive a dropped connection
+- Settings, "gigachad network" shows your machines on a map with their live load
+- An update landed on one host reaches the others; a host that was offline catches up by itself
+- The agent browser and preview buttons moved from the composer to the topbar, and the preview has an eye icon
+
+<details><summary>What changed</summary>
+
+- Every host serves its own frontend, built by `redeploy.sh`; the last five builds stay for pages still open on them
+- `redeploy.sh catch-up` runs by a timer every 15 minutes and repeats steps that failed earlier
+- When two hosts land at once, both changes are tested together before the push
+- Jobs run in `screen` on the workhorse through `scripts/machine-job.sh`, without production's secrets
+- Once per host: run `deploy/install-systemd-service.sh`, then `systemctl --user start gigachad-bot-catch-up.timer`
+
+</details>
+
+## chore(factory): run coders and scouts on Sonnet instead of Opus
+
+*Interactive session*
+
+- New factory tasks and scouts in this repository run on Sonnet 5.6. Reviewers and orchestrators stay on Opus, architects on Fable.
+- Waves that are already running keep the models they started with.
+
+<details><summary>What changed</summary>
+
+- `factory.yaml`: the `small` tier is `anthropic/claude-sonnet-5-6`, `roles.coder` is `[small]` and `roles.scout` is `small`.
+- A task that names the tier `big` for its coder is refused.
+
+</details>
+
+## perf(factory): stop reading and proving what is already known
+
+*Brainstorm plan perf-factory*
+
+- tasks.list and the factory board answer the unfinished and recent tasks by default; the whole history comes with `all: true`, on the board behind "Show all"
+- A session without own factory work hears factory news up to 60 s later; after its own factory call it looks at once
+- A wave that starts on a commit a plan's landing produced runs no second gate proof
+- A failed factory/gates.sh run whose failures it reran itself (failed frontend test files, package test files) or that cannot end differently (lint, types, openapi) is no longer repeated whole by the factory; after any other failure the whole run is repeated as before
+- Insights and the plan report show a gate step's run on a change's own tests as a row of its own, `FACTORY_OWN_TESTS=1 <command>`
+- A branch whose factory.yaml is a directory is no longer offered as a workspace target
+- `factory/gates.sh --changed` on Python files alone runs no TypeScript type check
+- `waves.list` takes `parts` (the whole keys and the short parts waveRows, activeAgents, cost); without it the answer is the full one as before. The app's board and Pi tab ask only for the parts they show
+- A Pi session in print, JSON or RPC mode and an engine-thread supervisor build no work tree on their looks; only the terminal UI, which draws the widget, does
+
+## perf(factory): wake supervisors by news and read single records
+
+*Brainstorm plan perf-factory*
+
+- Supervisors look only when a task, wave, check, scout, landing or plan reports something new, so the machine carries less load while many agents work: on a test store 7 looks instead of 61 in two minutes, with about a tenth of the CPU. Nothing has to be done differently.
+
+## feat(gates): type-check the Python code and guard its package boundaries
+
+*Brainstorm plan python-checks*
+
+- factory/gates.sh now also finds Python type errors (types step) and imports of backend in lib or import cycles (lint step). Try it: leave out a required argument of a call in src/lib and run factory/gates.sh types.
+- Moving or renaming a document that another device has moved or deleted meanwhile now answers with a conflict that says to reload, and changes nothing. Before, it failed with an internal error.
+
+## fix(factory): the second round of confirmed bugs in the factory
+
+*Brainstorm plan bugs-2-factory*
+
+- When a session's merge could not be pushed or its deploy failed, that session is told, with the end of the log
+- A plan that has started can no longer be renamed, and not deleted while it runs or is stuck; the brainstorm panel shows the reason
+- A plan cut off by a reboot during its architect turn or its landing goes on by itself within a few minutes; after three architect turns cut off in a row it shows as stuck instead
+- A finished plan also lands when its last open wave was cancelled or when a specification was moved to another wave
+- The changes shown for a factory task that builds on unmerged tasks hold only its own files
+- App threads that supervise the factory get notices in full, and only those that need an answer start a turn
+
+## fix(factory): one process decides for all who gets cores
+
+*Brainstorm plan bugs-2-factory*
+
+- Commands waiting for cores start as soon as cores are free for them, also beside sessions that still run an older factory release
+
+## perf(tests): cut the test suite's remaining CPU time with mocks and cheaper setup
+
+*Brainstorm plan test-mockup-speedup*
+
+- A full run of the Python, frontend and package tests now uses about 28 % less CPU time (982 > 706 CPU seconds, means of three runs each, measured before the latest syncs with the target). To see today's figures, run factory/gates.sh python frontend genai-host packages, then factory/gates.sh --times.
+
+## fix: resolve the conflict of master merged into graph-experience
+
+*Brainstorm plan graph-experience*
+
+- fix: resolve the conflict of master merged into graph-experience
+
+## feat(factory): the plan graph becomes an excellent, informative overview to steer by
+
+*Brainstorm plan graph-experience*
+
+- Plan graph (Factory panel, Plans, Graph): cards show state, progress, who works and what holds a plan up, also for work inside closed plans. Zoomed out they show less in larger type; blocked cards and cards that need you are tinted.
+- Press a card to open its details beside the graph, or below it in a narrow panel: open decisions to answer right there, what blocks it, agents at work, links to other cards, and approving or changing a plan.
+- A blocked plan, wave or task now reads `Blocked`. `Needs you` appears only where a decision of yours is open, and a plan still without specifications no longer asks for your approval.
+- `bash factory/preview.sh plans <preview url>` fills a preview of the app with a copy of your real plans, to try the graph without touching real work.
+
+## refactor(frontend): one set of diagram parts for the plan graph and the architecture editor
+
+*Brainstorm plan graph-experience*
+
+- Architecture diagrams have a new, flat look in the app's own style instead of the hand-drawn one. To try it: open a project's architecture and switch between light and dark theme.
+- Moving around an architecture diagram is easier: two fingers on the trackpad pan, pinch or the mouse wheel zooms at the pointer, dragging the background pans, and arrow keys and + - 0 work once you clicked the background.
+- Selecting an element or a connection in an architecture diagram opens its details at the right, on narrow screens as a sheet from below that can be pulled down. Once closed, the details stay closed until you open them again from the toolbar.
+- Selecting an element in an architecture diagram also highlights its connections, so you can follow them through a dense diagram.
+- Zoomed out, architecture cards show only their title, in larger letters, and lines and borders get thicker. Connection labels grow first and disappear further out. This also holds for a diagram in a window on a canvas when you zoom the canvas.
+- Architecture diagrams and the plan graph can be zoomed out twice as far as before, so larger ones fit on the screen.
+- The button Add node puts a new card in a free place, in the part of the diagram you see if there is room, no longer on top of or inside another card.
+- Adding several cards quickly one after another no longer creates an element twice. Before, naming a new card and pressing Add node right away left a hidden copy behind it. Copies from before are still in your diagrams: look for elements with the same title whose name ends in a number.
+- A connection between elements inside a system can now be given a label by double click, and the label can be cleared again. Before, a first label was refused with an error and lost.
+- Switching between angled and curved connections keeps the bends you made by hand; before, it removed them.
+- In a narrow architecture window the file tree lies over the diagram instead of squeezing it, and makes way once you pick a file.
+- Opening all plans at once in the plan graph blocks the page far shorter: under half a second instead of about two to three, measured with 50 plans of 20 tasks. The cards appear first, the connections settle into their final course within the next seconds.
+
+## fix(factory): test runs started outside the factory keep to the cores they booked
+
+*Brainstorm plan test-cores*
+
+- factory/gates.sh started from a chat, a terminal or tmux waits once for its cores and then stays within them: 8 cores for a full suite with 8 workers per test runner, fewer for a small run. Try `factory/gates.sh --affected` in a tmux window
+- Where the limit cannot be enforced, one line on the terminal says so after the command has ended
+- A test run started inside a CPU-limited scope no longer holds up everyone else's test runs: every process counts the machine's real cores. Try `scripts/machine-settings.sh get cores` in such a scope
+
+## fix: resolve the conflict of master merged into bugs-app
+
+*Brainstorm plan bugs-app*
+
+- fix: resolve the conflict of master merged into bugs-app
+- test(mobile): expect the stored path of a sent image
+
+## fix: resolve the conflict of master merged into bugs-app
+
+*Brainstorm plan bugs-app*
+
+- fix: resolve the conflict of master merged into bugs-app
+
+## fix: agent threads and the factory's screens do what they show
+
+*Brainstorm plan bugs-app*
+
+- Factory settings dialog: Save works and stores the factory models list. The repository's settings are shown read-only with the place where they change (factory.yaml on the default branch). Try it: factory board, 'Factory settings'.
+- New factory task on the desktop: the title must have the form 'feat: what changes'; the dialog says so and keeps Start off until it does.
+- A task's Handoff pane and brief show the coder's handoff instead of its commit message, on the desktop and the phone; a reloaded task screen shows its session, and a task whose start died shows as interrupted.
+- /btw shows its answer in sessions that only read the main checkout.
+- A malformed web address in an agent's answer no longer breaks the tab.
+- A waiting message taken back, or returned by Stop, comes back with its images, on the desktop and the phone; on the desktop it is placed after what you typed meanwhile. A skill message comes back as the short /skill: call.
+- Search in an agent thread: Next and Previous step through every match in the thread, and a match in hidden text scrolls to its turn.
+- Keys typed into the agent's browser while you hold control no longer switch or close the app's tabs, and a typed 'f' no longer opens the click hints.
+- An empty chat with a folder picked refuses a first message with files other than images, with a notice; the draft stays.
+- A thread that failed to load once tries again by itself.
+- A session archived and then restored shows in the Alt+A picker again.
+- In a plan's document, text left in an open editor is no longer saved into another specification after a tab switch.
+- The 'Received' card of a supervisor thread names only the brainstorm records that changed.
+- Expanded factory calls in coding threads show their card instead of plain text.
+
+## fix: chats, documents and the phone lose or misshow nothing
+
+*Brainstorm plan bugs-app*
+
+- On the phone, a new factory task needs a first line like "fix: keep the draft" or "feat: add dark mode"; any other first line is named on the screen with the form it needs, and your text stays. Before, the factory refused such a task
+- A chat open on two devices keeps the turns of both: a new message is added after the other device's, editing an earlier question there is refused with a message. Try it with one saved chat in two windows
+- A saved chat that cannot be loaded says so and offers a retry, and nothing can be sent into it before it is loaded
+- An open document that is moved to another project or folder stays open at its new place, also on your other devices, and saving it no longer recreates the old file
+- In the plain text editor (not Neovim), saving a file of a mounted folder that changed on disk meanwhile merges both changes; if both changed the same or directly neighbouring lines the save is refused with a message, and saving again replaces the file
+- An open canvas has a share button in the top bar that creates, copies, replaces and revokes a public link; whoever has the link can draw on the canvas
+- The search domain filter and instructions stand in a section of their own in the settings menu while web search is on, no longer under Deep Research
+- A failed model call is shown as an error in the edit chats, the PDF chat, the OCR chat and the Ctrl+I panel, and offers no Apply
+- A chat reply that fails while the model is still reasoning shows its error as the answer, on desktop and phone, instead of hiding it in the folded reasoning
+- Clicking a notification of an agent thread that has no open tab opens it, and notifications name the thread's title instead of the repository's folder
+- On the phone: reasoning is folded apart from the answer, a changed document or a running agent no longer moves what you read, and text typed while a message is being sent stays
+- A notebook opened beside another one runs and shows its own controls: in the file panel they stand in the panel's header
+
+## fix: canvas, editors and architecture text keep what was drawn and written
+
+*Brainstorm plan bugs-app*
+
+- Saving a .c4 source with a mistyped name is refused with file, line and name; before, the connection or view around the typo was deleted. To try it: misspell a connection's target and press Ctrl+S.
+- Adding a description in the diagram works for elements whose body is written on one line.
+- A diagram shows changes an agent or a git checkout made to its files once you switch tabs or open it again.
+- Canvas: strokes moved inside a nested canvas stay there, the eraser stops when you release it, and Undo takes back note typing but not what another device added meanwhile.
+- Canvas: typing, Ctrl+Z and pasted images act only on the canvas or text field you are in, also with canvases nested in each other or a chat beside them.
+- Canvas: a note you start by typing on the empty canvas keeps the order of its letters. To try it: click the empty canvas and type "hi".
+- Closing one tab no longer overwrites a scratch drawing made in another tab.
+- The browser text editor keeps line numbers beside their lines when text wraps, and Ctrl+I opens right below the selection.
+- Text view, assistant and agent chat of a project's PDF use that PDF's own text, also when another project has a PDF of the same name.
+- A project's PDF attached to a chat now gives the model its text; before, the model never got it. A message sent before the text is extracted still goes out without it.
+- The annotated PDF download shows notes written beside a page; such a page becomes larger in the file.
+- A review of a task's or thread's diff sends the agent every selected line, marks removed lines as old, and says when a commented line can no longer be found. Reviews sent from the phone use the same text.
+- Attaching a canvas that cannot be turned into a picture shows a message in the chat instead of doing nothing.
+- When the terminal cannot be loaded, its window shows a message and a restart button instead of staying black.
+
+## build(python): add ty and import-linter as development dependencies
+
+*Brainstorm plan python-check-tools*
+
+- After the plan has landed and the after_merge hook has run `uv sync --locked` in the main checkout, `ty` and `import-linter` (command `lint-imports`) are available in the main checkout's .venv and through it in every worktree; try `.venv/bin/ty --version` and `.venv/bin/lint-imports --version`. No check runs them yet.
+
+## fix: the factory's own bugs in waves, plans, slots and reports
+
+*Brainstorm plan bugs-factory*
+
+- While a wave is still being planned, its running tasks take messages and blocked ones can be retried
+- A plan landing whose process was killed, for example by a crash or restart, is finished by itself (push, deploy step, report), within about 5 minutes while the backend runs
+- Uncommitted work of an agent that died stays in its folder when saving it fails; the error names the folder
+- The models and tiers a wave was started with now also hold for its reviewer and orchestrator; changing the repository's settings reaches only waves started afterwards
+- A wave whose tasks were all cancelled now reports its end and why
+- A plan's report lists only the failed tool calls of the sessions that started the plan or one of its waves, no longer those of every session on the machine
+- A merge conflict in factory.yaml is now resolved by the factory's own conflict task instead of blocking the wave or the plan's landing for good
+
+## fix: resolve the conflict of master merged into bugs-backend-and-services
+
+*Brainstorm plan bugs-backend-and-services*
+
+- fix: resolve the conflict of master merged into bugs-backend-and-services
+
+## fix: engine, completions and repo map bugs, one owner per rule
+
+*Brainstorm plan bugs-backend-and-services*
+
+- After a deploy, a change inside the agent engine takes effect by itself as soon as no agent is working; running turns finish first
+- /files in a coding thread opens the picked file in the file panel; other messages that Pi extensions display now also appear in the conversation, also in old threads
+- Turns made in a terminal Pi stay in the thread when its model is changed in the app, and a terminal Pi in the same folder no longer blocks the next message, a command or the message after a side question in a new thread
+- Existing threads pick up added or removed personal skills and changed copied settings before their next turn
+- repo-map populate treats a known repository name before a folder of that name, and covers the whole repository when run from a subdirectory; to populate a linked worktree, pass its path (for example . inside it)
+
+## fix: close the browser gaps and the backend's bugs
+
+*Brainstorm plan bugs-backend-and-services*
+
+- Web pages you have not listed in GIGACHAD_CORS_ORIGINS can no longer send requests to the app under your login.
+- The app and the factory previews open only under localhost, this machine's own Tailscale name and the addresses in GIGACHAD_CORS_ORIGINS. Any other name gets a refusal that says which host it was and where to list it.
+- After changing GIGACHAD_CORS_ORIGINS or the machine file, restart both services: systemctl --user restart gigachad-bot.service gigachad-bot-preview-gate.service
+- An HTML file opened by its raw address shows without its scripts; PDFs and images open as before.
+- When the text of an attached PDF cannot be extracted, the model is not asked: your question stays in the chat with an error below it, and you retry by editing the question. Before, it went out without the text.
+- Overruling a decision in 'Decided for you' now sends your correction to the session that took it.
+- In a branched or merged chat, an earlier image you switch on again reaches the model as the picture you see.
+- Removing an image that a branch copied from its parent chat no longer deletes the branch's own image of the same name.
+- Deleting an agent thread also deletes its /btw side questions.
+- Factory tasks can no longer change factory.yaml; you or a session of yours changes it.
+
+## feat(chat): comment on or ask about a selected answer passage
+
+*Interactive session*
+
+- Select text in an answer and click the bubble to comment on it or ask about it
+- **Comment** (Enter) collects notes above the message field, each with its passage; they go out together with your next message and survive a reload
+- **Ask** (Ctrl+Enter) sends the question and the passage to btw in agent sessions: the answer opens beside the chat and stays out of the history
+- Normal chats and agent chats beside a document offer Comment only
+- Naming a new chat keeps the text and comments you had not sent yet
+
+<details><summary>What changed</summary>
+
+- `PassageComments` is the shared piece for commenting on selected text; a viewer plugs in by telling which passage is selected and where it is from
+- The PDF question card uses the same card component; PDF and diff notes otherwise work as before
+- Formulas and code in a passage are passed on as their source, code with its line breaks
+- A comment that starts with a slash is sent as a message, never run as a command
+
+</details>
+
+## fix(harness-bridge): honor tool cancels and changes during turn start
+
+*Interactive session*
+
+- Pressing Stop in Pi now also ends the gigachad tool that is running, such as a browser action, instead of leaving it working in the background.
+- Renaming a session or switching its model just as its agent starts no longer shows an error: the change goes through as soon as the agent is up.
+
+<details><summary>What changed</summary>
+
+- The tool server handles MCP cancel notifications, and a session can only cancel its own calls.
+- If two Pi processes of one session use the same call number at the same time, a cancel ends neither.
+- Takes effect once `genai-host` has restarted and Pi's background service has updated, which happens when no agent is running.
+
+</details>
+
+## chore(factory): share one gate run between up to two waiting merges
+
+*Interactive session*
+
+- Two merges waiting for the same branch now share one test run, so a full merge queue should clear faster
+- If the shared run fails, each merge is tested alone, so a broken change does not block the other one
+- Chat sessions opened before the factory update may need `/reload` before they start waves or tasks in this repository
+
+<details><summary>What changed</summary>
+
+- `factory.yaml` sets `merge_batch: 2`
+
+</details>
+
+## fix: resolve the conflict of master merged into central-worktree
+
+*Brainstorm plan central-worktree*
+
+- fix: resolve the conflict of master merged into central-worktree
+- fix: the open minor findings of plan central-worktree
+
+## refactor(factory): one set of rules for every central branch
+
+*Brainstorm plan central-worktree*
+
+- A wave without a plan that lands on the repository's default branch is now pushed, followed by `hooks.after_land` (here: the redeploy) and gets the module map rendered, like a plan's or a chat's landing there. Try it: land a lone wave on master and watch the push and the hook.
+- A chat (workspace) opened on a plan's central branch now receives what a sync run started at the plan's target brings down, in the same run as the plan and its waves.
+- A chat that lands on a side branch or on a plan's central branch no longer commits `.docs/` map pages there; they are rendered when that branch reaches the default branch.
+- A failed map render, or an `after_land` hook that does not start, after a wave's landing reaches the wave's supervisor as a note; the landing stands.
+
+## refactor(factory): bundle everything about central branches and worktrees in one folder
+
+*Brainstorm plan central-worktree*
+
+- Starting a plan whose name still has an old worktree with uncommitted changes is now refused with that worktree's path; before, the changes were deleted. Commit or discard them there, then start the plan again.
+
+## feat(sessions): rename sessions, mark supervisors, non-blocking asks
+
+*Interactive session*
+
+- Rename a session from the inbox with the pen next to archive; the name is saved as Pi's own session name
+- Sessions that started a factory wave show a slightly larger dot
+- Agents asking each other through intercom no longer block: the reply wakes the sender when it arrives
+- Tool calls longer than 60 seconds, such as the browser or a request for a secret, no longer time out in Pi
+- Intercom's session list shows running and recent sessions only, with a search over all
+
+<details><summary>What changed</summary>
+
+- The tool server sends progress every 15 seconds to clients that ask for it
+- Intercom `ask` has no `timeoutSeconds` any more, and a message or reply that cannot be delivered reports an error
+- New engine operation `rename` and route `PUT /{thread_id}/title`; a rename does not count as activity
+- A session's name is the latest one in its file, so it outlives a rewind, as in Pi itself
+- `AGENTS.md`: a session with its own worktree edits only there and checks its own preview
+
+</details>
+
+## feat(mobile): run agents, factory, files and reviews from the phone
+
+*Interactive session*
+
+- Use gigachad from your phone at `/m`: agent sessions, chats, files, workbench and factory, with whatever needs you on top
+- Start an agent, a chat or a factory task from the phone, with photos and dictation, and steer or queue messages while it runs
+- Read and edit files, and see LaTeX as PDF or source with an agent in a panel below it
+- Open the widgets, files and app previews an agent shows you full screen, and return to the same place in the chat
+- Attaching several images to a chat at once no longer loses some of them, on the desktop too
+
+<details><summary>What changed</summary>
+
+- Drafts and messages being sent live outside the phone's screens, so unsent text survives leaving or reloading
+- Chat uploads find their free name and store the file under one lock
+- The desktop's preview panel is split into parts that the phone shares
+- The microphone button no longer submits a surrounding form
+- Canvases are view-only on the phone
+
+</details>
+
+## feat(insights): show failed gate runs and the merge batch gate
+
+*Interactive session*
+
+- Analytics shows how many gate runs failed, in a new "failed" column of the "Gate time by kind" table
+- Test runs shared by several merges get their own "merge batch" row, so their failures are not mixed with those of single merges
+
+<details><summary>What changed</summary>
+
+- The factory answer types in the frontend are synced with factory release `ce0289c7a`
+- Merge batching itself stays off until `merge_batch` is set in `factory.yaml`
+
+</details>
+
+## test: cover the crucial parts of the app that no test guards
+
+*Brainstorm plan test-addition*
+
+- Pages of other websites can no longer act on this machine through your browser, for example start a redeploy
+- Dictation and the model lists need a login, and the app no longer shows or renames its own secret files in the file view
+- Creating a document, canvas or prompt under a taken name shows an error instead of emptying the existing one, and a board card that could not be added keeps its typed text. Try it with two canvases of the same name
+- Saving a chat under a taken name shows an error, a failed automatic save says why, and a stopped or failed answer is saved together with its question
+- A chat you name while its reply is still running keeps the whole reply
+- Branching a chat keeps messages that were not saved yet, a failed branch says why, and the branch opens in the tab you started it from
+- Merging a chat branch keeps its uploaded files and plots, and no longer shows the question at the branch point twice
+- Images and files in a project's chats still load after you rename the project
+- Two projects created or changed at the same moment are both kept
+- When the quota of one model provider cannot be read, the sidebar still shows the usage of the others
+- A save to a file in a mounted folder either works completely or leaves the old file as it was, also when the app crashes or the disk is full
+- The last strokes on a canvas are saved when you close it right away, and a canvas file on disk that cannot be saved says so
+- Text typed while a file is being saved stays, and a text or canvas file that cannot be read shows an error instead of opening blank and being overwritten
+- A setting that could not be saved goes back to its stored value instead of looking saved
+- Shell variables such as "$HOME" "$PATH" no longer turn into a formula while you type a message
+- A broken models.json no longer makes your Ollama models disappear while the app runs
+- Production comes back by itself after the backend crashes, and a slow or failed backend start no longer leaves the rest of a deploy undone
+- A deploy also restarts genai-host when only the packages it runs have changed. Before, the old code kept running
+- A session's merge refuses while protected files have uncommitted changes and names them, instead of dropping them. Work edited during the merge stays on the session's branch, and the session names it
+- A merge that was waiting for a message of yours when the app stopped ends with a notice and can be started again. Before, it stayed pending without a word
+- Deleting a merged factory task is refused, and the task kept, when its code cannot be reverted cleanly on its own branch, for example with another branch checked out
+
+## feat(factory): share one gate run between queued merges
+
+*Interactive session*
+
+- Type checks run on TypeScript 7: a frontend check took about 1 second instead of 30 in a trial
+- Merges waiting for the same branch can share one test run, so a full merge queue clears faster. This is off until `merge_batch` is set in `factory.yaml`
+- If a shared test run fails, each merge is tested alone, so a broken change does not block the good ones
+- The factory's text report now shows how many test runs failed, with shared runs listed separately
+
+<details><summary>What changed</summary>
+
+- `typescript-7` is installed beside TypeScript 5.9. ESLint, `openapi-typescript` and `next build` stay on 5.9
+- New setting `merge_batch` in `factory.yaml`, default 1 (every merge tests alone)
+- New gate kind `merge_batch` in the run facts with the number of merges tested together, and a `failed` count per gate kind in the `insights` answer
+
+</details>
+
+## feat(inbox): group sessions by need and show reviews and merges
+
+*Interactive session*
+
+- The sidebar inbox groups sessions into **Needs you**, **Running** and **Recent**, with title, project and age on one line.
+- A pulsing yellow dot marks sessions whose work is being reviewed or merged, in the inbox and in the bar above a session.
+- Finished sessions stay in the inbox until you have read them, and running ones until they are done.
+- Alt+A shows the project and worktree instead of the full path.
+
+<details><summary>What changed</summary>
+
+- One shared `SessionCard` with `density="compact" | "spacious"` draws the inbox, agent, chat and tab lists.
+- A failed first read of a session's worktree is retried, and unchanged answers no longer redraw the inbox.
+
+</details>
+
+## fix(pi): keep card titles readable beside facts and approval controls
+
+*Interactive session*
+
+- Ideas in the Factory sidebar are readable again: the title uses the full width, and the links to its plans wrap onto a line below.
+- Idea titles have a calmer color and brighten when you hover over them.
+- Plans waiting for approval keep their name readable in a narrow sidebar: the approval controls sit below the name.
+
+## fix: imports of all source files, two unreliable tests, one Ollama address per app
+
+*Brainstorm plan small-leftovers*
+
+- Checks of a change select only the affected tests where they used to run whole steps because of a valid TypeScript file the repo map could not read. In the coder's measurement a change to PresenterView.tsx selects 2 test files instead of 279. Try: factory/gates.sh --affected after changing src/frontend/features/latex/present/PresenterView.tsx.
+- A message sent to an agent thread right after its turn ended is no longer refused with 'Session ... is running a turn'.
+- A factory wave whose conflict with its target was solved by a merge commit passes its review and lands, instead of running into the same conflict again and blocking.
+
+## test: delete obsolete tests and merge those that differ only in data
+
+*Brainstorm plan test-deletion-and-merge*
+
+- The test suites hold 325 fewer test declarations and 3,593 fewer lines, without losing a behaviour that matters; the app looks and behaves as before.
+
+# 2026-12-24
+
+## feat(conversation): show purpose, result size and run time on tool rows
+
+*Interactive session*
+
+- Shell calls in agent threads say what they are for, e.g. "Run the frontend tests"; the command itself is inside the opened row
+- Every tool row shows how long the tool really ran, and counts up while it runs
+- A second column estimates how many tokens a result adds to the agent's context
+- Closed rows no longer show raw output lines; open a row to watch the live output
+
+<details><summary>What changed</summary>
+
+- The engine passes on the run time Pi saves with each tool result, also for older threads
+- The engine adds an optional `description` to Pi's `bash` tool, unless another extension already replaced that tool
+- Live activity events carry the start time of each running call
+- Long durations read `20m 5s` instead of `1205s`, also in the factory views
+- Descriptions and times appear once the Pi service was replaced, which waits until no session runs
+
+</details>
+
+## fix(harness-bridge): load the engine's Pi extensions from copies made at service start
+
+*Direct commit*
+
+- A deploy no longer mixes versions in a running engine, which could leave a new session waiting forever
+- Changed extensions reach sessions with the next start of the engine service
+
+## feat(pi): show agents, time, cost and progress in the plan graph
+
+*Interactive session*
+
+- The app no longer freezes for about a second again and again while the Factory sidebar is open. Changes made by the factory can appear there up to about 10 seconds later; your own changes still show at once
+- The plan graph shows agents, time, cost and phase on its cards, and counts above it lead to the plans that need you, run or wait. Finished plans come last
+- Undo on a canvas works again after your strokes were synced
+- The small assistants and OCR no longer show a model's thoughts or write them into your document
+- A PDF chat tells you when the text could not be extracted, and the usage dashboard opens above the message box
+
+<details><summary>What changed</summary>
+
+- The plan overview looks up child rows by index instead of walking the whole graph for every row: about 48 ms instead of 880 ms on the real data
+- Factory notices reload the brainstorm at most every 10 seconds
+- The plan graph's types come from the factory's published answers; the hand-written copy is gone
+- `answerSegments.ts` moved to `src/frontend/lib`, since several features use it
+- The workbench API reports a failed PDF text extraction as a state of its own
+
+</details>
+
+## refactor(settings): define ports, addresses and home folders once
+
+*Brainstorm plan machine-settings*
+
+- Before this lands, create ~/.config/gigachad-bot/machine.yaml with the two lines `name: gigachad-backend` and `tailnet: tail8cc40f.ts.net` (the host name rechenknecht420 differs from the tailnet name). Without it the development app no longer loads its dev assets over the tailnet (port 8447). Check with scripts/machine-settings.sh.
+- Env file ~/.config/gigachad-bot/env, entries you can remove: GIGACHAD_STORE and GIGACHAD_OMP_WEB_FRAME_URL (read by nothing), GIGACHAD_DATABASE_URL (the launcher always replaces it), SSH_CUBE_1 (same value in ~/.secrets, read by nothing here), and GIGACHAD_PREVIEW_URL, but only once the machine file exists: without it previews get a loopback address other devices cannot open.
+- GEMINI_API_KEY, OPENROUTER_API_KEY, OPENAI_API_KEY and NVIDIA_NIM_API_KEY are in both the env file and ~/.secrets with equal values. Remove one from the env file only if no agent thread takes that provider's key from the environment: the Pi engine's unit reads the env file but not ~/.secrets.
+- The development unit is in the repository; on a new machine install it from the main checkout with deploy/install-systemd-service.sh --development.
+- The explorer's REPO_MAP_ALLOW_HOST in ~/.config/repo-map-explorer.env still wins, but is optional once the machine file names `name` and `tailnet`.
+- `npm run dev` started by hand in src/frontend now opens port 3000 (Next's default); use ./run-frontend.sh for 2999.
+
+## feat(settings): one file describes the machine and its capacity
+
+*Brainstorm plan machine-settings*
+
+- scripts/machine-settings.sh prints every capacity setting of this machine; change one in ~/.config/gigachad-bot/machine.yaml (the entries are listed in packages/machine-settings/README.md)
+
+## fix(factory): core budget, previews and standings left wrong by the last plans
+
+*Brainstorm plan review-leftovers*
+
+- The plan terminal-session-import reads done instead of running, without an edit of its records; plans that wait for such a plan can start. To see it: open the plan graph once the new factory release runs.
+- A plan with work left in a repository whose folder no longer exists reads stuck and names the repository.
+
+## fix(harness-bridge): no run is missed, started or slowed down by the Pi service's own bookkeeping
+
+*Brainstorm plan review-leftovers*
+
+- A message steered in right after a stop no longer gets lost and no longer runs in the stopped turn: it starts the next turn. To try it: stop a running agent and send a message at once
+
+## feat(threads): show tool calls as code, restore taken-back shell output
+
+*Interactive session*
+
+- Tool calls are easier to read: clear names such as Edit, Shell and Browser, with the result at the end of the row
+- Edits show as real diffs with line numbers and syntax colours, and a file fills in while the agent writes it
+- Shell output looks like a terminal, with errors, passes, paths and numbers in colour; long output shows its end first
+- Folded conversation parts that contain further folds open step by step
+- Removing or editing a waiting message no longer loses the output of a `!` command sent with it, and the activity line above the composer is gone
+
+<details><summary>What changed</summary>
+
+- `context_folded` children are read in the engine's `from`/`to` form, at any depth
+- A message taken off the queue marks its `!` output and widget errors as pending again
+- A database error in a thread's event relay reaches the browser as an error, so it reconnects
+
+</details>
+
+## perf(tests): measure every test, delete slow low-value ones, speed up the rest
+
+*Brainstorm plan test-diet*
+
+- A full test run costs about half the CPU time: 848 s instead of 1686 s over the four suites. Python takes 53 s instead of 93 s, the frontend 43 s instead of 79 s, genai-host 4 s instead of 13 s and the packages 75 s instead of 141 s. Part of the gain in Python and the packages may come from a quieter machine during the second run.
+- `factory/gates.sh --times` shows for all four test suites which tests and test files take longest, from the last full run and without running tests again; `--times <run>` shows an earlier run.
+
+## fix: resolve the conflict of master merged into machine-budget
+
+*Brainstorm plan machine-budget*
+
+- fix: resolve the conflict of master merged into machine-budget
+- fix: the open minor findings of plan machine-budget
+
+## feat(factory): share the machine's cores between all heavy commands
+
+*Brainstorm plan machine-budget*
+
+- `~/.pi/agent/factory/machine.yaml` (optional) sets the budget: `cores`, `reserved` (4), `suiteCores` (8), `suites` (2); a change acts on the next booking.
+- `factory slot [--use check|suite|probe|measurement] -- <command>` books cores from the budget; default use `probe`; `--use` counts only as the first argument.
+- A task or wave that waits for a heavy command shows "waits for cores" instead of a test or gates slot.
+- Browsers of agents run with at most 2 cores each and 8 together, and count against the budget.
+
+## feat(factory): record what each agent, command and wave costs the machine
+
+*Brainstorm plan machine-budget*
+
+- `factory insights` answers per machine what commands and agents used (CPU time, cores used, core wait, peak memory, peak processes), the stalled shares and memory pressure over time and the recorder's own CPU time; `from` and `to` bound that section
+- `insights` and the plan report show per task where its time went (queued, model, tools, tests, review) and its rounds with cause, CPU time and the cost of discarded work
+- While the factory works one small background sampler runs per machine (a sample every 10 s) and ends by itself 5 minutes after the last work, also while the tool server stays up
+- Factory runners now run in `factory-agents.slice` and measured commands in `factory-heavy.slice`; their parent `factory.slice` has CPU weight 20, so the whole factory yields a busy CPU to your own programs (weight 100)
+- Measured commands need `setsid` and `tail` on PATH beside `systemd-run`; without them or without a user manager a command runs as before and its figures read as unknown
+
+## feat(factory): let orchestrators, architects, scouts and reviewers work without taking a coder's slot
+
+*Brainstorm plan machine-budget*
+
+- Orchestrators, architects, scouts and reviewers no longer take one of the coders' pi-slots; they work in bare reading folders with their own cap (FACTORY_READING_FOLDERS, else by memory: 60 on this machine).
+- A wave under review holds no pi-slot while its reviewer works; it takes one again for the full suite.
+- `factory insights` shows per role how long launches waited for their folder and whether the reading pool reached its cap.
+
+## feat(factory): one graph view where plans open into their waves and tasks
+
+*Brainstorm plan plan-graph*
+
+- Factory > Plans has a Tree | Graph switch beside Local | Global. Graph is shown first and the choice is remembered on the device; Tree is the list as before.
+- In Graph, plans run from left to right by what waits for what; a plan opens in place into its waves and a wave into its tasks. Select a card to light its whole chain and see what it waits for and why.
+- From a plan's card you can approve it, withdraw the approval, and add or remove what it waits for while it has not started.
+- Landed and cancelled plans are folded away in Graph once no waiting plan links to them; one control brings them back.
+
+## feat(factory): plans wait for other plans and start by themselves
+
+*Brainstorm plan plan-graph*
+
+- Approving a plan now means: start when its turn comes. Give a plan record `after` lines such as `plan-12: both change the wave runner`; it starts by itself once those plans have landed, also with no chat open
+- Links and approval of a plan can be changed until it starts; afterwards both are history and a change is refused
+- The factory's plan and wave cards say per plan what it waits for, or why it is stuck
+
+## fix: resolve the conflict of master merged into chat-workspaces
+
+*Brainstorm plan chat-workspaces*
+
+- fix: resolve the conflict of master merged into chat-workspaces
+
+## feat(workspaces): answer questions during and after a merge without a new worktree
+
+*Brainstorm plan chat-workspaces*
+
+- You can go on writing while a merge runs: the agent answers from the main checkout, can read but not change it, and the merge goes on. Try it: click Merge now, then ask a question
+- After a merge a question no longer opens a worktree or takes a slot. Ask for a change and the agent opens a worktree by itself and goes on there
+- The composer row and the phone's thread page show "Read-only" or "Worktree" for a session with a workspace; the branch icon's popover says what your next message does
+- `!` commands during and after a merge run in the main checkout and cannot change it
+
+## fix(workspaces): never merge or delete a central worktree while an agent works in it
+
+*Brainstorm plan chat-workspaces*
+
+- A merge (Review, fix & merge or Merge now) waits while a fork or side question of the chat still works, starts by itself afterwards, and the workspace popover names the sessions it waits for. Try it: fork a chat, give the fork a long task, press Merge now in the first chat.
+- Archiving or deleting a chat is refused with the names of the sessions while a fork or side question still works in its worktree; if only the chat itself works, its turn is stopped first.
+
+## feat(threads): hold unread messages in the engine, show live progress
+
+*Interactive session*
+
+- Messages you send while an agent works now wait in one list that survives a reload and shows on every device. You can edit or remove each one, or send a follow-up right away.
+- Several steering messages reach the agent together as one message at its next step.
+- You see what the agent is doing: a status line with retries and compaction, the last lines of a running command, tool arguments while they are written, and smoother text.
+- Edit diffs show up in threads again, and a thread waiting for a secret shows as waiting in the list.
+- Runs an agent starts by itself show as running and can be stopped, and a thread whose connection breaks off recovers by itself.
+
+<details><summary>What changed</summary>
+
+- Chat models no longer get their earlier reasoning sent back.
+- The Pi engine holds waiting messages itself and hands steering to Pi between two steps. They are kept in memory, so a crash of the Pi service loses them.
+- A scheduled merge waits for queued messages too, and is called off when the latest turn was stopped or failed.
+- Live activity and tool output are events that are never stored.
+- The engine protocol is now version 5, so the running Pi service is replaced once no session is running.
+- Stopping an agent declines the secrets it asked for.
+- On the phone, images of a waiting message are dropped when it goes back into the draft, and a note says so.
+
+</details>
+
+## feat(repo-map): explore the codebase during the check, across modules and with judges
+
+*Brainstorm plan repo-map-check*
+
+- `repo-map populate <name> --explore <run name>` checks the map, collects findings about bugs, security, performance and structure, follows whole workflows, looks for parts to decouple, has judges settle every finding and ends with the report to plan waves from. Run the same command again to continue an aborted run.
+- Trial on a few paths: add `--path <path>`. One pass alone: `--only check`, `--only workflows`, `--only decoupling` or `--only judge`, each with the same `--explore <run name>`.
+- `memory-store exploration report <repository>/explorations/<run name>` prints the report again. Proposals to decouple stand in their own section, together per boundary, each with its rank; map errors have a section too.
+
+## feat(repo-map): check every note against the source before it counts as done
+
+*Brainstorm plan repo-map-check*
+
+- `repo-map populate` now also has a second agent check notes and overviews against the source and correct them. Try it on a few pages with `repo-map populate <name> --only check --page <directory> --page <file>`, on a whole area with `--path <directory>`, and add `--dry-run` to see what would be checked.
+- The populate report lists the pages checked, each correction with its kind of error, wrong docstrings, comments or README lines (listed, not changed) and the pages left unchecked with the reason.
+
+## perf(factory): run up to 40 slots on machines with 48 GB or more
+
+*Direct commit*
+
+- Machines with 48 GB of memory or more run up to 40 agent slots
+
+## fix(factory): start new waves and tasks on the current release, also from an old chat
+
+*Brainstorm plan chat-fixes*
+
+- A wave, task or approved plan started or retried from a long-open chat now runs on the current factory release; no /reload and no repeat by hand is needed. To try it: keep a chat open over a promotion, then start a task from it
+- When the current release cannot start or retry a wave or task, the call fails with an error naming the release and the cause, instead of a wave that stands still without a word
+
+## fix(chat): keep a message and its images when sending fails or a command is used
+
+*Brainstorm plan chat-fixes*
+
+- If a new session cannot be created or its first message cannot be sent, the message stands in the composer again with its images and the error above it; sending again retries it.
+- Images attached to a skill or prompt command and to /btw now reach the agent; a /btw question that cannot be delivered comes back into the composer instead of standing as failed in the side panel. /compact, shell commands (!) and extension commands take no images: a notice says so and the message stays in the composer. Try it: attach an image, type /compact and send.
+
+## fix: resolve the conflict of master merged into perf-storage
+
+*Brainstorm plan perf-storage*
+
+- fix: resolve the conflict of master merged into perf-storage
+- fix(tests): make the merged Notices helper take a FactoryChanges again
+
+## fix: resolve the conflict of master merged into perf-storage
+
+*Brainstorm plan perf-storage*
+
+- fix: resolve the conflict of master merged into perf-storage
+
+## perf(gates): run the test suites and the release check in less time
+
+*Brainstorm plan perf-storage*
+
+- factory/gates.sh runs the tests of the packages and genai-host in about half the time (687 s before, 308 to 392 s after, on a busy machine). Try it with `factory/gates.sh packages genai-host`
+- factory/gates.sh runs its PostgreSQL tests in a throwaway Docker container of its own instead of on the development server. Without Docker or the postgres image of compose.yaml they are skipped, and the run says so. Try it with `factory/gates.sh python`
+- A deploy that promotes a new factory release holds the deploy lock for about a third of the time its scenarios took before (171 s against 491 s, measured on a busy machine)
+- Stopping an agent at the moment something is reported into its session, such as a finished background process, now reliably stops it: the agent no longer starts a new turn by itself
+
+## perf(storage): stop rewriting and re-reading whole documents
+
+*Brainstorm plan perf-storage*
+
+- Drawing on a large canvas and renaming a document or project respond faster, and strokes and chat saves wait less while a document is moved. Try it: draw on the largest canvas, rename a note that other notes link to.
+- The canvas editor no longer uploads a rendered image of the canvas, about 1 MB each time, that nothing read.
+- Images and PDFs in chats that did not change are not downloaded again when you open the chat again.
+- Notes with wiki links that lead nowhere open several times faster. Links to files the file tree hides (git-ignored files, LaTeX build output, linked git worktrees) no longer resolve, unless the file lies in the note's own folder.
+- The project dropdown of an empty chat opens without reading all mounted files, and the file picker lists a file under two nested mounts once.
+- A PDF you delete or replace while it waits for text extraction, or while it is being extracted, no longer leaves its old text behind.
+
+## perf(repo-map): read only the part of the map a caller needs
+
+*Brainstorm plan perf-storage*
+
+- An open map explorer shows a change after about 10 seconds instead of about 5, and hardly uses the processor while nothing changes. To try it: open a repository in the explorer, edit a file and wait
+
+## chore(factory): run architects on Fable via the huge tier
+
+*Interactive session*
+
+- Factory architects now run on Fable. Coders, reviewers and scouts stay on Opus.
+
+<details><summary>What changed</summary>
+
+- `factory.yaml`: the tier `huge` is Fable and the architect role uses it. Orchestrators whose goal names no path of the map use the same tier.
+
+</details>
+
+## perf(threads): thread lists, usage and terminals without repeated full reads
+
+*Brainstorm plan perf-core*
+
+- The usage dashboard of a preview shows the copied numbers, or none in a review preview, until someone presses refresh there; development and production refresh as before
+- A program that prints faster than the browser can show it is slowed down instead of filling the backend's memory (3 s of `yes` with a slow reader: 26 MB instead of 971 MB). Try `yes` in the terminal and stop it with Ctrl+C: the prompt was back after 0.3 s
+- The cost beside the composer appears without the long wait on the first look at a long thread after a backend restart. The scouts measured 7.9 s before on a thread with 194 turns; the new engine call took 0.26 s on another thread with 101 turns, where the old way took 4.2 s
+- The session list in development no longer opens about 3,900 old session files per call. That part now takes about 3 ms instead of 81 to 86 ms, and reading the files on the first list after a restart takes about 10 ms instead of seconds (measured with a warm disk cache, not over the whole request). Production has no imported sessions and gains nothing from this part
+
+## perf(factory-feed): read factory state only when it changed
+
+*Brainstorm plan perf-core*
+
+- The Diff and Preview of a factory task work again: open a task on the factory board and click either.
+- Factory lists, the Factory panel and workspace states in tabs you are not looking at no longer refresh in the background; they refresh when you open them.
+
+## perf(engine): list, look up and search sessions without rebuilding everything
+
+*Brainstorm plan perf-core*
+
+- A thread that waits for your answer to a dialog shows as waiting in the thread lists instead of running. To try it: let an agent ask you something and look at the list
+- Restarting genai-host no longer ends running agent turns, because only the engine's keeper starts the engine
+- A pending merge whose turn failed or was interrupted is called off once the thread is idle, no longer while a later turn still runs
+
+## perf(factory): let merges into different branches run side by side
+
+*Brainstorm plan perf-core*
+
+- Merges into different branches run side by side, so a wave's tasks no longer wait for the test runs of another wave. It takes effect once the factory release with this change is promoted.
+
+## perf(factory): read and parse only the records an answer needs
+
+*Brainstorm plan perf-core*
+
+- The factory panel above the supervisor's editor should no longer slow down typing while agents work (CPU use of a live session was not measured). To try it: promote the factory release, start a new Pi session, then type while a task runs
+
+## feat(memory-store): exploration plugin where many agents record and judge findings
+
+*Brainstorm plan exploration*
+
+- Agents can collect findings about a repository in one shared place and judge them: `memory-store exploration start|add|list|judge|report <exploration>`, or the generated finder and judge tools from `memory-store/exploration`. Try `memory-store exploration report <exploration>` for the ranked Markdown report
+
+## perf(chat): stream answers without parsing them again on every frame
+
+*Brainstorm plan perf-frontend*
+
+- While an answer streams, long lists, tables and formulas load the machine much less, and the answer no longer flashes or loses a text selection when it ends. Try it: ask for a list of 30 items with formulas
+- All reasoning of an answer sits under Reasoning, also after a tool call, and a collapsed answer always previews its answer text. The reasoning icon pulses only while the model is still thinking, no longer until the whole answer ends
+- A mermaid diagram shows its source while it streams and is drawn once the text rests. A markmap stays empty or keeps its last drawing until then
+- Relative links and images in chats, such as notes.md or images/a.png, show as blocked again. Since the library update of 2026-12-24 they had been let through
+
+## perf(editors): open files, canvases, diffs and PDFs without needless work
+
+*Brainstorm plan perf-frontend*
+
+- Text files such as shell scripts open without waiting for a link search, and a Markdown preview shows the new text after a save or a change on disk.
+- A diff with very many changed files opens much faster: open the diff of a folder with hundreds of changes.
+- A PDF whose text extraction fails says so in the PDF view and is no longer tried again every 5 seconds.
+- In architecture diagrams selecting a card no longer recalculates the connections, and during a drag only the connections of the dragged cards move; all others settle on release.
+- Typing in the file picker responds faster on large folders, from the second key of a search on.
+
+## perf(workbench): switch tabs and move the sidebar without re-rendering the shell
+
+*Brainstorm plan perf-frontend*
+
+- The ocean background stands still while the window is not focused and moves again once it is
+- After a reload, only the tab in front loads; every other restored tab loads when you open it or preview it with Space
+- The browser tab icon is now the small app icon that the phone version already uses
+
+## perf(threads-ui): keep settled turns still while an agent works
+
+*Brainstorm plan perf-frontend*
+
+- Long agent threads open faster and stay smooth while an agent works: only the turn being written is drawn again. 100 streamed updates took about 0.6 s instead of 1.6 s in the test measurement. To try it, open a long session and send a prompt
+- The cost and cached share beside the composer update as soon as a turn ends, without loading the thread again
+
+## feat(factory): show the repo map explorer in the Docs view
+
+*Interactive session*
+
+- The factory's **Docs** view has a third choice, **Explorer**: browse the repo map of the session's repository as a tree, a canvas and one page per file, also in a new tab. Only logins with host access can open it.
+- Scouts and factory waves started from a chat no longer fail because of a missing Pi extension.
+- The agent's browser also starts in worktree previews.
+
+<details><summary>What changed</summary>
+
+- The backend serves the explorer read-only under `/api/repo-map/explorer/`, with the same access check as the factory; `REPO_MAP_EXPLORER_URL` sets another address.
+- The factory looks for installed Pi extensions beside the user's factory folder instead of in the session's launch folder.
+- genai-host starts the browser and the terminal in a systemd scope only where the user manager can be reached.
+
+</details>
+
+## feat: park idle workspaces and run a wave's suite after its review
+
+*Interactive session*
+
+- Chats unused for 1 hour give their slot back; your next message brings them back
+- After a merge the agent reports without taking a slot, and gets a new worktree only when it has more files to change
+- You can resume a merge you held while its review is still running
+- The factory runs up to 30 slots on this machine, and its agents yield CPU time to the app
+- Waves are reviewed before the full test suite, and queued coders show as waiting instead of done
+
+<details><summary>What changed</summary>
+
+- `review_fix_merge` takes `new_worktree` (default false); new tool `resume_merge`
+- Orchestrators go to the front of the slot queue
+- Coders and chats are told to test only what they change
+- A message or review click no longer starts a turn in a folder that is being parked
+- `workspaces.get` and `workspaces.release` no longer publish `releasedTip`
+
+</details>
+
+## fix(factory): wait for a busy git lock when a slot is prepared
+
+*Factory task*
+
+## fix(workspaces): refuse renaming a session's branch from a live preview
+
+*Factory task*
+
+## fix(preview): give preview backends a small database pool
+
+*Factory task*
+
+## fix(factory): keep stale map notes from using up a task's rounds
+
+*Factory task*
+
+## fix(backend): block cross-site preview access and stale PDF text
+
+*Interactive session*
+
+- Previews are protected: other websites can no longer send requests to a preview or open its terminal.
+- Uploading a different PDF under a name that already exists now uses the new file's text, not the old one's.
+- Every file of the repository now has a description in the repository map, and both overview documents are corrected against the code.
+
+<details><summary>What changed</summary>
+
+- The preview gate accepts requests and WebSockets only from the preview's own origin, and the development login only on a loopback host.
+- A changed library PDF drops its cached extraction first, and a parse is stored only while the PDF is still the one it read.
+- The factory resolves the link to its home folder, so the scout tool's socket path stays under the Unix limit.
+- All factory model tiers of this repository run on Claude Opus 5.6.
+
+</details>
+
+## fix(workspaces): end a follow-up whose failure text holds a NUL character
+
+*Factory task*
+
+## build(frontend): bundle with Turbopack, update react-pdf and mermaid
+
+*Interactive session*
+
+- **Plotly plots show up in notebooks** instead of a line of text
+- **Diagrams use Mermaid 13:** flowchart lines have rounded corners, formulas in labels still work
+- **PDFs use a newer engine** (pdf.js 6), including its decoders for scanned images
+- **An approved review stays valid** until the files or the target branch change, so merging again needs no second review
+- **Tests hit the database's connection limit less often:** 300 connections instead of 100
+
+<details><summary>What changed</summary>
+
+- Webpack is removed: development and production build with Turbopack and the Rust React compiler
+- `react-pdf` 9 to 11, `pdfjs-dist` 4 to 6, `mermaid` 11 to 13 with `@mermaid-js/plugin-math`
+- pdf.js' WebAssembly decoders are copied to `public/pdfjs-wasm`
+- `max_connections=300` in `compose.yaml`: the production database restarts with the deploy
+
+</details>
+
+## feat(workspaces): wake the agent after a merge to go on or report
+
+*Interactive session*
+
+- A task you want merged in several steps now runs through by itself: after each merge the agent goes on with the next step in a fresh workspace
+- After the last merge the agent sends you a summary of the whole session
+- Send a message after a merge to take over: it replaces the agent's planned next step
+- If the agent cannot go on after a merge, or the merge fails for a reason it cannot fix, a notice in the thread tells you why
+
+<details><summary>What changed</summary>
+
+- `review_fix_merge` has a new required input `after_merge`; the review route accepts it as `afterMerge`, empty by default
+- Thread follow-ups have a new kind `continue`, which outlives the move to the fresh workspace
+
+</details>
+
+## feat(workspaces): messages delay a pending merge, hold_merge stops it
+
+*Interactive session*
+
+- Writing to the agent before a merge starts no longer cancels it: the merge waits until the agent has answered
+- If you object to the merge or ask for a change, the agent puts it on hold. It then merges only when you ask again
+- This also works while a review runs or a failed merge is being fixed
+- A question between reviews no longer resets the limit of three reviews
+
+<details><summary>What changed</summary>
+
+- New agent tool `hold_merge` for the role `coding`, backed by `POST /threads/{thread_id}/workspace/hold`
+- Factory waves no longer review the same round twice when a review ends while the next one is being picked
+- Processes left behind by agent-factory test runs are ended, also after a killed run
+- The agent-factory gates no longer check the README size
+
+</details>
+
+## perf(gates): run a test suite on at most ten workers
+
+*Direct commit*
+
+- Test suites that run side by side no longer overload the machine: each uses at most ten workers, which barely slows a single one
+
+## feat(factory): record a changelog entry for every default-branch merge
+
+*Interactive session*
+
+- Every merge the factory makes on the default branch gets a changelog entry, grouped by day
+- The history icon on a repository row opens the changelog in a tab. "Open diff" moved to the row's menu
+- `changelog: true` in `factory.yaml` also commits the entries as `CHANGELOG.md`
+- An agent whose handoff is missing or invalid is asked again instead of failing the run
+
+<details><summary>What changed</summary>
+
+- `btw` asks an agent using its cached context, without adding to its conversation
+- `handoff` gets a structured result from a session, on Pi through `btw`
+- A missing entry never blocks a merge
+
+</details>
+
+## feat(factory): review waves once and keep workspaces synced to target
+
+*Interactive session*
+
+- A wave's tasks are no longer reviewed one by one by default: its final review covers them all. `review: true` on a task brings its own review back
+- Workspaces stay in sync with the branch they merge into, also while they rest
+- A sync conflict goes to the agent, which resolves it
+- Waves merge faster: a task runs only the test files it changed, and the full suite runs once before the wave lands
+
+<details><summary>What changed</summary>
+
+- The backend checks target branches every 30 seconds and reports those that moved (`workspaces.targetMoved`)
+- Files never change under a running tool, because the session syncs between steps
+- Callers that need the same commit checked share one run
+
+</details>
+
+## fix(mineru): skip exit handlers that crash after a complete parse
+
+*Interactive session*
+
+- A PDF that was parsed completely no longer fails because the graphics driver crashes on exit
+
+## refactor(genai-host): rename pi-host and parse PDFs with MinerU 4
+
+*Interactive session*
+
+- PDFs are parsed with MinerU 4. The first extraction downloads about 2 GB of models
+- Extracted images are numbered in reading order, and only those the text shows are kept
+- A failed parse reports the end of MinerU's output
+- pi-host is now called genai-host
+
+<details><summary>What changed</summary>
+
+- Settings are renamed without a fallback: `PI_HOST_*` is now `GENAI_HOST_*`, `GIGACHAD_PI_HOST` is now `GIGACHAD_GENAI_HOST`
+- Deploying moves existing hosts over. A running development stack needs one manual restart
+- A remote MinerU server must run the same version as the client
+
+</details>
+
+## feat(skills): call the user's skill library with `/skill:<name>`
+
+*Interactive session*
+
+- Call any skill from your library with `/skill:<name>`, in every thread
+- The `/` menu of the composer lists them
+- A skill costs no context until you call it
+- Sessions that open with a skill are titled by your request
+
+<details><summary>What changed</summary>
+
+- The library is read from `~/.os/chezmoi/dot_agents/skills` at every call
+
+</details>
+
+# 2026-12-23
+
+## perf(dev): make the development stack start, stop and restart faster
+
+*Interactive session*
+
+- The development stack starts, stops and restarts faster
+
+<details><summary>What changed</summary>
+
+- The React compiler runs inside Turbopack: a third of the memory and half the CPU of a cold start
+- The development PostgreSQL keeps running when the backend stops
+- pi-host picks up landed commits within about 2 s
+
+</details>
+
+## feat(workspaces): review and merge on request, from a picked branch
+
+*Interactive session*
+
+- "Review, fix & merge" has the work reviewed, lets the agent fix the findings and merges it once approved
+- "Merge now" skips the review and the gates
+- You can also ask the agent for either one in the chat
+- After three reviews it waits for you
+- A new thread can pick the branch it starts from and merges into
+
+<details><summary>What changed</summary>
+
+- New tools for coding agents: `review_fix_merge` and `merge_now`
+- Only merges into the default branch are pushed and run `hooks.after_land`
+
+</details>
+
+## feat(agent-factory): warm app slots agents claim to test their changes
+
+*Interactive session*
+
+- Coders, reviewers and orchestrators can test their changes in a running app, uncommitted ones included
+- Most apps are ready without a cold start, and each agent gets fresh data
+- Unused apps are frozen after 5 minutes and stopped after 30
+
+<details><summary>What changed</summary>
+
+- New `app` tool: list, claim, refresh, release
+- Apps are declared in `factory.yaml` under `preview.apps`
+
+</details>
+
+## feat(factory): hold handoffs until a decision nears; add session inbox
+
+*Interactive session*
+
+- The sidebar has an inbox of sessions that changed within the last hour or wait for you, each with an archive button
+- Factory waves cost less: the orchestrator reads finished work in batches instead of waking for each handoff
+- Your messages and contract changes still wake it at once
+
+<details><summary>What changed</summary>
+
+- A handoff waits at most 10 minutes
+- All turns of an orchestrator use one thinking level, which keeps the prompt cache
+
+</details>
+
+## feat(threads): hold and repeat messages an outdated engine refuses
+
+*Interactive session*
+
+- A message sent while a service is outdated or unreachable is held and sent again by itself
+- The thread shows why the message waits, and "Take back" returns it to the draft
+- Reloading the page loses held messages
+
+<details><summary>What changed</summary>
+
+- New engine error `outdated` (HTTP 503), separate from "unreachable"
+- The development pi-host restarts after a commit that changes its code
+
+</details>
+
+## feat(plugins): add project plugins with pages and agent actions
+
+*Interactive session*
+
+- Projects can have plugins: pages such as dashboards, tables and small tools, opened from the sidebar in tabs
+- A page updates live when its data or code changes
+- The project's agents can use a plugin's actions too, and the `gigachad-plugin` skill teaches them to build one
+
+```mermaid
+flowchart LR
+  Page[Plugin page] --> Server[server.py]
+  Agent[Project's agents] --> Server
+  Server --> Data[Project files and code]
+```
+
+<details><summary>What changed</summary>
+
+- Plugins live in `~/.config/gigachad/plugins/<project>/<plugin>/`
+- Each `server.py` runs as its own process, starts on demand and stops after 10 idle minutes
+- Only users with host access can use plugins, because their code runs with your rights
+
+</details>
+
+## feat(threads): continue sessions after merge and add repo-map populate
+
+*Interactive session*
+
+- You can keep chatting after a merge: the next message opens a fresh workspace and the conversation goes on
+- Workspaces no longer expire by age. Only a merge, or archiving or deleting the thread, ends one
+- `repo-map populate` fills in missing or outdated descriptions of files and directories
+
+## feat: agents show files of their working directory in the panel
+
+*Direct commit*
+
+- Agents can open a file from their working directory in the panel: images, PDFs, HTML, Markdown and text
+- The tab follows the file, so later changes show up by themselves
+
+<details><summary>What changed</summary>
+
+- New tool `show_preview`, which refuses files outside the working directory
+
+</details>
+
+## feat: a widget's script errors reach the agent with the next message
+
+*Direct commit*
+
+- When a widget's script fails, the agent learns of the error with your next message
+
+<details><summary>What changed</summary>
+
+- At most three errors per version are passed on
+
+</details>
+
+## feat: the Agent tab pauses while the agent is quiet, shows activity and the pages it has open
+
+*Direct commit*
+
+- The Agent tab lists the pages the agent has open in its browser
+- A dot on the tab shows when the agent is acting
+- The live picture pauses while the agent is quiet
+
+## feat: agents show widgets in the thread's file panel
+
+*Direct commit*
+
+- Agents can show you small interactive pages, such as charts or mock-ups, in the file panel beside the chat
+- An agent can edit a page it has shown, and every version is kept
+
+<details><summary>What changed</summary>
+
+- New tool `show_widget`, for pages of up to 512 KiB
+- Pages run isolated, without access to the app
+
+</details>
+
+## perf: a session merge runs only the affected checks, the full suite runs after it
+
+*Brainstorm plan session-review*
+
+- Merging a session is faster: only the checks its changes affect run before it
+- The full test suite runs afterwards in the background. If it fails, the branch icon turns red and the factory starts a fix task
+- A failed run ends with the command that repeats only what failed
+- Lint problems a tool can repair are repaired automatically
+
+## fix(factory): a preview starts no background work of the real factory
+
+*Factory task*
+
+- A preview no longer starts background work in the real factory. It only answers from what is recorded
+- Work you start from a preview yourself, such as a task or a merge, still runs
+
+## refactor: completions get their own bridge package with a Pi and an OMP adapter
+
+*Brainstorm plan completion-bridge*
+
+- Internal restructuring: chat completions behave as before
+
+<details><summary>What changed</summary>
+
+- The new package `completion-bridge` holds completions, with one adapter for Pi and one for OMP
+- pi-host serves completions through it, and one conformance suite tests the adapters
+
+</details>
+
+## feat: session reviews get a brief, findings and failed merges go to the agent, commit names come from the chat
+
+*Brainstorm plan session-review*
+
+- A session's reviewer gets a brief from the agent: what you wanted and which choices were deliberate
+- One click sends the findings back to the agent
+- A merge stopped by gates or a conflict goes to the agent and is tried again, at most twice
+- A commit message you agree on in the chat is the one that lands
+- Reviewers also check maintainability, architecture and efficiency
+
+## feat: drop learn mode; add in-place markdown editing and turn rail
+
+*Interactive session*
+
+- Edit rendered Markdown in place, by block or table cell
+- Documents have an outline, links between headings and sortable tables
+- A turn rail replaces the scrollbar in chats: hover to preview a turn, click to jump to it
+- Learn mode is gone
+- A question no longer offers copy or delete-turn, only edit
+
+<details><summary>What changed</summary>
+
+- The LearnHarness integration is removed, but old units and data stay on existing hosts: `.docs/deployment.md` has the one-time cleanup
+- Markdown rendering moved from `packages/chat-ui` into the app
+
+</details>
+
+## feat: live previews run on a copy of the dev database and the model the user picks
+
+*Brainstorm plan live-preview-real-data*
+
+- A live preview starts on a fresh copy of the development database, so you test with real data
+- It runs on the model you picked
+- Your real threads are read-only there: a preview changes only threads it created
+- The preview of an ended workspace is removed by itself
+
+| In a preview | What it is |
+|---|---|
+| Database | Copy |
+| Mounted files and factory actions | **Real** |
+| Old uploads | Shown as missing |
+
+## fix(frontend): session picker loads fewer previews and shows failures
+
+*Factory task*
+
+- The session picker loads previews only for the highlighted row and its neighbors, once the highlight rests
+- A list or preview that fails to load shows the failure instead of looking empty
+
+## fix(harness-bridge): cache parsed session files in the Pi engine
+
+*Factory task*
+
+- Stored sessions are read faster: an unchanged session file is not parsed again, and a grown one only from where it grew
+
+<details><summary>What changed</summary>
+
+- All of the Pi engine's read paths share one cache of parsed session files, checked by inode, size and change time
+
+</details>
+
+## feat(threads): add workspace diff and branch rename to composer row
+
+*Interactive session*
+
+- A branch icon in the composer row holds the workspace's state, Diff, Review and Merge
+- The new Diff panel shows all workspace changes, uncommitted ones included. Line comments go to the thread as one review
+- Double-click the branch name to rename the branch
+- The workspace preview has a reload button
+- Images in Pi transcripts load again when their ID contains a `/`
+
+## refactor(harness-bridge): Pi adapter and conformance cleanup after t3 is gone
+
+*Brainstorm plan quality-harness-bridge*
+
+- Internal cleanup of harness-bridge after the t3 removal, with no new behavior intended
+
+<details><summary>What changed</summary>
+
+- The conformance suites share their helpers, and the Pi adapter defines its value helpers once
+- Unused exports and imports are removed
+
+</details>
+
+## perf(factory): parallel task reviews, a faster orchestrator start and no separate minors waves
+
+*Brainstorm plan factory-throughput*
+
+- A wave's tasks are reviewed at the same time, each in its own reviewer run
+- The UI check runs once per wave, in its final review
+- Minor findings are fixed by tasks inside the plan's waves instead of in separate waves
+- The orchestrator starts faster: it runs on the `big` model tier, and on `huge` only when the wave's goal names no files
+
+## refactor: gigachad backend, pi-host and frontend duplicates and leftovers
+
+*Brainstorm plan quality-gigachad*
+
+- Internal cleanup of the backend, pi-host and frontend, with no new behavior intended
+
+<details><summary>What changed</summary>
+
+- One shared helper each for error texts, resize handles, loaded resources and atomic file writes
+- `config.state_dir()` is the one home of the state directory
+- Dead Pi tab code, unused exports and dependencies, and retired deploy code are removed
+
+</details>
+
+## fix(factory): an orchestrator answers a coder's question with tasks.message; escalation by task state, not reply text
+
+*Brainstorm plan orchestrator-answers*
+
+- A wave's orchestrator answers a coder's question directly, with `tasks.message`
+- A question it leaves open goes to the supervisor. The task's state decides that, not the wording of a reply
+- The questions view shows the answer that was sent
+
+## refactor: one lock queue, one plugin seam, factory duplicates removed
+
+*Brainstorm plan quality-factory-memory-store*
+
+- Internal cleanup of the factory and memory store, with no new behavior intended
+
+<details><summary>What changed</summary>
+
+- Memory-store plugins reach the core through one plugin kit
+- `withLock` queues callers of its own process
+- Messages to a task are routed by its state in one place, and worktrees are removed through one function
+- Finished one-time scripts, dead functions and repeated constants are removed
+
+</details>
+
+## refactor: delete everything t3-only
+
+*Brainstorm plan retire-t3*
+
+- The old t3 engine is gone: its adapter, service, launcher and docs
+- Importing session files is gone with it, since only t3 offered it
+
+<details><summary>What changed</summary>
+
+- About 67,000 lines removed
+- `Engine` in harness-bridge lost the capabilities only t3 provided
+
+</details>
+
+## feat(engine): gigachad runs on the Pi engine only, existing threads moved over
+
+*Brainstorm plan retire-t3*
+
+- Every thread now runs on the Pi engine, the only engine left
+- Existing threads were moved over; one that could not move stays readable as a frozen thread
+- A stored Claude harness model choice carries over to Pi
+
+<details><summary>What changed</summary>
+
+- Factory agents run as threads of the same Pi engine
+- The Pi engine service always runs, and one instance serves development and production
+
+</details>

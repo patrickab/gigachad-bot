@@ -190,6 +190,11 @@ def test_a_test_helper_is_never_handed_to_pytest(steps_of_changes_in_three_parts
     assert all(Path(path).name.startswith("test_") for path in selected)
 
 
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_the_changelog_every_landing_writes_reaches_no_step(selected_steps, mode) -> None:
+    assert selected_steps("CHANGELOG.md", mode) == selected_steps("README.md", mode) == {}
+
+
 def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_steps) -> None:
     steps = selected_steps("packages/agent-factory/README.md", "--affected")
 
