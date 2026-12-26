@@ -316,7 +316,8 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
         const answering = message === undefined ? "waves.message" : "factory_message or waves.message";
         const title = `the orchestrator of wave ${view.tag} asks: answer it with ${answering}`;
         const needsAnswer = isOrchestratorQuestionOpenAt(events as readonly WaveEvent[], index) && !waveFinal(view.stage);
-        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, answering), { withText: true }), needsAnswer }];
+        // The row stays `waves.message` alone: by exactly it the app offers its button to answer.
+        return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "waves.message"), { withText: true }), needsAnswer }];
       }
       if (by === "orchestrator") {
         const title = `the orchestrator of wave ${view.tag} passes on the question of task ${short(taskId)}: answer it with tasks.message`;

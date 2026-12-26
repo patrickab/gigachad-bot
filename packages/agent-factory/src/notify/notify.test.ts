@@ -196,7 +196,7 @@ test("the orchestrator's own question names waves.message and stops needing an a
   expect(first.key).toBe(`wave:${WAVE_ID}:note:2`);
   expect(first.card.rows).toContainEqual({ label: "next", text: "waves.message" });
   const [fromPool] = pendingNotices([], [wave({}, [...base, { ...ask, message: "message-1", default: null } as { kind: string }])]);
-  expect(fromPool.card.rows).toContainEqual({ label: "next", text: "factory_message or waves.message" });
+  expect(fromPool.card.rows).toContainEqual({ label: "next", text: "waves.message" });
 });
 
 const passedOnQuestion = { kind: "note", by: "orchestrator", taskId: TASK_ID, text: "Q" };

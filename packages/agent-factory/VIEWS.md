@@ -57,7 +57,7 @@ A `tasks.message` to a wave's task that has not started is queued and delivered 
 
 A wave that names specifications (`specifications` of `waves.start`, `waves.update`) shows them in the row `specifications`, on every card of the wave. Grouping by specification is `plans.get` and `plans.report`; a timeline keeps its order.
 
-The orchestrator's question is a notice naming `factory_message or waves.message`, beside the pool message that asks it; a message in the wave's log (e.g. the copy of a `tasks.message`) that its orchestrator will not read because the wave reviews, merges or waits for approval is an attention notice that starts the supervisor's turn. The question and `plan_failed` carry the wave's state.
+The orchestrator's question is a notice beside the pool message that asks it: its title names `factory_message or waves.message`, its row `next` only `waves.message`, by which the app offers to answer; a message in the wave's log (e.g. the copy of a `tasks.message`) that its orchestrator will not read because the wave reviews, merges or waits for approval is an attention notice that starts the supervisor's turn. The question and `plan_failed` carry the wave's state.
 
 An orchestrating wave without a task that waits on its orchestrator's question (one without a default) is not interrupted: its card's `why` row says it waits for the supervisor's answer, and the question is the same notice.
 
