@@ -8,14 +8,14 @@
  *   another session's turn. The sync is a detached runner's, so settling does not wait for it
  * - A run that starts while the workspace lands, or before the landed folder is freed, is ended before its first model
  *   request: its files would be merged and deleted under it
+ * - The code of the workspaces brings most of the factory with it: it is imported only for a session at the root of a
+ *   linked worktree, which every workspace's folder is
  * - Any other failure is logged and leaves the turn as it is
  */
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
+import { join } from "node:path";
 import type { ExtensionContext, TurnEndEvent, TurnEndEventResult } from "@earendil-works/pi-coding-agent";
 import { errorText, FactoryError } from "../base/util.ts";
-import { SYNC_MESSAGE_TYPE } from "../task/worktree-sync.ts";
-import { catchUp, syncAtStep } from "../workspace/workspace-sync.ts";
-import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "../workspace/workspace-turns.ts";
 
 export interface WorkspaceSession {
   sessionStart(ctx: ExtensionContext): Promise<void>;
@@ -23,6 +23,18 @@ export interface WorkspaceSession {
   turnEnd(event: TurnEndEvent, ctx: ExtensionContext): Promise<TurnEndEventResult | undefined>;
   /** The run settled or the session goes. */
   rest(): Promise<void>;
+}
+
+const importTurns = () => import("../workspace/workspace-turns.ts");
+const importSync = () => import("../workspace/workspace-sync.ts");
+
+/** The workspace whose worktree is `cwd`, undefined when it is none. */
+async function workspaceAt(cwd: string) {
+  // A linked worktree has a `.git` file, a primary checkout a folder.
+  const isLinkedWorktree = statSync(join(cwd, ".git"), { throwIfNoEntry: false })?.isFile() === true;
+  if (!isLinkedWorktree) return undefined;
+  const { workspaceOfRoot } = await importTurns();
+  return workspaceOfRoot(realpathSync(cwd));
 }
 
 /** Pi awaits `agent_start` before the first request, so the abort comes before any tool call. */
@@ -48,16 +60,17 @@ export function createWorkspaceSession(): WorkspaceSession {
   return {
     async sessionStart(ctx) {
       await quietly(async () => {
-        const workspace = await workspaceOfRoot(realpathSync(ctx.cwd));
-        if (workspace !== undefined) await announceSession(workspace);
+        const workspace = await workspaceAt(ctx.cwd);
+        if (workspace !== undefined) await (await importTurns()).announceSession(workspace);
       });
     },
 
     async agentStart(ctx) {
       if (turn !== undefined) return;
       await quietly(async () => {
-        const workspace = await workspaceOfRoot(realpathSync(ctx.cwd));
+        const workspace = await workspaceAt(ctx.cwd);
         if (workspace === undefined) return;
+        const { announceSession, beginTurn } = await importTurns();
         const session = ctx.sessionManager.getSessionId();
         try {
           await beginTurn(workspace.id, session);
@@ -73,9 +86,10 @@ export function createWorkspaceSession(): WorkspaceSession {
     async turnEnd(event, _ctx) {
       const current = turn;
       if (current === undefined || event.outcome !== "completed") return;
-      const sync = await quietly(() => syncAtStep(current.workspace, current.session, process.env));
+      const sync = await quietly(async () => (await importSync()).syncAtStep(current.workspace, current.session, process.env));
       if (sync === undefined || sync === null) return;
-      const entry = { type: "custom_message" as const, customType: SYNC_MESSAGE_TYPE, content: sync.text, display: true };
+      const { syncDraft } = await import("../task/worktree-sync.ts");
+      const entry = syncDraft(sync.text);
       const goesOn = sync.isConflict || event.toolResults.length > 0;
       return { entries: [...event.entries, entry], ...(goesOn ? { continue: true } : {}) };
     },
@@ -85,8 +99,8 @@ export function createWorkspaceSession(): WorkspaceSession {
       turn = undefined;
       if (ended === undefined) return;
       await quietly(async () => {
-        await endTurn(ended.workspace, ended.session);
-        await catchUp(ended.workspace, process.env);
+        await (await importTurns()).endTurn(ended.workspace, ended.session);
+        await (await importSync()).catchUp(ended.workspace, process.env);
       });
     },
   };

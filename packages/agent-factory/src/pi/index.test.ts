@@ -10,6 +10,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
+import { poolToolListing } from "harness-bridge/message-pools";
+import { factoryToolDescription, factoryToolParameters, offeredActions } from "../actions/factory-tool.ts";
+import { SUPERVISOR_MAP_READ } from "../actions/map-tools.ts";
+import { ACTIONS } from "../actions/namespaces.ts";
 import { BRAINSTORM_DIFF } from "../actions/brainstorm-session.ts";
 import { brainstormSession, brainstormStore, markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
@@ -97,7 +101,8 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
   const notes: string[] = [];
   const statuses: [string, string | undefined][] = [];
   const flags = { idle: true, aborts: 0 };
-  const toolDefs = new Map<string, { name: string; execute: (...args: unknown[]) => Promise<any>; exposure?: string }>();
+  type Tool = { name: string; description: string; parameters: unknown; execute: (...args: unknown[]) => Promise<any>; exposure?: string };
+  const toolDefs = new Map<string, Tool>();
   const pi = {
     registerMessageRenderer: () => undefined,
     registerEntryRenderer: () => undefined,
@@ -105,7 +110,7 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
     registerCommand: (_name: string, options: { handler: typeof commandHandler }) => {
       commandHandler = options.handler;
     },
-    registerTool: (tool: { name: string; execute: (...args: unknown[]) => Promise<any>; exposure?: string }) => toolDefs.set(tool.name, tool),
+    registerTool: (tool: Tool) => toolDefs.set(tool.name, tool),
     on: (name: string, handler: (event: any, ctx: any) => unknown) => handlers.set(name, handler),
     appendEntry: (customType: string, data: unknown) => entries.push({ customType, data }),
     sendUserMessage: (text: string) => messages.push(text),
@@ -155,6 +160,11 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
     toolNames: () => [...toolDefs.keys()],
     /** The exposure a tool was last registered with (`undefined` when the default). */
     toolExposure: (name: string) => toolDefs.get(name)?.exposure,
+    /** What the model reads of a tool, as last registered. */
+    offeredTool: (name: string) => {
+      const { description, parameters } = toolDefs.get(name)!;
+      return { description, parameters: JSON.parse(JSON.stringify(parameters)) as unknown };
+    },
     of: (customType: string) => entries.filter((entry) => entry.customType === customType).map((entry) => entry.data),
     start: (settings: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS) =>
       commandHandler(`start ${JSON.stringify({ request: "Add task.txt", title: "feat: add task file", settings: { branch: "main", maxRounds: 3, ...settings }, agents })}`, ctx),
@@ -305,6 +315,28 @@ describe("the factory tool's visibility", () => {
     expect(pi.toolExposure("factory")).toBe("direct");
     expect(pi.toolExposure("map_read")).toBe("direct");
     expect(pi.toolExposure("factory_message")).toBe("direct");
+  });
+
+  test("a session without a task starts with the scout tool alone and no CLI child; the turn that asks for the factory has the whole tools", async () => {
+    const cliReads = spyOn(cliCalls, "cliJsonSync");
+    try {
+      const pi = session(repo);
+      await pi.emit("session_start");
+      expect(pi.toolNames().filter((name) => pi.toolExposure(name) !== "hidden")).toEqual(["scout"]);
+      expect(pi.offeredTool("scout").parameters).toEqual(JSON.parse(JSON.stringify(ACTIONS["scouts.start"].params)));
+      expect(cliReads).not.toHaveBeenCalled();
+
+      await pi.emit("input", { text: "/skill:factory" });
+      const actions = offeredActions("supervisor");
+      const pools = poolToolListing("factory_message");
+      const asRead = (description: string, parameters: unknown) => ({ description, parameters: JSON.parse(JSON.stringify(parameters)) as unknown });
+      expect(pi.offeredTool("factory")).toEqual(asRead(factoryToolDescription(actions), factoryToolParameters(actions)));
+      expect(pi.offeredTool("factory_message")).toEqual(asRead(pools.description, pools.inputSchema));
+      expect(pi.offeredTool("map_read")).toEqual(asRead(SUPERVISOR_MAP_READ.description, SUPERVISOR_MAP_READ.parameters));
+      expect(["factory", "factory_message", "map_read"].map(pi.toolExposure)).toEqual(["direct", "direct", "direct"]);
+    } finally {
+      cliReads.mockRestore();
+    }
   });
 
   test("a session holding a task declares the tool from its session start; a start gives it and the supervisor's `map_read`", async () => {
