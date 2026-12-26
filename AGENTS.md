@@ -61,6 +61,7 @@
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory_client/`, `src/frontend/features/factory/`, `factory.yaml` |
+| `packages/agent-factory/.docs/planning.md` | How the factory's plans, goals, links and waves work together: what waits for what, who decides what, a worked example. Before planning work with the factory or changing how waves and plans start, wait, merge or land; keep it current with that code |
 | `packages/merge-queue/README.md` | Merging into a branch: the queue per target, batches, the guarded move, state shared with older releases |
 | `packages/agent-catalogues/README.md` | The store's sources of agents, skills and connectors: adding a marketplace, a connector or another kind of source |
 | `.docs/pi-migration.md` | genai-host's completion gateway, lasting Pi decisions, the Pi extensions gigachad relies on |

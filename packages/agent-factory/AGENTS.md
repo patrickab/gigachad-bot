@@ -1,6 +1,6 @@
 # agent-factory
 
-What the factory is and how it works: `README.md`. Its views: `VIEWS.md`. This file holds the rules that every change keeps.
+What the factory is and how it works: `README.md`. How plans, goals, links and waves work together: `.docs/planning.md`; read it before a change to how waves or plans start, wait, sync, merge or land, and keep it current with one. Its views: `VIEWS.md`. This file holds the rules that every change keeps.
 
 ## Design rules
 
@@ -187,7 +187,7 @@ a model or the network.
     by an import's side effect, no dynamic import to dodge a cycle. A type a lower tier needs lives in the lowest tier
     that uses it
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
-- The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `README.md`, "Links between goals"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `roles/goal-links.md`
+- The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `roles/goal-links.md`
 - A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a
   pi-slot. What needs installed packages there runs in `withBorrowedFolder` (`src/pool/borrowed-folder.ts`), for that call only
 - Wave code is split by concern; a change goes to the module of its concern (each module's header says which). The

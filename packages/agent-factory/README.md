@@ -2,6 +2,8 @@
 
 Background coding for agents. A **task** is one request in its own git worktree and branch: a coder works in rounds, gates check them, a passed round lands on the target. A **wave** is a planned set of tasks on a central branch of its own, landed as a whole. Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review).
 
+How plans, goals, links and waves work together, from approval to landing: [.docs/planning.md](.docs/planning.md). Read it before you plan work with the factory or change how waves and plans start, wait, merge or land. This README holds everything else.
+
 ## Concepts
 
 | Term | Meaning |
@@ -9,17 +11,17 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
 | **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` and `map` rounds have their own limit); `outputStopTokens` blocks it |
 | **gates** | The `factory.yaml` commands a landing must pass |
-| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built ("Links between goals"), reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
+| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
-| **link** | Goal A needs the result of goal B: A's wave is the dependent, B's the upstream. Goals of one brainstorm, of the same or another plan; an optional reason is for people and decides nothing |
-| **plan message** | A stored message to the supervisor of a plan or to the planner; it binds nobody ([Plan messages](#plan-messages)) |
+| **link** | Goal A needs the result of goal B: A's wave is the dependent, B's the upstream. Goals of one brainstorm, of the same or another plan; an optional reason is for people and decides nothing ([Links](.docs/planning.md#links)) |
+| **plan message** | A stored message to the supervisor of a plan or to the planner; it binds nobody ([Messages between plans](.docs/planning.md#messages-between-plans)) |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
 | **map** | The repository's directory overviews and per-file notes, written by scouts, coders and documenters, read with `map_read` |
 | **scout** | A read-only agent answering a concern from the map and code |
 | **explainer** | A scout of role `explainer` (`scouts.start {role}`): on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its concern is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
-| **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](#the-planner)) |
+| **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](.docs/planning.md#the-planner)) |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A chat's central branch and central worktree, in which outside agents edit directly (below) |
@@ -47,91 +49,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 ## Lifecycles
 
 - **Task**: `running` → `reviewing` (a wave's task only) → `merging` → `done`; or `waiting_answer`, `blocked`, `cancelled`
-- **Wave**: `queued` → `orchestrating` → `building` → `reviewing` → `merging` → `merged`; or `blocked` (`conflict`, `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`
-  - A wave is **built** once all its tasks merged into its central branch. A wave that waits for it then starts, cut from the target, with the upstreams' branches merged in before its first task or orchestrator turn; what an upstream still changes follows by the syncs
-  - It is reviewed and merges only once all its upstreams merged and their last commits are in its branch; until then it is `building` and says what it waits for
-- **Plan**: `declared` → waves merge (open minors: minors tasks) → `landed`, or `landing_failed` (a fix wave, then landing again)
-  - A conflict of the plan's branch with its target gets a fix wave as soon as a sync meets it, also before any wave of the plan merged (`src/plan/plan-fix-waves.ts`)
-    - It starts at once on the plan's branch, without a gate proof, and does not count towards the limit of fix waves, which holds for the other landing stops
-    - One conflict is worked on at a time; while its fix wave is open, the plan's other waves can be started and retried
-    - A cancelled one is not declared again for the same commit: the landing then fails naming the conflict. A conflict in a protected file declares none
-
-### Links between goals
-
-- **A link stands on a specification** (its goal), in its field `after` (`<specification id>[: <reason>]` per line), and names a goal whose result it needs, of the same or another plan. No plan waits for another as such; its waves do
-  - A goal's upstream wave is the newest one serving it that is not cancelled, else the cancelled one
-  - A wave that serves no goal (a fix wave, one declared without a plan) keeps `after` in its own record and may name only waves of its own plan there
-  - Refused: a malformed line, an unknown goal, a goal linked twice or to itself, goals or plans that would wait for each other in a loop
-
-- **The whole graph** of the open plans (not landed, cancelled or parked; drafts included) is read with `graph.get` (namespace `graph`, `src/plan/graph.ts`): each goal with its current wave, whether that started, and its links; its `revision` names the records it was read from
-- **One goal in full** is read with `graph.goal`: its specification, links and contract names, or one of those contracts, word for word
-- **An orchestrator** has, in the brief of an orchestrating turn, an index of the waves around its own: those of its plan and those linked to it through the chain, one line per goal or wave without a goal, with its state and contract names. It reads their texts with `graph.goal`
-- **Changing the graph** in one batch is `graph.apply` with that `revision` (`src/plan/graph-apply.ts`): links added and removed, goals that have not started moved to another plan, each with a reason
-  - All of it is written or nothing, judged on the state the batch ends in; a refusal names every fault
-  - A refusal starting with `stale:` means that a goal or plan the batch touches was written after the revision: read `graph.get` again and rebuild the batch. Changes elsewhere never make it stale
-  - A moved goal loses its queued wave without a cancel notice and gets a new one in the other plan; both plans have to be approved, or neither
-  - Who may change what; the caller's role comes from its session or agent values, never from a parameter, and any other role is refused. A link may point to a started goal or a goal of any open plan:
-
-| `graph.apply` by | Adds and removes links of | Moves |
-|---|---|---|
-| supervisor | any goal of an open plan | any goal that has not started |
-| architect | goals of its own plan | none |
-| orchestrator | goals its own wave serves | none |
-| [planner](#the-planner) | goals that have not started | goals that have not started |
-
-| Step of the dependent | Upstream in the same repository | In another repository |
-|---|---|---|
-| wave starts | built | merged there |
-| wave merges into its plan | merged into its plan | merged there |
-| plan lands | same plan: merged; other plan: the landing plan's target holds its merge | merged there |
-
-- **A held landing** records no failure; it goes on by itself once the links allow it, and `plans.finish` is refused until then
-- **Changing links** (a write of the specification) works until the dependent's plan has landed and takes effect with the write (`src/plan/link-changes.ts`)
-  - A removed link holds nothing back any more, but takes no code back: what the wave holds of the upstream stays in its branch and counts as its own change
-  - Removed after the wave merged into its plan, the code lands with that plan; the supervisor is told if it is another plan's code that the target does not hold yet
-- **Plan records' own `after`** (links between plans, written by an earlier release) is turned once into links of goals before a start (`src/plan/plan-links.ts`)
-
-| State | A plan that |
-|---|---|
-| `draft` | is not approved |
-| `waiting` | has started, but only links hold it back now: the start or merge of its waves, or its landing; a linked draft still needs its own approval |
-| `ready` | is approved and about to start |
-| `running` | has started and is not finished |
-| `done` | has landed; a store left without waves and specifications is not waited for |
-| `cancelled` | ended without a result: all its waves were cancelled |
-| `stuck` | needs someone to act, e.g. after a failed landing, a refused start or an architect cut off three times in a row, with a repository still to land whose folder is gone, or held back by a goal whose wave is blocked or was cancelled, or that was deleted |
-
-- **Approving starts the plan**, whatever its goals link to; no chat or supervisor has to be open
-- **The approval decides where the plan lands** in the brainstorm's repository: on the branch the approving session's workspace lands on, else the one checked out then; approving again before the start decides anew. In another repository it is the branch checked out at the start
-- **A cancelled upstream wave or deleted goal** cancels nothing: the dependent keeps its work and waits, and its supervisor is told once. It goes on once a new wave serves that goal or the link is removed. A wave without goals whose `after` is fixed by a started task can only be cancelled
-- A wave is not removed while a goal of a plan that has not landed links to its goal
-- **A started plan's approval is history** and cannot be edited
-- **Missed starts**: every landing starts the plans then due, and `plans.start` without `plan` catches up what was missed; gigachad's backend calls it regularly. Repeated or simultaneous calls never start a plan twice
-
-| Who | Decides |
-|---|---|
-| owner | the brainstorm: ideas, questions, decisions, specifications; approves a plan |
-| supervisor | declares and corrects waves, answers, changes contracts, retries, approves, cancels; all recorded |
-| architect | the contracts between a plan's specifications, when asked |
-| planner | links between open plans' goals and which plan builds a goal that has not started, when a supervisor starts it |
-| orchestrator | a goal wave's tasks and contracts; answers coders; rules on a block or rejection twice, then the supervisor |
-| coder, documenter | the change; ask and note |
-| reviewer | approves or rejects; blocker and major findings start a round or a `fix:` task |
-| factory | everything state decides: starts, merges, landings, where a notice goes |
-
-### The planner
-
-An optional agent (`src/plan/planner.ts`) that reads the graph, the goals of the asked plans and the code, and unlinks, links and moves goals so that more is built at the same time. Nothing starts it by itself, and no approval, wave or landing waits for it.
-
-- **Worth calling** when several open plans link to or block each other; never a step every plan needs
-- **Calling it** (a supervisor's `factory` tool, or `factory planner.start '{…}'`): `planner.start {repo?, plans?, request?}` answers at once and the run goes on in the background; `planner.get {repo?}` shows the latest run
-  - `plans`: names or record ids, at least two open plans; default all of them. `request`: what to look at
-  - One run per repository at a time (`busy`)
-  - A run is `running`, `done`, `failed`, or `interrupted` when its process died without an end; the next start is free
-- **A run** is a fresh session on the `architect` role's tier, in a reading folder at the tip of the target branch. It reads the [plan messages](#plan-messages) waiting for the planner, which count as taken only once it ended `done`
-- **Changed plans are told** by the factory, one plan message per plan the run changed (both plans of a move): the net changes, their reasons and how to object. Also after a failed run; an interrupted one may have told nobody, and a plan no session supervises is only logged
-- **The end is told** to the session that started the run, as one notice ([VIEWS.md](VIEWS.md)); a start from the command line tells nobody
-- **What it may not do** it proposes, e.g. splitting a goal; goals that contradict each other it names for the owner to decide
+- **Wave and plan**: their stages, what holds them back, conflicts and landing, and who decides what: [.docs/planning.md](.docs/planning.md)
 
 ### Releases in use
 
@@ -149,21 +67,14 @@ An optional agent (`src/plan/planner.ts`) that reads the graph, the goals of the
 
 ## Target sync
 
-Every branch merges the one it lands on: repository target → plan's central branch → wave's central branch → task worktree; a lone task and a workspace merge their own target. A wave's task never merges the repository target directly, so its diff stays its own.
+Every branch merges the one it lands on. Plans, waves and workspaces do so in one shared run, by one rule for which commit may come in: [Keeping branches up to date](.docs/planning.md#keeping-branches-up-to-date). It also covers a plan's and a wave's conflicts.
 
-Plans, waves and workspaces follow their target by one rule, in one run, started by one trigger (`src/central-worktree/sync.ts`):
-
-- **One rule for which commit is merged**: a look that starts at a branch, or meets a target that is no open central branch, merges that branch's tip into what lands on it only when its `targetGate` is green; the tips of the other central branches and of a branch's sources (further branches it builds on) merge as they are. A workspace's own look (between two steps, `workspaces.sync`) starts at its target
-- **One run**: `syncDependents` brings a branch's tip to every plan, wave and workspace that has it as target or source, then theirs to what builds on those, each once and after all it builds on: a workspace on a plan's central branch follows the plan's target too. A failed sync is logged and holds back no other branch, a conflicting target or source none of the branch's others. Announcements during a run end in one further run
-- **One trigger**: `targetMoved` (a branch moved or its proof passed) starts that run detached. A wave runner's step reports through it when the tip of its repository target or, while the wave takes syncs, of its own central branch changed since its last report
-- **Sources**: only waves have them, one per built upstream of the same repository, in this plan or another (`waveSources` in `src/wave/wave-queue.ts`)
-  - An open upstream hands in its central branch, a merged one the ref that keeps its last commit
-  - None for a wave or upstream of an earlier release that copied or squashed the work (a wave on a stack commit, an upstream that landed squashed): it comes through the target
-- **When a branch may be merged into**: a plan until it landed; a wave from its start until its review begins, which judges a fixed diff (its own review and merge still bring in the target and its sources); a workspace while its agents rest or between two steps of its own turn, without staged changes
-- **Who is told, who settles a conflict**: a wave's orchestrator hears which tasks a new tip affects, a workspace's agent what came in, nobody of a plan's. A conflict in a plan or wave merges nothing and becomes work at once, whose merge brings the commit in: a fix wave of the plan, a task of the wave; a workspace's goes to its agent
-- **A wave's open conflict**: only its own task starts until it merged. A conflict in a protected file gets no task: the wave blocks, naming the files
-- **Coders and workspaces**: a coder merges at turn ends, a workspace between two steps of a turn or, resting, at once; open work is kept, conflicts with it leave markers
-- **Landing of a plan**: merges a moved target in; uncommitted files of the target's checkout that it collides with make it wait
+- **Entry points** (`src/central-worktree/sync.ts`): `targetMoved` says that a branch moved or its proof passed, and starts the run (`syncDependents`) detached. Announcements during a run end in one further run
+- **Lone task**: merges its own target, only a tip whose `targetGate` is green
+- **Workspace**: also takes only a green tip of its target; on a plan's central branch it follows the plan's target too
+  - Merged into while its agents rest or between two steps of its own turn, without staged changes
+  - Its agent hears what came in and settles a conflict itself
+- **Open work is kept**: a coder's worktree is synced between two steps, a workspace also while it rests; a conflict with uncommitted work leaves markers
 
 ## What plans, waves and workspaces differ in
 
@@ -203,25 +114,9 @@ An agent host (gigachad) keeps a **workspace** per thread: a central branch with
 
 ## The supervisor's loop
 
-1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts. A goal that builds on another, also of another plan, links to it; its plan can be approved right away
+1. Declare the whole plan: approve its brainstorm plan record (one wave per specification), else `waves.start` per wave with `after`; settle shared interfaces in contracts. A goal that builds on another, also of another plan, links to it; its plan can be approved right away ([why](.docs/planning.md#what-a-link-holds-back))
 2. Wait: notices arrive in Pi, else `tasks.wait`; decide from the view's `next:` line: answer, correct, retry after fixing the cause, or cancel
 3. At landing read the plan's card, `plans.report`
-
-## Plan messages
-
-How supervisors, architects and the planner tell each other what concerns another plan (`messages.send`, `messages.list`).
-
-- **Who sends**: a supervisor (`send`, `list`), an architect (`send` only), the planner (`planner` below). The sender is taken from the caller, never from a parameter
-- **To whom** (`to`):
-  - `planner`: always the planner; a plan of that name is addressed by its record id
-  - a plan's name or record id: the message reaches the one session that supervises that plan at delivery, the first of its `sessions`. A name that several live plans have is refused, naming their ids
-  - an architect is no recipient: an answer to it goes to its plan's supervisor
-- **Refused**: a landed or cancelled plan, a plan no session supervises, a supervisor writing to a plan it supervises
-- **Answering**: to the plan the notice shows as sender, or `planner`; a supervisor that supervises no plan in the repository cannot be answered
-- **Delivery**: once, in the order sent per recipient, as a notice to that session alone, also when it is closed and across restarts. Nobody else is told, the owner neither
-- **Planner**: its messages wait in the store until a planner run takes them; a message starts no run
-- **Binds nobody**: it changes no plan, wave or link. An agreement counts only once it is in the graph, a specification or a contract
-- **Not `intercom`**: genai-host's tool stays for messages between sessions; a plan message addresses a plan or the planner
 
 ## Explaining findings
 
@@ -371,4 +266,4 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 
 **Engine session without a binding** (a coding thread that started factory work):
 - Its own Pi process delivers its notices while it runs, as in a terminal
-- While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open. For a session without a record and a binding that has a [plan message](#plan-messages) due, the tool server writes one that names no process
+- While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open. For a session without a record and a binding that has a [plan message](.docs/planning.md#messages-between-plans) due, the tool server writes one that names no process
