@@ -83,7 +83,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PinnedPanel`](#interface-PinnedPanel) | function | ×8 | ×18 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:445-484` |
 | [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:403-434` |
-| [`useFreePanelFront`](#interface-useFreePanelFront) | function | ×6 | ×6 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
+| [`useFreePanelFront`](#interface-useFreePanelFront) | function | ×7 | ×7 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
 | [`PanelLauncher`](#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:487-493` |
 | [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
 | [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:147-150` |
@@ -144,7 +144,7 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 
 <a id="interface-useFreePanelFront"></a>
 
-**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:142-144` · function · ×6 files · ×6 uses
+**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:142-144` · function · ×7 files · ×7 uses
 
 ```tsx
 export function useFreePanelFront(): () => void

@@ -101,16 +101,18 @@ Provides:
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../../features/workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../../features/workbench/WorkbenchChat.tsx.md)
+- [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../../features/zettelkasten/NoteEditor.tsx.md)
+- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×86 | ×270 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×88 | ×276 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×86 files · ×270 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×88 files · ×276 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

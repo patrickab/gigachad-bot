@@ -65,19 +65,20 @@ Facts:
 - [`src/frontend/lib/client/api/threads.ts`](../api/threads.ts.md)
 - [`src/frontend/lib/client/api/uploads.ts`](../api/uploads.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](../api/workbench.ts.md)
+- [`src/frontend/lib/client/api/zettelkasten.ts`](../api/zettelkasten.ts.md)
 - [`src/frontend/lib/client/http/bytes.ts`](bytes.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](#interface-apiClient) | constant | ×24 | ×202 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`apiClient`](#interface-apiClient) | constant | ×25 | ×212 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`ApiError`](#interface-ApiError) | class | ×23 | ×31 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`dataOf`](#interface-dataOf) | function | ×23 | ×195 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`ApiError`](#interface-ApiError) | class | ×22 | ×30 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:216-221` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
-| [`relayedDataOf`](#interface-relayedDataOf) | function | ×2 | ×8 | `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. | `src/frontend/lib/client/http/request.ts:168-174` |
+| [`relayedDataOf`](#interface-relayedDataOf) | function | ×3 | ×18 | `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. | `src/frontend/lib/client/http/request.ts:168-174` |
 | [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError. | `src/frontend/lib/client/http/request.ts:202-209` |
 | [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | `retryOffline` sends a POST again too when the backend was unreachable: only for one that is safe to repeat. | `src/frontend/lib/client/http/request.ts:74` |
 | [`post`](#interface-post) | function | ×1 | ×1 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/client/http/request.ts:212-214` |
@@ -86,13 +87,24 @@ Facts:
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×24 files · ×202 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×25 files · ×212 uses
 
 ```ts
 export const apiClient
 ```
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
+
+<a id="interface-ApiError"></a>
+
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×23 files · ×31 uses
+
+```ts
+export class ApiError extends Error
+```
+
+Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
+`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
 <a id="interface-dataOf"></a>
 
@@ -103,17 +115,6 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 ```
 
 The body of a 2xx answer; any other status rejects with ApiError.
-
-<a id="interface-ApiError"></a>
-
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×22 files · ×30 uses
-
-```ts
-export class ApiError extends Error
-```
-
-Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
-`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
 <a id="interface-fileForm"></a>
 
@@ -143,7 +144,7 @@ Send later requests over a fresh connection, once per stuck pool however many ca
 
 <a id="interface-relayedDataOf"></a>
 
-**`relayedDataOf`** · `src/frontend/lib/client/http/request.ts:168-174` · function · ×2 files · ×8 uses
+**`relayedDataOf`** · `src/frontend/lib/client/http/request.ts:168-174` · function · ×3 files · ×18 uses
 
 ```ts
 export async function relayedDataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

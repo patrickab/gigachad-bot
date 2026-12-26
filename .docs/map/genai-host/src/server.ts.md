@@ -67,21 +67,23 @@ Facts:
 - [`genai-host/src/tools/childEnv.ts`](tools/childEnv.ts.md)
 - [`genai-host/src/tools/host.ts`](tools/host.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
+- [`genai-host/src/tools/zettelkasten.ts`](tools/zettelkasten.ts.md)
+- [`genai-host/src/zettelkasten/routes.ts`](zettelkasten/routes.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:67` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:69-82` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:115-120` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:145-204` |
-| [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; its refusal becomes the sign-in's. | `genai-host/src/server.ts:134-142` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:102-112` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:69` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:71-84` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:117-122` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:147-207` |
+| [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; its refusal becomes the sign-in's. | `genai-host/src/server.ts:136-144` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:104-114` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:67` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:69` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -91,7 +93,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:69-82` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:71-84` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -99,7 +101,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:115-120` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:117-122` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -109,7 +111,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:145-204` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:147-207` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -129,7 +131,7 @@ Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-storeClaudeAccount"></a>
 
-**`storeClaudeAccount`** · `genai-host/src/server.ts:134-142` · function · ×0 files · ×0 uses
+**`storeClaudeAccount`** · `genai-host/src/server.ts:136-144` · function · ×0 files · ×0 uses
 
 ```ts
 export async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void>
@@ -139,7 +141,7 @@ Has the backend keep the login of a further Claude subscription; its refusal bec
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `genai-host/src/server.ts:102-112` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `genai-host/src/server.ts:104-114` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

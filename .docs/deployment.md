@@ -322,7 +322,7 @@ Tool server (MCP server `gigachad` inside genai-host, `genai-host/src/tools/`: t
 
 - Each genai-host runs its own, loopback only: development `127.0.0.1:8320` (`run-genai-host.sh` default), production `127.0.0.1:8321` (`GIGACHAD_TOOLS_PORT` in the unit).
 - Each calls its own backend's `/api/internal/tools/*` with genai-host's token: `GIGACHAD_BACKEND_URL`, development `http://127.0.0.1:8001`, production `http://127.0.0.1:8002` (unit). Unit values win over `$ENV`: never set either there.
-- Terminal token: `GIGACHAD_TOOLS_TOKEN` (role `supervisor`, every tool), as `export GIGACHAD_TOOLS_TOKEN=<random>` in `~/.secrets` (e.g. `openssl rand -hex 32`, or a command substitution reading the secret store). Both genai-hosts load it at start; unset or empty means no fixed token. Restart genai-host after a change.
+- Terminal token: `GIGACHAD_TOOLS_TOKEN` (role `supervisor`, every tool but the zettelkasten's), as `export GIGACHAD_TOOLS_TOKEN=<random>` in `~/.secrets` (e.g. `openssl rand -hex 32`, or a command substitution reading the secret store). Both genai-hosts load it at start; unset or empty means no fixed token. Restart genai-host after a change.
 - Terminal Pi needs the same value in its own environment; its `~/.pi/agent/mcp.json` entry and the `tool-server-wake.ts` user extension target development's genai-host (`:8320`): see `pi-extensions/README.md`.
 - `terminal` needs `tmux`, `mkfifo`, `bash` and `cat` on genai-host's `PATH` (the unit's for production).
 - `web_search` reads `$PI_CODING_AGENT_DIR/web-search.json`, else `~/.pi/agent/web-search.json`: `searchRouting` required, `!command` and `$VAR` key sources refused. Providers' API keys must be in genai-host's environment (`~/.secrets` or `$ENV`), else every provider is unavailable.

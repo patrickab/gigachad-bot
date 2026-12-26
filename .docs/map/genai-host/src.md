@@ -31,6 +31,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`gateway/`](src/gateway.md)                      | Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota. |
 | [`memory/`](src/memory.md)                        | HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them. |
 | [`tools/`](src/tools.md)                          | The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them. |
+| [`zettelkasten/`](src/zettelkasten.md)            | ? |
 | [`auth.ts`](src/auth.ts.md)                       | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
 | [`explainers.ts`](src/explainers.ts.md)           | The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs… |
 | [`explorations.ts`](src/explorations.ts.md)       | The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the… |

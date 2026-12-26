@@ -46,15 +46,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×7 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:23-25` |
-| [`textOf`](#interface-textOf) | function | ×3 | ×5 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:36-39` |
+| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:23-25` |
+| [`textOf`](#interface-textOf) | function | ×3 | ×4 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:36-39` |
 | [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×2 | ×2 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 | [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 |  | `src/frontend/features/pi/renderers.ts:20` |
 | [`renderToolCall`](../conversation/tools/renderers.ts.md#interface-renderToolCall) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 
 <a id="interface-registerMessageRenderer"></a>
 
-**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:23-25` · function · ×5 files · ×7 uses
+**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:23-25` · function · ×5 files · ×6 uses
 
 ```ts
 export function registerMessageRenderer(customType: string, render: MessageRenderer): void
@@ -64,7 +64,7 @@ Render `custom` messages of `customType` with `render`, in place of an earlier r
 
 <a id="interface-textOf"></a>
 
-**`textOf`** · `src/frontend/features/pi/renderers.ts:36-39` · function · ×3 files · ×5 uses
+**`textOf`** · `src/frontend/features/pi/renderers.ts:36-39` · function · ×3 files · ×4 uses
 
 ```ts
 export function textOf(content: string | { type: string; text?: string }[]): string

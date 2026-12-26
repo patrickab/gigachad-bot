@@ -1,6 +1,8 @@
 # The factory's default model tiers and the tier each role runs on; a repository's settings resolve over them.
 # roles.coder: the tiers a task's `model` may name, the last one its default. mini is no role's tier: only supervisor
 # scouts and `tasks.start` tasks name it.
+# models.cheap: runs no agent. gigachad asks it for small one-shot chores, e.g. the folder of a zettelkasten note
+# (genai-host/src/gateway/cheapModel.ts).
 # roles.orchestrator: the tier of a wave's orchestrator turns when its goal names a file or directory of the map;
 # a goal that names none runs its turns on huge, whatever this tier is.
 # agents: the agent configuration, all empty here. `<factoryHome>/agents.yaml`
@@ -21,6 +23,7 @@
 #   harnesses: tier -> harness id of the engine threads the factory starts, e.g. { small: pi-bare };
 #     optional, also per tier; a tier not named runs on pi-bare, the only harness the Pi engine serves
 models:
+  cheap: mistral/deepseek-v4-1-flash-1017
   mini: anthropic/claude-haiku-5-5
   small: anthropic/claude-sonnet-5-6
   big: anthropic/claude-opus-5-6

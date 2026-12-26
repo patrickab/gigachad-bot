@@ -16,6 +16,7 @@
 - `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to genai-host's user memory routes
   (contract user-memory-wiring); genai-host's answers, and its refusal status with its `{code, message}` body, pass
   through unchanged. Memory exists only for the host, hence these routes too sit behind host access
+- `/zettelkasten/*`: the same relay to genai-host's zettelkasten routes, the user's folder of notes on this host
 
 Host code execution: `host_access_only` on every route.
 """
@@ -238,6 +239,87 @@ async def get_memory_topic(path: str | None = None) -> genai_host.Topic | JSONRe
 async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults | JSONResponse:
     """Apply *edits* to the user memory as the user, one result per edit."""
     return await _relayed_store(genai_host.memory_edit(list(request.edits)))
+
+
+class ZettelkastenNoteName(BaseModel):
+    name: str
+
+
+class ZettelkastenEdit(ZettelkastenNoteName):
+    source: str
+    replaced: str
+
+
+class ZettelkastenMove(ZettelkastenNoteName):
+    folder: str
+
+
+class ZettelkastenFolderName(BaseModel):
+    folder: str
+
+
+class ZettelkastenFolderRename(ZettelkastenFolderName):
+    to: str
+
+
+@http_router.get("/zettelkasten/notes", response_model=list[genai_host.ZettelkastenEntry])
+async def get_zettelkasten_notes(query: str = "") -> list[genai_host.ZettelkastenEntry] | JSONResponse:
+    """The zettelkasten's notes that hold every word of *query*, all of them without one."""
+    return await _relayed_store(genai_host.zettelkasten_notes(query))
+
+
+@http_router.get("/zettelkasten/note", response_model=genai_host.ZettelkastenNote)
+async def get_zettelkasten_note(name: str) -> genai_host.ZettelkastenNote | JSONResponse:
+    """The note *name* with its text."""
+    return await _relayed_store(genai_host.zettelkasten_note(name))
+
+
+@http_router.post("/zettelkasten/read", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_read(note: ZettelkastenNoteName) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Mark a note as read."""
+    return await _relayed_store(genai_host.zettelkasten_mark_read(note.name))
+
+
+@http_router.post("/zettelkasten/delete", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_delete(note: ZettelkastenNoteName) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Delete a note from disk."""
+    return await _relayed_store(genai_host.zettelkasten_delete(note.name))
+
+
+@http_router.post("/zettelkasten/edit", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_edit(edit: ZettelkastenEdit) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Replace a note's file, header included, with what the user wrote; refused when it changed since they read it."""
+    return await _relayed_store(genai_host.zettelkasten_edit(edit.name, edit.source, edit.replaced))
+
+
+@http_router.post("/zettelkasten/move", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_move(move: ZettelkastenMove) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Move a note into a folder, created when missing; "" leaves it unsorted."""
+    return await _relayed_store(genai_host.zettelkasten_move(move.name, move.folder))
+
+
+@http_router.get("/zettelkasten/folders", response_model=list[str])
+async def get_zettelkasten_folders() -> list[str] | JSONResponse:
+    """The zettelkasten's folders, the empty ones too."""
+    return await _relayed_store(genai_host.zettelkasten_folders())
+
+
+@http_router.post("/zettelkasten/folders/create", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_folder(folder: ZettelkastenFolderName) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Create an empty folder."""
+    return await _relayed_store(genai_host.zettelkasten_create_folder(folder.folder))
+
+
+@http_router.post("/zettelkasten/folders/rename", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_folder_rename(rename: ZettelkastenFolderRename) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Rename a folder; links to its notes keep working."""
+    return await _relayed_store(genai_host.zettelkasten_rename_folder(rename.folder, rename.to))
+
+
+@http_router.post("/zettelkasten/folders/delete", response_model=genai_host.ZettelkastenDone)
+async def post_zettelkasten_folder_delete(folder: ZettelkastenFolderName) -> genai_host.ZettelkastenDone | JSONResponse:
+    """Delete an empty folder."""
+    return await _relayed_store(genai_host.zettelkasten_delete_folder(folder.folder))
 
 
 async def _primary_checkout(repo: str) -> Path:

@@ -35,7 +35,8 @@ function answer(state: ThreadWorkspaceState) {
 }
 
 function ThreadPreviewHarness({ id }: { id: string }) {
-  return useThreadPreview(id)
+  const { panel, button } = useThreadPreview(id)
+  return <>{button}{panel}</>
 }
 
 function tabValue(isActive: boolean): TabContextValue {
@@ -86,6 +87,7 @@ describe("useThreadPreview", () => {
     await Promise.resolve()
     expect(screen.queryByRole("tab", { name: "Preview", hidden: true })).not.toBeInTheDocument()
     expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Open preview" })).not.toBeInTheDocument()
   })
 
   it("never starts a stopped preview when the tab comes to the front, and shows no panel for it", async () => {
@@ -115,6 +117,22 @@ describe("useThreadPreview", () => {
     await Promise.resolve()
     expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
     expect(api.selectThreadPreview).toHaveBeenCalledTimes(1)
+  })
+
+  it("opens in one click from the composer row, and comes back after the panel was collapsed", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
+    renderThreadTab()
+    api.selectThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview() })
+    fireEvent.click(await screen.findByRole("button", { name: "Open preview" }))
+    await screen.findByTitle("Workspace preview")
+    expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true")
+
+    fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
+    expect(await screen.findByRole("button", { name: "Open file panel" })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open preview" })).toBeEnabled())
+    fireEvent.click(screen.getByRole("button", { name: "Open preview" }))
+    expect(await screen.findByRole("button", { name: "Close file panel" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true")
   })
 
   it("shows why the preview could not be opened", async () => {

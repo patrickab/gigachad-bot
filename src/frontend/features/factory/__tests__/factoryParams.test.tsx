@@ -39,7 +39,7 @@ const RESOLVED: FactoryResolvedSettings = {
   fixMinors: false,
   outputReportTokens: 0,
   outputStopTokens: 0,
-  models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-sonnet-5-5", huge: "anthropic/claude-fable-5-2" },
+  models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-sonnet-5-5", huge: "anthropic/claude-fable-5-2" },
   roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
 }
 const REPO_SETTINGS: FactoryRepoSettings = { stored: {}, resolved: RESOLVED, defaults: RESOLVED, source: null }

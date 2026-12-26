@@ -21,6 +21,10 @@ export type ToolDeps = {
   wake(session: SessionId, line: string): Promise<void>;
   /** `Engine.injectContext`: context for the session's agent, never a user message; rejects as the engine does (`EngineError`). */
   injectContext(session: SessionId, context: InjectedContext): Promise<void>;
+  /** The answer of the session's model to `request`, asked with its whole context beside its conversation (`Engine.btw`); rejects with the reason when it gave none. */
+  askAside(session: SessionId, request: string): Promise<string>;
+  /** The `cheap` tier's answer to a small chore, without any context (`gateway/cheapModel.ts`); rejects when it gave none. */
+  askCheapModel(request: string): Promise<string>;
   /**
    * Show people a tool's output in the session's thread, never model context. For a session that is no gigachad thread
    * it is dropped, or rejects with `isThreadRequired`.

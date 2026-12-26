@@ -153,6 +153,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── explorations.ts                       The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the…
 │   │   ├── factoryCli.ts                         Runs one agent-factory action through its command line, for the callers in genai-host.
 │   │   ├── gateway/                              Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
+│   │   │   ├── cheapModel.ts                     The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note.
 │   │   │   ├── completionBridge.ts               Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi.
 │   │   │   ├── extension.ts                      Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for.
 │   │   │   ├── index.ts                          Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
@@ -164,26 +165,32 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── memory/                               HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
 │   │   │   └── routes.ts                         HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
 │   │   ├── server.ts                             Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
-│   │   └── tools/                                The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them.
-│   │       ├── backend.ts                        The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets.
-│   │       ├── browser.ts                        The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots.
-│   │       ├── browserSessions.ts                Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
-│   │       ├── browserStream.ts                  WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
-│   │       ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
-│   │       ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
-│   │       ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
-│   │       ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
-│   │       ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
-│   │       ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
-│   │       ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
-│   │       ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
-│   │       ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
-│   │       ├── process.ts                        The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
-│   │       ├── runners.ts                        The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for…
-│   │       ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
-│   │       ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
-│   │       ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
-│   │       └── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
+│   │   ├── tools/                                The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them.
+│   │   │   ├── backend.ts                        The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets.
+│   │   │   ├── browser.ts                        The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots.
+│   │   │   ├── browserSessions.ts                Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
+│   │   │   ├── browserStream.ts                  WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
+│   │   │   ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
+│   │   │   ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
+│   │   │   ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
+│   │   │   ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
+│   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
+│   │   │   ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
+│   │   │   ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
+│   │   │   ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
+│   │   │   ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
+│   │   │   ├── process.ts                        The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
+│   │   │   ├── runners.ts                        The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for…
+│   │   │   ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
+│   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
+│   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
+│   │   │   ├── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
+│   │   │   └── zettelkasten.ts                   The `zettelkasten_search`, `zettelkasten_read` and `zettelkasten_write` tools of gigachad's MCP tool server: agents…
+│   │   └── zettelkasten/                         ?
+│   │       ├── routes.ts                         The app's routes to the zettelkasten (`store.ts`), behind the full token by `server.ts`.
+│   │       ├── sortNote.ts                       Which folder and tags a new zettelkasten note gets: what the cheap model is asked, and how its answer is read.
+│   │       ├── store.ts                          The user's zettelkasten: Markdown notes sorted into folders, written by agents and read by the user in the app.
+│   │       └── writeRequest.ts                   What a thread's model is asked when it writes a zettelkasten note, and how its answer is read.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host, everything under packages/ and the diagram service src/c4 into one bun workspace with one lockfile.
 ├── packages/                                     Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
@@ -1747,21 +1754,28 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useThreadFollowUps.ts         Sends a view's message or holds it in the browser, and sends held ones one by one as the agent's turns end.
 │   │   │   │   ├── useThreadSecrets.ts           Keeps the list of secrets an agent thread is asking for and sends the user's answers.
 │   │   │   │   └── useThreadShell.ts             Runs a shell command the user typed with `!` or `!!` in an agent thread's folder.
-│   │   │   └── workbench/                        The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
-│   │   │       ├── DocumentChat.tsx              The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
-│   │   │       ├── FileChat.tsx                  The agent chat beside a file that is only viewed, such as a PDF or a canvas.
-│   │   │       ├── LazyWorkbench.ts              Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
-│   │   │       ├── MarkdownWorkbench.tsx         The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
-│   │   │       ├── NotebookWorkbench.tsx         The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
-│   │   │       ├── Workbench.tsx                 The desktop workspace for editing a file or LaTeX project: Neovim, the rendered result and an agent chat.
-│   │   │       ├── WorkbenchChat.tsx             The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
-│   │   │       ├── WorkbenchFrame.tsx            The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls.
-│   │   │       ├── WorkbenchSplit.tsx            Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges.
-│   │   │       ├── pages.ts                      The shared styles of the workbench's pages: Neovim, the Markdown preview and the notebook.
-│   │   │       ├── quote.ts                      Turns lines selected in Neovim into a quote for the chat draft, with file name and line range.
-│   │   │       ├── snapWorkbenchView.tsx         The workbench's document as a view that floats and snaps (`components/ui/snap-view`), while its chat fills the tab.
-│   │   │       ├── usePreparedWorkbench.ts       Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
-│   │   │       └── useWorkbenchNotice.ts         Holds the single error notice a workbench shows when something beside the editor fails.
+│   │   │   ├── workbench/                        The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
+│   │   │   │   ├── DocumentChat.tsx              The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
+│   │   │   │   ├── FileChat.tsx                  The agent chat beside a file that is only viewed, such as a PDF or a canvas.
+│   │   │   │   ├── LazyWorkbench.ts              Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
+│   │   │   │   ├── MarkdownWorkbench.tsx         The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
+│   │   │   │   ├── NotebookWorkbench.tsx         The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
+│   │   │   │   ├── Workbench.tsx                 The desktop workspace for editing a file or LaTeX project: Neovim, the rendered result and an agent chat.
+│   │   │   │   ├── WorkbenchChat.tsx             The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
+│   │   │   │   ├── WorkbenchFrame.tsx            The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls.
+│   │   │   │   ├── WorkbenchSplit.tsx            Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges.
+│   │   │   │   ├── pages.ts                      The shared styles of the workbench's pages: Neovim, the Markdown preview and the notebook.
+│   │   │   │   ├── quote.ts                      Turns lines selected in Neovim into a quote for the chat draft, with file name and line range.
+│   │   │   │   ├── snapWorkbenchView.tsx         The workbench's document as a view that floats and snaps (`components/ui/snap-view`), while its chat fills the tab.
+│   │   │   │   ├── usePreparedWorkbench.ts       Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
+│   │   │   │   └── useWorkbenchNotice.ts         Holds the single error notice a workbench shows when something beside the editor fails.
+│   │   │   └── zettelkasten/                     ?
+│   │   │       ├── NoteEditor.tsx                A note's whole file as text, its YAML header included, saved by the button or Ctrl/Cmd+S.
+│   │   │       ├── NoteGraph.tsx                 The notes as a graph: a dot per note, larger the longer its text, and a line per link.
+│   │   │       ├── Zettelkasten.tsx              The user's zettelkasten: every folder with its notes and a search, or one note to read or edit (`NoteEditor`) beside…
+│   │   │       ├── noteLinks.ts                  `[[name]]` and `[[name|text]]` links between notes: as Markdown links the renderer draws, and which notes they connect.
+│   │   │       ├── snapZettelkastenView.tsx      The zettelkasten as a view that floats and snaps: one view for all notes, whose `path` is the open note's name, "" for…
+│   │   │       └── useZettelkasten.ts            The zettelkasten's notes and folders as the window shows them, and the changes the user makes to them.
 │   │   ├── hooks/                                Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
 │   │   │   ├── useAsyncAction.ts                 React hook that runs an async action and tracks whether it is pending and why it last failed
 │   │   │   ├── useBusyCount.ts                   React hook that reports busy while at least one of several overlapping async tasks is running
@@ -1834,7 +1848,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── threadWorkspace.ts        Backend calls to review, land, rename, preview and diff the code workspace of an agent thread.
 │   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
 │   │   │   │   │   ├── uploads.ts                Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
-│   │   │   │   │   └── workbench.ts              Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.
+│   │   │   │   │   ├── workbench.ts              Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.
+│   │   │   │   │   └── zettelkasten.ts           The user's zettelkasten, a folder of notes on the host, through the backend relay `/api/pi/zettelkasten/*`.
 │   │   │   │   ├── http/                         The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id.
 │   │   │   │   │   ├── bytes.ts                  Downloads the raw bytes behind a URL the backend handed out, such as a PDF, image or attachment.
 │   │   │   │   │   ├── deviceId.ts               Creates and keeps the id that identifies this installation to the backend.

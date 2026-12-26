@@ -186,8 +186,8 @@ export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|c
 /** Which system prompt a task's agent starts with; absent: coder. */
 export const TASK_ROLES = ["coder", "documenter"] as const;
 export type TaskRole = (typeof TASK_ROLES)[number];
-/** The model tiers a project names; `roles` say which role runs on which. */
-export const TIERS = ["mini", "small", "big", "huge"] as const;
+/** The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's: gigachad runs small one-shot chores on it. */
+export const TIERS = ["cheap", "mini", "small", "big", "huge"] as const;
 export type Tier = (typeof TIERS)[number];
 export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect", "explainer"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];

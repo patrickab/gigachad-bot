@@ -9,7 +9,7 @@
  *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
- *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
+ *   user-memory-wiring); the zettelkasten's `/zettelkasten/*` (`zettelkasten/routes.ts`); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
  *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
  *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account), and
@@ -51,6 +51,7 @@ import { handleExplorations } from "./explorations.ts";
 import { createLibraryRoutes, type LibraryRoutes } from "./library.ts";
 import { createLogins, type Logins } from "./logins.ts";
 import { handleMemory } from "./memory/routes.ts";
+import { handleZettelkasten } from "./zettelkasten/routes.ts";
 import {
   BROWSER_STREAM_PATH,
   createBrowserStream,
@@ -62,6 +63,7 @@ import { browserSessions } from "./tools/browserSessions.ts";
 import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
 import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
+import { reportLostNotes } from "./tools/zettelkasten.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
@@ -174,6 +176,7 @@ export function startServer({
         (await handleGateway(request, url)) ??
         (await engine.handle(request, url)) ??
         (await handleMemory(request, url)) ??
+        (await handleZettelkasten(request, url)) ??
         (await handleExplorations(request, url)) ??
         (await logins?.handle(request, url)) ??
         (await libraryRoutes?.handle(request, url)) ??
@@ -229,6 +232,7 @@ if (import.meta.main) {
   const requestBackend = createBackendRequest(tokens.full);
   engine.serveTools(tools.server, { records: backendThreadRecords(requestBackend) });
   engine.onSessionDeleted(tools.sessionDeleted);
+  reportLostNotes().catch((error) => console.error("genai-host: reporting lost zettelkasten notes failed:", error));
   /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
     await tools.close();

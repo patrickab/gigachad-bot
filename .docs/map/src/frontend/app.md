@@ -75,6 +75,7 @@ Each page gives a part of the app its address and, apart from `/m`, which forwar
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
+- [`src/frontend/features/zettelkasten/`](features/zettelkasten.md)
 - [`src/frontend/hooks/`](hooks.md)
 - [`src/frontend/lib/`](lib.md)
 - [`src/frontend/lib/client/`](lib/client.md)

@@ -57,6 +57,18 @@ describe("api.ts — fileForm helper", () => {
 
 })
 
+describe("the zettelkasten's relayed refusals", () => {
+  it.each([
+    ["an edit", () => api.editZettelkastenNote("raft", "new", "old")],
+    ["a read", () => api.zettelkastenNote("raft")],
+    ["a new folder", () => api.createZettelkastenFolder("sync")],
+  ])("reject %s with genai-host's message and code", async (_, call) => {
+    const refusal = { code: "conflict", message: "The note raft was changed meanwhile." }
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(refusal), { status: 409, headers: { "Content-Type": "application/json" } })))
+    await expect(call()).rejects.toMatchObject({ message: refusal.message, status: 409, code: "conflict" })
+  })
+})
+
 describe("api.ts — ensureOk surfaces FastAPI detail on error", () => {
   it("throws the detail message from a 4xx response", async () => {
     vi.mocked(fetch).mockResolvedValue(

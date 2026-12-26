@@ -146,11 +146,12 @@ A new setting goes into exactly one registry:
 | Decision asks | PostgreSQL, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |
 
-Three folders in the home directory are shared by several programs. Each can be moved; paths in this document name the defaults.
+Four folders in the home directory hold state, and all but the zettelkasten are shared by several programs. Each can be moved; paths in this document name the defaults.
 
 | Folder | Moved by | Default | Resolved by |
 | --- | --- | --- | --- |
 | Pi's agent folder, the factory's home `factory/` in it | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | `pi_agent_dir()` (`src/config.py`), `piAgentDir()` (harness-bridge), `pi_agent_dir` (`deploy/lib.sh`) |
+| Zettelkasten | `GIGACHAD_ZETTELKASTEN_DIR` | `~/zettelkasten` | genai-host (`src/zettelkasten/store.ts`) |
 | Memory store | `MEMORY_STORE_ROOT` | `~/.pi/memory_store` | `memory_store_root()` (`src/config.py`), memory-store itself |
 | State folder `gigachad-bot/` | `XDG_STATE_HOME` | `~/.local/state` | `state_dir()` (`src/config.py`), `stateDir` (`genai-host/src/auth.ts`), `state_dir` (`deploy/lib.sh`) |
 
@@ -284,7 +285,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 
 ### Tool server
 
-- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
+- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, zettelkasten, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI. Other threads have them from agent-factory's Pi extension, hidden until `/skill:factory` or `/skill:brainstorm`.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
 - **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host, which starts no browser, and can take control; while it does, the agent's actions are refused.
@@ -293,6 +294,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
   - A message to a deleted session goes back to its sender. An engine that does not answer never counts as a deleted session.
   - Terminal sessions the engine does not know are remembered for 30 days after their last call.
 - **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host and its Pi extension use it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
+- **Zettelkasten**: only threads started in the composer (role `coding`) get its tools, not document chats, supervisors or terminal Pi. `zettelkasten_write` returns at once and asks the thread's own model through `Engine.btw`: the whole context on cached input, no tools, nothing added to the conversation. genai-host stores the answer, so a restart meanwhile loses it; the next start clears its status line and tells the user and the agent. The `cheap` tier (`genai-host/src/gateway/cheapModel.ts`) then picks folder and tags; its failure leaves the note unsorted and untagged. Only genai-host touches the files; the app reads them through `/api/pi/zettelkasten/*`.
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
 - **Shown files**: `show_preview` publishes a file inside the thread's working directory. Symlinks out of it are refused. HTML gets the same sandbox as a widget.

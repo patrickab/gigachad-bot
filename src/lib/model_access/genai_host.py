@@ -15,6 +15,7 @@
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
+- Provides the zettelkasten's calls (`zettelkasten_*`): genai-host's `/zettelkasten/*` routes on the user's folder of notes
 - Provides the Findings panel's reads and writes: genai-host's `/explorations` routes on memory-store's explorations
   (contract findings-panel)
 - Provides `open_browser_stream`: genai-host's `/browser/stream` socket of a thread's browser (contract session-browser),
@@ -454,6 +455,87 @@ Level = Literal["high", "medium", "small"]
 FindingImpact = Literal["critical", "high", "medium"]
 ExplanationState = Literal["none", "waiting", "failed", "explained"]
 PanelSection = Literal["medium", "closedByExplainer"]
+
+
+class ZettelkastenEntry(ContractModel):
+    """A note of the zettelkasten as its list shows it.
+
+    - `name` is its file name without `.md`, `folder` "" while it is unsorted
+    - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
+    - `length` counts the characters of its text without the header
+    """
+
+    name: str
+    folder: str
+    title: str
+    summary: str
+    tags: list[str]
+    links: list[str]
+    created: str
+    is_unread: bool
+    updated_at: str
+    length: int
+
+
+class ZettelkastenNote(ZettelkastenEntry):
+    """A note with its text; `source` is the whole file, YAML header included."""
+
+    body: str
+    source: str
+
+
+class ZettelkastenDone(ContractModel):
+    ok: Literal[True]
+
+
+async def zettelkasten_notes(query: str) -> list[ZettelkastenEntry]:
+    """The notes that hold every word of *query*, all of them for an empty one."""
+    return await _request("GET", "/zettelkasten/notes", list[ZettelkastenEntry], params={"query": query})
+
+
+async def zettelkasten_note(name: str) -> ZettelkastenNote:
+    """The note *name* with its text."""
+    return await _request("GET", "/zettelkasten/note", ZettelkastenNote, params={"name": name})
+
+
+async def zettelkasten_mark_read(name: str) -> ZettelkastenDone:
+    """Note that the user opened the note *name*."""
+    return await _request("POST", "/zettelkasten/read", ZettelkastenDone, json={"name": name})
+
+
+async def zettelkasten_delete(name: str) -> ZettelkastenDone:
+    """Delete the note *name* from disk."""
+    return await _request("POST", "/zettelkasten/delete", ZettelkastenDone, json={"name": name})
+
+
+async def zettelkasten_edit(name: str, source: str, replaced: str) -> ZettelkastenDone:
+    """Replace the file of the note *name*; a 409 when it no longer is *replaced*."""
+    return await _request("POST", "/zettelkasten/edit", ZettelkastenDone, json={"name": name, "source": source, "replaced": replaced})
+
+
+async def zettelkasten_move(name: str, folder: str) -> ZettelkastenDone:
+    """Move the note *name* into *folder*, "" for unsorted."""
+    return await _request("POST", "/zettelkasten/move", ZettelkastenDone, json={"name": name, "folder": folder})
+
+
+async def zettelkasten_folders() -> list[str]:
+    """The names of all folders, the empty ones too."""
+    return await _request("GET", "/zettelkasten/folders", list[str])
+
+
+async def zettelkasten_create_folder(folder: str) -> ZettelkastenDone:
+    """Create an empty folder."""
+    return await _request("POST", "/zettelkasten/folders/create", ZettelkastenDone, json={"folder": folder})
+
+
+async def zettelkasten_rename_folder(folder: str, to: str) -> ZettelkastenDone:
+    """Rename *folder*; its notes keep their names."""
+    return await _request("POST", "/zettelkasten/folders/rename", ZettelkastenDone, json={"folder": folder, "to": to})
+
+
+async def zettelkasten_delete_folder(folder: str) -> ZettelkastenDone:
+    """Delete an empty folder."""
+    return await _request("POST", "/zettelkasten/folders/delete", ZettelkastenDone, json={"folder": folder})
 
 
 def _is_absent(value: str | None) -> bool:
