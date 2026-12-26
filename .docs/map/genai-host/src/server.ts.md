@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
+- Renewal of a Pi login and the two steps of signing in to a further Claude subscription, whose login it hands back without storing it
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
 - The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 
@@ -25,6 +26,7 @@ State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
 
 Facts:
+- The websocket handler sets no backpressure limit and forwards only open, message and close: a socket owner that needs Bun's drain callback gets it only once it is forwarded here
 - It exits with an error at start when pi cannot be run or the tool server cannot open
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - It hands the machine's real browsers and terminals to the tool host and tells it of each deleted session; the tool host decides when they end

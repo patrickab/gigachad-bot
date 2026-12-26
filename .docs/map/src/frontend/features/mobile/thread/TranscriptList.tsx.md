@@ -12,6 +12,7 @@ Provides:
 - At the bottom: follows new content and shows the newest 200 items, plus earlier ones the reader asked for there
 - Scrolled up: the first shown item is held, so arriving items neither remove nor move what is being read, and a button leads to the latest
 - Showing earlier items keeps the reader's place; the earlier pages are dropped when the reader returns to the bottom from further up
+- On a live thread, scrolling up away from the bottom has the next older page read ahead, so "Show earlier" shows it at once
 
 Invariants:
 - The hold is released only on a return to the bottom, not on any scroll event there: grouped steps can make a page shorter than the screen, and "Show earlier" would undo itself
@@ -25,6 +26,7 @@ Facts:
 - Off-screen rows skip layout and paint through CSS instead of a virtualization library
 - The scroll height before earlier items are added must be recorded first, else the view jumps
 - Rows get their real height only once drawn and the keyboard shrinks the view, so a resize observer keeps a following reader at the bottom
+- Only a scroll event whose position moved up counts as scrolling up: content growing below the view also leaves the reader away from the bottom
 
 ## Directory
 
