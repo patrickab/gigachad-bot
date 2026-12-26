@@ -64,6 +64,7 @@ vi.mock("@/features/threads/useThread", () => {
     useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: "open", error: null, actions }),
     useThreadSelector: (_threadId: string, select: (current: ReturnType<typeof state>) => unknown) => select(state()),
     useThreadActions: () => actions,
+    useWholeTranscript: () => false,
   }
 })
 

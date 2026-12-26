@@ -145,15 +145,39 @@ describe("items not loaded yet", () => {
     expect(onLoadEarlier).toHaveBeenCalledOnce()
   })
 
-  it("tells of the reader scrolling up, not of one staying at the bottom", () => {
-    const onScrollUp = vi.fn()
-    render(<TranscriptItems items={transcriptOf(ITEM_COUNT)} streaming={null} isRunning={false} onScrollUp={onScrollUp} />)
+  it("changes nothing for a reader who scrolled up when they arrive unasked", () => {
+    const all = transcriptOf(ITEM_COUNT)
+    const { rerender } = render(<TranscriptItems items={all.slice(ITEM_COUNT - 50)} streaming={null} isRunning={false} onLoadEarlier={vi.fn()} />)
     const scroller = screen.getByRole("list", { name: "Transcript" }).parentElement!
-    const bottom = scroller.scrollHeight - VIEWPORT_HEIGHT_PX
-    scrollTo(scroller, bottom)
-    expect(onScrollUp).not.toHaveBeenCalled()
+    scrollTo(scroller, 1000)
 
-    scrollTo(scroller, bottom - 1000)
-    expect(onScrollUp).toHaveBeenCalledOnce()
+    rerender(<TranscriptItems items={all} streaming={null} isRunning={false} />)
+    expect(shownItems()).toHaveLength(50)
+    expect(shownItems()[0]).toBe(`item-${ITEM_COUNT - 50}`)
+    expect(scroller.scrollTop).toBe(1000)
+  })
+})
+
+describe("scrolling up to the top of the shown items", () => {
+  let reachTop: () => void
+
+  beforeAll(() => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { reachTop = () => act(() => callback([{ isIntersecting: true }])) }
+      observe() {}
+      disconnect() {}
+    })
+  })
+
+  it("shows the page before them at the same place, but none to a reader at the bottom", () => {
+    render(<TranscriptItems items={transcriptOf(ITEM_COUNT)} streaming={null} isRunning={false} />)
+    const scroller = screen.getByRole("list", { name: "Transcript" }).parentElement!
+    reachTop()
+    expect(shownItems()).toHaveLength(PAGE_SIZE)
+
+    scrollTo(scroller, 300)
+    reachTop()
+    expect(shownItems()).toHaveLength(2 * PAGE_SIZE)
+    expect(scroller.scrollTop).toBe(300 + PAGE_SIZE * ROW_HEIGHT_PX)
   })
 })

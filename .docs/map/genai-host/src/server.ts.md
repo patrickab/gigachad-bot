@@ -63,7 +63,7 @@ Facts:
 | [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:59` |
 | [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:61-70` |
 | [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:106-111` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:146-200` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:146-203` |
 | [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:93-103` |
 
 <a id="interface-Health"></a>
@@ -96,7 +96,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:146-200` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:146-203` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({

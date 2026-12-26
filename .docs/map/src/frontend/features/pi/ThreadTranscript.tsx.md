@@ -96,7 +96,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-652` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-649` |
 | [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:91` |
 | [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:83-88` |
 | [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:73` |
@@ -104,10 +104,10 @@ Facts:
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:596-652` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:596-649` · function · ×4 files · ×5 uses
 
 ```tsx
-export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, onScrollUp, interactive = false }: {
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
@@ -117,8 +117,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   search?: ThreadTranscriptSearch
   /** Loads the items before the transcript's first one; unset when it is whole. */
   onLoadEarlier?: () => void
-  /** The reader scrolls up, away from the end. */
-  onScrollUp?: () => void
   /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
   interactive?: boolean
 })

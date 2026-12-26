@@ -46,7 +46,7 @@ import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
-import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
+import { useThreadActions, useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
@@ -224,7 +224,6 @@ const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
-const selectHasEarlier = (state: LiveThreadState) => state.thread.earlier !== null
 const selectIsLive = ({ thread: { transcript } }: LiveThreadState) => transcript.status === "running" || transcript.streaming !== null
 const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
 const selectLiveNotices = (state: LiveThreadState) => state.notices
@@ -234,12 +233,13 @@ const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
 /** The transcript: the only part of the view that follows a streamed delta. While the thread runs in a tab that is not shown, it keeps the transcript it had. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
   const isLive = useThreadSelector(threadId, selectIsLive)
-  const isPaused = !useTabShown() && isLive
+  const isShown = useTabShown()
+  const isPaused = !isShown && isLive
   const heldTranscript = useMemo(() => isPaused ? selectTranscript(liveThread(threadId).store.get()) : null, [threadId, isPaused])
   const transcript = useThreadSelector(threadId, (state) => heldTranscript ?? selectTranscript(state))
-  const hasEarlier = useThreadSelector(threadId, selectHasEarlier)
+  const hasEarlier = useWholeTranscript(threadId, isShown)
   const loadEarlier = useCallback(() => { void liveThread(threadId).loadEarlier() }, [threadId])
-  return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} onScrollUp={liveThread(threadId).readAhead} {...props} />
+  return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} {...props} />
 }
 
 export interface ThreadViewProps {

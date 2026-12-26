@@ -1,28 +1,30 @@
 // The phone's scrolling transcript of one agent thread, smooth on thousands of items without a virtualization library.
-// - At the bottom renders only the newest `PAGE_SIZE` items; "Show earlier" adds a page and keeps the reader's place
+// - At the bottom renders only the newest `PAGE_SIZE` items; nearing the top of them adds a page and keeps the reader's place.
+//   "Show earlier" does the same by hand, e.g. when grouped steps leave nothing to scroll
 // - Rows skip layout and paint off screen (`content-visibility: auto`) and are memoized per item, so a streamed delta
 //   re-renders the streaming row only
 // - Consecutive tool calls and thoughts are one row (`StepGroup`): the phone shows what was said, the steps open on tap
 // - Follows the bottom while the reader is there; scrolled up, the first shown item is held, so new items neither remove
 //   what is being read nor move it. Back at the bottom only the newest page is shown again
-// - Scrolling up reads the next older page ahead (`liveThread.readAhead`), so "Show earlier" shows it at once
+// - The thread opens with its newest items; the rest arrives in the background and changes nothing the reader sees
 // - Reads the transcript through `useThreadSelector`: it is the only part of the conversation that re-renders per delta
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { useThreadSelector } from "@/features/threads/useThread"
+import { useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
 import { StepGroup, TranscriptItemView } from "./transcriptParts"
 import { transcriptRows } from "./transcriptRows"
 
 const PAGE_SIZE = 200
+/** Show the earlier page while the reader is still this far below the top, so scrolling up continues into it. */
+const SHOW_EARLIER_ROOT_MARGIN = "800px 0px 0px 0px"
 /** How close to the bottom (px) still counts as reading the newest item. */
 const BOTTOM_SLACK_PX = 48
 const ROW_CLASS = "[contain-intrinsic-size:auto_64px] [content-visibility:auto]"
 
-const selectHasEarlier = (state: LiveThreadState) => state.thread.earlier !== null
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
 
 function isNearBottom(scroller: HTMLElement): boolean {
@@ -31,9 +33,9 @@ function isNearBottom(scroller: HTMLElement): boolean {
 
 export function TranscriptList({ threadId }: { threadId: string }) {
   const { items, streaming, status } = useThreadSelector(threadId, selectTranscript)
-  const hasEarlier = useThreadSelector(threadId, selectHasEarlier)
+  const hasEarlier = useWholeTranscript(threadId)
   const loadEarlier = hasEarlier ? () => { void liveThread(threadId).loadEarlier() } : undefined
-  return <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} onScrollUp={liveThread(threadId).readAhead} />
+  return <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} />
 }
 
 interface TranscriptItemsProps {
@@ -42,34 +44,37 @@ interface TranscriptItemsProps {
   isRunning: boolean
   /** Loads items older than `items`, which come in front of them; unset when there are none. */
   onLoadEarlier?: () => void
-  /** The reader scrolls up, away from the bottom; called on every such scroll event. */
-  onScrollUp?: () => void
 }
 
 /** The scrolling items themselves, also for a transcript that is only read (a factory agent's session). */
-export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, onScrollUp }: TranscriptItemsProps) {
+export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps) {
   /** Index of the first shown item once the reader scrolled up or asked for earlier ones, null while the newest page is followed. */
   const [heldFirstShown, setHeldFirstShown] = useState<number | null>(null)
   const [isAway, setIsAway] = useState(false)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const isFollowingRef = useRef(true)
-  /** Tells a reader's scroll up from content growing below the view. */
-  const previousScrollTopRef = useRef(0)
-  /** The scroll height before "Show earlier" prepended a page, to keep the reader's place. */
-  const heightBeforePrependRef = useRef<number | null>(null)
+  const earlierRef = useRef<HTMLButtonElement>(null)
+  /** Distance from the content's end to the view's top before a page was put in front, to keep the reader's place: unlike the
+   *  height added, it stays right when the browser's scroll anchoring moved the view already. */
+  const placeBeforePrependRef = useRef<number | null>(null)
 
   const newestPageStart = Math.max(0, items.length - PAGE_SIZE)
-  // Items loaded in front move the held index with them, so the shown rows stay the same; the effect below then shows a page of them
+  // Items loaded in front move the held index with them, so the shown rows stay the same. The effect below then shows a page
+  // of them, but only to a reader who asked for them
   const firstId = items[0]?.itemId
-  const [loadingFrom, setLoadingFrom] = useState<string | null>(null)
+  const [knownFirstId, setKnownFirstId] = useState(firstId)
+  const [isLoadAsked, setIsLoadAsked] = useState(false)
   const [loadedSeq, setLoadedSeq] = useState(0)
-  if (loadingFrom !== null && firstId !== loadingFrom) {
-    const added = Math.max(0, items.findIndex((item) => item.itemId === loadingFrom))
-    setLoadingFrom(null)
-    // All shown already: showing earlier ones would load a page nobody asked for
-    const isAllShown = (heldFirstShown === null ? newestPageStart : heldFirstShown + added) === 0
-    if (!isAllShown) setLoadedSeq(loadedSeq + 1)
+  if (firstId !== knownFirstId) {
+    const added = Math.max(0, items.findIndex((item) => item.itemId === knownFirstId))
+    setKnownFirstId(firstId)
+    if (isLoadAsked) {
+      setIsLoadAsked(false)
+      // All shown already: showing earlier ones would load a page nobody asked for
+      const isAllShown = (heldFirstShown === null ? newestPageStart : heldFirstShown + added) === 0
+      if (!isAllShown) setLoadedSeq(loadedSeq + 1)
+    }
     setHeldFirstShown((held) => held === null ? null : held + added)
   }
 
@@ -81,9 +86,9 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, on
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
-    const heightBeforePrepend = heightBeforePrependRef.current
-    heightBeforePrependRef.current = null
-    if (heightBeforePrepend !== null) scroller.scrollTop += scroller.scrollHeight - heightBeforePrepend
+    const placeBeforePrepend = placeBeforePrependRef.current
+    placeBeforePrependRef.current = null
+    if (placeBeforePrepend !== null) scroller.scrollTop = scroller.scrollHeight - placeBeforePrepend
     else if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
   }, [items, streaming, firstShown])
 
@@ -91,9 +96,6 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, on
     const wasFollowing = isFollowingRef.current
     const isFollowing = isNearBottom(scroller)
     isFollowingRef.current = isFollowing
-    const isScrollingUp = scroller.scrollTop < previousScrollTopRef.current
-    previousScrollTopRef.current = scroller.scrollTop
-    if (isScrollingUp && !isFollowing) onScrollUp?.()
     setIsAway(!isFollowing)
     if (!isFollowing) setHeldFirstShown((held) => held ?? firstShown)
     // Grouped steps can make a page shorter than the screen: "Show earlier" then leaves the reader at the bottom
@@ -112,11 +114,12 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, on
 
   const showEarlier = () => {
     if (firstShown === 0) {
-      setLoadingFrom(firstId ?? null)
+      setIsLoadAsked(true)
       onLoadEarlier?.()
       return
     }
-    heightBeforePrependRef.current = scrollerRef.current?.scrollHeight ?? null
+    const scroller = scrollerRef.current
+    placeBeforePrependRef.current = scroller && scroller.scrollHeight - scroller.scrollTop
     setHeldFirstShown(Math.max(0, firstShown - PAGE_SIZE))
   }
 
@@ -126,6 +129,20 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, on
     shownLoadRef.current = loadedSeq
     showEarlier()
   })
+
+  const showEarlierNearTop = useEffectEvent(() => {
+    // Only for a reader who scrolled up: on open the list stands at its top until it is first scrolled to the end
+    if (!isFollowingRef.current && !isLoadAsked) showEarlier()
+  })
+  useEffect(() => {
+    const [button, root] = [earlierRef.current, scrollerRef.current]
+    if (!button || !root || typeof IntersectionObserver === "undefined") return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.at(-1)?.isIntersecting) showEarlierNearTop()
+    }, { root, rootMargin: SHOW_EARLIER_ROOT_MARGIN })
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [firstShown, isAway])
 
   const showLatest = () => {
     const scroller = scrollerRef.current
@@ -138,7 +155,7 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier, on
         <ol ref={listRef} aria-label="Transcript" className="flex flex-col gap-2 px-4 py-3">
           {(firstShown > 0 || onLoadEarlier) && (
             <li>
-              <button type="button" onClick={showEarlier} className="min-h-11 w-full rounded-md text-sm text-ink-subtle active:bg-hover">
+              <button ref={earlierRef} type="button" onClick={showEarlier} className="min-h-11 w-full rounded-md text-sm text-ink-subtle active:bg-hover">
                 Show earlier{firstShown > 0 && ` (${firstShown})`}
               </button>
             </li>

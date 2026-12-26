@@ -73,8 +73,6 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   reveal?: ConversationReveal | null
   /** Loads turns older than `turns`, which come in front of them; unset when there are none. */
   onLoadEarlier?: () => void
-  /** The reader scrolls up, away from the end; called on every such scroll event, e.g. to read earlier turns ahead. */
-  onScrollUp?: () => void
   /** Each new value scrolls to the end and follows it again, e.g. on send. */
   followSeq?: number
   /** Keeps the last turn clear of a floating composer. */
@@ -174,13 +172,13 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
  * - `TurnRail` beside it stands in for the hidden scrollbar
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
-export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, onScrollUp, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
+export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [pageCount, setPageCount] = useState(TURN_PAGE_SIZE)
   /** First mounted turn while the reader is away from the end, null while following the end. */
   const [anchor, setAnchor] = useState<number | null>(null)
-  /** The first turn when older ones were asked for, null while none are on their way. */
-  const [loadingFrom, setLoadingFrom] = useState<{ firstKey: string | undefined; count: number } | null>(null)
+  /** The reader asked for turns not loaded yet, and none came. */
+  const [isLoadAsked, setIsLoadAsked] = useState(false)
   const [focusedKey, setFocusedKey] = useState<string | null>(null)
   const [ownWide, setOwnWide] = useState(false)
   const wide = heldWide ?? ownWide
@@ -202,8 +200,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   }, [onColumnChange])
   const earlierRef = useRef<HTMLButtonElement>(null)
   const pinnedRef = useRef(true)
-  /** Tells a reader's scroll up from content growing below the view. */
-  const previousScrollTopRef = useRef(0)
   /** Late layout keeps the view at the end until the reader first interacts or a jump moves it. */
   const settlingRef = useRef(true)
   /** A new turn is gliding into view: the scroll events on its way do not count as the reader leaving the end. */
@@ -294,30 +290,28 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return () => keepAtEnd.disconnect()
   }, [])
 
-  // Turns loaded in front move the anchor with them, so the mounted turns stay the same; the effect then mounts a page of them.
-  // Those a search loaded move it too, but mount nothing: the hit does
+  // Turns loaded in front move the anchor with them, so the mounted turns stay the same. The effect then mounts a page of them,
+  // but only for a reader who asked: those a search or the background loaded mount nothing
   const firstKey = turns[0]?.key
-  const [knownFirstKey, setKnownFirstKey] = useState(firstKey)
-  const isFirstTurnNew = knownFirstKey !== firstKey
-  if (isFirstTurnNew) {
-    setKnownFirstKey(firstKey)
-    const added = turns.findIndex((turn) => turn.key === knownFirstKey)
-    if (!loadingFrom && added > 0 && anchor !== null) setAnchor(anchor + added)
-  }
+  const [knownFirst, setKnownFirst] = useState({ firstKey, count: turns.length })
+  const isFirstTurnNew = knownFirst.firstKey !== firstKey
   const [loadedSeq, setLoadedSeq] = useState(0)
-  if (loadingFrom && loadingFrom.firstKey !== firstKey) {
-    const formerFirst = turns.findIndex((turn) => turn.key === loadingFrom.firstKey)
+  if (isFirstTurnNew || knownFirst.count !== turns.length) setKnownFirst({ firstKey, count: turns.length })
+  if (isFirstTurnNew) {
+    const formerFirst = turns.findIndex((turn) => turn.key === knownFirst.firstKey)
     // Items before the first prompt join the last loaded turn, and their own turn is gone
-    const added = formerFirst >= 0 ? formerFirst : Math.max(0, turns.length - loadingFrom.count)
-    setLoadingFrom(null)
-    setLoadedSeq(loadedSeq + 1)
+    const added = formerFirst >= 0 ? formerFirst : Math.max(0, turns.length - knownFirst.count)
     if (anchor !== null) setAnchor(anchor + added)
+    if (isLoadAsked) {
+      setIsLoadAsked(false)
+      setLoadedSeq(loadedSeq + 1)
+    }
   }
 
   const showEarlier = useCallback(() => {
     if (start === 0) {
       if (!onLoadEarlier) return
-      setLoadingFrom({ firstKey, count: turns.length })
+      setIsLoadAsked(true)
       onLoadEarlier()
       return
     }
@@ -325,7 +319,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (element) restoreRef.current = element.scrollHeight - element.scrollTop
     if (anchor === null) setPageCount((count) => count + TURN_PAGE_SIZE)
     else setAnchor(Math.max(0, anchor - TURN_PAGE_SIZE))
-  }, [anchor, start, onLoadEarlier, firstKey, turns.length])
+  }, [anchor, start, onLoadEarlier])
 
   const shownLoadRef = useRef(0)
   useEffect(() => {
@@ -354,9 +348,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     const element = scrollRef.current
     if (!element) return
     const pinned = isAtEnd(element)
-    const isScrollingUp = element.scrollTop < previousScrollTopRef.current
-    previousScrollTopRef.current = element.scrollTop
-    if (isScrollingUp && !pinned) onScrollUp?.()
     // A glide that starts at the end would count as following it, and unmount its own target
     if (cancelJumpRef.current) return
     if (glidingRef.current) {

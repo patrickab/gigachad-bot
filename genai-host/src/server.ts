@@ -191,6 +191,9 @@ export function startServer({
         if (isBrowserSocket(ws)) browser?.websocket.message(ws, message);
         else engine.websocket.message?.(ws as ServerWebSocket<EngineSocketData>, message);
       },
+      drain(ws) {
+        if (!isBrowserSocket(ws)) engine.websocket.drain?.(ws as ServerWebSocket<EngineSocketData>);
+      },
       close(ws, code, reason) {
         if (isBrowserSocket(ws)) browser?.websocket.close(ws);
         else engine.websocket.close?.(ws as ServerWebSocket<EngineSocketData>, code, reason);

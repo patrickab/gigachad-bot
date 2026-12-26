@@ -46,11 +46,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`configureClient`](#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:41-43` |
 | [`getApiBase`](#interface-getApiBase) | function | ×5 | ×15 |  | `src/frontend/lib/client/setup.ts:52-54` |
-| [`onForeground`](#interface-onForeground) | function | ×4 | ×4 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:77-79` |
+| [`onForeground`](#interface-onForeground) | function | ×5 | ×5 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:77-79` |
 | [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×4 | The installed platform; throws before `configureClient`. | `src/frontend/lib/client/setup.ts:46-50` |
+| [`isHidden`](#interface-isHidden) | function | ×2 | ×3 | Whether the app is out of sight; never when the platform cannot tell. | `src/frontend/lib/client/setup.ts:82-84` |
 | [`onOnline`](#interface-onOnline) | function | ×2 | ×3 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:67-69` |
 | [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:14-32` |
-| [`isHidden`](#interface-isHidden) | function | ×1 | ×2 | Whether the app is out of sight; never when the platform cannot tell. | `src/frontend/lib/client/setup.ts:82-84` |
 | [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:72-74` |
 | [`onStorageChange`](#interface-onStorageChange) | function | ×1 | ×1 | `listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:87-89` |
 | [`scheduleFrame`](#interface-scheduleFrame) | function | ×1 | ×1 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:57-62` |
@@ -76,7 +76,7 @@ export function getApiBase(): string
 
 <a id="interface-onForeground"></a>
 
-**`onForeground`** · `src/frontend/lib/client/setup.ts:77-79` · function · ×4 files · ×4 uses
+**`onForeground`** · `src/frontend/lib/client/setup.ts:77-79` · function · ×5 files · ×5 uses
 
 ```ts
 export function onForeground(listener: () => void): () => void
@@ -93,6 +93,16 @@ export function clientPlatform(): ClientPlatform
 ```
 
 The installed platform; throws before `configureClient`.
+
+<a id="interface-isHidden"></a>
+
+**`isHidden`** · `src/frontend/lib/client/setup.ts:82-84` · function · ×2 files · ×3 uses
+
+```ts
+export function isHidden(): boolean
+```
+
+Whether the app is out of sight; never when the platform cannot tell.
 
 <a id="interface-onOnline"></a>
 
@@ -111,16 +121,6 @@ export function onOnline(listener: () => void): () => void
 ```ts
 export interface ClientPlatform
 ```
-
-<a id="interface-isHidden"></a>
-
-**`isHidden`** · `src/frontend/lib/client/setup.ts:82-84` · function · ×1 files · ×2 uses
-
-```ts
-export function isHidden(): boolean
-```
-
-Whether the app is out of sight; never when the platform cannot tell.
 
 <a id="interface-onOffline"></a>
 

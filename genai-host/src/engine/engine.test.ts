@@ -580,6 +580,20 @@ test("a call failing unavailable leaves another thread's event stream open and t
   expect({ connects, closes }).toEqual({ connects: 1, closes: 0 });
 });
 
+test("a burst larger than what may wait for a slow reader arrives whole and in order", async () => {
+  const { stream, address } = startBridge();
+  const cursors = Array.from({ length: 40 }, (_, index) => `cursor-${index}`);
+  const padding = "x".repeat(1024 * 1024);
+  for (const cursor of cursors) stream.push({ ...event(cursor), padding } as unknown as EngineEvent);
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1`);
+  const { frames, closed } = collectFrames(socket);
+
+  await Promise.race([until(() => frames.length === cursors.length), closed, Bun.sleep(5_000)]);
+  socket.close();
+
+  expect(frames.map((frame) => (frame as EngineEvent).cursor as string)).toEqual(cursors);
+});
+
 test("an event stream failing unavailable leaves another thread's stream and pending call on the same connection", async () => {
   let connects = 0;
   let closes = 0;

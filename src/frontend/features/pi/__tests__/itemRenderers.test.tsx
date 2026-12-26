@@ -151,6 +151,34 @@ describe("video-preview card", () => {
   })
 })
 
+describe("factory syncs", () => {
+  const MERGED = "The commits a1..b2 of your source branch were merged into your branch; they change files your work touches or imports."
+  const CHANGED = "Changed files that matter to your work:\n- a.ts\n- b.ts\n\nCommits on them:\n- fix: c\n\nDiff:\n- d"
+  const CONFLICT = "`master` moved, and this worktree conflicts with it in `a.ts`. Resolve this first."
+  const show = (content: string) =>
+    render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-sync", content, display: true, timestamp: 0 } as CustomMessage, () => <p>raw text</p>)}</>)
+
+  it("shows one line, the agent's text only when opened", () => {
+    show(`${MERGED}\n\n${CHANGED}`)
+    expect(screen.queryByText(/source branch/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "New changes were merged into this work: 2 related files" }))
+    expect(screen.getByText(/source branch/)).toBeTruthy()
+  })
+
+  it("does not take a diff that speaks of conflicts for one", () => {
+    show(`${MERGED}\n\n${CHANGED}\n${CONFLICT}\nConflicts: these files`)
+    expect(screen.getByRole("button", { name: /^New changes were merged/ })).toBeTruthy()
+  })
+
+  it.each([
+    ["the worktree's conflict", `${CONFLICT}\n\n${MERGED}\n\n${CHANGED}`],
+    ["a task's conflict", `${MERGED}\n\nConflicts: these files hold conflict markers.\n- a.ts`],
+  ])("names %s", (_, content) => {
+    show(content)
+    expect(screen.getByRole("button", { name: "New changes conflict with this work, the agent resolves them" })).toBeTruthy()
+  })
+})
+
 describe("factory notices", () => {
   const showCard = (card: Record<string, unknown>) =>
     render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content: `factory: ${card.title}`, display: true, timestamp: 0, details: { key: `wave:${card.id}`, card } } as CustomMessage, () => <p>raw text</p>)}</>)

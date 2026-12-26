@@ -7,11 +7,12 @@
 // - A reload that failed with a 5xx or without a connection is tried again with a growing, capped delay until it succeeds, a
 //   newer reload starts or the last holder leaves. Events stay held meanwhile: no read answers the activity they tell.
 //   A refusal (4xx) is final
-// - Only the newest page of the transcript is read; `loadEarlier` puts older ones in front (`thread.earlier`: what is left out).
-//   A later reload reads back to the first item loaded before, so what the reader scrolled up to stays. An imported thread's history precedes
-//   the first item, so it shows once every page is loaded
-// - `readAhead` (the reader scrolls up) reads the next older page and holds it, at most one: `loadEarlier` then shows it at once and
-//   the one after it is read. Any reload discards it. Changes of its items arriving meanwhile are kept and shown with it
+// - A thread opens with the newest page of its transcript. The view showing it asks for the rest in the background
+//   (`loadInBackground`), one read for all of it, as every read costs the engine the whole transcript; `loadEarlier` (the reader
+//   or a search needs it now) joins that read. `thread.earlier`: what is still left out, a new object after every reload.
+//   Changes of older items arriving during the read win over it
+// - A later reload reads back to the first item loaded before, so nothing loaded goes. An imported thread's history precedes
+//   the first item, so it shows once everything is loaded
 // - Checkpoints are read again after each applied `turn.ended`, so the finished turn's items get their `checkpointId`;
 //   a harness without checkpoints answers 409 and the thread has none
 // - The thread's usage sums (`threadUsage.ts`) count each `turn.ended` on arrival, not with its batch, so a held event is
@@ -37,13 +38,13 @@
 // - Views hold it through `useThread`
 import {
   ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
-  fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsPage, type ThreadItemsRange,
+  fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsRange,
 } from "../api"
 import type {
   Checkpoint, EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, TranscriptItem, UiPart,
 } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
-import { scheduleFrame } from "../setup"
+import { isHidden, onForeground, scheduleFrame } from "../setup"
 import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
 import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withEarlierItems, withToolStatusLines, withUiParts } from "./transcript"
@@ -75,19 +76,18 @@ export interface LiveThread {
   store: Store<LiveThreadState>
   /** Hold the thread live; returns the release. */
   attach: () => () => void
-  /** Read the next older page of the transcript, or with `all` every one left; resolves once shown (or failed into `error`). */
-  loadEarlier: (options?: { all?: boolean }) => Promise<void>
-  /** The reader scrolls up: read the next older page without showing it, so `loadEarlier` answers at once. Safe on every scroll event. */
-  readAhead: () => void
+  /** Read the rest of the transcript now; resolves once shown (or failed into `error`). */
+  loadEarlier: () => Promise<void>
+  /** Read the rest of the transcript shortly, once the app is in view; a failure stays silent. Returns the stop; the last view's aborts it. */
+  loadInBackground: () => () => void
   /** Read summary, items and checkpoints again while held; resolves once read (or failed into `error`). */
   reread: () => Promise<void>
 }
 
-/** The next older page, read before the reader asks for it. */
-interface PageAhead {
-  /** Null when the read failed: kept until `loadEarlier` reads again, so scrolling on does not repeat it. */
-  page: Promise<ThreadItemsPage | null>
-  /** The newest version of every item changed since the read began, by item id: the page may hold an older one. */
+/** The read of everything older than the loaded items, while on its way. */
+interface RestRead {
+  done: Promise<void>
+  /** The newest version of every item changed since the read began, by item id: the answer may hold an older one. */
   changedItems: Map<string, TranscriptItem>
 }
 
@@ -99,6 +99,8 @@ export const NOTICE_DURATION_MS = 6_000
 /** Delay before a failed reload is tried again, doubled per failure in a row up to the maximum. */
 const RELOAD_RETRY_INITIAL_MS = 500
 const RELOAD_RETRY_MAX_MS = 15_000
+/** Lets a just opened thread draw, and one opened only in passing end, before the rest of its transcript is read. */
+const BACKGROUND_READ_DELAY_MS = 1_000
 /** The longest `error` shown, in characters. */
 const MAX_ERROR_LENGTH = 160
 
@@ -215,12 +217,12 @@ function createLiveThread(threadId: string): LiveThread {
   let cancelFlush: (() => void) | null = null
   /** The imported history last shown; null until a read answers, so the next reload retries a failed first read. */
   let history: ThreadItem[] | null = null
-  /** The failure of the last older-page read while `error` shows it, cleared once one succeeds. */
+  /** The failure of the last read of older items while `error` shows it, cleared once one succeeds. */
   let earlierError: string | null = null
-  let earlierRead: Promise<void> | null = null
-  let pageAhead: PageAhead | null = null
-  /** The reader scrolled up since the thread was opened: each older page shown is followed by reading the next. */
-  let hasScrolledUp = false
+  let restRead: RestRead | null = null
+  /** The views that want the rest in the background: they share the read, the last one to stop aborts it. */
+  let backgroundViews = 0
+  let backgroundAbort = new AbortController()
 
   const readHistory = async (): Promise<ThreadItem[]> => (await fetchThreadHistory(threadId)).items
 
@@ -295,7 +297,7 @@ function createLiveThread(threadId: string): LiveThread {
   const load = (): Promise<void> => {
     const generation = ++reloadGeneration
     checkpointGeneration += 1
-    pageAhead = null
+    restRead = null
     cancelFlush?.()
     cancelFlush = null
     update({ isLoaded: false })
@@ -323,58 +325,64 @@ function createLiveThread(threadId: string): LiveThread {
     )
   }
 
-  const readAhead = () => {
-    hasScrolledUp = true
+  /** Read everything before the first loaded item and put it in front; shared while on its way, dropped by a reload. */
+  const readRest = (signal?: AbortSignal): Promise<void> => {
+    if (restRead) return restRead.done
     const { isLoaded, thread } = store.get()
-    if (!isLoaded || !thread.earlier || earlierRead || pageAhead) return
-    const page = fetchThreadItems(threadId, { before: thread.earlier.before }).catch(() => null)
-    pageAhead = { page, changedItems: new Map() }
-  }
-
-  /** The page read ahead, awaited while on its way; null when there is none or its read failed. */
-  const takePageAhead = async (): Promise<ThreadItemsPage | null> => {
-    const taken = pageAhead
-    if (!taken) return null
-    const page = await taken.page
-    // A reload meanwhile discarded it, and another may be on its way
-    if (pageAhead === taken) pageAhead = null
-    return page && { ...page, items: withChangedItems(page.items, taken.changedItems.values()) }
-  }
-
-  const readEarlierItems = async (range: ThreadItemsRange): Promise<void> => {
+    if (!isLoaded || !thread.earlier) return Promise.resolve()
+    const { before } = thread.earlier
     const generation = reloadGeneration
-    try {
-      const { items, earlier } = await takePageAhead() ?? await fetchThreadItems(threadId, range)
+    const changedItems = new Map<string, TranscriptItem>()
+    const read = async () => {
+      const { items, earlier } = await fetchThreadItems(threadId, { before, whole: true, signal })
       // A reload meanwhile read the transcript anew
       if (generation !== reloadGeneration) return
       flush()
-      const thread = withEarlierItems(store.get().thread, threadId, items, earlier)
+      const merged = withEarlierItems(store.get().thread, threadId, withChangedItems(items, changedItems.values()), earlier)
       const clearedError = earlierError !== null && store.get().error === earlierError ? { error: null } : {}
       earlierError = null
-      update({ thread: earlier || !history ? thread : withHistory(thread, [], history), ...clearedError })
+      update({ thread: earlier || !history ? merged : withHistory(merged, [], history), ...clearedError })
+    }
+    const started: RestRead = { changedItems, done: read().finally(() => { if (restRead === started) restRead = null }) }
+    restRead = started
+    return started.done
+  }
+
+  const loadEarlier = async (): Promise<void> => {
+    if (restRead) {
+      const isRead = await restRead.done.then(() => true, () => false)
+      if (isRead) return
+    }
+    const generation = reloadGeneration
+    try {
+      await readRest()
     } catch (error) {
-      if (generation === reloadGeneration) {
-        earlierError = messageOf(error)
-        update({ error: earlierError })
-      }
-      throw error
+      if (generation !== reloadGeneration) return
+      earlierError = messageOf(error)
+      update({ error: earlierError })
     }
   }
 
-  const loadEarlier = async ({ all = false }: { all?: boolean } = {}): Promise<void> => {
-    // A single page may be on its way already: `all` then reads the rest after it
-    do {
-      const { isLoaded, thread } = store.get()
-      if (!isLoaded || !thread.earlier) return
-      if (all && !earlierRead) pageAhead = null
-      earlierRead ??= readEarlierItems({ before: thread.earlier.before, ...(all && { whole: true }) }).finally(() => { earlierRead = null })
-      try {
-        await earlierRead
-      } catch {
-        return
-      }
-    } while (all)
-    if (hasScrolledUp) readAhead()
+  const loadInBackground = () => {
+    if (backgroundViews === 0) backgroundAbort = new AbortController()
+    backgroundViews += 1
+    const { signal } = backgroundAbort
+    // Silent: what is missing can still be asked for
+    const start = () => { readRest(signal).catch(() => {}) }
+    let stopWaiting: (() => void) | null = null
+    const timer = setTimeout(() => {
+      if (!isHidden()) return start()
+      stopWaiting = onForeground(() => {
+        stopWaiting?.()
+        start()
+      })
+    }, BACKGROUND_READ_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      stopWaiting?.()
+      backgroundViews -= 1
+      if (backgroundViews === 0) backgroundAbort.abort()
+    }
   }
 
   const refreshSummary = () => {
@@ -452,7 +460,7 @@ function createLiveThread(threadId: string): LiveThread {
       showNotices(noticesAddedBy(event))
       if (event.type === "turn.ended") countEndedTurn(threadId, event.result)
       pendingEvents.push(event)
-      if (event.type === "item.added" || event.type === "item.updated") pageAhead?.changedItems.set(event.item.id, event.item)
+      if (event.type === "item.added" || event.type === "item.updated") restRead?.changedItems.set(event.item.id, event.item)
       if (store.get().isLoaded) cancelFlush ??= scheduleFrame(flush)
     },
     onReload: reload,
@@ -488,8 +496,7 @@ function createLiveThread(threadId: string): LiveThread {
     historyGeneration += 1
     history = null
     earlierError = null
-    pageAhead = null
-    hasScrolledUp = false
+    restRead = null
     uiParts = []
     toolStatusLines = []
     for (const timer of noticeTimers.values()) clearTimeout(timer)
@@ -514,7 +521,7 @@ function createLiveThread(threadId: string): LiveThread {
       }
     },
     loadEarlier,
-    readAhead,
+    loadInBackground,
     reread: () => holders > 0 ? reload() : Promise.resolve(),
   }
 }
