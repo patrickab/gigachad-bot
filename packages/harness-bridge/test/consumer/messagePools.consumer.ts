@@ -1,12 +1,15 @@
 // Consumer type-check fixture, checked by `bun run types` only (never run).
 // Imports from the package entries alone, the way genai-host does, and proves that they are enough to run message
 // pools: an owner, the pools joined to a tool server, a post served, and an exhaustive switch over the message kinds.
+// Also pools without a tool server, into which the program writes itself and whose tool it calls directly.
 import type { Engine, SessionId } from "harness-bridge";
 import {
   openMessagePools,
+  poolToolListing,
   type Address,
   type MessageId,
   type MessagePools,
+  type NewPoolMessage,
   type Pool,
   type PoolMember,
   type PoolMessage,
@@ -15,7 +18,7 @@ import {
   type Seat,
   type Standing,
 } from "harness-bridge/message-pools";
-import { createToolServer, type RunningToolServer } from "harness-bridge/tools";
+import { createToolServer, type RunningToolServer, type Tool, type ToolContext } from "harness-bridge/tools";
 
 const CREW: Pool = { name: "crew", purpose: "Builds the thing" };
 const LEAD: PostAddress = "post:lead";
@@ -86,6 +89,43 @@ export async function serveLead(pools: MessagePools, store: (messages: PoolMessa
   const messages = await pools.pending(LEAD);
   await store(messages);
   await pools.confirm(LEAD, messages.map((message) => message.id));
+}
+
+/** Pools handed to no tool server: the program offers `tool` itself, under the listing. */
+export async function openPostsOnly(engine: Engine, owner: CrewOwner): Promise<{ pools: MessagePools; tool: Tool }> {
+  const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/posts.sqlite" });
+  return { pools, tool: pools.tool({ name: poolToolListing("crew_messages").name }) };
+}
+
+export async function callDirectly(tool: Tool, context: ToolContext): Promise<string> {
+  return (await tool.call({ action: "list" }, context)).text;
+}
+
+/** Answers all that waits for the lead; `answerIds` are the program's own, so a repeat stores nothing twice. */
+export async function answerForLead(pools: MessagePools, answerIds: ReadonlyMap<MessageId, MessageId>): Promise<void> {
+  for (const question of await pools.openQuestions(LEAD)) {
+    const answer: NewPoolMessage = {
+      kind: "answer",
+      id: answerIds.get(question.id),
+      question: question.id,
+      pool: question.pool,
+      from: LEAD,
+      to: question.from,
+      text: question.default ?? "decide yourself",
+    };
+    const stored: PoolMessage = await pools.post(answer);
+    await pools.post({ kind: "message", pool: CREW.name, from: LEAD, to: question.from, text: `see ${stored.id}` });
+  }
+}
+
+export async function printPending(pools: MessagePools): Promise<void> {
+  const posts: PostAddress[] = await pools.pendingPosts();
+  for (const post of posts) {
+    for (const message of await pools.pending(post)) {
+      const { text, summary } = await pools.textOf(message);
+      console.log(summary, text);
+    }
+  }
 }
 
 export async function endBuilder(pools: MessagePools, builder: SessionId): Promise<void> {
