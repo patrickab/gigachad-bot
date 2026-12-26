@@ -154,8 +154,8 @@ export type WaveEvent =
    * `delivered` (with `key`): its first that many queued messages were handed to its session (`startWaveTasks`).
    */
   | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; files?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
-  /** The supervisor's word to the wave's orchestrator, answering its question or unasked, as earlier releases stored it; now a pool message (`wave-message.ts`). */
-  | { at: string; kind: "message"; text: string }
+  /** The supervisor's word to the wave's orchestrator, answering its question or unasked, as earlier releases stored it; now a pool message (`wave-message.ts`). `message`: the id of the pool message handed over as this event (`older-messages.ts`). */
+  | { at: string; kind: "message"; text: string; message?: string }
   /** The orchestrator's question of the pool message `question` was answered or returned; null: its open question without an id (`wave-questions.ts`). */
   | { at: string; kind: "answered"; question: string | null }
   /**

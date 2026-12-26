@@ -81,6 +81,7 @@ import { errorText, FactoryError, ifMissing, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { handedOverMessageIds } from "./older-messages.ts";
 import { toldMessageIds, untoldAnswerCount } from "./wave-questions.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
 import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
@@ -333,13 +334,13 @@ const orchestratorPost = (wave: string) => postAddress({ role: "orchestrator", w
 
 /**
  * The pool messages no settled turn of the wave's orchestrator was given yet, oldest first; `events` its log. Confirms
- * those a turn was given.
+ * those a turn was given and those the log holds as `message` events, which a turn is told from there.
  */
 export async function waitingPoolMessages(wave: string, events: readonly WaveEvent[]): Promise<PendingMessage[]> {
   const post = orchestratorPost(wave);
-  const told = toldMessageIds(events);
+  const known = toldMessageIds(events).union(handedOverMessageIds(events));
   try {
-    const { waiting = [], handled = [] } = Object.groupBy(await pendingMessages(post), ({ message }) => (told.has(message.id) ? "handled" : "waiting"));
+    const { waiting = [], handled = [] } = Object.groupBy(await pendingMessages(post), ({ message }) => (known.has(message.id) ? "handled" : "waiting"));
     if (handled.length > 0) await confirmMessages(post, handled.map(({ message }) => message.id));
     return waiting;
   } catch (error) {

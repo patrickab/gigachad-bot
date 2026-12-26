@@ -16,7 +16,8 @@
  *     session is left `MESSAGE_GRACE_MS` to take the message itself: a terminal's Pi keeps no record, and the engine
  *     cannot always tell that it is open. Nor does one get a record while a live process delivers any message to it: a
  *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
- *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one waits for its next turn
+ *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one waits for its next turn.
+ *     A live runner of an older release fetches none: it is handed all of them (`wave/older-messages.ts`), then poked
  *   - Each look first posts what an older release stored by plan name (`notify/older-plan-messages.ts`)
  *   - `arrived` is only a hint. The look at the start and every `MESSAGE_LOOK_INTERVAL_MS` finds the same messages in
  *     the pools
@@ -40,6 +41,7 @@ import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { takeOverOlderPlanMessages } from "../notify/older-plan-messages.ts";
 import { isBeingDeliveredTo, markMessageFor, sessionOfPost, waitingPosts } from "../notify/supervisor-inbox.ts";
+import { handOverToOlderRunner } from "../wave/older-messages.ts";
 import { pokeWave } from "../wave/wave-store.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
 
@@ -203,8 +205,9 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       if (isUnserved) await ensureDeliveryRecord(session);
     }
     if (post.role === "orchestrator") {
-      const waiting = await pendingMessages(address);
-      if (waiting.some(({ message }) => isWakingOrchestrator(message))) await pokeWave(post.wave);
+      const isHandedOver = await handOverToOlderRunner(post.wave);
+      const isWoken = isHandedOver || (await pendingMessages(address)).some(({ message }) => isWakingOrchestrator(message));
+      if (isWoken) await pokeWave(post.wave);
     }
   };
   const look = async () => {
@@ -223,7 +226,10 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       const session = await sessionOfPost(post);
       if (session !== null) await markMessageFor(session);
     }
-    if (post?.role === "orchestrator" && isWakingOrchestrator(message)) await pokeWave(post.wave);
+    if (post?.role === "orchestrator") {
+      const isHandedOver = await handOverToOlderRunner(post.wave);
+      if (isHandedOver || isWakingOrchestrator(message)) await pokeWave(post.wave);
+    }
   };
 
   const repeat = setInterval(scheduleLook, MESSAGE_LOOK_INTERVAL_MS);
