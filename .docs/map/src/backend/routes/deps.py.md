@@ -108,7 +108,7 @@ Facts:
 | [`get_document_store`](#interface-get_document_store) | function | ×5 | ×16 |  | `src/backend/routes/deps.py:135-136` |
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×5 | ×6 |  | `src/backend/routes/deps.py:76-77` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×8 |  | `src/backend/routes/deps.py:269-270` |
-| [`Configs`](#interface-Configs) | constant | ×3 | ×11 |  | `src/backend/routes/deps.py:109` |
+| [`Configs`](#interface-Configs) | constant | ×3 | ×10 |  | `src/backend/routes/deps.py:109` |
 | [`Secrets`](#interface-Secrets) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:88` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:167-168` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:80-81` |
@@ -199,7 +199,7 @@ def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope 
 
 <a id="interface-Configs"></a>
 
-**`Configs`** · `src/backend/routes/deps.py:109` · constant · ×3 files · ×11 uses
+**`Configs`** · `src/backend/routes/deps.py:109` · constant · ×3 files · ×10 uses
 
 ```python
 Configs

@@ -260,6 +260,7 @@ def resting_workspaces(pool: ConnectionPool) -> list[RestingWorkspace]:
             "SELECT opener.workspace_id, opener.thread_id, array_agg(member.thread_id), opener.repo, opener.target"
             " FROM thread_workspaces opener JOIN thread_workspaces member USING (workspace_id)"
             " WHERE opener.is_opener AND opener.ended_state IS NULL"
+            " AND NOT EXISTS (SELECT 1 FROM thread_spares spare WHERE spare.thread_id = opener.thread_id)"
             " GROUP BY opener.thread_id HAVING count(member.follow_up) = 0"
         ).fetchall()
     return [RestingWorkspace(*row) for row in rows]

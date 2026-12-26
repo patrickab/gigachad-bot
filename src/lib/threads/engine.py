@@ -974,7 +974,7 @@ async def command(thread_id: ThreadId, name: str, args: str) -> None:
 
 
 async def commands(thread_id: ThreadId) -> list[HarnessCommand]:
-    return await _call_as(list[HarnessCommand], "commands", thread_id)
+    return await _call_as(list[HarnessCommand], "commands", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
 async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) -> None:

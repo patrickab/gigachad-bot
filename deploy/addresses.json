@@ -20,6 +20,6 @@
     "ompBroker": { "host": "127.0.0.1", "port": 8765 },
     "ompGateway": { "host": "127.0.0.1", "port": 4000 }
   },
-  "previewPorts": { "first": 8100, "last": 8199 },
+  "previewPorts": { "first": 8100, "last": 8299 },
   "tailnetPorts": { "backend": 443, "previewGate": 8445, "developmentFrontend": 8447 }
 }

@@ -62,6 +62,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 
 ## Imported by
 
+- [`src/frontend/app/_components/`](../../app/_components.md)
 - [`src/frontend/components/content/`](../content.md)
 - [`src/frontend/components/content/passages/`](passages.md)
 - [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
@@ -79,7 +80,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileLinks`](markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×10 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
-| [`loadMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×3 | ×3 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:43-46` |
+| [`loadMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×4 | ×4 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:43-46` |
 | [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
 | [`MarkdownProps`](markdown/loadRenderer.ts.md#interface-MarkdownProps) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:13-30` |
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
@@ -100,7 +101,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:43-46` · function · ×3 files · ×3 uses
+**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:43-46` · function · ×4 files · ×4 uses
 
 ```ts
 export function loadMarkdownRenderer(): void

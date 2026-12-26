@@ -63,7 +63,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:49-104` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:178-195` |
-| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:57-193` |
+| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:59-198` |
 | [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×2 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:53-69` |
 
 **`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:72-78` · function · ×1 files · ×2 uses
@@ -108,7 +108,7 @@ export function ToolCallRow({ name, input, output, shortened, isError = false, i
 
 One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made.
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:57-193` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:59-198` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)

@@ -132,11 +132,20 @@ export function withImagesOnApiBase(items: ThreadItem[]): ThreadItem[] {
   })
 }
 
-/** The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). */
-export async function fetchLegacySessionItems(sessionId: string, signal?: AbortSignal): Promise<LegacySessionItems> {
-  const path = { session_id: sessionId }
-  const { items, complete } = await dataOf(apiClient.GET("/api/threads/legacy/{session_id}/items", { params: { path }, signal }))
-  return { items: withImagesOnApiBase(items as unknown as ThreadItem[]), complete }
+/**
+ * The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript).
+ *
+ * With the items `held` of an earlier read only what follows those that can no longer change is sent: up to the first tool call
+ * without a result, which fills in later. The answer is the whole transcript either way.
+ */
+export async function fetchLegacySessionItems(sessionId: string, signal?: AbortSignal, held: ThreadItem[] = []): Promise<LegacySessionItems> {
+  const openCall = held.findIndex((item) => item.kind === "toolCall" && !item.result)
+  const settled = openCall === -1 ? held : held.slice(0, openCall)
+  const lastSettled = settled.at(-1)
+  const params = { path: { session_id: sessionId }, query: lastSettled && { after: lastSettled.itemId } }
+  const { items, complete, after } = await dataOf(apiClient.GET("/api/threads/legacy/{session_id}/items", { params, signal }))
+  const read = withImagesOnApiBase(items as unknown as ThreadItem[])
+  return { items: after ? [...settled, ...read] : read, complete }
 }
 
 /** An imported thread's history before the import, read from its original file (contract imported-threads). */

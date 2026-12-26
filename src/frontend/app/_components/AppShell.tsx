@@ -44,6 +44,7 @@ import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { AmbientBackdrop } from "@/features/ambient/AmbientBackdrop"
+import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { AppChrome } from "./AppChrome"
 import { TabContent } from "./TabContent"
 import { parseOpenParam, withoutOpenParam } from "./deepLink"
@@ -243,6 +244,12 @@ export function AppShell() {
 
   // Click hints (`f`) for the whole app, the shell's clickables only
   useEffect(() => installClickHints(), [])
+
+  // Ahead of the first conversation, which would show plain text until it is there
+  useEffect(() => {
+    const timer = setTimeout(loadMarkdownRenderer, 1_000)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEventListener("document", "keydown", (event) => {
     if (!event.altKey || event.key !== "d") return

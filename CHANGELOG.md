@@ -1,5 +1,28 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2026-12-27
+
+## perf: start sessions, search and open long threads much faster
+
+*Interactive session*
+
+- New sessions start in under a second when a spare one is ready: one waits in each project you used in the last 24 hours, up to a limit per machine
+- The session picker (Alt+A) opens at once and shows its first preview sooner, and going back to a recent session needs no reload
+- Searching all sessions is several times faster for most words
+- Long sessions open with their newest messages first, and older ones load in the background
+- Previews and browsers controlled by agents show a still background instead of the video
+
+<details><summary>What changed</summary>
+
+- Session search parses only the message lines that match, and keeps the texts of files it has read
+- Unchanged factory lists are answered without their content, and a running agent's transcript sends only what is new
+- The file picker shows its last list while it refreshes, and sorts faster
+- Reused worktrees skip an `npm install` that would change nothing
+- The port range for previews is now 8100-8299
+- New tables for spare sessions: schema steps 0048 and 0049
+
+</details>
+
 # 2026-12-26
 
 ## docs(zettelkasten): add a user guide with examples

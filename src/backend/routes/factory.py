@@ -37,10 +37,11 @@ Host code execution: `host_access_only`.
 import asyncio
 from collections.abc import Awaitable
 from datetime import datetime
+import json
 import re
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Path, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Response, UploadFile, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
@@ -178,6 +179,23 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
         if revert is not None:
             await _revert_after_removal(*revert)
     return result
+
+
+@router.get("/read")
+async def get_read(action: str, params: str = "{}") -> Response:
+    """The answer of one of the lists views read again on every factory change, *params* as JSON.
+
+    A GET, unlike `/call`, so an unchanged answer is a 304 without its megabytes."""
+    if action not in factory_cli.SHARED_READS:
+        raise _error(400, "invalid", f"{action} is no shared read, call it through /factory/call")
+    with http_errors((ValueError, 422, "params is no JSON")):
+        parsed_params = json.loads(params)
+    if not isinstance(parsed_params, dict):
+        raise _error(422, "invalid", "params is no JSON object")
+    answer = await factory_result(factory_cli.factory_read(action, parsed_params))
+    # As bytes: the core's JSON needs none of the per-value encoding FastAPI does for a returned object
+    body = await asyncio.to_thread(json.dumps, answer, ensure_ascii=False, separators=(",", ":"))
+    return Response(body, media_type="application/json")
 
 
 @router.get("/actions", response_model=FactoryActions)

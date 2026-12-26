@@ -126,7 +126,7 @@ Facts:
 | [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×2 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:205` |
 | [`FACTORY_REPO`](#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:30` |
 | [`FACTORY_TIERS`](#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:55` |
-| [`FactoryActionName`](../factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:24` |
+| [`FactoryActionName`](../factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:24` |
 | [`FactoryConfig`](#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:77-82` |
 | [`FactoryModelList`](#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:44-46` |
 | [`FactoryOrchestrator`](#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:201` |
@@ -407,7 +407,7 @@ export const FACTORY_TIERS
 
 <a id="interface-FactoryActionName"></a>
 
-**`FactoryActionName`** · `src/frontend/lib/domain/factory.ts:24` · re-export · ×1 files · ×1 uses
+**`FactoryActionName`** · `src/frontend/lib/domain/factory.ts:24` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/factory-answers/action-names.ts`](../factory-answers/action-names.ts.md#interface-FactoryActionName)
 

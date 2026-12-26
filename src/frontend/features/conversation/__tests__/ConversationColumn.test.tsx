@@ -84,10 +84,11 @@ describe("ConversationColumn with turns not loaded yet", () => {
     const { container, rerender } = render(<Column turns={all.slice(50)} onLoadEarlier={onLoadEarlier} />)
     const scroller = container.firstElementChild as HTMLElement
     scroller.scrollTop = 0
+    expect(onLoadEarlier).not.toHaveBeenCalled()
     fireEvent.scroll(scroller)
+    expect(onLoadEarlier).toHaveBeenCalledOnce()
 
     fireEvent.click(screen.getByRole("button", { name: "Show earlier turns" }))
-    expect(onLoadEarlier).toHaveBeenCalledOnce()
 
     rerender(<Column turns={all} />)
     expect(await screen.findByText(`Prompt ${50 - TURN_PAGE_SIZE}`)).toBeTruthy()

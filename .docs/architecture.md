@@ -312,6 +312,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 ### Workspaces
 
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
+  - A new session usually takes over a spare: a hidden thread with its worktree and a running process, kept per place used in the last 24 hours (`lib/threads/spare_threads.py`, which documents the rules). Whatever a new thread gets at its start, a spare must get too or be replaced for.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
 - A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
 - What the backend still has to do for a workspace (pending review or merge, worktree request, review rounds) is stored only by `lib/threads/workspace_follow_up_store.py`, which also has the locks and decides nothing.
@@ -382,7 +383,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
 - Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones. `factory/preview_seed.py`, run as an `on_claim` step, fills it with a mounted repository, a document and a thread, and needs `GIGACHAD_ENGINE_DIR` for the thread's session file.
-- All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8199, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
+- All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8299, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
 - A live preview's genai-host shares the machine's Pi engine: it sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency.

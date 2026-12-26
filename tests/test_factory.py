@@ -13,6 +13,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 import pytest
 
+from backend.http_plumbing import TransferMiddleware
 from backend.identity import get_request_identity
 from backend.routes.deps import get_thread_owners
 from backend.routes.factory import router
@@ -140,6 +141,24 @@ def test_a_login_that_is_no_valid_tag_is_tagged_with_its_refused_characters_repl
 def test_a_call_without_params_sends_an_empty_object(client, host):
     assert client.post("/api/factory/call", json={"action": "repos.list"}).status_code == 200
     assert host.calls == [("repos.list", {})]
+
+
+def test_an_unchanged_list_is_answered_without_its_body(host, stopped_previews):
+    client = route_client(router, overrides={get_request_identity: request_identity()})
+    client = TestClient(TransferMiddleware(client.app))
+    query = {"action": "waves.list", "params": '{"repo": "/repo"}'}
+
+    first = client.get("/api/factory/read", params=query)
+    again = client.get("/api/factory/read", params=query, headers={"If-None-Match": first.headers["etag"]})
+
+    assert first.json() == {"action": "waves.list", "params": {"repo": "/repo"}}
+    assert (again.status_code, again.content) == (304, b"")
+
+
+def test_only_lists_are_read_by_url(client, host):
+    assert client.get("/api/factory/read", params={"action": "tasks.remove", "params": '{"id": "6f1c"}'}).status_code == 400
+    assert client.get("/api/factory/read", params={"action": "waves.list", "params": "["}).status_code == 422
+    assert host.calls == []
 
 
 def test_the_calling_session_goes_to_the_core_beside_the_params(client, host):

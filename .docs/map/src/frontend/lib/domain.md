@@ -122,7 +122,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×57 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:266-268` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
-| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×15 | ×91 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
+| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×15 | ×92 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×14 | ×39 | A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:113` |
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:279-286` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×82 |  | `src/frontend/lib/domain/types.ts:152-159` |
@@ -182,7 +182,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:110` |
 | [`ModelDefaults`](domain/types.ts.md#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:177` |
 | [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:299` |
-| [`RootFile`](domain/files.ts.md#interface-RootFile) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:8` |
+| [`RootFile`](domain/files.ts.md#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:8` |
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×14 |  | `src/frontend/lib/domain/edgeRouting.ts:19-24` |
 | [`TASK_STATE_LABELS`](domain/factory.ts.md#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:89-100` |
 | [`TexProject`](domain/latex.ts.md#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
@@ -339,7 +339,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`EDITABLE_FIELDS`](domain/brainstorm.ts.md#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:101-114` |
 | [`FACTORY_REPO`](domain/factory.ts.md#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:30` |
 | [`FACTORY_TIERS`](domain/factory.ts.md#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:55` |
-| [`FactoryActionName`](factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:24` |
+| [`FactoryActionName`](factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:24` |
 | [`FactoryConfig`](domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:77-82` |
 | [`FactoryModelList`](domain/factory.ts.md#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:44-46` |
 | [`FactoryOrchestrator`](domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:201` |
@@ -484,7 +484,7 @@ export function formatCost(dollars: MaybeKnown): string
 export interface CanvasDocument
 ```
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:199-222` · type · ×15 files · ×91 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:199-222` · type · ×15 files · ×92 uses
 
 ```ts
 export type ThreadItem
@@ -933,7 +933,7 @@ export type OpenSecretRequest
 
 A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's).
 
-**`RootFile`** · `src/frontend/lib/domain/files.ts:8` · type · ×4 files · ×7 uses
+**`RootFile`** · `src/frontend/lib/domain/files.ts:8` · type · ×4 files · ×8 uses
 
 ```ts
 export type RootFile
@@ -2086,7 +2086,7 @@ The factory's own repository: `release.status` and `release.promote` compare and
 export const FACTORY_TIERS
 ```
 
-**`FactoryActionName`** · `src/frontend/lib/domain/factory.ts:24` · re-export · ×1 files · ×1 uses
+**`FactoryActionName`** · `src/frontend/lib/domain/factory.ts:24` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/factory-answers/action-names.ts`](factory-answers/action-names.ts.md#interface-FactoryActionName)
 

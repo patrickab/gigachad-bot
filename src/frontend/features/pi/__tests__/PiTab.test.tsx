@@ -100,8 +100,10 @@ type Route = (path: string, body: unknown) => Response | null
 function answerRoutes(route: Route) {
   const threadBackend = vi.mocked(fetch).getMockImplementation()!
   vi.mocked(fetch).mockImplementation(async (input, init) => {
-    const path = new URL(String(input)).pathname.replace(/^.*\/api/, "")
-    const body = typeof init?.body === "string" ? JSON.parse(init.body) : null
+    const url = new URL(input instanceof Request ? input.url : String(input))
+    const path = url.pathname.replace(/^.*\/api/, "")
+    const { action, params } = Object.fromEntries(url.searchParams)
+    const body = path === "/factory/read" ? { action, params: JSON.parse(params) } : typeof init?.body === "string" ? JSON.parse(init.body) : null
     return route(path, body) ?? threadBackend(input, init)
   })
 }
@@ -633,7 +635,7 @@ describe("PiTab", () => {
     })
     const wavesList = { waveRows: [], activeAgents: [], cost: 1, brainstormRef: null }
     answerRoutes((path, body) => {
-      const isWavesListOfThread = path === "/factory/call" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5", parts: ["waveRows", "activeAgents", "cost", "brainstormRef"] } })
+      const isWavesListOfThread = path === "/factory/read" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5", parts: ["waveRows", "activeAgents", "cost", "brainstormRef"] } })
       return isWavesListOfThread ? Response.json(wavesList) : null
     })
     render(<PiTab view={{ repo: "/w/repo", threadId: "t5" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
@@ -647,7 +649,7 @@ describe("PiTab", () => {
     const origins: string[] = []
     answerRoutes((path, body) => {
       const { action, params } = (body ?? {}) as { action?: string; params?: { origin?: string } }
-      if (path !== "/factory/call" || action !== "waves.list") return null
+      if (path !== "/factory/read" || action !== "waves.list") return null
       origins.push(params?.origin ?? "")
       return Response.json({ waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
     })

@@ -1,5 +1,5 @@
 // The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
-// - Previews take the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`: a
+// - Previews take the newest page of the transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`: a
 //   thread held live and loaded answers from its live state, every other one is requested
 // - Only the highlighted row and its direct neighbours are read, once the highlight rests; leaving them aborts the request
 // - Only the `MAX_CACHED_PREVIEWS` most recently used previews are held, a dropped one is read again
@@ -34,8 +34,8 @@ import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
 import { PiStatusDot } from "./usePiSidebar"
 
-/** How long the highlight rests before previews are requested, so a row passed by requests nothing. */
-const PREVIEW_REST_MS = 150
+/** How long a moved highlight rests before previews are requested: longer than a held arrow key takes per row, so a row passed by requests nothing. */
+const PREVIEW_REST_MS = 50
 /** A preview is a picture: its file links open nothing. */
 const NO_FILE_LINKS: FileLinks = { base: "", open: () => {} }
 
@@ -44,7 +44,7 @@ interface Entry { row: SessionRow; hit?: ThreadSearchHit; listed?: readonly Thre
 
 const entryKey = ({ row, hit }: Entry) => (hit ? `${row.key}:${hit.itemId}:${hit.ordinal}` : row.key)
 
-/** A whole transcript can be large, so only this many previews are held. */
+/** A page of a transcript can be large, so only this many previews are held. */
 const MAX_CACHED_PREVIEWS = 10
 
 interface Preview { updatedAt: string; transcript: Transcript }
@@ -74,7 +74,7 @@ function runRowAction(row: SessionRow, action: RowAction) {
 }
 
 /**
- * Read the previews of `wanted`, in that order, once it rests for `PREVIEW_REST_MS`, and abort the reads of all other rows.
+ * Read the previews of `wanted`, in that order, at once when the picker opens and later once it rests for `PREVIEW_REST_MS`, and abort the reads of all other rows.
  *
  * - A failed row is not read again until `retry` or until it left `wanted`
  * - A read in progress finishes before a newer version of its row is read, so a running thread's preview still arrives
@@ -123,8 +123,13 @@ function usePreviewReads(wanted: readonly SessionRow[]) {
   })
 
   useEffect(() => abortUnwanted(), [wantedKeys])
+  const hasOpened = useRef(false)
   useEffect(() => {
-    const timer = setTimeout(readWanted, PREVIEW_REST_MS)
+    const restMs = hasOpened.current ? PREVIEW_REST_MS : 0
+    const timer = setTimeout(() => {
+      hasOpened.current = true
+      readWanted()
+    }, restMs)
     return () => clearTimeout(timer)
   }, [wantedVersions, finishedCount, failures])
   useEffect(() => {

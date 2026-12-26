@@ -63,12 +63,13 @@ The backend and its other libraries share these modules, so that rules such as h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×17 | ×27 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
-| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×16 | ×30 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
-| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×13 | ×22 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
+| [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×18 | ×30 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
+| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×17 | ×31 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
+| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×14 | ×23 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
+| [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×5 | ×5 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:45-54` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
@@ -79,7 +80,6 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`address`](foundation/addresses.py.md#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:37-39` |
 | [`dump_json`](foundation/json_io.py.md#interface-dump_json) | function | ×4 | ×8 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
-| [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×4 | ×4 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:45-54` |
 | [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:112-124` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
@@ -96,6 +96,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:21` |
 | [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×4 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×2 | ×2 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:34-38` |
+| [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
 | [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×2 | ×2 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:135-174` |
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:70-87` |
@@ -109,7 +110,6 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of the… | `src/lib/foundation/git_worktree.py:175-193` |
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:64-69` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | Strip fences, then parse the first JSON object, ignoring any prose around it. | `src/lib/foundation/llm_json.py:7-25` |
-| [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×1 | ×1 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
@@ -122,7 +122,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`tailnet_port`](foundation/addresses.py.md#interface-tailnet_port) | function | ×1 | ×1 | The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:42-44` |
 | [`upstream_url`](foundation/upstream.py.md#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:47-49` |
 
-**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:25-26` · class · ×17 files · ×27 uses
+**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:25-26` · class · ×18 files · ×30 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -130,7 +130,7 @@ class UpstreamUnavailable(Exception)
 
 The upstream service does not answer.
 
-**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×16 files · ×30 uses
+**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×17 files · ×31 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -138,7 +138,7 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
-**`UpstreamContractError`** · `src/lib/foundation/upstream.py:29-30` · class · ×13 files · ×22 uses
+**`UpstreamContractError`** · `src/lib/foundation/upstream.py:29-30` · class · ×14 files · ×23 uses
 
 ```python
 class UpstreamContractError(Exception)
@@ -179,6 +179,14 @@ def write_atomically(
 Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
 
 *path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
+
+**`machine_settings`** · `src/lib/foundation/machine_settings.py:45-54` · function · ×5 files · ×5 uses
+
+```python
+def machine_settings() -> MachineSettings
+```
+
+Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails.
 
 **`mime_for`** · `src/lib/foundation/mime.py:9-18` · function · ×5 files · ×13 uses
 
@@ -270,14 +278,6 @@ def load_json(content: bytes) -> Any
 ```
 
 Parse a stored document. ValueError when it is malformed.
-
-**`machine_settings`** · `src/lib/foundation/machine_settings.py:45-54` · function · ×4 files · ×4 uses
-
-```python
-def machine_settings() -> MachineSettings
-```
-
-Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails.
 
 **`main_checkout`** · `src/lib/foundation/git.py:112-124` · function · ×4 files · ×4 uses
 
@@ -411,6 +411,14 @@ def file_lock(name: str) -> Iterator[None]
 
 Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop.
 
+**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×2 files · ×2 uses
+
+```python
+def git_ok(directory: Path, *args: str) -> bool
+```
+
+Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
+
 **`reap_orphans`** · `src/lib/foundation/process_owner.py:148-150` · function · ×2 files · ×2 uses
 
 ```python
@@ -533,14 +541,6 @@ def extract_json_from_llm(text: str) -> dict[str, Any]
 Strip fences, then parse the first JSON object, ignoring any prose around it.
 
 Raises ValueError (or its subclass `json.JSONDecodeError`) when no object parses.
-
-**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×1 files · ×1 uses
-
-```python
-def git_ok(directory: Path, *args: str) -> bool
-```
-
-Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
 
 **`is_same_text`** · `src/lib/foundation/text_merge.py:45-47` · function · ×1 files · ×3 uses
 

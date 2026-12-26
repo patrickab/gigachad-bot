@@ -142,7 +142,8 @@ function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_c
       return sendSubscribe(frame.threadId, watched)
     case "error":
       watched.subscriber.onError(frame.status, frame.message)
-      if (frame.status === NOT_FOUND_STATUS) return
+      // The subscriber may have left on the error
+      if (frame.status === NOT_FOUND_STATUS || watchedThreads.get(frame.threadId) !== watched) return
       return retryThread(frame.threadId, watched)
   }
 }

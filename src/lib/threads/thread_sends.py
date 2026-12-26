@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING
 
 import psycopg
 
-from lib.threads import engine, thread_shell, thread_workspaces, workspace_follow_up_store
+from lib.threads import engine, spare_threads, thread_shell, thread_workspaces, workspace_follow_up_store
 from lib.threads.thread_ui_parts import ThreadUiParts
 
 if TYPE_CHECKING:
@@ -70,13 +70,13 @@ async def send(
     """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn."""
     # Before anything is changed: a library that cannot be read refuses the send.
     skill_block, text = await _expanded_skill(text)
-    async with thread_workspaces.place_for_turn(pool, thread_id, "message") as place:
+    async with spare_threads.place_for_turn(pool, thread_id, "message") as place:
         return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block)
 
 
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
     """Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release."""
-    async with thread_workspaces.place_for_turn(pool, thread_id, "command"):
+    async with spare_threads.place_for_turn(pool, thread_id, "command"):
         await engine.command(thread_id, name, args)
 
 

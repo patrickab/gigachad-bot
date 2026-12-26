@@ -112,9 +112,18 @@ from lib.model_access import genai_host, pi_session_files, usage_report
 from lib.model_access.completions import THUMBNAIL_MIME, image_thumbnail
 from lib.model_access.genai_host import ContractModel
 from lib.storage.postgres_pool import get_postgres_pool
-from lib.threads import engine, repository_index, thread_imports, thread_sends, thread_shell, thread_workspaces, user_threads
+from lib.threads import (
+    engine,
+    repository_index,
+    spare_threads,
+    thread_imports,
+    thread_sends,
+    thread_shell,
+    thread_workspaces,
+    user_threads,
+)
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.thread_configs import ROLE_NAME_PATTERN, AgentRef, Deviations, RoleName, ThreadConfig
+from lib.threads.thread_configs import ROLE_NAME_PATTERN, AgentRef, Deviations, RoleName
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
@@ -284,6 +293,8 @@ class ToolOutputAnswer(ContractModel):
 class LegacyItemsAnswer(ContractModel):
     items: list[pi_session_files.ThreadItem]
     complete: bool
+    # The items follow this one, which the caller holds; None: they are the whole transcript
+    after: str | None = None
 
 
 class SecretAnswerBody(ContractModel):
@@ -421,19 +432,18 @@ def _agent_ref(agent_id: str | None, role: str) -> AgentRef | None:
 
 @http_router.post("")
 async def post_thread(
-    body: NewThreadBody, owners: Owners, configs: Configs, pool: Pool, identity: Identity
+    body: NewThreadBody, pool: Pool, identity: Identity
 ) -> engine.ThreadSummary:
-    """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`."""
-    config = ThreadConfig(role=body.role or engine.CODING_ROLE, deviations=Deviations.of_model(body.model))
-    started = user_threads.start_in_resolved_place(
+    """Start a thread in *cwd*, or in a workspace of its own when its place sets `worktree`; at once when a spare fits."""
+    role = body.role or engine.CODING_ROLE
+    started = spare_threads.start_thread(
         pool,
-        owners,
-        configs,
+        identity.user_id,
         Path(body.cwd),
-        config,
-        agent=_agent_ref(body.agent, config.role),
+        role=role,
+        model=body.model,
+        agent=_agent_ref(body.agent, role),
         title=body.title,
-        workspace_owner=str(identity.user_id),
         branch=body.branch,
     )
     return await factory_result(started)
@@ -501,11 +511,16 @@ async def _legacy_session_file(session_id: str, roots: tuple[Path, ...]) -> Path
 
 
 @http_router.get("/legacy/{session_id}/items")
-async def get_legacy_items(session_id: str, roots: SessionRoots) -> LegacyItemsAnswer:
-    """The active branch of a session file that is not a thread; `complete` is false when a line did not parse."""
+async def get_legacy_items(session_id: str, roots: SessionRoots, after: str | None = None) -> LegacyItemsAnswer:
+    """The active branch of a session file that is not a thread; `complete` is false when a line did not parse.
+
+    Only what follows the item *after* while that is on the branch, for callers that read a running session again.
+    """
     path = await _legacy_session_file(session_id, roots)
     transcript = await asyncio.to_thread(pi_session_files.read_transcript, path, session_id)
-    return LegacyItemsAnswer(items=transcript.items, complete=transcript.is_complete)
+    held = next((index for index, item in enumerate(transcript.items) if item["itemId"] == after), None) if after else None
+    items = transcript.items if held is None else transcript.items[held + 1 :]
+    return LegacyItemsAnswer(items=items, complete=transcript.is_complete, after=None if held is None else after)
 
 
 @http_router.get("/legacy/{session_id}/images/{entry_id}/{image_index}")
@@ -638,6 +653,7 @@ async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None
     try:
         with http_errors((WorkspaceEnded, 409, None)):
             await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode))
+        await asyncio.to_thread(spare_threads.note_use, pool, thread_id)
     except engine.EngineOutdated as exc:
         detail = {"code": ENGINE_OUTDATED, "message": await _engine_update_message()}
         raise HTTPException(status_code=503, detail=detail) from exc

@@ -38,15 +38,16 @@ Changes made by agents have to be tried in a running app without touching the us
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](previews/preview_runtime.py.md#interface-PreviewError) | class | ×5 | ×5 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:101-102` |
+| [`PreviewError`](previews/preview_runtime.py.md#interface-PreviewError) | class | ×6 | ×6 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:101-102` |
 | [`WorkspacePreview`](previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×2 | ×3 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:92-103` |
-| [`Preview`](previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:119-124` |
-| [`PreviewNotConfigured`](previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:105-106` |
+| [`NoFreePreviewPort`](previews/preview_runtime.py.md#interface-NoFreePreviewPort) | class | ×1 | ×1 | Every port of `PREVIEW_PORTS` is held or listened on. | `src/lib/previews/preview_runtime.py:105-106` |
+| [`Preview`](previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:123-128` |
+| [`PreviewNotConfigured`](previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:109-110` |
 | [`get_preview`](previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:162-171` |
 | [`start_preview`](previews/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/previews/factory_preview.py:60-77` |
-| [`stop_preview`](previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/previews/preview_runtime.py:429-438` |
+| [`stop_preview`](previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/previews/preview_runtime.py:433-442` |
 
-**`PreviewError`** · `src/lib/previews/preview_runtime.py:101-102` · class · ×5 files · ×5 uses
+**`PreviewError`** · `src/lib/previews/preview_runtime.py:101-102` · class · ×6 files · ×6 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -62,7 +63,15 @@ class WorkspacePreview(BaseModel)
 
 A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`).
 
-**`Preview`** · `src/lib/previews/preview_runtime.py:119-124` · class · ×1 files · ×4 uses
+**`NoFreePreviewPort`** · `src/lib/previews/preview_runtime.py:105-106` · class · ×1 files · ×1 uses
+
+```python
+class NoFreePreviewPort(PreviewError)
+```
+
+Every port of `PREVIEW_PORTS` is held or listened on.
+
+**`Preview`** · `src/lib/previews/preview_runtime.py:123-128` · class · ×1 files · ×4 uses
 
 ```python
 class Preview(BaseModel)
@@ -70,7 +79,7 @@ class Preview(BaseModel)
 
 A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail.
 
-**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:105-106` · class · ×1 files · ×1 uses
+**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:109-110` · class · ×1 files · ×1 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -102,7 +111,7 @@ A preview that already starts or serves is answered as it is, a failed one is to
 `PreviewNotConfigured` without a `preview` section, `PreviewError` when the gate's address, the task's code, a port,
 the database, a setup command or a process fails.
 
-**`stop_preview`** · `src/lib/previews/preview_runtime.py:429-438` · function · ×1 files · ×1 uses
+**`stop_preview`** · `src/lib/previews/preview_runtime.py:433-442` · function · ×1 files · ×1 uses
 
 ```python
 def stop_preview(task_id: str) -> None

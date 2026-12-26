@@ -129,7 +129,7 @@ def test_a_continuable_import_carries_imported_and_answers_the_engines_whole_tra
 
     assert summary["imported"] == {"source": "pi", "path": str(tmp_path / "continued.jsonl"), "continuable": True}
     assert [item["id"] for item in items["items"]] == ["p1", "p2", "own"]
-    assert history == {"items": [], "complete": True}
+    assert history == {"items": [], "complete": True, "after": None}
 
 
 def test_a_read_only_imports_history_answers_its_files_items_with_history_ids(fake, client):
@@ -139,6 +139,7 @@ def test_a_read_only_imports_history_answers_its_files_items_with_history_ids(fa
     assert response.json() == {
         "items": [{"itemId": "history:u1", "kind": "user", "text": "before the import", "images": [], "contextLabels": []}],
         "complete": True,
+        "after": None,
     }
 
 

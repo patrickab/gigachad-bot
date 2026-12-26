@@ -118,7 +118,7 @@ Facts:
 | [`shortPath`](#interface-shortPath) | function | ×11 | ×19 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
-| [`extOf`](#interface-extOf) | function | ×7 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
+| [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
 | [`appPath`](#interface-appPath) | function | ×5 | ×8 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`trimSlash`](#interface-trimSlash) | function | ×5 | ×14 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
@@ -199,7 +199,7 @@ Disk paths are absolute, a stored key like `project/notes.md` is not and gets it
 
 <a id="interface-extOf"></a>
 
-**`extOf`** · `src/frontend/lib/paths.ts:40-44` · function · ×7 files · ×8 uses
+**`extOf`** · `src/frontend/lib/paths.ts:40-44` · function · ×7 files · ×7 uses
 
 ```ts
 export function extOf(path: string): string

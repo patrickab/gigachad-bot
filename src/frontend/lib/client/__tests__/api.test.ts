@@ -192,3 +192,29 @@ describe("api.ts — canvas snapshots", () => {
     ])
   })
 })
+
+describe("api.ts — a running agent's session read again", () => {
+  const text = (itemId: string) => ({ kind: "assistant" as const, itemId, text: itemId })
+  const call = (itemId: string, result?: object) => ({ kind: "toolCall", itemId, name: "bash", args: {}, result }) as never
+
+  it("asks for what follows the items that cannot change, and answers the whole transcript", async () => {
+    const urls: string[] = []
+    const following = [call("c1", { images: [] }), text("a2")]
+    vi.stubGlobal("fetch", vi.fn(async (input: URL | RequestInfo) => {
+      urls.push(input instanceof Request ? input.url : input.toString())
+      return new Response(JSON.stringify({ items: following, complete: true, after: "a1" }), { headers: { "Content-Type": "application/json" } })
+    }))
+
+    const { items } = await api.fetchLegacySessionItems("s", undefined, [text("a1"), call("c1"), text("a2")])
+
+    expect(urls).toEqual([expect.stringContaining("/api/threads/legacy/s/items?after=a1")])
+    expect(items).toEqual([text("a1"), ...following])
+  })
+
+  it("takes the whole transcript when the held item is gone", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify({ items: [text("b1")], complete: true, after: null }), { headers: { "Content-Type": "application/json" } })))
+
+    expect((await api.fetchLegacySessionItems("s", undefined, [text("a1")])).items).toEqual([text("b1")])
+  })
+})

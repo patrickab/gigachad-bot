@@ -1,6 +1,7 @@
 /**
  * The app's animated background: gives the `deepfocus-ambient` ocean its colors, its place and when to stand still, or draws plain grain.
  *
+ * - A preview and an agent's browser never animate, whatever the setting says: nobody watches the picture there, and drawing it costs whole cores
  * - `AppShell` mounts it, `lib/ambientCanvas` shares its canvas with windows that show the same picture
  * - Trap: the library draws a still sea with its clock at zero, so by day the clouds jump when the sea stops and when it goes on
  */
@@ -35,6 +36,9 @@ function toRgb(cssColor: string): [number, number, number] {
   return [red / 255, green / 255, blue / 255]
 }
 
+/** A preview (the only app served under a base path) or a browser an agent drives. */
+const isUnwatched = () => Boolean(process.env.NEXT_PUBLIC_BASE_PATH) || navigator.webdriver
+
 /**
  * The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors.
  *
@@ -51,7 +55,8 @@ export function AmbientBackdrop() {
   const theme = useThemeName()
   if (animated === null) return null
   // The still backdrop is only grain, which the light theme goes without
-  return animated ? <NightOcean /> : theme === "light" ? null : <Grain />
+  const isStill = isUnwatched()
+  return animated && !isStill ? <NightOcean /> : theme === "light" ? null : <Grain isStill={isStill} />
 }
 
 /** The ocean's film grain (night-ocean `GRAIN`, `GRAIN_FPS` and the sky's 0.55 weight), alone, for a page without the sea. */
@@ -63,16 +68,16 @@ const GRAIN_TILES = 4
 /**
  * Per-pixel grain in the theme's ink, redrawn 24 times a second like the sea's: a white or black speck per pixel, as opaque as its grain is strong.
  * Plain alpha cannot add light, so it is lightened where the grain is positive and darkened where it is negative.
- * Reduced motion gets one still pattern. A window without focus keeps the last one until the focus is back.
+ * Reduced motion and `isStill` get one still pattern. A window without focus keeps the last one until the focus is back.
  */
-function Grain() {
+function Grain({ isStill }: { isStill: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext("2d")
     if (!canvas || !context) return
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+    const still = isStill || (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
     const tiles = Array.from({ length: GRAIN_TILES }, () => {
       const tile = document.createElement("canvas")
       tile.width = tile.height = GRAIN_TILE
@@ -112,7 +117,7 @@ function Grain() {
       window.removeEventListener("resize", resize)
       clearInterval(timer)
     }
-  }, [])
+  }, [isStill])
 
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
 }

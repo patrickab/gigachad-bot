@@ -106,6 +106,7 @@ Facts:
 - [`src/lib/threads/engine.py`](../lib/threads/engine.py.md)
 - [`src/lib/threads/factory_sessions.py`](../lib/threads/factory_sessions.py.md)
 - [`src/lib/threads/repository_index.py`](../lib/threads/repository_index.py.md)
+- [`src/lib/threads/spare_threads.py`](../lib/threads/spare_threads.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../lib/threads/workspace_follow_ups.py.md)
 
 ## Interfaces
@@ -117,12 +118,12 @@ Facts:
 | [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:110` |
 | [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:107` |
 | [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:106` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:180` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:213-214` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:148-176` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:182` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:215-216` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:150-178` |
 | [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:113-123` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:85` |
-| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:126-144` |
+| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:126-146` |
 | [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:98-102` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
@@ -167,7 +168,7 @@ M_TRIM_THRESHOLD
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:180` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:182` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -175,7 +176,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:213-214` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:215-216` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -183,7 +184,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:148-176` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:150-178` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -211,7 +212,7 @@ log
 
 <a id="interface-start_background_jobs"></a>
 
-**`start_background_jobs`** · `src/backend/server.py:126-144` · function · ×0 files · ×0 uses
+**`start_background_jobs`** · `src/backend/server.py:126-146` · function · ×0 files · ×0 uses
 
 ```python
 def start_background_jobs() -> BackgroundJobs

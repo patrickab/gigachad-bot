@@ -1,7 +1,8 @@
 // The thread's open secret requests against a fake backend: read from the route, re-read on frames and cursorless
 // subscribes, answered and declined with the contract's bodies.
 import { act, renderHook } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { dropRestingThreads } from "@/lib/client"
 import type { OpenSecretRequest, ThreadSummary } from "@/lib/domain/threads"
 import { useThreadSecrets } from "../useThreadSecrets"
 
@@ -92,6 +93,8 @@ beforeAll(() => {
   vi.stubGlobal("WebSocket", FakeSocket)
   vi.stubGlobal("fetch", vi.fn(fakeFetch))
 })
+
+beforeEach(() => dropRestingThreads())
 
 afterEach(() => {
   openRequests = []

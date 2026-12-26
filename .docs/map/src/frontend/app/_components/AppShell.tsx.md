@@ -40,6 +40,7 @@ Facts:
 - [`src/frontend/app/_components/AppChrome.tsx`](AppChrome.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](TabContent.tsx.md)
 - [`src/frontend/app/_components/deepLink.ts`](deepLink.ts.md)
+- [`src/frontend/components/content/markdown/loadRenderer.ts`](../../components/content/markdown/loadRenderer.ts.md)
 - [`src/frontend/components/content/passages/commentStore.ts`](../../components/content/passages/commentStore.ts.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
@@ -89,11 +90,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:57-295` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:58-302` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:57-295` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:58-302` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

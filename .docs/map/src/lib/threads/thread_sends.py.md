@@ -21,6 +21,7 @@ Facts:
 ## Imports
 
 - [`src/lib/threads/engine.py`](engine.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_shell.py`](thread_shell.py.md)
 - [`src/lib/threads/thread_ui_parts.py`](thread_ui_parts.py.md)
 - [`src/lib/threads/thread_workspaces.py`](thread_workspaces.py.md)

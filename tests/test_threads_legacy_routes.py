@@ -55,7 +55,21 @@ def test_items_of_a_session_file_under_the_roots(client):
             }
         ],
         "complete": True,
+        "after": None,
     }
+
+
+def test_a_reader_gets_only_what_follows_the_item_it_holds(client, tmp_path):
+    reply = {"role": "assistant", "content": [{"type": "text", "text": "hello"}]}
+    with (tmp_path / "factory" / "task" / "session.jsonl").open("a") as session:
+        session.write(json.dumps({"type": "message", "id": "a1", "parentId": "u1", "message": reply}) + "\n")
+    url = f"/api/threads/legacy/{SESSION_ID}/items"
+
+    following = client.get(url, params={"after": "u1"}).json()
+    whole = client.get(url, params={"after": "gone"}).json()
+
+    assert ([item["text"] for item in following["items"]], following["after"]) == (["hello"], "u1")
+    assert ([item["text"] for item in whole["items"]], whole.get("after")) == (["hi", "hello"], None)
 
 
 def test_an_unknown_session_answers_404(client):

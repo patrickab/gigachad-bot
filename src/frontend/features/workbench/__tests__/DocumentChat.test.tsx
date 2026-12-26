@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
-import type { OpenedWorkbenchChat, WorkbenchChatLink } from "@/lib/client"
+import { dropRestingThreads, type OpenedWorkbenchChat, type WorkbenchChatLink } from "@/lib/client"
 import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { openedChat, threadSummary } from "./chatFixtures"
 
@@ -110,6 +110,7 @@ const USER_ITEM: TranscriptItem = {
 }
 
 beforeEach(() => {
+  dropRestingThreads()
   api.fetchThread.mockImplementation(async (threadId) => {
     const imported = importedHistories.has(threadId) ? { harness: "pi", sessionId: "s", importedAt: "2026-01-01T00:00:00Z" } : null
     return { ...threadSummary({ id: threadId, cwd: MARKDOWN_CWD }), imported } as ThreadSummary

@@ -61,6 +61,7 @@ Facts:
 - [`src/lib/previews/app_slots.py`](../previews/app_slots.py.md)
 - [`src/lib/previews/factory_preview.py`](../previews/factory_preview.py.md)
 - [`src/lib/previews/preview_plans.py`](../previews/preview_plans.py.md)
+- [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
 
@@ -72,7 +73,7 @@ Facts:
 | [`git_text`](#interface-git_text) | function | ×9 | ×22 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
 | [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:112-124` |
-| [`git_ok`](#interface-git_ok) | function | ×2 | ×3 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
+| [`git_ok`](#interface-git_ok) | function | ×3 | ×4 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×2 | ×2 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:131-156` |
 | [`snapshot_tree`](#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:70-87` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/foundation/git.py:22` |
@@ -140,7 +141,7 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 
 <a id="interface-git_ok"></a>
 
-**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×2 files · ×3 uses
+**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×3 files · ×4 uses
 
 ```python
 def git_ok(directory: Path, *args: str) -> bool

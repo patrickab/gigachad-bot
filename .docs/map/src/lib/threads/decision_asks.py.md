@@ -30,6 +30,7 @@ Facts:
 - [`src/lib/previews/preview_runtime.py`](../previews/preview_runtime.py.md)
 - [`src/lib/storage/postgres_pool.py`](../storage/postgres_pool.py.md)
 - [`src/lib/threads/engine.py`](engine.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_owners.py`](thread_owners.py.md)
 - [`src/lib/threads/thread_workspaces.py`](thread_workspaces.py.md)
 

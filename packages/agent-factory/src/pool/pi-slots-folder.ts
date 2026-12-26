@@ -12,6 +12,8 @@
  *   shared. Its `node_modules` may still lag behind its lockfile, so the folder then installs bun and npm packages itself
  *   from its own lockfile: every one when it is prepared, only the cloned ones at a refresh. Without the file the clone is
  *   trusted to match the primary's lockfile
+ * - npm takes most of a second to find nothing to do, so its install is skipped while `npmInstallStamp` is what the last
+ *   one left; bun's is quick and always runs
  * - A package directory leaves the record before it is cloned: a clone, install or hook that fails is done anew next time
  * - Preparing and refreshing look at the same package directories, the record's and the primary's current ones: a
  *   `node_modules` the primary no longer has is dropped from the slot folder too
@@ -23,7 +25,7 @@
  *   owner may be alive
  */
 import { createHash } from "node:crypto";
-import { accessSync, constants, existsSync, readdirSync, realpathSync } from "node:fs";
+import { accessSync, constants, existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { abortLeftoverRebase, git, nulList, removeWorktree } from "../base/git.ts";
@@ -43,6 +45,8 @@ const PACKAGE_LOCKFILES = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-l
 /** What preparing installs into a slot folder, as `git clean` patterns a reset keeps. */
 const INSTALLED_PATHS = ["/.venv", "node_modules"];
 const PACKAGES_RECORD = "pi-slot.packages.json";
+/** Beside the packages record: per package directory the `npmInstallStamp` its last npm install left. */
+const NPM_STAMPS = "pi-slot.npm-stamps.json";
 /** Lockfile to the install that brings an existing `node_modules` to it, in place and without changing the lockfile. */
 const LOCKED_INSTALLS: Record<string, string[]> = {
   "bun.lock": ["bun", "install", "--frozen-lockfile", "--ignore-scripts"],
@@ -234,6 +238,22 @@ async function lockfileHash(packageDir: string): Promise<string> {
   return createHash("sha1").update(await readFile(join(packageDir, lockfile))).digest("hex");
 }
 
+/**
+ * Changes with whatever makes an npm install of the package directory do something; null when npm does not install it.
+ * - The manifest, the lockfile and npm's own record of what it installed, which every npm install rewrites
+ * - The times of `node_modules` and its scope folders, which change when a package is added or removed by hand
+ */
+async function npmInstallStamp(packageDir: string): Promise<string | null> {
+  const modules = join(packageDir, "node_modules");
+  const installedRecord = join(modules, ".package-lock.json");
+  if (lockfileName(packageDir) !== "package-lock.json" || !existsSync(installedRecord)) return null;
+  const hash = createHash("sha1");
+  for (const file of [join(packageDir, "package.json"), join(packageDir, "package-lock.json"), installedRecord]) hash.update(await readFile(file));
+  const scopes = readdirSync(modules).filter((name) => name.startsWith("@")).sort();
+  for (const folder of [modules, ...scopes.map((name) => join(modules, name))]) hash.update(`${folder}:${statSync(folder).mtimeMs};`);
+  return hash.digest("hex");
+}
+
 /** A slot folder's primary checkout `repo`, the folder `dir` and where its packages record lives. */
 interface PackagesFolder {
   repo: string;
@@ -300,9 +320,19 @@ async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasio
   }
   // After every clone: an install in a workspace root also writes the node_modules of its members
   if (existsSync(packagesLock(repo))) {
+    const stampsPath = join(dirname(recordPath), NPM_STAMPS);
+    const stamps = await readPackagesRecord(stampsPath);
     for (const packageDir of occasion === "refresh" ? cloned : present) {
-      const isInstalled = await installLockedPackages(join(dir, packageDir));
-      if (isInstalled) record[packageDir] = await lockfileHash(join(dir, packageDir));
+      const folderPath = join(dir, packageDir);
+      const stamp = await npmInstallStamp(folderPath);
+      const isUnchanged = stamp !== null && stamp === stamps[packageDir] && !cloned.includes(packageDir);
+      if (isUnchanged) continue;
+      const isInstalled = await installLockedPackages(folderPath);
+      if (isInstalled) record[packageDir] = await lockfileHash(folderPath);
+      const installedStamp = await npmInstallStamp(folderPath);
+      if (installedStamp === null) continue;
+      stamps[packageDir] = installedStamp;
+      await writeFile(stampsPath, JSON.stringify(stamps));
     }
   }
   const mismatched: string[] = [];

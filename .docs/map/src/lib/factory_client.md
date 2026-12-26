@@ -43,8 +43,8 @@ The agent factory, which has coding agents build changes in the background, is a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×3 | ×3 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:51-59` |
-| [`FactoryPluginMissing`](factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×3 | ×3 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:47-48` |
+| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×4 | ×4 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:51-59` |
+| [`FactoryPluginMissing`](factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×4 | ×4 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:47-48` |
 | [`FactoryTaskRef`](factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_client/factory_task_code.py:35-42` |
 | [`TaskCodeUnavailable`](factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:45-46` |
 | [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch. | `src/lib/factory_client/factory_workspaces.py:55-59` |
@@ -69,7 +69,7 @@ The agent factory, which has coding agents build changes in the background, is a
 | [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 | The harness session ids that started a wave; empty without a factory. | `src/lib/factory_client/factory_supervisors.py:24-28` |
 | [`task_folder`](factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:88-95` |
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:51-59` · class · ×3 files · ×3 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:51-59` · class · ×4 files · ×4 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -78,7 +78,7 @@ class FactoryCallError(RuntimeError)
 The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
 `detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
 
-**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:47-48` · class · ×3 files · ×3 uses
+**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:47-48` · class · ×4 files · ×4 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)

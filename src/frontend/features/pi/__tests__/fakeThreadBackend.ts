@@ -5,6 +5,7 @@
 // - `GET /threads/defaults` answers `THREAD_DEFAULTS`; a thread posted without a model starts on it, as the backend's resolver would
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
+import { dropRestingThreads } from "@/lib/client"
 import type {
   ContextBreakdown, EngineEvent, Harness, ThreadDefaults, ThreadServerFrame, ThreadSummary, ThreadUsage, TranscriptItem, TurnId,
 } from "@/lib/domain/threads"
@@ -174,6 +175,7 @@ export function installFakeThreadBackend() {
 }
 
 export function resetFakeThreadBackend() {
+  dropRestingThreads()
   backend.threads.clear()
   backend.requests.length = 0
   backend.create = null

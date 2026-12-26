@@ -75,7 +75,7 @@ from lib.foundation import background
 from lib.foundation.git import git_ok, git_text
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
 from lib.previews.preview_runtime import PreviewError
-from lib.threads import engine, thread_workspaces, workspace_follow_up_store
+from lib.threads import engine, spare_threads, thread_workspaces, workspace_follow_up_store
 from lib.threads.own_threads import is_foreign_thread
 from lib.threads.thread_workspaces import MAX_REVIEWS, SessionBusy, WorkspaceEnded
 from lib.threads.workspace_follow_up_store import WorktreeRequest
@@ -515,7 +515,7 @@ def _tries_used_by(exc: Exception, wake: _Wake) -> int:
 
 async def _wake_in_worktree(pool: ConnectionPool, thread_id: str, wake: _Wake) -> None:
     # Before the step `telling`, which is never repeated: opening can take long, and doing it again finds it done.
-    async with thread_workspaces.place_for_turn(pool, thread_id, "work") as place:
+    async with spare_threads.place_for_turn(pool, thread_id, "work") as place:
         if place is None or place.is_reading or place.is_running:  # a turn or a merge came first: not yet
             return
         # An earlier try may have moved the agent back without reaching it.
@@ -531,7 +531,7 @@ async def _wake_for_report(pool: ConnectionPool, thread_id: str, wake: _Wake) ->
     if workspace is None or workspace.state != "landed":  # a message of the user moved the session on
         await workspace_follow_up_store.drop_wake(pool, thread_id, wake.column)
         return
-    async with thread_workspaces.place_for_turn(pool, thread_id, "report") as place:
+    async with spare_threads.place_for_turn(pool, thread_id, "report") as place:
         if place is None or place.is_running or not place.is_reading:
             return
         text = wake.text.format(target=place.workspace.target)
