@@ -28,7 +28,8 @@ export type Detail = Record<string, string | number | boolean>;
 export interface PerfRecord {
   /** When the event ended, UTC. */
   at: string;
-  instance: Instance;
+  /** `agent`: caused by an agent's browser. Only the Python recorder writes it, no process starts as it. */
+  instance: Instance | "agent";
   commit: string;
   area: string;
   name: string;

@@ -4,6 +4,7 @@
 - Provides: `raw/<UTC day>/<process>-<pid>-<random>.jsonl` below `data_dir()`, one `PerfRecord` per line. `perf/recorder.ts`
   writes the same records: a change of the format belongs into both
 - Off until `start_recording`: until then every call only runs the measured code
+- What an agent's browser causes is recorded as instance `agent`, outside a preview. No process is started as `agent`
 - Recording never raises or blocks: a call appends to a bounded buffer, a thread writes it about once a second. What does
   not fit or cannot be written is dropped and counted, with a warning for the first loss and the total at the end
 - Standard library only. The app imports it through `lib.foundation.perf`
@@ -47,7 +48,7 @@ class PerfRecord(TypedDict):
     """One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time."""
 
     at: str
-    instance: Instance
+    instance: Instance | Literal["agent"]
     commit: str
     area: str
     name: str
@@ -71,6 +72,7 @@ class _Event(NamedTuple):
     outcome: Outcome
     trace: str | None
     detail: Detail | None
+    is_agent: bool = False
 
 
 @dataclass
@@ -197,9 +199,10 @@ class _Recorder:
             return None
 
     def _perf_record(self, event: _Event) -> PerfRecord:
+        is_agent_instance = event.is_agent and self._instance != "preview"
         entry: PerfRecord = {
             "at": event.at.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-            "instance": self._instance,
+            "instance": "agent" if is_agent_instance else self._instance,
             "commit": self._commit,
             "area": event.area,
             "name": event.name,
@@ -281,6 +284,7 @@ def record(
     trace: str | None = None,
     at: datetime | None = None,
     detail: Detail | None = None,
+    is_agent: bool = False,
 ) -> None:
     """Record one event that ended *at*, by default now.
 
@@ -291,11 +295,15 @@ def record(
         None -> the current trace
     detail : Detail | None
         Read at the next flush: do not change it after the call.
+    is_agent : bool
+        An agent's browser caused the event: its instance is `agent` in place of `dev` or `production`.
     """
     if _recorder is None:
         return
     event_trace = current_trace() if trace is None else _valid_trace(trace)
-    _recorder.add(_Event(at or datetime.now(UTC), area, name, ms, bytes, count, outcome, event_trace, detail))
+    _recorder.add(
+        _Event(at or datetime.now(UTC), area, name, ms, bytes, count, outcome, event_trace, detail, is_agent)
+    )
 
 
 def tally(area: str, name: str, bytes: int) -> None:

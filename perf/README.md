@@ -16,7 +16,7 @@ Records how long the app's work takes and how many bytes it moves, and answers w
 | `bench.*` | benchmark runs | benchmarks |
 
 - **Never recorded**: user text, paths, queries, secrets. A `name` is a route template, method, action, message type or phase, and `detail` holds only such values, ids, numbers and flags
-- One record per event: `at` (its end), `instance` (`production`, `dev`, `preview`), `commit`, `area`, `name`, `ms`, `bytes`, `count`, `outcome`, `trace`, `detail`. `perf/store.py` adds `date` and `source`
+- One record per event: `at` (its end), `instance` (`production`, `dev`, `preview`, `agent`: caused by an agent's browser outside a preview), `commit`, `area`, `name`, `ms`, `bytes`, `count`, `outcome`, `trace`, `detail`. `perf/store.py` adds `date` and `source`
 - Model time stands only in `model.*`: a request's `ms` leaves out the model time it awaited
 - Cost of recording: about 25 µs of CPU per request (0.1 to 0.5 % of a data route, about 3.5 % of `/healthz`), 4 to 5 µs per socket message
 - A process records only when its entry starts recording and knows its instance. The launchers (`run-backend.sh`, `run-genai-host.sh`, `run-pi-engine.sh`) and previews set `GIGACHAD_PERF_INSTANCE`; tests, commands and agents' shells record nothing

@@ -183,6 +183,44 @@ def test_a_missing_or_invalid_trace_is_replaced(
     assert request_record(read_records()).get("trace") == trace
 
 
+@pytest.mark.parametrize(
+    ("instance", "page", "recorded_as", "page_detail"),
+    [
+        (
+            "dev",
+            "user;phone;session;10-99",
+            "dev",
+            {"cause": "user", "device": "phone", "surface": "session", "size": "10-99"},
+        ),
+        ("dev", "background;app;plans;-", "dev", {"cause": "background", "device": "app", "surface": "plans"}),
+        (
+            "production",
+            "user;desktop;chat;1000+;agent",
+            "agent",
+            {"cause": "user", "device": "desktop", "surface": "chat", "size": "1000+"},
+        ),
+        ("dev", "user;desktop;my secret note;-;agent", "dev", {}),
+        ("dev", "user;desktop;chat", "dev", {}),
+    ],
+    ids=["sized", "unsized", "agent", "unknown surface", "part missing"],
+)
+def test_a_well_formed_page_header_describes_the_request(
+    client: TestClient,
+    read_records: ReadRecords,
+    instance: perf.Instance,
+    page: str,
+    recorded_as: str,
+    page_detail: dict[str, str],
+) -> None:
+    perf.stop_recording()
+    perf.start_recording("backend", instance)
+
+    assert client.get("/api/items/alice", headers={"X-Page": page}).status_code == 200
+
+    entry = request_record(read_records())
+    assert (entry["instance"], entry.get("detail")) == (recorded_as, {"status": 200, **page_detail})
+
+
 @pytest.mark.parametrize("parallel_waits", [1, 2])
 def test_model_time_is_not_in_ms(client: TestClient, read_records: ReadRecords, parallel_waits: int) -> None:
     client.get(f"/api/items/{parallel_waits}/answer")
