@@ -96,7 +96,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×25 | ×86 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×25 | ×85 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`readTask`](#interface-readTask) | function | ×11 | ×18 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:133-143` |
 | [`tasksWithIds`](#interface-tasksWithIds) | function | ×10 | ×10 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
 | [`listTasks`](#interface-listTasks) | function | ×9 | ×11 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
@@ -121,7 +121,7 @@ Facts:
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×25 files · ×86 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×25 files · ×85 uses
 
 ```ts
 export interface TaskRecord

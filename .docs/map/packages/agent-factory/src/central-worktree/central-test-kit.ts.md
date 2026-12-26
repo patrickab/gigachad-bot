@@ -1,0 +1,172 @@
+# `packages/agent-factory/src/central-worktree/central-test-kit.ts`
+
+Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three…
+
+## Directory
+
+- [`packages/agent-factory/src/central-worktree/`](../central-worktree.md)
+
+## Imports
+
+- [`packages/agent-factory/src/base/base-test-kit.ts`](../base/base-test-kit.ts.md)
+- [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](central.ts.md)
+- [`packages/agent-factory/src/central-worktree/fork.ts`](fork.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](land.ts.md)
+- [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
+- [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`COMMITS_REF`](#interface-COMMITS_REF) | constant | ×0 | ×0 | The ref a landing of `landingOf` keeps the branch's commits under. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:119` |
+| [`FORK_BRANCH`](#interface-FORK_BRANCH) | constant | ×0 | ×0 | The branch of the forks made by hand (`forkOf`); one of `makeCentral` has a name of its own. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:82` |
+| [`KINDS`](#interface-KINDS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:27` |
+| [`branchExists`](#interface-branchExists) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:94` |
+| [`commitOnCentral`](#interface-commitOnCentral) | function | ×0 | ×0 | Commits `file` onto the central branch and answers the commit; one without a central worktree is checked out for it… | `packages/agent-factory/src/central-worktree/central-test-kit.ts:67-77` |
+| [`expectNothingLeft`](#interface-expectNothingLeft) | function | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:98-102` |
+| [`forkOf`](#interface-forkOf) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:84-92` |
+| [`heldSlots`](#interface-heldSlots) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:96` |
+| [`isCheckedOut`](#interface-isCheckedOut) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:95` |
+| [`landingOf`](#interface-landingOf) | function | ×0 | ×0 | What a kind would supply to land `central` as `feat: landed`, under the factory.yaml of its target. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:138-150` |
+| [`makeCentral`](#interface-makeCentral) | function | ×0 | ×0 | A new central branch at the tip of `target`, a branch of `repo` with a `factory.yaml`; its record is open. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:30-40` |
+| [`makeCentralWithWork`](#interface-makeCentralWithWork) | function | ×0 | ×0 | A central branch forked from `target` with two commits: `b.txt` and `c.txt`. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:122-127` |
+| [`makeWaveOfPlan`](#interface-makeWaveOfPlan) | constant | ×0 | ×0 | A new wave of `plan` on its branch. A sync run finds a plan only through the waves that name it. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:54` |
+| [`recordAsWaveMerge`](#interface-recordAsWaveMerge) | function | ×0 | ×0 | Records that a wave's merge produced `commitId`: a target's gate is green on it without a proof. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:107-114` |
+
+<a id="interface-COMMITS_REF"></a>
+
+**`COMMITS_REF`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:119` · constant · ×0 files · ×0 uses
+
+```ts
+export const COMMITS_REF
+```
+
+The ref a landing of `landingOf` keeps the branch's commits under.
+
+<a id="interface-FORK_BRANCH"></a>
+
+**`FORK_BRANCH`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:82` · constant · ×0 files · ×0 uses
+
+```ts
+export const FORK_BRANCH
+```
+
+The branch of the forks made by hand (`forkOf`); one of `makeCentral` has a name of its own.
+
+<a id="interface-KINDS"></a>
+
+**`KINDS`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:27` · constant · ×0 files · ×0 uses
+
+```ts
+export const KINDS: readonly CentralKind[]
+```
+
+<a id="interface-branchExists"></a>
+
+**`branchExists`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:94` · constant · ×0 files · ×0 uses
+
+```ts
+export const branchExists
+```
+
+<a id="interface-commitOnCentral"></a>
+
+**`commitOnCentral`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:67-77` · function · ×0 files · ×0 uses
+
+```ts
+export function commitOnCentral({ repo, branch, worktree }: CentralBranch, file: string, text: string): string
+```
+
+Commits `file` onto the central branch and answers the commit; one without a central worktree is checked out for it only.
+
+<a id="interface-expectNothingLeft"></a>
+
+**`expectNothingLeft`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:98-102` · function · ×0 files · ×0 uses
+
+```ts
+export async function expectNothingLeft(repo: string, branch = FORK_BRANCH): Promise<void>
+```
+
+<a id="interface-forkOf"></a>
+
+**`forkOf`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:84-92` · constant · ×0 files · ×0 uses
+
+```ts
+export const forkOf
+```
+
+<a id="interface-heldSlots"></a>
+
+**`heldSlots`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:96` · constant · ×0 files · ×0 uses
+
+```ts
+export const heldSlots
+```
+
+<a id="interface-isCheckedOut"></a>
+
+**`isCheckedOut`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:95` · constant · ×0 files · ×0 uses
+
+```ts
+export const isCheckedOut
+```
+
+<a id="interface-landingOf"></a>
+
+**`landingOf`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:138-150` · function · ×0 files · ×0 uses
+
+```ts
+export async function landingOf(central: CentralBranch): Promise<CentralLanding>
+```
+
+What a kind would supply to land `central` as `feat: landed`, under the factory.yaml of its target.
+
+<a id="interface-makeCentral"></a>
+
+**`makeCentral`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:30-40` · function · ×0 files · ×0 uses
+
+```ts
+export async function makeCentral(kind: CentralKind, repo: string, target = "main"): Promise<CentralBranch>
+```
+
+A new central branch at the tip of `target`, a branch of `repo` with a `factory.yaml`; its record is open.
+
+<a id="interface-makeCentralWithWork"></a>
+
+**`makeCentralWithWork`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:122-127` · function · ×0 files · ×0 uses
+
+```ts
+export async function makeCentralWithWork(kind: CentralKind, repo: string, target = "main"): Promise<CentralBranch>
+```
+
+A central branch forked from `target` with two commits: `b.txt` and `c.txt`.
+
+<a id="interface-makeWaveOfPlan"></a>
+
+**`makeWaveOfPlan`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:54` · constant · ×0 files · ×0 uses
+
+```ts
+export const makeWaveOfPlan
+```
+
+A new wave of `plan` on its branch. A sync run finds a plan only through the waves that name it.
+
+<a id="interface-recordAsWaveMerge"></a>
+
+**`recordAsWaveMerge`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:107-114` · function · ×0 files · ×0 uses
+
+```ts
+export async function recordAsWaveMerge(repo: string, commitId: string): Promise<void>
+```
+
+Records that a wave's merge produced `commitId`: a target's gate is green on it without a proof.

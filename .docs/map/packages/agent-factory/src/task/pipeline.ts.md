@@ -21,7 +21,7 @@ Facts:
 - Used-up map rounds block as `max_rounds: map`: a wave's orchestrator rules only on blocks whose reason starts with `max_rounds` or is the output limit
 - The checks run in a fixed order: open rebase, gates, empty change, protected paths, named test files, map gaps; the first problem opens the next round
 - A fast-lane task runs no gates in its rounds, only at its merge
-- An empty change ends `done` only if the main checkout is unchanged since the task's start; otherwise it ends `blocked` with the changed paths
+- An empty change ends `done` only if the main checkout is unchanged since the task's start; otherwise it ends `blocked` with the changed paths; a conflict task's empty change goes on to its merge, whose commit records the conflicting commit as merged
 - Missing headers and stale overviews are asked for once per task, stale notes every round, because the merge refuses only stale notes
 - Test-file and map checks are skipped once the task has merged, as a follow-up run diffs against the merged base
 - A user message the host reports as queued during the round takes priority over review and merge and opens a round of its own; the thread host reports none, so there a passing round goes on to the commit message ask, review or merge
@@ -57,9 +57,9 @@ Facts:
 | [`RoundResult`](#interface-RoundResult) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/pipeline.ts:54-60` |
 | [`commitAnswerDrafts`](#interface-commitAnswerDrafts) | function | ×1 | ×1 | The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message (the… | `packages/agent-factory/src/task/pipeline.ts:70-78` |
 | [`messageRoundDrafts`](#interface-messageRoundDrafts) | function | ×1 | ×1 | The round a queued message gets after round `round` ended. That message starts a coder turn right after the boundary,… | `packages/agent-factory/src/task/pipeline.ts:89-91` |
-| [`reviewedDrafts`](#interface-reviewedDrafts) | function | ×1 | ×1 | The entries of the wave reviewer's verdict on a task resting `reviewing` in the snapshot's round (`/factory reviewed`):… | `packages/agent-factory/src/task/pipeline.ts:232-243` |
+| [`reviewedDrafts`](#interface-reviewedDrafts) | function | ×1 | ×1 | The entries of the wave reviewer's verdict on a task resting `reviewing` in the snapshot's round (`/factory reviewed`):… | `packages/agent-factory/src/task/pipeline.ts:233-244` |
 | [`runMerge`](#interface-runMerge) | function | ×1 | ×1 | The entries after `merging`: the merge gates, the merge and the state it ends in. | `packages/agent-factory/src/task/pipeline.ts:114-150` |
-| [`runRound`](#interface-runRound) | function | ×1 | ×1 | Everything after a coder turn: hooks, gates, protected paths, named test files, map gaps, then `reviewing` in a wave,… | `packages/agent-factory/src/task/pipeline.ts:153-223` |
+| [`runRound`](#interface-runRound) | function | ×1 | ×1 | Everything after a coder turn: hooks, gates, protected paths, named test files, map gaps, then `reviewing` in a wave,… | `packages/agent-factory/src/task/pipeline.ts:153-224` |
 | [`commitAskDraft`](#interface-commitAskDraft) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/pipeline.ts:62-64` |
 
 <a id="interface-PipelineSteps"></a>
@@ -102,7 +102,7 @@ boundary, with no `before_agent_start`.
 
 <a id="interface-reviewedDrafts"></a>
 
-**`reviewedDrafts`** · `packages/agent-factory/src/task/pipeline.ts:232-243` · function · ×1 files · ×1 uses
+**`reviewedDrafts`** · `packages/agent-factory/src/task/pipeline.ts:233-244` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewedDrafts(snapshot: Snapshot, review: ReviewData | null): RoundResult
@@ -126,7 +126,7 @@ The entries after `merging`: the merge gates, the merge and the state it ends in
 
 <a id="interface-runRound"></a>
 
-**`runRound`** · `packages/agent-factory/src/task/pipeline.ts:153-223` · function · ×1 files · ×1 uses
+**`runRound`** · `packages/agent-factory/src/task/pipeline.ts:153-224` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promise<RoundResult>

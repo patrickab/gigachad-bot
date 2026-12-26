@@ -46,7 +46,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 - [`packages/agent-factory/src/`](../src.md)
 - [`packages/agent-factory/src/actions/`](actions.md)
 - [`packages/agent-factory/src/agents/`](agents.md)
-- [`packages/agent-factory/src/central/`](central.md)
+- [`packages/agent-factory/src/central-worktree/`](central-worktree.md)
 - [`packages/agent-factory/src/notify/`](notify.md)
 - [`packages/agent-factory/src/task/`](task.md)
 - [`packages/agent-factory/src/wave/`](wave.md)
@@ -65,7 +65,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`SlotWait`](pool/launch-record.ts.md#interface-SlotWait) | interface | ×3 | ×4 | When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. | `packages/agent-factory/src/pool/launch-record.ts:39-43` |
 | [`refreshSlotPackages`](pool/pi-slots-folder.ts.md#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:89-93` |
 | [`stuckTestKey`](pool/test-streaks.ts.md#interface-stuckTestKey) | function | ×3 | ×3 | The key of one report of a streak; the next report of the same streak has another. | `packages/agent-factory/src/pool/test-streaks.ts:41-44` |
-| [`withBorrowedFolder`](pool/borrowed-folder.ts.md#interface-withBorrowedFolder) | function | ×3 | ×3 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:35-47` |
+| [`withBorrowedFolder`](pool/borrowed-folder.ts.md#interface-withBorrowedFolder) | function | ×3 | ×3 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:36-48` |
 | [`CoreRequest`](pool/core-budget.ts.md#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:47` |
 | [`acquireSlot`](pool/pi-slots.ts.md#interface-acquireSlot) | function | ×2 | ×2 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:164-166` |
 | [`isWaitingForCores`](pool/core-budget.ts.md#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:350-354` |
@@ -80,7 +80,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`acquireReadingFolder`](pool/reading-folders.ts.md#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:54-65` |
 | [`appLines`](pool/app-claims.ts.md#interface-appLines) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/app-claims.ts:64-66` |
 | [`appSlotsOf`](pool/app-claims.ts.md#interface-appSlotsOf) | function | ×1 | ×3 | The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse. | `packages/agent-factory/src/pool/app-claims.ts:59-62` |
-| [`borrowOwner`](pool/borrowed-folder.ts.md#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pool/borrowed-folder.ts:22-32` |
+| [`borrowOwner`](pool/borrowed-folder.ts.md#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pool/borrowed-folder.ts:22-33` |
 | [`closeBrowser`](pool/app-claims.ts.md#interface-closeBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/pool/app-claims.ts:159-162` |
 | [`inFolderTurn`](pool/app-claims.ts.md#interface-inFolderTurn) | function | ×1 | ×3 | Runs `call` once the earlier app and browser calls of `folder` ended, first come, first served; refused when they take… | `packages/agent-factory/src/pool/app-claims.ts:101-111` |
 | [`isRegisteredWorktree`](pool/pi-slots-folder.ts.md#interface-isRegisteredWorktree) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots-folder.ts:142-147` |
@@ -89,7 +89,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`releaseApps`](pool/app-claims.ts.md#interface-releaseApps) | function | ×1 | ×1 | Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a… | `packages/agent-factory/src/pool/app-claims.ts:146-156` |
 | [`runBooked`](pool/core-budget.ts.md#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:256-278` |
 | [`runBookedAttached`](pool/core-budget.ts.md#interface-runBookedAttached) | function | ×1 | ×1 | `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's… | `packages/agent-factory/src/pool/core-budget.ts:284-322` |
-| [`runInBorrowedFolder`](pool/borrowed-folder.ts.md#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:50-62` |
+| [`runInBorrowedFolder`](pool/borrowed-folder.ts.md#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:51-63` |
 | [`serveApp`](pool/app-claims.ts.md#interface-serveApp) | function | ×1 | ×2 | Gives `folder` a warm `app` (or brings the one it has) to its current files. The folder keeps one app at a time. | `packages/agent-factory/src/pool/app-claims.ts:120-132` |
 | [`unpinSlot`](pool/pi-slots.ts.md#interface-unpinSlot) | function | ×1 | ×1 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:204-207` |
 | [`visitedApp`](pool/app-claims.ts.md#interface-visitedApp) | function | ×1 | ×1 | The app `folder` has for its browser, null without one. Refused once the pool took it back. | `packages/agent-factory/src/pool/app-claims.ts:135-143` |
@@ -160,7 +160,7 @@ export function stuckTestKey(stuck: StuckTest): string
 
 The key of one report of a streak; the next report of the same streak has another.
 
-**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:35-47` · function · ×3 files · ×3 uses
+**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:36-48` · function · ×3 files · ×3 uses
 
 ```ts
 export async function withBorrowedFolder<T>(
@@ -285,7 +285,7 @@ export function appSlotsOf(folder: string): AppSlots | undefined
 
 The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse.
 
-**`borrowOwner`** · `packages/agent-factory/src/pool/borrowed-folder.ts:22-32` · function · ×1 files · ×1 uses
+**`borrowOwner`** · `packages/agent-factory/src/pool/borrowed-folder.ts:22-33` · function · ×1 files · ×1 uses
 
 ```ts
 export function borrowOwner(): SlotOwner
@@ -363,7 +363,7 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
 `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's exit code, 128 + the signal that ended it.
 When the booked cores were not enforced, a line on stderr says so once the command ended: only then it is known.
 
-**`runInBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:50-62` · function · ×1 files · ×1 uses
+**`runInBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:51-63` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runInBorrowedFolder(

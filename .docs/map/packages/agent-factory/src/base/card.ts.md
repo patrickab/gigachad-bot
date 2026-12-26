@@ -27,8 +27,11 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](../actions/actions-contexts.ts.md)
 - [`packages/agent-factory/src/actions/actions-contracts.ts`](../actions/actions-contracts.ts.md)
 - [`packages/agent-factory/src/actions/actions-decisions.ts`](../actions/actions-decisions.ts.md)
+- [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/actions-help.ts`](../actions/actions-help.ts.md)
 - [`packages/agent-factory/src/actions/actions-map.ts`](../actions/actions-map.ts.md)
+- [`packages/agent-factory/src/actions/actions-messages.ts`](../actions/actions-messages.ts.md)
+- [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
@@ -40,9 +43,11 @@ Facts:
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](../pi/cards-tui.ts.md)
+- [`packages/agent-factory/src/plan/link-changes.ts`](../plan/link-changes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-links.ts`](../plan/plan-links.ts.md)
 - [`packages/agent-factory/src/stats/insights-card.ts`](../stats/insights-card.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -54,9 +59,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×19 | ×65 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
+| [`card`](#interface-card) | function | ×24 | ×78 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
 | [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×59 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-64` |
-| [`CardRow`](#interface-CardRow) | type | ×4 | ×14 |  | `packages/agent-factory/src/base/card.ts:9` |
+| [`CardRow`](#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:9` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:10` |
 | [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:14` |
 | [`CardKind`](#interface-CardKind) | type | ×1 | ×2 | The card model: the one view model of every factory event (contract `cards`), its types and `card()`, which builds one.… | `packages/agent-factory/src/base/card.ts:7` |
@@ -67,7 +72,7 @@ Facts:
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×19 files · ×65 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×24 files · ×78 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -87,7 +92,7 @@ Version 1 (contract `cards`). A renderer ignores fields it does not know.
 
 <a id="interface-CardRow"></a>
 
-**`CardRow`** · `packages/agent-factory/src/base/card.ts:9` · type · ×4 files · ×14 uses
+**`CardRow`** · `packages/agent-factory/src/base/card.ts:9` · type · ×5 files · ×15 uses
 
 ```ts
 export type CardRow

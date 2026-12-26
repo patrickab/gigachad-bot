@@ -8,6 +8,7 @@ Consumes:
 - The brainstorm's logs: plan records claim plan stores, and those stores decide which waves belong
 - Each plan's status and standing, decided in `plan/plan-standing.ts`
 - Wave looks, task records and plan looks for state, slot waits, time spans and each agent's last recorded fact
+- The upstreams of each wave that is not final, from `wave/wave-links.ts`
 - The gate proof of a wave's base, read only for a wave that may start tasks
 - Git, for the titles of merged commits
 
@@ -16,7 +17,8 @@ Provides:
 
 Invariants:
 - Every wave of a claimed plan store is included, whatever its age or stage
-- The waves of the plan stores are listed once per answer and shared by the status, the standings and both graphs
+- The waves of the plan stores are listed once per answer and shared by the status, the standings, the upstreams and both graphs
+- No upstream is looked up for a final wave: the lookup reads records and stores on each call, and the answer is polled
 - A standalone task joins only the relation graph, and only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
 - A change of the kept wave input's shape, or of how a wave's look computes it, raises `WAVE_INPUT_VERSION`; a raised `SNAPSHOT_VERSION` of the session summaries renews the kept inputs by itself
 - Building the answer starts no gate proof
@@ -27,12 +29,12 @@ State:
 Facts:
 - A final wave is kept only at rest: no runner, every recorded task done or cancelled, no agent active or interrupted; a final wave with a blocked task is looked at on each answer, since a cancel of that task changes it without an entry in the wave's log
 - The removal of a task leaves no entry in its wave's log, so the key names the started tasks without a record
-- Merged commits' titles and the specifications a wave serves stay out of the kept input: both change without the wave's log
+- Merged commits' titles and the specifications a wave serves in the relation graph stay out of the kept input: both change without the wave's log
 - Nothing deletes the kept input of a removed wave
 - Commit titles come from one git call per repository; a merged commit no longer in its repository leaves its task without a commit
 - An agent of a standalone task gets its parent from the task record
 - Every task record is read, since no index names the standalone tasks of a brainstorm
-- An unreadable wave of one of its plans fails the answer; one outside its plans is only missing among the other waves
+- An unreadable wave of one of its plans fails the answer; an unreadable upstream outside them counts as not built and is named in the reason text
 
 ## Directory
 
@@ -56,6 +58,7 @@ Facts:
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](plan-answer.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](tree-input.ts.md)
+- [`packages/agent-factory/src/wave/wave-links.ts`](../wave/wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](../wave/wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
@@ -71,11 +74,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:123-167` |
+| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:131-178` |
 
 <a id="interface-brainstormAnswer"></a>
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:123-167` · function · ×2 files · ×2 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:131-178` · function · ×2 files · ×2 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>

@@ -11,6 +11,7 @@ Provides:
 - The current state of a plan store, null when the store is no plan
 - An append that can decide on the current state under the log's lock
 - The stored intent of a landing: its commit, when it read its waves and which it covers first
+- The one rule which waves a plan's last landing covers: those declared until it read the plan's waves
 
 Invariants:
 - The first event of a log is `declared`; any other is an error
@@ -41,14 +42,17 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](feedback.ts.md)
+- [`packages/agent-factory/src/plan/link-changes.ts`](link-changes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](plan-stage.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
@@ -57,25 +61,28 @@ Facts:
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
+- [`packages/agent-factory/src/wave/wave-links.ts`](../wave/wave-links.ts.md)
+- [`packages/agent-factory/src/wave/wave-queue.ts`](../wave/wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readPlanState`](#interface-readPlanState) | function | ×17 | ×33 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
-| [`LandingIntent`](#interface-LandingIntent) | interface | ×2 | ×5 | What finishing a landing needs once the target moved, for a call after the landing's process died. | `packages/agent-factory/src/plan/plan-state.ts:90-100` |
+| [`readPlanState`](#interface-readPlanState) | function | ×22 | ×45 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
+| [`lastLandingCovers`](#interface-lastLandingCovers) | function | ×3 | ×3 | Whether the plan's last landing covers a wave declared at `declaredAt`: it waits for all of the plan's waves to be… | `packages/agent-factory/src/plan/plan-state.ts:90-92` |
+| [`LandingIntent`](#interface-LandingIntent) | interface | ×2 | ×5 | What finishing a landing needs once the target moved, for a call after the landing's process died. | `packages/agent-factory/src/plan/plan-state.ts:95-105` |
 | [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×2 | ×6 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
-| [`clearLandingIntent`](#interface-clearLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:111-113` |
-| [`readLandingIntent`](#interface-readLandingIntent) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:106-109` |
+| [`clearLandingIntent`](#interface-clearLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:116-118` |
+| [`readLandingIntent`](#interface-readLandingIntent) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:111-114` |
 | [`runDir`](#interface-runDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-state.ts:29` |
-| [`writeLandingIntent`](#interface-writeLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:102-104` |
+| [`writeLandingIntent`](#interface-writeLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:107-109` |
 | [`NewPlanEvent`](#interface-NewPlanEvent) | type | ×0 | ×0 | A plan event as its writer gives it: `at` is stamped at the append. | `packages/agent-factory/src/plan/plan-state.ts:25` |
 | [`PlanEvent`](#interface-PlanEvent) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/plan-state.ts:17-22` |
 
 <a id="interface-readPlanState"></a>
 
-**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×17 files · ×33 uses
+**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×22 files · ×45 uses
 
 ```ts
 export async function readPlanState(store: string): Promise<PlanState | null>
@@ -83,9 +90,19 @@ export async function readPlanState(store: string): Promise<PlanState | null>
 
 The kept fold of `store`; null when the store is no plan.
 
+<a id="interface-lastLandingCovers"></a>
+
+**`lastLandingCovers`** · `packages/agent-factory/src/plan/plan-state.ts:90-92` · function · ×3 files · ×3 uses
+
+```ts
+export function lastLandingCovers({ landed }: Pick<PlanState, "landed">, declaredAt: string): boolean
+```
+
+Whether the plan's last landing covers a wave declared at `declaredAt`: it waits for all of the plan's waves to be final, so it covers each declared until it read them.
+
 <a id="interface-LandingIntent"></a>
 
-**`LandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:90-100` · interface · ×2 files · ×5 uses
+**`LandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:95-105` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface LandingIntent
@@ -106,7 +123,7 @@ current state (a compare-and-append): null appends nothing. Answers the state af
 
 <a id="interface-clearLandingIntent"></a>
 
-**`clearLandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:111-113` · function · ×1 files · ×2 uses
+**`clearLandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:116-118` · function · ×1 files · ×2 uses
 
 ```ts
 export async function clearLandingIntent(store: string): Promise<void>
@@ -114,7 +131,7 @@ export async function clearLandingIntent(store: string): Promise<void>
 
 <a id="interface-readLandingIntent"></a>
 
-**`readLandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:106-109` · function · ×1 files · ×1 uses
+**`readLandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:111-114` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readLandingIntent(store: string): Promise<LandingIntent | null>
@@ -130,7 +147,7 @@ export const runDir
 
 <a id="interface-writeLandingIntent"></a>
 
-**`writeLandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:102-104` · function · ×1 files · ×2 uses
+**`writeLandingIntent`** · `packages/agent-factory/src/plan/plan-state.ts:107-109` · function · ×1 files · ×2 uses
 
 ```ts
 export async function writeLandingIntent(store: string, intent: LandingIntent): Promise<void>

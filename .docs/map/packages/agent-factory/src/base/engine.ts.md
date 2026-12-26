@@ -48,6 +48,7 @@ Facts:
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
@@ -62,7 +63,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`closeEngine`](#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:69-74` |
-| [`agentEngine`](#interface-agentEngine) | function | ×3 | ×4 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:34-44` |
+| [`agentEngine`](#interface-agentEngine) | function | ×4 | ×5 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:34-44` |
 | [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:47-60` |
 | [`viewEngine`](#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 
@@ -78,7 +79,7 @@ Ends this process's connection, if it made one; the engine service and its threa
 
 <a id="interface-agentEngine"></a>
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:34-44` · function · ×3 files · ×4 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:34-44` · function · ×4 files · ×5 uses
 
 ```ts
 export async function agentEngine(log: (line: string) => void): Promise<Engine>

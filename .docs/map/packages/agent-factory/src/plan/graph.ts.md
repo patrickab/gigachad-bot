@@ -1,0 +1,142 @@
+# `packages/agent-factory/src/plan/graph.ts`
+
+Reads the goals of a brainstorm, each joined with its current wave. Reads only.
+
+## Directory
+
+- [`packages/agent-factory/src/plan/`](../plan.md)
+
+## Imports
+
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm-graph.ts`](brainstorm-graph.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](brainstorm.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
+- [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
+- [`packages/agent-factory/src/wave-graph/goal-links.ts`](../wave-graph/goal-links.ts.md)
+- [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
+- [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
+- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
+- [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
+- [`packages/agent-factory/src/plan/graph-apply.ts`](graph-apply.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](planner.ts.md)
+- [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`readGraph`](#interface-readGraph) | function | ×4 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:159-180` |
+| [`GraphAnswer`](#interface-GraphAnswer) | type | ×2 | ×3 |  | `packages/agent-factory/src/plan/graph.ts:28-33` |
+| [`GraphGoal`](#interface-GraphGoal) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:43-55` |
+| [`GoalDetails`](#interface-GoalDetails) | type | ×1 | ×4 | One goal in full: also of a landed, parked or cancelled plan. | `packages/agent-factory/src/plan/graph.ts:60-75` |
+| [`GraphPlan`](#interface-GraphPlan) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph.ts:35-41` |
+| [`RelatedGoal`](#interface-RelatedGoal) | type | ×1 | ×4 |  | `packages/agent-factory/src/plan/graph.ts:77-80` |
+| [`Surroundings`](#interface-Surroundings) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph.ts:82-86` |
+| [`readGoal`](#interface-readGoal) | function | ×1 | ×1 | `not_found` for an id of no live specification. | `packages/agent-factory/src/plan/graph.ts:214-219` |
+| [`readSurroundings`](#interface-readSurroundings) | function | ×1 | ×1 | What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals). `neededGoalIds`:… | `packages/agent-factory/src/plan/graph.ts:235-257` |
+| [`revisionSeqs`](#interface-revisionSeqs) | function | ×1 | ×4 | The last seqs a revision stands for; throws `invalid` for an unknown one. | `packages/agent-factory/src/plan/graph.ts:97-101` |
+| [`revisionOf`](#interface-revisionOf) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/graph.ts:92-94` |
+
+<a id="interface-readGraph"></a>
+
+**`readGraph`** · `packages/agent-factory/src/plan/graph.ts:159-180` · function · ×4 files · ×5 uses
+
+```ts
+export async function readGraph(brainstorm: Brainstorm): Promise<GraphAnswer>
+```
+
+<a id="interface-GraphAnswer"></a>
+
+**`GraphAnswer`** · `packages/agent-factory/src/plan/graph.ts:28-33` · type · ×2 files · ×3 uses
+
+```ts
+export type GraphAnswer
+```
+
+<a id="interface-GraphGoal"></a>
+
+**`GraphGoal`** · `packages/agent-factory/src/plan/graph.ts:43-55` · type · ×2 files · ×5 uses
+
+```ts
+export type GraphGoal
+```
+
+<a id="interface-GoalDetails"></a>
+
+**`GoalDetails`** · `packages/agent-factory/src/plan/graph.ts:60-75` · type · ×1 files · ×4 uses
+
+```ts
+export type GoalDetails
+```
+
+One goal in full: also of a landed, parked or cancelled plan.
+
+<a id="interface-GraphPlan"></a>
+
+**`GraphPlan`** · `packages/agent-factory/src/plan/graph.ts:35-41` · type · ×1 files · ×2 uses
+
+```ts
+export type GraphPlan
+```
+
+<a id="interface-RelatedGoal"></a>
+
+**`RelatedGoal`** · `packages/agent-factory/src/plan/graph.ts:77-80` · type · ×1 files · ×4 uses
+
+```ts
+export type RelatedGoal
+```
+
+<a id="interface-Surroundings"></a>
+
+**`Surroundings`** · `packages/agent-factory/src/plan/graph.ts:82-86` · type · ×1 files · ×1 uses
+
+```ts
+export type Surroundings
+```
+
+<a id="interface-readGoal"></a>
+
+**`readGoal`** · `packages/agent-factory/src/plan/graph.ts:214-219` · function · ×1 files · ×1 uses
+
+```ts
+export async function readGoal(brainstorm: Brainstorm, goalId: string): Promise<GoalDetails>
+```
+
+`not_found` for an id of no live specification.
+
+<a id="interface-readSurroundings"></a>
+
+**`readSurroundings`** · `packages/agent-factory/src/plan/graph.ts:235-257` · function · ×1 files · ×1 uses
+
+```ts
+export async function readSurroundings(brainstorm: Brainstorm, store: string, goalIds: readonly string[], neededGoalIds: readonly string[] = []): Promise<Surroundings>
+```
+
+What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals).
+`neededGoalIds`: the goals a wave without goals comes after; they and what they wait for are upstream.
+
+<a id="interface-revisionSeqs"></a>
+
+**`revisionSeqs`** · `packages/agent-factory/src/plan/graph.ts:97-101` · function · ×1 files · ×4 uses
+
+```ts
+export function revisionSeqs(revision: string): RevisionSeqs
+```
+
+The last seqs a revision stands for; throws `invalid` for an unknown one.
+
+<a id="interface-revisionOf"></a>
+
+**`revisionOf`** · `packages/agent-factory/src/plan/graph.ts:92-94` · function · ×0 files · ×0 uses
+
+```ts
+export function revisionOf({ specification, plan }: RevisionSeqs): string
+```

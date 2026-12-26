@@ -26,7 +26,7 @@ Facts:
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 

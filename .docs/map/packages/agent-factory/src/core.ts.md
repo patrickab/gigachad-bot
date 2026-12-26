@@ -35,13 +35,14 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/cli.ts`](cli.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](scenarios/scenario-kit.ts.md)
+- [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](wave/in-process-agents-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](wave/wave-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callAction`](actions/namespaces.ts.md#interface-callAction) | re-export | ×4 | ×9 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
+| [`callAction`](actions/namespaces.ts.md#interface-callAction) | re-export | ×5 | ×11 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | re-export | ×1 | ×6 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | re-export | ×1 | ×6 | from packages/agent-factory/src/base/util.ts | `packages/agent-factory/src/core.ts:7` |
 | [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | re-export | ×0 | ×0 | from packages/agent-factory/src/actions/namespaces.ts | `packages/agent-factory/src/core.ts:6` |
@@ -58,7 +59,7 @@ Facts:
 
 <a id="interface-callAction"></a>
 
-**`callAction`** · `packages/agent-factory/src/core.ts:6` · re-export · ×4 files · ×9 uses
+**`callAction`** · `packages/agent-factory/src/core.ts:6` · re-export · ×5 files · ×11 uses
 
 Defined in [`packages/agent-factory/src/actions/namespaces.ts`](actions/namespaces.ts.md#interface-callAction)
 

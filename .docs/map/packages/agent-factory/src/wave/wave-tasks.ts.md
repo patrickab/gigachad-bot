@@ -46,6 +46,7 @@ Facts:
 
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
@@ -60,27 +61,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskStates`](#interface-TaskStates) | type | ×5 | ×12 | Task states by wave task key; a key missing or null means no state is known yet. | `packages/agent-factory/src/wave/wave-tasks.ts:18` |
-| [`startsTasks`](#interface-startsTasks) | constant | ×5 | ×6 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:36` |
+| [`TaskStates`](#interface-TaskStates) | type | ×5 | ×17 | Task states by wave task key; a key missing or null means no state is known yet. | `packages/agent-factory/src/wave/wave-tasks.ts:18` |
+| [`startsTasks`](#interface-startsTasks) | constant | ×5 | ×7 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:36` |
+| [`isOpenTask`](#interface-isOpenTask) | function | ×4 | ×4 | Whether the task may still change files: neither `done` nor `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:30-33` |
 | [`stackOf`](#interface-stackOf) | function | ×4 | ×4 | The stack of the task `key`: the tasks it reaches through `after`, transitively, that are not `done`, predecessors… | `packages/agent-factory/src/wave/wave-tasks.ts:70-86` |
 | [`validateTaskSpecs`](#interface-validateTaskSpecs) | function | ×3 | ×5 | Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty… | `packages/agent-factory/src/wave/wave-tasks.ts:177-206` |
-| [`waveTaskState`](#interface-waveTaskState) | function | ×3 | ×7 | A wave task's state: `pending` before it started (`cancelled` when dropped), `running` once started but before its… | `packages/agent-factory/src/wave/wave-tasks.ts:24-27` |
+| [`waveTaskState`](#interface-waveTaskState) | function | ×3 | ×8 | A wave task's state: `pending` before it started (`cancelled` when dropped), `running` once started but before its… | `packages/agent-factory/src/wave/wave-tasks.ts:24-27` |
 | [`checkFileOverlaps`](#interface-checkFileOverlaps) | function | ×2 | ×3 | Refuses tasks that may change the same file in parallel: two of `tasks` (the wave's open ones, `isOpenTask`) with… | `packages/agent-factory/src/wave/wave-tasks.ts:224-238` |
 | [`checkTaskGraph`](#interface-checkTaskGraph) | function | ×2 | ×2 | Checks that the wave's tasks wait only for other tasks of the wave and not in a cycle; a cycle is named from the first… | `packages/agent-factory/src/wave/wave-tasks.ts:244-259` |
-| [`isOpenTask`](#interface-isOpenTask) | function | ×2 | ×2 | Whether the task may still change files: neither `done` nor `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:30-33` |
+| [`readyForReview`](#interface-readyForReview) | function | ×2 | ×2 | Every task, started or pending, is `done` or `cancelled`, and at least one is `done`. | `packages/agent-factory/src/wave/wave-tasks.ts:160-163` |
 | [`stuckKeys`](#interface-stuckKeys) | function | ×2 | ×2 | The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started task… | `packages/agent-factory/src/wave/wave-tasks.ts:148-157` |
 | [`unreachableKeys`](#interface-unreachableKeys) | function | ×2 | ×2 | The keys of tasks not yet started (nor dropped) that never can: an `after` task, directly or through others, is… | `packages/agent-factory/src/wave/wave-tasks.ts:108-122` |
 | [`afterWithout`](#interface-afterWithout) | function | ×1 | ×1 | The `after` of `task` once the pending task `cancelledKey` it names is cancelled: what that one waited for takes its… | `packages/agent-factory/src/wave/wave-tasks.ts:128-141` |
 | [`allCancelled`](#interface-allCancelled) | function | ×1 | ×1 | The wave has tasks and every one of them is `cancelled`. | `packages/agent-factory/src/wave/wave-tasks.ts:166-168` |
 | [`passedReview`](#interface-passedReview) | function | ×1 | ×1 | What a task that passed goes on with, `merging` or `reviewing`: its last review when that approved, for a task without… | `packages/agent-factory/src/wave/wave-tasks.ts:53-64` |
-| [`readyForReview`](#interface-readyForReview) | function | ×1 | ×1 | Every task, started or pending, is `done` or `cancelled`, and at least one is `done`. | `packages/agent-factory/src/wave/wave-tasks.ts:160-163` |
 | [`startableKeys`](#interface-startableKeys) | function | ×1 | ×1 | The keys of tasks not yet started (nor dropped) whose stack has passed its review, in declaration order. | `packages/agent-factory/src/wave/wave-tasks.ts:39-46` |
 | [`strandedKeys`](#interface-strandedKeys) | function | ×1 | ×1 | The started tasks, neither `done` nor `cancelled`, whose stack holds a `cancelled` task or a key no task has; in… | `packages/agent-factory/src/wave/wave-tasks.ts:89-102` |
 | [`TaskRounds`](#interface-TaskRounds) | type | ×0 | ×0 | The current round of each started task by wave task key; a key missing or null means it is not known. | `packages/agent-factory/src/wave/wave-tasks.ts:21` |
 
 <a id="interface-TaskStates"></a>
 
-**`TaskStates`** · `packages/agent-factory/src/wave/wave-tasks.ts:18` · type · ×5 files · ×12 uses
+**`TaskStates`** · `packages/agent-factory/src/wave/wave-tasks.ts:18` · type · ×5 files · ×17 uses
 
 ```ts
 export type TaskStates
@@ -90,13 +91,23 @@ Task states by wave task key; a key missing or null means no state is known yet.
 
 <a id="interface-startsTasks"></a>
 
-**`startsTasks`** · `packages/agent-factory/src/wave/wave-tasks.ts:36` · constant · ×5 files · ×6 uses
+**`startsTasks`** · `packages/agent-factory/src/wave/wave-tasks.ts:36` · constant · ×5 files · ×7 uses
 
 ```ts
 export const startsTasks
 ```
 
 Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the next).
+
+<a id="interface-isOpenTask"></a>
+
+**`isOpenTask`** · `packages/agent-factory/src/wave/wave-tasks.ts:30-33` · function · ×4 files · ×4 uses
+
+```ts
+export function isOpenTask(task: FoldedTask, states: TaskStates): boolean
+```
+
+Whether the task may still change files: neither `done` nor `cancelled`.
 
 <a id="interface-stackOf"></a>
 
@@ -123,7 +134,7 @@ given (never a concrete model: the wave's settings name those). Gives each a new
 
 <a id="interface-waveTaskState"></a>
 
-**`waveTaskState`** · `packages/agent-factory/src/wave/wave-tasks.ts:24-27` · function · ×3 files · ×7 uses
+**`waveTaskState`** · `packages/agent-factory/src/wave/wave-tasks.ts:24-27` · function · ×3 files · ×8 uses
 
 ```ts
 export function waveTaskState(task: FoldedTask, states: TaskStates): State | "pending"
@@ -153,15 +164,15 @@ export function checkTaskGraph(tasks: readonly { key: string; after?: readonly s
 Checks that the wave's tasks wait only for other tasks of the wave and not in a cycle; a cycle is named from the
 first of `tasks` in it. Throws a `FactoryError` `invalid`.
 
-<a id="interface-isOpenTask"></a>
+<a id="interface-readyForReview"></a>
 
-**`isOpenTask`** · `packages/agent-factory/src/wave/wave-tasks.ts:30-33` · function · ×2 files · ×2 uses
+**`readyForReview`** · `packages/agent-factory/src/wave/wave-tasks.ts:160-163` · function · ×2 files · ×2 uses
 
 ```ts
-export function isOpenTask(task: FoldedTask, states: TaskStates): boolean
+export function readyForReview(fold: WaveFold, states: TaskStates): boolean
 ```
 
-Whether the task may still change files: neither `done` nor `cancelled`.
+Every task, started or pending, is `done` or `cancelled`, and at least one is `done`.
 
 <a id="interface-stuckKeys"></a>
 
@@ -218,16 +229,6 @@ export function passedReview(fold: WaveFold, task: FoldedTask, states: TaskState
 What a task that passed goes on with, `merging` or `reviewing`: its last review when that approved, for a task without
 a review of its own its last `task_pass`; else null. With `rounds`, one of an earlier round than the task's current one
 does not count: its tree is outdated.
-
-<a id="interface-readyForReview"></a>
-
-**`readyForReview`** · `packages/agent-factory/src/wave/wave-tasks.ts:160-163` · function · ×1 files · ×1 uses
-
-```ts
-export function readyForReview(fold: WaveFold, states: TaskStates): boolean
-```
-
-Every task, started or pending, is `done` or `cancelled`, and at least one is `done`.
 
 <a id="interface-startableKeys"></a>
 

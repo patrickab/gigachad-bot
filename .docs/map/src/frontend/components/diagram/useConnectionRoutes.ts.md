@@ -44,15 +44,24 @@ Facts:
 
 - [`src/frontend/features/editor/architecture/useEdgeGeometry.ts`](../../features/editor/architecture/useEdgeGeometry.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts`](../../features/factory/panel/planGraph/planGraphCrossings.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`DiagramConnection`](#interface-DiagramConnection) | interface | ×1 | ×3 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` |
 | [`useConnectionRoutes`](#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` |
 | [`useFrameRoutes`](#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` |
 | [`ConnectionRoutes`](#interface-ConnectionRoutes) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:36-43` |
-| [`DiagramConnection`](#interface-DiagramConnection) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` |
+
+<a id="interface-DiagramConnection"></a>
+
+**`DiagramConnection`** · `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` · interface · ×1 files · ×3 uses
+
+```ts
+export interface DiagramConnection
+```
 
 <a id="interface-useConnectionRoutes"></a>
 
@@ -88,12 +97,4 @@ Routes for connections from left to right between cards of the same frame, by co
 
 ```ts
 export interface ConnectionRoutes
-```
-
-<a id="interface-DiagramConnection"></a>
-
-**`DiagramConnection`** · `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` · interface · ×0 files · ×0 uses
-
-```ts
-export interface DiagramConnection
 ```

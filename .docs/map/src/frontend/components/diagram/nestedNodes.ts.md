@@ -38,14 +38,15 @@ Facts:
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](../../features/editor/architecture/ArchitectureNodeCard.tsx.md)
 - [`src/frontend/features/editor/architecture/architectureFlow.ts`](../../features/editor/architecture/architectureFlow.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts`](../../features/factory/panel/planGraph/planGraphCrossings.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FALLBACK_SIZE`](#interface-FALLBACK_SIZE) | constant | ×2 | ×3 | The size of a card React Flow has not measured yet, and of a card's first render. | `src/frontend/components/diagram/nestedNodes.ts:9` |
+| [`NestableCard`](#interface-NestableCard) | interface | ×2 | ×4 |  | `src/frontend/components/diagram/nestedNodes.ts:11-19` |
 | [`nestCards`](#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such… | `src/frontend/components/diagram/nestedNodes.ts:33-50` |
-| [`NestableCard`](#interface-NestableCard) | interface | ×1 | ×2 |  | `src/frontend/components/diagram/nestedNodes.ts:11-19` |
 | [`RoutableNode`](#interface-RoutableNode) | type | ×1 | ×1 | A React Flow node whose data says whether it frames other cards, which connections may cross. | `src/frontend/components/diagram/nestedNodes.ts:30` |
 | [`reconcile`](#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
 | [`routeCards`](#interface-routeCards) | function | ×1 | ×1 | Live flow nodes as cards in absolute coordinates, so routing works across nesting levels mid-drag. A node React Flow… | `src/frontend/components/diagram/nestedNodes.ts:54-67` |
@@ -61,6 +62,14 @@ export const FALLBACK_SIZE
 
 The size of a card React Flow has not measured yet, and of a card's first render.
 
+<a id="interface-NestableCard"></a>
+
+**`NestableCard`** · `src/frontend/components/diagram/nestedNodes.ts:11-19` · interface · ×2 files · ×4 uses
+
+```ts
+export interface NestableCard
+```
+
 <a id="interface-nestCards"></a>
 
 **`nestCards`** · `src/frontend/components/diagram/nestedNodes.ts:33-50` · function · ×2 files · ×2 uses
@@ -70,14 +79,6 @@ export function nestCards<Card extends NestableCard, Content extends object>(car
 ```
 
 React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such as `type` and `data`.
-
-<a id="interface-NestableCard"></a>
-
-**`NestableCard`** · `src/frontend/components/diagram/nestedNodes.ts:11-19` · interface · ×1 files · ×2 uses
-
-```ts
-export interface NestableCard
-```
 
 <a id="interface-RoutableNode"></a>
 

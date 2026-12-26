@@ -25,6 +25,7 @@ Starts a factory agent as an engine thread and records its launch, for every lau
 
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 
@@ -32,9 +33,9 @@ Starts a factory agent as an engine thread and records its launch, for every lau
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`endLeftRun`](#interface-endLeftRun) | function | ×3 | ×3 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:211-215` |
 | [`RATE_LIMIT_RETRIES`](#interface-RATE_LIMIT_RETRIES) | constant | ×2 | ×4 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/thread-launch.ts:38` |
 | [`attachAsCreated`](#interface-attachAsCreated) | function | ×2 | ×2 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:234-242` |
-| [`endLeftRun`](#interface-endLeftRun) | function | ×2 | ×2 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:211-215` |
 | [`rateLimitWaitMs`](#interface-rateLimitWaitMs) | constant | ×2 | ×2 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/thread-launch.ts:44` |
 | [`recordThreadLaunch`](#interface-recordThreadLaunch) | function | ×2 | ×2 | Writes the records of `launch`; call it before the agent's first turn. | `packages/agent-factory/src/agents/thread-launch.ts:79-101` |
 | [`startThread`](#interface-startThread) | function | ×2 | ×2 | Starts a new thread with its first turn and adds it to its session's; a failed start leaves no tool grant behind. | `packages/agent-factory/src/agents/thread-launch.ts:121-143` |
@@ -46,6 +47,16 @@ Starts a factory agent as an engine thread and records its launch, for every lau
 | [`takeBackPending`](#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:218-231` |
 | [`ThreadLaunch`](#interface-ThreadLaunch) | interface | ×0 | ×0 | One launch as its records tell it. | `packages/agent-factory/src/agents/thread-launch.ts:57-69` |
 | [`ThreadStart`](#interface-ThreadStart) | interface | ×0 | ×0 | What a new thread starts from. | `packages/agent-factory/src/agents/thread-launch.ts:104-118` |
+
+<a id="interface-endLeftRun"></a>
+
+**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:211-215` · function · ×3 files · ×3 uses
+
+```ts
+export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>
+```
+
+Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts.
 
 <a id="interface-RATE_LIMIT_RETRIES"></a>
 
@@ -66,16 +77,6 @@ export async function attachAsCreated(engine: Engine, thread: SessionId, hooks: 
 ```
 
 Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good.
-
-<a id="interface-endLeftRun"></a>
-
-**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:211-215` · function · ×2 files · ×2 uses
-
-```ts
-export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>
-```
-
-Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts.
 
 <a id="interface-rateLimitWaitMs"></a>
 

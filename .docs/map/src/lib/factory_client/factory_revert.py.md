@@ -15,7 +15,8 @@ Provides:
 
 Invariants:
 - The task's target must be checked out in the main checkout, else the revert would land on another branch
-- A commit that is not on the target is refused: a wave lands its tasks as one commit, so deleting the task would keep its code
+- A commit that is not on the target is refused (its wave is not merged, or an earlier release landed it squashed): deleting the task would keep its code
+- A merge commit is refused
 - A revert, merge, cherry-pick or rebase that is open in the checkout refuses the revert; only a revert of the given commit that is open after its own revert failed is aborted
 
 Facts:

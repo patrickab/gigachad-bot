@@ -36,6 +36,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/plan/graph.ts`](graph.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](work-graph.ts.md)
@@ -49,11 +50,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`GraphAgentInput`](#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
 | [`GraphTaskInput`](#interface-GraphTaskInput) | type | ×2 | ×3 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
+| [`PlanStatus`](#interface-PlanStatus) | type | ×2 | ×5 | A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,… | `packages/agent-factory/src/plan/brainstorm-graph.ts:32` |
 | [`brainstormGraph`](#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:60-199` |
 | [`recordGraph`](#interface-recordGraph) | function | ×2 | ×2 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:202-204` |
 | [`GraphPlanInput`](#interface-GraphPlanInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:33` |
 | [`GraphWaveInput`](#interface-GraphWaveInput) | type | ×1 | ×2 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
-| [`PlanStatus`](#interface-PlanStatus) | type | ×1 | ×1 | A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,… | `packages/agent-factory/src/plan/brainstorm-graph.ts:32` |
 | [`waveTitle`](#interface-waveTitle) | constant | ×1 | ×1 | A wave's title, alike in the relation graph and the work graph (`work-graph.ts`). | `packages/agent-factory/src/plan/brainstorm-graph.ts:58` |
 | [`BrainstormGraphInput`](#interface-BrainstormGraphInput) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:39` |
 
@@ -77,6 +78,17 @@ export type GraphTaskInput
 ```
 
 `span` null before the task started; `commit` once its change merged.
+
+<a id="interface-PlanStatus"></a>
+
+**`PlanStatus`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:32` · type · ×2 files · ×5 uses
+
+```ts
+export type PlanStatus
+```
+
+A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,
+`cancelled` every store has waves, all cancelled, and none landed.
 
 <a id="interface-brainstormGraph"></a>
 
@@ -113,17 +125,6 @@ export type GraphWaveInput
 ```
 
 `span` null before the wave started.
-
-<a id="interface-PlanStatus"></a>
-
-**`PlanStatus`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:32` · type · ×1 files · ×1 uses
-
-```ts
-export type PlanStatus
-```
-
-A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,
-`cancelled` every store has waves, all cancelled, and none landed.
 
 <a id="interface-waveTitle"></a>
 

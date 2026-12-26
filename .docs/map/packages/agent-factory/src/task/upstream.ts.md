@@ -19,7 +19,7 @@ A target branch and its upstream, which other hosts land on too: first come, fir
 
 ## Imported by
 
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](land-hook.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/upstream-runner.ts`](upstream-runner.ts.md)

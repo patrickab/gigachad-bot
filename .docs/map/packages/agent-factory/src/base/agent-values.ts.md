@@ -15,6 +15,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 - [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/git-tool.ts`](../actions/git-tool.ts.md)
 - [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
@@ -31,6 +32,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](../pi/register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -48,17 +50,17 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×27 | ×100 |  | `packages/agent-factory/src/base/agent-values.ts:13-48` |
-| [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×7 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/base/agent-values.ts:96-100` |
-| [`AgentValueName`](#interface-AgentValueName) | type | ×3 | ×5 |  | `packages/agent-factory/src/base/agent-values.ts:50` |
-| [`agentValue`](#interface-agentValue) | function | ×3 | ×19 |  | `packages/agent-factory/src/base/agent-values.ts:77-81` |
-| [`agentValues`](#interface-agentValues) | function | ×2 | ×2 | Every current value, for the environment of a child process. | `packages/agent-factory/src/base/agent-values.ts:89-93` |
-| [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/base/agent-values.ts:53` |
-| [`isScoutPi`](#interface-isScoutPi) | function | ×1 | ×1 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/base/agent-values.ts:84-86` |
+| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×29 | ×113 |  | `packages/agent-factory/src/base/agent-values.ts:13-53` |
+| [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×7 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/base/agent-values.ts:101-105` |
+| [`AgentValueName`](#interface-AgentValueName) | type | ×4 | ×6 |  | `packages/agent-factory/src/base/agent-values.ts:55` |
+| [`agentValue`](#interface-agentValue) | function | ×4 | ×25 |  | `packages/agent-factory/src/base/agent-values.ts:82-86` |
+| [`agentValues`](#interface-agentValues) | function | ×2 | ×2 | Every current value, for the environment of a child process. | `packages/agent-factory/src/base/agent-values.ts:94-98` |
+| [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/base/agent-values.ts:58` |
+| [`isScoutPi`](#interface-isScoutPi) | function | ×1 | ×1 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/base/agent-values.ts:89-91` |
 
 <a id="interface-AGENT_VALUE"></a>
 
-**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-48` · constant · ×27 files · ×100 uses
+**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-53` · constant · ×29 files · ×113 uses
 
 ```ts
 export const AGENT_VALUE
@@ -66,7 +68,7 @@ export const AGENT_VALUE
 
 <a id="interface-agentChildEnv"></a>
 
-**`agentChildEnv`** · `packages/agent-factory/src/base/agent-values.ts:96-100` · function · ×5 files · ×7 uses
+**`agentChildEnv`** · `packages/agent-factory/src/base/agent-values.ts:101-105` · function · ×5 files · ×7 uses
 
 ```ts
 export function agentChildEnv(): Record<string, string | undefined>
@@ -76,7 +78,7 @@ The environment of a child process an extension starts: the pi's own, its agent 
 
 <a id="interface-AgentValueName"></a>
 
-**`AgentValueName`** · `packages/agent-factory/src/base/agent-values.ts:50` · type · ×3 files · ×5 uses
+**`AgentValueName`** · `packages/agent-factory/src/base/agent-values.ts:55` · type · ×4 files · ×6 uses
 
 ```ts
 export type AgentValueName
@@ -84,7 +86,7 @@ export type AgentValueName
 
 <a id="interface-agentValue"></a>
 
-**`agentValue`** · `packages/agent-factory/src/base/agent-values.ts:77-81` · function · ×3 files · ×19 uses
+**`agentValue`** · `packages/agent-factory/src/base/agent-values.ts:82-86` · function · ×4 files · ×25 uses
 
 ```ts
 export function agentValue(name: AgentValueName): string | undefined
@@ -92,7 +94,7 @@ export function agentValue(name: AgentValueName): string | undefined
 
 <a id="interface-agentValues"></a>
 
-**`agentValues`** · `packages/agent-factory/src/base/agent-values.ts:89-93` · function · ×2 files · ×2 uses
+**`agentValues`** · `packages/agent-factory/src/base/agent-values.ts:94-98` · function · ×2 files · ×2 uses
 
 ```ts
 export function agentValues(): Record<string, string>
@@ -102,7 +104,7 @@ Every current value, for the environment of a child process.
 
 <a id="interface-AGENT_VALUE_NAMES"></a>
 
-**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/base/agent-values.ts:53` · constant · ×1 files · ×1 uses
+**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/base/agent-values.ts:58` · constant · ×1 files · ×1 uses
 
 ```ts
 export const AGENT_VALUE_NAMES: readonly AgentValueName[]
@@ -112,7 +114,7 @@ Every variable name an agent's tools or hooks read as an agent value.
 
 <a id="interface-isScoutPi"></a>
 
-**`isScoutPi`** · `packages/agent-factory/src/base/agent-values.ts:84-86` · function · ×1 files · ×1 uses
+**`isScoutPi`** · `packages/agent-factory/src/base/agent-values.ts:89-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function isScoutPi(): boolean

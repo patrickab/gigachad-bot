@@ -54,7 +54,7 @@ Facts:
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 
@@ -62,7 +62,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](workspace-land.ts.md)
@@ -80,7 +80,7 @@ Facts:
 | [`listWorkspaces`](#interface-listWorkspaces) | function | ×5 | ×5 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:167-172` |
 | [`updateWorkspace`](#interface-updateWorkspace) | function | ×5 | ×10 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:192-194` |
 | [`restingState`](#interface-restingState) | constant | ×4 | ×5 | The state of a workspace no job holds: `conflict` while markers remain, else `open`. | `packages/agent-factory/src/workspace/workspaces.ts:159` |
-| [`workspaceCentral`](#interface-workspaceCentral) | constant | ×4 | ×7 | The workspace's central branch as the shared code of `central/` takes it. | `packages/agent-factory/src/workspace/workspaces.ts:93` |
+| [`workspaceCentral`](#interface-workspaceCentral) | constant | ×4 | ×7 | The workspace's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/workspace/workspaces.ts:93` |
 | [`requireWorkspaceAction`](#interface-requireWorkspaceAction) | function | ×3 | ×5 | Throws the workspace's refusal of `action`. | `packages/agent-factory/src/workspace/workspaces.ts:153-156` |
 | [`withWorkspace`](#interface-withWorkspace) | function | ×3 | ×5 | `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. | `packages/agent-factory/src/workspace/workspaces.ts:180-189` |
 | [`workspaceView`](#interface-workspaceView) | function | ×3 | ×9 | The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as… | `packages/agent-factory/src/workspace/workspaces.ts:197-203` |
@@ -161,7 +161,7 @@ The state of a workspace no job holds: `conflict` while markers remain, else `op
 export const workspaceCentral
 ```
 
-The workspace's central branch as the shared code of `central/` takes it.
+The workspace's central branch as the shared code of `central-worktree/` takes it.
 
 <a id="interface-requireWorkspaceAction"></a>
 

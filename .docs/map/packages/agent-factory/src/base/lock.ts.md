@@ -60,11 +60,12 @@ Facts:
 - [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
 - [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
-- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
+- [`packages/agent-factory/src/plan/plan-fix-waves.ts`](../plan/plan-fix-waves.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
@@ -85,7 +86,6 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 - [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
-- [`packages/agent-factory/src/workspace/target-moved-runner.ts`](../workspace/target-moved-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-turns.ts`](../workspace/workspace-turns.ts.md)
@@ -96,9 +96,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`withLock`](#interface-withLock) | re-export | ×19 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`unlockFile`](#interface-unlockFile) | re-export | ×13 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`unlockFile`](#interface-unlockFile) | re-export | ×14 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×12 | ×15 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockFile`](#interface-lockFile) | re-export | ×8 | ×8 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockFile`](#interface-lockFile) | re-export | ×9 | ×9 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:23-27` |
 | [`procAlive`](#interface-procAlive) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`procStart`](#interface-procStart) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -113,7 +113,7 @@ Facts:
 
 <a id="interface-unlockFile"></a>
 
-**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×13 files · ×21 uses
+**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×14 files · ×22 uses
 
 <a id="interface-lockHeld"></a>
 
@@ -121,7 +121,7 @@ Facts:
 
 <a id="interface-lockFile"></a>
 
-**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×8 files · ×8 uses
+**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×9 files · ×9 uses
 
 <a id="interface-lockRunner"></a>
 

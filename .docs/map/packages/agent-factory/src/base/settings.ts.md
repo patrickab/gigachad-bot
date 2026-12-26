@@ -54,6 +54,7 @@ Facts:
 - [`packages/agent-factory/src/base/models.ts`](models.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -71,8 +72,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:240-251` |
-| [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:255-261` |
+| [`resolveSettings`](#interface-resolveSettings) | function | ×13 | ×15 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:240-251` |
+| [`roleTier`](#interface-roleTier) | function | ×8 | ×8 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:255-261` |
 | [`agentConfig`](#interface-agentConfig) | function | ×4 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:136-142` |
 | [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no… | `packages/agent-factory/src/base/settings.ts:25` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:70-72` |
@@ -95,7 +96,7 @@ Facts:
 
 <a id="interface-resolveSettings"></a>
 
-**`resolveSettings`** · `packages/agent-factory/src/base/settings.ts:240-251` · function · ×12 files · ×14 uses
+**`resolveSettings`** · `packages/agent-factory/src/base/settings.ts:240-251` · function · ×13 files · ×15 uses
 
 ```ts
 export function resolveSettings(layers: readonly StoredSettings[]): ResolvedSettings
@@ -106,7 +107,7 @@ merge per name over `defaults.yaml`.
 
 <a id="interface-roleTier"></a>
 
-**`roleTier`** · `packages/agent-factory/src/base/settings.ts:255-261` · function · ×7 files · ×7 uses
+**`roleTier`** · `packages/agent-factory/src/base/settings.ts:255-261` · function · ×8 files · ×8 uses
 
 ```ts
 export function roleTier(settings: ModelSettings, role: ModelRole, tier?: Tier): Tier

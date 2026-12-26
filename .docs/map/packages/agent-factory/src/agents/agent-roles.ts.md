@@ -2,7 +2,7 @@
 
 Defines for each agent role its prompt parts and its allowed tools and factory actions.
 
-This is the table behind the factory's role lists: coder, documenter, reviewer, scout, explainer, orchestrator, architect and committer. Launchers read it to compose an agent's first context, and the tool filters read it to decide what a role's model may see; it is the one list of a role's factory tools, from which a thread's tool grant and limit derive. The user's own supervising Pi has a separate tool list here.
+This is the table behind the factory's role lists: coder, documenter, reviewer, scout, explainer, orchestrator, architect, planner and committer. Launchers read it to compose an agent's first context, and the tool filters read it to decide what a role's model may see; it is the one list of a role's factory tools, from which a thread's tool grant and limit derive. The user's own supervising Pi has a separate tool list here.
 
 Consumes:
 - Fixed prompt texts, and the named inputs launchers supply under the headings set here
@@ -17,9 +17,10 @@ Provides:
 Invariants:
 - A role has the `factory` tool exactly when it has at least one action
 - The system prompt of a read-only role with a shell starts with its role file's text and the shell rules, after the configured prompt files
+- Architect, orchestrator and planner get the rules of links between goals in their system prompt: their role files refer to it by heading
 - Every fixed text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
 - The line that points to `map_read` stands only in contexts of roles offered that tool; the reviewer gets the map's index and views without it
-- A role's plan value names the store of the plan it works for
+- A role's plan value names the store of the plan it works for; the planner has none
 
 Facts:
 - A new tool that only names a role's answer has to be listed among the answer tools here, or threads are granted it
@@ -28,6 +29,7 @@ Facts:
 - A coder's or documenter's repository role prompt does not come from this table: the task runner appends it to a thread's system prompt
 - The scout's plan value is separate from the value naming its map store, which its map tools read; the explainer shares the scout's plan value
 - The explainer has neither `report_finding` nor `map_write`: what it finds is its report
+- The planner has no `report_finding`
 - The committer has no shell and no shell rules in its prompt: the diff is in its first message
 - The supervisor's `factory` tool leaves out repair actions that stay callable
 
@@ -67,24 +69,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentRole`](#interface-AgentRole) | type | ×15 | ×27 |  | `packages/agent-factory/src/agents/agent-roles.ts:215` |
-| [`ROLES`](#interface-ROLES) | constant | ×5 | ×8 |  | `packages/agent-factory/src/agents/agent-roles.ts:97-213` |
-| [`ToolRole`](#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:222` |
-| [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×3 | ×6 |  | `packages/agent-factory/src/agents/agent-roles.ts:216` |
-| [`RoleRow`](#interface-RoleRow) | interface | ×2 | ×3 | - `fastSystem`: the system prompt of a fast-lane task, for the roles a task runs as | `packages/agent-factory/src/agents/agent-roles.ts:51-57` |
-| [`roleTools`](#interface-roleTools) | function | ×2 | ×2 | The tools and `factory` actions a role may use. | `packages/agent-factory/src/agents/agent-roles.ts:288-293` |
-| [`CACHE_RETENTION`](#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:296` |
-| [`ContextRole`](#interface-ContextRole) | type | ×1 | ×1 | One launch context: a role, or a role's message kind where its first message differs. | `packages/agent-factory/src/agents/agent-roles.ts:219` |
-| [`PRUNING_TOOLS`](#interface-PRUNING_TOOLS) | constant | ×1 | ×1 | pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short | `packages/agent-factory/src/agents/agent-roles.ts:72` |
-| [`SUPERVISOR_TOOLS`](#interface-SUPERVISOR_TOOLS) | constant | ×1 | ×1 | The user's own pi: it loads the plugin directly, without the visibility filter. The rest is reached by `help {about}`… | `packages/agent-factory/src/agents/agent-roles.ts:229-277` |
-| [`threadServerTools`](#interface-threadServerTools) | function | ×1 | ×2 | The factory tools a thread of `role` is granted from the tool server. | `packages/agent-factory/src/agents/agent-roles.ts:283-285` |
-| [`visibleTools`](#interface-visibleTools) | function | ×1 | ×1 | The subset of `loaded` that the role's model sees; the configured hidden tools never. | `packages/agent-factory/src/agents/agent-roles.ts:305-312` |
-| [`FACTORY_TOOLS`](#interface-FACTORY_TOOLS) | constant | ×0 | ×0 | Every factory tool. | `packages/agent-factory/src/agents/agent-roles.ts:299-302` |
-| [`RoleTools`](#interface-RoleTools) | interface | ×0 | ×0 | - `actions`: the `factory` tool's actions the role may call; literals (`as const`, `satisfies`), which… | `packages/agent-factory/src/agents/agent-roles.ts:40-44` |
+| [`AgentRole`](#interface-AgentRole) | type | ×15 | ×27 |  | `packages/agent-factory/src/agents/agent-roles.ts:242` |
+| [`ROLES`](#interface-ROLES) | constant | ×5 | ×8 |  | `packages/agent-factory/src/agents/agent-roles.ts:109-240` |
+| [`ToolRole`](#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:249` |
+| [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×3 | ×6 |  | `packages/agent-factory/src/agents/agent-roles.ts:243` |
+| [`RoleRow`](#interface-RoleRow) | interface | ×2 | ×3 | - `fastSystem`: the system prompt of a fast-lane task, for the roles a task runs as | `packages/agent-factory/src/agents/agent-roles.ts:53-59` |
+| [`roleTools`](#interface-roleTools) | function | ×2 | ×2 | The tools and `factory` actions a role may use. | `packages/agent-factory/src/agents/agent-roles.ts:322-327` |
+| [`CACHE_RETENTION`](#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:330` |
+| [`ContextRole`](#interface-ContextRole) | type | ×1 | ×1 | One launch context: a role, or a role's message kind where its first message differs. | `packages/agent-factory/src/agents/agent-roles.ts:246` |
+| [`PRUNING_TOOLS`](#interface-PRUNING_TOOLS) | constant | ×1 | ×1 | pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short | `packages/agent-factory/src/agents/agent-roles.ts:74` |
+| [`SUPERVISOR_TOOLS`](#interface-SUPERVISOR_TOOLS) | constant | ×1 | ×1 | The user's own pi: it loads the plugin directly, without the visibility filter. The rest is reached by `help {about}`… | `packages/agent-factory/src/agents/agent-roles.ts:256-311` |
+| [`threadServerTools`](#interface-threadServerTools) | function | ×1 | ×2 | The factory tools a thread of `role` is granted from the tool server. | `packages/agent-factory/src/agents/agent-roles.ts:317-319` |
+| [`visibleTools`](#interface-visibleTools) | function | ×1 | ×1 | The subset of `loaded` that the role's model sees; the configured hidden tools never. | `packages/agent-factory/src/agents/agent-roles.ts:339-346` |
+| [`FACTORY_TOOLS`](#interface-FACTORY_TOOLS) | constant | ×0 | ×0 | Every factory tool. | `packages/agent-factory/src/agents/agent-roles.ts:333-336` |
+| [`RoleTools`](#interface-RoleTools) | interface | ×0 | ×0 | - `actions`: the `factory` tool's actions the role may call; literals (`as const`, `satisfies`), which… | `packages/agent-factory/src/agents/agent-roles.ts:42-46` |
 
 <a id="interface-AgentRole"></a>
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:215` · type · ×15 files · ×27 uses
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:242` · type · ×15 files · ×27 uses
 
 ```ts
 export type AgentRole
@@ -92,7 +94,7 @@ export type AgentRole
 
 <a id="interface-ROLES"></a>
 
-**`ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:97-213` · constant · ×5 files · ×8 uses
+**`ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:109-240` · constant · ×5 files · ×8 uses
 
 ```ts
 export const ROLES
@@ -100,7 +102,7 @@ export const ROLES
 
 <a id="interface-ToolRole"></a>
 
-**`ToolRole`** · `packages/agent-factory/src/agents/agent-roles.ts:222` · type · ×4 files · ×10 uses
+**`ToolRole`** · `packages/agent-factory/src/agents/agent-roles.ts:249` · type · ×4 files · ×10 uses
 
 ```ts
 export type ToolRole
@@ -110,7 +112,7 @@ A role that sees tools: an agent role, or the user's own pi.
 
 <a id="interface-AGENT_ROLES"></a>
 
-**`AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:216` · constant · ×3 files · ×6 uses
+**`AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:243` · constant · ×3 files · ×6 uses
 
 ```ts
 export const AGENT_ROLES
@@ -118,7 +120,7 @@ export const AGENT_ROLES
 
 <a id="interface-RoleRow"></a>
 
-**`RoleRow`** · `packages/agent-factory/src/agents/agent-roles.ts:51-57` · interface · ×2 files · ×3 uses
+**`RoleRow`** · `packages/agent-factory/src/agents/agent-roles.ts:53-59` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface RoleRow
@@ -130,7 +132,7 @@ export interface RoleRow
 
 <a id="interface-roleTools"></a>
 
-**`roleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:288-293` · function · ×2 files · ×2 uses
+**`roleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:322-327` · function · ×2 files · ×2 uses
 
 ```ts
 export function roleTools(role: ToolRole): RoleTools
@@ -140,7 +142,7 @@ The tools and `factory` actions a role may use.
 
 <a id="interface-CACHE_RETENTION"></a>
 
-**`CACHE_RETENTION`** · `packages/agent-factory/src/agents/agent-roles.ts:296` · constant · ×1 files · ×2 uses
+**`CACHE_RETENTION`** · `packages/agent-factory/src/agents/agent-roles.ts:330` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CACHE_RETENTION: "short" | "long"
@@ -150,7 +152,7 @@ The one cache retention of every agent's pi.
 
 <a id="interface-ContextRole"></a>
 
-**`ContextRole`** · `packages/agent-factory/src/agents/agent-roles.ts:219` · type · ×1 files · ×1 uses
+**`ContextRole`** · `packages/agent-factory/src/agents/agent-roles.ts:246` · type · ×1 files · ×1 uses
 
 ```ts
 export type ContextRole
@@ -160,7 +162,7 @@ One launch context: a role, or a role's message kind where its first message dif
 
 <a id="interface-PRUNING_TOOLS"></a>
 
-**`PRUNING_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:72` · constant · ×1 files · ×1 uses
+**`PRUNING_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:74` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PRUNING_TOOLS
@@ -170,7 +172,7 @@ pi-context-prune's tools: only the long-lived orchestrator prunes its context; t
 
 <a id="interface-SUPERVISOR_TOOLS"></a>
 
-**`SUPERVISOR_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:229-277` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:256-311` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_TOOLS
@@ -182,7 +184,7 @@ The `factory` tool leaves out the repair-marked ones (`offeredActions`); they st
 
 <a id="interface-threadServerTools"></a>
 
-**`threadServerTools`** · `packages/agent-factory/src/agents/agent-roles.ts:283-285` · function · ×1 files · ×2 uses
+**`threadServerTools`** · `packages/agent-factory/src/agents/agent-roles.ts:317-319` · function · ×1 files · ×2 uses
 
 ```ts
 export function threadServerTools(role: AgentRole): string[]
@@ -192,7 +194,7 @@ The factory tools a thread of `role` is granted from the tool server.
 
 <a id="interface-visibleTools"></a>
 
-**`visibleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:305-312` · function · ×1 files · ×1 uses
+**`visibleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:339-346` · function · ×1 files · ×1 uses
 
 ```ts
 export function visibleTools(role: AgentRole, loaded: readonly string[]): string[]
@@ -202,7 +204,7 @@ The subset of `loaded` that the role's model sees; the configured hidden tools n
 
 <a id="interface-FACTORY_TOOLS"></a>
 
-**`FACTORY_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:299-302` · constant · ×0 files · ×0 uses
+**`FACTORY_TOOLS`** · `packages/agent-factory/src/agents/agent-roles.ts:333-336` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FACTORY_TOOLS: ReadonlySet<string>
@@ -212,7 +214,7 @@ Every factory tool.
 
 <a id="interface-RoleTools"></a>
 
-**`RoleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:40-44` · interface · ×0 files · ×0 uses
+**`RoleTools`** · `packages/agent-factory/src/agents/agent-roles.ts:42-46` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RoleTools

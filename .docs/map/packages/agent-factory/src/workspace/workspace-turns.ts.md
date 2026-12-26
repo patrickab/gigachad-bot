@@ -39,16 +39,29 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/pi/workspace-session.ts`](../pi/workspace-session.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`workspaceOfRoot`](#interface-workspaceOfRoot) | function | ×2 | ×3 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
 | [`announceSession`](#interface-announceSession) | function | ×1 | ×2 | From now on the sessions working in the workspace announce their turns. | `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` |
 | [`beginTurn`](#interface-beginTurn) | function | ×1 | ×1 | Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed. | `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` |
 | [`endTurn`](#interface-endTurn) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` |
-| [`workspaceOfRoot`](#interface-workspaceOfRoot) | function | ×1 | ×2 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
+
+<a id="interface-workspaceOfRoot"></a>
+
+**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` · function · ×2 files · ×3 uses
+
+```ts
+export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined>
+```
+
+The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none.
+A release cut short after the unpin leaves a record on a slot another workspace then gets: one that has not landed comes
+first, and among those the one the slot is pinned to.
 
 <a id="interface-announceSession"></a>
 
@@ -77,15 +90,3 @@ Marks `session`'s turn as running, once no sync runs; `refused` from the workspa
 ```ts
 export async function endTurn(id: string, session: string): Promise<void>
 ```
-
-<a id="interface-workspaceOfRoot"></a>
-
-**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` · function · ×1 files · ×2 uses
-
-```ts
-export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined>
-```
-
-The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none.
-A release cut short after the unpin leaves a record on a slot another workspace then gets: one that has not landed comes
-first, and among those the one the slot is pinned to.

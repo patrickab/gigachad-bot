@@ -25,8 +25,9 @@ Facts:
 - `plans.start` answers a different shape with and without a plan name
 - A successful call to finish does not mean the plan landed: the answer's optional fields say what it still waits for
 - A wave serving several specifications counts whole in each, so specification costs do not add up to the plan's
-- `plans.get` finds nothing for a plan without a store; for an approved one the error says what it waits for or why its start is refused
+- `plans.get` finds nothing for a plan without a store; for an approved one the error says where its start stands
 - A failed push or hook makes a notice that needs an answer; a successful one is a single line
+- `waitsFor` in the answer of `plans.start` is always null: only processes of an earlier release read it
 
 ## Directory
 
@@ -58,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLANS`](#interface-PLANS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-242` |
+| [`PLANS`](#interface-PLANS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-245` |
 
 <a id="interface-PLANS"></a>
 
-**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-242` · constant · ×1 files · ×1 uses
+**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-245` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PLANS

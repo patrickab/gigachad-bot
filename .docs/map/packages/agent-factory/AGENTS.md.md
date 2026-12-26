@@ -12,19 +12,21 @@ Consumes:
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
 - Which top-level modules every tier may import: src/answers.ts, which imports nothing, and src/detail-text.ts, which imports only that
-- The rule for shared code of central branches: it knows no kind, code outside src/central imports its operations from central.ts alone, and a rule all kinds share is tested in kinds.test.ts only
+- The rule for shared code of central branches: it knows no kind, code outside src/central-worktree imports its operations from central.ts alone, and a rule all kinds share is tested in kinds.test.ts only
+- The separation of the pure link rules in src/wave-graph from src/central-worktree: neither imports the other, and wave-graph imports nothing else of the package but base/util.ts and answers.ts
+- Where the graph of waves is written, where authors' rights and the caller's identity are decided, and the one home of the prompt on links
 - The procedure for a stored-format change: a one-time script that a release promotion runs once
 - The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
 - The interfaces through which one release (the factory's code as one landed commit) starts work in another, and the rule to change them additively
 - The test policy: few tests, through the surface users rely on, faking only boundaries the factory does not own
 
 Invariants:
-- Its rule that a branch gets nothing but one rebased commit gated on exactly that tree has exceptions in the code: a workspace landing with `skipGates` runs no gate, a plan's landing keeps all commits and merges a moved target in, and the rendered map and changelog join a landing after its gates
+- What lands on a target holds the target's tip and passed the gates on exactly that tree (a task's or chat's one commit, a wave's or plan's merge commit); only `workspaces.land` with `skipGates` lands ungated, and the rendered map and changelog join a landing after its gates
 - Whoever approves a change did not write it
 - The import order written here agrees with the tier table that `src/area-order.test.ts` enforces
 
 Facts:
-- The import order test does not check that code outside src/central imports only central.ts
+- The import order test does not check that code outside src/central-worktree imports only central.ts
 - New runners start from the promoted release, not from landed code, so a reader of the previous release must still read what the new one writes, or rollback is lost
 - After a rollback a newer chat calls an older release, so the interfaces between releases must hold in both directions
 - The factory reads the release a wave runs on from its runner's command line, which also protects that release from deletion: spawning the runner through the `current` link would lose both

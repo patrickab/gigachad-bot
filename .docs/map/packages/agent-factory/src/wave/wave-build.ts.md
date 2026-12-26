@@ -6,7 +6,7 @@ A wave is a group of coding tasks that share one branch; its orchestrator is the
 
 Consumes:
 - The wave's folded log and its tasks' live states, read anew at each look
-- The plan's document, handed down by the runner entry because views/ lies above wave
+- The index of the waves around this one, handed down by the runner entry because views/ lies above wave; when it cannot be read the orchestrating wave blocks, `infra`
 - The gate proof of the wave's base: no task starts before it passed
 - The repository's factory settings, which say whether it keeps a changelog
 
@@ -51,14 +51,17 @@ Facts:
 - [`packages/agent-factory/src/task/output-limits.ts`](../task/output-limits.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
+- [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-process.ts`](wave-process.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-sync.ts`](wave-sync.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-start.ts`](wave-task-start.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-tasks.ts`](wave-tasks.ts.md)
@@ -72,27 +75,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:54-97` |
-| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:343` |
-| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:393-405` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:381-386` |
-| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:306-322` |
+| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:63-107` |
+| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:374` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:424-436` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:412-417` |
+| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:337-353` |
 
 <a id="interface-build"></a>
 
-**`build`** · `packages/agent-factory/src/wave/wave-build.ts:54-97` · function · ×1 files · ×1 uses
+**`build`** · `packages/agent-factory/src/wave/wave-build.ts:63-107` · function · ×1 files · ×1 uses
 
 ```ts
-export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf): Promise<Next>
+export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], surroundingsOf: SurroundingsOf): Promise<Next>
 ```
 
 One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves
 it to `building`); tasks that can never start while nothing else runs make the runner rest (the stage's detail names
 them, once); an orchestrating wave that awaits the supervisor's answer rests until `waves.message` answers it.
+`upstreams`: the wave's (`waveUpstreams`), read for this look.
 
 <a id="interface-findingLine"></a>
 
-**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:343` · constant · ×1 files · ×1 uses
+**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:374` · constant · ×1 files · ×1 uses
 
 ```ts
 export const findingLine
@@ -100,7 +104,7 @@ export const findingLine
 
 <a id="interface-recordChangelog"></a>
 
-**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:393-405` · function · ×1 files · ×1 uses
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:424-436` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void>
@@ -112,7 +116,7 @@ Has the orchestrator write the changelog entry of its reviewed wave, once: a fai
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:381-386` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:412-417` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string): Promise<void>
@@ -125,7 +129,7 @@ once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A
 
 <a id="interface-relayReason"></a>
 
-**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:306-322` · function · ×0 files · ×0 uses
+**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:337-353` · function · ×0 files · ×0 uses
 
 ```ts
 export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): string | null

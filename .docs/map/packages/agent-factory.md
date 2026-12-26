@@ -28,12 +28,13 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
+| [`.docs/`](agent-factory/.docs.md)                | Hand-written explanation of how plans, goals and waves work together in the agent factory. |
 | [`roles/`](agent-factory/roles.md)                | Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with. |
 | [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers, costs, measurements, a trial with real models, moving data. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |
-| [`README.md`](agent-factory/README.md.md)         | Explains what the agent factory is: its concepts, lifecycles, repository settings, installation and stored state. |
+| [`README.md`](agent-factory/README.md.md)         | Explains what the agent factory is: its concepts, single tasks, repository settings, installation and stored state. |
 | [`VIEWS.md`](agent-factory/VIEWS.md.md)           | Specifies how factory events and progress are shown: to programs as JSON, to agents as text, to people as cards. |
 | [`bunfig.toml`](agent-factory/bunfig.toml.md)     | Configures the Bun test runner to load the factory's shared test setup before every test file. |
 | [`defaults.yaml`](agent-factory/defaults.yaml.md) | Sets the default AI model of each tier, and the tier each factory agent role runs on. |

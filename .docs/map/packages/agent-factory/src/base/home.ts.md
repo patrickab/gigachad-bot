@@ -28,17 +28,20 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
-- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notified.ts`](../notify/notified.ts.md)
+- [`packages/agent-factory/src/notify/plan-messages.ts`](../notify/plan-messages.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
+- [`packages/agent-factory/src/plan/plan-fix-waves.ts`](../plan/plan-fix-waves.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
@@ -59,7 +62,6 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/wave/stand-in-runners-test-kit.ts`](../wave/stand-in-runners-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
-- [`packages/agent-factory/src/workspace/target-moved-runner.ts`](../workspace/target-moved-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
@@ -68,17 +70,17 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×42 | ×49 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`factoryHome`](#interface-factoryHome) | function | ×44 | ×51 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
 | [`waveLockPath`](#interface-waveLockPath) | function | ×6 | ×12 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
-| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:59-64` |
+| [`repoDirName`](#interface-repoDirName) | function | ×4 | ×4 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
 | [`registerRepo`](#interface-registerRepo) | function | ×3 | ×3 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:54-56` |
 | [`wavesDir`](#interface-wavesDir) | function | ×3 | ×16 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/home.ts:30-32` |
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×42 files · ×49 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×44 files · ×51 uses
 
 ```ts
 export function factoryHome(): string
@@ -107,16 +109,6 @@ export function releasesDir(): string
 
 The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run.
 
-<a id="interface-repoDirName"></a>
-
-**`repoDirName`** · `packages/agent-factory/src/base/home.ts:40-42` · function · ×5 files · ×5 uses
-
-```ts
-export function repoDirName(repo: string): string
-```
-
-Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
-
 <a id="interface-registeredRepos"></a>
 
 **`registeredRepos`** · `packages/agent-factory/src/base/home.ts:59-64` · function · ×4 files · ×7 uses
@@ -126,6 +118,16 @@ export async function registeredRepos(): Promise<string[]>
 ```
 
 The registered repositories, sorted.
+
+<a id="interface-repoDirName"></a>
+
+**`repoDirName`** · `packages/agent-factory/src/base/home.ts:40-42` · function · ×4 files · ×4 uses
+
+```ts
+export function repoDirName(repo: string): string
+```
+
+Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
 
 <a id="interface-registerRepo"></a>
 

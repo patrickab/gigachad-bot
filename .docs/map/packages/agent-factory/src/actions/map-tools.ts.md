@@ -33,7 +33,7 @@ The map tools of every agent over the `repo-map` package: `map_read` and `map_wr
 | [`MapToolName`](#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:51` |
 | [`SUPERVISOR_MAP_READ`](#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:331` |
 | [`mapLocation`](#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:62-64` |
-| [`mapToolContext`](#interface-mapToolContext) | function | ×1 | ×2 | The map context of the repository `cwd` is a checkout of, at `commit`. | `packages/agent-factory/src/actions/map-tools.ts:67-69` |
+| [`mapToolContext`](#interface-mapToolContext) | function | ×1 | ×3 | The map context of the repository `cwd` is a checkout of, at `commit`. | `packages/agent-factory/src/actions/map-tools.ts:67-69` |
 | [`MAP_TOOLS`](#interface-MAP_TOOLS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/map-tools.ts:50` |
 | [`MapAgent`](#interface-MapAgent) | type | ×0 | ×0 | Who calls the map tools: its role, the author its writes name, its plan (null: none) and pi session. | `packages/agent-factory/src/actions/map-tools.ts:54` |
 | [`MapLocation`](#interface-MapLocation) | type | ×0 | ×0 | The map's store, a checkout of its repository and the commit pages are read at and writes checked against. | `packages/agent-factory/src/actions/map-tools.ts:57` |
@@ -104,7 +104,7 @@ export async function mapLocation(cwd: string, commit: string): Promise<MapLocat
 
 <a id="interface-mapToolContext"></a>
 
-**`mapToolContext`** · `packages/agent-factory/src/actions/map-tools.ts:67-69` · function · ×1 files · ×2 uses
+**`mapToolContext`** · `packages/agent-factory/src/actions/map-tools.ts:67-69` · function · ×1 files · ×3 uses
 
 ```ts
 export async function mapToolContext(cwd: string, commit: string, agent: MapAgent): Promise<MapToolContext>

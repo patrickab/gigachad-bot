@@ -11,13 +11,14 @@ Consumes:
 
 Provides:
 - A task that waits for unmerged tasks that passed (their own review, or their round when they have none) starts on a commit stacking their changes; every other one but a conflict task on the wave branch's tip
-- A conflict task starts on the wave's change merged onto the moved target with the conflict markers left in
+- A conflict task starts on the wave's branch with the conflicting commit merged in and the conflict markers left; the wave's branch stays
 
 Invariants:
 - Only the wave's runner may call it, holding the runner's lock: that is what keeps a task from starting twice
-- Launches are prepared one after another, since a conflict task moves the wave's branch and must not race a worktree branching off it; only the launches run in parallel
+- Launches are prepared one after another, since a conflict task of an earlier release moves the wave's branch and must not race a worktree branching off it; only the launches run in parallel
 - The stack commit is made before the launch event is recorded: that event makes tasks.cancel and tasks.update refuse the task while a runner lives
 - Queued messages are marked delivered before they are sent: none is sent twice, but the rest are lost if a delivery throws
+- While a conflict of the wave is open only its own task starts; a task a dead runner launched is still adopted
 
 Facts:
 - Tasks start while the wave is building or orchestrating, although the function's comment names building only
@@ -54,11 +55,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-116` |
+| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:37-114` |
 
 <a id="interface-startWaveTasks"></a>
 
-**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-116` · function · ×1 files · ×1 uses
+**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:37-114` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]>
@@ -72,6 +73,5 @@ died between the launch and its `task` event) has it adopted instead of a second
 Nothing starts unless the wave is `building`. The launches run together; resolves with the started keys, or, once all
 ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
 `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.
-A conflict task (`conflictTask`) starts on the wave's central branch moved to the target's tip it
-recorded, its task branch on a commit of the wave's change merged onto that tip with the markers left (`markersCommit`),
-its change taken against that tip.
+A conflict task (`conflictTask`) starts on the merge of its conflict with the markers left (`conflictStart`); the
+wave's central branch stays, but for a conflict an earlier release recorded.

@@ -45,6 +45,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-gates.ts`](../actions/actions-gates.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
 - [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
@@ -57,18 +58,20 @@ Facts:
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
 - [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
-- [`packages/agent-factory/src/central/fork.ts`](../central/fork.ts.md)
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
-- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central-worktree/fork.ts`](../central-worktree/fork.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/link-changes.ts`](../plan/link-changes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
@@ -104,6 +107,7 @@ Facts:
 - [`packages/agent-factory/src/wave/role-figures.ts`](../wave/role-figures.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](../wave/wave-fixes.ts.md)
+- [`packages/agent-factory/src/wave/wave-links.ts`](../wave/wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-process.ts`](../wave/wave-process.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](../wave/wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](../wave/wave-retry.ts.md)
@@ -121,11 +125,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×55 | ×273 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
-| [`Exec`](#interface-Exec) | type | ×20 | ×101 |  | `packages/agent-factory/src/base/run.ts:87` |
+| [`runCommand`](#interface-runCommand) | constant | ×59 | ×292 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`Exec`](#interface-Exec) | type | ×20 | ×106 |  | `packages/agent-factory/src/base/run.ts:87` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:101-104` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×12 |  | `packages/agent-factory/src/base/run.ts:71-85` |
-| [`isSandboxCall`](#interface-isSandboxCall) | function | ×5 | ×7 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
+| [`isSandboxCall`](#interface-isSandboxCall) | function | ×6 | ×8 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:196-226` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:92-94` |
 | [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:48-51` |
@@ -139,7 +143,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×55 files · ×273 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×59 files · ×292 uses
 
 ```ts
 export const runCommand: Exec
@@ -149,7 +153,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×20 files · ×101 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×20 files · ×106 uses
 
 ```ts
 export type Exec
@@ -175,7 +179,7 @@ export interface CommandResult
 
 <a id="interface-isSandboxCall"></a>
 
-**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:35-37` · function · ×5 files · ×7 uses
+**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:35-37` · function · ×6 files · ×8 uses
 
 ```ts
 export function isSandboxCall(): boolean

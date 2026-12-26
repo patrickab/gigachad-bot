@@ -117,9 +117,9 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×19 | ×67 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×20 | ×71 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×19 | ×67 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×57 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×18 | ×63 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:266-268` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×15 | ×91 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
@@ -192,6 +192,8 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`TopicNode`](domain/memory.ts.md#interface-TopicNode) | type | ×4 | ×10 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:34` |
 | [`canvasEntityId`](domain/canvasDocument.ts.md#interface-canvasEntityId) | function | ×4 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:154-156` |
+| [`centre`](domain/edgeBend.ts.md#interface-centre) | constant | ×4 | ×4 |  | `src/frontend/lib/domain/edgeBend.ts:12` |
+| [`centre`](domain/edgeBend.ts.md#interface-centre) | re-export | ×4 | ×4 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`isTurnInProgress`](domain/threads.ts.md#interface-isTurnInProgress) | constant | ×4 | ×4 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:129` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:312-315` |
 | [`opensInWorkbench`](domain/workbench.ts.md#interface-opensInWorkbench) | function | ×4 | ×5 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
@@ -214,6 +216,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`NoticeAction`](domain/threads.ts.md#interface-NoticeAction) | type | ×3 | ×2 |  | `src/frontend/lib/domain/threads.ts:45` |
 | [`PiCatalog`](domain/types.ts.md#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:181` |
 | [`ProviderUsageReport`](domain/types.ts.md#interface-ProviderUsageReport) | type | ×3 | ×5 |  | `src/frontend/lib/domain/types.ts:185` |
+| [`RIGHTWARD_ROUTING`](domain/edgeRouting.ts.md#interface-RIGHTWARD_ROUTING) | constant | ×3 | ×3 | Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these. | `src/frontend/lib/domain/edgeRouting.ts:47` |
 | [`SKILL_CALL`](domain/threads.ts.md#interface-SKILL_CALL) | constant | ×3 | ×3 | A text opening with a skill call, `$&lt;name>`; whether a skill has that name is for the library or the session to say. | `src/frontend/lib/domain/threads.ts:249` |
 | [`ShortenedOutput`](domain/threads.ts.md#interface-ShortenedOutput) | interface | ×3 | ×3 | Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. | `src/frontend/lib/domain/threads.ts:140-144` |
 | [`SkillSummary`](domain/threads.ts.md#interface-SkillSummary) | type | ×3 | ×2 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:258` |
@@ -228,8 +231,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×3 | ×14 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`ViewportSize`](domain/viewport.ts.md#interface-ViewportSize) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
 | [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:273` |
-| [`centre`](domain/edgeBend.ts.md#interface-centre) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/edgeBend.ts:12` |
-| [`centre`](domain/edgeBend.ts.md#interface-centre) | re-export | ×3 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`compactStateLabel`](domain/factory.ts.md#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:105-107` |
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:150-152` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
@@ -278,7 +279,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`PiView`](domain/types.ts.md#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:194-196` |
 | [`ProjectData`](domain/projects.ts.md#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:22` |
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:187` |
-| [`RIGHTWARD_ROUTING`](domain/edgeRouting.ts.md#interface-RIGHTWARD_ROUTING) | constant | ×2 | ×2 | Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these. | `src/frontend/lib/domain/edgeRouting.ts:47` |
+| [`Routes`](domain/edgeRouting.ts.md#interface-Routes) | type | ×2 | ×6 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:57` |
 | [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:358` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
 | [`ToolNotice`](domain/threads.ts.md#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:74-80` |
@@ -372,7 +373,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`RouteEnds`](domain/edgeRouting.ts.md#interface-RouteEnds) | interface | ×1 | ×1 | Two cards a route joins. | `src/frontend/lib/domain/edgeRouting.ts:122` |
 | [`RouteInput`](domain/edgeRouting.ts.md#interface-RouteInput) | interface | ×1 | ×2 | What to route: every connection around every card, all in one go. | `src/frontend/lib/domain/edgeRouting.ts:50-54` |
 | [`RouterName`](domain/edgeRouting.ts.md#interface-RouterName) | type | ×1 | ×2 | "settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram. | `src/frontend/lib/domain/edgeRouting.ts:60` |
-| [`Routes`](domain/edgeRouting.ts.md#interface-Routes) | type | ×1 | ×4 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:57` |
 | [`RunningKernel`](domain/jupyter.ts.md#interface-RunningKernel) | type | ×1 | ×1 | The kernel the backend runs for one notebook path. | `src/frontend/lib/domain/jupyter.ts:14` |
 | [`SandboxOutputRecord`](domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:138-143` |
 | [`SandboxToolResultRecord`](domain/types.ts.md#interface-SandboxToolResultRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:145-150` |
@@ -443,11 +443,15 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×19 files · ×67 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×20 files · ×71 uses
 
 ```ts
 export interface Point
 ```
+
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×19 files · ×67 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:236` · type · ×19 files · ×57 uses
 
@@ -459,10 +463,6 @@ A thread as lists and headers show it; `role` is null or absent for a plain codi
 `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
 thread's work under it. `isSupervisor`: it started a factory wave.
 `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
-
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×63 uses
-
-Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 
 **`formatCost`** · `src/frontend/lib/domain/factory.ts:266-268` · function · ×16 files · ×25 uses
 
@@ -1001,6 +1001,16 @@ export type TurnId
 export function canvasEntityId(): string
 ```
 
+**`centre`** · `src/frontend/lib/domain/edgeBend.ts:12` · constant · ×4 files · ×4 uses
+
+```ts
+export const centre
+```
+
+**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×4 files · ×4 uses
+
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-centre)
+
 **`isTurnInProgress`** · `src/frontend/lib/domain/threads.ts:129` · constant · ×4 files · ×4 uses
 
 ```ts
@@ -1156,6 +1166,14 @@ export type PiCatalog
 export type ProviderUsageReport
 ```
 
+**`RIGHTWARD_ROUTING`** · `src/frontend/lib/domain/edgeRouting.ts:47` · constant · ×3 files · ×3 uses
+
+```ts
+export const RIGHTWARD_ROUTING: RoutingStyle
+```
+
+Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these.
+
 **`SKILL_CALL`** · `src/frontend/lib/domain/threads.ts:249` · constant · ×3 files · ×3 uses
 
 ```ts
@@ -1266,16 +1284,6 @@ export type WorkspacePreview
 
 A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window.
 
-**`centre`** · `src/frontend/lib/domain/edgeBend.ts:12` · constant · ×3 files · ×3 uses
-
-```ts
-export const centre
-```
-
-**`centre`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-centre)
-
 **`compactStateLabel`** · `src/frontend/lib/domain/factory.ts:105-107` · function · ×3 files · ×4 uses
 
 ```ts
@@ -1349,12 +1357,12 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object>
 ```
 
 The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids) links
-records, only a plan's `after` orders plans. Extends the record names so a record the factory adds fails the type check until it is named here.
+records, only links between specifications order plans. Extends the record names so a record the factory adds fails the type check until it is named here.
 
 - decision: answers the questions its `from` names
-- plan: `factory_plans` non-empty once the plan started; `after` one line per plan it waits for (contract plan-links);
-  write it, but read links from `Brainstorm.work`
-- specification: `repo` empty = the brainstorm's repo
+- plan: `factory_plans` non-empty once the plan started; its `after` is a leftover of older factories
+- specification: `repo` empty = the brainstorm's repo; the factory's `after` lines name the specifications it waits
+  for, read them as links from `Brainstorm.work`
 
 **`BrainstormGraphTokens`** · `src/frontend/lib/domain/brainstorm.ts:70` · type · ×2 files · ×2 uses
 
@@ -1632,13 +1640,13 @@ export type ProjectData
 export type PromptMeta
 ```
 
-**`RIGHTWARD_ROUTING`** · `src/frontend/lib/domain/edgeRouting.ts:47` · constant · ×2 files · ×2 uses
+**`Routes`** · `src/frontend/lib/domain/edgeRouting.ts:57` · type · ×2 files · ×6 uses
 
 ```ts
-export const RIGHTWARD_ROUTING: RoutingStyle
+export type Routes
 ```
 
-Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these.
+Routes by connection id; a connection that cannot be routed is missing.
 
 **`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:358` · constant · ×2 files · ×2 uses
 
@@ -2337,14 +2345,6 @@ export type RouterName
 ```
 
 "settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram.
-
-**`Routes`** · `src/frontend/lib/domain/edgeRouting.ts:57` · type · ×1 files · ×4 uses
-
-```ts
-export type Routes
-```
-
-Routes by connection id; a connection that cannot be routed is missing.
 
 **`RunningKernel`** · `src/frontend/lib/domain/jupyter.ts:14` · type · ×1 files · ×1 uses
 

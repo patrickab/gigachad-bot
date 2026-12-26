@@ -38,6 +38,7 @@ Facts:
 - The final review covers only done tasks: a cancelled task's request must not be demanded
 - Task reviews start no preview; only the final review of a user-visible change runs the wave's UI checks
 - A review that failed without a verdict stays in the log, but no later review builds on it and no later prompt, the final review's included, names it
+- The final review's diff is handed in and holds the wave's own change only; the prompt tells the reviewer that what came from the target or the waves before it is left out
 
 ## Directory
 
@@ -58,7 +59,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
@@ -142,7 +143,7 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
 
 The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
 on how all tasks fit together, the wave's whole change at `commit`
-(`diff`, against the target) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
+(`diff`, without what its target and the waves it comes after brought) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
 its change is user-visible. Null when cut short.
 
 <a id="interface-DueReview"></a>

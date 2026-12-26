@@ -43,7 +43,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -61,7 +61,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`catchUp`](#interface-catchUp) | function | ×2 | ×2 | Starts the sync of a workspace that came to rest behind its target: a move while it was busy passed it by. | `packages/agent-factory/src/workspace/workspace-sync.ts:68-71` |
-| [`syncAtStep`](#interface-syncAtStep) | function | ×1 | ×1 | The sync between two steps of `session`'s running turn; what its agent must read of it, null when nothing. Left alone… | `packages/agent-factory/src/workspace/workspace-sync.ts:86-100` |
+| [`syncAtStep`](#interface-syncAtStep) | function | ×1 | ×1 | The sync between two steps of `session`'s running turn; what its agent must read of it, null when nothing. Left alone… | `packages/agent-factory/src/workspace/workspace-sync.ts:87-101` |
 | [`syncWorkspace`](#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:50-59` |
 | [`syncedWorkspaces`](#interface-syncedWorkspaces) | constant | ×1 | ×1 | The hooks of the workspaces; whether an agent works in one now is only known under its record's lock. | `packages/agent-factory/src/workspace/workspace-sync.ts:34-37` |
 | [`StepSync`](#interface-StepSync) | interface | ×0 | ×0 | What a sync between two steps tells the agent; a conflict must be resolved, the rest is for information. | `packages/agent-factory/src/workspace/workspace-sync.ts:45-48` |
@@ -78,7 +78,7 @@ Starts the sync of a workspace that came to rest behind its target: a move while
 
 <a id="interface-syncAtStep"></a>
 
-**`syncAtStep`** · `packages/agent-factory/src/workspace/workspace-sync.ts:86-100` · function · ×1 files · ×1 uses
+**`syncAtStep`** · `packages/agent-factory/src/workspace/workspace-sync.ts:87-101` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncAtStep(id: string, session: string, env: RunnerEnv): Promise<StepSync | null>

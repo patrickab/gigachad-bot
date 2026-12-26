@@ -16,14 +16,12 @@ Provides:
 - A repository's committed finding categories, undefined when it sets none
 - The verdict which changed paths are protected
 - Running of the `after_create` hooks in a new worktree, stopping at the first failure or timeout
-- The tree of a conflicting merge with `factory.yaml` whole from one side, for commits that hold conflict markers
 
 Invariants:
 - An unknown top-level, `hooks` or `review_preview` key is an error, so a misspelt gate key never passes unnoticed
 - Rendered map files are protected whatever globs the repository sets
 - `merge_gates` falls back to `gates` only when the key is absent; an explicit empty list or `null` means no merge gates
 - `null` stands for a key's default where it has one; `review_preview`, `app_slots` and `categories_findings` refuse `null`
-- A commit with conflict markers must take its tree from here: markers in `factory.yaml` make every reader of the file refuse it
 - Working trees and other branches never supply settings or finding categories, only the default branch's tip
 
 Facts:
@@ -51,13 +49,14 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
-- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
@@ -84,12 +83,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:253-263` |
+| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:243-253` |
 | [`FactoryConfig`](#interface-FactoryConfig) | interface | ×10 | ×20 |  | `packages/agent-factory/src/base/config.ts:31-75` |
-| [`loadSettings`](#interface-loadSettings) | function | ×8 | ×8 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:301-303` |
+| [`loadSettings`](#interface-loadSettings) | function | ×9 | ×9 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:291-293` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:95-97` |
-| [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×2 | ×11 |  | `packages/agent-factory/src/base/config.ts:240` |
-| [`mergedTreeWithConfigOf`](#interface-mergedTreeWithConfigOf) | function | ×2 | ×4 | The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a… | `packages/agent-factory/src/base/config.ts:247-250` |
 | [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×2 | ×2 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:207-215` |
 | [`pathsMatching`](#interface-pathsMatching) | function | ×2 | ×2 | The paths of `paths` that one of `globs` matches. | `packages/agent-factory/src/base/config.ts:218-221` |
 | [`protectedPaths`](#interface-protectedPaths) | function | ×2 | ×2 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:224-227` |
@@ -97,16 +94,16 @@ Facts:
 | [`AppSlots`](#interface-AppSlots) | interface | ×1 | ×2 | `command`: the pool's argv, its action and options appended; `apps`: each app's name and description. | `packages/agent-factory/src/base/config.ts:78-81` |
 | [`ReviewPreview`](#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:83-88` |
 | [`TaskFiles`](#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:234-238` |
-| [`committedFindingCategories`](#interface-committedFindingCategories) | function | ×1 | ×1 | The `categories_findings` of the committed `factory.yaml` (`committedConfig`); undefined when not set. | `packages/agent-factory/src/base/config.ts:296-298` |
-| [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section. | `packages/agent-factory/src/base/config.ts:287-293` |
-| [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/config.ts:266` |
+| [`committedFindingCategories`](#interface-committedFindingCategories) | function | ×1 | ×1 | The `categories_findings` of the committed `factory.yaml` (`committedConfig`); undefined when not set. | `packages/agent-factory/src/base/config.ts:286-288` |
+| [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section. | `packages/agent-factory/src/base/config.ts:277-283` |
+| [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/config.ts:256` |
 | [`DEFAULT_PROTECTED`](#interface-DEFAULT_PROTECTED) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/config.ts:92` |
 | [`parseFactoryConfig`](#interface-parseFactoryConfig) | function | ×0 | ×0 | `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. | `packages/agent-factory/src/base/config.ts:191-204` |
 | [`rolePromptText`](#interface-rolePromptText) | function | ×0 | ×0 | A role file's prompt: its text without a leading YAML frontmatter block. | `packages/agent-factory/src/base/config.ts:230-232` |
 
 <a id="interface-loadTaskFiles"></a>
 
-**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:253-263` · function · ×13 files · ×20 uses
+**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:243-253` · function · ×13 files · ×20 uses
 
 ```ts
 export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles>
@@ -124,7 +121,7 @@ export interface FactoryConfig
 
 <a id="interface-loadSettings"></a>
 
-**`loadSettings`** · `packages/agent-factory/src/base/config.ts:301-303` · function · ×8 files · ×8 uses
+**`loadSettings`** · `packages/agent-factory/src/base/config.ts:291-293` · function · ×9 files · ×9 uses
 
 ```ts
 export async function loadSettings(repo: string): Promise<StoredSettings>
@@ -141,25 +138,6 @@ export function hookTimeoutMs(): number
 ```
 
 The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests.
-
-<a id="interface-CONFIG_PATH"></a>
-
-**`CONFIG_PATH`** · `packages/agent-factory/src/base/config.ts:240` · constant · ×2 files · ×11 uses
-
-```ts
-export const CONFIG_PATH
-```
-
-<a id="interface-mergedTreeWithConfigOf"></a>
-
-**`mergedTreeWithConfigOf`** · `packages/agent-factory/src/base/config.ts:247-250` · function · ×2 files · ×4 uses
-
-```ts
-export async function mergedTreeWithConfigOf(exec: Exec, repo: string, merged: { tree: string; conflicts: string[] }, side: string): Promise<string>
-```
-
-The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a commit)
-holds it, absent when `side` has none; every other file keeps its markers.
 
 <a id="interface-parseFactoryYaml"></a>
 
@@ -229,7 +207,7 @@ export interface TaskFiles
 
 <a id="interface-committedFindingCategories"></a>
 
-**`committedFindingCategories`** · `packages/agent-factory/src/base/config.ts:296-298` · function · ×1 files · ×1 uses
+**`committedFindingCategories`** · `packages/agent-factory/src/base/config.ts:286-288` · function · ×1 files · ×1 uses
 
 ```ts
 export async function committedFindingCategories(repo: string): Promise<FindingCategories | undefined>
@@ -239,7 +217,7 @@ The `categories_findings` of the committed `factory.yaml` (`committedConfig`); u
 
 <a id="interface-committedSettings"></a>
 
-**`committedSettings`** · `packages/agent-factory/src/base/config.ts:287-293` · function · ×1 files · ×1 uses
+**`committedSettings`** · `packages/agent-factory/src/base/config.ts:277-283` · function · ×1 files · ×1 uses
 
 ```ts
 export async function committedSettings(repo: string): Promise<CommittedSettings>
@@ -249,7 +227,7 @@ The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}`
 
 <a id="interface-CommittedSettings"></a>
 
-**`CommittedSettings`** · `packages/agent-factory/src/base/config.ts:266` · type · ×0 files · ×0 uses
+**`CommittedSettings`** · `packages/agent-factory/src/base/config.ts:256` · type · ×0 files · ×0 uses
 
 ```ts
 export type CommittedSettings

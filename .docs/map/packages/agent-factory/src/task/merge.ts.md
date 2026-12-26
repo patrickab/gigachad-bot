@@ -12,7 +12,7 @@ Consumes:
 
 Provides:
 - A merge outcome that never throws: merged, failed, conflict, gate failed, dirty, stale notes or conflict markers
-- A caller states what lands (committed worktree, squashed branch, kept commits) and which gates it passes (full suite, a change's own, none)
+- A caller states what lands (the committed worktree as one commit, or a merge commit of the branch) and which gates it passes (full suite, a change's own, none)
 - Notice of the irreversible step right before it, so a resume can tell whether it happened
 - One merge fact per landed task, with changed lines per file
 - Changelog entries of a landing on the repository's default branch, in its log and, where configured, in `CHANGELOG.md`
@@ -22,6 +22,9 @@ Invariants:
 - The batch key is `JSON.stringify([gates, isTaskGates, isOwnTestsOnly])` with two booleans: older factory releases share the queue, and another text never shares a run with them
 - A merge of a folder that links checkouts of other repositories never shares a gate run
 - Only a landing with gates `none` skips the queue; an empty gate list of another kind still waits for its turn
+- A wave or plan lands as a merge commit of the target's tip it was gated on and the branch's last commit, also when no file differs: whoever builds on it waits for a target that holds that commit
+- A conflict task's commit has the target's tip and the commit it merges in as parents, also when no file differs; the second is set after the gates, since the squash and rebase before them would drop it
+- Stale notes and the change's gates (`FACTORY_BASE`, `FACTORY_CHANGED`) judge a conflict task against its base with the markers, so what the conflicting commit brought never counts as its change
 
 Facts:
 - The package calls `refreshTarget` only after the gates, so each attempt's preparation calls it too
@@ -33,6 +36,9 @@ Facts:
 - A failed map or changelog render does not stop the landing
 - The changelog log is written after the move: a process that dies in between leaves the entry out of the log
 - Changelog entries of a landing on any branch but the default one are dropped here
+- A branch that lands as a merge commit is judged against the target's tip it holds, also when it started on a stack commit of an earlier release
+- Leftover conflict markers of a conflict task are looked for against the target commit its branch holds: its own base holds the markers it started on
+- A conflict task whose commit the target holds already lands as an ordinary one-commit change: so ends a conflict an earlier release recorded
 
 ## Directory
 
@@ -59,7 +65,7 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
@@ -70,18 +76,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MergeResult`](#interface-MergeResult) | type | ×3 | ×3 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:114-121` |
-| [`FailedGateRun`](#interface-FailedGateRun) | type | ×2 | ×2 | The gate run of a failed merge gate: its `failing` step is set. | `packages/agent-factory/src/task/merge.ts:101` |
-| [`MergeOutcome`](#interface-MergeOutcome) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:123-126` |
-| [`mergeTask`](#interface-mergeTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:366-373` |
-| [`GateRequirement`](#interface-GateRequirement) | type | ×1 | ×1 | The gates a merge passes in the queue. | `packages/agent-factory/src/task/merge.ts:58-67` |
-| [`MergeRecord`](#interface-MergeRecord) | type | ×1 | ×2 | Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan… | `packages/agent-factory/src/task/merge.ts:43` |
-| [`WhatLands`](#interface-WhatLands) | type | ×1 | ×1 | What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one… | `packages/agent-factory/src/task/merge.ts:49-55` |
-| [`MergeInput`](#interface-MergeInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/merge.ts:69-98` |
+| [`MergeResult`](#interface-MergeResult) | type | ×3 | ×3 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:118-125` |
+| [`FailedGateRun`](#interface-FailedGateRun) | type | ×2 | ×2 | The gate run of a failed merge gate: its `failing` step is set. | `packages/agent-factory/src/task/merge.ts:105` |
+| [`MergeOutcome`](#interface-MergeOutcome) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:127-130` |
+| [`mergeTask`](#interface-mergeTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:393-400` |
+| [`GateRequirement`](#interface-GateRequirement) | type | ×1 | ×1 | The gates a merge passes in the queue. | `packages/agent-factory/src/task/merge.ts:62-71` |
+| [`MergeRecord`](#interface-MergeRecord) | type | ×1 | ×2 | Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan… | `packages/agent-factory/src/task/merge.ts:46` |
+| [`WhatLands`](#interface-WhatLands) | type | ×1 | ×1 | What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one… | `packages/agent-factory/src/task/merge.ts:52-59` |
+| [`MergeInput`](#interface-MergeInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/merge.ts:73-102` |
 
 <a id="interface-MergeResult"></a>
 
-**`MergeResult`** · `packages/agent-factory/src/task/merge.ts:114-121` · type · ×3 files · ×3 uses
+**`MergeResult`** · `packages/agent-factory/src/task/merge.ts:118-125` · type · ×3 files · ×3 uses
 
 ```ts
 export type MergeResult
@@ -99,7 +105,7 @@ change's added lines hold a merge's conflict markers in `files`.
 
 <a id="interface-FailedGateRun"></a>
 
-**`FailedGateRun`** · `packages/agent-factory/src/task/merge.ts:101` · type · ×2 files · ×2 uses
+**`FailedGateRun`** · `packages/agent-factory/src/task/merge.ts:105` · type · ×2 files · ×2 uses
 
 ```ts
 export type FailedGateRun
@@ -109,7 +115,7 @@ The gate run of a failed merge gate: its `failing` step is set.
 
 <a id="interface-MergeOutcome"></a>
 
-**`MergeOutcome`** · `packages/agent-factory/src/task/merge.ts:123-126` · interface · ×2 files · ×2 uses
+**`MergeOutcome`** · `packages/agent-factory/src/task/merge.ts:127-130` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface MergeOutcome
@@ -117,7 +123,7 @@ export interface MergeOutcome
 
 <a id="interface-mergeTask"></a>
 
-**`mergeTask`** · `packages/agent-factory/src/task/merge.ts:366-373` · function · ×2 files · ×2 uses
+**`mergeTask`** · `packages/agent-factory/src/task/merge.ts:393-400` · function · ×2 files · ×2 uses
 
 ```ts
 export async function mergeTask(input: MergeInput): Promise<MergeOutcome>
@@ -125,7 +131,7 @@ export async function mergeTask(input: MergeInput): Promise<MergeOutcome>
 
 <a id="interface-GateRequirement"></a>
 
-**`GateRequirement`** · `packages/agent-factory/src/task/merge.ts:58-67` · type · ×1 files · ×1 uses
+**`GateRequirement`** · `packages/agent-factory/src/task/merge.ts:62-71` · type · ×1 files · ×1 uses
 
 ```ts
 export type GateRequirement
@@ -135,7 +141,7 @@ The gates a merge passes in the queue.
 
 <a id="interface-MergeRecord"></a>
 
-**`MergeRecord`** · `packages/agent-factory/src/task/merge.ts:43` · type · ×1 files · ×2 uses
+**`MergeRecord`** · `packages/agent-factory/src/task/merge.ts:46` · type · ×1 files · ×2 uses
 
 ```ts
 export type MergeRecord
@@ -145,18 +151,18 @@ Whose merge it is: its gate runs' record, and the task's id for its merge fact (
 
 <a id="interface-WhatLands"></a>
 
-**`WhatLands`** · `packages/agent-factory/src/task/merge.ts:49-55` · type · ×1 files · ×1 uses
+**`WhatLands`** · `packages/agent-factory/src/task/merge.ts:52-59` · type · ×1 files · ×1 uses
 
 ```ts
 export type WhatLands
 ```
 
 What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one
-commit (a task, a workspace); the other two merge the branch's commits as they are, from a clean worktree.
+commit (a task, a workspace); `merge-commit` merges the branch's commits as they are, from a clean worktree.
 
 <a id="interface-MergeInput"></a>
 
-**`MergeInput`** · `packages/agent-factory/src/task/merge.ts:69-98` · interface · ×0 files · ×0 uses
+**`MergeInput`** · `packages/agent-factory/src/task/merge.ts:73-102` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface MergeInput

@@ -8,16 +8,17 @@
 
 ## Contents
 
-| Name                                                        | Description |
-| ----------------------------------------------------------- | --- |
-| [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)         | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
-| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)               | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card. |
-| [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)       | Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures. |
-| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md) | What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the… |
-| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md) | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on. |
-| [`StateDot.tsx`](planGraph/StateDot.tsx.md)                 | The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look. |
-| [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)     | Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents. |
-| [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)       | The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what… |
+| Name                                                          | Description |
+| ------------------------------------------------------------- | --- |
+| [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)           | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
+| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                 | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card. |
+| [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)         | Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures. |
+| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)   | What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the… |
+| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)   | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on. |
+| [`StateDot.tsx`](planGraph/StateDot.tsx.md)                   | The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look. |
+| [`planGraphCrossings.ts`](planGraph/planGraphCrossings.ts.md) | Leads the plan graph's connections through the borders of open cards: a wave can wait for a wave of another plan, while… |
+| [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)       | Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents. |
+| [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)         | The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what… |
 
 ## Imports from
 
@@ -38,7 +39,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyPlanGraph`](planGraph/LazyPlanGraph.ts.md#interface-LazyPlanGraph) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` |
-| [`PlanChanges`](planGraph/PlanGraphDetails.tsx.md#interface-PlanChanges) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:35` |
+| [`PlanChanges`](planGraph/PlanGraphDetails.tsx.md#interface-PlanChanges) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:30` |
 
 **`LazyPlanGraph`** · `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` · constant · ×1 files · ×1 uses
 
@@ -46,7 +47,7 @@
 export const LazyPlanGraph
 ```
 
-**`PlanChanges`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:35` · interface · ×1 files · ×1 uses
+**`PlanChanges`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:30` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PlanChanges

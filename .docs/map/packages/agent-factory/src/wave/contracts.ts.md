@@ -16,6 +16,7 @@ Provides:
 - A contract event on every open wave of the plan that lists the changed contract; this event is what reaches the wave's orchestrator
 - The check before a coder turn: returns waiting notes and direct store edits as a follow-up text, or null
 - Validation of the contracts a new wave declares; core is put first when the store holds it, but a wave declared without contracts gets none
+- The names of every contract in a store, the one listing the briefs and the graph of goals share
 
 Invariants:
 - Every apply and every check runs under the one contracts lock in the factory home, so a change is announced once; a direct edit no check saw before the next apply on that contract is not announced, because the apply stamps the whole contract
@@ -59,10 +60,12 @@ Facts:
 
 - [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/actions/actions-contracts.ts`](../actions/actions-contracts.ts.md)
+- [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
+- [`packages/agent-factory/src/plan/graph.ts`](../plan/graph.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -79,66 +82,38 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONTRACT_DIR`](#interface-CONTRACT_DIR) | constant | ×4 | ×4 |  | `packages/agent-factory/src/wave/contracts.ts:32` |
-| [`ContractChange`](#interface-ContractChange) | type | ×3 | ×4 | One changed part of a contract: a whole fact or document, or the lines of it that differ. | `packages/agent-factory/src/wave/contracts.ts:178-187` |
-| [`contractsByStability`](#interface-contractsByStability) | function | ×3 | ×4 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:134-140` |
-| [`readContract`](#interface-readContract) | function | ×3 | ×4 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:98-119` |
-| [`waveContractName`](#interface-waveContractName) | function | ×3 | ×3 | The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet. | `packages/agent-factory/src/wave/contracts.ts:491-493` |
+| [`readContract`](#interface-readContract) | function | ×4 | ×4 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:104-125` |
+| [`waveContractName`](#interface-waveContractName) | function | ×4 | ×4 | The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet. | `packages/agent-factory/src/wave/contracts.ts:497-499` |
+| [`ContractChange`](#interface-ContractChange) | type | ×3 | ×4 | One changed part of a contract: a whole fact or document, or the lines of it that differ. | `packages/agent-factory/src/wave/contracts.ts:184-193` |
+| [`contractNames`](#interface-contractNames) | function | ×3 | ×3 | The names of every contract of `store`. | `packages/agent-factory/src/wave/contracts.ts:72-75` |
+| [`contractsByStability`](#interface-contractsByStability) | function | ×3 | ×3 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:140-146` |
+| [`CONTRACT_DIR`](#interface-CONTRACT_DIR) | constant | ×2 | ×2 |  | `packages/agent-factory/src/wave/contracts.ts:32` |
 | [`WaveDecision`](#interface-WaveDecision) | type | ×2 | ×3 | One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. | `packages/agent-factory/src/wave/contracts.ts:41` |
-| [`writePlanContract`](#interface-writePlanContract) | function | ×2 | ×2 | The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it. | `packages/agent-factory/src/wave/contracts.ts:504-506` |
-| [`writeWaveContract`](#interface-writeWaveContract) | function | ×2 | ×2 | The orchestrator's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; the wave lists it… | `packages/agent-factory/src/wave/contracts.ts:496-501` |
+| [`contractKind`](#interface-contractKind) | function | ×2 | ×2 | Whether the contract `name` is a directory of facts, one document, or does not exist (null). | `packages/agent-factory/src/wave/contracts.ts:78-81` |
+| [`writePlanContract`](#interface-writePlanContract) | function | ×2 | ×2 | The architect's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; no wave lists it. | `packages/agent-factory/src/wave/contracts.ts:510-512` |
+| [`writeWaveContract`](#interface-writeWaveContract) | function | ×2 | ×2 | The orchestrator's `contract_write`: `contracts.apply` on the plan's contract `name`, created if new; the wave lists it… | `packages/agent-factory/src/wave/contracts.ts:502-507` |
 | [`ContractFacts`](#interface-ContractFacts) | type | ×1 | ×1 | A contract's facts: path in the store -> text. | `packages/agent-factory/src/wave/contracts.ts:38` |
-| [`applyContract`](#interface-applyContract) | function | ×1 | ×1 | `contracts.apply`: one memory-store op on one fact of the contract `name` of the store `plan`, under the contracts… | `packages/agent-factory/src/wave/contracts.ts:451-468` |
-| [`changesNote`](#interface-changesNote) | function | ×1 | ×1 | The changed parts, each with its old and new text, under `firstLine`. | `packages/agent-factory/src/wave/contracts.ts:194-201` |
-| [`contractChanges`](#interface-contractChanges) | function | ×1 | ×1 | The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff. | `packages/agent-factory/src/wave/contracts.ts:210-219` |
-| [`contractCheck`](#interface-contractCheck) | function | ×1 | ×1 | The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and one per contract… | `packages/agent-factory/src/wave/contracts.ts:341-372` |
-| [`contractKind`](#interface-contractKind) | function | ×1 | ×1 | Whether the contract `name` is a directory of facts, one document, or does not exist (null). | `packages/agent-factory/src/wave/contracts.ts:72-75` |
-| [`contractNote`](#interface-contractNote) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:189-191` |
-| [`contractsForLaunch`](#interface-contractsForLaunch) | function | ×1 | ×1 | What a task's launch needs of its contracts: the prefix of its first message and a stamp per contract read. | `packages/agent-factory/src/wave/contracts.ts:161-175` |
+| [`applyContract`](#interface-applyContract) | function | ×1 | ×1 | `contracts.apply`: one memory-store op on one fact of the contract `name` of the store `plan`, under the contracts… | `packages/agent-factory/src/wave/contracts.ts:457-474` |
+| [`changesNote`](#interface-changesNote) | function | ×1 | ×1 | The changed parts, each with its old and new text, under `firstLine`. | `packages/agent-factory/src/wave/contracts.ts:200-207` |
+| [`contractChanges`](#interface-contractChanges) | function | ×1 | ×1 | The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff. | `packages/agent-factory/src/wave/contracts.ts:216-225` |
+| [`contractCheck`](#interface-contractCheck) | function | ×1 | ×1 | The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and one per contract… | `packages/agent-factory/src/wave/contracts.ts:347-378` |
+| [`contractNote`](#interface-contractNote) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:195-197` |
+| [`contractsForLaunch`](#interface-contractsForLaunch) | function | ×1 | ×1 | What a task's launch needs of its contracts: the prefix of its first message and a stamp per contract read. | `packages/agent-factory/src/wave/contracts.ts:167-181` |
 | [`decisionsFactText`](#interface-decisionsFactText) | function | ×1 | ×1 | The text of a wave contract's `decisions` fact: `- &lt;decision>` then `  Why: &lt;reason>` per entry. | `packages/agent-factory/src/wave/contracts.ts:47-51` |
 | [`decisionsOfFact`](#interface-decisionsOfFact) | function | ×1 | ×1 | The decision texts of a `decisions` fact written by `decisionsFactText`, without their reasons. | `packages/agent-factory/src/wave/contracts.ts:54-57` |
-| [`onlyAdds`](#interface-onlyAdds) | function | ×1 | ×1 | Whether every change only adds text (a change whose old text is not known is no addition). | `packages/agent-factory/src/wave/contracts.ts:271-273` |
-| [`stampOf`](#interface-stampOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:125-128` |
-| [`waveContracts`](#interface-waveContracts) | function | ×1 | ×1 | The contracts of a wave declared with `contracts` (undefined: none, nothing is read). `core` comes first when the store… | `packages/agent-factory/src/wave/contracts.ts:393-406` |
-| [`withContractsLock`](#interface-withContractsLock) | function | ×1 | ×1 | Runs `act` holding the contracts lock (waits for another holder up to `LOCK_WAIT_MS`). | `packages/agent-factory/src/wave/contracts.ts:276-278` |
-| [`AppliedContract`](#interface-AppliedContract) | type | ×0 | ×0 | What `contracts.apply` answers: the changed parts, the fact an op added or edited, and who was told. | `packages/agent-factory/src/wave/contracts.ts:377-387` |
+| [`onlyAdds`](#interface-onlyAdds) | function | ×1 | ×1 | Whether every change only adds text (a change whose old text is not known is no addition). | `packages/agent-factory/src/wave/contracts.ts:277-279` |
+| [`stampOf`](#interface-stampOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:131-134` |
+| [`waveContracts`](#interface-waveContracts) | function | ×1 | ×1 | The contracts of a wave declared with `contracts` (undefined: none, nothing is read). `core` comes first when the store… | `packages/agent-factory/src/wave/contracts.ts:399-412` |
+| [`withContractsLock`](#interface-withContractsLock) | function | ×1 | ×1 | Runs `act` holding the contracts lock (waits for another holder up to `LOCK_WAIT_MS`). | `packages/agent-factory/src/wave/contracts.ts:282-284` |
+| [`AppliedContract`](#interface-AppliedContract) | type | ×0 | ×0 | What `contracts.apply` answers: the changed parts, the fact an op added or edited, and who was told. | `packages/agent-factory/src/wave/contracts.ts:383-393` |
 | [`WAVE_CONTRACT_PREFIX`](#interface-WAVE_CONTRACT_PREFIX) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/contracts.ts:33` |
-| [`contractsPrefix`](#interface-contractsPrefix) | function | ×0 | ×0 | The contracts part of a coder's first message: the referenced facts in full, the wave's other contracts with their read… | `packages/agent-factory/src/wave/contracts.ts:143-158` |
+| [`contractsPrefix`](#interface-contractsPrefix) | function | ×0 | ×0 | The contracts part of a coder's first message: the referenced facts in full, the wave's other contracts with their read… | `packages/agent-factory/src/wave/contracts.ts:149-164` |
 | [`isContractName`](#interface-isContractName) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/contracts.ts:59-61` |
-| [`reportContractChange`](#interface-reportContractChange) | function | ×0 | ×0 | Logs a changed contract on every open wave of `store` listing it. | `packages/agent-factory/src/wave/contracts.ts:290-334` |
-
-<a id="interface-CONTRACT_DIR"></a>
-
-**`CONTRACT_DIR`** · `packages/agent-factory/src/wave/contracts.ts:32` · constant · ×4 files · ×4 uses
-
-```ts
-export const CONTRACT_DIR
-```
-
-<a id="interface-ContractChange"></a>
-
-**`ContractChange`** · `packages/agent-factory/src/wave/contracts.ts:178-187` · type · ×3 files · ×4 uses
-
-```ts
-export type ContractChange
-```
-
-One changed part of a contract: a whole fact or document, or the lines of it that differ.
-
-<a id="interface-contractsByStability"></a>
-
-**`contractsByStability`** · `packages/agent-factory/src/wave/contracts.ts:134-140` · function · ×3 files · ×4 uses
-
-```ts
-export function contractsByStability(names: readonly string[]): string[]
-```
-
-The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and
-name order renders the same bytes for the same contracts (the prompt cache).
+| [`reportContractChange`](#interface-reportContractChange) | function | ×0 | ×0 | Logs a changed contract on every open wave of `store` listing it. | `packages/agent-factory/src/wave/contracts.ts:296-340` |
 
 <a id="interface-readContract"></a>
 
-**`readContract`** · `packages/agent-factory/src/wave/contracts.ts:98-119` · function · ×3 files · ×4 uses
+**`readContract`** · `packages/agent-factory/src/wave/contracts.ts:104-125` · function · ×4 files · ×4 uses
 
 ```ts
 export async function readContract(store: string, name: string, withIds = false): Promise<ContractFacts>
@@ -148,13 +123,52 @@ The facts of the contract `name` (path -> text); an empty map when it does not e
 
 <a id="interface-waveContractName"></a>
 
-**`waveContractName`** · `packages/agent-factory/src/wave/contracts.ts:491-493` · function · ×3 files · ×3 uses
+**`waveContractName`** · `packages/agent-factory/src/wave/contracts.ts:497-499` · function · ×4 files · ×4 uses
 
 ```ts
 export function waveContractName(tag: string): string
 ```
 
 The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet.
+
+<a id="interface-ContractChange"></a>
+
+**`ContractChange`** · `packages/agent-factory/src/wave/contracts.ts:184-193` · type · ×3 files · ×4 uses
+
+```ts
+export type ContractChange
+```
+
+One changed part of a contract: a whole fact or document, or the lines of it that differ.
+
+<a id="interface-contractNames"></a>
+
+**`contractNames`** · `packages/agent-factory/src/wave/contracts.ts:72-75` · function · ×3 files · ×3 uses
+
+```ts
+export async function contractNames(store: string): Promise<string[]>
+```
+
+The names of every contract of `store`.
+
+<a id="interface-contractsByStability"></a>
+
+**`contractsByStability`** · `packages/agent-factory/src/wave/contracts.ts:140-146` · function · ×3 files · ×3 uses
+
+```ts
+export function contractsByStability(names: readonly string[]): string[]
+```
+
+The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and
+name order renders the same bytes for the same contracts (the prompt cache).
+
+<a id="interface-CONTRACT_DIR"></a>
+
+**`CONTRACT_DIR`** · `packages/agent-factory/src/wave/contracts.ts:32` · constant · ×2 files · ×2 uses
+
+```ts
+export const CONTRACT_DIR
+```
 
 <a id="interface-WaveDecision"></a>
 
@@ -166,9 +180,19 @@ export type WaveDecision
 
 One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it.
 
+<a id="interface-contractKind"></a>
+
+**`contractKind`** · `packages/agent-factory/src/wave/contracts.ts:78-81` · function · ×2 files · ×2 uses
+
+```ts
+export async function contractKind(store: string, name: string): Promise<"facts" | "document" | null>
+```
+
+Whether the contract `name` is a directory of facts, one document, or does not exist (null).
+
 <a id="interface-writePlanContract"></a>
 
-**`writePlanContract`** · `packages/agent-factory/src/wave/contracts.ts:504-506` · function · ×2 files · ×2 uses
+**`writePlanContract`** · `packages/agent-factory/src/wave/contracts.ts:510-512` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writePlanContract(plan: string, name: string, op: unknown): Promise<AppliedContract>
@@ -178,7 +202,7 @@ The architect's `contract_write`: `contracts.apply` on the plan's contract `name
 
 <a id="interface-writeWaveContract"></a>
 
-**`writeWaveContract`** · `packages/agent-factory/src/wave/contracts.ts:496-501` · function · ×2 files · ×2 uses
+**`writeWaveContract`** · `packages/agent-factory/src/wave/contracts.ts:502-507` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writeWaveContract(waveId: string, plan: string, name: string, op: unknown): Promise<AppliedContract>
@@ -198,7 +222,7 @@ A contract's facts: path in the store -> text.
 
 <a id="interface-applyContract"></a>
 
-**`applyContract`** · `packages/agent-factory/src/wave/contracts.ts:451-468` · function · ×1 files · ×1 uses
+**`applyContract`** · `packages/agent-factory/src/wave/contracts.ts:457-474` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyContract(plan: string, name: string, op: unknown, author: { by?: string; orchestrator?: string }): Promise<AppliedContract>
@@ -209,7 +233,7 @@ lock; a contract the store lacks is created. The waves listing it are told (`rep
 
 <a id="interface-changesNote"></a>
 
-**`changesNote`** · `packages/agent-factory/src/wave/contracts.ts:194-201` · function · ×1 files · ×1 uses
+**`changesNote`** · `packages/agent-factory/src/wave/contracts.ts:200-207` · function · ×1 files · ×1 uses
 
 ```ts
 export function changesNote(firstLine: string, changes: readonly ContractChange[]): string
@@ -219,7 +243,7 @@ The changed parts, each with its old and new text, under `firstLine`.
 
 <a id="interface-contractChanges"></a>
 
-**`contractChanges`** · `packages/agent-factory/src/wave/contracts.ts:210-219` · function · ×1 files · ×1 uses
+**`contractChanges`** · `packages/agent-factory/src/wave/contracts.ts:216-225` · function · ×1 files · ×1 uses
 
 ```ts
 export function contractChanges(before: ContractFacts, after: ContractFacts): ContractChange[]
@@ -229,7 +253,7 @@ The parts that differ between `before` and `after`: whole facts added or gone, e
 
 <a id="interface-contractCheck"></a>
 
-**`contractCheck`** · `packages/agent-factory/src/wave/contracts.ts:341-372` · function · ×1 files · ×1 uses
+**`contractCheck`** · `packages/agent-factory/src/wave/contracts.ts:347-378` · function · ×1 files · ×1 uses
 
 ```ts
 export async function contractCheck(taskId: string): Promise<string | null>
@@ -239,19 +263,9 @@ The task runner's look before a coder turn of the task `taskId`: the follow-ups 
 one per contract whose stamp differs from the store's now (the facts that differ, their old text not known). Stores
 the new stamps and clears the notes. Null when nothing changed or the task has no contracts.
 
-<a id="interface-contractKind"></a>
-
-**`contractKind`** · `packages/agent-factory/src/wave/contracts.ts:72-75` · function · ×1 files · ×1 uses
-
-```ts
-export async function contractKind(store: string, name: string): Promise<"facts" | "document" | null>
-```
-
-Whether the contract `name` is a directory of facts, one document, or does not exist (null).
-
 <a id="interface-contractNote"></a>
 
-**`contractNote`** · `packages/agent-factory/src/wave/contracts.ts:189-191` · function · ×1 files · ×1 uses
+**`contractNote`** · `packages/agent-factory/src/wave/contracts.ts:195-197` · function · ×1 files · ×1 uses
 
 ```ts
 export function contractNote(name: string, changes: readonly ContractChange[]): string
@@ -259,7 +273,7 @@ export function contractNote(name: string, changes: readonly ContractChange[]): 
 
 <a id="interface-contractsForLaunch"></a>
 
-**`contractsForLaunch`** · `packages/agent-factory/src/wave/contracts.ts:161-175` · function · ×1 files · ×1 uses
+**`contractsForLaunch`** · `packages/agent-factory/src/wave/contracts.ts:167-181` · function · ×1 files · ×1 uses
 
 ```ts
 export async function contractsForLaunch(store: string, names: readonly string[], refs: readonly ContractRef[]): Promise<{ prefix: string; stamps: Record<string, ContractStamp> }>
@@ -289,7 +303,7 @@ The decision texts of a `decisions` fact written by `decisionsFactText`, without
 
 <a id="interface-onlyAdds"></a>
 
-**`onlyAdds`** · `packages/agent-factory/src/wave/contracts.ts:271-273` · function · ×1 files · ×1 uses
+**`onlyAdds`** · `packages/agent-factory/src/wave/contracts.ts:277-279` · function · ×1 files · ×1 uses
 
 ```ts
 export function onlyAdds(changes: readonly ContractChange[]): boolean
@@ -299,7 +313,7 @@ Whether every change only adds text (a change whose old text is not known is no 
 
 <a id="interface-stampOf"></a>
 
-**`stampOf`** · `packages/agent-factory/src/wave/contracts.ts:125-128` · function · ×1 files · ×1 uses
+**`stampOf`** · `packages/agent-factory/src/wave/contracts.ts:131-134` · function · ×1 files · ×1 uses
 
 ```ts
 export function stampOf(facts: ContractFacts): ContractStamp
@@ -307,7 +321,7 @@ export function stampOf(facts: ContractFacts): ContractStamp
 
 <a id="interface-waveContracts"></a>
 
-**`waveContracts`** · `packages/agent-factory/src/wave/contracts.ts:393-406` · function · ×1 files · ×1 uses
+**`waveContracts`** · `packages/agent-factory/src/wave/contracts.ts:399-412` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveContracts(plan: string | undefined, raw: string[] | undefined): Promise<string[] | undefined>
@@ -318,7 +332,7 @@ holds it. Throws `invalid` for a bad name or no `plan`, `refused` for an unknown
 
 <a id="interface-withContractsLock"></a>
 
-**`withContractsLock`** · `packages/agent-factory/src/wave/contracts.ts:276-278` · function · ×1 files · ×1 uses
+**`withContractsLock`** · `packages/agent-factory/src/wave/contracts.ts:282-284` · function · ×1 files · ×1 uses
 
 ```ts
 export async function withContractsLock<T>(act: () => Promise<T>): Promise<T>
@@ -328,7 +342,7 @@ Runs `act` holding the contracts lock (waits for another holder up to `LOCK_WAIT
 
 <a id="interface-AppliedContract"></a>
 
-**`AppliedContract`** · `packages/agent-factory/src/wave/contracts.ts:377-387` · type · ×0 files · ×0 uses
+**`AppliedContract`** · `packages/agent-factory/src/wave/contracts.ts:383-393` · type · ×0 files · ×0 uses
 
 ```ts
 export type AppliedContract
@@ -346,7 +360,7 @@ export const WAVE_CONTRACT_PREFIX
 
 <a id="interface-contractsPrefix"></a>
 
-**`contractsPrefix`** · `packages/agent-factory/src/wave/contracts.ts:143-158` · function · ×0 files · ×0 uses
+**`contractsPrefix`** · `packages/agent-factory/src/wave/contracts.ts:149-164` · function · ×0 files · ×0 uses
 
 ```ts
 export function contractsPrefix(store: string, contracts: ReadonlyMap<string, ContractFacts>, refs: readonly ContractRef[]): string
@@ -364,7 +378,7 @@ export function isContractName(name: string): boolean
 
 <a id="interface-reportContractChange"></a>
 
-**`reportContractChange`** · `packages/agent-factory/src/wave/contracts.ts:290-334` · function · ×0 files · ×0 uses
+**`reportContractChange`** · `packages/agent-factory/src/wave/contracts.ts:296-340` · function · ×0 files · ×0 uses
 
 ```ts
 export async function reportContractChange(

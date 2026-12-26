@@ -6,20 +6,23 @@ Each plan has one store per repository, with a central branch and worktree on wh
 
 Consumes:
 - The plan record and the specifications in the brainstorm that the plan names
-- The branch checked out in the repository at creation: it becomes the plan's target
+- The branch the creation is given as the plan's target; without one the branch checked out in the repository
 - The start's refusals in `plan-startable.ts`, run before the claim: they keep a foreign branch of the plan's name from being taken for a leftover
-- The shared fork of central branches (`central/fork.ts`), which makes the branch and worktree and undoes them when the store or its log cannot be written
-- The shared sync of central branches (`central/sync.ts`), which does the merge
+- The shared fork of central branches (`central-worktree/fork.ts`), which makes the branch and worktree and undoes them when the store or its log cannot be written
+- The shared sync of central branches (`central-worktree/sync.ts`), which does the merge
 
 Provides:
 - A new plan store named `<repo dir>/<plan name>`, whose branch has the plan's name
-- The plan's central branch in the form the shared code of `central/` takes, derived from the plan's state on each use
-- The order in which a plan's stores land, built-on repositories first
+- The plan's central branch in the form the shared code of `central-worktree/` takes, derived from the plan's state on each use
+- The order in which a plan's stores land, built-on repositories first, by the links of its goals
 - The Markdown of a specification that serves as its wave's goal
 - The plan-specific steps that declaring, updating and retrying a wave need
-- The one rule which waves a landing covers, and by it whether a plan has landed with no wave declared since
+- The waves a plan's last landing does not cover, and by it whether a plan has landed with no wave declared since; the rule itself lies in `plan-state.ts`
 - Whether a landing moved the target without having ended
 - Whether a plan's latest landing brought a commit to the target, which then needs no gate proof; a commit the landing only found there does not count
+- Which wave was declared for a conflict of the plan's branch with its target, told by its log: that conflict belongs to its first task and it has no goal
+- Whether every wave of the plan's own work was cancelled, not counting fix waves for such a conflict, whether open or ended
+- The plan steps of declaring and updating a wave, with the lock under which a goal gets a wave; the caller chooses the look at the goals that runs under it
 
 Invariants:
 - A store is created only after the plan record claimed it: creation deletes an existing branch of the plan's name as a leftover
@@ -37,11 +40,12 @@ Facts:
 - A store exists as a plan only once its plan log has a declaration
 - Any change of the specification Markdown changes, at the next approval, the goal of every specification's wave that still takes one: not reviewing, merging, merged or cancelled
 - `map` and `brainstorm` are no valid plan names: stores of these names exist per repository
-- A cycle among specifications written after the approval makes the landing order throw
-- A sync conflict is an answer and not an error: the caller decides what to do with it
+- A cycle among specifications, which only records older than the field `after` can hold, makes the landing order throw
+- A sync conflict is an answer and not an error; it refuses the start or blocks the retry of a wave only while no fix wave for such a conflict is open, else that fix wave itself could never be retried
 - Uncommitted worktree changes that do not apply on the synced tip fail the sync here; the landing calls the shared sync itself and handles them
 - The last ended wave is meaningful only when a wave is final: with open waves alone it still answers one of them
 - The landing lookup finds a plan only through a merged wave that names its store, of any age, and counts only a plan of the asked repository
+- The check that the plan's own work was cancelled is also true for no waves and ignores whether a fix wave is still open: a caller checks both itself
 
 ## Directory
 
@@ -55,10 +59,11 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
+- [`packages/agent-factory/src/wave-graph/goal-links.ts`](../wave-graph/goal-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](../wave/wave-retry.ts.md)
@@ -66,17 +71,22 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
-- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
+- [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](feedback.ts.md)
+- [`packages/agent-factory/src/plan/link-changes.ts`](link-changes.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
+- [`packages/agent-factory/src/plan/plan-fix-waves.ts`](plan-fix-waves.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](plan-stage.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](planner.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
@@ -89,36 +99,40 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×9 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:238-242` |
-| [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×3 | ×5 | The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:210-219` |
-| [`isPlanLanded`](#interface-isPlanLanded) | function | ×3 | ×4 | `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. | `packages/agent-factory/src/plan/plan-store.ts:271-275` |
-| [`planCentral`](#interface-planCentral) | constant | ×3 | ×5 | The plan's central branch as the shared code of `central/` takes it. | `packages/agent-factory/src/plan/plan-store.ts:158` |
-| [`planRecordOf`](#interface-planRecordOf) | function | ×3 | ×3 | The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. | `packages/agent-factory/src/plan/plan-store.ts:38-44` |
-| [`planSpecifications`](#interface-planSpecifications) | function | ×3 | ×3 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:66-71` |
-| [`unfinishedLanding`](#interface-unfinishedLanding) | function | ×3 | ×3 | The landing of `plan` that moved the target but did not end: it runs (`landingLockPath` is held) or was interrupted. | `packages/agent-factory/src/plan/plan-store.ts:263-268` |
-| [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×3 | ×3 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:233-235` |
-| [`WAVE_RETRY_STEPS`](#interface-WAVE_RETRY_STEPS) | constant | ×2 | ×2 | The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`. | `packages/agent-factory/src/plan/plan-store.ts:230` |
-| [`createPlanStore`](#interface-createPlanStore) | function | ×2 | ×2 | The plan store `&lt;basename(repo)>/&lt;planName>` with its central branch `planName` off the branch checked out in `repo`,… | `packages/agent-factory/src/plan/plan-store.ts:139-155` |
-| [`isLandedWith`](#interface-isLandedWith) | function | ×2 | ×2 | Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a… | `packages/agent-factory/src/plan/plan-store.ts:255-257` |
-| [`landingLockPath`](#interface-landingLockPath) | constant | ×2 | ×3 | The lock a landing of the plan store holds: one at a time, across processes. | `packages/agent-factory/src/plan/plan-store.ts:260` |
-| [`planNamesByStore`](#interface-planNamesByStore) | function | ×2 | ×2 | The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. | `packages/agent-factory/src/plan/plan-store.ts:29-35` |
-| [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×2 | ×3 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:121-125` |
-| [`specificationRepo`](#interface-specificationRepo) | function | ×2 | ×2 | The primary checkout of a specification item's repository; its `""` names the brainstorm's own. | `packages/agent-factory/src/plan/plan-store.ts:47-52` |
-| [`isPlanLanding`](#interface-isPlanLanding) | function | ×1 | ×1 | Whether the last landing of a plan of `repo`, found through its waves however old, brought `commit` to the target; one… | `packages/agent-factory/src/plan/plan-store.ts:200-207` |
-| [`manualTargetMergeText`](#interface-manualTargetMergeText) | function | ×1 | ×2 | How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or sync… | `packages/agent-factory/src/plan/plan-store.ts:180-189` |
-| [`newlyCoveredWaves`](#interface-newlyCoveredWaves) | function | ×1 | ×2 | The `waves` of `plan` its last landing does not cover: those declared after it read the plan's waves. A landing waits… | `packages/agent-factory/src/plan/plan-store.ts:248-252` |
-| [`planSpecificationOf`](#interface-planSpecificationOf) | function | ×1 | ×1 | The specification item of `brainstorm` as a `PlanSpecification`. | `packages/agent-factory/src/plan/plan-store.ts:60-63` |
-| [`planStoresInLandingOrder`](#interface-planStoresInLandingOrder) | function | ×1 | ×1 | Every store of the plan `state` belongs to, in landing order: by each store's first specification in a topological… | `packages/agent-factory/src/plan/plan-store.ts:89-98` |
-| [`planStoresOf`](#interface-planStoresOf) | function | ×1 | ×1 | The plan stores `waves` name. | `packages/agent-factory/src/plan/plan-store.ts:192-194` |
-| [`primaryRepo`](#interface-primaryRepo) | function | ×1 | ×2 | The primary checkout of the repository the absolute path `repo` is in. | `packages/agent-factory/src/plan/plan-store.ts:55-57` |
-| [`syncConflictText`](#interface-syncConflictText) | function | ×1 | ×3 | Why a sync's conflict stops its caller, and the merge that resolves it. | `packages/agent-factory/src/plan/plan-store.ts:172-174` |
-| [`PlanStoreShare`](#interface-PlanStoreShare) | type | ×0 | ×0 | One store of a plan and the ids of the plan's specifications in its repository. | `packages/agent-factory/src/plan/plan-store.ts:81` |
-| [`requireSpecifications`](#interface-requireSpecifications) | function | ×0 | ×0 | Throws `invalid` unless every id of `ids` is a specification of `plan`; `action` starts the error's text. | `packages/agent-factory/src/plan/plan-store.ts:128-132` |
-| [`syncPlanCentral`](#interface-syncPlanCentral) | function | ×0 | ×0 | Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.… | `packages/agent-factory/src/plan/plan-store.ts:164-169` |
+| [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×9 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:261-265` |
+| [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×4 | ×5 | `wavePlanSteps` for a caller that only needs the goals to belong to the plan. | `packages/agent-factory/src/plan/plan-store.ts:218` |
+| [`planCentral`](#interface-planCentral) | constant | ×4 | ×6 | The plan's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/plan/plan-store.ts:146` |
+| [`planRecordOf`](#interface-planRecordOf) | function | ×4 | ×4 | The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. | `packages/agent-factory/src/plan/plan-store.ts:41-47` |
+| [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×4 | ×5 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
+| [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×4 | ×4 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:256-258` |
+| [`isPlanLanded`](#interface-isPlanLanded) | function | ×3 | ×4 | `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. | `packages/agent-factory/src/plan/plan-store.ts:289-293` |
+| [`planConflictOf`](#interface-planConflictOf) | function | ×3 | ×3 | The conflict of the plan's central branch with its target that the wave was declared to resolve; null for any other… | `packages/agent-factory/src/plan/plan-store.ts:238-241` |
+| [`planSpecifications`](#interface-planSpecifications) | function | ×3 | ×3 | The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan… | `packages/agent-factory/src/plan/plan-store.ts:75-81` |
+| [`specificationRepo`](#interface-specificationRepo) | function | ×3 | ×3 | The primary checkout of a specification item's repository; its `""` names the brainstorm's own. | `packages/agent-factory/src/plan/plan-store.ts:50-55` |
+| [`unfinishedLanding`](#interface-unfinishedLanding) | function | ×3 | ×3 | The landing of `plan` that moved the target but did not end: it runs (`landingLockPath` is held) or was interrupted. | `packages/agent-factory/src/plan/plan-store.ts:281-286` |
+| [`WAVE_RETRY_STEPS`](#interface-WAVE_RETRY_STEPS) | constant | ×2 | ×3 | The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`. | `packages/agent-factory/src/plan/plan-store.ts:253` |
+| [`createPlanStore`](#interface-createPlanStore) | function | ×2 | ×2 | The plan store `&lt;basename(repo)>/&lt;planName>` with its central branch `planName` off `target`, by default the branch… | `packages/agent-factory/src/plan/plan-store.ts:127-143` |
+| [`isConflictWaveOpen`](#interface-isConflictWaveOpen) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/plan-store.ts:243-245` |
+| [`isLandedWith`](#interface-isLandedWith) | function | ×2 | ×3 | Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a… | `packages/agent-factory/src/plan/plan-store.ts:273-275` |
+| [`isPlanWorkCancelled`](#interface-isPlanWorkCancelled) | function | ×2 | ×2 | Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is… | `packages/agent-factory/src/plan/plan-store.ts:248-250` |
+| [`landingLockPath`](#interface-landingLockPath) | constant | ×2 | ×3 | The lock a landing of the plan store holds: one at a time, across processes. | `packages/agent-factory/src/plan/plan-store.ts:278` |
+| [`planNamesByStore`](#interface-planNamesByStore) | function | ×2 | ×2 | The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. | `packages/agent-factory/src/plan/plan-store.ts:32-38` |
+| [`primaryRepo`](#interface-primaryRepo) | function | ×2 | ×3 | The primary checkout of the repository the absolute path `repo` is in. | `packages/agent-factory/src/plan/plan-store.ts:58-60` |
+| [`isPlanLanding`](#interface-isPlanLanding) | function | ×1 | ×1 | Whether the last landing of a plan of `repo`, found through its waves however old, brought `commit` to the target; one… | `packages/agent-factory/src/plan/plan-store.ts:188-195` |
+| [`manualTargetMergeText`](#interface-manualTargetMergeText) | function | ×1 | ×2 | How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or sync… | `packages/agent-factory/src/plan/plan-store.ts:168-177` |
+| [`newlyCoveredWaves`](#interface-newlyCoveredWaves) | function | ×1 | ×2 | The `waves` of `plan` its last landing does not cover (`lastLandingCovers`). | `packages/agent-factory/src/plan/plan-store.ts:268-270` |
+| [`planSpecificationOf`](#interface-planSpecificationOf) | function | ×1 | ×1 | The specification item of `brainstorm` as a `PlanSpecification`. | `packages/agent-factory/src/plan/plan-store.ts:63-66` |
+| [`planStoresInLandingOrder`](#interface-planStoresInLandingOrder) | function | ×1 | ×1 | Every store of the plan `state` belongs to, in landing order: by each store's first specification in a topological… | `packages/agent-factory/src/plan/plan-store.ts:92-102` |
+| [`planStoresOf`](#interface-planStoresOf) | function | ×1 | ×1 | The plan stores `waves` name. | `packages/agent-factory/src/plan/plan-store.ts:180-182` |
+| [`syncConflictText`](#interface-syncConflictText) | function | ×1 | ×1 | Why a sync's conflict stops its caller, and the merge that resolves it. | `packages/agent-factory/src/plan/plan-store.ts:160-162` |
+| [`wavePlanSteps`](#interface-wavePlanSteps) | constant | ×1 | ×1 | The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`; `requireSpecifications` is… | `packages/agent-factory/src/plan/plan-store.ts:198-215` |
+| [`PlanStoreShare`](#interface-PlanStoreShare) | type | ×0 | ×0 | One store of a plan and the ids of the plan's specifications in its repository. | `packages/agent-factory/src/plan/plan-store.ts:84` |
+| [`requireSpecifications`](#interface-requireSpecifications) | function | ×0 | ×0 | Throws `invalid` unless every id of `ids` is a specification of `plan`; `action` starts the error's text. | `packages/agent-factory/src/plan/plan-store.ts:116-120` |
+| [`syncPlanCentral`](#interface-syncPlanCentral) | function | ×0 | ×0 | Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.… | `packages/agent-factory/src/plan/plan-store.ts:152-157` |
 
 <a id="interface-lastEndedWave"></a>
 
-**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:238-242` · function · ×5 files · ×9 uses
+**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:261-265` · function · ×5 files · ×9 uses
 
 ```ts
 export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined
@@ -128,37 +142,27 @@ The wave whose final stage came last; undefined for no wave.
 
 <a id="interface-WAVE_PLAN_STEPS"></a>
 
-**`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:210-219` · constant · ×3 files · ×5 uses
+**`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:218` · constant · ×4 files · ×5 uses
 
 ```ts
-export const WAVE_PLAN_STEPS: WavePlanSteps
+export const WAVE_PLAN_STEPS
 ```
 
-The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`.
-
-<a id="interface-isPlanLanded"></a>
-
-**`isPlanLanded`** · `packages/agent-factory/src/plan/plan-store.ts:271-275` · function · ×3 files · ×4 uses
-
-```ts
-export async function isPlanLanded(store: string): Promise<boolean>
-```
-
-`isLandedWith` for a caller that has not read the store's waves: it reads every wave record.
+`wavePlanSteps` for a caller that only needs the goals to belong to the plan.
 
 <a id="interface-planCentral"></a>
 
-**`planCentral`** · `packages/agent-factory/src/plan/plan-store.ts:158` · constant · ×3 files · ×5 uses
+**`planCentral`** · `packages/agent-factory/src/plan/plan-store.ts:146` · constant · ×4 files · ×6 uses
 
 ```ts
 export const planCentral
 ```
 
-The plan's central branch as the shared code of `central/` takes it.
+The plan's central branch as the shared code of `central-worktree/` takes it.
 
 <a id="interface-planRecordOf"></a>
 
-**`planRecordOf`** · `packages/agent-factory/src/plan/plan-store.ts:38-44` · function · ×3 files · ×3 uses
+**`planRecordOf`** · `packages/agent-factory/src/plan/plan-store.ts:41-47` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planRecordOf(plan: PlanState): Promise<{ brainstorm: Brainstorm; record: Item }>
@@ -166,91 +170,9 @@ export async function planRecordOf(plan: PlanState): Promise<{ brainstorm: Brain
 
 The plan record of `plan` in the brainstorm of `plan.brainstormRepo`.
 
-<a id="interface-planSpecifications"></a>
-
-**`planSpecifications`** · `packages/agent-factory/src/plan/plan-store.ts:66-71` · function · ×3 files · ×3 uses
-
-```ts
-export async function planSpecifications(plan: string): Promise<PlanSpecification[]>
-```
-
-The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record.
-
-<a id="interface-unfinishedLanding"></a>
-
-**`unfinishedLanding`** · `packages/agent-factory/src/plan/plan-store.ts:263-268` · function · ×3 files · ×3 uses
-
-```ts
-export async function unfinishedLanding({ plan, repo, target }: PlanState): Promise<LandingIntent | null>
-```
-
-The landing of `plan` that moved the target but did not end: it runs (`landingLockPath` is held) or was interrupted.
-
-<a id="interface-wavesOfPlan"></a>
-
-**`wavesOfPlan`** · `packages/agent-factory/src/plan/plan-store.ts:233-235` · function · ×3 files · ×3 uses
-
-```ts
-export async function wavesOfPlan(plan: PlanState): Promise<WaveFile[]>
-```
-
-The waves of the plan, oldest first.
-
-<a id="interface-WAVE_RETRY_STEPS"></a>
-
-**`WAVE_RETRY_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:230` · constant · ×2 files · ×2 uses
-
-```ts
-export const WAVE_RETRY_STEPS: RetryPlanSteps
-```
-
-The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`.
-
-<a id="interface-createPlanStore"></a>
-
-**`createPlanStore`** · `packages/agent-factory/src/plan/plan-store.ts:139-155` · function · ×2 files · ×2 uses
-
-```ts
-export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined): Promise<PlanState>
-```
-
-The plan store `<basename(repo)>/<planName>` with its central branch `planName` off the branch checked out in `repo`, its
-worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
-lies in it; the caller holds the claim on the store.
-
-<a id="interface-isLandedWith"></a>
-
-**`isLandedWith`** · `packages/agent-factory/src/plan/plan-store.ts:255-257` · function · ×2 files · ×2 uses
-
-```ts
-export function isLandedWith(plan: PlanState | null, waves: readonly WaveFile[]): boolean
-```
-
-Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan.
-
-<a id="interface-landingLockPath"></a>
-
-**`landingLockPath`** · `packages/agent-factory/src/plan/plan-store.ts:260` · constant · ×2 files · ×3 uses
-
-```ts
-export const landingLockPath
-```
-
-The lock a landing of the plan store holds: one at a time, across processes.
-
-<a id="interface-planNamesByStore"></a>
-
-**`planNamesByStore`** · `packages/agent-factory/src/plan/plan-store.ts:29-35` · function · ×2 files · ×2 uses
-
-```ts
-export function planNamesByStore(planRecords: readonly Item[]): Map<string, string>
-```
-
-The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it.
-
 <a id="interface-specificationMarkdown"></a>
 
-**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:121-125` · function · ×2 files · ×3 uses
+**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:109-113` · function · ×4 files · ×5 uses
 
 ```ts
 export function specificationMarkdown(specification: PlanSpecification): string
@@ -260,9 +182,50 @@ What was asked of one specification as markdown, a wave's `goal`: its heading, i
 Requirements and Constraints as bullets, each only with entries.
 - The approval compares an open wave's goal with this render: any change of it changes every open wave's goal
 
+<a id="interface-wavesOfPlan"></a>
+
+**`wavesOfPlan`** · `packages/agent-factory/src/plan/plan-store.ts:256-258` · function · ×4 files · ×4 uses
+
+```ts
+export async function wavesOfPlan(plan: PlanState): Promise<WaveFile[]>
+```
+
+The waves of the plan, oldest first.
+
+<a id="interface-isPlanLanded"></a>
+
+**`isPlanLanded`** · `packages/agent-factory/src/plan/plan-store.ts:289-293` · function · ×3 files · ×4 uses
+
+```ts
+export async function isPlanLanded(store: string): Promise<boolean>
+```
+
+`isLandedWith` for a caller that has not read the store's waves: it reads every wave record.
+
+<a id="interface-planConflictOf"></a>
+
+**`planConflictOf`** · `packages/agent-factory/src/plan/plan-store.ts:238-241` · function · ×3 files · ×3 uses
+
+```ts
+export function planConflictOf({ goal, tasks, conflicts }: WaveFold): WaveConflict | null
+```
+
+The conflict of the plan's central branch with its target that the wave was declared to resolve; null for any other wave.
+One a wave met itself is of a later task, or of a wave with a goal, whose tasks come after its declaration.
+
+<a id="interface-planSpecifications"></a>
+
+**`planSpecifications`** · `packages/agent-factory/src/plan/plan-store.ts:75-81` · function · ×3 files · ×3 uses
+
+```ts
+export async function planSpecifications(plan: string): Promise<PlanSpecification[]>
+```
+
+The specifications of the plan store `plan` for its own repository, in brainstorm order; `not_found` without a plan record.
+
 <a id="interface-specificationRepo"></a>
 
-**`specificationRepo`** · `packages/agent-factory/src/plan/plan-store.ts:47-52` · function · ×2 files · ×2 uses
+**`specificationRepo`** · `packages/agent-factory/src/plan/plan-store.ts:50-55` · function · ×3 files · ×3 uses
 
 ```ts
 export async function specificationRepo(brainstorm: Brainstorm, item: Item): Promise<string>
@@ -270,9 +233,99 @@ export async function specificationRepo(brainstorm: Brainstorm, item: Item): Pro
 
 The primary checkout of a specification item's repository; its `""` names the brainstorm's own.
 
+<a id="interface-unfinishedLanding"></a>
+
+**`unfinishedLanding`** · `packages/agent-factory/src/plan/plan-store.ts:281-286` · function · ×3 files · ×3 uses
+
+```ts
+export async function unfinishedLanding({ plan, repo, target }: PlanState): Promise<LandingIntent | null>
+```
+
+The landing of `plan` that moved the target but did not end: it runs (`landingLockPath` is held) or was interrupted.
+
+<a id="interface-WAVE_RETRY_STEPS"></a>
+
+**`WAVE_RETRY_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:253` · constant · ×2 files · ×3 uses
+
+```ts
+export const WAVE_RETRY_STEPS: RetryPlanSteps
+```
+
+The plan steps of retrying a wave, handed to `retryWave` and `retryOnGreenTarget`.
+
+<a id="interface-createPlanStore"></a>
+
+**`createPlanStore`** · `packages/agent-factory/src/plan/plan-store.ts:127-143` · function · ×2 files · ×2 uses
+
+```ts
+export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined, givenTarget?: string): Promise<PlanState>
+```
+
+The plan store `<basename(repo)>/<planName>` with its central branch `planName` off `target`, by default the
+branch checked out in `repo`, its worktree and plan log. Replaces what a creation that was cut off left, `refused` when work
+lies in it; the caller holds the claim on the store.
+
+<a id="interface-isConflictWaveOpen"></a>
+
+**`isConflictWaveOpen`** · `packages/agent-factory/src/plan/plan-store.ts:243-245` · function · ×2 files · ×2 uses
+
+```ts
+export function isConflictWaveOpen({ fold }: WaveFile): boolean
+```
+
+<a id="interface-isLandedWith"></a>
+
+**`isLandedWith`** · `packages/agent-factory/src/plan/plan-store.ts:273-275` · function · ×2 files · ×3 uses
+
+```ts
+export function isLandedWith(plan: PlanState | null, waves: readonly WaveFile[]): boolean
+```
+
+Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan.
+
+<a id="interface-isPlanWorkCancelled"></a>
+
+**`isPlanWorkCancelled`** · `packages/agent-factory/src/plan/plan-store.ts:248-250` · function · ×2 files · ×2 uses
+
+```ts
+export function isPlanWorkCancelled(waves: readonly WaveFile[]): boolean
+```
+
+Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is none of it.
+
+<a id="interface-landingLockPath"></a>
+
+**`landingLockPath`** · `packages/agent-factory/src/plan/plan-store.ts:278` · constant · ×2 files · ×3 uses
+
+```ts
+export const landingLockPath
+```
+
+The lock a landing of the plan store holds: one at a time, across processes.
+
+<a id="interface-planNamesByStore"></a>
+
+**`planNamesByStore`** · `packages/agent-factory/src/plan/plan-store.ts:32-38` · function · ×2 files · ×2 uses
+
+```ts
+export function planNamesByStore(planRecords: readonly Item[]): Map<string, string>
+```
+
+The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it.
+
+<a id="interface-primaryRepo"></a>
+
+**`primaryRepo`** · `packages/agent-factory/src/plan/plan-store.ts:58-60` · function · ×2 files · ×3 uses
+
+```ts
+export async function primaryRepo(repo: string): Promise<string>
+```
+
+The primary checkout of the repository the absolute path `repo` is in.
+
 <a id="interface-isPlanLanding"></a>
 
-**`isPlanLanding`** · `packages/agent-factory/src/plan/plan-store.ts:200-207` · function · ×1 files · ×1 uses
+**`isPlanLanding`** · `packages/agent-factory/src/plan/plan-store.ts:188-195` · function · ×1 files · ×1 uses
 
 ```ts
 export async function isPlanLanding(repo: string, commit: string): Promise<boolean>
@@ -283,7 +336,7 @@ it only found there does not count. The plans are read each time: one can land a
 
 <a id="interface-manualTargetMergeText"></a>
 
-**`manualTargetMergeText`** · `packages/agent-factory/src/plan/plan-store.ts:180-189` · function · ×1 files · ×2 uses
+**`manualTargetMergeText`** · `packages/agent-factory/src/plan/plan-store.ts:168-177` · function · ×1 files · ×2 uses
 
 ```ts
 export function manualTargetMergeText({ repo, branch, target, worktree }: PlanState): string
@@ -294,18 +347,17 @@ sync that runs meanwhile resets the plan's central worktree and loses edits made
 
 <a id="interface-newlyCoveredWaves"></a>
 
-**`newlyCoveredWaves`** · `packages/agent-factory/src/plan/plan-store.ts:248-252` · function · ×1 files · ×2 uses
+**`newlyCoveredWaves`** · `packages/agent-factory/src/plan/plan-store.ts:268-270` · function · ×1 files · ×2 uses
 
 ```ts
-export function newlyCoveredWaves({ landed }: PlanState, waves: readonly WaveFile[]): WaveFile[]
+export function newlyCoveredWaves(plan: PlanState, waves: readonly WaveFile[]): WaveFile[]
 ```
 
-The `waves` of `plan` its last landing does not cover: those declared after it read the plan's waves. A landing waits
-for all of the plan's waves to be final, so it covers each wave declared until then.
+The `waves` of `plan` its last landing does not cover (`lastLandingCovers`).
 
 <a id="interface-planSpecificationOf"></a>
 
-**`planSpecificationOf`** · `packages/agent-factory/src/plan/plan-store.ts:60-63` · function · ×1 files · ×1 uses
+**`planSpecificationOf`** · `packages/agent-factory/src/plan/plan-store.ts:63-66` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planSpecificationOf(brainstorm: Brainstorm, item: Item): Promise<PlanSpecification>
@@ -315,7 +367,7 @@ The specification item of `brainstorm` as a `PlanSpecification`.
 
 <a id="interface-planStoresInLandingOrder"></a>
 
-**`planStoresInLandingOrder`** · `packages/agent-factory/src/plan/plan-store.ts:89-98` · function · ×1 files · ×1 uses
+**`planStoresInLandingOrder`** · `packages/agent-factory/src/plan/plan-store.ts:92-102` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planStoresInLandingOrder(state: PlanState): Promise<PlanStoreShare[]>
@@ -328,7 +380,7 @@ the store `state` is one of them, last when it has no specification.
 
 <a id="interface-planStoresOf"></a>
 
-**`planStoresOf`** · `packages/agent-factory/src/plan/plan-store.ts:192-194` · function · ×1 files · ×1 uses
+**`planStoresOf`** · `packages/agent-factory/src/plan/plan-store.ts:180-182` · function · ×1 files · ×1 uses
 
 ```ts
 export function planStoresOf(waves: readonly { plan: string | null }[]): Set<string>
@@ -336,19 +388,9 @@ export function planStoresOf(waves: readonly { plan: string | null }[]): Set<str
 
 The plan stores `waves` name.
 
-<a id="interface-primaryRepo"></a>
-
-**`primaryRepo`** · `packages/agent-factory/src/plan/plan-store.ts:55-57` · function · ×1 files · ×2 uses
-
-```ts
-export async function primaryRepo(repo: string): Promise<string>
-```
-
-The primary checkout of the repository the absolute path `repo` is in.
-
 <a id="interface-syncConflictText"></a>
 
-**`syncConflictText`** · `packages/agent-factory/src/plan/plan-store.ts:172-174` · function · ×1 files · ×3 uses
+**`syncConflictText`** · `packages/agent-factory/src/plan/plan-store.ts:160-162` · function · ×1 files · ×1 uses
 
 ```ts
 export function syncConflictText(plan: PlanState, conflicts: readonly string[]): string
@@ -356,9 +398,19 @@ export function syncConflictText(plan: PlanState, conflicts: readonly string[]):
 
 Why a sync's conflict stops its caller, and the merge that resolves it.
 
+<a id="interface-wavePlanSteps"></a>
+
+**`wavePlanSteps`** · `packages/agent-factory/src/plan/plan-store.ts:198-215` · constant · ×1 files · ×1 uses
+
+```ts
+export const wavePlanSteps
+```
+
+The plan steps of declaring and updating a wave, handed to `declareWave` and `updateWave`; `requireSpecifications` is their look at its goals.
+
 <a id="interface-PlanStoreShare"></a>
 
-**`PlanStoreShare`** · `packages/agent-factory/src/plan/plan-store.ts:81` · type · ×0 files · ×0 uses
+**`PlanStoreShare`** · `packages/agent-factory/src/plan/plan-store.ts:84` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlanStoreShare
@@ -368,7 +420,7 @@ One store of a plan and the ids of the plan's specifications in its repository.
 
 <a id="interface-requireSpecifications"></a>
 
-**`requireSpecifications`** · `packages/agent-factory/src/plan/plan-store.ts:128-132` · function · ×0 files · ×0 uses
+**`requireSpecifications`** · `packages/agent-factory/src/plan/plan-store.ts:116-120` · function · ×0 files · ×0 uses
 
 ```ts
 export async function requireSpecifications(action: string, plan: string, ids: readonly string[]): Promise<void>
@@ -378,10 +430,10 @@ Throws `invalid` unless every id of `ids` is a specification of `plan`; `action`
 
 <a id="interface-syncPlanCentral"></a>
 
-**`syncPlanCentral`** · `packages/agent-factory/src/plan/plan-store.ts:164-169` · function · ×0 files · ×0 uses
+**`syncPlanCentral`** · `packages/agent-factory/src/plan/plan-store.ts:152-157` · function · ×0 files · ×0 uses
 
 ```ts
-export async function syncPlanCentral(plan: PlanState): Promise<Pick<CentralSync, "tip" | "conflicts">>
+export async function syncPlanCentral(plan: PlanState): Promise<{ tip: string; conflicts: string[] }>
 ```
 
 Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.

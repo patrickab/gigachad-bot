@@ -7,6 +7,7 @@ Joins the steps that make the picture: the model decides which cards are visible
 Consumes:
 - The factory's work graph, the plans to show and the selected card's id
 - The shared diagram surface with its camera, line, connection routing and card nesting
+- The split of connections at the borders of open cards, since the shared routing joins only cards of the same frame
 
 Provides:
 - The graph filling its parent's box, with plan counts, agents at work and a switch each for ended and parked plans in the surface's toolbar
@@ -51,6 +52,7 @@ Facts:
 - [`src/frontend/components/diagram/useUnchangedItems.ts`](../../../../components/diagram/useUnchangedItems.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](PlanGraphCard.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/StateDot.tsx`](StateDot.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts`](planGraphCrossings.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphLayout.ts`](planGraphLayout.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../../lib/domain/edgeRouting.ts.md)
@@ -65,11 +67,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | The plans of `shownPlanIds` as a graph; fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:64-151` |
+| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | The plans of `shownPlanIds` as a graph; fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:65-154` |
 
 <a id="interface-PlanGraphSurface"></a>
 
-**`PlanGraphSurface`** · `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:64-151` · function · ×1 files · ×1 uses
+**`PlanGraphSurface`** · `src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx:65-154` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement
