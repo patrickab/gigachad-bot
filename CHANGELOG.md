@@ -2,6 +2,25 @@
 
 # 2026-12-26
 
+## feat(chat): show factory notices as quiet, readable rows
+
+*Interactive session*
+
+- Factory notices in the chat take one quiet line each instead of a block of raw text
+- Several notices in a row fold into one line that names the one needing attention
+- Opening a notice shows its status, progress, cost and reason, then the message as formatted text
+- Older chats get the new look too
+- On the phone, long one-line notices are cut at the screen's edge instead of running past it
+
+<details><summary>What changed</summary>
+
+- `src/frontend/lib/domain/factoryNotices.ts` parses the notices' plain text in the frontend; the harness-bridge contract is unchanged
+- Titles that only inform are listed there; any other title counts as needing attention
+- The closing line with commands for the agent (`next`, `details`) is no longer shown
+- The phone's transcript uses the same notice text and layout
+
+</details>
+
 ## fix(factory): refuse to revert a single task of a merged wave
 
 *Factory task*
