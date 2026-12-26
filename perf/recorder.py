@@ -97,9 +97,9 @@ class Action:
 class _Recorder:
     """Buffers the events of this process and writes them from a thread of its own."""
 
-    def __init__(self, process: str, instance: Instance) -> None:
+    def __init__(self, process: str, instance: Instance, checkout: Path) -> None:
         self._instance: Instance = instance
-        self._commit = _checkout_commit()
+        self._commit = _checkout_commit(checkout)
         self._raw_folder = data_dir() / "raw"
         self._file_name = f"{process}-{os.getpid()}-{secrets.token_hex(4)}.jsonl"
         self._lock = threading.Lock()
@@ -224,10 +224,11 @@ def data_dir() -> Path:
     return Path(state_home) / "gigachad-bot" / "perf"
 
 
-def start_recording(process: str, instance: Instance | None = None) -> None:
+def start_recording(process: str, instance: Instance | None = None, checkout: Path | None = None) -> None:
     """Record from now on, as *instance* or the one the environment names; without one recording stays off.
 
-    Takes the variable out of the environment, so that no child process records as this instance.
+    - Takes the variable out of the environment, so that no child process records as this instance
+    - The records carry the commit of *checkout*, by default the one this code lies in: a benchmark names the measured one
     """
     global _recorder
     variable = os.environ.pop(INSTANCE_VARIABLE, None)
@@ -238,7 +239,7 @@ def start_recording(process: str, instance: Instance | None = None) -> None:
     if known_instance is None:
         log.warning("performance recording is off: %r is none of the instances %s", chosen, ", ".join(get_args(Instance)))
         return
-    _recorder = _Recorder(process, known_instance)
+    _recorder = _Recorder(process, known_instance, checkout or CHECKOUT)
     atexit.register(stop_recording)
 
 
@@ -344,11 +345,11 @@ def _milliseconds_since(started: float) -> float:
     return (perf_counter() - started) * 1000
 
 
-def _checkout_commit() -> str:
-    """The commit this code was started from, `unknown` in an export without `.git`."""
-    if not (CHECKOUT / ".git").exists():  # git would answer with a repository further up
+def _checkout_commit(checkout: Path) -> str:
+    """The commit *checkout* is on, `unknown` in an export without `.git`."""
+    if not (checkout / ".git").exists():  # git would answer with a repository further up
         return "unknown"
-    command = ["git", "-C", str(CHECKOUT), "rev-parse", "HEAD"]
+    command = ["git", "-C", str(checkout), "rev-parse", "HEAD"]
     try:
         answer = subprocess.run(command, capture_output=True, text=True, check=True, timeout=GIT_TIMEOUT_SECONDS)
     except (OSError, subprocess.SubprocessError):

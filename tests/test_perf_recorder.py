@@ -70,6 +70,20 @@ def test_the_variable_is_taken_from_the_environment_also_beside_an_argument(perf
     assert [record["instance"] for record in written_records(perf_dir)] == ["dev"]
 
 
+def test_a_record_carries_the_commit_of_the_checkout_given(perf_dir, tmp_path) -> None:
+    checkout = tmp_path / "measured"
+    git = ["git", "-C", str(checkout), "-c", "user.name=test", "-c", "user.email=test@example.org"]
+    subprocess.run(["git", "init", "--quiet", str(checkout)], check=True)
+    subprocess.run([*git, "commit", "--quiet", "--allow-empty", "--message", "measured"], check=True)
+    head = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout
+
+    perf.start_recording("bench", "dev", checkout)
+    perf.record("bench.search", "list")
+    perf.stop_recording()
+
+    assert [record["commit"] for record in written_records(perf_dir)] == [head[:12]]
+
+
 def test_a_process_leaves_its_records_as_whole_lines_in_its_own_file_of_the_day(tmp_path) -> None:
     environment = {
         "PATH": os.environ["PATH"],
