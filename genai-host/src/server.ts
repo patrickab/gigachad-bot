@@ -16,6 +16,11 @@
  *   `connector`, the library's connectors, whose layer kind the engine bridge gives to agents (contract connectors);
  *   the store of agents, skills and connectors, `/library/*` (`library.ts`, contract library-http)
  *
+ * Perf records (contract perf-records): the process entry starts the recording, which takes `GIGACHAD_PERF_INSTANCE` out
+ * of the environment, and hands it to the engine bridge for an engine of its own. Every request runs under the trace of its
+ * `X-Trace-Id`, so engine calls are recorded with it and the calls to the Pi service carry it on. Trap: `Bun.spawn` without
+ * `env` still passes the removed variable on, so a child that could record needs `env: process.env`.
+ *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
  *
@@ -39,6 +44,7 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { openCatalogues } from "agent-catalogues";
 import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
+import { runWithTrace, startRecording, watchEventLoop as recordEventLoopStalls } from "perf";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { library } from "./engine/agents.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
@@ -156,36 +162,38 @@ export function startServer({
   libraryRoutes,
 }: ServerOptions): Server<SocketData> {
   const browser = browserSessions && createBrowserStream(browserSessions);
+  async function respond(request: Request, server: Server<SocketData>): Promise<Response | undefined> {
+    const url = new URL(request.url);
+    const denied = authorize(request, url.pathname, tokens);
+    if (denied) return denied;
+    if (url.pathname === EVENTS_PATH) return engine.upgrade(request, url, server);
+    if (url.pathname === BROWSER_STREAM_PATH && browser) return browser.upgrade(request, url, server);
+    if (url.pathname === "/health") return Response.json(health);
+    if (url.pathname === RUNNING_TERMINAL_PATH) {
+      return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
+    }
+    if (url.pathname === RENEW_LOGIN_PATH && request.method === "POST") return renewLoginRoute(request);
+    const started = performance.now();
+    const response =
+      (await handleGateway(request, url)) ??
+      (await engine.handle(request, url)) ??
+      (await handleMemory(request, url)) ??
+      (await handleZettelkasten(request, url)) ??
+      (await handleExplorations(request, url)) ??
+      (await logins?.handle(request, url)) ??
+      (await libraryRoutes?.handle(request, url)) ??
+      (await tools?.handle(request, url)) ??
+      new Response("not found", { status: 404 });
+    // The engine bridge logs its slow calls itself, by method.
+    if (url.pathname !== CALL_PATH) warnWhenSlow(`${request.method} ${url.pathname}`, started, response.status);
+    return response;
+  }
+
   return Bun.serve<SocketData>({
     hostname,
     port,
     idleTimeout: 0,
-    async fetch(request, server) {
-      const url = new URL(request.url);
-      const denied = authorize(request, url.pathname, tokens);
-      if (denied) return denied;
-      if (url.pathname === EVENTS_PATH) return engine.upgrade(request, url, server);
-      if (url.pathname === BROWSER_STREAM_PATH && browser) return browser.upgrade(request, url, server);
-      if (url.pathname === "/health") return Response.json(health);
-      if (url.pathname === RUNNING_TERMINAL_PATH) {
-        return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
-      }
-      if (url.pathname === RENEW_LOGIN_PATH && request.method === "POST") return renewLoginRoute(request);
-      const started = performance.now();
-      const response =
-        (await handleGateway(request, url)) ??
-        (await engine.handle(request, url)) ??
-        (await handleMemory(request, url)) ??
-        (await handleZettelkasten(request, url)) ??
-        (await handleExplorations(request, url)) ??
-        (await logins?.handle(request, url)) ??
-        (await libraryRoutes?.handle(request, url)) ??
-        (await tools?.handle(request, url)) ??
-        new Response("not found", { status: 404 });
-      // The engine bridge logs its slow calls itself, by method.
-      if (url.pathname !== CALL_PATH) warnWhenSlow(`${request.method} ${url.pathname}`, started, response.status);
-      return response;
-    },
+    fetch: (request, server) => runWithTrace(request.headers.get("x-trace-id") ?? undefined, () => respond(request, server)),
     websocket: {
       open(ws) {
         if (isBrowserSocket(ws)) browser?.websocket.open(ws);
@@ -207,13 +215,17 @@ export function startServer({
 }
 
 if (import.meta.main) {
+  // Read before the start, which removes it: an engine of this genai-host's own records as the same instance
+  const perfInstance = process.env.GIGACHAD_PERF_INSTANCE;
+  startRecording("genai-host");
+  recordEventLoopStalls("genai-host");
   const tokens = { full: await loadToken(), gateway: await loadToken(gatewayTokenPath) };
   const toolsStatePath = TOOL_SERVER_STATE_PATH;
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
   const configVersions = configVersionStore(join(dirname(toolsStatePath), CONFIG_VERSIONS_FILE));
   // One call: the agents' layer and the logins share what they learn about servers that need no login
   const connectors = connectorKinds({ sources: [library], logins: piConnectorLogins() });
-  const engine = createEngineBridge({ factoryGrants, configVersions, connectorLayer: connectors.layerKind });
+  const engine = createEngineBridge({ factoryGrants, configVersions, connectorLayer: connectors.layerKind, perfInstance });
   let health: Health;
   let tools: ToolHost;
   try {
