@@ -3,8 +3,9 @@
  * coder (`pi/task-session.ts`) and a thread coder (`thread-task.ts`) alike.
  * - Tokens are the `usage.output` of assistant messages (thinking included); a span counts those after the last entry
  *   that opens it, so a runner restart inside a round loses nothing
- * - Round span: opened by a `factory-round` entry. Report span: also by a file change or a report call; the call's own
- *   message is not counted
+ * - Round span: opened by a `factory-round` entry. Report span: also by a file change or a report, which is an `ask` of
+ *   `factory_message` or the retired `factory_ask_supervisor`; the call's own message is not counted
+ * - Trap: a `factory_message` call without its arguments counts as no report, so `stepEntry` needs them of it
  * - Each telling is a `custom_message` entry of its own type: told once per span, a new span may be told again
  * - The stop told in the current round means: no more tool calls, the round ends blocked with `OUTPUT_LIMIT_REASON`
  *   (the host acts on it)
@@ -14,7 +15,7 @@
  */
 import type { Settings } from "../answers.ts";
 import { isRecord } from "../base/util.ts";
-import { FILE_CHANGE_TOOLS } from "../agents/session-figures.ts";
+import { FILE_CHANGE_TOOLS, isMessageAsk } from "../agents/session-figures.ts";
 
 /** The reason a task rests `blocked` with after its stop. */
 export const OUTPUT_LIMIT_REASON = "output limit";
@@ -23,7 +24,7 @@ export const OUTPUT_STOP_REFUSAL = "the round reached its output limit: write yo
 export const OUTPUT_REPORT_TYPE = "factory-output-report";
 export const OUTPUT_STOP_TYPE = "factory-output-stop";
 
-const REPORT_TOOL = "factory_ask_supervisor";
+const RETIRED_REPORT_TOOL = "factory_ask_supervisor";
 
 export const ORCHESTRATOR_NOTICE_TOKENS = 40_000;
 export const ORCHESTRATOR_NOTICE_TYPE = "factory-orchestrator-notice";
@@ -44,11 +45,13 @@ function outputTokens(entry: SessionEntry): number {
   return isRecord(usage) && typeof usage.output === "number" ? usage.output : 0;
 }
 
-/** Whether the entry is an assistant message calling one of `tools`. */
-export function callsTool(entry: SessionEntry, tools: readonly string[]): boolean {
+function toolCalls(entry: SessionEntry): Record<string, unknown>[] {
   const content = assistantMessage(entry)?.content;
-  return Array.isArray(content) && content.some((part) => isRecord(part) && part.type === "toolCall" && tools.includes(part.name as string));
+  return Array.isArray(content) ? content.filter((part) => isRecord(part) && part.type === "toolCall") : [];
 }
+
+/** Whether the entry is an assistant message calling one of `tools`. */
+export const callsTool = (entry: SessionEntry, tools: readonly string[]): boolean => toolCalls(entry).some((call) => tools.includes(call.name as string));
 
 const isEntryOf = (entry: SessionEntry, type: string): boolean => (entry.type === "custom" || entry.type === "custom_message") && entry.customType === type;
 
@@ -63,9 +66,12 @@ export function outputSpan(entries: Iterable<SessionEntry>, opensSpan: (entry: S
   return span;
 }
 
+/** A tool call of a step: its bare name, with its arguments where the caller knows them. */
+export type StepCall = string | { name: string; arguments: unknown };
+
 /** An assistant message of one step of a thread's run, as the spans count it. */
-export function stepEntry(toolNames: readonly string[], outputTokenCount: number): SessionEntry {
-  const content = toolNames.map((name) => ({ type: "toolCall", name }));
+export function stepEntry(calls: readonly StepCall[], outputTokenCount: number): SessionEntry {
+  const content = calls.map((call) => ({ type: "toolCall", ...(typeof call === "string" ? { name: call } : call) }));
   return { type: "message", message: { role: "assistant", content, usage: { output: outputTokenCount } } };
 }
 
@@ -81,7 +87,8 @@ export function dueOrchestratorNotice(entries: Iterable<SessionEntry>): string |
 }
 
 const opensRound = (entry: SessionEntry): boolean => isEntryOf(entry, "factory-round");
-const opensReport = (entry: SessionEntry): boolean => opensRound(entry) || callsTool(entry, [...FILE_CHANGE_TOOLS, REPORT_TOOL]);
+const opensReport = (entry: SessionEntry): boolean =>
+  opensRound(entry) || callsTool(entry, [...FILE_CHANGE_TOOLS, RETIRED_REPORT_TOOL]) || toolCalls(entry).some(isMessageAsk);
 
 /** Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. */
 export function isOutputStopped(entries: Iterable<SessionEntry>): boolean {
@@ -103,7 +110,7 @@ export function dueTelling(entries: readonly SessionEntry[], settings: Settings)
 export function tellingDraft(telling: OutputTelling, settings: Settings) {
   const text =
     telling === "report"
-      ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now through factory_ask_supervisor: where you are, what is unclear, what you would do next.`
+      ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now: ask your partner through factory_message, without a default: where you are, what is unclear, what you would do next.`
       : `This round reached its output limit of ${settings.outputStopTokens} tokens. Write your report now as text, with no tool call. It ends with a handoff for the tasks after yours, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat. Since your task is stopped, add the state of each file and the next steps. Do no further work: every tool call is refused.`;
   return { type: "custom_message" as const, customType: telling === "report" ? OUTPUT_REPORT_TYPE : OUTPUT_STOP_TYPE, content: text, display: true };
 }

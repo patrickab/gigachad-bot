@@ -101,6 +101,12 @@ describe("sessionFigures", () => {
     expect(waiting).toBe((15 + 10 + 7) * 1000);
     expect(figures.waitingMs).toBe(0);
   });
+
+  test("a question in a task's session is left to the task's own waiting time", () => {
+    const ask = { name: "factory_message", arguments: { action: "ask", to: "partner", message: "q" } };
+    const taskEntry = { type: "custom", customType: "factory-task", timestamp: at(0), data: {} };
+    expect(sessionFigures([taskEntry, user(1), assistant(5, 1, [ask]), user(20)]).waitingMs).toBe(0);
+  });
 });
 
 describe("outputBeforeFirstFileChange", () => {

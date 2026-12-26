@@ -1,5 +1,6 @@
 /**
- * The declarations of a coder's `factory_ask_supervisor` and `factory_note`: what Pi's registration (`pi/task-session.ts`)
+ * The declarations of the retired `factory_ask_supervisor` and `factory_note`, which only coder and documenter threads
+ * of an older release are granted; the others write to their partner with `factory_message` (`agents/message-host.ts`). What Pi's registration (`pi/task-session.ts`)
  * and the thread's tool table (`actions/agent-tools.ts`) share. The check of a call is `tool-outbox.ts`'s.
  * - A host differs only in how the turn ends after an ask (`AskTurnEnd`): Pi's call terminates the run, a thread's coder
  *   is told to end it

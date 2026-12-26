@@ -10,6 +10,8 @@
  *   (`isToolOfRole`), and stores a friction finding (`plan/report-finding.ts`)
  * - `ask_supervisor` is granted to no new thread either: orchestrators that have it keep it, the others ask with
  *   `factory_message`, which is not in this table (`agents/message-host.ts`)
+ * - `factory_ask_supervisor` and `factory_note` likewise: coders and documenters that have them keep them, the others
+ *   write to their partner with `factory_message`
  * - `factory` here is the thread's: its role is the thread record's, and `listingFor` lists each role the description
  *   and schema of its actions; the CLI child refuses an action outside the caller's role and scopes the orchestrator to
  *   its wave
@@ -18,7 +20,7 @@
  * - `factory` and `scout` read their schema from the checkout's CLI on first use (getters): `agent-call.ts` loads the
  *   table for every call and never needs them
  * - A coder thread (coder or documenter) finds its task by the thread record's `AGENT_VALUE.taskId`; its tools never write
- *   the task log, whose one writer is the task runner: `factory_ask_supervisor` and `factory_note` append to the
+ *   the task log, whose one writer is the task runner: the retired ask and note tools append to the
  *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to its task at once. Their checks are the Pi tools'
  *   (`decideNote`, `decideAsk` of `task/tool-outbox.ts`); the ask cannot end the run itself, so it tells the coder to
  *   end its turn
@@ -39,7 +41,7 @@ import { arr, map, obj, oneOf, opt, str, unknown, type Schema, type Static } fro
 import { headCommit } from "memory-store/repo-map";
 import { findingCategories } from "memory-store/report-finding";
 import { readScout } from "../agents/scouts.ts";
-import { ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
+import { AGENT_ROLES, ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -605,14 +607,22 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
 
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[] = [SUPERVISOR_FACTORY_TOOL, SUPERVISOR_BRAINSTORM_TOOL].map(withBrainstormDigest).map(guarded);
 
+/** The tools granted to no new thread, each with the roles whose threads of an older release still call it. */
+const RETIRED_TOOL_ROLES: ReadonlyMap<string, readonly string[]> = new Map([
+  [FEEDBACK_TOOL_NAME, AGENT_ROLES],
+  [ASK_SUPERVISOR_TOOL.name, ["orchestrator"]],
+  [CODER_ASK_TOOL.name, ["coder", "documenter"]],
+  [CODER_NOTE_TOOL.name, ["coder", "documenter"]],
+]);
+
 /**
- * Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. Every agent
- * role has `feedback` and the orchestrator `ask_supervisor`: only a thread an older release granted them can call them.
+ * Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an
+ * older release; an unknown role names none.
  */
 export function isToolOfRole(role: string, tool: string): boolean {
   if (role !== "supervisor" && !Object.hasOwn(ROLES, role)) return false;
-  if (tool === FEEDBACK_TOOL_NAME) return role !== "supervisor";
-  if (tool === ASK_SUPERVISOR_TOOL.name) return role === "orchestrator";
+  const retiredToolRoles = RETIRED_TOOL_ROLES.get(tool);
+  if (retiredToolRoles !== undefined) return retiredToolRoles.includes(role);
   const { factoryTools, otherTools } = roleTools(role as ToolRole);
   return factoryTools.includes(tool) || (Array.isArray(otherTools) && otherTools.includes(tool));
 }

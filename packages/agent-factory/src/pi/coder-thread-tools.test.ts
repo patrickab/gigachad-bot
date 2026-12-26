@@ -1,6 +1,6 @@
 /**
- * A coder thread's `factory_ask_supervisor` and `factory_note` (`agent-tools.ts`), run as the tool server runs them:
- * `agent-call.ts` in a child process, its caller from a thread record naming the task. What they leave is read from
+ * The retired `factory_ask_supervisor` and `factory_note` (`agent-tools.ts`) of a coder thread that has them, run as the
+ * tool server runs them: `agent-call.ts` in a child process, its caller from a thread record naming the task. What they leave is read from
  * the task's tool outbox, as the task runner drains it. The refusals of `factory_note` run the table's tool in this
  * process (`callInProcess`): the refused ask goes through the child.
  */

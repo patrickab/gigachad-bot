@@ -1,7 +1,7 @@
 /**
- * Structured asks to the supervisor (contract decision-ask): the optional fields a coder adds beside `question`
- * (`factory_ask_supervisor`) and an orchestrator puts into `data.ask` of `factory_message`, their one validator and
- * their plain-text rendering.
+ * Structured asks (contract decision-ask): what a coder or an orchestrator puts into `data.ask` of `factory_message`,
+ * the same fields as params of the retired ask tools (`factory_ask_supervisor`, `ask_supervisor`), their one validator
+ * and their plain-text rendering.
  * - Any of `problem`, `implications`, `options`, `default` makes an ask structured; then every rule holds or the
  *   validator throws an error naming the broken rule. Without them the ask is free text (`question` may span lines)
  * - The rendering is what every text reader shows (notices, the orchestrator's answer turn, task detail)

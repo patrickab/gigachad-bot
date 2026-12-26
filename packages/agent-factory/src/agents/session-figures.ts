@@ -2,12 +2,12 @@
  * An agent's figures from the entries of its Pi session files (contract `agent-table`), without I/O.
  * - Model calls are those of `metrics.ts` (`modelCall`): totals and peak context count `usage` entries (cache_warm) too;
  *   turns count assistant messages only
- * - Waiting is on another party (a scout, the supervisor), never on the model
+ * - Waiting is on another party (a scout, the supervisor), never on the model; a task's session leaves out its questions
  * - Trap: Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its
  *   model call starts at the message before it
  * - Estimates (tool argument and result tokens) are characters / `CHARS_PER_TOKEN` of `agent-contexts.ts`, rounded up
- * - The one home of the file-change tools (`task/output-limits.ts`), of the bash exit rule (`agents/tool-failures.ts`) and
- *   of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
+ * - The one home of the file-change tools and of what an ask is (`task/output-limits.ts`), of the bash exit rule
+ *   (`agents/tool-failures.ts`) and of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
  * - Imports at run time only `base/util.ts`, `metrics.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
  */
 import type { CoderTime, SessionFigures, State, ToolUse } from "../answers.ts";
@@ -91,22 +91,24 @@ export function sessionFigures(entries: readonly Entry[]): SessionFigures {
   return figures;
 }
 
-/**
- * Whether a call asks a question answered in a later turn: an `ask` of the message tool, or `ask_supervisor` in the
- * sessions that have it.
- */
-function asksQuestion(call: Entry): boolean {
-  if (call.name === "ask_supervisor") return true;
+/** Whether a call is an `ask` of the message tool; false when its arguments are not known. */
+export function isMessageAsk(call: Entry): boolean {
   return call.name === "factory_message" && isRecord(call.arguments) && call.arguments.action === "ask";
 }
 
+/** Whether a call asks a question answered in a later turn; `ask_supervisor`: in the sessions that have it. */
+const asksQuestion = (call: Entry): boolean => call.name === "ask_supervisor" || isMessageAsk(call);
+
+const isTaskEntry = (entry: Entry): boolean => entry.type === "custom" && entry.customType === "factory-task";
+
 /**
  * The ms the agent waited on another party, never on the model: a `scout` call until its result, a question
- * (`asksQuestion`) until the next user message. A coder's `factory_ask_supervisor` is left out: its task's `waiting_answer` time
- * counts it, added by the table's assembly.
+ * (`asksQuestion`) until the next user message. The questions of a task's session are left out: the task's
+ * `waiting_answer` time counts those that pause it, added by the table's assembly.
  */
 function waitingOnOthersMs(entries: readonly Entry[]): number {
   const scoutCallsAt = new Map<string, number>();
+  const areQuestionsCounted = !entries.some(isTaskEntry);
   let questionAt: number | null = null;
   let waitedMs = 0;
   for (const entry of entries) {
@@ -114,7 +116,7 @@ function waitingOnOthersMs(entries: readonly Entry[]): number {
     const assistant = messageOf(entry, "assistant");
     for (const call of assistant === null ? [] : toolCalls(assistant)) {
       if (call.name === "scout") scoutCallsAt.set(String(call.id), entryAt);
-      if (asksQuestion(call)) questionAt ??= entryAt;
+      if (areQuestionsCounted && asksQuestion(call)) questionAt ??= entryAt;
     }
     const resultCallId = String(messageOf(entry, "toolResult")?.toolCallId);
     const scoutCallAt = scoutCallsAt.get(resultCallId);
