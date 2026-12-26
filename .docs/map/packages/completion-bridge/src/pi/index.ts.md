@@ -27,6 +27,7 @@ Facts:
 
 - [`packages/completion-bridge/src/contract.ts`](../contract.ts.md)
 - [`packages/completion-bridge/src/pi/completions.ts`](completions.ts.md)
+- [`packages/completion-bridge/src/pi/login.ts`](login.ts.md)
 - [`packages/completion-bridge/src/pi/models.ts`](models.ts.md)
 - [`packages/completion-bridge/src/pi/runtime.ts`](runtime.ts.md)
 - [`packages/completion-bridge/src/pi/usage.ts`](usage.ts.md)
@@ -35,12 +36,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint). | `packages/completion-bridge/src/pi/index.ts:14-24` |
-| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:10` |
+| [`ClaudeLoginRefused`](login.ts.md#interface-ClaudeLoginRefused) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/login.ts | `packages/completion-bridge/src/pi/index.ts:11` |
+| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint). | `packages/completion-bridge/src/pi/index.ts:16-26` |
+| [`finishClaudeLogin`](login.ts.md#interface-finishClaudeLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/login.ts | `packages/completion-bridge/src/pi/index.ts:11` |
+| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:12` |
+| [`startClaudeLogin`](login.ts.md#interface-startClaudeLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/login.ts | `packages/completion-bridge/src/pi/index.ts:11` |
+
+<a id="interface-ClaudeLoginRefused"></a>
+
+**`ClaudeLoginRefused`** · `packages/completion-bridge/src/pi/index.ts:11` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/completion-bridge/src/pi/login.ts`](login.ts.md#interface-ClaudeLoginRefused)
 
 <a id="interface-createPiBridge"></a>
 
-**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:14-24` · function · ×0 files · ×0 uses
+**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:16-26` · function · ×0 files · ×0 uses
 
 ```ts
 export function createPiBridge(options: { models?: () => Promise<Models>; fetchJson?: FetchJson } = {}): CompletionBridge
@@ -48,8 +58,20 @@ export function createPiBridge(options: { models?: () => Promise<Models>; fetchJ
 
 The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint).
 
+<a id="interface-finishClaudeLogin"></a>
+
+**`finishClaudeLogin`** · `packages/completion-bridge/src/pi/index.ts:11` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/completion-bridge/src/pi/login.ts`](login.ts.md#interface-finishClaudeLogin)
+
 <a id="interface-renewLogin"></a>
 
-**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:10` · re-export · ×0 files · ×0 uses
+**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:12` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/pi/runtime.ts`](runtime.ts.md#interface-renewLogin)
+
+<a id="interface-startClaudeLogin"></a>
+
+**`startClaudeLogin`** · `packages/completion-bridge/src/pi/index.ts:11` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/completion-bridge/src/pi/login.ts`](login.ts.md#interface-startClaudeLogin)

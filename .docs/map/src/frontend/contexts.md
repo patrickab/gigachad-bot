@@ -82,8 +82,8 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×24 | ×25 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×22 | ×37 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
+| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×11 | ×10 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
-| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×10 | ×9 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×10 | ×10 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×9 | ×9 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:33-36` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:77-79` |
@@ -150,6 +150,14 @@ export function useTab(): TabContextValue
 
 The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
 
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:82-84` · function · ×11 files · ×10 uses
+
+```tsx
+export function useHostAccess(): boolean
+```
+
+Whether this login has host access, false outside a `SettingsProvider`.
+
 **`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:99-101` · function · ×11 files · ×11 uses
 
 ```tsx
@@ -157,14 +165,6 @@ export function useUndoDelete(): UndoDeleteContextValue
 ```
 
 The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
-
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:82-84` · function · ×10 files · ×9 uses
-
-```tsx
-export function useHostAccess(): boolean
-```
-
-Whether this login has host access, false outside a `SettingsProvider`.
 
 **`useIsOwnKeyTarget`** · `src/frontend/contexts/KeyScope.tsx:42-45` · function · ×10 files · ×10 uses
 

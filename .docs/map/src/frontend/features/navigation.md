@@ -28,6 +28,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`ArchiveSelector.tsx`](navigation/ArchiveSelector.tsx.md)             | Sidebar header popover that lists projects and directories and restores archived ones. |
 | [`BranchContext.tsx`](navigation/BranchContext.tsx.md)                 | Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them. |
 | [`ChatBranchPreview.tsx`](navigation/ChatBranchPreview.tsx.md)         | Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch. |
+| [`ClaudeAccounts.tsx`](navigation/ClaudeAccounts.tsx.md)               | The Claude subscriptions in the usage section: which one Pi uses, switching to another, adding and removing one. |
 | [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |
 | [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset. |
 | [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed. |
@@ -76,7 +77,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×2 | ×2 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
 | [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-91` |
-| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:78-82` |
+| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:87-91` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:36-62` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
 | [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:146-403` |
@@ -112,7 +113,7 @@ Owns chat history list and branch metadata.
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
 ```
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:78-82` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:87-91` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()

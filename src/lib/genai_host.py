@@ -7,6 +7,7 @@
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
 - Provides `renew_login`: Pi renews one of its logins ahead of time, for the exchange between hosts (`lib.login_sync`)
+- Provides `start_claude_login` and `finish_claude_login`: the sign-in to a further Claude subscription (`lib.claude_accounts`)
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
@@ -28,7 +29,7 @@ from typing import Literal
 from urllib.parse import urlencode
 
 import httpx
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from pydantic.alias_generators import to_camel
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
@@ -259,6 +260,31 @@ async def renew_login(provider: str, min_validity: timedelta) -> None:
     """Have Pi renew its login for *provider* unless it stays valid for *min_validity*."""
     body = {"provider": provider, "minValidityMs": int(min_validity.total_seconds() * 1000)}
     await _send("POST", "/logins/renew", json=body)
+
+
+_SIGN_IN_TIMEOUT_SECONDS = 40.0
+"""Longer than the 30 s Pi gives Anthropic: the code works once, so a late login must still arrive."""
+
+
+class StartedSignIn(ContractModel):
+    url: str
+
+
+class FinishedSignIn(ContractModel):
+    login: dict[str, JsonValue] = Field(repr=False)
+
+
+async def start_claude_login() -> str:
+    """The page that signs in to a Claude subscription and shows the code for `finish_claude_login`."""
+    return (await _request("POST", "/logins/claude/start", StartedSignIn)).url
+
+
+async def finish_claude_login(code: str) -> dict[str, JsonValue]:
+    """The login the started sign-in ends with. Secret."""
+    answer = await _request(
+        "POST", "/logins/claude/finish", FinishedSignIn, json={"code": code}, timeout=_SIGN_IN_TIMEOUT_SECONDS
+    )
+    return answer.login
 
 
 async def running_terminal(thread_id: str) -> RunningTerminal | None:

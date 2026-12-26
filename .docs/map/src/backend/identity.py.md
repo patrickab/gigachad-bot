@@ -71,7 +71,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`host_access_only`](#interface-host_access_only) | function | ×15 | ×15 | Router dependency for features that act on the machine owner's host: refuses logins without the host capability and… | `src/backend/identity.py:101-111` |
+| [`host_access_only`](#interface-host_access_only) | function | ×16 | ×16 | Router dependency for features that act on the machine owner's host: refuses logins without the host capability and… | `src/backend/identity.py:101-111` |
 | [`get_request_identity`](#interface-get_request_identity) | function | ×13 | ×22 | Resolve the request's login (`request_login`) to one database user. | `src/backend/identity.py:73-93` |
 | [`RequestIdentity`](#interface-RequestIdentity) | class | ×12 | ×22 |  | `src/backend/identity.py:35-39` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:31` |
@@ -84,7 +84,7 @@ Facts:
 
 <a id="interface-host_access_only"></a>
 
-**`host_access_only`** · `src/backend/identity.py:101-111` · function · ×15 files · ×15 uses
+**`host_access_only`** · `src/backend/identity.py:101-111` · function · ×16 files · ×16 uses
 
 ```python
 def host_access_only(feature: str) -> DependsMarker

@@ -2,7 +2,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { BarChart3, RefreshCw } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
@@ -13,6 +13,8 @@ import { usePolling } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
 import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
+import { useHostAccess } from "@/contexts/SettingsContext"
+import { ClaudeAccounts } from "./ClaudeAccounts"
 import { useSidebar } from "./SidebarContext"
 
 const LazyUsageDashboard = dynamic(
@@ -22,6 +24,9 @@ const LazyUsageDashboard = dynamic(
 
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
+
+/** Stands in while Pi has no Claude login, so the owner can still choose or add an account. */
+const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", account: null, no_limits: true, windows: [] }
 
 export function formatReset(minutes: number): string {
   if (minutes < 60) return `${minutes}m`
@@ -47,9 +52,10 @@ function UsagePercentage({ percent, label }: { percent: number | null; label: st
   return <span aria-label={`${label}: ${rounded == null ? "unavailable" : `${rounded}%`}`} className={cn("shrink-0 text-right tabular-nums", rounded != null && isHigh(rounded) ? "text-danger" : "text-ink-subtle")}>{rounded == null ? "—" : `${rounded}%`}</span>
 }
 
-function AccountRow({ report }: { report: ProviderUsageReport }) {
+/** One provider's row; `children` show below its limits once it is opened. */
+function AccountRow({ report, children }: { report: ProviderUsageReport; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
-  if (report.unavailable) return <div className="flex items-baseline gap-2 px-2 pt-1 pb-1.5 text-xs">
+  if (report.unavailable && !children) return <div className="flex items-baseline gap-2 px-2 pt-1 pb-1.5 text-xs">
     <span className="shrink-0 text-ink">{report.provider}</span>
     <span className="ml-auto shrink-0 text-ink-faint">unavailable</span>
   </div>
@@ -61,7 +67,9 @@ function AccountRow({ report }: { report: ProviderUsageReport }) {
       className="flex w-full items-baseline gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
     >
       <span className="min-w-0 truncate text-ink-muted">{report.provider}</span>
-      <span className="ml-auto"><UsagePercentage percent={window?.percent ?? null} label={`${windowName(window?.id ?? "5h")} usage`} /></span>
+      {report.unavailable
+        ? <span className="ml-auto shrink-0 text-ink-faint">unavailable</span>
+        : <span className="ml-auto"><UsagePercentage percent={window?.percent ?? null} label={`${windowName(window?.id ?? "5h")} usage`} /></span>}
     </button>
     {window && <div className="mx-2 mb-1"><Meter percent={window.percent} /></div>}
     {open && <ul className="mb-1 space-y-1 px-2">
@@ -71,6 +79,7 @@ function AccountRow({ report }: { report: ProviderUsageReport }) {
         <span className="text-right">{window.resets_in_minutes != null && `in ${formatReset(window.resets_in_minutes)}`}</span>
       </li>)}
     </ul>}
+    {open && children}
   </div>
 }
 
@@ -85,10 +94,13 @@ export function ProviderUsagePoll() {
 export function ProviderUsage() {
   // `ProviderUsagePoll` loads the usage, so a failure shows here and never in the startup banner.
   const usage = useResource(null, providerUsageResource, false)
-  const reports = usage?.reports
   const failed = usage?.failed ?? false
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useDeviceSetting(DEVICE_SETTINGS.providerUsageOpen)
+  const hostAccess = useHostAccess()
+  const reported = usage?.reports
+  const lacksClaude = hostAccess && reported != null && !reported.some((report) => report.provider === "anthropic")
+  const reports = lacksClaude ? [...reported, NO_CLAUDE_LOGIN] : reported
   const [dashboard, setDashboard] = useState(false)
 
   const refresh = async () => {
@@ -130,6 +142,6 @@ export function ProviderUsage() {
     {dashboard && createPortal(<FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full max-w-4xl">
       <LazyUsageDashboard />
     </FloatingWindow>, document.body)}
-    {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report} />)}</div>}
+    {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report}>{hostAccess && report.provider === "anthropic" ? <ClaudeAccounts /> : null}</AccountRow>)}</div>}
   </section>
 }

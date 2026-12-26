@@ -68,9 +68,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dataOf`](#interface-dataOf) | function | ×23 | ×180 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`dataOf`](#interface-dataOf) | function | ×23 | ×185 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`ApiError`](#interface-ApiError) | class | ×22 | ×29 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`apiClient`](#interface-apiClient) | constant | ×22 | ×181 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`apiClient`](#interface-apiClient) | constant | ×22 | ×186 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:202-207` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×3 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
@@ -82,7 +82,7 @@ Facts:
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×23 files · ×180 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×23 files · ×185 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -103,7 +103,7 @@ Carries the HTTP status so callers can tell a stale-revision rejection from a re
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×22 files · ×181 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×22 files · ×186 uses
 
 ```ts
 export const apiClient

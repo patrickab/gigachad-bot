@@ -10,7 +10,8 @@
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
  *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
- *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time
+ *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
+ *   `POST /logins/claude/start` and `/finish`, where it signs in to a further Claude subscription, which it stores itself
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
@@ -35,7 +36,7 @@ import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { configVersionStore } from "./engine/threadSetup.ts";
-import { renewLogin } from "completion-bridge/pi";
+import { ClaudeLoginRefused, finishClaudeLogin, renewLogin, startClaudeLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { handleExplorations } from "./explorations.ts";
@@ -74,6 +75,8 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const RENEW_LOGIN_PATH = "/logins/renew";
+const START_CLAUDE_LOGIN_PATH = "/logins/claude/start";
+const FINISH_CLAUDE_LOGIN_PATH = "/logins/claude/finish";
 const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
@@ -120,6 +123,27 @@ async function renewLoginRoute(request: Request): Promise<Response> {
   }
 }
 
+/** Starts a sign-in to a Claude subscription: `{url}` of the page that shows its code. */
+async function startClaudeLoginRoute(): Promise<Response> {
+  try {
+    return Response.json({ url: await startClaudeLogin() });
+  } catch {
+    return Response.json({ error: "The sign-in could not be started" }, { status: 502 });
+  }
+}
+
+/** Ends a started sign-in with `{code}`: `{login}`, the only answer that holds one. A refusal says why, without the provider's words. */
+async function finishClaudeLoginRoute(request: Request): Promise<Response> {
+  const { code } = (await request.json()) as { code: string };
+  try {
+    return Response.json({ login: await finishClaudeLogin(code) }, { headers: { "cache-control": "no-store" } });
+  } catch (cause) {
+    const error = cause instanceof ClaudeLoginRefused ? cause.message : "The sign-in failed. Open the link again for a new code";
+    console.warn(`genai-host: Claude sign-in: ${error}`);
+    return Response.json({ error }, { status: 502 });
+  }
+}
+
 /** Serve every route behind the Origin and bearer check (C3, C1). */
 export function startServer({
   hostname,
@@ -146,6 +170,8 @@ export function startServer({
         return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
       }
       if (url.pathname === RENEW_LOGIN_PATH && request.method === "POST") return renewLoginRoute(request);
+      if (url.pathname === START_CLAUDE_LOGIN_PATH && request.method === "POST") return startClaudeLoginRoute();
+      if (url.pathname === FINISH_CLAUDE_LOGIN_PATH && request.method === "POST") return finishClaudeLoginRoute(request);
       const started = performance.now();
       const response =
         (await handleGateway(request, url)) ??

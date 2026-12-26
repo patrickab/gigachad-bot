@@ -89,7 +89,7 @@ export function PreviewPane({ taskId }: { taskId: string }) {
         key={preview.url}
         title="Task preview"
         src={preview.url}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
         className="min-h-0 w-full flex-1 border-0 bg-paper"
       />
     </div>

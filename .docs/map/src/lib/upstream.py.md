@@ -38,6 +38,7 @@ Facts:
 - [`src/backend/preview_gate.py`](../backend/preview_gate.py.md)
 - [`src/backend/reverse_proxy.py`](../backend/reverse_proxy.py.md)
 - [`src/backend/routes/jupyter.py`](../backend/routes/jupyter.py.md)
+- [`src/backend/routes/models.py`](../backend/routes/models.py.md)
 - [`src/backend/routes/plugins.py`](../backend/routes/plugins.py.md)
 - [`src/backend/routes/repo_map.py`](../backend/routes/repo_map.py.md)
 - [`src/backend/routes/terminal.py`](../backend/routes/terminal.py.md)
@@ -45,12 +46,14 @@ Facts:
 - [`src/backend/routes/upstream.py`](../backend/routes/upstream.py.md)
 - [`src/backend/server.py`](../backend/server.py.md)
 - [`src/lib/c4_service.py`](c4_service.py.md)
+- [`src/lib/claude_accounts.py`](claude_accounts.py.md)
 - [`src/lib/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/engine.py`](engine.py.md)
 - [`src/lib/factory_cli.py`](factory_cli.py.md)
 - [`src/lib/genai_host.py`](genai_host.py.md)
 - [`src/lib/jupyter.py`](jupyter.py.md)
 - [`src/lib/jupyter_service.py`](jupyter_service.py.md)
+- [`src/lib/login_sync.py`](login_sync.py.md)
 - [`src/lib/ollama_models.py`](ollama_models.py.md)
 - [`src/lib/pi_models.py`](pi_models.py.md)
 - [`src/lib/plugin_service.py`](plugin_service.py.md)
@@ -63,10 +66,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×14 | ×24 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
-| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×13 | ×27 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
+| [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×16 | ×27 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×15 | ×30 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×11 | ×19 | The upstream service answered with a shape the adapter does not know. | `src/lib/upstream.py:29-30` |
-| [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
+| [`tls_context`](#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/upstream.py:42-44` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-159` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/upstream.py:52-60` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
@@ -79,7 +82,7 @@ Facts:
 
 <a id="interface-UpstreamUnavailable"></a>
 
-**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×14 files · ×24 uses
+**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×16 files · ×27 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -89,7 +92,7 @@ The upstream service does not answer.
 
 <a id="interface-UpstreamRequestFailed"></a>
 
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×13 files · ×27 uses
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×15 files · ×30 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -109,7 +112,7 @@ The upstream service answered with a shape the adapter does not know.
 
 <a id="interface-tls_context"></a>
 
-**`tls_context`** · `src/lib/upstream.py:42-44` · function · ×4 files · ×4 uses
+**`tls_context`** · `src/lib/upstream.py:42-44` · function · ×5 files · ×5 uses
 
 ```python
 def tls_context() -> ssl.SSLContext

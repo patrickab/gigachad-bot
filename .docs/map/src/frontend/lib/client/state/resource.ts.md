@@ -48,10 +48,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createResource`](#interface-createResource) | function | ×6 | ×18 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
-| [`Resource`](#interface-Resource) | interface | ×5 | ×8 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
+| [`createResource`](#interface-createResource) | function | ×6 | ×19 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
+| [`Resource`](#interface-Resource) | interface | ×5 | ×9 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×5 | ×5 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
-| [`refresh`](#interface-refresh) | function | ×4 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
+| [`refresh`](#interface-refresh) | function | ×5 | ×8 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×3 | ×7 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
 | [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×1 | ×1 | The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection. | `src/frontend/lib/client/state/resource.ts:47` |
 | [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:186-190` |
@@ -62,7 +62,7 @@ Facts:
 
 <a id="interface-createResource"></a>
 
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×6 files · ×18 uses
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×6 files · ×19 uses
 
 ```ts
 export function createResource<T>(
@@ -75,7 +75,7 @@ Share `read`'s result between every caller and subscriber.
 
 <a id="interface-Resource"></a>
 
-**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×5 files · ×8 uses
+**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×5 files · ×9 uses
 
 ```ts
 export interface Resource<T>
@@ -95,7 +95,7 @@ Run `forget` with every `resetResources`, for state kept beside a resource.
 
 <a id="interface-refresh"></a>
 
-**`refresh`** · `src/frontend/lib/client/state/resource.ts:210-214` · function · ×4 files · ×6 uses
+**`refresh`** · `src/frontend/lib/client/state/resource.ts:210-214` · function · ×5 files · ×8 uses
 
 ```ts
 export async function refresh<T>(resource: Resource<T>): Promise<void>

@@ -29,6 +29,7 @@ The first call loads Pi's runtime, and later calls reload it when `models.json` 
 | ---------------------------------------------------- | --- |
 | [`completions.ts`](pi/completions.ts.md)             | Runs one chat completion, streamed or whole, through Pi's model library. |
 | [`index.ts`](pi/index.ts.md)                         | Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins. |
+| [`login.ts`](pi/login.ts.md)                         | Signing in to a further Claude subscription without touching the login Pi uses. |
 | [`models.ts`](pi/models.ts.md)                       | Lists and looks up the models the app may use through Pi, limited to the allowed providers. |
 | [`pi-usage-meters.d.ts`](pi/pi-usage-meters.d.ts.md) | Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters. |
 | [`request.ts`](pi/request.ts.md)                     | Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects. |
