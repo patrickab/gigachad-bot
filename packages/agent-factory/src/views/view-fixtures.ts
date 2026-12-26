@@ -7,13 +7,14 @@
  */
 import type { Item } from "memory-store";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
 import { planNameOf } from "../wave/wave-store.ts";
+import { itemTexts, planDetails, slimAnswer } from "./brainstorm-settled.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
@@ -351,6 +352,24 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }
 
+/** `brainstormSample` with a point and a feedback, its building plan read as ended, every span closed: a plan's state alone decides what a slim answer leaves out. */
+function endedPlanSample(look: BrainstormLook): BrainstormAnswer {
+  const point = { id: "point-1", key: "handover", kind: "handover", state: "open", text: "The docs name the old command.", file: "", line: 0, waveId: WAVE_ID, wave: "factory/w1", task: "docs", why: "", from: ["plan-1"] };
+  const feedback = { id: "feedback-1", kind: "runtime", what: "The suite ran twice.", cost: "4 min", suggestion: "Run the changed file alone.", task: "docs", wave: "factory/w1", from: ["plan-1"] };
+  const answer = brainstormSample({ ...look, logs: { ...look.logs, point: brainstormLog(point), feedback: brainstormLog(feedback) } });
+  const nodes = answer.work.nodes.map((node) => (node.id === "plan-1" ? { ...node, state: "done" as const } : node));
+  const graphNodes = answer.graph.nodes.map((node) => (node.span?.end === null ? { ...node, span: { ...node.span, end: "2025-01-02T10:40:00.000Z" } } : node));
+  return { ...answer, graph: { ...answer.graph, nodes: graphNodes }, work: { nodes } };
+}
+
+function detailsSample(answer: BrainstormAnswer): BrainstormDetails {
+  return {
+    version: ANSWER_VERSIONS["brainstorm.details"],
+    plans: planDetails(answer, ["plan-1"]),
+    texts: itemTexts(answer.logs, ["idea-1", "decision-1", "specification-1", "specification-2"]),
+  };
+}
+
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
   // The tree holds no workspace row: the committed shapes of `tree.now[]` come from wave rows.
   const input: TreeInput = { ...LISTED_INPUT, brainstorm: look };
@@ -598,18 +617,23 @@ const workspacesListSample = (): WorkspacesListAnswer => ({
 type AnswerSamples = {
   "waves.list": WavesListAnswer;
   "brainstorm.get": BrainstormAnswer;
+  "brainstorm.get slim": BrainstormSlimAnswer;
+  "brainstorm.details": BrainstormDetails;
   "plans.get": PlanAnswer;
   insights: Insights;
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
 };
 
-/** One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. */
+/** One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and workspaces. */
 export function answerSamples(): AnswerSamples {
   const look = brainstormLook();
+  const endedPlan = endedPlanSample(look);
   return {
     "waves.list": wavesListSample(look),
     "brainstorm.get": brainstormSample(look),
+    "brainstorm.get slim": slimAnswer(endedPlan),
+    "brainstorm.details": detailsSample(endedPlan),
     "plans.get": planSample(),
     insights: insightsSample(),
     "workspaces.get": workspaceSample(),

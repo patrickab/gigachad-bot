@@ -3,16 +3,19 @@
 // - The factory names the settled part by the hash of its content and leaves it out while that is the held one, so a
 //   held part is never outdated
 // - The answer is whole again for every view: the settled nodes and points follow the others
-// - A factory without `held` (older, or rolled back to) refuses it and is asked for the whole answer until the page loads again
+// - A factory that does not know `held`, as this checkout's, refuses it and is asked for the whole answer until the page loads again
 // - Nothing changed: the same object is answered, which spares comparing and drawing it
 import { callFactory } from "../api"
-import type { BrainstormSettledPart, BrainstormSplitAnswer } from "agent-factory/answers"
+import type { BrainstormAnswer, BrainstormPlanPart } from "agent-factory/answers"
 import { narrowBrainstorm, type Brainstorm } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 
-type SplitAnswer = Omit<BrainstormSplitAnswer, "settled"> & Partial<Pick<BrainstormSplitAnswer, "settled">>
+/** What hangs under all ended plans together. */
+type SettledPart = Omit<BrainstormPlanPart, "feedback">
+/** The answer to `held`: `part` is null while `held` is its `key`; without `settled` the answer is whole. */
+type SplitAnswer = BrainstormAnswer & { settled?: { key: string; part: SettledPart | null } }
 
-function withSettled(live: SplitAnswer, part: BrainstormSettledPart): Brainstorm {
+function withSettled(live: SplitAnswer, part: SettledPart): Brainstorm {
   const { point } = live.logs
   return narrowBrainstorm({
     ...live,
@@ -31,7 +34,7 @@ function checked(value: unknown): Brainstorm {
 
 /** The reads of one repository's brainstorm, one after the other. */
 export function createBrainstormReader(params: Readonly<Record<string, unknown>>): () => Promise<Brainstorm> {
-  let held: { key: string; part: BrainstormSettledPart } | null = null
+  let held: { key: string; part: SettledPart } | null = null
   let isHeldRefused = false
   let last: { live: string; brainstorm: Brainstorm } | null = null
   const ask = async (): Promise<SplitAnswer> => {
