@@ -2,7 +2,7 @@
 
 The coding-agent tab: shows one agent thread with all its panels, or the start screen that creates a new one
 
-This is where the parts of an agent conversation come together: transcript, composer, factory panel, side questions, browser, preview and workspace controls. Without a thread it is the launcher, where a person picks model and branch and the first message creates the thread. A tab that still names an old Pi session is handed to the legacy view.
+This is where the parts of an agent conversation come together: transcript, composer, factory panel, side questions, browser, preview, findings and workspace controls. Without a thread it is the launcher, where a person picks model and branch and the first message creates the thread. A tab that still names an old Pi session is handed to the legacy view.
 
 Consumes:
 - The engine's catalog of harnesses (the programs that run a model as an agent) and their models
@@ -25,6 +25,7 @@ State:
 - The first message of a thread just created, in the tab
 - The failed launch, so a resend starts on its model
 - The picked launch harness, in the per-user setting shared by all devices
+- The message a Fix in the findings panel made, until the composer took it
 
 Facts:
 - Shown model order in the launcher: the pick, then with a launch (also a failed one) its model, without one the project's own default and then the last used model, and last the backend's default
@@ -33,6 +34,7 @@ Facts:
 - Only image attachments of a launch reach the new thread
 - A stored harness that is no longer offered falls back to Pi without changing the setting
 - The view-change callback to the owner goes through a ref, so the function that opens a thread stays the same across the owner's renders; the launch-settled callback is passed on as it is
+- A message from the findings panel goes before an insertion of the tab's owner, which stays until the composer has taken the first
 
 ## Directory
 

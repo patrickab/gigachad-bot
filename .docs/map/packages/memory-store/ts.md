@@ -2,7 +2,7 @@
 
 Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
 
-Agents and commands share these files without a server, so the library itself has to keep concurrent writes apart and refuse unsafe paths. It has a general core and four plugins: the repository map, which describes what each file and directory of a repository is for; the user memory, which holds lasting facts about the user; the changelog, which records what each landing on a repository's default branch changed; and the exploration, in which agents record and judge the problems they find in a repository.
+Agents and commands share these files without a server, so the library itself has to keep concurrent writes apart and refuse unsafe paths. It has a general core and four plugins: the repository map, which describes what each file and directory of a repository is for; the user memory, which holds lasting facts about the user; the changelog, which records what each landing on a repository's default branch changed; and the exploration, which collects the problems agents find in a repository and what became of them.
 
 In the core, `store/` keeps memories as files that are changed in place, while `log/` keeps histories that edits append to and from which the current state is replayed. Edits to both run under the file locks of `lock.ts`, which take over a lock left by a crashed process; reading a store takes no lock. `slot-pool.ts` builds on the same locks a queue for a limited number of slots, which the agent factory imports for its work folders and merge queues. The plugins reach the core through `plugin-kit.ts` and all four keep their records in logs. The command in `cli/` works on the store and hands calls of `exploration` over to that plugin. `render/` prints path trees for the repository map and the user memory, and keeps a folder of generated pages in line with their source.
 
@@ -30,7 +30,7 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 | -------------------------------------- | --- |
 | [`changelog/`](ts/changelog.md)        | Changelog library: records what landed on a repository's default branch, as a log and as a markdown file. |
 | [`cli/`](ts/cli.md)                    | The `memory-store` command line tool, with which agents create, list, read and change their file-based memory. |
-| [`exploration/`](ts/exploration.md)    | Lets many agents record and judge problems they find in a repository, and renders the findings as a Markdown report. |
+| [`exploration/`](ts/exploration.md)    | Lets many agents record, check and explain problems they find in a repository, and renders them as a Markdown report. |
 | [`log/`](ts/log.md)                    | Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state. |
 | [`render/`](ts/render.md)              | Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync. |
 | [`repo_map/`](ts/repo_map.md)          | The repository map: describes what each file and directory of a repository is for, as a library, command and viewer. |

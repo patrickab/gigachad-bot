@@ -208,6 +208,7 @@ flowchart LR
     - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
     - Shell scripts under test (`tests/test_redeploy.py`): replace the `sleep` of a polling loop, and the command it asks, by exported bash functions (`BASH_FUNC_sleep%%` in the environment)
     - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
+    - Frontend: the test files share workers, and `src/frontend/vitest.runner.ts` undoes what a file changed. A test that fails only after another file: await what it starts, and compare with `node_modules/.bin/vitest run --isolate`
   - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
     PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.

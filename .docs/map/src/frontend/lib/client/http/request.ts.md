@@ -9,7 +9,8 @@ Consumes:
 - The platform's API base and the device id
 
 Provides:
-- A rejected `ApiError` with status, message, code and detail for every non-2xx answer
+- A rejected `ApiError` for every non-2xx answer, with message, code and detail read from FastAPI's `detail`
+- For relays to genai-host, an `ApiError` carrying the message and code of its plain `{code, message}` refusal
 - Requests that wait out an unreachable backend for up to 30 s
 
 Invariants:
@@ -23,7 +24,7 @@ State:
 Facts:
 - Switching the credentials mode is a deliberate trick: the browser pools credentialed and uncredentialed requests apart, which escapes an HTTP/2 connection Tailscale Serve dropped without a reset
 - A chat stream's POST is retried: at worst a reply is generated twice
-- JSON bodies from 64 Ki characters on are gzipped, which the backend must inflate
+- JSON bodies from 2 Ki characters on are gzipped, which the backend must inflate
 - Requests that are not compressed reach `fetch` in the caller's tick, which callers and tests rely on
 - Only `fetch`'s TypeError counts as offline; an abort ends the retry at once
 

@@ -14,7 +14,7 @@ Invariants:
 - Every animation has an off switch under reduced motion
 
 Facts:
-- The --pi-* variables are defined only on the process details and tool row containers: a diff or output block used outside them loses its font, panel and radius values
+- The --pi-* variables are defined only on the process details, the tool row and `pi-tool-call-standalone`: a command, diff or output block used outside a row needs that last class around it, else it loses its font, panel and radius values
 - The paired diff rows use display: contents, so a row element itself cannot carry a background or border
 - A running call's name is transparent text over a moving gradient; the reduced-motion rule must restore its colour, not only stop the animation
 

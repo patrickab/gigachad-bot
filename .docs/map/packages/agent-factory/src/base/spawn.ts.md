@@ -16,7 +16,7 @@ Provides:
 - The low CPU weight of `factory.slice`, for whoever places a unit in one of the factory's slices
 - Placement of standing runners (up without work of their own) in a slice inside the agents' slice, by which the machine sampler knows them
 - A command line that runs a browser command in a scope of 2 cores in the browser slice, or the command as it is without a user manager or `systemd-run`
-- A quota of 8 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
+- A quota of 4 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
 
 Invariants:
 - Only Node built-ins and `control-group.ts`, which keeps to them too, are imported, because a task's runner loads this file
@@ -33,6 +33,7 @@ Facts:
 - Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in the arguments, such as text typed into a page
 - A browser stays in the scope of the command that started it and keeps that scope alive
 - Stopping lists the processes again on each pass, so one that appears meanwhile is stopped too
+- A `find` that keeps answering a pid read once, while a successor process took over the lock it tests, signals only the dead pid and ends in the 'does not end' error after 20 seconds
 - Commands a runner starts have groups of their own: a runner ended by SIGKILL leaves them running
 
 ## Directory

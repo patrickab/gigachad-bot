@@ -37,8 +37,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/vitest.config.ts:18-43` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/vitest.config.ts:31-59` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/vitest.config.ts:18-43` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/vitest.config.ts:31-59` · unknown · ×0 files · ×0 uses
