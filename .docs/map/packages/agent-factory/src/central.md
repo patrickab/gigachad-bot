@@ -51,31 +51,31 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`targetMoved`](central/sync.ts.md#interface-targetMoved) | re-export | ×8 | ×8 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
+| [`targetMoved`](central/sync.ts.md#interface-targetMoved) | re-export | ×8 | ×8 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:189` |
 | [`targetMoved`](central/sync.ts.md#interface-targetMoved) | function | ×8 | ×8 | Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.… | `packages/agent-factory/src/central/sync.ts:274-286` |
-| [`ProofView`](central/proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:176` |
+| [`ProofView`](central/proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:177` |
 | [`ProofView`](central/proof.ts.md#interface-ProofView) | interface | ×6 | ×9 |  | `packages/agent-factory/src/central/proof.ts:63-73` |
 | [`proofView`](central/proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`proofView`](central/proof.ts.md#interface-proofView) | function | ×6 | ×7 |  | `packages/agent-factory/src/central/proof.ts:140-142` |
 | [`CentralBranch`](central/central.ts.md#interface-CentralBranch) | interface | ×4 | ×5 | One central branch, whatever its kind. | `packages/agent-factory/src/central/central.ts:28-39` |
-| [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
+| [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:175` |
 | [`LandedCommits`](central/proof.ts.md#interface-LandedCommits) | interface | ×4 | ×4 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:76-81` |
 | [`RULES`](central/central.ts.md#interface-RULES) | constant | ×4 | ×6 |  | `packages/agent-factory/src/central/central.ts:113-141` |
-| [`SyncHooks`](central/sync.ts.md#interface-SyncHooks) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:191` |
+| [`SyncHooks`](central/sync.ts.md#interface-SyncHooks) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:192` |
 | [`SyncHooks`](central/sync.ts.md#interface-SyncHooks) | interface | ×4 | ×4 | What a kind hands in for its central branches. | `packages/agent-factory/src/central/sync.ts:189-202` |
-| [`SyncRecords`](central/sync.ts.md#interface-SyncRecords) | re-export | ×4 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:192` |
+| [`SyncRecords`](central/sync.ts.md#interface-SyncRecords) | re-export | ×4 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:193` |
 | [`SyncRecords`](central/sync.ts.md#interface-SyncRecords) | interface | ×4 | ×7 | What only the records of waves and plans tell of commits; they lie in higher areas, so the caller hands it in. | `packages/agent-factory/src/central/sync.ts:291-295` |
 | [`cleanUpCentral`](central/fork.ts.md#interface-cleanUpCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`cleanUpCentral`](central/fork.ts.md#interface-cleanUpCentral) | function | ×4 | ×4 | Frees the central worktree and deletes the branch, unless the target lacks commits of it (`isBranchKept`). | `packages/agent-factory/src/central/fork.ts:123-140` |
 | [`proveCentral`](central/proof.ts.md#interface-proveCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:170` |
 | [`proveCentral`](central/proof.ts.md#interface-proveCentral) | function | ×4 | ×4 | The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`). | `packages/agent-factory/src/central/proof.ts:231-236` |
-| [`syncCentral`](central/sync.ts.md#interface-syncCentral) | re-export | ×4 | ×5 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:183` |
+| [`syncCentral`](central/sync.ts.md#interface-syncCentral) | re-export | ×4 | ×5 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:184` |
 | [`syncCentral`](central/sync.ts.md#interface-syncCentral) | function | ×4 | ×5 | Merges the target's tip, or `sourceCommit` of it, into the central branch. | `packages/agent-factory/src/central/sync.ts:61-63` |
-| [`tipOf`](central/sync.ts.md#interface-tipOf) | re-export | ×4 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:189` |
+| [`tipOf`](central/sync.ts.md#interface-tipOf) | re-export | ×4 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:190` |
 | [`tipOf`](central/sync.ts.md#interface-tipOf) | function | ×4 | ×9 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central/sync.ts:41-43` |
-| [`affectedFiles`](central/sync.ts.md#interface-affectedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:179` |
+| [`affectedFiles`](central/sync.ts.md#interface-affectedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:180` |
 | [`affectedFiles`](central/sync.ts.md#interface-affectedFiles) | function | ×3 | ×4 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/central/sync.ts:311-318` |
-| [`changedFiles`](central/sync.ts.md#interface-changedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:180` |
+| [`changedFiles`](central/sync.ts.md#interface-changedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:181` |
 | [`changedFiles`](central/sync.ts.md#interface-changedFiles) | function | ×3 | ×4 | Files `from..to` changes, sorted. | `packages/agent-factory/src/central/sync.ts:298-300` |
 | [`followLanding`](central/land.ts.md#interface-followLanding) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`followLanding`](central/land.ts.md#interface-followLanding) | function | ×3 | ×3 | What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when… | `packages/agent-factory/src/central/land.ts:163-173` |
@@ -85,7 +85,7 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`landCentral`](central/land.ts.md#interface-landCentral) | function | ×3 | ×3 | Lands `central` on its target. | `packages/agent-factory/src/central/land.ts:73-100` |
 | [`proofRests`](central/proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:164` |
 | [`proofRests`](central/proof.ts.md#interface-proofRests) | function | ×3 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central/proof.ts:177-179` |
-| [`syncMessage`](central/sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
+| [`syncMessage`](central/sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:186` |
 | [`syncMessage`](central/sync.ts.md#interface-syncMessage) | function | ×3 | ×3 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/central/sync.ts:333-345` |
 | [`CentralSync`](central/central.ts.md#interface-CentralSync) | interface | ×2 | ×2 |  | `packages/agent-factory/src/central/central.ts:143-154` |
 | [`isPublished`](central/land.ts.md#interface-isPublished) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
@@ -96,11 +96,13 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`proofNeedsAttention`](central/proof.ts.md#interface-proofNeedsAttention) | function | ×2 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central/proof.ts:182-184` |
 | [`removeLeftover`](central/fork.ts.md#interface-removeLeftover) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`removeLeftover`](central/fork.ts.md#interface-removeLeftover) | function | ×2 | ×2 | Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target… | `packages/agent-factory/src/central/fork.ts:150-154` |
-| [`syncMoveError`](central/sync.ts.md#interface-syncMoveError) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:186` |
+| [`syncMoveError`](central/sync.ts.md#interface-syncMoveError) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:187` |
 | [`syncMoveError`](central/sync.ts.md#interface-syncMoveError) | function | ×2 | ×2 |  | `packages/agent-factory/src/central/sync.ts:65-67` |
-| [`touchedFiles`](central/sync.ts.md#interface-touchedFiles) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:190` |
+| [`touchedFiles`](central/sync.ts.md#interface-touchedFiles) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:191` |
 | [`touchedFiles`](central/sync.ts.md#interface-touchedFiles) | function | ×2 | ×2 | Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted. | `packages/agent-factory/src/central/sync.ts:303-305` |
-| [`commitConflicts`](central/sync.ts.md#interface-commitConflicts) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:181` |
+| [`EndedProof`](central/proof.ts.md#interface-EndedProof) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
+| [`EndedProof`](central/proof.ts.md#interface-EndedProof) | type | ×1 | ×1 | What `runProof` answers of the proof it ended. | `packages/agent-factory/src/central/proof.ts:125` |
+| [`commitConflicts`](central/sync.ts.md#interface-commitConflicts) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:182` |
 | [`commitConflicts`](central/sync.ts.md#interface-commitConflicts) | function | ×1 | ×1 | The files in which the commits of the worktree's HEAD conflict with `commit`, sorted. | `packages/agent-factory/src/central/sync.ts:129-132` |
 | [`detachOrphanedBranch`](central/fork.ts.md#interface-detachOrphanedBranch) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`detachOrphanedBranch`](central/fork.ts.md#interface-detachOrphanedBranch) | function | ×1 | ×1 | Detaches HEAD in the pi-slot folder that has `branch` checked out while no live process holds its lease (a wave runner… | `packages/agent-factory/src/central/fork.ts:212-226` |
@@ -110,7 +112,7 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`findProof`](central/proof.ts.md#interface-findProof) | function | ×1 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/central/proof.ts:172-174` |
 | [`isHeldByTarget`](central/fork.ts.md#interface-isHeldByTarget) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`isHeldByTarget`](central/fork.ts.md#interface-isHeldByTarget) | function | ×1 | ×1 | Whether the target holds `commit` and every commit before it; a deleted target holds none. | `packages/agent-factory/src/central/fork.ts:157-159` |
-| [`markedFiles`](central/sync.ts.md#interface-markedFiles) | re-export | ×1 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:182` |
+| [`markedFiles`](central/sync.ts.md#interface-markedFiles) | re-export | ×1 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:183` |
 | [`markedFiles`](central/sync.ts.md#interface-markedFiles) | function | ×1 | ×2 | The files of the worktree that hold conflict markers HEAD does not, sorted. | `packages/agent-factory/src/central/sync.ts:124-126` |
 | [`proofsDir`](central/proof.ts.md#interface-proofsDir) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:165` |
 | [`proofsDir`](central/proof.ts.md#interface-proofsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/central/proof.ts:93-95` |
@@ -125,15 +127,15 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`redProof`](central/proof.ts.md#interface-redProof) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:171` |
 | [`redProof`](central/proof.ts.md#interface-redProof) | function | ×1 | ×1 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`proveCentral` would start one). | `packages/agent-factory/src/central/proof.ts:271-275` |
 | [`runProof`](central/proof.ts.md#interface-runProof) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:172` |
-| [`runProof`](central/proof.ts.md#interface-runProof) | function | ×1 | ×1 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it… | `packages/agent-factory/src/central/proof.ts:323-377` |
-| [`syncDependents`](central/sync.ts.md#interface-syncDependents) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:184` |
+| [`runProof`](central/proof.ts.md#interface-runProof) | function | ×1 | ×1 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it… | `packages/agent-factory/src/central/proof.ts:323-371` |
+| [`syncDependents`](central/sync.ts.md#interface-syncDependents) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
 | [`syncDependents`](central/sync.ts.md#interface-syncDependents) | function | ×1 | ×1 | Offers what lands on `target` its green tip, then what lands on those whatever tip that leaves, recursively. | `packages/agent-factory/src/central/sync.ts:218-227` |
-| [`syncWorktree`](central/sync.ts.md#interface-syncWorktree) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:187` |
+| [`syncWorktree`](central/sync.ts.md#interface-syncWorktree) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
 | [`syncWorktree`](central/sync.ts.md#interface-syncWorktree) | function | ×1 | ×1 | Merges `commit` into the worktree `root`; null when HEAD holds it already, conflicts with it or a git operation is in… | `packages/agent-factory/src/central/sync.ts:158-177` |
 | [`targetGate`](central/proof.ts.md#interface-targetGate) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:173` |
 | [`targetGate`](central/proof.ts.md#interface-targetGate) | function | ×1 | ×1 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central/proof.ts:288-293` |
 
-**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×8 files · ×8 uses
+**`targetMoved`** · `packages/agent-factory/src/central/central.ts:189` · re-export · ×8 files · ×8 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-targetMoved)
 
@@ -146,7 +148,7 @@ export async function targetMoved(cwd: string, target: string, env: RunnerEnv = 
 Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.
 Session `origin` is told of the end of a proof the run starts.
 
-**`ProofView`** · `packages/agent-factory/src/central/central.ts:176` · re-export · ×6 files · ×9 uses
+**`ProofView`** · `packages/agent-factory/src/central/central.ts:177` · re-export · ×6 files · ×9 uses
 
 Defined in [`packages/agent-factory/src/central/proof.ts`](central/proof.ts.md#interface-ProofView)
 
@@ -174,7 +176,7 @@ export interface CentralBranch
 
 One central branch, whatever its kind.
 
-**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×4 files · ×4 uses
+**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:175` · re-export · ×4 files · ×4 uses
 
 Defined in [`packages/agent-factory/src/central/proof.ts`](central/proof.ts.md#interface-LandedCommits)
 
@@ -192,7 +194,7 @@ Which commits the factory's own landings produced, read from records of higher a
 export const RULES: Record<CentralKind, CentralRules>
 ```
 
-**`SyncHooks`** · `packages/agent-factory/src/central/central.ts:191` · re-export · ×4 files · ×4 uses
+**`SyncHooks`** · `packages/agent-factory/src/central/central.ts:192` · re-export · ×4 files · ×4 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-SyncHooks)
 
@@ -204,7 +206,7 @@ export interface SyncHooks
 
 What a kind hands in for its central branches.
 
-**`SyncRecords`** · `packages/agent-factory/src/central/central.ts:192` · re-export · ×4 files · ×7 uses
+**`SyncRecords`** · `packages/agent-factory/src/central/central.ts:193` · re-export · ×4 files · ×7 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-SyncRecords)
 
@@ -246,7 +248,7 @@ The id of the proof of `branch`'s tip `commit`; null when it is green without on
 - A passed, flaky or running proof of the commit is reused, else a new one starts, its end told to session `origin`
 - One lock per commit, so callers at the same moment share the proof
 
-**`syncCentral`** · `packages/agent-factory/src/central/central.ts:183` · re-export · ×4 files · ×5 uses
+**`syncCentral`** · `packages/agent-factory/src/central/central.ts:184` · re-export · ×4 files · ×5 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-syncCentral)
 
@@ -260,7 +262,7 @@ Merges the target's tip, or `sourceCommit` of it, into the central branch.
 - With `proof` only a green commit is merged, else `deferred: "unproven"`; without, the commit as it is
 - The caller holds what keeps its agents from writing meanwhile
 
-**`tipOf`** · `packages/agent-factory/src/central/central.ts:189` · re-export · ×4 files · ×9 uses
+**`tipOf`** · `packages/agent-factory/src/central/central.ts:190` · re-export · ×4 files · ×9 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-tipOf)
 
@@ -272,7 +274,7 @@ export function tipOf(repo: string, branch: string): Promise<string>
 
 The commit `branch` of `repo` points at.
 
-**`affectedFiles`** · `packages/agent-factory/src/central/central.ts:179` · re-export · ×3 files · ×4 uses
+**`affectedFiles`** · `packages/agent-factory/src/central/central.ts:180` · re-export · ×3 files · ×4 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-affectedFiles)
 
@@ -285,7 +287,7 @@ export async function affectedFiles(repo: string, commit: string | null, changed
 The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file
 imports (repo-map's imports, read at `commit` of `repo`, null = its working tree). Empty = unaffected.
 
-**`changedFiles`** · `packages/agent-factory/src/central/central.ts:180` · re-export · ×3 files · ×4 uses
+**`changedFiles`** · `packages/agent-factory/src/central/central.ts:181` · re-export · ×3 files · ×4 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-changedFiles)
 
@@ -348,7 +350,7 @@ export function proofRests(view: ProofView): boolean
 
 It ends no more by itself: ended, or interrupted.
 
-**`syncMessage`** · `packages/agent-factory/src/central/central.ts:185` · re-export · ×3 files · ×3 uses
+**`syncMessage`** · `packages/agent-factory/src/central/central.ts:186` · re-export · ×3 files · ×3 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-syncMessage)
 
@@ -416,7 +418,7 @@ export async function removeLeftover(leftover: CentralBranch): Promise<void>
 
 Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target lacks.
 
-**`syncMoveError`** · `packages/agent-factory/src/central/central.ts:186` · re-export · ×2 files · ×2 uses
+**`syncMoveError`** · `packages/agent-factory/src/central/central.ts:187` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-syncMoveError)
 
@@ -426,7 +428,7 @@ Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#int
 export function syncMoveError({ branch, target }: CentralBranch, output: string): FactoryError
 ```
 
-**`touchedFiles`** · `packages/agent-factory/src/central/central.ts:190` · re-export · ×2 files · ×2 uses
+**`touchedFiles`** · `packages/agent-factory/src/central/central.ts:191` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-touchedFiles)
 
@@ -438,7 +440,19 @@ export async function touchedFiles(root: string, base: string): Promise<string[]
 
 Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted.
 
-**`commitConflicts`** · `packages/agent-factory/src/central/central.ts:181` · re-export · ×1 files · ×1 uses
+**`EndedProof`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/agent-factory/src/central/proof.ts`](central/proof.ts.md#interface-EndedProof)
+
+**`EndedProof`** · `packages/agent-factory/src/central/proof.ts:125` · type · ×1 files · ×1 uses
+
+```ts
+export type EndedProof
+```
+
+What `runProof` answers of the proof it ended.
+
+**`commitConflicts`** · `packages/agent-factory/src/central/central.ts:182` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-commitConflicts)
 
@@ -499,7 +513,7 @@ export async function isHeldByTarget({ repo, target }: Pick<CentralBranch, "repo
 
 Whether the target holds `commit` and every commit before it; a deleted target holds none.
 
-**`markedFiles`** · `packages/agent-factory/src/central/central.ts:182` · re-export · ×1 files · ×2 uses
+**`markedFiles`** · `packages/agent-factory/src/central/central.ts:183` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-markedFiles)
 
@@ -584,16 +598,16 @@ The latest failing proof of `commit` in `repo` while no proof of it passed or ru
 
 Defined in [`packages/agent-factory/src/central/proof.ts`](central/proof.ts.md#interface-runProof)
 
-**`runProof`** · `packages/agent-factory/src/central/proof.ts:323-377` · function · ×1 files · ×1 uses
+**`runProof`** · `packages/agent-factory/src/central/proof.ts:323-371` · function · ×1 files · ×1 uses
 
 ```ts
-export async function runProof(id: string): Promise<EndedProof | null>
+export async function runProof(id: string, stop: AbortSignal): Promise<EndedProof | null>
 ```
 
 Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it
-answers. A runner stopped by a signal records no end and answers null: the proof reads as interrupted.
+answers. One stopped by `stop` records no end and answers null: the proof reads as interrupted.
 
-**`syncDependents`** · `packages/agent-factory/src/central/central.ts:184` · re-export · ×1 files · ×1 uses
+**`syncDependents`** · `packages/agent-factory/src/central/central.ts:185` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-syncDependents)
 
@@ -608,7 +622,7 @@ Offers what lands on `target` its green tip, then what lands on those whatever t
   holds it for a run that reaches no workspace and may have read the tip before this move
 - A branch that fails is logged and holds back no other; a failure before any is reached is thrown
 
-**`syncWorktree`** · `packages/agent-factory/src/central/central.ts:187` · re-export · ×1 files · ×1 uses
+**`syncWorktree`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-syncWorktree)
 

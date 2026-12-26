@@ -1,24 +1,6 @@
 # `src/frontend/features/factory-panel/brainstormDocument.ts`
 
-Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
-
-The Factory sidebar's Plans tab shows the list of cards, the plan graph or one card opened as a document. This pure model derives that document from the overview's cards: a plan gets an overview tab and one tab per specification, an idea a single page.
-
-Consumes:
-- The sections and cards of the brainstorm overview model; nothing is read from the backend
-
-Provides:
-- The document of a card id, or null when no section holds it
-- The headings of a tab in page order, which also serve as the outline's jump targets
-
-Invariants:
-- Records are the overview's own objects and are never copied, so one record in two documents is the same log item
-- Each question, decision and foreign specification appears once in its list of a plan document; a factory-made decision that answers one of the plan's own questions stands in the decision list and under that question
-- An unknown tab resolves to the overview tab
-- A section without content gets no heading, except a specification's three text fields, which always do
-
-Facts:
-- A foreign specification is linked to its plan by plan name, so it has no link when no card carries that name
+The Brainstorm panel's documents (contract brainstorm-document): one idea's or plan's page, derived from the sections…
 
 ## Directory
 

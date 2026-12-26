@@ -14,13 +14,13 @@ The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds t
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)         | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
-| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)               | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card. |
-| [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)       | Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures. |
+| [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)         | The plan graph's client-only entry point, loaded on first render. |
+| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)               | The plan graph of the factory panel: the drawing surface with the details of the selected card in the shared details… |
+| [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)       | A card of the plan graph as a React Flow node: the same content for plans, waves and tasks, closed as a box, open as… |
 | [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md) | What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the… |
-| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md) | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on. |
+| [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md) | The plan graph on the shared diagram surface: plans from left to right, each opening in place into its waves and tasks,… |
 | [`StateDot.tsx`](planGraph/StateDot.tsx.md)                 | The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look. |
-| [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)     | Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents. |
+| [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)     | Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card… |
 | [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)       | The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what… |
 
 ## Imports from

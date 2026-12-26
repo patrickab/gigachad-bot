@@ -24,7 +24,7 @@ State:
 - In memory per notifier: watchers, timers, the finished tasks, waves and scouts it skips, unreleased claims and untold retry notices
 
 Facts:
-- The waits are module constants, not options: 500 ms debounce, 60 s slow look, 10 s retry and 5 s wait in `stop`
+- The waits are module constants: 500 ms debounce, 60 s slow look, 10 s retry and 5 s wait in `stop`; debounce and stop wait can be set per notifier, which only tests do
 - A look costs a child process, which is why a second failure in a row waits for the slow look
 - Timers and watchers are unreferenced, so they do not keep the process alive
 
@@ -54,13 +54,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/actions/notifier.ts:92-332` |
-| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:67-75` |
-| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/actions/notifier.ts:40-65` |
+| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/actions/notifier.ts:96-336` |
+| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:71-79` |
+| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/actions/notifier.ts:40-69` |
 
 <a id="interface-startNotifier"></a>
 
-**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:92-332` · function · ×3 files · ×3 uses
+**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:96-336` · function · ×3 files · ×3 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
@@ -68,7 +68,7 @@ export function startNotifier(options: NotifierOptions): Notifier
 
 <a id="interface-Notifier"></a>
 
-**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:67-75` · interface · ×2 files · ×2 uses
+**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:71-79` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Notifier
@@ -76,7 +76,7 @@ export interface Notifier
 
 <a id="interface-NotifierOptions"></a>
 
-**`NotifierOptions`** · `packages/agent-factory/src/actions/notifier.ts:40-65` · interface · ×1 files · ×4 uses
+**`NotifierOptions`** · `packages/agent-factory/src/actions/notifier.ts:40-69` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface NotifierOptions

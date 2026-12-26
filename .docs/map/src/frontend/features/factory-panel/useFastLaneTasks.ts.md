@@ -1,20 +1,6 @@
 # `src/frontend/features/factory-panel/useFastLaneTasks.ts`
 
-Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
-
-The Plans tab shows these tasks as cards beside the plans. The list is the shared read that the task board of the same repository uses too.
-
-Consumes:
-- The shared factory read of `tasks.list`
-- Whether the caller is shown: a hidden one causes no read
-
-Provides:
-- The tasks with the time they were read, the clock from which the tab counts its 7-day window
-- An empty list until the first answer for the repository, the last answer while hidden
-
-Facts:
-- The read's error is not handed on: a failed read keeps the last tasks and shows nothing to the user
-- The default task list suffices: its 7 days for finished tasks outside waves are the tab's own window
+The fast-lane cards of a repo for the Plans tab: the shared `tasks.list` with the time it was read, provides…
 
 ## Directory
 

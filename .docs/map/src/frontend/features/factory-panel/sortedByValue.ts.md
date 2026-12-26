@@ -1,18 +1,6 @@
 # `src/frontend/features/factory-panel/sortedByValue.ts`
 
-Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables.
-
-Consumes:
-- A function giving each row's sort value; null stands for unknown
-
-Provides:
-- A sorted copy: the given rows are not changed, equal rows keep their order
-
-Invariants:
-- Null values come last in both directions, so reversing the order never brings unknown values to the top
-
-Facts:
-- Strings are compared with `<`, by character code and not by locale
+Stable sort of table rows by one sortable value; shared by the Factory sidebar's tables.
 
 ## Directory
 

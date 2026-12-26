@@ -1,21 +1,6 @@
 # `src/frontend/features/factory-panel/mapAgentView.ts`
 
-Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
-
-The repository map is a set of notes per directory and file, parts of which are loaded into an agent when it starts. The Factory sidebar's Docs tab uses this to show what a role would load and what it costs in tokens.
-
-Consumes:
-- The factory's `map.agentView` answer for a repository and a role, checked by the shared answer parser
-
-Provides:
-- The checked answer; an unknown shape throws
-- A directory tree whose token counts include everything below, the root holding the total
-
-Invariants:
-- No part is dropped: a directory named only by a deeper part still gets a node
-
-Facts:
-- A part's path is its directory, with the empty string for the root, where the always-loaded parts sit
+What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab…
 
 ## Directory
 

@@ -16,6 +16,7 @@ import shlex
 import shutil
 import signal
 import socket
+import subprocess
 import time
 from typing import Any
 from uuid import uuid4
@@ -421,6 +422,16 @@ def test_a_copy_whose_process_was_killed_reads_failed_leaves_nothing_and_can_be_
     let_copies_finish()
     assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
     assert _wait_for(workspace_id, "ready").error is None
+
+
+def test_a_group_whose_leader_is_gone_runs_until_its_last_process_ends():
+    leader = subprocess.Popen(["sh", "-c", "sleep 30 & echo $!"], start_new_session=True, stdout=subprocess.PIPE, text=True)
+    member = int(leader.stdout.readline())
+    leader.wait()
+
+    assert not preview_runtime.wait_until_gone([leader.pid], 0.1)
+    os.kill(member, signal.SIGKILL)
+    assert preview_runtime.wait_until_gone([leader.pid], 5)
 
 
 def test_forget_during_a_copy_leaves_neither_process_nor_database(

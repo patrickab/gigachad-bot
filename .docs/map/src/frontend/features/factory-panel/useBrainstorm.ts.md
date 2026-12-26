@@ -1,30 +1,6 @@
 # `src/frontend/features/factory-panel/useBrainstorm.ts`
 
-Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
-
-A brainstorm is the factory's shared record of a plan's questions, decisions and similar items. The Factory panel shows it live and lets the owner change it; this hook reads it through the read all views share, only while the caller says it is shown.
-
-Consumes:
-- The shared factory read of `brainstorm.get` by repository, which parses, paces and reads only while visible
-- The factory call `brainstorm.call`
-
-Provides:
-- The last good brainstorm, kept while hidden and when a later read fails, with the reason in `readError`
-- Add and edit that settle after a read begun after the call, and reject with the call's own error
-- Delete that hides the item at once and shows it again only when the call fails
-
-Invariants:
-- A change must run as the session `origin`: the factory refuses one without it
-- An edit sends the sequence number of the item it was based on
-- Purged ids live as long as the shared answer: kept per component, a remounted panel would show a purged item again from the held answer
-
-State:
-- Purged ids of every repository in one module-level store, for the life of the page; the answer lives in the shared read
-
-Facts:
-- Purged ids stay hidden from every later answer, because a read started before the purge still carries the item
-- Purged ids are kept per repository because two repositories number their items alike
-- A purged item's node stays in `graph`, since a card or line needs both the node and the log item; from `work` a purged plan goes at once with its waves, tasks and the links to it, since the plan graph draws from `work` alone
+The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.…
 
 ## Directory
 

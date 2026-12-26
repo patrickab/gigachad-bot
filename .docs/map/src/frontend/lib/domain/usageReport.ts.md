@@ -5,7 +5,7 @@ Types of the usage dashboard's report: cost and tokens by provider, model, day a
 The backend scans agent transcripts and answers one report for a chosen time range; the usage dashboard draws it. The shape is adapted from the MIT-licensed ompweb project.
 
 Consumes:
-- The answer of `GET /api/threads/usage/report`, built in `src/lib/usage_report.py`
+- The answer of `GET /api/threads/usage/report`, built in `src/lib/model_access/usage_report.py`
 
 Provides:
 - The report's shape and the choices of time range, granularity, metric and breakdown

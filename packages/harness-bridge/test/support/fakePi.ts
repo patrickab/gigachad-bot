@@ -260,7 +260,7 @@ export type CodemodeScript = {
 
 /** One scripted part of a turn; a prompt carries them as directives. */
 type FakePiStep =
-  | { kind: "text"; chunks: string[]; pauseMs: number }
+  | { kind: "text"; chunks: string[]; pauseMs: number; heldBy?: string }
   | { kind: "reasoning"; text: string }
   | ToolStep
   | ({ kind: "codemode" } & CodemodeScript)
@@ -307,9 +307,14 @@ function directive(step: FakePiStep): string {
   return `<fake-pi>${JSON.stringify(step)}</fake-pi>`;
 }
 
-/** Assistant text streamed as one delta per chunk, `pauseMs` apart (also before the first). */
-export function streamedText(chunks: string[], options: { pauseMs?: number } = {}): string {
-  return directive({ kind: "text", chunks, pauseMs: options.pauseMs ?? DEFAULT_STREAM_PAUSE_MS });
+/**
+ * Assistant text streamed as one delta per chunk, `pauseMs` apart (also before the first).
+ * `heldBy`: a path; after the first of several chunks the stream writes `<path>.asked` and goes on once the file
+ * `<path>` exists.
+ */
+export function streamedText(chunks: string[], options: { pauseMs?: number; heldBy?: string } = {}): string {
+  const { pauseMs = DEFAULT_STREAM_PAUSE_MS, heldBy } = options;
+  return directive({ kind: "text", chunks, pauseMs, heldBy });
 }
 
 /** A thinking block streamed in one delta. */
@@ -698,14 +703,14 @@ class DialogAnswers {
   }
 }
 
-/** Tells a test by the file `<heldBy>.asked` that the fake waits, until the file `heldBy` exists. */
-async function untilReleased(heldBy: string): Promise<void> {
+/** Tells a test by the file `<heldBy>.asked` that the fake waits, until the file `heldBy` exists or `signal` aborts. */
+async function untilReleased(heldBy: string, signal?: AbortSignal): Promise<void> {
   await writeFile(`${heldBy}.asked`, "");
-  await untilFileExists(heldBy);
+  await untilFileExists(heldBy, signal);
 }
 
-async function untilFileExists(path: string): Promise<void> {
-  while (!existsSync(path)) await Bun.sleep(FILE_POLL_INTERVAL_MS);
+async function untilFileExists(path: string, signal?: AbortSignal): Promise<void> {
+  while (!existsSync(path) && !signal?.aborted) await Bun.sleep(FILE_POLL_INTERVAL_MS);
 }
 
 async function runChildProcess(cpuMs: number, signal: AbortSignal): Promise<void> {
@@ -897,7 +902,7 @@ abstract class TurnPlayer {
   private async playStep(step: Exclude<FakePiStep, { kind: "fail" }>): Promise<void> {
     switch (step.kind) {
       case "text":
-        return this.streamText(step.chunks, step.pauseMs);
+        return this.streamText(step.chunks, step.pauseMs, step.heldBy);
       case "reasoning":
         return this.streamReasoning(step.text);
       case "tool":
@@ -1019,11 +1024,12 @@ abstract class TurnPlayer {
     return madeFolds.filter((fold) => !coveredIds.has(fold.id) && isWithin(fold));
   }
 
-  private async streamText(chunks: string[], pauseMs: number): Promise<void> {
+  private async streamText(chunks: string[], pauseMs: number, heldBy?: string): Promise<void> {
     const contentIndex = this.openMessage().length;
     this.emitDelta({ type: "text_start", contentIndex });
     let text = "";
-    for (const chunk of chunks) {
+    for (const [index, chunk] of chunks.entries()) {
+      if (heldBy !== undefined && index === 1) await untilReleased(heldBy, this.signal);
       if (pauseMs > 0) await pause(pauseMs, this.signal);
       if (this.signal.aborted) break;
       text += chunk;

@@ -2,8 +2,9 @@
  * Delivery of notices to thread supervisors against a temp factory home: binding files of the contract's shape, task
  * records with a session file holding their state, a fake `wake` (the engine is the boundary). Engine sessions without
  * a binding: delivery records of a dead or this living process, a fake engine noting its injections.
+ * A look runs its action in this process: `notifier.test.ts` and `tool.test.ts` keep the CLI child it starts otherwise.
  */
-import { afterAll, afterEach, expect, spyOn } from "bun:test";
+import { afterAll, afterEach, expect, spyOn, type Mock } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,17 +20,22 @@ import * as cliCalls from "../actions/factory-call.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import { startEngineSessionDelivery, startThreadSupervisors } from "../actions/thread-supervisors.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
+import { callInProcess, type FactoryCall } from "../actions/actions-test-kit.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
-const stops: (() => void)[] = [];
-afterEach(() => {
-  for (const stop of stops.splice(0)) stop();
+const stops: (() => Promise<void>)[] = [];
+let factoryCalls: Mock<FactoryCall>;
+afterEach(async () => {
+  // A look still running reads the factory home of this case from `process.env`: it ends before the next case sets its own.
+  await Promise.all(stops.splice(0).map((stop) => stop()));
+  factoryCalls.mockRestore();
 });
 
 const test = caseTests(() => {
+  factoryCalls = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
   delete process.env[ASSIGNMENT_ENV];
   process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${caseSerial()}`);
 });
@@ -122,7 +128,8 @@ test("a session whose own process comes back during the delivery gets the notice
   const ownNotices: string[] = [];
   const { injections, errors } = engineDelivery(async () => {
     await recordDeliveryOf("returning", { isGone: false });
-    const own = startNotifier({ origin: "returning", send: (brief) => void ownNotices.push(brief), isTaskSession: () => false, onError: console.error, lastTurnAt: null });
+    // Slower than the delivery from outside, which would therefore be the one to claim the later notice if it still looked.
+    const own = startNotifier({ origin: "returning", send: (brief) => void ownNotices.push(brief), isTaskSession: () => false, onError: console.error, lastTurnAt: null, debounceMs: 1_000 });
     stops.push(() => own.stop());
     await own.look();
   });
@@ -141,16 +148,19 @@ test("a session whose own process comes back during the delivery gets the notice
 
 test("an injection the engine refuses as conflict is followed by a later one with the same notice", async () => {
   let isRefused = false;
+  const changeWritten = Promise.withResolvers<void>();
   const { injections, errors } = engineDelivery(async () => {
     if (isRefused) return;
     isRefused = true;
+    await changeWritten.promise;
     throw new EngineError("conflict", "another program has the session open");
   });
   await blockedTaskOf(1, "busy");
   await recordDeliveryOf("busy", { isGone: true });
   await until(() => isRefused);
-  // A change makes the next look: its injection holds the refused notice and the new one.
+  // Written before the refusal is answered: whatever starts the next look, its injection holds the refused notice and the new one.
   await blockedTaskOf(2, "busy");
+  changeWritten.resolve();
   await until(() => injections.length > 0);
 
   expect([1, 2].map((n) => injections[0].text.includes(taskId(n).slice(0, 8)))).toEqual([true, true]);
@@ -189,15 +199,13 @@ test("a long question arrives whole, its transcript line short, and starts a tur
 });
 
 test("a thread's looks build no tree and deliver its notices", async () => {
-  const calls = spyOn(cliCalls, "factoryCall");
-  stops.push(() => calls.mockRestore());
   const wakes = recordedWakes();
   await blockedTaskOf(1, "thread-a");
   bind("thread-a");
   await until(() => wakes.length > 0);
 
   expect(wakes[0].text).toContain(taskId(1).slice(0, 8));
-  const looks = calls.mock.calls.flatMap(([action], index) => (action === "notices.pending" ? [calls.mock.results[index].value as Promise<{ tree: unknown }>] : []));
+  const looks = factoryCalls.mock.calls.flatMap(([action], index) => (action === "notices.pending" ? [factoryCalls.mock.results[index].value as Promise<{ tree: unknown }>] : []));
   expect((await looks[0]).tree).toBeNull();
 });
 
@@ -213,9 +221,12 @@ test("a look with informing notices only starts no turn", async () => {
 test("a refused wake is followed by a later wake with the same notices", async () => {
   const lines: string[] = [];
   const errors: unknown[] = [];
+  const changeWritten = Promise.withResolvers<void>();
   const wake = async (_session: string, { summary: line }: WakeContext) => {
     lines.push(line);
-    if (lines.length === 1) throw new Error("the engine is unreachable");
+    if (lines.length > 1) return;
+    await changeWritten.promise;
+    throw new Error("the engine is unreachable");
   };
   const delivery = startThreadSupervisors({ wake, onError: (error) => errors.push(error) });
   stops.push(() => delivery.stop());
@@ -223,8 +234,9 @@ test("a refused wake is followed by a later wake with the same notices", async (
   for (const n of [1, 2]) await blockedTaskOf(n, "thread-a");
   bind("thread-a");
   await until(() => lines.length === 1);
-  // A change makes the next look: its wake holds the refused notices and the new one.
+  // Written before the refusal is answered: whatever starts the next look, its wake holds the refused notices and the new one.
   await blockedTaskOf(3, "thread-a");
+  changeWritten.resolve();
   await until(() => lines.length > 1);
 
   const heldTasks = lines.map((line) => [1, 2, 3].filter((n) => line.includes(taskId(n).slice(0, 8))));
@@ -274,6 +286,9 @@ test("a bound session is woken once per notice with one short line; after its bi
   bind("thread-b");
   await blockedTaskOf(4, "thread-b");
   await until(() => wakes.some((wake) => wake.session === "thread-b"));
+  // Heard by its watch, no sooner than a notifier that went on for thread-a would have looked.
+  await blockedTaskOf(5, "thread-b");
+  await until(() => wakes.filter((wake) => wake.session === "thread-b").length > 1);
 
   const linesOf = (session: string) => wakes.filter((wake) => wake.session === session).map((wake) => wake.line);
   const holds = (line: string | undefined, n: number) => line?.includes(taskId(n).slice(0, 8)) ?? false;
