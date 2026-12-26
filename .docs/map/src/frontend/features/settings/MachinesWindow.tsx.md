@@ -1,6 +1,17 @@
 # `src/frontend/features/settings/MachinesWindow.tsx`
 
-The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one.
+Window showing the user's network of machines and the settings of each.
+
+The user sees which machines answer and sets what each may be used for.
+
+Consumes:
+- The backend's machine list, statuses and host routes
+
+Provides:
+- Editing and saving the whole machine list
+
+Facts:
+- Statuses and hosts are read every 30 seconds while the page is visible, since remote machines send no notice
 
 ## Directory
 

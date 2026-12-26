@@ -1,6 +1,23 @@
 # `src/lib/previews/preview_cleanup.py`
 
-Previews nobody uses end by themselves: a background sweep stops the idle live ones (`workspace_preview.stop_idle`) and…
+Background sweeps that stop idle previews and drop those of ended workspaces, removed tasks or old age.
+
+Previews take ports, databases and disk; without this they would pile up. It also gives the warm app slots their upkeep.
+
+Consumes:
+- Preview state directories and databases
+- The factory's open workspaces and its whole task list
+
+Provides:
+- The background jobs `clean_up_forever` and `maintain_app_slots_forever`
+
+Invariants:
+- Candidates are collected before the factory is asked, so work made in between is never taken for ended
+- A failing listing drops nothing
+
+Facts:
+- The preview sweep runs every 10 minutes, app slot upkeep every minute
+- When any preview exists a sweep reads every task there is (`tasks.list` with `all`) only to learn which tasks still exist
 
 ## Directory
 

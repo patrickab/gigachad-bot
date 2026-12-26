@@ -1,22 +1,23 @@
 # `src/frontend/lib/client/streams/fileWatch.ts`
 
-Follows disk changes of the files and folders open views show, over one WebSocket.
+Follows disk changes of the files, folders and git checkouts open views show, over one WebSocket.
 
-Views register the paths they show. Changes are not handed back to them but announced as file events, where every interested editor and list listens.
+Views register the paths they show. File and folder changes are announced as file events, where every interested editor and list listens; checkout changes go to the listeners of that checkout.
 
 Consumes:
 - The backend's file watch socket, which takes the whole watch set in one frame
 
 Provides:
 - Change announcements through `state/fileEvents.ts`
+- A callback per watched git checkout whose changed files, commit or branches changed
 - The socket's connection state
 
 Invariants:
-- Paths are absolute, and a folder covers the files below it except those in `.git` and `node_modules`, LaTeX build output and editor scratch files
+- Paths are absolute, and a folder covers the files below it
 - A path stays watched until its last registration is released
 
 State:
-- Holder counts per path, the open socket and the last sent set, in module memory
+- Holder counts per path, checkout listeners, the open socket and the last sent set, in module memory
 
 Facts:
 - After a reconnect every watched path is announced once, a folder by its own path, since changes during the outage were missed

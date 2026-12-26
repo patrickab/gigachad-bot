@@ -135,14 +135,18 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 
 ## Zettelkasten
 
-- Tell a thread "write a note about … to my zk". It works on while the note is written from everything the thread knows, and a row in the thread opens it.
-- Agents write notes only when told to. They find notes by path and text, and revise an existing one by editing its file.
-- The `cheap` model tier sorts a new note into the folder that fits, or a new one, unless you name the folder, and tags it. One it cannot place stays under "Unsorted".
-- Notes connect by `[[name]]` links and by tags. A note shows its tags and the notes that link to it; a click on a tag finds every note with it.
-- The search takes regular expressions separated by spaces, which must all match: `#raft /databases` is the tag and the folder, `#raft|/databases` either. Agents search the same way.
-- The zettelkasten window shows every folder with its notes, or all notes as a graph of their links, each dot larger the longer its text. Search, read, edit, move and delete notes there, and create, rename and delete folders. It floats and snaps. New and revised notes are marked until opened.
-- Save on a plot, diagram or mind map keeps it in the project or globally. Insert puts a saved one into a canvas, a Markdown or LaTeX document or a note.
-- The notes are plain Markdown files in `~/zettelkasten`, its folders one level of directories, with a YAML header and links as Obsidian reads them: edit and sort them with any tool. They belong to the machine's owner, like memory.
+Your collection of notes for reading up on topics later. Agents write them from what a thread already knows, and you read, sort and edit them in gigachad or any Markdown editor. Guide with examples: [`zettelkasten.md`](zettelkasten.md).
+
+- **Write**: tell a coding thread "write a note about … to my zk". Agents never write one unasked.
+  - The thread's own model writes in the background, and a row in the thread opens the finished note.
+  - The `cheap` model tier tags the note and picks its folder, unless you name one. What it cannot place stays under "Unsorted".
+- **Revise**: agents edit the note's file directly, and you edit it in the zettelkasten window.
+- **Find**: search terms are regular expressions separated by spaces, and all must match. Agents and the window search the same way.
+  - `#raft /databases` is the tag and the folder, `#raft|/databases` either.
+- **Connect**: `[[name]]` links and tags. A note lists the notes that link to it, and the graph shows all links.
+- **Unread**: a new note, or one an agent revised with its file tools, is marked until opened.
+- **Visuals**: Save on a plot, diagram or mind map keeps it in the project or globally. Insert puts a saved one into a canvas, a Markdown or LaTeX document or a note.
+- **Storage**: Markdown files with a YAML header in `~/zettelkasten` (`ZK_ROOT`), its folders one level deep. They belong to the machine's owner, like memory.
 
 ## Memory
 

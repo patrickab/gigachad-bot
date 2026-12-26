@@ -8,6 +8,9 @@ Consumes:
 - The backend's preview routes for a task: read, start, stop
 - The shared polling hook, which pauses reads while the page is hidden
 
+Provides:
+- The preview pane of the task view
+
 Invariants:
 - Polling runs only while the preview is unread or starting; a ready preview is not checked again
 

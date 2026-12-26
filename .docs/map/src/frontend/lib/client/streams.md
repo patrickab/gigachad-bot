@@ -31,7 +31,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`changes.ts`](streams/changes.ts.md)               | Streams changes to the user's documents, assets and mounts, so open views follow other devices. |
 | [`connection.ts`](streams/connection.ts.md)         | The shared reconnect logic of the frontend's live streams, and the app-wide connection state. |
 | [`factoryChanges.ts`](streams/factoryChanges.ts.md) | Tells factory views over one WebSocket when the factory's state changed, so they re-read instead of polling. |
-| [`fileWatch.ts`](streams/fileWatch.ts.md)           | Follows disk changes of the files and folders open views show, over one WebSocket. |
+| [`fileWatch.ts`](streams/fileWatch.ts.md)           | Follows disk changes of the files, folders and git checkouts open views show, over one WebSocket. |
 | [`pacedRuns.ts`](streams/pacedRuns.ts.md)           | Paces a repeated read that change notices trigger: never two at once, and a rest between them. |
 | [`pluginLive.ts`](streams/pluginLive.ts.md)         | Tells an open plugin page when its data or its files changed, and keeps the plugin's server running. |
 | [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it. |

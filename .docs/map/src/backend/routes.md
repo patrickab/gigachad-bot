@@ -45,7 +45,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references. |
 | [`file_git.py`](routes/file_git.py.md)                 | Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone. |
 | [`file_roots.py`](routes/file_roots.py.md)             | HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files. |
-| [`file_watch.py`](routes/file_watch.py.md)             | WebSocket that tells the browser when files or folders it has open change on disk. |
+| [`file_watch.py`](routes/file_watch.py.md)             | WebSocket that tells the browser when files, folders or git checkouts it shows change on disk. |
 | [`files.py`](routes/files.py.md)                       | HTTP API for files uploaded into a chat: store one, parse them for the model, delete one. |
 | [`fileviewer.py`](routes/fileviewer.py.md)             | Serves any file the app can preview, as text or raw bytes, and finds the canvas with a PDF's annotations. |
 | [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |

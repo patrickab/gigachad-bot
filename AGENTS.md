@@ -52,6 +52,7 @@
 | Document | Read it for |
 |---|---|
 | `.docs/system-overview.md` | What the app does: concepts and workflows |
+| `.docs/zettelkasten.md` | User guide of the zettelkasten: writing, searching and editing notes, use with Obsidian and Notion. Keep it current when these change |
 | `.docs/architecture.md` | Implementation contracts per subsystem, among them the Jupyter rules |
 | `.docs/module-map.md` | Which file owns what |
 | `.docs/ui.md` | Any change the user sees: UI style and hints |

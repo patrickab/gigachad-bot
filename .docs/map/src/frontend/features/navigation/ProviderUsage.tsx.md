@@ -6,11 +6,12 @@ Each available account shows its main limit, where it has one, as a meter and ex
 
 Consumes:
 - The shared provider usage resource, whose reports hold limit windows with percent and reset time
-- The sidebar's collapsed flag and the device setting for whether the section is expanded
+- The sidebar's collapsed flag, host access and the device setting for whether the section is expanded
 
 Provides:
 - A five-minute refresh of provider usage while the sidebar is open, also while the page is hidden
 - Manual refresh and the entry to the usage dashboard
+- The Claude account chooser under the Anthropic row for logins with host access
 
 Invariants:
 - The poll component must be mounted once: the section itself loads usage only through its refresh button
@@ -21,6 +22,7 @@ State:
 Facts:
 - A weekly limit never replaces a missing 5-hour one in the headline, because Anthropic omits the 5-hour window while no session runs
 - The headline is the lowest main-limit percentage among the available accounts, not a total
+- With host access and no Anthropic report a stand-in row is added, so an account can still be chosen
 - The section renders nothing when there are no accounts and loading did not fail
 - A failed load shows here as unavailable and not in the startup error banner
 
