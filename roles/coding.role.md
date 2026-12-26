@@ -9,10 +9,12 @@ worktree: true
 # How to write LaTeX: one line in the prompt, read when needed. The LaTeX chat has the whole guide (`workbench-latex`).
 skills: [../skills/gigachad-latex]
 serverTools:
-  gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit, zettelkasten_search, zettelkasten_read, zettelkasten_write, report_finding]
+  gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit, zettelkasten_search, zettelkasten_write, report_finding]
 harness:
   pi-bare:
     extensions:
       # The user memory prompt block, for the memory tools above.
       - ../genai-host/extensions/user-memory.ts
+      # `$ZK_ROOT` in file paths, for the zettelkasten tools above.
+      - ../genai-host/extensions/zettelkasten.ts
 ---

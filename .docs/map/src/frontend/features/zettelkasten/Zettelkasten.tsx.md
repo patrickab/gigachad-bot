@@ -30,11 +30,11 @@ The user's zettelkasten: every folder with its notes and a search, or one note t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Zettelkasten`](#interface-Zettelkasten) | function | ×0 | ×0 | The note `note` beside the folders, or the folders alone for null; `onOpen` goes to another note or back to them. | `src/frontend/features/zettelkasten/Zettelkasten.tsx:30-75` |
+| [`Zettelkasten`](#interface-Zettelkasten) | function | ×0 | ×0 | The note `note` beside the folders, or the folders alone for null; `onOpen` goes to another note or back to them. | `src/frontend/features/zettelkasten/Zettelkasten.tsx:30-76` |
 
 <a id="interface-Zettelkasten"></a>
 
-**`Zettelkasten`** · `src/frontend/features/zettelkasten/Zettelkasten.tsx:30-75` · function · ×0 files · ×0 uses
+**`Zettelkasten`** · `src/frontend/features/zettelkasten/Zettelkasten.tsx:30-76` · function · ×0 files · ×0 uses
 
 ```tsx
 export function Zettelkasten({ note, onOpen }: { note: string | null; onOpen: (name: string | null) => void })

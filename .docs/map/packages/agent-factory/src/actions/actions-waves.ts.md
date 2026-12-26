@@ -9,6 +9,7 @@ Consumes:
 - The plan's steps, passed into declaring, updating and retrying a wave
 - The current release's command line, when this process runs an older release
 - The plan nodes of the work graph in the list answer, for the plan rows of its card
+- The cross-repository dependencies of a hand-declared wave for goals, and their refusal (`plan-startable.ts`)
 
 Provides:
 - The `waves.*` operations of the command line and the agents' tool
@@ -25,6 +26,7 @@ Facts:
 - The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
 - The list card shows finished waves and plans only as counts and leaves draft and parked plans out, so a long history does not fill an agent's context
 - The list card has plan rows only when the answer carries a brainstorm; of an answer without `waves` it names the parts instead of a wave count
+- `waves.start` with specifications is refused while a goal they link to in another repository has not merged; else the wave gets the same dependency commits as one the approval declares
 
 ## Directory
 

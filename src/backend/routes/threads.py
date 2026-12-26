@@ -879,9 +879,10 @@ async def get_side_questions(
 
 
 @http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])
-async def post_rewind(thread_id: OwnedThread, body: RewindBody, announce: AnnounceChanged) -> None:
+async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, announce: AnnounceChanged) -> None:
     """Return the thread to the checkpoint; its status and update time change."""
     await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
+    await thread_workspaces.forget_told_reading(pool, thread_id)
     announce(thread_id)
 
 

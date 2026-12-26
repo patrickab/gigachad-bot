@@ -1,6 +1,8 @@
-// The `zettelkasten_search`, `zettelkasten_read` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write
+// The `zettelkasten_search` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write
 // notes the user reads later in the app (`zettelkasten/store.ts`).
-// - `zettelkasten_write` answers at once: the calling thread's model writes the note beside its conversation
+// - Agents read and revise a note's file with their own file tools: `zettelkasten_search` answers its path as
+//   `$ZK_ROOT/...`, which `extensions/zettelkasten.ts` resolves for them; it also marks what they changed as unread
+// - `zettelkasten_write` writes new notes only and answers at once: the calling thread's model writes the note beside its conversation
 //   (`deps.askAside`), so neither the chat nor the agent's context holds its text and the agent works on meanwhile
 // - The cheap model tags a new note and sorts it into a folder (`zettelkasten/sortNote.ts`), unless the user named one
 // - The thread shows a status line while it is written, then a UI-only part `{name, title}` that opens the note; a
@@ -11,7 +13,7 @@ import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { jsonFileRecord, type JsonFileFormat } from "../json.ts";
-import { canBeFolder, listNotes, moveNote, readNote, saveNote, searchNotes, ZettelkastenError, type Note, type NoteEntry } from "../zettelkasten/store.ts";
+import { canBeFolder, listNotes, saveNote, searchNotes, zettelkastenDir } from "../zettelkasten/store.ts";
 import { sortNote } from "../zettelkasten/sortNote.ts";
 import { noteIn, writeRequest } from "../zettelkasten/writeRequest.ts";
 import type { ToolDeps, ToolFactory } from "./deps.ts";
@@ -24,20 +26,7 @@ const ZETTELKASTEN = "the user's zettelkasten (\"zk\" for short), their collecti
 const refusal = (text: string): ToolResult => ({ text, isError: true });
 const textOf = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
-const listed = (notes: readonly NoteEntry[]): string =>
-  notes.map(({ name, folder, title, summary, tags }) => `- ${folder && `[${folder}] `}${name}: ${title}${summary && `. ${summary}`}${tags.map((tag) => ` #${tag}`).join("")}`).join("\n");
-
-/** The note, or the refusal to answer with when there is none. */
-async function existing(name: string): Promise<Note | ToolResult> {
-  try {
-    return await readNote(name);
-  } catch (error) {
-    if (error instanceof ZettelkastenError) return refusal(error.message);
-    throw error;
-  }
-}
-
-type Writing = { session: SessionId; role: string; topic: string; focus: string; folder: string; revised?: Note };
+type Writing = { session: SessionId; role: string; topic: string; focus: string; folder: string };
 
 /** The notes being written, by the key of their status line. */
 type Writes = Map<string, Pick<Writing, "session" | "topic">>;
@@ -54,18 +43,14 @@ const WRITES_FORMAT: JsonFileFormat<Writes> = {
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Write and store the note; what failed once it was stored is the answer, "" for nothing. */
-async function write(deps: ToolDeps, { session, role, topic, focus, folder, revised }: Writing): Promise<string> {
-  const others = (await listNotes()).filter(({ name }) => name !== revised?.name);
-  const text = noteIn(await deps.askAside(session, writeRequest({ topic, focus, revised, others })));
+async function write(deps: ToolDeps, { session, role, topic, focus, folder }: Writing): Promise<string> {
+  const others = (await listNotes()).map(({ name }) => name);
+  const text = noteIn(await deps.askAside(session, writeRequest({ topic, focus, others })));
   if (text === undefined) throw new Error("the answer was no note");
-  const sorting = revised ? { replaced: revised } : await sortNote(text, folder, deps.askCheapModel);
-  const name = await saveNote(text, sorting);
-  const problems: string[] = [];
-  if (revised && folder) await moveNote(name, folder).catch((error) => problems.push(`could not be moved to ${folder} (${reasonOf(error)})`));
-  await deps
+  const name = await saveNote(text, await sortNote(text, folder, deps.askCheapModel));
+  return deps
     .publishUiPart({ session, role, tool: WRITE_TOOL, at: new Date().toISOString(), content: { name, title: text.title } })
-    .catch((error) => problems.push(`its link could not be shown (${reasonOf(error)})`));
-  return problems.length > 0 ? `was written as ${name}, but ${problems.join(" and ")}` : "";
+    .then(() => "", (error) => `was written as ${name}, but its link could not be shown (${reasonOf(error)})`);
 }
 
 export type ZettelkastenTools = {
@@ -129,46 +114,40 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): Zet
 
   const search: Tool = {
     name: "zettelkasten_search",
-    description: `Find notes in ${ZETTELKASTEN}. Returns each note's [folder], name, title, summary and #tags.`,
+    description:
+      `Find notes in ${ZETTELKASTEN}. Returns their paths: pass them to your file tools as they are, to read and edit a note.`,
     inputSchema: {
       type: "object",
-      properties: { query: { type: "string", description: "Words a note must all hold, #word for a tag; omit to list every note" } },
+      properties: {
+        query: {
+          type: "string",
+          description: "JavaScript regexes, case-insensitive, separated by spaces. All must match path, #tags or text: `#raft /databases` is tag and folder, `#raft|/databases` either. Omit to list every note",
+        },
+      },
       additionalProperties: false,
     },
     async call(input) {
       const query = textOf(input.query);
       const notes = query ? await searchNotes(query) : await listNotes();
-      return { text: notes.length > 0 ? listed(notes) : "No notes." };
-    },
-  };
-  const read: Tool = {
-    name: "zettelkasten_read",
-    description: `Read a note of ${ZETTELKASTEN}.`,
-    inputSchema: {
-      type: "object",
-      properties: { note: { type: "string", description: "Its name, from zettelkasten_search" } },
-      required: ["note"],
-      additionalProperties: false,
-    },
-    async call(input) {
-      const note = await existing(textOf(input.note));
-      return "text" in note ? note : { text: [`# ${note.title}`, note.summary, note.body].filter(Boolean).join("\n\n") };
+      if (notes.length === 0) return { text: "No notes." };
+      // `extensions/zettelkasten.ts` expands the variable for file tools, with the engine's value: a preview's differs.
+      const root = process.env.GIGACHAD_ZK_ABSOLUTE_PATHS ? zettelkastenDir() : "$ZK_ROOT";
+      return { text: notes.map(({ name, folder }) => `${root}/${folder && `${folder}/`}${name}.md`).join("\n") };
     },
   };
   const writeNote: Tool = {
     name: WRITE_TOOL,
     description:
       "STRICT: call this only when the user or another agent explicitly instructs you to write a note; never on your own initiative. " +
-      `Writes a note into ${ZETTELKASTEN}. You do not pass its text: it is written beside this conversation from everything you know ` +
+      `Writes a new note into ${ZETTELKASTEN}. You do not pass its text: it is written beside this conversation from everything you know ` +
       "here, while you go on. It cannot use tools, so research first what you do not know well enough. Look with zettelkasten_search " +
-      "whether a note on the topic exists, and pass it as `note` to revise it. The user gets a link once it is done: do not repeat " +
+      "whether a note on the topic exists: edit that file instead. The user gets a link once it is done: do not repeat " +
       "the content in the chat, one short sentence is enough.",
     inputSchema: {
       type: "object",
       properties: {
         topic: { type: "string", description: "What the note is about, in a few words" },
         focus: { type: "string", description: "What the user wants to understand or asked to have in it, in their sense. Omit when they only named the topic" },
-        note: { type: "string", description: "Name of the existing note to revise" },
         folder: { type: "string", description: "Only when the user named the folder it belongs into. Omit otherwise: the note is sorted by itself" },
       },
       required: ["topic"],
@@ -180,12 +159,9 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): Zet
       if ((await deps.sessionWorkspace(session)) === undefined) return refusal("Only a gigachad thread can write notes.");
       const folder = textOf(input.folder);
       if (folder && !(await canBeFolder(folder))) return refusal("`folder` is one folder name, without a path, and no file may have it.");
-      const name = textOf(input.note);
-      const revised = name ? await existing(name) : undefined;
-      if (revised && "text" in revised) return revised;
-      writeInBackground({ session, role, topic, focus: textOf(input.focus), folder, revised }).catch((error) => console.error("ending a zettelkasten write failed:", error));
+      writeInBackground({ session, role, topic, focus: textOf(input.focus), folder }).catch((error) => console.error("ending a zettelkasten write failed:", error));
       return { text: "The note is being written. The user gets a link to it in this thread." };
     },
   };
-  return { tools: [search, read, writeNote], reportLostNotes: reportLost };
+  return { tools: [search, writeNote], reportLostNotes: reportLost };
 }

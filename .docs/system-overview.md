@@ -136,9 +136,10 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 ## Zettelkasten
 
 - Tell a thread "write a note about … to my zk". It works on while the note is written from everything the thread knows, and a row in the thread opens it.
-- Agents write notes only when told to, and revise an existing note on the same topic.
+- Agents write notes only when told to. They find notes by path and text, and revise an existing one by editing its file.
 - The `cheap` model tier sorts a new note into the folder that fits, or a new one, unless you name the folder, and tags it. One it cannot place stays under "Unsorted".
-- Notes connect by `[[name]]` links and by tags. A note shows its tags and the notes that link to it; a tag, or `#tag` in the search, finds every note with it.
+- Notes connect by `[[name]]` links and by tags. A note shows its tags and the notes that link to it; a click on a tag finds every note with it.
+- The search takes regular expressions separated by spaces, which must all match: `#raft /databases` is the tag and the folder, `#raft|/databases` either. Agents search the same way.
 - The zettelkasten window shows every folder with its notes, or all notes as a graph of their links, each dot larger the longer its text. Search, read, edit, move and delete notes there, and create, rename and delete folders. It floats and snaps. New and revised notes are marked until opened.
 - The notes are plain Markdown files in `~/zettelkasten`, its folders one level of directories, with a YAML header and links as Obsidian reads them: edit and sort them with any tool. They belong to the machine's owner, like memory.
 

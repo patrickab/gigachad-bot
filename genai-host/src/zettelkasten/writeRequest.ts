@@ -1,13 +1,14 @@
 // What a thread's model is asked when it writes a zettelkasten note, and how its answer is read.
 // - It is asked beside its conversation (`ToolDeps.askAside`), so it has the whole context, the user's communication
-//   directives among it, but no tools: the names of the other notes and the text to revise come with the request
+//   directives among it, but no tools: the names of the other notes come with the request
 // - The answer is Markdown, not JSON: escaping would break formulas and code
 // - The request states the intent and leaves the form open on purpose. Do not turn it into a template
-import type { Note, NoteEntry, NoteText } from "./store.ts";
+import type { NoteText } from "./store.ts";
 
-export type NoteRequest = { topic: string; focus: string; revised?: Note; others: readonly NoteEntry[] };
+/** `others`: the names of the notes there are. */
+export type NoteRequest = { topic: string; focus: string; others: readonly string[] };
 
-export function writeRequest({ topic, focus, revised, others }: NoteRequest): string {
+export function writeRequest({ topic, focus, others }: NoteRequest): string {
   const parts = [
     `Write a note for the user's zettelkasten about: ${topic}`,
     focus && `What the user wants from it: ${focus}`,
@@ -28,17 +29,7 @@ The topic decides the structure. Use no form for its own sake.`,
 
 Link one as \`[[name]]\` where it really helps the reader, only names from this list:
 
-${others.map(({ name, title, summary }) => `- ${name}: ${title}${summary && ` (${summary})`}`).join("\n")}`,
-    revised &&
-      `# The note as it is now
-
-Revise this note into one coherent whole: keep what is still right, do not append.
-
-# ${revised.title}
-
-${revised.summary}
-
-${revised.body}`,
+${others.map((name) => `- ${name}`).join("\n")}`,
     `# Answer
 
 Answer with the note alone, as Markdown:

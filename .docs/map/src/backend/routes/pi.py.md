@@ -87,7 +87,7 @@ Facts:
 | [`get_repositories`](#interface-get_repositories) | function | ×0 | ×0 | Start folders, the most recently used (newest thread activity) first, never-used ones after. | `src/backend/routes/pi.py:125-147` |
 | [`get_zettelkasten_folders`](#interface-get_zettelkasten_folders) | function | ×0 | ×0 | The zettelkasten's folders, the empty ones too. | `src/backend/routes/pi.py:302-304` |
 | [`get_zettelkasten_note`](#interface-get_zettelkasten_note) | function | ×0 | ×0 | The note *name* with its text. | `src/backend/routes/pi.py:272-274` |
-| [`get_zettelkasten_notes`](#interface-get_zettelkasten_notes) | function | ×0 | ×0 | The zettelkasten's notes that hold every word of *query*, all of them without one. | `src/backend/routes/pi.py:266-268` |
+| [`get_zettelkasten_notes`](#interface-get_zettelkasten_notes) | function | ×0 | ×0 | The zettelkasten's notes that match every regular expression in *query*, all of them without one. | `src/backend/routes/pi.py:266-268` |
 | [`http_router`](#interface-http_router) | constant | ×0 | ×0 |  | `src/backend/routes/pi.py:56` |
 | [`post_dismiss_findings`](#interface-post_dismiss_findings) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:376-379` |
 | [`post_finding_details`](#interface-post_finding_details) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:369-372` |
@@ -353,7 +353,7 @@ The note *name* with its text.
 async def get_zettelkasten_notes(query: str = "") -> list[genai_host.ZettelkastenEntry] | JSONResponse
 ```
 
-The zettelkasten's notes that hold every word of *query*, all of them without one.
+The zettelkasten's notes that match every regular expression in *query*, all of them without one.
 
 <a id="interface-http_router"></a>
 

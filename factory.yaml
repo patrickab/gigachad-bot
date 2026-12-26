@@ -127,7 +127,9 @@ preview:
     GIGACHAD_TOOLS_STATE_DIR: "{data_dir}/tools"
     # Keeps a reviewer's checks off the host's real ~/.pi/memory_store.
     MEMORY_STORE_ROOT: "{data_dir}/memory_store"
-    GIGACHAD_ZETTELKASTEN_DIR: "{data_dir}/zettelkasten"
+    ZK_ROOT: "{data_dir}/zettelkasten"
+    # A preview's threads run on the shared engine, where $ZK_ROOT is the owner's real folder.
+    GIGACHAD_ZK_ABSOLUTE_PATHS: "1"
     # Its database holds the owner's project slugs: a rename in a preview would move the host's real plugins.
     GIGACHAD_PLUGINS_DIR: "{data_dir}/plugins"
     GIGACHAD_BACKEND_URL: "http://127.0.0.1:{port.backend}"

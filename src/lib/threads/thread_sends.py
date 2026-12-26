@@ -4,19 +4,21 @@
   user message: `engine.inject`
 - Where the turn of a thread in a factory workspace runs is `thread_workspaces.place_for_turn`'s decision, which holds it there
   until the turn started; a place that stays in use refuses the send (`WorkspaceEnded`)
-  - Reading the main checkout, while the merge starts or runs and after the landing: a note saying so leads the text, and
+  - Reading the main checkout, while the merge starts or runs and after the landing: the agent is told so once, and
     the merge goes on as if nothing was sent
-  - In the open worktree: it is synced with its target when the message starts a turn, and a conflict not told yet leads
-    the text. No sync while the thread runs: a merge would change the folder under the running turn
+  - In the open worktree: it is synced with its target when the message starts a turn, and a conflict not told yet
+    goes along. No sync while the thread runs: a merge would change the folder under the running turn
   - A merge that is to follow by itself waits for the message's turn there, and a note of how to hold it ends the text
-  - In a fresh worktree a note of the move leads the text until one send with it succeeded
+  - In a fresh worktree the agent is told of the move
+  - These notes and the agent's own worktree request are context of their own before the message (`engine.add_context`): one thin
+    row for the user, whose message stays as typed
   - The agent's worktree request goes along with the message that enters the worktree, and is then done
   - After a landing it takes the place of the turn that would wake the agent for its planned work or report
 - A harness command can start a turn, so it runs in the same place; after a release it is refused
 - The output of every `!` run since the last send (`lib.threads.thread_shell`) goes before the text, once
 - A text opening with `$<name>` (or `/skill:<name>`) of the user's skill library gets the skill itself, before everything else: the
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
-- When the engine refuses the send, conflict and `!` output count as not told and go with the next one; so does the `!`
+- When the engine refuses the send, `!` output counts as not told and goes with the next one; so does the `!`
   output of a message taken back before the agent read it
 - Send and take-back hold the thread's continuation lock while they pause a merge, so that a paused merge without the lock
   is known to have lost its worker (`lib.threads.workspace_follow_ups`)
@@ -41,7 +43,7 @@ if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
     from lib.threads.thread_ui_parts import UiPart
-    from lib.threads.thread_workspaces import TurnPlace
+    from lib.threads.thread_workspaces import TurnPlace, WorkspaceConflict
     from lib.threads.workspace_follow_up_store import WorktreeRequest
 
 
@@ -56,11 +58,6 @@ MERGE_FOLLOWS = (
 _SKILL_CALL = re.compile(r"(?:/skill:(?=\S)|\$(?=(?=\S*[A-Za-z])\w(?:[\w.-]*\w)?(?:\s|\Z)))(\S+)\s*(.*)", re.DOTALL)
 
 _SKILL_END = re.compile(r"</skill>\n\n")
-
-# `thread_workspaces.reading_message` where `_send_from` puts it: first, or after the skill block.
-_READING_NOTE = re.compile(
-    r"(\A|</skill>\n\n)You are in the repository's main checkout `[^\n]+call `request_worktree` with the task\.(?:\n\n|\Z)"
-)
 
 
 async def send(
@@ -138,8 +135,8 @@ async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) ->
 
 
 def _split_sent(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
-    """The parts that went with a message to a running turn, and its text without the notes on the reading session or the merge."""
-    text = _READING_NOTE.sub(r"\1", message, count=1).removesuffix(f"\n\n{MERGE_FOLLOWS}")
+    """The parts that went with a message to a running turn, and its text without the note on the merge."""
+    text = message.removesuffix(f"\n\n{MERGE_FOLLOWS}")
     # `_send_from` puts the parts first, or after the skill block, whose content may hold its own end tag.
     ends = [end.end() for end in _SKILL_END.finditer(text)] if text.startswith("<skill ") else []
     for start in [0, *ends]:
@@ -159,21 +156,16 @@ async def _send_from(
     *,
     skill_block: str | None,
 ) -> str:
-    """Send with the notes of the *place* the turn runs in, None for a thread without a workspace; its worktree is synced first."""
+    """Send after the notes of the *place* the turn runs in, None for a thread without a workspace; its worktree is synced first."""
     worktree = None if place is None or place.is_reading else place
-    folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
     # Under the folder's lock no other sync starts before the turn does.
     is_to_sync = worktree is not None and not worktree.is_running
     conflict = await thread_workspaces.conflict_to_tell(pool, thread_id, worktree.workspace) if is_to_sync else None
+    if place is not None:
+        await _tell_place(pool, thread_id, place, conflict)
     ui_parts = ThreadUiParts(pool)
     shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
     message = thread_shell.with_context(shell_context, text)
-    if conflict is not None:
-        message = f"{thread_workspaces.conflict_message(conflict)}\n\n{message}"
-    if place is not None and place.request is not None:
-        message = f"{_request_message(place.request)}\n\n{message}"
-    if folder_note is not None:
-        message = f"{folder_note}\n\n{message}"
     if skill_block is not None:
         message = f"{skill_block}\n\n{message}" if message else skill_block
     try:
@@ -184,20 +176,44 @@ async def _send_from(
     except Exception:
         taken_call_ids = [part.call_id for part in shell_context]
         await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
+        raise
+    return turn
+
+
+async def _tell_place(pool: ConnectionPool, thread_id: str, place: TurnPlace, conflict: WorkspaceConflict | None) -> None:
+    """Give the agent, before the user's message, what it was not told yet of the *place* its turn runs in, as one context."""
+    folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
+    texts, summaries = [], []
+    if folder_note is not None:
+        texts.append(folder_note.text)
+        summaries.append(folder_note.summary)
+    if place.request is not None:
+        texts.append(_request_message(place.request))
+        summaries.append("goes on with the task it asked a worktree for")
+    if conflict is not None:
+        texts.append(thread_workspaces.conflict_message(conflict))
+        summaries.append(f"conflict with {conflict.target}")
+    if not texts:
+        return
+    summary = ", ".join(summaries)
+    try:
+        await engine.add_context(
+            thread_id, "\n\n".join(texts), summary[0].upper() + summary[1:], "info" if conflict is None else "warning"
+        )
+    except Exception:
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
         raise
-    if worktree is not None and folder_note is not None:
-        await thread_workspaces.mark_continuation_told(pool, thread_id, worktree.workspace)
-    if place is not None and place.request is not None:
+    if folder_note is not None:
+        await thread_workspaces.mark_folder_told(pool, thread_id, place)
+    if place.request is not None:  # done although the send may still fail: the conversation holds the task now
         await workspace_follow_up_store.drop_worktree_request(pool, thread_id)
-    return turn
 
 
 def _request_message(request: WorktreeRequest) -> str:
     return (
         f"You asked for a worktree for this task, which you can work on now:\n\n{request.task}\n\n"
-        "The user wrote the following since; where it differs from the task, it counts:"
+        "Where the user's next message differs from the task, the message counts."
     )
 
 

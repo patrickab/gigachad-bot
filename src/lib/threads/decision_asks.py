@@ -312,9 +312,9 @@ async def _inject_into_thread(thread_id: str, text: str, summary: str) -> None:
     pool = get_postgres_pool()
     async with thread_workspaces.place_for_turn(pool, thread_id, "work") as place:
         folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
-        await engine.inject(thread_id, text if folder_note is None else f"{folder_note}\n\n{text}", summary)
-        if place is not None and not place.is_reading and folder_note is not None:
-            await thread_workspaces.mark_continuation_told(pool, thread_id, place.workspace)
+        await engine.inject(thread_id, text if folder_note is None else f"{folder_note.text}\n\n{text}", summary)
+        if place is not None and folder_note is not None:
+            await thread_workspaces.mark_folder_told(pool, thread_id, place)
 
 
 # --- Asks ---

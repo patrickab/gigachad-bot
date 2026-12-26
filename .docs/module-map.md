@@ -103,7 +103,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
 │       ├── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
 │       ├── 0045_login_choices.sql                When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch…
-│       └── 0046_thread_agents.sql                The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",…
+│       ├── 0046_thread_agents.sql                The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",…
+│       └── 0047_thread_workspace_told_reading.sql  What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
@@ -134,7 +135,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── bunfig.toml                               A temp folder of the run's own, removed with it.
 │   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
 │   │   ├── gateway-provider.ts                   Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys.
-│   │   └── user-memory.ts                        Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt.
+│   │   ├── user-memory.ts                        Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt.
+│   │   └── zettelkasten.ts                       Pi extension of the threads with the zettelkasten tools (`src/tools/zettelkasten.ts`), whose search answers paths as…
 │   ├── package.json                              Package manifest of genai-host: its dependencies and its start, test and type-check commands.
 │   ├── src/                                      Source of genai-host, the local service that gives the Python backend models, agent threads, agent tools and memory.
 │   │   ├── auth.ts                               Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them.
@@ -185,7 +187,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
 │   │   │   ├── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
-│   │   │   └── zettelkasten.ts                   The `zettelkasten_search`, `zettelkasten_read` and `zettelkasten_write` tools of gigachad's MCP tool server: agents…
+│   │   │   └── zettelkasten.ts                   The `zettelkasten_search` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write notes the user…
 │   │   └── zettelkasten/                         ?
 │   │       ├── routes.ts                         The app's routes to the zettelkasten (`store.ts`), behind the full token by `server.ts`.
 │   │       ├── sortNote.ts                       Which folder and tags a new zettelkasten note gets: what the cheap model is asked, and how its answer is read.

@@ -146,6 +146,7 @@ class FakeEngine:
         self.commands: list[str] = []
         self.told: list[tuple[str, str]] = []  # (thread, the user's line)
         self.texts: list[str] = []
+        self.added: list[str] = []  # context before a user's message
         self.messages: list[str] = []
         self.failure: Exception | None = None
         self.outcome: engine.TurnOutcome | None = None
@@ -188,6 +189,9 @@ class FakeEngine:
         self.told.append((thread_id, summary))
         self.texts.append(text)
         return TURN
+
+    async def add_context(self, thread_id: str, text: str, summary: str, outcome: str = "info") -> None:
+        self.added.append(text)
 
     async def send(self, thread_id: str, text: str, images: object = (), mode: engine.SendMode = "prompt") -> str:
         self.messages.append(text)
@@ -238,6 +242,7 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "require_move",
         "move_thread",
         "inject",
+        "add_context",
         "send",
         "command",
         "take_back_pending",
@@ -1087,7 +1092,7 @@ def test_the_fix_of_a_failed_merge_waits_for_a_reading_turn_and_is_asked_for_in_
     assert (told_while_reading, was_reading) == ([], True)
     assert fake_engine.told == [(THREAD, "Merge failed, a fix is requested")]
     assert fake_engine.reading == set()
-    assert "You are back in this session's worktree" in fake_engine.texts[0]
+    assert "You are back in your worktree" in fake_engine.texts[0]
     assert GATE_FAILURE in fake_engine.texts[0]
 
 
@@ -1498,7 +1503,7 @@ def test_a_message_queued_while_reading_is_taken_back_as_typed_and_the_merge_goe
     taken = asyncio.run(thread_sends.take_back(pool, THREAD, "p1"))
 
     assert fake_engine.reading == {THREAD}
-    assert (sent != "and the docs?", taken.text) == (True, "and the docs?")
+    assert (sent, taken.text) == ("and the docs?", "and the docs?")
     assert workspace_follow_up_store.pending_follow_ups(pool)[THREAD].step == "landing"
 
 

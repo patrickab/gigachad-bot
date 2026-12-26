@@ -76,3 +76,4 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0044_usage_daily_host.sql`](schema/0044_usage_daily_host.sql.md)                                   | Schema step that records on which host each daily usage sum was used. |
 | [`0045_login_choices.sql`](schema/0045_login_choices.sql.md)                                         | When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch… |
 | [`0046_thread_agents.sql`](schema/0046_thread_agents.sql.md)                                         | The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",… |
+| [`0047_thread_workspace_told_reading.sql`](schema/0047_thread_workspace_told_reading.sql.md)         | What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its… |

@@ -24,8 +24,8 @@ let sorted: () => Promise<string>;
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "zettelkasten-"));
   stateFolder = await mkdtemp(join(tmpdir(), "zettelkasten-state-"));
-  previousFolder = process.env.GIGACHAD_ZETTELKASTEN_DIR;
-  process.env.GIGACHAD_ZETTELKASTEN_DIR = folder;
+  previousFolder = process.env.ZK_ROOT;
+  process.env.ZK_ROOT = folder;
   requests = [];
   answer = async () => ANSWER;
   sortRequests = [];
@@ -46,8 +46,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await server.close();
-  if (previousFolder === undefined) delete process.env.GIGACHAD_ZETTELKASTEN_DIR;
-  else process.env.GIGACHAD_ZETTELKASTEN_DIR = previousFolder;
+  if (previousFolder === undefined) delete process.env.ZK_ROOT;
+  else process.env.ZK_ROOT = previousFolder;
   await rm(folder, { recursive: true });
   await rm(stateFolder, { recursive: true });
 });
@@ -99,7 +99,7 @@ test("the cheap model sorts a new note, knowing the folders and what lies in the
   expect(sortRequests[0]).toContain("- Databases (MVCC)");
   expect(sortRequests[0]).toContain("CRDTs: merging without a server");
   expect(await readdir(folder)).toEqual(["Databases"]);
-  expect((await server.callTool("zettelkasten_search", { query: "converge" })).text).toStartWith("- [Databases] crdts-merging-without-a-server:");
+  expect((await server.callTool("zettelkasten_search", { query: "converge" })).text).toBe("$ZK_ROOT/Databases/crdts-merging-without-a-server.md");
 });
 
 test.each([
@@ -114,13 +114,10 @@ test.each([
   expect(deps.errorNotices).toEqual([]);
 });
 
-test("a folder the user named is taken as it is, also for a revised note, which else keeps its folder", async () => {
+test("a folder the user named is taken as it is", async () => {
   await write({ topic: "CRDTs", folder: "sync" });
   const note = "crdts-merging-without-a-server";
-  await write({ topic: "CRDTs", note });
   expect(await readdir(join(folder, "sync"))).toEqual([`${note}.md`]);
-  await write({ topic: "CRDTs", note, folder: "math" });
-  expect(await readdir(join(folder, "math"))).toEqual([`${note}.md`]);
   expect((await server.callTool("zettelkasten_write", { topic: "CRDTs", folder: "../math" })).isError).toBe(true);
 });
 
@@ -131,7 +128,7 @@ test("a new note gets the cheap model's tags, which know the ones in use, and th
   expect(sortRequests[0]).toContain("consensus");
   const notes = (await route(`/zettelkasten/notes?query=${encodeURIComponent("#consensus converge")}`)).body;
   expect(notes).toMatchObject([{ folder: "sync", tags: ["consensus", "data-types"], created: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) }]);
-  expect((await route(`/zettelkasten/notes?query=${encodeURIComponent("#data")}`)).body).toEqual([]);
+  expect((await route(`/zettelkasten/notes?query=${encodeURIComponent("#types")}`)).body).toEqual([]);
 });
 
 test("a note names the notes it links to outside code, and opening it does not count as a change", async () => {
@@ -167,44 +164,6 @@ test("the cheap tier is factory.yaml's, else the factory's default", async () =>
   expect(await cheapModel(folder)).toBe("b/own");
 });
 
-test("a revision gets the old text and the other notes' names, and keeps the file and header entries added by hand", async () => {
-  await writeFile(join(folder, "crdt.md"), "---\ntitle: CRDT\nsummary: Old\ntags: [sync]\n---\n\nOld text\n");
-  await writeFile(join(folder, "raft.md"), "Raft by hand");
-  await write({ topic: "CRDTs", note: "crdt" });
-
-  expect(requests[0]).toContain("Old text");
-  expect(requests[0]).toContain("- raft: raft");
-  expect(requests[0]).not.toContain("- crdt:");
-  const file = await readFile(join(folder, "crdt.md"), "utf8");
-  expect(file).toContain("sync");
-  expect(file).not.toContain("Old text");
-});
-
-test("an edit made by hand while a revision is written is kept, and the user and the agent hear of the failure", async () => {
-  await writeFile(join(folder, "crdt.md"), "Old text");
-  answer = async () => {
-    await writeFile(join(folder, "crdt.md"), "Edited by hand");
-    return ANSWER;
-  };
-  await write({ topic: "CRDTs", note: "crdt" });
-
-  expect(await readFile(join(folder, "crdt.md"), "utf8")).toBe("Edited by hand");
-  expect(deps.errorNotices).toHaveLength(1);
-  expect(deps.wakes).toEqual([{ session: TEST_SESSION, line: deps.errorNotices[0]!.text }]);
-});
-
-test("a title or summary the user changed while a revision is written is kept", async () => {
-  await writeFile(join(folder, "crdt.md"), "---\ntitle: CRDT\nsummary: Old\n---\n\nText\n");
-  const edited = "---\ntitle: CRDT\nsummary: My own summary\n---\n\nText\n";
-  answer = async () => {
-    await writeFile(join(folder, "crdt.md"), edited);
-    return ANSWER;
-  };
-  await write({ topic: "CRDTs", note: "crdt" });
-  expect(await readFile(join(folder, "crdt.md"), "utf8")).toBe(edited);
-  expect(deps.errorNotices).toHaveLength(1);
-});
-
 test("a stored note whose link cannot be shown is reported as written", async () => {
   deps.publishUiPart = async () => Promise.reject(new Error("HTTP 500"));
   await write({ topic: "CRDTs" });
@@ -231,7 +190,7 @@ test("notes keep any name given by hand, text between rules stays, and what is n
   await writeFile(join(folder, "R&D", "What is Raft (intro).md"), "---\nImportant intro\n---\nMore");
   await symlink(join(folder, "R&D"), join(folder, "link.md"));
   expect((await route("/zettelkasten/notes")).body).toMatchObject([{ name: "What is Raft (intro)", folder: "R&D" }]);
-  expect((await server.callTool("zettelkasten_read", { note: "What is Raft (intro)" })).text).toContain("Important intro");
+  expect((await route(`/zettelkasten/note?name=${encodeURIComponent("What is Raft (intro)")}`)).body).toMatchObject({ body: expect.stringContaining("Important intro") });
   sorted = async () => "Folder: R&D";
   await write({ topic: "CRDTs" });
   expect(await readdir(join(folder, "R&D"))).toHaveLength(2);
@@ -267,18 +226,55 @@ test("a second note with the same title gets a name of its own", async () => {
   expect((await readdir(join(folder, "databases"))).sort()).toEqual(["crdts-merging-without-a-server-2.md", "crdts-merging-without-a-server.md"]);
 });
 
-test("search finds words anywhere in a note, titles first, and read answers the text", async () => {
-  await writeFile(join(folder, "a.md"), "---\ntitle: Consensus\n---\nraft elects a leader");
-  await writeFile(join(folder, "b.md"), "---\ntitle: Raft\n---\nlog replication");
-  await writeFile(join(folder, "c.md"), "unrelated");
+test("the writer gets the other notes' names alone", async () => {
+  await writeFile(join(folder, "raft.md"), "---\ntitle: Raft consensus\nsummary: Elects a leader\n---\ntext");
+  await write({ topic: "CRDTs" });
+  expect(requests[0]).toContain("- raft\n");
+  expect(requests[0]).not.toContain("Elects a leader");
+});
 
-  expect((await server.callTool("zettelkasten_search", { query: "RAFT" })).text).toBe("- b: Raft\n- a: Consensus");
-  expect((await server.callTool("zettelkasten_read", { note: "b" })).text).toContain("log replication");
+test.each([
+  ["RAFT", ["Databases/b.md", "a.md"]],
+  ["raft replication", ["Databases/b.md"]],
+  ["#consensus", ["a.md"]],
+  ["/databases", ["Databases/b.md", "Databases/c.md"]],
+  ["#logs /databases", ["Databases/b.md"]],
+  ["#consensus|/databases", ["Databases/b.md", "Databases/c.md", "a.md"]],
+  ["elect(s|ed)", ["a.md"]],
+  ["^replication$", ["Databases/b.md"]],
+  ["c++", ["Databases/c.md"]],
+  // What a click on a tag in the app searches: the whole tag only.
+  ["#logs(\\s|$)", ["Databases/b.md"]],
+  ["#log(\\s|$)", []],
+  ["nowhere", []],
+])("the query %p matches as regular expressions", async (query, paths) => {
+  await mkdir(join(folder, "Databases"));
+  const files = { "a.md": "---\ntags: [consensus]\n---\nraft elects a leader", "Databases/b.md": "---\ntitle: Raft\ntags: [logs]\n---\nlog\nreplication", "Databases/c.md": "written in C++" };
+  for (const [path, text] of Object.entries(files)) await writeFile(join(folder, path), text);
+  const lines = (await server.callTool("zettelkasten_search", { query })).text.split("\n");
+  expect(lines.sort()).toEqual(paths.length > 0 ? paths.map((path) => `$ZK_ROOT/${path}`).sort() : ["No notes."]);
+});
+
+test("where the threads' engine has another ZK_ROOT the search answers absolute paths", async () => {
+  await writeFile(join(folder, "raft.md"), "Text");
+  process.env.GIGACHAD_ZK_ABSOLUTE_PATHS = "1";
+  try {
+    expect((await server.callTool("zettelkasten_search", {})).text).toBe(join(folder, "raft.md"));
+  } finally {
+    delete process.env.GIGACHAD_ZK_ABSOLUTE_PATHS;
+  }
+});
+
+test("matches in path, tags or title come before matches in the text", async () => {
+  await writeFile(join(folder, "b.md"), "---\ntitle: Raft\n---\nlog replication");
+  await Bun.sleep(5);
+  await writeFile(join(folder, "a.md"), "raft elects a leader");
+  expect((await server.callTool("zettelkasten_search", { query: "raft" })).text).toBe("$ZK_ROOT/b.md\n$ZK_ROOT/a.md");
 });
 
 test.each(["../secret", "missing", "", ".hidden"])("the name %p reaches no file", async (name) => {
   await writeFile(join(folder, ".hidden.md"), "private");
-  expect((await server.callTool("zettelkasten_read", { note: name })).isError).toBe(true);
+  expect((await route(`/zettelkasten/note?name=${encodeURIComponent(name)}`)).status).toBe(404);
   expect((await route("/zettelkasten/delete", { name })).status).toBe(404);
 });
 

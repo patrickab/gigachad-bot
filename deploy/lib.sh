@@ -195,6 +195,12 @@ install_workspace_deps() {
     exec {lock}<&-
 }
 
+# ZK is short for zettelkasten, the user's folder of notes. genai-host keeps the notes there, and the Pi engine hands the
+# variable on to every thread's shell. Call it after deploy/load-env.sh, which leaves exported variables alone.
+export_zk_root() {
+    export ZK_ROOT="${ZK_ROOT:-$HOME/zettelkasten}"
+}
+
 # Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for the Pi engine, whose Pi children inherit them to reach
 # genai-host's completion gateway like genai-host's own children: the gateway-only token from genai-host's token file, created
 # there the way genai-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on

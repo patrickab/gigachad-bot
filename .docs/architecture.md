@@ -151,7 +151,7 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 | Folder | Moved by | Default | Resolved by |
 | --- | --- | --- | --- |
 | Pi's agent folder, the factory's home `factory/` in it | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | `pi_agent_dir()` (`src/config.py`), `piAgentDir()` (harness-bridge), `pi_agent_dir` (`deploy/lib.sh`) |
-| Zettelkasten | `GIGACHAD_ZETTELKASTEN_DIR` | `~/zettelkasten` | genai-host (`src/zettelkasten/store.ts`) |
+| Zettelkasten | `ZK_ROOT` (default set in `deploy/lib.sh`) | `~/zettelkasten` | genai-host (`src/zettelkasten/store.ts`), threads editing notes |
 | Memory store | `MEMORY_STORE_ROOT` | `~/.pi/memory_store` | `memory_store_root()` (`src/config.py`), memory-store itself |
 | State folder `gigachad-bot/` | `XDG_STATE_HOME` | `~/.local/state` | `state_dir()` (`src/config.py`), `stateDir` (`genai-host/src/auth.ts`), `state_dir` (`deploy/lib.sh`) |
 
@@ -294,7 +294,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
   - A message to a deleted session goes back to its sender. An engine that does not answer never counts as a deleted session.
   - Terminal sessions the engine does not know are remembered for 30 days after their last call.
 - **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host and its Pi extension use it, the memory window included (`/api/pi/memory/*` relays). No Python code touches memory.
-- **Zettelkasten**: only threads started in the composer (role `coding`) get its tools, not document chats, supervisors or terminal Pi. `zettelkasten_write` returns at once and asks the thread's own model through `Engine.btw`: the whole context on cached input, no tools, nothing added to the conversation. genai-host stores the answer, so a restart meanwhile loses it; the next start clears its status line and tells the user and the agent. The `cheap` tier (`genai-host/src/gateway/cheapModel.ts`) then picks folder and tags; its failure leaves the note unsorted and untagged. Only genai-host touches the files; the app reads them through `/api/pi/zettelkasten/*`.
+- **Zettelkasten**: only threads started in the composer (role `coding`) get its tools, not document chats, supervisors or terminal Pi. `zettelkasten_search` answers file paths as `$ZK_ROOT/...`, which agents read and edit with their own file tools. Pi's file tools expand no variables, so the Pi extension `genai-host/extensions/zettelkasten.ts` does it for them; it also marks a note they changed as unread, which a change through bash or another program does not. `zettelkasten_write` writes a new note: it returns at once and asks the thread's own model through `Engine.btw`: the whole context on cached input, no tools, nothing added to the conversation. genai-host stores the answer, so a restart meanwhile loses it; the next start clears its status line and tells the user and the agent. The `cheap` tier (`genai-host/src/gateway/cheapModel.ts`) then picks folder and tags; its failure leaves the note unsorted and untagged. The app reads and changes the files through genai-host, `/api/pi/zettelkasten/*`.
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
 - **Shown files**: `show_preview` publishes a file inside the thread's working directory. Symlinks out of it are refused. HTML gets the same sandbox as a widget.
@@ -341,10 +341,11 @@ A session with a workspace is either in its worktree or **reading**: in the repo
 | Landed | Into a reading turn: no workspace is opened |
 | Released (parked) | Into a fresh workspace on its branch |
 | Open, no merge under way, also one that still waits for idle sessions | Into the worktree; a reading session is moved back first |
-| A worktree request is pending, no merge under way | Into the worktree the request asks for, led by the request's task; the request is then done |
+| A worktree request is pending, no merge under way | Into the worktree the request asks for, after the request's task; the request is then done |
 
 - Harness commands and `!` commands also read the main checkout while the merge runs and after the landing. After a release both are refused (409): the work is on the branch, not in the checkout.
 - `place_for_turn` (`lib/threads/thread_workspaces.py`) decides this and holds the thread there until the turn started.
+- **What the agent is told of its place** (reads the main checkout, new worktree, back in it, conflict, task it asked a worktree for) is injected context before the message (`engine.add_context`), one thin row in the chat. That it reads is told once per merge state (`thread_workspaces.told_reading`), not with every message.
 - **One place for the fact**: the engine's session file holds the read-only mark beside `cwd`, both written at once, so a crash leaves neither without the other. The backend stores no copy and reads it from the summary (`is_read_only`, `isReadOnly` in JSON). Forks and side questions of a reading session read too.
 - **Every move into the main checkout is read-only** (`engine.move_thread(..., read_only=True)`), also after a release and for the report after a merge. A session found there writable is moved again.
 - **Enforced by a mount, not by the prompt**: the engine starts the session's Pi process through `bwrap` with the checkout, its `.git` included, mounted read-only. Tools, shell, extensions and subagents all get the system's read-only error; every other path stays as it is. `!` commands run with the same mount.
