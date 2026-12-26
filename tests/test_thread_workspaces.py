@@ -4,6 +4,7 @@ import asyncio
 from contextlib import nullcontext
 from datetime import timedelta
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -372,6 +373,100 @@ def test_the_state_tells_uncommitted_changes_as_they_come_and_go(client, folders
     assert has_changes()
     git(worktree, "commit", "-qm", "work")
     assert not has_changes()
+
+
+def test_unmerged_work_is_listed_until_it_lands_also_after_the_release(client, folders, factory):
+    repo, worktree = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    worktree.rmdir()
+    git(repo, "worktree", "add", "-q", "-b", "ws/work", str(worktree))
+    thread_id = _start(client, folders)
+
+    def unmerged() -> list[str]:
+        return client.get("/api/threads/unmerged").json()
+
+    assert unmerged() == []
+    (worktree / "new.py").write_text("work")
+    assert unmerged() == [thread_id]
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "work")
+    assert unmerged() == [thread_id]
+    git(repo, "worktree", "remove", str(worktree))
+    factory.end("released")
+    client.get(f"/api/threads/{thread_id}/workspace")
+    assert unmerged() == [thread_id]
+    git(repo, "merge", "-q", "--squash", "ws/work")
+    git(repo, "commit", "-qm", "landed as one commit")
+    assert unmerged() == []
+
+
+def test_a_landed_workspace_whose_branch_was_kept_is_still_unmerged(client, folders, factory):
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    git(repo, "checkout", "-q", "-b", "ws/work")
+    (repo / "late.py").write_text("edited during the landing")
+    git(repo, "add", "late.py")
+    git(repo, "commit", "-qm", "late edit")
+    git(repo, "checkout", "-q", "master")
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    client.get(f"/api/threads/{thread_id}/workspace")
+
+    assert client.get("/api/threads/unmerged").json() == [thread_id]
+    git(repo, "branch", "-D", "ws/work")
+    assert client.get("/api/threads/unmerged").json() == []
+
+
+def test_unmerged_work_is_found_after_a_rename_behind_the_apps_back(client, folders, factory):
+    repo, worktree = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    worktree.rmdir()
+    git(repo, "worktree", "add", "-q", "-b", "ws/work", str(worktree))
+    thread_id = _start(client, folders)
+    (worktree / "new.py").write_text("work")
+    git(worktree, "add", ".")
+    git(worktree, "commit", "-qm", "work")
+    git(repo, "branch", "-m", "ws/work", "fix/the-form")
+    factory.view["branch"] = "fix/the-form"
+
+    client.get(f"/api/threads/{thread_id}/workspace")
+
+    assert client.get("/api/threads/unmerged").json() == [thread_id]
+
+
+def test_a_branch_name_that_is_not_utf_8_fails_no_answer(client, folders):
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    git(repo, "branch", os.fsdecode(b"caf\xe9"))
+    thread_id = _start(client, folders)
+
+    assert client.get("/api/threads/unmerged").json() == [thread_id]
+
+
+def test_a_repository_git_cannot_read_counts_as_unmerged_and_hides_no_other(pool, folders, user):
+    repo, _ = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "start")
+    git(repo, "branch", "ws/work")
+    with pool.connection() as connection:
+        for thread_id, path, branch, ended in (
+            ("gone", "/nowhere", "ws/work", "released"),
+            ("gone-landed", "/nowhere", "ws/work", "landed"),
+            ("merged", str(repo), "ws/work", "released"),
+            ("no-target", str(repo), "master", "released"),
+        ):
+            connection.execute("INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s)", (thread_id, user))
+            connection.execute(
+                "INSERT INTO thread_workspaces (thread_id, workspace_id, is_opener, ended_state, title, repo, branch, target)"
+                " VALUES (%s, %s, true, %s, 'work', %s, %s, %s)",
+                (thread_id, thread_id, ended, path, branch, "deleted" if thread_id == "no-target" else "master"),
+            )
+
+    assert thread_workspaces.unmerged_threads(pool) == {"gone", "no-target"}
 
 
 def test_a_thread_that_does_not_start_releases_its_workspace(client, folders, fake_engine, factory, preview):

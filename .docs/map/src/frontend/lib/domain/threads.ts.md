@@ -107,7 +107,7 @@ Facts:
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:264` |
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:68` |
 | [`Json`](#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:39` |
-| [`ThreadId`](#interface-ThreadId) | type | ×7 | ×58 |  | `src/frontend/lib/domain/threads.ts:33` |
+| [`ThreadId`](#interface-ThreadId) | type | ×7 | ×59 |  | `src/frontend/lib/domain/threads.ts:33` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×6 |  | `src/frontend/lib/domain/threads.ts:35` |
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×10 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:132-137` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:166-174` |
@@ -277,7 +277,7 @@ export type Json
 
 <a id="interface-ThreadId"></a>
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:33` · type · ×7 files · ×58 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:33` · type · ×7 files · ×59 uses
 
 ```ts
 export type ThreadId

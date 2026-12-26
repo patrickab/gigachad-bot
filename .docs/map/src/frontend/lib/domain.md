@@ -141,7 +141,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`Json`](domain/threads.ts.md#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:39` |
 | [`PlotFigure`](domain/types.ts.md#interface-PlotFigure) | interface | ×7 | ×9 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:56-60` |
 | [`RootDiffFiles`](domain/files.ts.md#interface-RootDiffFiles) | type | ×7 | ×11 |  | `src/frontend/lib/domain/files.ts:57` |
-| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×7 | ×58 |  | `src/frontend/lib/domain/threads.ts:33` |
+| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×7 | ×59 |  | `src/frontend/lib/domain/threads.ts:33` |
 | [`ToolCallRecord`](domain/types.ts.md#interface-ToolCallRecord) | interface | ×7 | ×18 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:118-129` |
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×7 | ×7 | `graph/&lt;slug>/backend/api.c4` -> `&lt;slug>`. | `src/frontend/lib/domain/architecturePaths.ts:8` |
 | [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:271-276` |
@@ -622,7 +622,7 @@ Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the in
 export type RootDiffFiles
 ```
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:33` · type · ×7 files · ×58 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:33` · type · ×7 files · ×59 uses
 
 ```ts
 export type ThreadId

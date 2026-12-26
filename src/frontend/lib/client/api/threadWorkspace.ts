@@ -10,6 +10,11 @@ export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): P
   return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace", { params: { path: { thread_id: threadId } }, signal }))
 }
 
+/** The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. */
+export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]> {
+  return dataOf(apiClient.GET("/api/threads/unmerged", { signal }))
+}
+
 /** Start the review of the thread's workspace. */
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/review", { params: { path: { thread_id: threadId } } }))

@@ -69,6 +69,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import defaultdict
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -98,6 +99,7 @@ from lib.factory_client.factory_workspaces import (
     WorkspaceTargets,
 )
 from lib.foundation.git import GitError, git_text
+from lib.foundation.git_worktree import branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
 from lib.threads import engine, thread_owners, workspace_follow_up_store
@@ -387,6 +389,8 @@ async def workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace 
         workspace = await factory_workspaces.get_workspace(binding.workspace_id)
     except UnknownToFactory:
         return await _reconciled(pool, thread_id, binding.as_released())
+    if workspace.branch != binding.branch:  # renamed through the factory, e.g. by the agent; `unmerged_threads` reads the row
+        await asyncio.to_thread(_store_branch, pool, binding.workspace_id, workspace.branch)
     return await _reconciled(pool, thread_id, _thread_workspace(workspace))
 
 
@@ -939,6 +943,32 @@ def _has_uncommitted_changes(workspace: ThreadWorkspace) -> bool:
     except GitError as exc:  # e.g. the folder was freed meanwhile
         log.warning("The uncommitted changes of workspace %s are not shown: %s", workspace.id, exc)
         return False
+
+
+def unmerged_threads(pool: ConnectionPool) -> set[str]:
+    """The threads whose own workspace holds work its target lacks; asks git, not the factory.
+
+    - An ended workspace counts by its branch: a landing keeps the branch when it holds edits made meanwhile
+    - In a repository git cannot read, every workspace that did not land counts: work is rather shown than missed
+    """
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT repo, thread_id, branch, target, ended_state IS NOT DISTINCT FROM 'landed'"
+            " FROM thread_workspaces WHERE is_opener"
+        ).fetchall()
+    by_repo: defaultdict[str, list[tuple[str, str, str, bool]]] = defaultdict(list)
+    for repo, *work in rows:
+        by_repo[repo].append(tuple(work))
+    unmerged = set()
+    for repo, works in by_repo.items():
+        try:
+            branches = branches_with_unmerged_work(Path(repo), [(branch, target) for _, branch, target, _ in works])
+        except (GitError, OSError, UnicodeDecodeError) as exc:  # e.g. the repository was moved, a name is not UTF-8
+            log.warning("The unmerged work in %s is not known: %s", repo, exc)
+            unmerged |= {thread_id for thread_id, _, _, is_landed in works if not is_landed}
+            continue
+        unmerged |= {thread_id for thread_id, branch, _, _ in works if branch in branches}
+    return unmerged
 
 
 async def _with_working_sessions(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:

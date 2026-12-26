@@ -1,7 +1,9 @@
 """Worktrees branch off a mounted clone, update their base first, and only lose work on explicit force."""
 
+import os
 from pathlib import Path
 import shutil
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -182,6 +184,47 @@ def test_removal_needs_force_for_uncommitted_work_and_keeps_the_branch(clone):
     assert "feature" in git_worktree.branches(clone.repository)
     with pytest.raises(git_worktree.WorktreeError, match="cannot be removed"):
         git_worktree.remove_worktree(clone.repository, str(clone.repository))
+
+
+def _unmerged(repository, *names):
+    return git_worktree.branches_with_unmerged_work(repository, [(name, "dev") for name in names])
+
+
+def test_a_conflict_counts_as_unmerged_and_a_deleted_branch_as_nothing(clone):
+    git(clone.repository, "checkout", "-q", "-b", "conflicting")
+    _commit(clone.repository, "readme.md", "theirs\n")
+    git(clone.repository, "checkout", "-q", "dev")
+    _commit(clone.repository, "readme.md", "ours\n")
+    git(clone.repository, "branch", "merged")
+
+    assert _unmerged(clone.repository, "conflicting", "merged", "deleted") == {"conflicting"}
+
+
+def test_a_conflict_in_a_file_whose_name_is_not_utf_8_counts_as_unmerged(clone):
+    name = os.fsdecode(b"caf\xe9.md")
+    _commit(clone.repository, name, "base\n")
+    git(clone.repository, "checkout", "-q", "-b", "conflicting")
+    _commit(clone.repository, name, "theirs\n")
+    git(clone.repository, "checkout", "-q", "dev")
+    _commit(clone.repository, name, "ours\n")
+
+    assert _unmerged(clone.repository, "conflicting") == {"conflicting"}
+
+
+def test_a_merge_check_that_times_out_counts_as_unmerged_until_git_answers(clone, monkeypatch):
+    git(clone.repository, "checkout", "-q", "-b", "squashed")
+    _commit(clone.repository, "new.md", "work\n")
+    git(clone.repository, "commit", "-q", "--amend", "-m", "work")  # else both commits could be one and the same
+    git(clone.repository, "checkout", "-q", "dev")
+    _commit(clone.repository, "new.md", "work\n")
+
+    def time_out(*args, **kwargs):
+        raise subprocess.TimeoutExpired("git merge-tree", 10)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(git_worktree, "run_git", time_out)
+        assert _unmerged(clone.repository, "squashed") == {"squashed"}
+    assert _unmerged(clone.repository, "squashed") == set()
 
 
 def test_deleting_an_unmerged_branch_needs_force(clone):
