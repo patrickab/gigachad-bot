@@ -34,14 +34,15 @@ def run_git(
     check: bool = True,
     env: Mapping[str, str] | None = None,
     errors: str | None = None,
+    stdin: str | None = None,
 ) -> subprocess.CompletedProcess:
-    """Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment.
+    """Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input.
 
     *errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
     """
     return subprocess.run(
         ["git", *_NO_INDEX_REFRESH_ON_DIFF, "-C", str(directory), *args],
-        capture_output=True, text=text, errors=errors, timeout=timeout, check=check,
+        capture_output=True, text=text, errors=errors, timeout=timeout, check=check, input=stdin,
         env={**os.environ, "LC_ALL": "C", **_NO_OPTIONAL_LOCKS_ENV, **(env or {})},
     )
 

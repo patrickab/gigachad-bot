@@ -144,7 +144,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`PiThinkingSelector`](pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:72-75` |
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` |
 | [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:45-85` |
-| [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions pinned, waiting for the user, unread, running, under review or merge, or changed within… | `src/frontend/features/pi/SessionInbox.tsx:34-99` |
+| [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work, or… | `src/frontend/features/pi/SessionInbox.tsx:36-102` |
 | [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:64` |
 | [`ThreadTab`](pi/PiTab.tsx.md#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, its agent, the repo, its state and… | `src/frontend/features/pi/PiTab.tsx:200-245` |
 | [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-649` |
@@ -316,13 +316,13 @@ export function PreviewBody({ preview, actions, reloadRound = 0 }: { preview: Wo
 
 The preview's state, or its frame once ready; a new `reloadRound` loads the frame again.
 
-**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:34-99` · function · ×1 files · ×1 uses
+**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:36-102` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void })
 ```
 
-Lists the sessions pinned, waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one.
+Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one.
 
 **`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:64` · type · ×1 files · ×1 uses
 

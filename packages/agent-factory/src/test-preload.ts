@@ -16,6 +16,8 @@
  * - No automatic git maintenance (`GIT_CONFIG_COUNT`): each commit, merge and rebase would start a process for it
  * - Pi's library and a few others load at the first call of one of their functions (`pi/test-preload.ts`), here and in every bun process a
  *   test starts (`BUN_OPTIONS`). Those also share the user's cache of transpiled files: a test's own `HOME` starts empty
+ * - The user's cache of the plugin files Pi compiled (`PI_COMPILE_CACHE`): with an empty one the first Pi of every test
+ *   file compiles them all again
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
@@ -24,7 +26,7 @@
  *   its test, so it waits only for what the same test holds
  */
 import { spawn } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setDefaultTimeout } from "bun:test";
@@ -62,6 +64,9 @@ rm -rf "$2") &`;
  */
 const MAX_TEMP_DIR_BYTES = 15;
 
+/** Where the user's own Pi keeps its compiled plugin files, each named after its path and checked against its source. */
+const PI_COMPILE_CACHE = "/tmp/jiti";
+
 /** Makes the run's own folder, in `/tmp` when the temp dir's path is too long for the sockets below it. */
 function makeRunFolder(): string {
   const tempDir = realpathSync(tmpdir());
@@ -82,6 +87,10 @@ function withCurrentEnv<Spawn>(bunSpawn: Spawn): Spawn {
 
 const runFolder = makeRunFolder();
 spawn("sh", ["-c", REAPER, "sh", String(process.pid), runFolder], { detached: true, stdio: "ignore", cwd: "/", env: { PATH: process.env.PATH } }).unref();
+
+// Pi compiles the plugin's 230 files at its first start, about 5 s of CPU, and keeps them in `jiti` of the temp dir.
+mkdirSync(PI_COMPILE_CACHE, { recursive: true });
+symlinkSync(PI_COMPILE_CACHE, join(runFolder, "jiti"));
 
 const bin = join(runFolder, "bin");
 mkdirSync(bin);

@@ -13,10 +13,11 @@ import { factoryItem } from "@/features/factory/items"
 import { useFactoryRepos } from "@/features/factory/useFactoryRepos"
 import { usePiSidebar } from "@/features/pi/usePiSidebar"
 import { usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { usePageVisible } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
 import {
-  addFileRoot, removeFileRoot, fileRootsEnabledResource, refreshRootTree, revalidateMounts,
-  revalidateOnActivation, rootTreeKey, rootTreeResource,
+  addFileRoot, removeFileRoot, fileRootsEnabledResource, refreshRootTree, revalidateCheckout, revalidateMounts,
+  revalidateOnActivation, rootTreeKey, rootTreeResource, watchCheckouts,
 } from "@/lib/client"
 import { mountOf, type FileTreeNode } from "@/lib/domain/files"
 import { isInside, trimSlash } from "@/lib/paths"
@@ -91,15 +92,25 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
     readTree.current = rootTree
   }, [rootTree])
 
-  // Nothing announces changes on disk or to a worktree's status: a tab coming to the front, opening the sidebar and showing
-  // other worktrees read them again.
+  // A tab coming to the front, opening the sidebar and showing other worktrees read the trees and worktrees again: nothing
+  // announces changes in a mount without git, of ignored files or to a worktree that is not shown.
   useEffect(() => {
     revalidateMounts()
   }, [tabId, shownWorktrees])
 
+  // Every other change on disk is announced: a new or deleted file, a commit, a branch switch.
+  const shownRoots = rootTreeData.map((node) => node.path)
+  const mountByRootKey = JSON.stringify(rootTreeData.map((node) => [node.path, mountOf(node)]))
+  const isPageVisible = usePageVisible()
+  useEffect(() => {
+    const mountByRoot = new Map(JSON.parse(mountByRootKey) as [string, string][])
+    if (!isPageVisible || mountByRoot.size === 0) return
+    return watchCheckouts([...mountByRoot.keys()], (root) => revalidateCheckout(mountByRoot.get(root) ?? root, root))
+  }, [isPageVisible, mountByRootKey])
+
   const removeMount = (mount: string, name: string) => schedule(`root:${mount}`, name, () => mountThen(() => removeFileRoot(mount)))
 
-  const gitOf = useGitStatus(rootTreeData.map((node) => node.path), true)
+  const gitOf = useGitStatus(shownRoots, true)
 
   const unmounted = sessions.unmountedWorkspaces(mounts)
   // Neither mounted nor holding a session: reachable only by mounting

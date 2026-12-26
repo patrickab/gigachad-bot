@@ -218,7 +218,7 @@ uses_config = true
 # Files and folders on the host's disk, LaTeX projects included; imports storage only for UserScope, which writes the change log.
 [tool.importlinter.contracts.packages.host_files]
 interface = [
-  "lib.host_files.disk_files", "lib.host_files.file_roots", "lib.host_files.file_roots_repository",
+  "lib.host_files.checkout_watch", "lib.host_files.disk_files", "lib.host_files.file_roots", "lib.host_files.file_roots_repository",
   "lib.host_files.file_search", "lib.host_files.file_walk", "lib.host_files.file_watch", "lib.host_files.git_diff",
   "lib.host_files.host_access", "lib.host_files.latex", "lib.host_files.latex_references", "lib.host_files.latex_templates",
   "lib.host_files.os_theme", "lib.host_files.project_folder", "lib.host_files.synctex", "lib.host_files.tex_source",

@@ -167,6 +167,12 @@ export function revalidateOnActivation(): void {
   revalidateStale()
 }
 
+/** Read every loaded mount tree again and the worktrees of `mount` alone, whose shown `checkout` changed: each list costs a git status. */
+export function revalidateCheckout(mount: string, checkout: string): void {
+  for (const resource of rootTreeResource.members()) resource.invalidate()
+  worktreesResource(worktreesKey(mount, checkout === mount ? undefined : checkout)).invalidate()
+}
+
 /** Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. */
 export function revalidateMounts(): void {
   for (const resource of [...rootTreeResource.members(), ...worktreesResource.members()]) resource.invalidate()

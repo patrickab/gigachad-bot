@@ -330,7 +330,7 @@ describe("waves", () => {
     }
     const [wave] = full.waves;
     const { id, tag, title, stage, reason, running, interrupted, attention, counts } = wave!;
-    const waveRow = { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks: wave!.tasks.map((task) => ({ id: task.id, state: task.state })) };
+    const waveRow = { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, origin, tasks: wave!.tasks.map((task) => ({ id: task.id, state: task.state })) };
     expect(atRest(await list(["waveRows", "activeAgents", "cost"]))).toEqual(
       atRest({ version: full.version, waveRows: [waveRow], activeAgents: full.agents.rows.filter((agent) => agent.active), cost: full.tree.header.cost }),
     );

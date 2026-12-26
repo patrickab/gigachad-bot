@@ -61,6 +61,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:20-30` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:241-251` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:119-148` |
+| [`watchCheckouts`](streams/fileWatch.ts.md#interface-watchCheckouts) | function | ×2 | ×2 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:170-183` |
 | [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:61-65` |
 | [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
 | [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:51-56` |
@@ -73,7 +74,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`pacedRuns`](streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×1 | ×1 | `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. | `src/frontend/lib/client/streams/pacedRuns.ts:13-49` |
 | [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:222-238` |
-| [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:126-140` |
+| [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:148-162` |
 | [`watchPlugin`](streams/pluginLive.ts.md#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:19-39` |
 
 **`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:11` · type · ×5 files · ×7 uses
@@ -140,6 +141,17 @@ export function subscribeToCanvasMutationBatches(
 Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
 `onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
 `onResync` is called once, after this subscription ended: load the snapshot again and subscribe from its revision.
+
+**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:170-183` · function · ×2 files · ×2 uses
+
+```ts
+export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void): () => void
+```
+
+Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its changed files, commit or branches.
+
+- Also called once per checkout when its watch runs and after a reconnect, since nobody saw the changes before
+- A folder outside a git repository is never reported
 
 **`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:61-65` · interface · ×1 files · ×3 uses
 
@@ -234,7 +246,7 @@ export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber
 
 Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor.
 
-**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:126-140` · function · ×1 files · ×1 uses
+**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:148-162` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchFiles({ files, folders }: WatchTargets): () => void

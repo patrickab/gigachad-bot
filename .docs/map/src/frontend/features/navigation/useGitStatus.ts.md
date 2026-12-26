@@ -25,6 +25,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 
@@ -36,24 +37,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useGitStatus`](#interface-useGitStatus) | function | ×1 | ×1 | Git state of every changed file under the `roots` (absolute paths), and "dirty" for each folder above one. Reads when… | `src/frontend/features/navigation/useGitStatus.ts:18-48` |
-| [`GitMark`](#interface-GitMark) | type | ×0 | ×0 |  | `src/frontend/features/navigation/useGitStatus.ts:8` |
+| [`useGitStatus`](#interface-useGitStatus) | function | ×1 | ×1 | Git state of every changed file under the `roots` (absolute paths), and "dirty" for each folder above one. | `src/frontend/features/navigation/useGitStatus.ts:32-64` |
+| [`GitMark`](#interface-GitMark) | type | ×0 | ×0 |  | `src/frontend/features/navigation/useGitStatus.ts:9` |
 
 <a id="interface-useGitStatus"></a>
 
-**`useGitStatus`** · `src/frontend/features/navigation/useGitStatus.ts:18-48` · function · ×1 files · ×1 uses
+**`useGitStatus`** · `src/frontend/features/navigation/useGitStatus.ts:32-64` · function · ×1 files · ×1 uses
 
 ```ts
 export function useGitStatus(roots: readonly string[], active: boolean): (path: string) => GitMark | undefined
 ```
 
 Git state of every changed file under the `roots` (absolute paths), and "dirty" for each folder above one.
-Reads when `active` turns true (the sidebar opens) and when the window regains focus, not on a timer; a root that is no git repository or cannot be read has no marks.
+- Reads when `active` turns true (the sidebar opens), a root again whenever its state changes on disk, all when the window regains focus; nothing while the page is hidden
+- A root that is no git repository or cannot be read has no marks
 Returns `markOf(path)`: the mark of a file or folder, undefined when clean.
 
 <a id="interface-GitMark"></a>
 
-**`GitMark`** · `src/frontend/features/navigation/useGitStatus.ts:8` · type · ×0 files · ×0 uses
+**`GitMark`** · `src/frontend/features/navigation/useGitStatus.ts:9` · type · ×0 files · ×0 uses
 
 ```ts
 export type GitMark

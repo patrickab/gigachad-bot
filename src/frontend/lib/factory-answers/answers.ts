@@ -1162,8 +1162,8 @@ export type BrainstormSplitAnswer = BrainstormAnswer & { settled: { key: string;
  * - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
  */
 export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
-/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. */
-export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> & { tasks: Pick<WaveView["tasks"][number], "id" | "state">[] };
+/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. `origin`: absent in the answer of a release before it. */
+export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> & Partial<Pick<WaveView, "origin">> & { tasks: Pick<WaveView["tasks"][number], "id" | "state">[] };
 /**
  * Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
  * - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`

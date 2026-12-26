@@ -366,7 +366,7 @@ Facts:
 | [`UiCheckResult`](#interface-UiCheckResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/answers.ts:53` |
 | [`WAVES_LIST_SHORT_PARTS`](#interface-WAVES_LIST_SHORT_PARTS) | constant | ×1 | ×1 | The parts a call gets only by name. | `packages/agent-factory/src/answers.ts:1175` |
 | [`WaveFlow`](#interface-WaveFlow) | interface | ×1 | ×4 | How the wave's time flowed between its tasks and agents. | `packages/agent-factory/src/answers.ts:746-753` |
-| [`WaveListRow`](#interface-WaveListRow) | type | ×1 | ×1 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. | `packages/agent-factory/src/answers.ts:1165` |
+| [`WaveListRow`](#interface-WaveListRow) | type | ×1 | ×1 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. `origin`: absent in the… | `packages/agent-factory/src/answers.ts:1165` |
 | [`WaveParallelism`](#interface-WaveParallelism) | type | ×1 | ×1 | Sum of a wave's rows' known wallMs over its wall time; `coders*` from the table's flow. | `packages/agent-factory/src/answers.ts:865` |
 | [`WaveState`](#interface-WaveState) | type | ×1 | ×2 |  | `packages/agent-factory/src/answers.ts:565` |
 | [`WaveTaskState`](#interface-WaveTaskState) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:564` |
@@ -2123,7 +2123,7 @@ How the wave's time flowed between its tasks and agents.
 export type WaveListRow
 ```
 
-A wave as one line of a listing: the fields of its `WaveView` that need no text of its work.
+A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. `origin`: absent in the answer of a release before it.
 
 <a id="interface-WaveParallelism"></a>
 

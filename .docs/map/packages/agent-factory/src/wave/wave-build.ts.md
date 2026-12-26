@@ -17,7 +17,7 @@ Provides:
 - The changelog entry of a reviewed wave that has an orchestrator, recorded in its log before the merge
 
 Invariants:
-- A building wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged; a retry of a blocked wave can send it there directly
+- A building wave goes to review only when no background job runs, nothing was handed over or started in the look, and every wave it is stacked on has merged; a retry of a blocked wave can send it there directly; it blocks, `conflict`, instead when a conflict task was cancelled and the branch lacks its commit, once per conflict
 - A building wave whose tasks were all cancelled is cancelled and looked at again, not rested: the look at the final wave runs the plan stage
 - Orchestrator turns are picked in a fixed order: a coder's question, a ruling, the orchestrating turn, a relay turn
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave

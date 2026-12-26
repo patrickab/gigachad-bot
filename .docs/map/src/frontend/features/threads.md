@@ -38,6 +38,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`threadSessions.ts`](threads/threadSessions.ts.md)         | Gives components the live session lists, each session's status dot and the match of a search by title and folder. |
 | [`threadUsage.ts`](threads/threadUsage.ts.md)               | Gives components an agent thread's token and cost totals, kept current while the thread is shown. |
 | [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)       | Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view. |
+| [`useSupervisedWork.ts`](threads/useSupervisedWork.ts.md)   | What the factory does right now for the sessions that started waves, for the inbox's dots. |
 | [`useThread.ts`](threads/useThread.ts.md)                   | Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it. |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md) | Sends a view's message or holds it in the browser, and sends held ones one by one as the agent's turns end. |
 | [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)     | Keeps the list of secrets an agent thread is asking for and sends the user's answers. |
@@ -69,9 +70,9 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×10 | ×11 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
 | [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×9 | ×9 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×9 | ×11 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:20-24` |
-| [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:87-90` |
+| [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:97-100` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×6 | ×6 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
-| [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:55-63` |
+| [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:56-73` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:124-127` |
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×3 | ×4 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`ACTION_LABELS`](threads/threadWorkspace.ts.md#interface-ACTION_LABELS) | constant | ×2 | ×3 |  | `src/frontend/features/threads/threadWorkspace.ts:58` |
@@ -105,9 +106,10 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`piSessionsInside`](threads/sessionCheckouts.ts.md#interface-piSessionsInside) | function | ×1 | ×1 | Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. | `src/frontend/features/threads/sessionCheckouts.ts:75-77` |
 | [`renderHarnessItem`](threads/renderers.ts.md#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
 | [`renderUiPart`](threads/renderers.ts.md#interface-renderUiPart) | function | ×1 | ×1 | `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:46-49` |
-| [`sessionGroupMark`](threads/threadSessions.ts.md#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:69-72` |
+| [`sessionGroupMark`](threads/threadSessions.ts.md#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:79-82` |
 | [`useHarnesses`](threads/threadLists.ts.md#interface-useHarnesses) | function | ×1 | ×1 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:8-10` |
-| [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:75-84` |
+| [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:85-94` |
+| [`useSupervisedWork`](threads/useSupervisedWork.ts.md#interface-useSupervisedWork) | function | ×1 | ×1 | Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows`… | `src/frontend/features/threads/useSupervisedWork.ts:30-39` |
 | [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×1 | ×1 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:27-32` |
 | [`useThreadShell`](threads/useThreadShell.ts.md#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. | `src/frontend/features/threads/useThreadShell.ts:9-13` |
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:8-17` |
@@ -148,7 +150,7 @@ export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRo
 
 The rows of `filter`, newest first, kept live.
 
-**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:87-90` · function · ×6 files · ×6 uses
+**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:97-100` · function · ×6 files · ×6 uses
 
 ```ts
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>
@@ -164,7 +166,7 @@ export function useThreadWorkspaceState(threadId: string): { state: ThreadWorksp
 
 The thread's workspace and preview, null until read (`error` says why when the first read failed).
 
-**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:55-63` · function · ×4 files · ×4 uses
+**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:56-73` · function · ×4 files · ×4 uses
 
 ```ts
 export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null
@@ -173,6 +175,7 @@ export function sessionStatusMark(status: MarkedStatus, now = Date.now()): Sessi
 The dot of a session's state at `now`, null while idle, read and cold.
 
 - Waiting wins, then a review or merge of the session's work (yellow), running (pulsing) and failed
+- The session's waves count like its own work, but hide no failure of the session: both at once pulse in turns
 - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
 
 **`useThreadActions`** · `src/frontend/features/threads/useThread.ts:124-127` · function · ×4 files · ×4 uses
@@ -425,7 +428,7 @@ export function renderUiPart(part: UiPartItem, fallback: () => ReactNode): React
 
 `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one.
 
-**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:69-72` · function · ×1 files · ×1 uses
+**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:79-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null
@@ -441,13 +444,21 @@ export function useHarnesses(): Harness[]
 
 Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls.
 
-**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:75-84` · function · ×1 files · ×2 uses
+**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:85-94` · function · ×1 files · ×2 uses
 
 ```ts
 export function useNowUntil(untils: readonly (number | undefined)[]): number
 ```
 
 The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen.
+
+**`useSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:30-39` · function · ×1 files · ×1 uses
+
+```ts
+export function useSupervisedWork(rows: readonly SessionRow[]): (row: SessionRow) => FactoryWork | undefined
+```
+
+Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows` holds a session that started a wave.
 
 **`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:27-32` · function · ×1 files · ×1 uses
 

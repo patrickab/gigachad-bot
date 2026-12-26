@@ -17,6 +17,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](host_files/__init__.py.md)                           | ? |
+| [`checkout_watch.py`](host_files/checkout_watch.py.md)               | Live reports of git checkouts whose state changed: files changed, added or removed against HEAD, a commit, a branch… |
 | [`disk_files.py`](host_files/disk_files.py.md)                       | Writes of file-root files that tell the user's other devices. |
 | [`file_roots.py`](host_files/file_roots.py.md)                       | Access seam for file roots: directories of Attachment-compatible files. |
 | [`file_roots_repository.py`](host_files/file_roots_repository.py.md) | Stores which folders a user has mounted and which they unmounted, as database rows per user. |
@@ -60,6 +61,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
 | [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
 | [`belongs_to`](host_files/project_folder.py.md#interface-belongs_to) | function | ×2 | ×2 | Whether the project is linked to *folder*, or is unlinked and named like it. | `src/lib/host_files/project_folder.py:17-21` |
+| [`CheckoutWatcher`](host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:201-244` |
 | [`build_tree`](host_files/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/host_files/file_walk.py:193-214` |
 | [`fill_placeholder`](host_files/tex_source.py.md#interface-fill_placeholder) | function | ×1 | ×1 | *line* with its first `PLACEHOLDER` replaced by *path* taken literally, None without one. | `src/lib/host_files/tex_source.py:82-85` |
 | [`folders_shown`](host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
@@ -125,6 +127,14 @@ def belongs_to(slug: str, linked_root: str | None, folder: str) -> bool
 ```
 
 Whether the project is linked to *folder*, or is unlinked and named like it.
+
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:201-244` · class · ×1 files · ×2 uses
+
+```python
+class CheckoutWatcher
+```
+
+Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set.
 
 **`build_tree`** · `src/lib/host_files/file_walk.py:193-214` · function · ×1 files · ×1 uses
 

@@ -66,10 +66,11 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×17 | ×27 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
 | [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×16 | ×30 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×13 | ×22 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
-| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×10 | ×15 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:49-50` |
+| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×16 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
+| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
-| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×7 | ×17 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:53-66` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
+| [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
 | [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:64-69` |
 | [`MachineFileError`](foundation/machine_settings.py.md#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/foundation/machine_settings.py:19-20` |
@@ -79,8 +80,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`dump_json`](foundation/json_io.py.md#interface-dump_json) | function | ×4 | ×8 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×4 | ×4 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:45-54` |
-| [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:111-123` |
-| [`run_git`](foundation/git.py.md#interface-run_git) | function | ×4 | ×7 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/foundation/git.py:29-46` |
+| [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:112-124` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
@@ -98,7 +98,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×2 | ×2 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:34-38` |
 | [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:147-149` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×2 | ×2 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:135-174` |
-| [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:69-86` |
+| [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:70-87` |
 | [`utc_now_iso`](foundation/clock.py.md#interface-utc_now_iso) | function | ×2 | ×3 | Current UTC time as an ISO 8601 string. | `src/lib/foundation/clock.py:6-8` |
 | [`BackgroundJobs`](foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | The jobs that run for the backend's lifetime. | `src/lib/foundation/background.py:37-51` |
 | [`HeavyJobFailedError`](foundation/heavy_jobs.py.md#interface-HeavyJobFailedError) | class | ×1 | ×1 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:51-56` |
@@ -108,12 +108,12 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×1 | ×1 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:42-50` |
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:64-69` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | Strip fences, then parse the first JSON object, ignoring any prose around it. | `src/lib/foundation/llm_json.py:7-25` |
-| [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×1 | ×1 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:102-108` |
+| [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×1 | ×1 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:83-98` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
-| [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:130-155` |
-| [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:169-174` |
+| [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:131-156` |
+| [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:170-175` |
 | [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:72-73` |
 | [`segment`](foundation/naming.py.md#interface-segment) | function | ×1 | ×4 | *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading… | `src/lib/foundation/naming.py:13-18` |
 | [`should_cancel`](foundation/heavy_jobs.py.md#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:76-78` |
@@ -145,7 +145,7 @@ class UpstreamContractError(Exception)
 
 The upstream service answered with a shape the adapter does not know.
 
-**`GitError`** · `src/lib/foundation/git.py:49-50` · class · ×10 files · ×15 uses
+**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×11 files · ×16 uses
 
 ```python
 class GitError(RuntimeError)
@@ -153,19 +153,7 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×8 files · ×8 uses
-
-```python
-def write_atomically(
-    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
-) -> bool
-```
-
-Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
-
-*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
-
-**`git_text`** · `src/lib/foundation/git.py:53-66` · function · ×7 files · ×17 uses
+**`git_text`** · `src/lib/foundation/git.py:54-67` · function · ×8 files · ×21 uses
 
 ```python
 def git_text(
@@ -179,6 +167,18 @@ def git_text(
 
 Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else stdout).
 
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×8 files · ×8 uses
+
+```python
+def write_atomically(
+    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
+) -> bool
+```
+
+Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
+
+*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
+
 **`mime_for`** · `src/lib/foundation/mime.py:9-18` · function · ×5 files · ×13 uses
 
 ```python
@@ -186,6 +186,25 @@ def mime_for(path: str | Path) -> str
 ```
 
 Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text.
+
+**`run_git`** · `src/lib/foundation/git.py:29-47` · function · ×5 files · ×8 uses
+
+```python
+def run_git(
+    directory: Path,
+    *args: str,
+    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
+    text: bool = True,
+    check: bool = True,
+    env: Mapping[str, str] | None = None,
+    errors: str | None = None,
+    stdin: str | None = None,
+) -> subprocess.CompletedProcess
+```
+
+Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input.
+
+*errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
 
 **`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×5 files · ×5 uses
 
@@ -259,7 +278,7 @@ def machine_settings() -> MachineSettings
 
 Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails.
 
-**`main_checkout`** · `src/lib/foundation/git.py:111-123` · function · ×4 files · ×4 uses
+**`main_checkout`** · `src/lib/foundation/git.py:112-124` · function · ×4 files · ×4 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None
@@ -269,24 +288,6 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 
 - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
 - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
-
-**`run_git`** · `src/lib/foundation/git.py:29-46` · function · ×4 files · ×7 uses
-
-```python
-def run_git(
-    directory: Path,
-    *args: str,
-    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
-    text: bool = True,
-    check: bool = True,
-    env: Mapping[str, str] | None = None,
-    errors: str | None = None,
-) -> subprocess.CompletedProcess
-```
-
-Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment.
-
-*errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
 
 **`TextMergeConflict`** · `src/lib/foundation/text_merge.py:27-28` · class · ×3 files · ×3 uses
 
@@ -434,7 +435,7 @@ Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `Heav
 
 *variables* reach this process alone, on top of the backend's environment.
 
-**`snapshot_tree`** · `src/lib/foundation/git.py:69-86` · function · ×2 files · ×2 uses
+**`snapshot_tree`** · `src/lib/foundation/git.py:70-87` · function · ×2 files · ×2 uses
 
 ```python
 def snapshot_tree(folder: Path) -> str
@@ -520,7 +521,7 @@ Strip fences, then parse the first JSON object, ignoring any prose around it.
 
 Raises ValueError (or its subclass `json.JSONDecodeError`) when no object parses.
 
-**`git_ok`** · `src/lib/foundation/git.py:102-108` · function · ×1 files · ×1 uses
+**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×1 files · ×1 uses
 
 ```python
 def git_ok(directory: Path, *args: str) -> bool
@@ -554,7 +555,7 @@ Merge *ours* and *theirs* edits of *base*, a line both changed or a place both i
 
 Non-empty texts get a final newline first, so a last line that only gained or lost one is not an edit.
 
-**`remembered_main_checkout`** · `src/lib/foundation/git.py:130-155` · function · ×1 files · ×1 uses
+**`remembered_main_checkout`** · `src/lib/foundation/git.py:131-156` · function · ×1 files · ×1 uses
 
 ```python
 def remembered_main_checkout(directory: Path) -> Path | None
@@ -565,7 +566,7 @@ def remembered_main_checkout(directory: Path) -> Path | None
 - Failures are not remembered: a timeout must not hide a repository until the worker restarts
 - An edited `core.bare` or `core.worktree` goes unnoticed
 
-**`repository_top`** · `src/lib/foundation/git.py:169-174` · function · ×1 files · ×3 uses
+**`repository_top`** · `src/lib/foundation/git.py:170-175` · function · ×1 files · ×3 uses
 
 ```python
 def repository_top(directory: Path) -> Path | None

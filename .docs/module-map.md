@@ -428,7 +428,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── upstream-runner.ts            `bun upstream-runner.ts <repo> <branch>`: brings what other hosts landed into the local branch (`upstream.ts`) and…
 │   │   │   │   ├── upstream.ts                   A target branch and its upstream, which other hosts land on too: first come, first served.
 │   │   │   │   └── worktree-sync.ts              Decides when a running coder's worktree gets its moved target, and refuses its file tools' writes outside that worktree.
-│   │   │   ├── test-preload.ts                   Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind.
+│   │   │   ├── test-preload.ts                   Test setup loaded before every test file of the factory: keeps tests off the machine's real factory.
 │   │   │   ├── views/                            Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
 │   │   │   │   ├── agent-view.ts                 Cleans paths and long ids out of text shown to agents and words factory errors with a way out.
 │   │   │   │   ├── brainstorm-answer.ts          Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks.
@@ -1726,6 +1726,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── threadSessions.ts             Gives components the live session lists, each session's status dot and the match of a search by title and folder.
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view.
+│   │   │   │   ├── useSupervisedWork.ts          What the factory does right now for the sessions that started waves, for the inbox's dots.
 │   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it.
 │   │   │   │   ├── useThreadFollowUps.ts         Sends a view's message or holds it in the browser, and sends held ones one by one as the agent's turns end.
 │   │   │   │   ├── useThreadSecrets.ts           Keeps the list of secrets an agent thread is asking for and sends the user's answers.
@@ -2025,6 +2026,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   └── upstream.py                       Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer.
 │       ├── host_files/                           Reads, lists, watches and writes the host's files and mounted folders, and builds LaTeX projects.
 │       │   ├── __init__.py                       ?
+│       │   ├── checkout_watch.py                 Live reports of git checkouts whose state changed: files changed, added or removed against HEAD, a commit, a branch…
 │       │   ├── disk_files.py                     Writes of file-root files that tell the user's other devices.
 │       │   ├── file_roots.py                     Access seam for file roots: directories of Attachment-compatible files.
 │       │   ├── file_roots_repository.py          Stores which folders a user has mounted and which they unmounted, as database rows per user.

@@ -44,16 +44,26 @@ export interface SessionStatusMark {
   label: string
 }
 
-type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil" | "workspaceJob">>
+type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil" | "workspaceJob" | "factoryWork">>
 
 /**
  * The dot of a session's state at `now`, null while idle, read and cold.
  *
  * - Waiting wins, then a review or merge of the session's work (yellow), running (pulsing) and failed
+ * - The session's waves count like its own work, but hide no failure of the session: both at once pulse in turns
  * - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
  */
 export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null {
   if (status.waiting) return { tone: "attention", hollow: false, label: "Waiting" }
+  const { factoryWork } = status
+  const isOwnWork = status.running || status.workspaceJob !== undefined
+  if (factoryWork && (isOwnWork || !status.failed)) {
+    const isMerging = factoryWork.merging || status.workspaceJob !== undefined
+    const isRunning = factoryWork.building || status.running
+    if (isMerging && isRunning) return { tone: "active-landing", hollow: false, label: "Running and merging" }
+    if (factoryWork.merging) return { tone: "landing", hollow: false, label: "Merging waves" }
+    if (!isOwnWork) return { tone: "active", hollow: false, label: "Running waves" }
+  }
   if (status.workspaceJob) return { tone: "landing", hollow: false, label: status.workspaceJob }
   if (status.running) return { tone: "active", hollow: false, label: "Running" }
   if (status.failed) return { tone: "error", hollow: false, label: "Failed" }
@@ -63,7 +73,7 @@ export function sessionStatusMark(status: MarkedStatus, now = Date.now()): Sessi
 }
 
 /** Rank of a mark for the one a group of sessions shows: what needs the user first. */
-const MARK_RANK = ["Waiting", "Reviewing", "Merging", "Merge scheduled", "Running", "Failed", "Unread, ready", "Unread", "Ready"]
+const MARK_RANK = ["Waiting", "Reviewing", "Merging", "Merge scheduled", "Running and merging", "Merging waves", "Running", "Running waves", "Failed", "Unread, ready", "Unread", "Ready"]
 
 /** The most pressing mark of `statuses` at `now`, null when none has one. */
 export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null {

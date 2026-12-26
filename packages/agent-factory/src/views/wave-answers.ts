@@ -123,8 +123,8 @@ async function lookListed(files: readonly WaveFile[], known: readonly WaveFile[]
   return looks.filter((look) => look !== null);
 }
 
-function waveListRow({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks }: WaveView): WaveListRow {
-  return { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks: tasks.map((task) => ({ id: task.id, state: task.state })) };
+function waveListRow({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, origin, tasks }: WaveView): WaveListRow {
+  return { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, origin, tasks: tasks.map((task) => ({ id: task.id, state: task.state })) };
 }
 
 /** What names the brainstorm of the session `origin`, without reading its logs. */

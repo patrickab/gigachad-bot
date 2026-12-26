@@ -7,10 +7,14 @@ import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib
 import { SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
+  callFactory: async (action: string, params: object) => {
+    api.factory(action, params)
+    return { version: 1, waveRows: api.waves }
+  },
   fetchPiRepositories: async () => [],
   readThreadWorkspace: async (threadId: string): Promise<ThreadWorkspaceState> => ({ workspace: api.workspaces[threadId] ?? null, preview: null }),
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
@@ -46,6 +50,8 @@ afterEach(() => {
   resetResources()
   api.threads = []
   api.workspaces = {}
+  api.waves = []
+  api.factory.mockReset()
   api.archive.mockReset()
   api.rename.mockReset()
 })
@@ -164,4 +170,38 @@ it("groups sessions by what they need, a review or merge of their work with the 
   expect(group("Needs you").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Failed", "Waiting"])
   expect(group("Running").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Running", "Reviewing", "Merging", "Merge scheduled"])
   expect(group("Recent").getAllByRole("button", { name: /^Archive / })).toHaveLength(1)
+})
+
+const wave = (origin: string | null, stage: string, running = true) => ({
+  id: `${origin}-${stage}`, tag: "plan/wave", repo: "/git/proj", title: "wave", stage, reason: null, running, interrupted: false, attention: false,
+  counts: { done: 0, total: 1 }, origin, tasks: [],
+})
+const supervisor = (threadId: string, ageMs = 300 * MINUTE): ThreadSummary => ({ ...thread(threadId, ageMs), isSupervisor: true, harnessSessionId: `pi-${threadId}` })
+const markOf = (title: string) => within(screen.getByRole("button", { name: `Archive ${title}` }).closest("li")!).queryByRole("img", { name: /^Supervisor/ })?.getAttribute("aria-label")
+
+it("shows an idle supervisor by the work of its waves, found by either id, and one without work as before", async () => {
+  api.threads = ["builds", "reviews", "merges", "both", "rests"].map((id) => supervisor(id))
+  api.waves = [wave("pi-builds", "building"), wave("reviews", "reviewing"), wave("pi-merges", "merging"), wave("pi-both", "merging"), wave("pi-both", "orchestrating"),
+    wave("pi-rests", "queued"), wave("pi-rests", "building", false), wave("pi-rests", "merged"), wave(null, "building")]
+  await renderInbox(["builds", "reviews", "merges", "both"])
+  expect(within(screen.getByRole("region", { name: "Running" })).getAllByRole("button", { name: /^Archive / })).toHaveLength(4)
+  expect(["builds", "reviews", "merges", "both"].map(markOf)).toEqual(
+    ["Supervisor, Running waves", "Supervisor, Merging waves", "Supervisor, Merging waves", "Supervisor, Running and merging"])
+  expect(api.factory.mock.calls).toEqual([["waves.list", { parts: ["waveRows"] }]])
+})
+
+it("keeps a supervisor that waits or failed under Needs you while its waves run", async () => {
+  api.threads = [{ ...supervisor("asking"), status: "waiting" }, { ...supervisor("broken"), status: "failed" }]
+  api.waves = [wave("pi-asking", "building"), wave("pi-broken", "merging")]
+  await renderInbox(["asking", "broken"])
+  await waitFor(() => expect(api.factory).toHaveBeenCalled())
+  await act(async () => {})
+  expect(screen.queryByRole("region", { name: "Running" })).toBeNull()
+  expect(["asking", "broken"].map(markOf)).toEqual(["Supervisor, Waiting", "Supervisor, Failed"])
+})
+
+it("asks the factory for nothing while no listed session started a wave", async () => {
+  api.threads = [thread("plain", MINUTE), { ...supervisor("shelved"), archived: true }]
+  await renderInbox(["plain"])
+  expect(api.factory).not.toHaveBeenCalled()
 })
