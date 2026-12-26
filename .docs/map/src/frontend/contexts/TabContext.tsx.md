@@ -108,14 +108,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×23 | ×24 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`useTabActive`](#interface-useTabActive) | function | ×24 | ×25 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×22 | ×37 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](#interface-useTab) | function | ×14 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`fileItem`](#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`threadItem`](#interface-threadItem) | function | ×6 | ×6 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
 | [`useTabId`](#interface-useTabId) | function | ×6 | ×7 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:165-167` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×52 |  | `src/frontend/contexts/TabContext.tsx:73-87` |
-| [`piThreadOf`](#interface-piThreadOf) | function | ×5 | ×12 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:107-109` |
+| [`piThreadOf`](#interface-piThreadOf) | function | ×5 | ×13 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:107-109` |
 | [`shownItem`](#interface-shownItem) | function | ×5 | ×8 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:90-92` |
 | [`useMarkTabActivity`](#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:178-182` |
 | [`TabContext`](#interface-TabContext) | constant | ×3 | ×5 |  | `src/frontend/contexts/TabContext.tsx:141` |
@@ -135,7 +135,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×23 files · ×24 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×24 files · ×25 uses
 
 ```tsx
 export function useTabActive(): boolean
@@ -201,7 +201,7 @@ export interface Tab
 
 <a id="interface-piThreadOf"></a>
 
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:107-109` · function · ×5 files · ×12 uses
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:107-109` · function · ×5 files · ×13 uses
 
 ```tsx
 export function piThreadOf(tab: Tab): string | null

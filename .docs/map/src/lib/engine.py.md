@@ -10,11 +10,12 @@ Consumes:
 
 Provides:
 - Thread operations in the client's own shapes; transcript items and events pass through as plain JSON
+- Creating a thread of a role in a folder with per-thread deviations, sending a user message (prompt, steer or followUp) and injecting context that is no user message
 - Errors mapped by the code in the error body, never by HTTP status
 - EngineUnreached tells callers that a request had no effect and may be repeated
 - What a role and per-thread deviations resolve to in a folder, with the layer each value came from and whether the place wants a worktree; nothing is written
 - Token and cost sums over a thread's ended turns, added up by the engine itself
-- Transcripts with the unread output of extension records emptied, which is most of a long thread's bytes
+- Transcripts cut into pages, with unread extension output emptied and long tool outputs shortened
 
 Invariants:
 - Thread ownership is never checked here: every caller must check it, also for images, whose route serves any id
@@ -27,6 +28,7 @@ State:
 - In-memory directory of thread summaries per backend process, filled lazily and kept current by the all-threads event stream once the backend started it
 
 Facts:
+- Creating a thread here registers no owner and stores no config record: the caller must do both, or lists do not show it
 - A single thread's stream connects only when iterated, the all-threads stream before it is returned
 - The stream raises when the socket breaks off, but just ends when the engine closes it, as after a deletion
 - When the all-threads stream breaks, lists answer from the last state; on reconnect everything is forgotten because changes in between are lost
@@ -40,7 +42,7 @@ Facts:
 - A turn's outcome reads as still open while the thread runs any turn, also when the asked turn ended before; for a turn queued on an idle thread the question gives up after 2 seconds
 - An unknown turn raises not found only once the thread runs none
 - Finding the latest turn reads the whole transcript
-- The transcript is read without a page limit because the engine rebuilds it whole for every page
+- The engine's transcript is read without a page limit because it is rebuilt whole for every page; pages are cut here
 - A read-only move raises EngineOutdated when the engine did not mark the thread, but an engine that ignored the option has moved it writable by then
 - Whether the engine can move threads is probed with an empty folder, which a capable engine refuses as invalid input before touching the thread
 - A thread's harness cannot change: switching to a model of another harness is refused here

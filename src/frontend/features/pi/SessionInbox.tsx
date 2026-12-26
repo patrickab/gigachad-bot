@@ -1,7 +1,7 @@
-// The sidebar's inbox: the sessions of the last hour and older ones waiting, unread or under way, grouped by what they need, each with a rename and an archive button.
+// The sidebar's inbox: the sessions of the last hour, pinned ones and older ones waiting, unread or under way, grouped by what they need, each with a rename and an archive button.
 // - Watches the workspace of every session it lists, to show its review or merge: one shared poll per thread, only while the sidebar is open
 import { useState } from "react"
-import { Archive, Pencil } from "lucide-react"
+import { Archive, Pencil, Pin } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { SessionCard } from "@/components/ui/SessionCard"
@@ -19,17 +19,18 @@ import { PiStatusDot } from "./usePiSidebar"
 /** How long after its last change a session stays in the inbox, unless it waits for the user, is unread or is under way. */
 const INBOX_AGE_MS = 60 * 60_000
 
-const INBOX_GROUPS = ["Needs you", "Running", "Recent"] as const
+const INBOX_GROUPS = ["Needs you", "Running", "Pinned", "Recent"] as const
 type InboxGroup = typeof INBOX_GROUPS[number]
 
 /** The group of a session; a review or merge runs without the user, so it counts as running. */
-function inboxGroup({ waiting, failed, running, workspaceJob }: SessionStatus): InboxGroup {
+function inboxGroup({ waiting, failed, running, workspaceJob }: SessionStatus, pinned: boolean): InboxGroup {
   if (waiting) return "Needs you"
   if (running || workspaceJob) return "Running"
-  return failed ? "Needs you" : "Recent"
+  if (failed) return "Needs you"
+  return pinned ? "Pinned" : "Recent"
 }
 
-/** Lists the sessions waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
+/** Lists the sessions pinned, waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void }) {
   const { rows: listed } = useSessionRows()
   const statuses = useSessionStatuses(listed)
@@ -46,10 +47,10 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), workspaceJob: jobs.get(row.key) })
   // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
   const [renaming, setRenaming] = useState<{ key: string; group: InboxGroup } | null>(null)
-  const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row))
+  const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row), row.pinned)
   const isDue = (row: SessionRow) => {
     const { waiting, unread, running, workspaceJob } = statusOf(row)
-    return renaming?.key === row.key || waiting || unread || running || workspaceJob !== undefined || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+    return renaming?.key === row.key || row.pinned || waiting || unread || running || workspaceJob !== undefined || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
   }
   const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
   const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))
@@ -126,7 +127,8 @@ function InboxRow({ row, status, project, now, isFront, isRenaming, onOpen, onSt
   return <li className={cn("group/card relative rounded-md text-xs transition-colors hover:bg-surface-elevated hover:text-ink has-[:focus-visible]:bg-surface-elevated", isFront ? "bg-surface-elevated text-ink" : "text-ink-muted")}>
     <button onClick={onOpen} aria-current={isFront || undefined}
       className="flex h-7 w-full min-w-0 items-center rounded-md px-2 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
-      <SessionCard density="compact" title={row.title} mark={mark} place={project} at={Date.parse(row.updatedAt)} now={now} />
+      <SessionCard density="compact" title={row.title} mark={mark} at={Date.parse(row.updatedAt)} now={now}
+        place={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{project}</>} />
     </button>
     <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 rounded bg-surface-elevated pl-3 opacity-0 transition-opacity group-hover/card:opacity-100 group-has-[:focus-visible]/card:opacity-100">
       <button onClick={onStartRename} aria-label={`Rename ${row.title}`} className={ROW_BUTTON_CLASS}><Pencil className="h-3 w-3" /></button>

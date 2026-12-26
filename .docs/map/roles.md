@@ -23,7 +23,7 @@ The role `thread` is the base: every other role includes it and adds only its ow
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
-| [`coding.role.md`](roles/coding.role.md.md)                         | Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, and the user memory. |
+| [`coding.role.md`](roles/coding.role.md.md)                         | Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, user memory and a LaTeX skill. |
 | [`supervisor.role.md`](roles/supervisor.role.md.md)                 | Role of threads that drive agent-factory tasks: the setup every thread gets, with the factory and brainstorm tools. |
 | [`thread.role.md`](roles/thread.role.md.md)                         | Base role that every other role includes: the model, tools, skills and extensions each interactive agent thread gets. |
 | [`workbench-canvas.role.md`](roles/workbench-canvas.role.md.md)     | Role of the chat beside a canvas: the setup every thread gets, with the canvas instructions added. |

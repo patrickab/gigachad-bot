@@ -10,23 +10,25 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
+import { Pin } from "lucide-react"
 import { FloatingPicker, isRemoveRowKey, neighbourKey, PreviewControls, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { piThreadOf, threadItem, useTab, useTabActive, type WorkspaceItem } from "@/contexts/TabContext"
 import { piSessionPlace, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { isSessionNamed, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
-  archiveSessionRow, deleteSessionRow, readSessionTranscript, searchSessionThreads,
+  archiveSessionRow, deleteSessionRow, pinSessionRow, readSessionTranscript, searchSessionThreads,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
 } from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
+import { useEventListener } from "@/hooks/useEventListener"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { shortPath } from "@/lib/paths"
-import { cn, errorMessage } from "@/lib/utils"
+import { cn, errorMessage, isModKey, isTerminalKeyEvent } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
 import { PiStatusDot } from "./usePiSidebar"
@@ -59,6 +61,10 @@ function cachePreview(key: string, preview: Preview) {
 const ARCHIVE_STOP = "Archive"
 
 const isArchived = (row: SessionRow) => row.thread.archived
+
+/** Ctrl+P (or Cmd+P), which the app takes from the browser's print dialog. */
+const isPinKey = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }) =>
+  isModKey(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "p"
 
 type RowAction = "archive" | "restore" | "delete"
 
@@ -153,7 +159,10 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
   }
   return <SessionCard density="spacious" title={row.title} mark={status ? <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} /> : null} at={Date.parse(row.updatedAt)} now={now}
     snippet={hit && snippetText(hit)}
-    place={<span className="min-w-0 truncate">{piSessionPlace(row, repositories)}</span>} />
+    place={<>
+      {row.pinned && <Pin role="img" aria-label="Pinned" className="h-3 w-3 shrink-0 self-center" />}
+      <span className="min-w-0 truncate">{piSessionPlace(row, repositories)}</span>
+    </>} />
 }
 
 /**
@@ -163,6 +172,7 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
  * - Typing filters by title and directory and searches the threads' transcripts, matches show their snippet
  * - A content match lists the thread's hits, picking one opens the thread at that hit (`focusThreadSearchHit`)
  * - Picking a session opens it, or switches to the tab already showing it
+ * - Ctrl+P pins or unpins the highlighted row, with the panel closed the front tab's thread; a pinned one stays in the sidebar's inbox
  * - Delete at the search's end arms the highlighted row: Delete again deletes it, `a` archives it, any other key disarms. The front tab showing it falls back to the start page, the picker stays open
  * - The last Tab stop, Archive, lists the archived sessions; picking one restores it (back to the other stops) and opens it
  */
@@ -180,7 +190,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const [armed, setArmed] = useState<string | null>(null)
   const [actionError, setActionError] = useState("")
   const search = useDebouncedSearch(query.trim(), searchSessionThreads)
-  const { open, close } = useAltKeyPicker("a", hostAccess)
+  const { open, show, close } = useAltKeyPicker("a", hostAccess)
   const projectOf = (row: SessionRow) => piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)
   // Projects by last use: the list is newest first, so first appearance orders them
   const projects = [...new Set(listed.filter((row) => !isArchived(row)).map(projectOf))]
@@ -188,8 +198,27 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const inArchive = filter.active === ARCHIVE_STOP
   const inProject = (row: SessionRow) => isArchived(row) === inArchive && !changing.has(row.key)
     && (filter.active === null || inArchive || projectOf(row) === filter.active)
-  useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset(); setArmed(null) } })
+  useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset(); setArmed(null); setActionError("") } })
   const rowsByKey = useMemo(() => new Map(listed.map((row) => [row.key, row])), [listed])
+  const togglePin = async (row: SessionRow) => {
+    setActionError("")
+    try {
+      await pinSessionRow(row, !row.pinned)
+    } catch (cause) {
+      setActionError(errorMessage(cause, `Could not ${row.pinned ? "unpin" : "pin"} this session`))
+      // The panel is where the error shows, also for a press while it was closed
+      show()
+    }
+  }
+  const tabActive = useTabActive()
+  // The open panel handles the key itself, for its highlighted row; in another picker or a modal it means nothing
+  useEventListener("window", "keydown", (event) => {
+    if (!isPinKey(event) || isTerminalKeyEvent(event) || (event.target instanceof Element && event.target.closest('[data-floating-picker], [aria-modal="true"]'))) return
+    const front = rowsByKey.get(piThreadOf(tab) ?? "")
+    if (!front) return
+    event.preventDefault()
+    if (!event.repeat) void togglePin(front)
+  }, { active: tabActive && hostAccess && !open, capture: true })
   if (!hostAccess || !open) return null
 
   const rows = listed.filter(inProject)
@@ -269,6 +298,11 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       const key = entry ? entryKey(entry) : null
       const wasArmed = armed !== null && armed === key
       if (armed !== null) setArmed(null)
+      if (isPinKey(event)) {
+        event.preventDefault()
+        if (entry && !event.repeat) void togglePin(entry.row)
+        return true
+      }
       if (!entry || key === null) return false
       const isDelete = isRemoveRowKey(event)
       const isArchive = event.key === "a" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !inArchive
