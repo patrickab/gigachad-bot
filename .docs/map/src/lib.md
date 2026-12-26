@@ -6,14 +6,14 @@ The web routes call into these modules, which hold the rules, the stored state a
 
 Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk that is reported through `disk_files.py` is logged only after it happened, while pasted videos and the architecture files of a linked repository are written without a log entry. Deleting a chat or project commits first, then `references.py` removes the uploads, library PDFs, PDF annotations and project documents nothing else uses; an upload stays while another stored chat shows it. A chat save that names the revision its caller read is refused when the stored chat changed since. A save of a mounted file, note, project document or architecture source that names the text it was made from follows one rule in `text_merge.py`: separate changes made since are merged, and it is refused when both changed the same lines, or for any change of a canvas or notebook. Without that revision or text, the last writer wins.
 
-A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. For a thread with a workspace, `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and, unless the agent asked for a new worktree, after it landed. It opens, reviews, lands and releases workspaces through `factory_workspaces.py`, the client of the factory's workspace actions, which knows neither threads nor the database. `thread_workspaces.py` also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts a merge that was approved or asked for once the turn it waits for completed and no session works in the worktree, and wakes the agent after a merge that an approved review led to by itself, unless a user's message came first. A step that starts a review or merge or gives the agent a text is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again. Merging the target branch into the worktree and opening a fresh worktree can come before the claim and then run again.
+An agent thread that a user starts, forks, asks a side question, archives or deletes goes through `user_threads.py`, which makes or removes its parts in order: the engine's session, its owner, its settings record and its workspace, if any. A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. For a thread with a workspace, `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and, unless the agent asked for a new worktree, after it landed. It opens, reviews, lands and releases workspaces through `factory_workspaces.py`, the client of the factory's workspace actions, which knows neither threads nor the database. `thread_workspaces.py` also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts a merge that was approved or asked for once the turn it waits for completed and no session works in the worktree, and wakes the agent after a merge that an approved review led to by itself, unless a user's message came first. A step that starts a review or merge or gives the agent a text is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again. Merging the target branch into the worktree and opening a fresh worktree can come before the claim and then run again.
 
 Periodic work, such as adopting terminal sessions, dropping unused previews or syncing with the user's other hosts, is a job in its own module. `background.py` repeats a job and goes on after a failed run; the backend decides which jobs start.
 
 ## Boundaries
 
 - The backend app, its routes and the LaTeX template scripts import from here; modules here do not import the routes
-- `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: the routes a browser calls check it through `thread_owners.py`, the routes genai-host calls check its token instead
+- `engine.py`, `user_threads.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: the routes a browser calls check it through `thread_owners.py`, the routes genai-host calls check its token instead
 - Factory actions go through `factory_cli.py`, which keeps backend-only variables out of the environment the factory's runners inherit; `process_owner.py` filters nothing, it marks child processes so that leftovers can be ended
 - `plugin_runner.py` runs in a project's own Python when the project has a `.venv`, else in the backend's: standard library only, valid on Python 3.9
 - The backend's workspace actions go through `factory_workspaces.py`
@@ -52,6 +52,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`changes.py`](lib/changes.py.md)                               | Records what changed in each user's data, so that the user's other devices can catch up. |
 | [`chat_cleanup.py`](lib/chat_cleanup.py.md)                     | Cleans up after deleted chats: their uploads, derived data and sandbox state. |
 | [`chat_store.py`](lib/chat_store.py.md)                         | Stores all chats and does everything to them: save, delete, move, branch, merge, list and search. |
+| [`claude_accounts.py`](lib/claude_accounts.py.md)               | The owner's Claude subscriptions, of which Pi uses one at a time. |
 | [`clock.py`](lib/clock.py.md)                                   | Gives the current UTC time as an ISO 8601 text. |
 | [`completions.py`](lib/completions.py.md)                       | Sends the backend's own model calls through the local model gateway, streaming or not. |
 | [`data_store.py`](lib/data_store.py.md)                         | Defines the storage contract for the app's files: what a store must offer, its errors and its key rules. |
@@ -183,22 +184,22 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×15 | ×73 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:85-317` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×10 | ×36 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×11 | ×40 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×9 | ×30 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:103-482` |
-| [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×7 | ×8 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
+| [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×8 | ×9 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×5 | ×30 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/data_store.py:68-112` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:23-68` |
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×5 | ×7 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`StorageConflictError`](lib/data_store.py.md#interface-StorageConflictError) | class | ×5 | ×8 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×10 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
 | [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:85-86` |
+| [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×5 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`ArchitectureStore`](lib/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:164-258` |
 | [`GitError`](lib/git.py.md#interface-GitError) | class | ×4 | ×4 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:46-47` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:164-247` |
 | [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:66-104` |
 | [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×18 | One user's view of thread ownership. | `src/lib/thread_owners.py:119-273` |
-| [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×4 | ×6 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`UserScope`](lib/changes.py.md#interface-UserScope) | class | ×4 | ×20 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:50-51` |
 | [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:274-361` |
@@ -220,7 +221,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:86-96` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:93-611` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×54 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:86-89` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×54 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:87-90` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:56-57` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:52-53` |
@@ -258,6 +259,8 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_task_code.py:202-218` |
 | [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:68-70` |
 | [`Access`](lib/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/share_links.py:34` |
+| [`AccountRefused`](lib/claude_accounts.py.md#interface-AccountRefused) | class | ×1 | ×1 | The change is not possible with the logins as they are; the text says why. | `src/lib/claude_accounts.py:57-58` |
+| [`AccountUnknown`](lib/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/claude_accounts.py:53-54` |
 | [`AgentSandboxRunnerAdapter`](lib/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/agent_sandbox_adapter.py:21-37` |
 | [`AllowListRefused`](lib/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/secret_allow_list.py:27-28` |
 | [`AnswerRequest`](lib/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/decision_asks.py:132-144` |
@@ -269,6 +272,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`Change`](lib/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:27-40` |
 | [`ChatKind`](lib/workbench/prompts.py.md#interface-ChatKind) | constant | ×1 | ×2 |  | `src/lib/workbench/prompts.py:9` |
 | [`ChatUploads`](lib/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:125-244` |
+| [`ClaudeAccounts`](lib/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/claude_accounts.py:48-50` |
 | [`ClipboardError`](lib/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:126-127` |
 | [`DecidedEntry`](lib/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/decision_asks.py:198-205` |
 | [`DocumentScope`](lib/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:74-134` |
@@ -288,6 +292,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`Kind`](lib/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/share_links.py:33` |
 | [`Kind`](lib/workbench/__init__.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/workbench/__init__.py:23` |
 | [`Link`](lib/workbench/links.py.md#interface-Link) | class | ×1 | ×3 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/workbench/links.py:40-62` |
+| [`LoginsUnreadable`](lib/login_sync.py.md#interface-LoginsUnreadable) | class | ×1 | ×1 | `auth.json` holds no JSON object right now. | `src/lib/login_sync.py:128-129` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/thread_secrets.py:42` |
 | [`MINERU`](lib/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:25` |
 | [`Machine`](lib/machines.py.md#interface-Machine) | class | ×1 | ×3 | One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on. | `src/lib/machines.py:121-142` |
@@ -316,6 +321,8 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`PostgresProjectRenamer`](lib/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:255-340` |
 | [`Preview`](lib/factory_preview.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:129-134` |
 | [`PreviewNotConfigured`](lib/factory_preview.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:115-116` |
+| [`ProfileUnavailable`](lib/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/login_sync.py | `src/lib/claude_accounts.py:26` |
+| [`ProfileUnavailable`](lib/login_sync.py.md#interface-ProfileUnavailable) | class | ×1 | ×1 | Anthropic did not say whose login this is. | `src/lib/login_sync.py:132-133` |
 | [`ProjectExists`](lib/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:30-31` |
 | [`ProjectNotFound`](lib/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:60-61` |
 | [`PromptNameConflict`](lib/prompt_store.py.md#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/prompt_store.py:65-66` |
@@ -373,6 +380,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`dump_json`](lib/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/json_io.py:21-27` |
 | [`find_grant`](lib/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/share_links.py:134-147` |
 | [`folders_shown`](lib/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/file_roots.py:67-82` |
+| [`forget_report`](lib/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/provider_usage.py:126-129` |
 | [`get_preview`](lib/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:522-531` |
 | [`head_cursor`](lib/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:89-92` |
 | [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:430-432` |
@@ -394,7 +402,7 @@ Periodic work, such as adopting terminal sessions, dropping unused previews or s
 | [`prepare_search`](lib/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | Have a listing ready for the searches about to come. | `src/lib/file_search.py:70-72` |
 | [`project_folder`](lib/project_folder.py.md#interface-project_folder) | function | ×1 | ×1 | The project's linked root, else the first mount named like it, else None. | `src/lib/project_folder.py:24-28` |
 | [`project_states`](lib/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/project_store.py:83-91` |
-| [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:126-165` |
+| [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:132-171` |
 | [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:115-117` |
 | [`read_text_or_none`](lib/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:56-61` |
@@ -432,7 +440,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×10 files · ×36 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×11 files · ×40 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -456,7 +464,7 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×7 files · ×8 uses
+**`UpstreamUnavailable`** · `src/lib/upstream.py:25-26` · class · ×8 files · ×9 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -512,6 +520,14 @@ class ThreadNotOwned(LookupError)
 
 The user does not own the thread, or no such thread is registered.
 
+**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×5 files · ×7 uses
+
+```python
+class UpstreamRequestFailed(Exception)
+```
+
+The upstream service refused the request, `status` and `message` are its own.
+
 **`ArchitectureStore`** · `src/lib/architecture_workspace.py:164-258` · class · ×4 files · ×11 uses
 
 ```python
@@ -551,14 +567,6 @@ class ThreadOwners
 ```
 
 One user's view of thread ownership.
-
-**`UpstreamRequestFailed`** · `src/lib/upstream.py:33-38` · class · ×4 files · ×6 uses
-
-```python
-class UpstreamRequestFailed(Exception)
-```
-
-The upstream service refused the request, `status` and `message` are its own.
 
 **`UserScope`** · `src/lib/changes.py:29-63` · class · ×4 files · ×20 uses
 
@@ -722,7 +730,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/genai_host.py:86-89` · class · ×2 files · ×54 uses
+**`ContractModel`** · `src/lib/genai_host.py:87-90` · class · ×2 files · ×54 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -1021,6 +1029,22 @@ Whether *key* is *prefix* itself or lies below it.
 Access
 ```
 
+**`AccountRefused`** · `src/lib/claude_accounts.py:57-58` · class · ×1 files · ×1 uses
+
+```python
+class AccountRefused(Exception)
+```
+
+The change is not possible with the logins as they are; the text says why.
+
+**`AccountUnknown`** · `src/lib/claude_accounts.py:53-54` · class · ×1 files · ×1 uses
+
+```python
+class AccountUnknown(Exception)
+```
+
+No parked login has this name.
+
 **`AgentSandboxRunnerAdapter`** · `src/lib/agent_sandbox_adapter.py:21-37` · class · ×1 files · ×1 uses
 
 ```python
@@ -1107,6 +1131,12 @@ class ChatUploads
 ```
 
 The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey.
+
+**`ClaudeAccounts`** · `src/lib/claude_accounts.py:48-50` · class · ×1 files · ×1 uses
+
+```python
+class ClaudeAccounts(BaseModel)
+```
 
 **`ClipboardError`** · `src/lib/neovim_session.py:126-127` · class · ×1 files · ×1 uses
 
@@ -1255,6 +1285,14 @@ class Link
 ```
 
 The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
+
+**`LoginsUnreadable`** · `src/lib/login_sync.py:128-129` · class · ×1 files · ×1 uses
+
+```python
+class LoginsUnreadable(Exception)
+```
+
+`auth.json` holds no JSON object right now.
 
 **`MAX_REQUEST_TIMEOUT_SECONDS`** · `src/lib/thread_secrets.py:42` · constant · ×1 files · ×1 uses
 
@@ -1473,6 +1511,18 @@ class PreviewNotConfigured(LookupError)
 ```
 
 The workspace's `factory.yaml` has no `preview` section.
+
+**`ProfileUnavailable`** · `src/lib/claude_accounts.py:26` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/lib/login_sync.py`](lib/login_sync.py.md#interface-ProfileUnavailable)
+
+**`ProfileUnavailable`** · `src/lib/login_sync.py:132-133` · class · ×1 files · ×1 uses
+
+```python
+class ProfileUnavailable(Exception)
+```
+
+Anthropic did not say whose login this is.
 
 **`ProjectExists`** · `src/lib/project_store.py:30-31` · class · ×1 files · ×1 uses
 
@@ -1941,6 +1991,14 @@ Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *wh
 The folders directly in an expanded one are listed too, so that opening one of them next needs no wait.
 The paths are only compared with those of listed folders, so one outside the roots shows nothing.
 
+**`forget_report`** · `src/lib/provider_usage.py:126-129` · function · ×1 files · ×1 uses
+
+```python
+def forget_report(provider: str) -> None
+```
+
+Drop the last good report of *provider*: it belongs to another account now.
+
 **`get_preview`** · `src/lib/factory_preview.py:522-531` · function · ×1 files · ×1 uses
 
 ```python
@@ -2123,7 +2181,7 @@ def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID 
 
 `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner.
 
-**`provider_usage`** · `src/lib/provider_usage.py:126-165` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/provider_usage.py:132-171` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]

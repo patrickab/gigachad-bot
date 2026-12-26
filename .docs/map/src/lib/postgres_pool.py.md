@@ -37,6 +37,7 @@ Facts:
 - [`src/backend/routes/config.py`](../backend/routes/config.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/machines.py`](../backend/routes/machines.py.md)
+- [`src/backend/routes/models.py`](../backend/routes/models.py.md)
 - [`src/backend/routes/projects.py`](../backend/routes/projects.py.md)
 - [`src/backend/routes/share_links.py`](../backend/routes/share_links.py.md)
 - [`src/backend/routes/sync.py`](../backend/routes/sync.py.md)
@@ -52,13 +53,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×12 | ×50 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×13 | ×54 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
 | [`listen`](#interface-listen) | function | ×2 | ×3 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/postgres_pool.py:45-52` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:36-41` |
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×12 files · ×50 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×13 files · ×54 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

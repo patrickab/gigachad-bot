@@ -1,4 +1,4 @@
-"""Model catalog, model settings, provider usage and prompt routes.
+"""Model catalog, model settings, provider usage, Claude account and prompt routes.
 
 - Every JSON route declares a response model mirroring `lib/domain/types.ts`, so the OpenAPI schema types it
 - The models never change the answer: optional keys the libs leave out stay out (`response_model_exclude_unset`)
@@ -6,22 +6,29 @@
 """
 
 import asyncio
+from contextlib import AbstractContextManager
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.http_plumbing import http_errors
-from backend.identity import get_request_identity
-from lib import ollama_models, pi_models, reasoning_levels
+from backend.identity import get_request_identity, host_access_only
+from lib import claude_accounts, ollama_models, pi_models, reasoning_levels
+from lib.claude_accounts import AccountRefused, AccountUnknown, ClaudeAccounts, ProfileUnavailable
+from lib.login_sync import LoginsUnreadable
 from lib.model_provider_store import ModelProviderStore, providers_for_ui
+from lib.postgres_pool import get_postgres_pool
 from lib.prompt_store import PromptNameConflict, PromptStore
-from lib.provider_usage import UsageUnavailable, provider_usage
+from lib.provider_usage import UsageUnavailable, forget_report, provider_usage
+from lib.upstream import UpstreamRequestFailed, UpstreamUnavailable
 
 from .deps import get_model_provider_store, get_prompt_store
 
 # The catalogue and usage routes take no user store, so the login is demanded here.
 router = APIRouter(prefix="/api", tags=["models"], dependencies=[Depends(get_request_identity)])
+
+_ACCOUNTS_ACCESS = host_access_only("managing Claude accounts")
 
 Models = Annotated[ModelProviderStore, Depends(get_model_provider_store)]
 Prompts = Annotated[PromptStore, Depends(get_prompt_store)]
@@ -124,6 +131,18 @@ class ProviderUsage(BaseModel):
     reports: list[ProviderUsageReport]
 
 
+class ClaudeAccountChoice(BaseModel):
+    account: str = Field(min_length=1)
+
+
+class ClaudeSignInPage(BaseModel):
+    url: str
+
+
+class ClaudeSignInCode(BaseModel):
+    code: str = Field(min_length=1)
+
+
 class ReasoningLevels(BaseModel):
     levels: list[str]
 
@@ -191,6 +210,53 @@ async def get_provider_usage(refresh: bool = False) -> dict:
     """Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache."""
     with http_errors((UsageUnavailable, 502, None)):
         return await asyncio.to_thread(provider_usage, refresh)
+
+
+def _account_errors() -> AbstractContextManager[None]:
+    return http_errors(
+        (AccountUnknown, 404, None),
+        (AccountRefused, 409, None),
+        (LoginsUnreadable, 503, None),
+        (UpstreamUnavailable, 503, None),
+        ((ProfileUnavailable, UpstreamRequestFailed), 502, None),
+    )
+
+
+# Sync handlers: `lib.claude_accounts` blocks and needs FastAPI's threadpool.
+@router.get("/claude-accounts", dependencies=[_ACCOUNTS_ACCESS])
+def get_claude_accounts() -> ClaudeAccounts:
+    """The Claude subscriptions Pi can use: the one it uses now and the others."""
+    with _account_errors():
+        return claude_accounts.accounts(get_postgres_pool())
+
+
+@router.post("/claude-accounts/switch", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
+def switch_claude_account(body: ClaudeAccountChoice) -> None:
+    """Have Pi use another subscription, on every host and in running threads too."""
+    with _account_errors():
+        claude_accounts.switch(get_postgres_pool(), body.account)
+    forget_report("anthropic")
+
+
+@router.post("/claude-accounts/remove", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
+def remove_claude_account(body: ClaudeAccountChoice) -> None:
+    """Forget a subscription Pi does not use now."""
+    with _account_errors():
+        claude_accounts.remove(get_postgres_pool(), body.account)
+
+
+@router.post("/claude-accounts/sign-in", dependencies=[_ACCOUNTS_ACCESS])
+def start_claude_sign_in() -> ClaudeSignInPage:
+    """Start adding a subscription: the page that shows the code for `sign-in/finish`."""
+    with _account_errors():
+        return ClaudeSignInPage(url=claude_accounts.start_sign_in())
+
+
+@router.post("/claude-accounts/sign-in/finish", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
+def finish_claude_sign_in(body: ClaudeSignInCode) -> None:
+    """Add the subscription signed in to; Pi keeps the one it uses."""
+    with _account_errors():
+        claude_accounts.finish_sign_in(get_postgres_pool(), body.code)
 
 
 @router.get("/models/reasoning-levels", response_model=ReasoningLevels)

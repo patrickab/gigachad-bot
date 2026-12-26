@@ -34,27 +34,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HostChoice`](#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:70` |
-| [`MachineStatus`](#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
-| [`fetchHosts`](#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:76-78` |
-| [`hostKey`](#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:73` |
-| [`Machine`](#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:68` |
-| [`UserSettingsData`](#interface-UserSettingsData) | type | ×1 | ×21 |  | `src/frontend/lib/client/api/system.ts:34` |
-| [`createOCRStream`](#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:46-51` |
-| [`fetchBackendConfig`](#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13-15` |
-| [`fetchMachineStatuses`](#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:91-93` |
-| [`fetchMachines`](#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:81-83` |
+| [`HostChoice`](#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:96` |
+| [`MachineStatus`](#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:95` |
+| [`fetchHosts`](#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:102-104` |
+| [`hostKey`](#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:99` |
+| [`ClaudeAccounts`](#interface-ClaudeAccounts) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:13` |
+| [`Machine`](#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:94` |
+| [`UserSettingsData`](#interface-UserSettingsData) | type | ×1 | ×21 |  | `src/frontend/lib/client/api/system.ts:60` |
+| [`createOCRStream`](#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:72-77` |
+| [`fetchBackendConfig`](#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:39-41` |
+| [`fetchClaudeAccounts`](#interface-fetchClaudeAccounts) | function | ×1 | ×1 | The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below. | `src/frontend/lib/client/api/system.ts:16-18` |
+| [`fetchMachineStatuses`](#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:117-119` |
+| [`fetchMachines`](#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:107-109` |
 | [`fetchProviderUsage`](#interface-fetchProviderUsage) | function | ×1 | ×1 | Subscription usage per Pi login; `refresh` skips the server's 5 minute cache. | `src/frontend/lib/client/api/system.ts:9-11` |
-| [`fetchUserSettings`](#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:37-39` |
-| [`isBackendReachable`](#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:25-32` |
-| [`saveMachines`](#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:86-88` |
-| [`startRedeploy`](#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:64-66` |
-| [`transcribeDictation`](#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:57-61` |
-| [`updateUserSettings`](#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:42-44` |
+| [`fetchUserSettings`](#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:63-65` |
+| [`finishClaudeSignIn`](#interface-finishClaudeSignIn) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:35-37` |
+| [`isBackendReachable`](#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:51-58` |
+| [`removeClaudeAccount`](#interface-removeClaudeAccount) | function | ×1 | ×1 | Forget a subscription Pi does not use now. | `src/frontend/lib/client/api/system.ts:26-28` |
+| [`saveMachines`](#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:112-114` |
+| [`startClaudeSignIn`](#interface-startClaudeSignIn) | function | ×1 | ×1 | Start adding a subscription; returns the page that shows the code for `finishClaudeSignIn`. | `src/frontend/lib/client/api/system.ts:31-33` |
+| [`startRedeploy`](#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:90-92` |
+| [`switchClaudeAccount`](#interface-switchClaudeAccount) | function | ×1 | ×1 | Have Pi use another subscription, on every host and in running threads too. | `src/frontend/lib/client/api/system.ts:21-23` |
+| [`transcribeDictation`](#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:83-87` |
+| [`updateUserSettings`](#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:68-70` |
 
 <a id="interface-HostChoice"></a>
 
-**`HostChoice`** · `src/frontend/lib/client/api/system.ts:70` · type · ×2 files · ×3 uses
+**`HostChoice`** · `src/frontend/lib/client/api/system.ts:96` · type · ×2 files · ×3 uses
 
 ```ts
 export type HostChoice
@@ -62,7 +68,7 @@ export type HostChoice
 
 <a id="interface-MachineStatus"></a>
 
-**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:69` · type · ×2 files · ×4 uses
+**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:95` · type · ×2 files · ×4 uses
 
 ```ts
 export type MachineStatus
@@ -70,7 +76,7 @@ export type MachineStatus
 
 <a id="interface-fetchHosts"></a>
 
-**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:76-78` · function · ×2 files · ×2 uses
+**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:102-104` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]>
@@ -80,7 +86,7 @@ The hosts of the network, each asked now whether its gigachad answers.
 
 <a id="interface-hostKey"></a>
 
-**`hostKey`** · `src/frontend/lib/client/api/system.ts:73` · constant · ×2 files · ×5 uses
+**`hostKey`** · `src/frontend/lib/client/api/system.ts:99` · constant · ×2 files · ×5 uses
 
 ```ts
 export const hostKey
@@ -88,9 +94,17 @@ export const hostKey
 
 Tells hosts of one name apart.
 
+<a id="interface-ClaudeAccounts"></a>
+
+**`ClaudeAccounts`** · `src/frontend/lib/client/api/system.ts:13` · type · ×1 files · ×1 uses
+
+```ts
+export type ClaudeAccounts
+```
+
 <a id="interface-Machine"></a>
 
-**`Machine`** · `src/frontend/lib/client/api/system.ts:68` · type · ×1 files · ×12 uses
+**`Machine`** · `src/frontend/lib/client/api/system.ts:94` · type · ×1 files · ×12 uses
 
 ```ts
 export type Machine
@@ -98,7 +112,7 @@ export type Machine
 
 <a id="interface-UserSettingsData"></a>
 
-**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:34` · type · ×1 files · ×21 uses
+**`UserSettingsData`** · `src/frontend/lib/client/api/system.ts:60` · type · ×1 files · ×21 uses
 
 ```ts
 export type UserSettingsData
@@ -106,7 +120,7 @@ export type UserSettingsData
 
 <a id="interface-createOCRStream"></a>
 
-**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:46-51` · function · ×1 files · ×1 uses
+**`createOCRStream`** · `src/frontend/lib/client/api/system.ts:72-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function createOCRStream(
@@ -117,15 +131,25 @@ export function createOCRStream(
 
 <a id="interface-fetchBackendConfig"></a>
 
-**`fetchBackendConfig`** · `src/frontend/lib/client/api/system.ts:13-15` · function · ×1 files · ×1 uses
+**`fetchBackendConfig`** · `src/frontend/lib/client/api/system.ts:39-41` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendConfig>
 ```
 
+<a id="interface-fetchClaudeAccounts"></a>
+
+**`fetchClaudeAccounts`** · `src/frontend/lib/client/api/system.ts:16-18` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchClaudeAccounts(signal?: AbortSignal): Promise<ClaudeAccounts>
+```
+
+The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below.
+
 <a id="interface-fetchMachineStatuses"></a>
 
-**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:91-93` · function · ×1 files · ×1 uses
+**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:117-119` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchMachineStatuses(signal?: AbortSignal): Promise<MachineStatus[]>
@@ -135,7 +159,7 @@ Asks every machine now; takes seconds when one does not answer.
 
 <a id="interface-fetchMachines"></a>
 
-**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:81-83` · function · ×1 files · ×1 uses
+**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:107-109` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchMachines(signal?: AbortSignal): Promise<Machine[]>
@@ -155,7 +179,7 @@ Subscription usage per Pi login; `refresh` skips the server's 5 minute cache.
 
 <a id="interface-fetchUserSettings"></a>
 
-**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:37-39` · function · ×1 files · ×1 uses
+**`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:63-65` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData>
@@ -163,9 +187,17 @@ export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSetti
 
 The signed-in user's settings; unset ones are absent.
 
+<a id="interface-finishClaudeSignIn"></a>
+
+**`finishClaudeSignIn`** · `src/frontend/lib/client/api/system.ts:35-37` · function · ×1 files · ×1 uses
+
+```ts
+export async function finishClaudeSignIn(code: string): Promise<void>
+```
+
 <a id="interface-isBackendReachable"></a>
 
-**`isBackendReachable`** · `src/frontend/lib/client/api/system.ts:25-32` · function · ×1 files · ×1 uses
+**`isBackendReachable`** · `src/frontend/lib/client/api/system.ts:51-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function isBackendReachable(): Promise<boolean>
@@ -176,9 +208,19 @@ Whether the backend answers requests right now; never rejects.
 Asks an `/api` route, not `/healthz`: the dev stack over the tailnet routes only `/api` to the backend. A 4xx is still
 an answer, a 5xx is a proxy without a backend or a backend without its database.
 
+<a id="interface-removeClaudeAccount"></a>
+
+**`removeClaudeAccount`** · `src/frontend/lib/client/api/system.ts:26-28` · function · ×1 files · ×1 uses
+
+```ts
+export async function removeClaudeAccount(account: string): Promise<void>
+```
+
+Forget a subscription Pi does not use now.
+
 <a id="interface-saveMachines"></a>
 
-**`saveMachines`** · `src/frontend/lib/client/api/system.ts:86-88` · function · ×1 files · ×1 uses
+**`saveMachines`** · `src/frontend/lib/client/api/system.ts:112-114` · function · ×1 files · ×1 uses
 
 ```ts
 export async function saveMachines(machines: Machine[]): Promise<Machine[]>
@@ -186,9 +228,19 @@ export async function saveMachines(machines: Machine[]): Promise<Machine[]>
 
 Replace the whole list.
 
+<a id="interface-startClaudeSignIn"></a>
+
+**`startClaudeSignIn`** · `src/frontend/lib/client/api/system.ts:31-33` · function · ×1 files · ×1 uses
+
+```ts
+export async function startClaudeSignIn(): Promise<string>
+```
+
+Start adding a subscription; returns the page that shows the code for `finishClaudeSignIn`.
+
 <a id="interface-startRedeploy"></a>
 
-**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:64-66` · function · ×1 files · ×1 uses
+**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:90-92` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startRedeploy(): Promise<void>
@@ -196,9 +248,19 @@ export async function startRedeploy(): Promise<void>
 
 Start the production redeploy, the backend restarts shortly after. Host-access logins only.
 
+<a id="interface-switchClaudeAccount"></a>
+
+**`switchClaudeAccount`** · `src/frontend/lib/client/api/system.ts:21-23` · function · ×1 files · ×1 uses
+
+```ts
+export async function switchClaudeAccount(account: string): Promise<void>
+```
+
+Have Pi use another subscription, on every host and in running threads too.
+
 <a id="interface-transcribeDictation"></a>
 
-**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:57-61` · function · ×1 files · ×2 uses
+**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:83-87` · function · ×1 files · ×2 uses
 
 ```ts
 export async function transcribeDictation(wav: Blob): Promise<string>
@@ -208,7 +270,7 @@ Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty fo
 
 <a id="interface-updateUserSettings"></a>
 
-**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:42-44` · function · ×1 files · ×2 uses
+**`updateUserSettings`** · `src/frontend/lib/client/api/system.ts:68-70` · function · ×1 files · ×2 uses
 
 ```ts
 export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData>

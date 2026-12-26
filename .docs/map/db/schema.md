@@ -73,3 +73,4 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0042_usage_hosts.sql`](schema/0042_usage_hosts.sql.md)                                             | Usage of every host of the network: each host keeps a copy of the others' records (`lib/usage_sync.py`), so a request… |
 | [`0043_login_changes.sql`](schema/0043_login_changes.sql.md)                                         | When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of… |
 | [`0044_usage_daily_host.sql`](schema/0044_usage_daily_host.sql.md)                                   | Schema step that records on which host each daily usage sum was used. |
+| [`0045_login_choices.sql`](schema/0045_login_choices.sql.md)                                         | When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch… |

@@ -69,6 +69,8 @@ describe("access", () => {
     ["GET", "/usage"],
     ["POST", CALL_PATH],
     ["POST", "/logins/renew"],
+    ["POST", "/logins/claude/start"],
+    ["POST", "/logins/claude/finish"],
     ["GET", "/memory/tree"],
     ["PUT", "/tools/secret-values/request-1"],
     ["GET", "/v1"],
@@ -265,5 +267,96 @@ describe("POST /logins/renew", () => {
     const answer = await renew(new Response("refresh-old is revoked", { status: 400 }));
 
     expect(answer).toEqual({ status: 502, body: '{"error":"The login for anthropic could not be renewed"}' });
+  });
+});
+
+describe("POST /logins/claude", () => {
+  const realFetch = globalThis.fetch;
+  const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
+  let agentDir: string;
+  let server: ReturnType<typeof startServer>;
+  /** What the provider's token endpoint was sent, and what it answers. */
+  let exchanged: Record<string, string>[];
+  let tokens: () => Response;
+
+  beforeEach(async () => {
+    agentDir = await mkdtemp(join(tmpdir(), "genai-host-logins-"));
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    exchanged = [];
+    tokens = () => Response.json({ access_token: "sk-ant-oat-b", refresh_token: "refresh-b", expires_in: 28_800 });
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      exchanged.push(JSON.parse(init.body as string));
+      return tokens();
+    }) as unknown as typeof fetch;
+    server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" } });
+  });
+
+  afterEach(async () => {
+    server.stop(true);
+    globalThis.fetch = realFetch;
+    if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
+    await rm(agentDir, { recursive: true, force: true });
+  });
+
+  async function post(step: "start" | "finish", body: object = {}): Promise<{ status: number; body: Record<string, unknown> }> {
+    const answer = await realFetch(`http://127.0.0.1:${server.port}/logins/claude/${step}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${TOKENS.full}` },
+      body: JSON.stringify(body),
+    });
+    return { status: answer.status, body: (await answer.json()) as Record<string, unknown> };
+  }
+
+  /** Starts a sign-in and answers the state its page's code carries. */
+  async function startedState(): Promise<string> {
+    const { body } = await post("start");
+    const page = new URL(body.url as string);
+    expect(page.origin).toBe("https://claude.ai");
+    return page.searchParams.get("state")!;
+  }
+
+  test("answers the login for the code and leaves Pi's own alone", async () => {
+    const state = await startedState();
+    const answer = await post("finish", { code: `the-code#${state}` });
+
+    expect(answer).toMatchObject({ status: 200, body: { login: { type: "oauth", access: "sk-ant-oat-b", refresh: "refresh-b" } } });
+    expect(exchanged).toMatchObject([{ code: "the-code", grant_type: "authorization_code" }]);
+    expect(await Bun.file(join(agentDir, "auth.json")).exists()).toBe(false);
+  });
+
+  test("the code of an earlier page still works after further starts", async () => {
+    const first = await startedState();
+    await startedState();
+
+    expect((await post("finish", { code: `the-code#${first}` })).status).toBe(200);
+    expect(exchanged).toMatchObject([{ code: "the-code", state: first }]);
+  });
+
+  test("a code of no open sign-in is refused without asking the provider", async () => {
+    await startedState();
+
+    const refused = await post("finish", { code: "the-code#unknown" });
+    expect(refused).toMatchObject({ status: 502, body: { error: expect.stringContaining("outdated sign-in page") } });
+    expect(exchanged).toEqual([]);
+  });
+
+  test("too many sign-ins are named as the reason", async () => {
+    tokens = () => new Response("{}", { status: 429 });
+    const refused = await post("finish", { code: `the-code#${await startedState()}` });
+    expect(refused.body.error).toContain("429");
+  });
+
+  test("a refused code answers the reason without the provider's words and needs a new start", async () => {
+    tokens = () => Response.json({ error: "invalid_grant", error_description: "the-code is used up" }, { status: 400 });
+    const state = await startedState();
+    const refused = await post("finish", { code: `the-code#${state}` });
+
+    expect(refused).toEqual({
+      status: 502,
+      body: { error: "Anthropic did not accept the code (400 invalid_grant). Open the link again for a new one" },
+    });
+    expect((await post("finish", { code: `the-code#${state}` })).status).toBe(502);
+    expect(exchanged).toHaveLength(1);
   });
 });

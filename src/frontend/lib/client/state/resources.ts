@@ -8,8 +8,9 @@
 
 import { createResource, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  ApiError, fetchBackendConfig, fetchBranchMeta, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
-  listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture, type ShownFolders,
+  ApiError, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
+  type ClaudeAccounts, type ShownFolders,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
 import { onFileChange, onFileMove, onFileRemoval } from "./fileEvents"
@@ -61,6 +62,9 @@ async function readProviderUsage(skipCache: boolean): Promise<ProviderUsageState
 }
 
 export const providerUsageResource: Resource<ProviderUsageState> = createResource(() => readProviderUsage(false))
+
+/** The Claude subscriptions Pi can use; a switch on another host shows with the next read. */
+export const claudeAccountsResource: Resource<ClaudeAccounts> = createResource((signal) => fetchClaudeAccounts(signal))
 
 /** Read usage past the server's cache into `providerUsageResource`. */
 export async function refreshProviderUsage(): Promise<void> {

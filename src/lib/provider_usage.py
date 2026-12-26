@@ -6,7 +6,7 @@
   quota endpoint refuses carries `error` instead of `limits`
 - Provides `provider_usage(refresh)`, the route's shape: per provider the worst limit per window, with the last
   good report standing in for an hour while the provider's usage endpoint fails (a rate-limited usage API is
-  common), then an `unavailable` report
+  common), then an `unavailable` report; and `forget_report(provider)` for a login that now is another account's
 """
 
 from __future__ import annotations
@@ -121,6 +121,12 @@ def _aged(report: dict[str, Any], elapsed_minutes: int) -> dict[str, Any]:
             for window in report["windows"]
         ],
     }
+
+
+def forget_report(provider: str) -> None:
+    """Drop the last good report of *provider*: it belongs to another account now."""
+    with _lock:
+        _last_good.pop(provider, None)
 
 
 def provider_usage(refresh: bool = False) -> dict[str, Any]:
