@@ -1,12 +1,14 @@
 /** Contracts (`contracts.ts`): `waves.start` contracts, the launch prefix, `contracts.apply`, the runner's check, over the memory-store library under the case's root. */
 import { beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
 import { waveContractName, waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
 import { expectError, failure, RUN, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { sessionFile } from "../agents/agent-runs.ts";
+import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
@@ -291,6 +293,13 @@ describe("the runner's check", () => {
     return writeRestingTask(repo, "blocked", { id: ID_4, plan: STORE, contracts: { api: stampOf(await readContract(STORE, "api")) } });
   }
 
+  /** What the coder's thread was sent, one text per turn. */
+  async function promptsOf({ sessionDir, sessionId }: TaskRecord): Promise<string[]> {
+    const entries = await agentSessionEntries({ dir: sessionDir, id: sessionId });
+    const messages = entries.flatMap((entry) => (entry.type === "message" ? [entry.message as { role: string; content: unknown }] : []));
+    return messages.filter(({ role }) => role === "user").map(({ content }) => (typeof content === "string" ? content : (content as { text?: string }[]).map((part) => part.text ?? "").join("")));
+  }
+
   test("a direct edit of the store is caught before the next coder turn: the facts that differ, said once", async () => {
     const repo = makeRepo();
     const record = await blockedTask(repo);
@@ -300,13 +309,19 @@ describe("the runner's check", () => {
     writeStore(storeRoot, STORE, data);
     rmSync(join(storeRoot, STORE, "run/contract/api/errors/codes.json"));
     agents.isolated();
+    const sessionPath = (await sessionFile({ dir: record.sessionDir, id: record.sessionId }))!;
+    writeFileSync(sessionPath, readFileSync(sessionPath, "utf8").replace("test/coder", "fake/echo"));
 
-    await callAction("tasks.message", { id: ID_4, text: "go on" });
-    await until(async () => (await messagesTaken(record)).length > 0, 20_000);
-    const [sent] = await messagesTaken(record);
-    expect(sent).toStartWith("From the supervisor:\ngo on");
+    await callAction("tasks.message", { id: ID_4, text: "go on" }, { origin: "session-0" });
+    await until(async () => (await promptsOf(record)).length > 0, 20_000);
+    const [prompt] = await promptsOf(record);
+    const [message] = await messagesTaken(record);
+    expect(message).toStartWith("The supervisor wrote this message:");
+    expect(message).toContain("go on");
+    expect(prompt).toContain(message);
     // The note names each fact that differs and its new text.
-    expect(["run/contract/api/answer", "{ok, edited}", "run/contract/api/errors/codes"].every((fact) => sent.includes(fact))).toBe(true);
+    expect(["run/contract/api/answer", "{ok, edited}", "run/contract/api/errors/codes"].every((fact) => prompt.includes(fact))).toBe(true);
+    expect(prompt.split("{ok, edited}")).toHaveLength(2);
     expect((await readTask(ID_4)).contracts?.api).toEqual(stampOf(await readContract(STORE, "api")));
     expect(await contractCheck(record.id)).toBeNull();
   }, 30_000);

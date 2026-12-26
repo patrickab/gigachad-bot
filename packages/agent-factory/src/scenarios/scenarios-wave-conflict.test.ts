@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bash, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { askSupervisor, bash, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
 
 /**
  * Task x writes `a.txt` and `b.txt`; the target gets a conflicting `a.txt` once x merged into the wave's central branch, while
@@ -19,7 +19,7 @@ function conflicting(resolve: boolean): { script: Script; conflictMet: PromiseWi
       return undefined;
     }
     if (prompt.includes("ANSWER")) return undefined;
-    return resolve ? [bash("grep -q '^<<<<<<<' a.txt && printf 'resolved\\n' > a.txt")] : [{ name: "factory_ask_supervisor", args: { question: "which side?" } }];
+    return resolve ? [bash("grep -q '^<<<<<<<' a.txt && printf 'resolved\\n' > a.txt")] : [askSupervisor("which side?")];
   };
   return { script, conflictMet };
 }

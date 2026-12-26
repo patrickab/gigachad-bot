@@ -25,6 +25,7 @@ import { callAction } from "../core.ts";
 import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
 import { setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
+import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
 import { closeEngine } from "../base/engine.ts";
 import { VERDICT_TOOL } from "../task/reviewer.ts";
@@ -99,6 +100,8 @@ function findUsersPiDir(): string {
 
 export const write = (path: string, content: string): ToolCall => ({ name: "write", args: { path, content } });
 export const bash = (command: string): ToolCall => ({ name: "bash", args: { command } });
+/** A question of a coder in no orchestrated wave to its supervisor that pauses the task. */
+export const askSupervisor = (question: string): ToolCall => ({ name: MESSAGE_TOOL_NAME, args: { action: "ask", to: "post:supervisor", message: question } });
 export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; text: string }[]): Reply => [
   { name: "submit_verdict", args: { findings: findings.map((finding) => ({ line: null, ...finding })) } },
 ];
@@ -167,6 +170,9 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
 
 /** The events of `notices`: `<task|wave>:<id>:<event>`, each key without its count. */
 export const events = (notices: Notice[]): string[] => notices.map((notice) => notice.key.split(":").slice(0, 3).join(":"));
+
+/** Whether `notice` is a pool message; a question to the supervisor comes as one and as a notice of the factory. */
+export const isPoolMessage = (notice: Notice): boolean => notice.key.startsWith("message:");
 
 /** SIGTERM to the live runners of the task or wave `id`, as a host shutting down sends it. */
 export async function terminate(id: string): Promise<void> {
