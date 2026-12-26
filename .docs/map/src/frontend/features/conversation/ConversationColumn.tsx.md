@@ -16,6 +16,7 @@ Provides:
 - A reveal request mounts, opens and scrolls to a turn once per sequence number, and waits until that turn exists
 - Ctrl/Cmd+Up/Down moves a keyboard focus over turns, Enter toggles the focused one, Escape drops the focus
 - Wide mode, held by the column itself unless the caller passes the state
+- Tells its caller on every scroll event that moves up away from the end, on which a live thread reads its next older page ahead
 
 Invariants:
 - One key press reaches one column only: a key from inside a column's surface goes to that column, one from elsewhere to the first column that claims it
