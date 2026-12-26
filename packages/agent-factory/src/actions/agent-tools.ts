@@ -24,9 +24,9 @@
  * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
  *   holds its limits); refused without either
  * - `app` and `browser` calls also take turns per folder (`inFolderTurn`), since `inOrder` waits only 60 s for a claim
- * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`) are never in the table: on a
- *   thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
- *   `plan/architecture-result.ts` and `task/reviewer.ts`
+ * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`, `planner_done`) are never in the
+ *   table: on a thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
+ *   `plan/architecture-result.ts`, `plan/planner.ts` and `task/reviewer.ts`
  * - `SUPERVISOR_AGENT_TOOLS`, the table of a thread bound as supervisor (its supervisor binding): `factory` with the
  *   supervisor's schema, `brainstorm` as Pi's supervisor tool (`brainstorm-session.ts`) with its plan approval; both run
  *   as the session's (`origin`), the brainstorm only once `brainstorm.open` marked it; each answer carries the
@@ -125,12 +125,13 @@ const reviewerIds: ReviewerIds = {
 };
 const architectStore = () => requiredValue(AGENT_VALUE.architectPlan, "architect");
 
-type ChildRole = "reviewer" | "orchestrator" | "architect";
+type ChildRole = "reviewer" | "orchestrator" | "architect" | "planner";
 
 /** Which role child the current values name. */
 function childRole(): ChildRole {
   if (agentValue(AGENT_VALUE.orchestratorPlan) && agentValue(AGENT_VALUE.orchestratorWave)) return "orchestrator";
   if (agentValue(AGENT_VALUE.architectPlan)) return "architect";
+  if (agentValue(AGENT_VALUE.plannerRun)) return "planner";
   return "reviewer";
 }
 
@@ -174,7 +175,7 @@ async function mapWriteContext(call: AgentToolCall): Promise<MapToolContext> {
   return task === null ? scoutMapContext(call) : taskMapContext(task, call.cwd, call.sessionId);
 }
 
-/** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the architect's cwd at their HEAD. */
+/** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the architect's or planner's cwd at their HEAD. */
 async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
   const task = await threadTask();
   if (task !== null) return taskMapContext(task, call.cwd, call.sessionId);
@@ -190,7 +191,11 @@ async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
     const store = architectStore();
     return mapToolContext(call.cwd, await headCommit(call.cwd), { role, author: { role, id: store }, plan: store, session });
   }
-  throw new FactoryError("refused", "map_read runs only in a scout, an orchestrator or an architect");
+  if (role === "planner") {
+    const author = { role, id: requiredValue(AGENT_VALUE.plannerRun, "planner") };
+    return mapToolContext(call.cwd, await headCommit(call.cwd), { role, author, plan: null, session });
+  }
+  throw new FactoryError("refused", "map_read runs only in a coder, a scout, an orchestrator, an architect or a planner");
 }
 
 function mapTool<Params extends Record<string, unknown>>(name: string, { run, ...definition }: MapTool<Params, MapToolContext>, context: (call: AgentToolCall) => Promise<MapToolContext>): AgentTool {

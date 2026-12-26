@@ -51,6 +51,33 @@ export function goalLinkLines(links: readonly GoalLink[]): string[] {
   return links.map(({ id, reason }) => (reason === null ? id : `${id}: ${reason}`));
 }
 
+/** The nodes reached from `starts` in one or more steps along `nextOf`. */
+function reachedFrom(starts: readonly string[], nextOf: ReadonlyMap<string, string[]>): Set<string> {
+  const reached = new Set<string>();
+  const queue = [...starts];
+  for (const node of queue) {
+    for (const next of nextOf.get(node) ?? []) {
+      if (reached.has(next)) continue;
+      reached.add(next);
+      queue.push(next);
+    }
+  }
+  return reached;
+}
+
+/**
+ * The goals `goalIds` wait for and those waiting for them, each through the whole chain of links in its one direction:
+ * a dependent of an upstream is in neither.
+ */
+export function linkChains(specifications: readonly Item[], goalIds: readonly string[]): { upstreamIds: Set<string>; downstreamIds: Set<string> } {
+  const upstreamsOf = new Map(specifications.map((specification) => [specification.id, goalLinksOf(specification, specifications).map((link) => link.id)]));
+  const dependentsOf = new Map<string, string[]>();
+  for (const [dependent, upstreams] of upstreamsOf) {
+    for (const upstream of upstreams) dependentsOf.set(upstream, [...(dependentsOf.get(upstream) ?? []), dependent]);
+  }
+  return { upstreamIds: reachedFrom(goalIds, upstreamsOf), downstreamIds: reachedFrom(goalIds, dependentsOf) };
+}
+
 /** The nodes from `start` to `end` along `nextOf`, both included; null when `end` is not reachable. */
 function pathBetween(start: string, end: string, nextOf: ReadonlyMap<string, string[]>): string[] | null {
   const visited = new Set<string>();

@@ -640,7 +640,7 @@ export type WorkGraph = { nodes: WorkNode[] };
 
 // Views
 
-export type AgentType = ModelRole | TaskRole | "committer";
+export type AgentType = ModelRole | TaskRole | "committer" | "planner";
 
 /** What opened a task's round. */
 export const ROUND_TRIGGERS = ["start", "gates", "review", "protected", "message", "retry", "conflict", "tests", "map"] as const;

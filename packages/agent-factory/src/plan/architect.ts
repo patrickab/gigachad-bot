@@ -1,7 +1,10 @@
 /**
- * The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map and
- * the store's contracts, writes the contracts between the specifications (`contract_write`) and ends with
- * `architect_done`: its decisions and per specification the contracts it provides and consumes.
+ * The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map,
+ * the store's contracts and the graph of open plans, sets the links of its plan's goals (`graph.apply`), writes the
+ * contracts between the specifications (`contract_write`) and ends with `architect_done`: its decisions and per
+ * specification the contracts it provides and consumes.
+ * - Its run carries its turn's id (`architectRun`), which signs its changes of the graph; the waves are declared after
+ *   the done turn, so those links hold from the start
  * - They are the turn's typed handoff (`ARCHITECT_DONE_PARAMS`), checked by `recordArchitecture`
  *   (`architecture-result.ts`); a refused one goes back to the thread
  *   (`RoleLaunch.takeHandoff`) before the turn fails
@@ -17,8 +20,8 @@
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
  */
 import { mkdir, readdir, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
-import { CONTRACT_DIR, contractsByStability, readContract } from "../wave/contracts.ts";
+import { join } from "node:path";
+import { contractNames, contractsByStability, readContract } from "../wave/contracts.ts";
 import { git } from "../base/git.ts";
 import { planRecordOf } from "./plan-store.ts";
 import { readPlanState } from "./plan-state.ts";
@@ -35,7 +38,6 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { ls } from "../base/store.ts";
 import { ARCHITECT_DONE_PARAMS, ARCHITECT_DONE_TOOL, recordArchitecture, type ArchitectDoneParams } from "./architecture-result.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
@@ -127,8 +129,7 @@ export async function startArchitect(store: string, origin: string | null): Prom
 
 /** Every contract of the store with its facts. */
 async function contractsSection(store: string): Promise<string[]> {
-  const entries = await ls(store, CONTRACT_DIR);
-  const names = [...(entries?.dirs ?? []), ...(entries?.facts ?? [])].map((path) => basename(path, ".md"));
+  const names = await contractNames(store);
   if (names.length === 0) return ["(none)"];
   const texts = await Promise.all(contractsByStability(names).map(async (name) => [`### ${name}`, "", ...[...(await readContract(store, name, true))].map(([path, text]) => `#### ${path}\n\n${text}\n`)]));
   return texts.flat();
@@ -143,13 +144,14 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
     ...map.inputs,
     planDocument: input.planDocument,
     planContracts: (await contractsSection(input.plan)).join("\n").trim(),
+    openGraph: input.openGraph,
     header: `# Architecting the plan ${input.plan}\n\nThe code is in ${worktree} (the plan's central branch, read only).`,
-    instruction: `Write the contracts between the plan's specifications with contract_write, then end the turn with ${ARCHITECT_DONE_TOOL}: per specification id the contracts it provides and consumes.`,
+    instruction: `Set the links of this plan's goals with graph.apply (see "Links between goals") and write the contracts between its specifications with contract_write, then end the turn with ${ARCHITECT_DONE_TOOL}: per specification id the contracts it provides and consumes.`,
   });
   return composedPrompt(context);
 }
 
-type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; origin: string | null };
+type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; openGraph: string; origin: string | null };
 
 /** One turn: its directory, reading folder and child; the done call's details, or why it failed. */
 async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone | string> {
@@ -160,7 +162,7 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const settings = resolveSettings([await loadSettings(input.repo)]);
   const tier = roleTier(settings, "architect");
   const agent: AgentLaunch = { tier, model: settings.models[tier], thinking: "medium" };
-  const values = { [AGENT_VALUE.architectPlan]: input.plan };
+  const values = { [AGENT_VALUE.architectPlan]: input.plan, [AGENT_VALUE.architectRun]: turn };
   const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
   let architecture: ArchitectDone | null = null;
   const takeHandoff = async (handoff: Json) => {

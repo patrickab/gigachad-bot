@@ -26,9 +26,10 @@ export function borrowOwner(): SlotOwner {
     ["wave", values[AGENT_VALUE.reviewWave] ?? values[AGENT_VALUE.orchestratorWave]],
     ["workspace", values[AGENT_VALUE.reviewWorkspace]],
     ["plan", values[AGENT_VALUE.architectPlan]],
+    ["planner", values[AGENT_VALUE.plannerRun]],
   ];
   for (const [kind, id] of owners) if (id !== undefined) return { kind, id };
-  throw new FactoryError("refused", "only a reading agent of the factory (reviewer, orchestrator, architect, scout) borrows a folder; run the command in your own with `factory slot -- <command>`");
+  throw new FactoryError("refused", "only a reading agent of the factory (reviewer, orchestrator, architect, planner, scout) borrows a folder; run the command in your own with `factory slot -- <command>`");
 }
 
 /** Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. */

@@ -19,11 +19,12 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **map** | The repository's directory overviews and per-file notes, written by scouts, coders and documenters, read with `map_read` |
 | **scout** | A read-only agent answering a concern from the map and code |
 | **explainer** | A scout of role `explainer` (`scouts.start {role}`): on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its concern is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
+| **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](#the-planner)) |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A chat's central branch and central worktree, in which outside agents edit directly (below) |
 | **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's review preparation, suite and merge (given back while it is reviewed), or a borrow. Cap: `agentSlots` of the machine file ("Core budget") |
-| **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
+| **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, planner, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
 | **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
 | **central branch** | Forks from a target (the repository's target branch or another central branch), collects work, is kept up with the target and lands on it as a whole: a plan, a wave and a workspace each have one. How the three differ: "What plans, waves and workspaces differ in" |
 | **central worktree** | The folder where a central branch is checked out: a plan's lies outside the pi-slots, a workspace's is its `path`, shared by all sessions working in it; a wave has none |
@@ -63,10 +64,20 @@ Background coding for agents. A **task** is one request in its own git worktree 
   - Refused: a malformed line, an unknown goal, a goal linked twice or to itself, goals or plans that would wait for each other in a loop
 
 - **The whole graph** of the open plans (not landed, cancelled or parked; drafts included) is read with `graph.get` (namespace `graph`, `src/plan/graph.ts`): each goal with its current wave, whether that started, and its links; its `revision` names the records it was read from
+- **One goal in full** is read with `graph.goal`: its specification, links and contract names, or one of those contracts, word for word
+- **An orchestrator** has, in the brief of an orchestrating turn, an index of the waves around its own: those of its plan and those linked to it through the chain, one line per goal or wave without a goal, with its state and contract names. It reads their texts with `graph.goal`
 - **Changing the graph** in one batch is `graph.apply` with that `revision` (`src/plan/graph-apply.ts`): links added and removed, goals that have not started moved to another plan, each with a reason
   - All of it is written or nothing, judged on the state the batch ends in; a refusal names every fault
   - A refusal starting with `stale:` means that a goal or plan the batch touches was written after the revision: read `graph.get` again and rebuild the batch. Changes elsewhere never make it stale
   - A moved goal loses its queued wave without a cancel notice and gets a new one in the other plan; both plans have to be approved, or neither
+  - Who may change what; the caller's role comes from its session or agent values, never from a parameter, and any other role is refused. A link may point to a started goal or a goal of any open plan:
+
+| `graph.apply` by | Adds and removes links of | Moves |
+|---|---|---|
+| supervisor | any goal of an open plan | any goal that has not started |
+| architect | goals of its own plan | none |
+| orchestrator | goals its own wave serves | none |
+| [planner](#the-planner) | goals that have not started | goals that have not started |
 
 | Step of the dependent | Upstream in the same repository | In another repository |
 |---|---|---|
@@ -102,10 +113,25 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | owner | the brainstorm: ideas, questions, decisions, specifications; approves a plan |
 | supervisor | declares and corrects waves, answers, changes contracts, retries, approves, cancels; all recorded |
 | architect | the contracts between a plan's specifications, when asked |
+| planner | links between open plans' goals and which plan builds a goal that has not started, when a supervisor starts it |
 | orchestrator | a goal wave's tasks and contracts; answers coders; rules on a block or rejection twice, then the supervisor |
 | coder, documenter | the change; ask and note |
 | reviewer | approves or rejects; blocker and major findings start a round or a `fix:` task |
 | factory | everything state decides: starts, merges, landings, where a notice goes |
+
+### The planner
+
+An optional agent (`src/plan/planner.ts`) that reads the graph, the goals of the asked plans and the code, and unlinks, links and moves goals so that more is built at the same time. Nothing starts it by itself, and no approval, wave or landing waits for it.
+
+- **Worth calling** when several open plans link to or block each other; never a step every plan needs
+- **Calling it** (a supervisor's `factory` tool, or `factory planner.start '{…}'`): `planner.start {repo?, plans?, request?}` answers at once and the run goes on in the background; `planner.get {repo?}` shows the latest run
+  - `plans`: names or record ids, at least two open plans; default all of them. `request`: what to look at
+  - One run per repository at a time (`busy`)
+  - A run is `running`, `done`, `failed`, or `interrupted` when its process died without an end; the next start is free
+- **A run** is a fresh session on the `architect` role's tier, in a reading folder at the tip of the target branch. It reads the [plan messages](#plan-messages) waiting for the planner, which count as taken only once it ended `done`
+- **Changed plans are told** by the factory, one plan message per plan the run changed (both plans of a move): the net changes, their reasons and how to object. Also after a failed run; an interrupted one may have told nobody, and a plan no session supervises is only logged
+- **The end is told** to the session that started the run, as one notice ([VIEWS.md](VIEWS.md)); a start from the command line tells nobody
+- **What it may not do** it proposes, e.g. splitting a goal; goals that contradict each other it names for the owner to decide
 
 ### Releases in use
 
@@ -267,7 +293,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 ## Agents are engine threads
 
-Every coder, documenter, reviewer, orchestrator, architect, scout, explainer and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
+Every coder, documenter, reviewer, orchestrator, architect, planner, scout, explainer and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
 
 - the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
@@ -297,6 +323,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/waves/index/ended.jsonl` | cache of the repository, plan and merge commit of each ended wave, by which a commit is recognised as a wave's merge or a plan's landing; the lookup (`waveMerges`) adds the missing ones. Lines of removed waves stay and are ignored |
 | `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
 | `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
+| `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |
 | `<home>/messages/<url-encoded primary checkout>.jsonl` | a repository's plan messages, append-only. Delivery is not stored there: it is the claim of `message:<id>` in `notified.jsonl` |
 | `<home>/explainers/<repo>/` | per repository's explainer its lock, log, `checkout` (the primary checkout) and `queue.json` (the run in progress, batching, cooldown, what a clean-up missed) |

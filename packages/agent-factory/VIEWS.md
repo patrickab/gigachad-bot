@@ -72,6 +72,13 @@ A plan message is a notice to the session that supervises the addressed plan ([P
 - It starts a turn, but needs no answer as `tasks.wait` judges it: the factory tracks no question
 - It shows the sender; the text whole, or a long one's start and `messages.list` for the rest; how to answer (`messages.send`), or that no answer is possible; and that an agreement counts only once it is in the graph, a specification or a contract
 - One notice per message, never folded with others; its card is of an existing kind
+- What a planner run changed reaches each changed plan's supervisor as such a message, sent by `the planner`
+
+The planner's notice goes to the session that started the run, once per ended run; its card is of kind `plan`:
+
+- Title: the planner of the repository is done, failed or was interrupted
+- Text: the summary, the proposals and the goal conflicts, with the line that conflicts are the owner's to decide; after a failure the error; after an interruption that the changed plans may not have been told. Its details line names `planner.get`
+- A run that failed, was interrupted or found goal conflicts is `attention` and needs an answer; any other is `quiet`
 
 The architect's notice goes to the session that caused its turn: a turn that ended `done` is quiet, one row per specification with the contracts it provides and consumes; a turn that `failed` or was `interrupted` is an attention notice with the error and a `next` row naming a write of the plan record or a specification to retry.
 

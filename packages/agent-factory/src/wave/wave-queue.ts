@@ -9,6 +9,8 @@
  *   `wave-sync.ts`)
  * - The `start` event of a wave that serves goals is appended under the plan-records lock, after a look under it that the
  *   goals are still in the plan and no link holds the start: who holds that lock may move a goal or change its links
+ * - A queued wave whose goal left its plan (moved or purged) never starts: it is not stalled, nothing wakes it and its
+ *   detail names the goal and `waves.cancel`
  * - An upstream that was cancelled or deleted holds the wave back like one not built: the wave keeps its work and waits
  * - No sources: a wave on a stack commit of an earlier release, a copy of its upstreams' changes, and an upstream that
  *   landed squashed. Merging the original commits beside such a copy would conflict; their work comes through the target
@@ -29,16 +31,23 @@ import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWa
 
 /**
  * A queued wave that can start and that nothing starts: no upstream holds its start, and neither its runner nor one of
- * theirs lives (a built wave's runner died before it poked). It counts as interrupted; `waves.retry` pokes it.
+ * theirs lives (a built wave's runner died before it poked), and its goals are still in its plan. It counts as
+ * interrupted; `waves.retry` pokes it.
  */
 export async function queueStalled(fold: WaveFold, upstreams: readonly WaveUpstream[], running: boolean): Promise<boolean> {
   if (fold.stage !== "queued" || running || upstreamsHolding("start", upstreams).length > 0) return false;
   for (const { wave } of upstreams) if (wave !== null && (await liveWaveRunners(wave.id)).length > 0) return false;
-  return true;
+  return (await goalsGoneFromPlan(fold)).length === 0;
 }
 
-/** Which upstreams the wave waits for now, as a sentence; null when none holds back its next step. `isWorkDone`: all its tasks are merged. */
-export function upstreamWaitDetail({ stage }: Pick<WaveFold, "stage">, upstreams: readonly WaveUpstream[], isWorkDone: boolean): string | null {
+/**
+ * Why the wave waits now, as a sentence: the goals of a queued wave that left its plan, else the upstreams that hold back
+ * its next step; null when neither does. `isWorkDone`: all its tasks are merged.
+ */
+export async function waveWaitDetail(fold: WaveFold, upstreams: readonly WaveUpstream[], isWorkDone: boolean): Promise<string | null> {
+  const { stage } = fold;
+  const goneGoals = stage === "queued" ? await goalsGoneFromPlan(fold) : [];
+  if (goneGoals.length > 0) return `it cannot start: goal ${goneGoals.join(", ")} is no longer in its plan; waves.cancel ends it`;
   const isWaitingToReview = stage === "building" && isWorkDone;
   if (stage !== "queued" && !isWaitingToReview) return null;
   const holding = upstreamsHolding(stage === "queued" ? "start" : "merge", upstreams);
@@ -75,7 +84,7 @@ function lostUpstreamText(fold: WaveFold, upstream: WaveUpstream): string {
  * plan-records lock.
  */
 export async function startQueuedWave(fold: WaveFold, upstreams: readonly WaveUpstream[], isPlanLanding: LandedCommits["isPlanLanding"], stop?: AbortSignal): Promise<boolean> {
-  if (upstreamsHolding("start", upstreams).length > 0 || !(await areGoalsInPlan(fold))) return false;
+  if (upstreamsHolding("start", upstreams).length > 0 || (await goalsGoneFromPlan(fold)).length > 0) return false;
   let startEvents: NewWaveEvent[];
   try {
     const base = await cutCentralBranch(fold);
@@ -98,20 +107,20 @@ async function startUnderPlanLock({ id, plan }: WaveFold, startEvents: NewWaveEv
   const startIfFree = async (): Promise<boolean> => {
     const { fold } = await readWave(id);
     const isHeld = upstreamsHolding("start", await waveUpstreams(fold)).length > 0;
-    if (isHeld || !(await areGoalsInPlan(fold))) return false;
+    if (isHeld || (await goalsGoneFromPlan(fold)).length > 0) return false;
     await appendWaveEvents(id, (now) => (now.stage === "queued" ? startEvents : null));
     return true;
   };
   return withPlanRecordsLock(brainstormRepo, startIfFree, stop);
 }
 
-/** Whether every goal the wave serves is still in its plan; true for a wave that serves none. */
-async function areGoalsInPlan(fold: WaveFold): Promise<boolean> {
-  if (!servesGoals(fold)) return true;
+/** The goals the wave serves that are no longer in its plan. */
+export async function goalsGoneFromPlan(fold: WaveFold): Promise<string[]> {
+  if (!servesGoals(fold)) return [];
   const { brainstormRepo, planName } = (await readPlanState(fold.plan!))!;
   const goals = await requireBrainstorm(brainstormRepo).logs.specification.query((goal) => goal.plan_name === planName);
   const goalIds = new Set(goals.map((goal) => goal.id));
-  return fold.specifications!.every((id) => goalIds.has(id));
+  return fold.specifications!.filter((id) => !goalIds.has(id));
 }
 
 /**

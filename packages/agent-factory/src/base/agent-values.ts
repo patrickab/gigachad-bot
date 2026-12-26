@@ -28,6 +28,11 @@ export const AGENT_VALUE = {
   orchestratorQuestionTask: "FACTORY_ORCHESTRATOR_QUESTION_TASK",
   orchestratorWorktree: "FACTORY_ORCHESTRATOR_WORKTREE",
   architectPlan: "FACTORY_ARCHITECT_PLAN",
+  /** The id of the architect's turn. */
+  architectRun: "FACTORY_ARCHITECT_RUN",
+  plannerRun: "FACTORY_PLANNER_RUN",
+  /** The primary checkout of the repository whose brainstorm the planner works on. */
+  plannerRepo: "FACTORY_PLANNER_REPO",
   reviewWave: "FACTORY_REVIEW_WAVE",
   reviewTask: "FACTORY_REVIEW_TASK",
   reviewPlan: "FACTORY_REVIEW_PLAN",

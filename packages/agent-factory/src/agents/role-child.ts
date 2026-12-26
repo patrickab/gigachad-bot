@@ -1,5 +1,5 @@
 /**
- * The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its folder,
+ * The run of every read-only role child (reviewer, orchestrator, architect, planner, scout, committer): an agent that reads its folder,
  * never changes it. A run is its events, how it ended and its typed handoff.
  * - A run is a thread of the role's file (`roles/<role>.role.md`, `runRole`) in a reading folder (`withRoleSlot`), bare
  *   and at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
@@ -36,7 +36,7 @@
  * - Events reach `onEvent` while the turn goes on, in Pi's shapes (`ThreadFollower`, `thread-transcript.ts`);
  *   nothing is written to a session file: views and cost readers read the thread (`agentSessionEntries`); a cancel
  *   interrupts the turn at once
- * - Scout, reviewer, architect and committer calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
+ * - Scout, reviewer, architect, planner and committer calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
  *   reruns, and revoke it after: a reviewer's context never holds an earlier review's diff. The session keeps every
  *   thread listed, so each run stays readable
  */
@@ -78,10 +78,10 @@ const RANGED_READ_HOOKS: RunHooks = { beforeTool: { alsoTools: ["read"], decide:
 /** How often a refused handoff goes back to its thread. */
 const MAX_HANDOFF_CORRECTIONS = 2;
 
-type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "explainer" | "committer";
+type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "planner" | "scout" | "explainer" | "committer";
 
 /** Roles whose thread serves one run: revoked when it ends. The others keep theirs for their wave. */
-const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", "reviewer", "architect", "committer"]);
+const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", "reviewer", "architect", "planner", "committer"]);
 
 /** A read-only role child in a reading folder it may read, not change. */
 export interface RoleLaunch {

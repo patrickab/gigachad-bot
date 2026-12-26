@@ -25,7 +25,6 @@ export type ContextInput =
   | "request"
   | "header"
   | "planDocument"
-  | "earlierContracts"
   | "ownContracts"
   | "goal"
   | "specifications"
@@ -36,6 +35,10 @@ export type ContextInput =
   | "scouts"
   | "instruction"
   | "planContracts"
+  | "openGraph"
+  | "surroundings"
+  | "goalTexts"
+  | "messages"
   | "followUps"
   | "gates"
   | "flaky"
@@ -109,7 +112,7 @@ function fragmentPart(path: string, rowRole: AgentRole): ContextPartRecord {
 }
 
 const MAP_INPUTS: readonly string[] = ["mapIndex", "mapViews"] satisfies ContextInput[];
-const CONTRACT_INPUTS: readonly string[] = ["contracts", "earlierContracts", "ownContracts", "planContracts"] satisfies ContextInput[];
+const CONTRACT_INPUTS: readonly string[] = ["contracts", "ownContracts", "planContracts"] satisfies ContextInput[];
 
 /** Map and contract inputs by name; else the system prompt's parts, the factory's fixed instructions of a message, the brief. */
 function partKind(part: ContextPartRecord): ContextPartKind {

@@ -25,6 +25,7 @@ import { INSIGHTS } from "./actions-insights.ts";
 import { MAP } from "./actions-map.ts";
 import { MESSAGES } from "./actions-messages.ts";
 import { noticesNamespace } from "./actions-notices.ts";
+import { PLANNER } from "./actions-planner.ts";
 import { PLANS } from "./actions-plans.ts";
 import { RELEASE } from "./actions-release.ts";
 import { SCOUTS } from "./actions-scouts.ts";
@@ -53,6 +54,7 @@ export const NAMESPACES = [
   MAP,
   MESSAGES,
   noticesNamespace(namespaceNotices),
+  PLANNER,
   PLANS,
   RELEASE,
   SCOUTS,

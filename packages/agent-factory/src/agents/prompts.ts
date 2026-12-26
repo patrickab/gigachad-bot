@@ -2,8 +2,8 @@
  * The factory's own prompt fragments, one constant each: its rules and fixed texts per role. Which role gets which,
  * in which order, is declared in the role table (`agent-roles.ts`); the owner's fragments are configured files
  * (`agentConfig().prompts`) that `compose` puts first.
- * - The read-only roles' fixed prompts (scout, explainer, reviewer, orchestrator, architect, committer) and their shell rules live in their
- *   role files (`roles/`), read here for Pi and engine threads alike
+ * - The read-only roles' fixed prompts (scout, explainer, reviewer, orchestrator, architect, planner, committer), their shell rules and the rules
+ *   on links between goals live in files under `roles/`, read here for Pi and engine threads alike
  * - A child starts with `--no-context-files`: Pi's own discovery gives every role the whole global prompt, the part
  *   written for a user too. So a role reads exactly its declared fragments, and the repository's `AGENTS.md` reaches it
  *   from there
@@ -109,6 +109,13 @@ export const PROMPT_ORCHESTRATOR = `${roleFileBody("orchestrator")}
 
 // The architect (src/plan/architect.ts; owner decision 2026-12-01: tier big, thinking medium, its inputs injected into its brief).
 export const PROMPT_ARCHITECT = roleFileBody("architect");
+
+/** The planner's role: it reduces the links between the goals of open plans. */
+export const PROMPT_PLANNER = roleFileBody("planner");
+
+// What a link between goals is for, and how to read and change the graph: in the system prompt of every role that sets
+// links (architect, orchestrator, planner), which therefore do not repeat it.
+export const PROMPT_GOAL_LINKS = readFileSync(join(ROLES_DIR, "goal-links.md"), "utf8").trim();
 
 /** The commit-message writer's role (`task/commit-writer.ts`). */
 export const PROMPT_COMMITTER = roleFileBody("committer");

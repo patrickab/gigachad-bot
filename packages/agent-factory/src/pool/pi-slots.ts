@@ -46,7 +46,7 @@ export interface PiSlot {
 }
 
 export interface SlotOwner {
-  kind: "task" | "wave" | "plan" | "scout" | "workspace";
+  kind: "task" | "wave" | "plan" | "scout" | "workspace" | "planner";
   id: string;
 }
 

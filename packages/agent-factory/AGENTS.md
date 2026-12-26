@@ -93,6 +93,7 @@ Where a model, tier or thinking level is chosen or whether a stage runs is decid
 - Wave models, rounds, review and thinking: `src/wave/wave-declare.ts` `declareWave`; default level: `src/wave/wave-record.ts` `DEFAULT_THINKING`
 - Orchestrator thinking and model: `src/wave/orchestrator.ts` `orchestratorAgent`
 - Architect model and thinking: `src/plan/architect.ts` `architectTurnResult`
+- Planner model and thinking (the `architect` role's tier, no setting of its own): `src/plan/planner.ts` `runPlannerAgent`
 - Reviewer and scout models: `src/wave/review-each.ts`, `src/agents/scouts.ts` `scoutAgent`
 - Committer (commit-message writer of a workspace's land): the `scout` role's tier, no setting of its own: `src/task/commit-writer.ts`; a workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`
 - Scout tier: the supervisor's `mini` or `small`, refused for a factory agent's scout: `src/agents/scouts.ts` `scoutTier`
@@ -148,7 +149,7 @@ a model or the network.
   | `src/central/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
   | `src/wave-graph/` | The pure rules of links between goals: their stored lines, faults and loops, and what a link holds back. No git, no store |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
-  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, brainstorm, points, feedback, where an agent's findings come from (`report-finding.ts`) |
+  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, planner, brainstorm, points, feedback, where an agent's findings come from (`report-finding.ts`) |
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
@@ -159,7 +160,7 @@ a model or the network.
   | `src/scenarios/` | End-to-end scenario tests and their kit |
 
   A test file and a test kit live next to the module they test. A runner entry (`src/task/runner.ts`,
-  `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`,
+  `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`, `src/plan/planner-runner.ts`,
   `src/workspace/workspace-land-runner.ts`, `src/workspace/workspace-review-runner.ts`,
   `src/base/machine-sampler-runner.ts`) lives beside the module that spawns it: that module finds it through its own directory.
   Two are started by path from `src/central/`, which holds no entry since an entry knows all kinds:
@@ -185,6 +186,7 @@ a model or the network.
     by an import's side effect, no dynamic import to dodge a cycle. A type a lower tier needs lives in the lowest tier
     that uses it
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
+- The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `README.md`, "Links between goals"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `roles/goal-links.md`
 - A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a
   pi-slot. What needs installed packages there runs in `withBorrowedFolder` (`src/pool/borrowed-folder.ts`), for that call only
 - Wave code is split by concern; a change goes to the module of its concern (each module's header says which). The

@@ -15,6 +15,7 @@ const TODAYS_TOOLS: Record<string, string[]> = {
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],
+  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "planner_done"],
   committer: ["read", "grep", "find", "ls"],
   explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read"],
 };
@@ -61,12 +62,17 @@ test.each([...AGENT_ROLES].filter((role) => !EDITING_ROLES.includes(role)))("vis
   expect(new Set(visible)).toEqual(new Set(TODAYS_TOOLS[role]));
 });
 
+test.each(["planner.start", "planner.get"])("%s is the supervisor's action alone", (action) => {
+  const rolesWith = [...AGENT_ROLES, "supervisor" as const].filter((role) => (roleTools(role).actions as readonly string[]).includes(action));
+  expect(rolesWith).toEqual(["supervisor"]);
+});
+
 test("the explainer is granted neither report_finding nor map_write", () => {
   expect(threadServerTools("explainer")).not.toContain("report_finding");
   expect(threadServerTools("explainer")).not.toContain("map_write");
 });
 
-test("every role but the committer and the explainer is granted report_finding, none feedback", () => {
+test("every role but the committer, the explainer and the planner is granted report_finding, none feedback", () => {
   const rolesWith = (tool: string) => AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool));
   expect(rolesWith("report_finding").sort()).toEqual(["architect", "coder", "documenter", "orchestrator", "reviewer", "scout"]);
   expect(rolesWith("feedback")).toEqual([]);
@@ -81,7 +87,7 @@ test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is 
 });
 
 test.each([...AGENT_ROLES])("a thread of %s is granted its factory tools but Pi's turn endings, each one served", (role) => {
-  const piEndings = ["submit_verdict", "orchestration_done", "architect_done"];
+  const piEndings = ["submit_verdict", "orchestration_done", "architect_done", "planner_done"];
   const granted = threadServerTools(role);
   expect(granted).toEqual(ROLES[role].tools.factoryTools.filter((name) => !piEndings.includes(name)));
   expect(AGENT_TOOLS.map((tool) => tool.name)).toEqual(expect.arrayContaining(granted));

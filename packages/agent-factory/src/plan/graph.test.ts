@@ -1,12 +1,12 @@
-/** The graph of the open plans (`graph.ts`), over a brainstorm and plan stores written by hand in the wave fixture's home. */
+/** The goal reads of `graph.ts` (the open plans, one goal, what surrounds a wave), over a brainstorm and plan stores written by hand in the wave fixture's home. */
 import { expect } from "bun:test";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { git } from "../base/base-test-kit.ts";
 import { appendWaveEvent, wavePath } from "../wave/wave-store.ts";
 import { addGoal, caseDir, commit, goalWave, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
-import { readGraph, revisionOf, revisionSeqs } from "./graph.ts";
+import { readGoal, readGraph, readSurroundings, revisionOf, revisionSeqs } from "./graph.ts";
 import { appendPlanEvent } from "./plan-state.ts";
 import { createPlanStore } from "./plan-store.ts";
 
@@ -69,6 +69,51 @@ test("a goal is started only by a wave that started and was not cancelled", asyn
   expect(goals[queued]).toMatchObject({ wave: { id: queuedWave, stage: "queued" }, isStarted: false });
   expect(goals[running]).toMatchObject({ wave: { id: runningWave, tag: "stages/running" }, isStarted: true });
   expect(goals[cancelled]).toMatchObject({ wave: { id: cancelledWave, stage: "cancelled" }, isStarted: false });
+});
+
+function writeContract(store: string, name: string): void {
+  const path = join(process.env.MEMORY_STORE_ROOT!, store, "run/contract", `${name}.md`);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `# ${name}\n`);
+}
+
+test("the goals around a wave, their relations and contracts, across plans", async () => {
+  const { repo, brainstorm, startedPlan, goal } = await world();
+  const base = await startedPlan("base");
+  const landedGoal = await goal("base");
+  await appendPlanEvent(base.store, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
+  const middle = await startedPlan("middle");
+  const upstream = await goal("middle", [`${landedGoal}: its API`]);
+  const own = await goal("middle", [upstream]);
+  const sibling = await goal("middle");
+  await startedPlan("later");
+  const downstream = await goal("later", [own]);
+  const furtherDownstream = await goal("later", [downstream]);
+  await goal("later", [landedGoal]);
+  const ownWave = await goalWave(repo, "middle", "own", [own]);
+  await appendWaveEvent(ownWave, { kind: "contract", name: "api", paths: [], changes: [], done: [] });
+  await appendWaveEvent(ownWave, { kind: "contract", name: "unwritten", paths: [], changes: [], done: [] });
+  const fixWave = await goalWave(repo, "middle", "fix", []);
+  for (const name of ["api", "wave-middle-own", "wave-middle-fix", "agreed"]) writeContract(middle.store, name);
+
+  const { goals, wavesWithoutGoal } = await readSurroundings(brainstorm, middle.store, [own]);
+
+  const contractNames = (contracts: { name: string }[]) => contracts.map((contract) => contract.name).sort();
+  expect(Object.fromEntries(goals.map((entry) => [entry.record.id, [entry.relation, contractNames(entry.contracts)]]))).toEqual({
+    [landedGoal]: ["upstream", []],
+    [upstream]: ["upstream", ["agreed"]],
+    [own]: ["own", ["api", "wave-middle-own"]],
+    [sibling]: ["plan", ["agreed"]],
+    [downstream]: ["downstream", []],
+    [furtherDownstream]: ["downstream", []],
+  });
+  expect(wavesWithoutGoal).toMatchObject([{ id: fixWave, tag: "middle/fix", contracts: [{ store: `${basename(repo)}/middle`, name: "wave-middle-fix" }] }]);
+  expect(await readGoal(brainstorm, landedGoal)).toMatchObject({
+    plan: { id: base.id, status: "landed" },
+    needs: [],
+    neededBy: expect.arrayContaining([{ goal: upstream, reason: "its API" }]),
+  });
+  await expect(readGoal(brainstorm, "specification-999")).rejects.toThrow(expect.objectContaining({ code: "not_found" }));
 });
 
 test("an unreadable wave throws", async () => {

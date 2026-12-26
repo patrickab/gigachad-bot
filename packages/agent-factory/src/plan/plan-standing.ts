@@ -74,7 +74,7 @@ function recordedRepo(brainstorm: Brainstorm, item: Item): Promise<string> {
 type RecordedRepo = (item: Item) => Promise<string>;
 
 /** `recordedRepo` that asks git once per repository the records name. */
-function recordedReposOnce(brainstorm: Brainstorm): RecordedRepo {
+export function recordedReposOnce(brainstorm: Brainstorm): RecordedRepo {
   const repos = new Map<string, Promise<string>>();
   return (item) => {
     const path = String(item.repo);

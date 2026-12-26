@@ -22,7 +22,7 @@ import { runsUsage, taskCount, unknownRuns, waveTime } from "../agents/metrics.t
 import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { namedUpstreams, removalBlockers, upstreamsHolding, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
-import { queueStalled, upstreamWaitDetail } from "./wave-queue.ts";
+import { queueStalled, waveWaitDetail } from "./wave-queue.ts";
 import { readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
 
 /**
@@ -222,7 +222,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const isReviewerWorking = running && isReviewerLaunched(full, [...views.values()]);
   const agents = await waveAgents(full, isReviewerWorking, looks, orchestrator, reviewerReads, waveScoutReads, waveRecords);
   const runs = [...agents, ...missing.map((task) => missingTaskRun(full, task))];
-  const detail = conflictHoldDetail(full, states) ?? upstreamWaitDetail(full, upstreams, readyForReview(full, states)) ?? fold.detail;
+  const detail = conflictHoldDetail(full, states) ?? (await waveWaitDetail(full, upstreams, readyForReview(full, states))) ?? fold.detail;
   const view: WaveView = { ...fold, after: upstreamIds(listedUpstreams), detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
   const began = full.started ? (file.events.find((event) => event.kind === "start")?.at ?? full.createdAt) : null;
   const ended = waveFinal(full.stage) ? full.spent.since : null;

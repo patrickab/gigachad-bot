@@ -1,16 +1,19 @@
 /**
- * The answer of `plans.get` (`planAnswer`), the plan as one document (`planMarkdown`, `planDocument`) and what the plan's views and report share of it: a plan's stage, its waves
+ * The answer of `plans.get` (`planAnswer`), the plan as one document (`planMarkdown`) and what the plan's views and report share of it: a plan's stage, its waves
  * and the specifications each wave serves, with their costs.
+ * - `surroundingsText`: the index of the waves around one wave, for its orchestrator's brief (contract graph-agents)
  * - Where a plan stands (`standing`) and what holds back one without a store come from `plan/plan-standing.ts` alone
  */
 import { ANSWER_VERSIONS, type PlanAnswer, type PlanSpecification, type PlanStageFields, type PlanState, type SpecificationState, type Unknown, type WaveState, type WaveTaskState, type WorkNode } from "../answers.ts";
 import { cost, sumKnown, unknownRuns } from "../agents/metrics.ts";
 import { registeredRepos } from "../base/home.ts";
 import { dollars, FactoryError, nonEmpty, short } from "../base/util.ts";
-import type { WaveFile } from "../wave/wave-record.ts";
+import { namedUpstreams } from "../wave/wave-links.ts";
+import type { WaveFile, WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { findBrainstorm, lookBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
+import { readSurroundings, type RelatedGoal, type Surroundings } from "../plan/graph.ts";
 import { planStandings, planStoreWaves, type PlanStanding } from "../plan/plan-standing.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { planRecordOf, planSpecifications, specificationMarkdown, wavesOfPlan } from "../plan/plan-store.ts";
@@ -125,12 +128,48 @@ export function planMarkdown(state: PlanAnswer): string {
   return [...state.specifications.flatMap(specificationStateMarkdown), ...unservedMarkdown].join("\n").trimEnd();
 }
 
-/** The document of the plan of the store `store`; null for a store without a plan record. */
-export async function planDocument(store: string): Promise<string | null> {
-  try {
-    return planMarkdown(await planAnswer(store));
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
+const contractList = (contracts: RelatedGoal["contracts"]): string => contracts.map(({ name }) => name).join(", ") || "none";
+
+function goalIndexLine({ record, plan, wave, contracts }: RelatedGoal): string {
+  const state = wave === null ? "no wave yet" : `wave ${wave.tag}, ${wave.stage}`;
+  return `- ${record.id} "${record.title}" (plan ${plan.name}, ${plan.status}): ${state}; contracts: ${contractList(contracts)}`;
+}
+
+function goallessWaveLine({ tag, title, stage, contracts }: Surroundings["wavesWithoutGoal"][number]): string {
+  const store = contracts.length === 0 ? "" : ` (memory store ${contracts[0]!.store})`;
+  return `- wave ${tag} "${title}", without a goal: ${stage}; contracts${store}: ${contractList(contracts)}`;
+}
+
+/**
+ * The waves of the plan of `fold` and those linked to it through the chain, a line each, grouped by their relation to it;
+ * its own goals, cancelled waves without a goal and all texts are left out. Null for a store of no plan.
+ */
+export async function surroundingsText(fold: WaveFold & { plan: string }): Promise<string | null> {
+  const plan = await readPlanState(fold.plan);
+  const brainstorm = plan === null ? null : findBrainstorm(plan.brainstormRepo);
+  if (brainstorm === null) return null;
+
+  const { goals, wavesWithoutGoal } = await readSurroundings(brainstorm, fold.plan, fold.specifications ?? []);
+  const otherGoals = goals.filter((goal) => goal.relation !== "own");
+  const goallessWaves = wavesWithoutGoal.filter((wave) => wave.id !== fold.id && wave.stage !== "cancelled");
+
+  // An upstream is named by its goal, or by its wave when `fold` serves no goal.
+  const directIds = new Set((await namedUpstreams(fold)).map(({ link }) => link.id));
+  const isDirectGoal = ({ record, wave }: RelatedGoal) => directIds.has(record.id) || (wave !== null && directIds.has(wave.id));
+  const fartherGoals = otherGoals.filter((goal) => !isDirectGoal(goal));
+  const goalLines = (relation: RelatedGoal["relation"]) => fartherGoals.filter((goal) => goal.relation === relation).map(goalIndexLine);
+
+  const groups = [
+    {
+      heading: "### You come after directly",
+      lines: [...otherGoals.filter(isDirectGoal).map(goalIndexLine), ...goallessWaves.filter((wave) => directIds.has(wave.id)).map(goallessWaveLine)],
+    },
+    { heading: "### You come after through the chain", lines: goalLines("upstream") },
+    { heading: "### Come after you", lines: goalLines("downstream") },
+    { heading: "### The rest of your plan", lines: [...goalLines("plan"), ...goallessWaves.filter((wave) => !directIds.has(wave.id)).map(goallessWaveLine)] },
+  ];
+  const sections = groups.filter(({ lines }) => lines.length > 0).map(({ heading, lines }) => [heading, "", ...lines].join("\n"));
+  if (sections.length === 0) return "(none)";
+  const howToRead = `\`graph.goal\` with a goal gives its text, with a goal and a contract name that contract. The contracts of a wave without a goal lie under run/contract/ in the memory store its line names.`;
+  return [howToRead, ...sections].join("\n\n");
 }

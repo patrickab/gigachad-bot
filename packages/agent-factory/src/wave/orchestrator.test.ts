@@ -4,7 +4,7 @@
  */
 import { beforeEach, expect } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, answerQuestion, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
 import { caseTests, commitSettings, git, noted } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
@@ -21,8 +21,10 @@ import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-st
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { runWave } from "./wave-runner.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import { addGoal, goalWave } from "./wave-test-kit.ts";
+import { surroundingsText } from "../views/plan-answer.ts";
+import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, waveContractName } from "./contracts.ts";
 import { relayReason } from "./wave-build.ts";
@@ -60,9 +62,10 @@ async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: 
   return { id, repo };
 }
 
-async function orchestrate(id: string, repo: string, situation: Partial<OrchestratingSituation> = {}, planDocument: string | null = null) {
+async function orchestrate(id: string, repo: string, situation: Partial<OrchestratingSituation> = {}) {
   const { fold } = await readWave(id);
-  return runOrchestrator({ ...fold, plan: fold.plan as string }, planDocument, deps, { before: null, tasks: [], running: [], ...situation });
+  const planned = { ...fold, plan: fold.plan as string };
+  return runOrchestrator(planned, await surroundingsText(planned), deps, { before: null, tasks: [], running: [], ...situation });
 }
 
 const briefOf = (id: string) => readFileSync(join(orchestratorHome(id).dir, "brief.md"), "utf8");
@@ -259,7 +262,7 @@ test("two waves of one repository from the same base run in its reading folder w
   expect(readFileSync(files[0], "utf8")).toContain("## The map's index");
   expect(readFileSync(files[0], "utf8")).toBe(readFileSync(files[1], "utf8"));
 }, 30_000);
-test("the brief puts the parts shared by the plan's waves first and the wave's own part last; an earlier wave's contracts come from its own plan", async () => {
+test("the brief puts the parts shared by the plan's waves first and the wave's own part last; of an earlier wave's contracts it holds the names", async () => {
   const { id, repo } = await orchestrateableWave("OWN-GOAL", [{ kind: "contract", name: "own", paths: ["run/contract/own/f"], changes: [], done: [] }], undefined, undefined, undefined, "plan/w2");
   const store = (await readWave(id)).fold.plan!;
   await appendPlanEvent(store, { kind: "declared", repo, planName: "p", branch: "main", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
@@ -270,15 +273,81 @@ test("the brief puts the parts shared by the plan's waves first and the wave's o
   writeStore(join(caseDir, "stores"), `${basename(repo)}/q`, { memories: { "run/contract/api/f": ["PRED-FACT"] }, docs: {}, dirs: ["run"] });
   const earlier = await goalWave(repo, "q", "w1", [earlierGoal], { target: "main" });
   await appendWaveEvent(earlier, { kind: "contract", name: "api", paths: ["run/contract/api/f"], changes: [], done: [] });
-  await orchestrate(id, repo, {}, "PLAN-DOC");
+  await orchestrate(id, repo);
   const brief = briefOf(id);
   const waveStart = brief.indexOf("# Wave plan/w2");
   const shared = brief.slice(0, waveStart);
-  const sharedOrder = ["## The plan", "PLAN-DOC", "## The contracts of the waves you come after", "PRED-FACT", "## Your contracts", "OWN-FACT"].map((text) => shared.indexOf(text));
+  const sharedOrder = ["## The waves around yours", earlierGoal, "## Your contracts", "OWN-FACT"].map((text) => shared.indexOf(text));
   expect(sharedOrder.every((position, index) => position >= 0 && (index === 0 || position > sharedOrder[index - 1]))).toBe(true);
-  for (const text of ["plan/w2", repo, "The wave serves the specifications", "SAME-NAME-FACT"]) expect(shared).not.toContain(text);
+  for (const text of ["plan/w2", repo, "The wave serves the specifications"]) expect(shared).not.toContain(text);
+  for (const text of ["SAME-NAME-FACT", "PRED-FACT"]) expect(brief).not.toContain(text);
   for (const text of ["OWN-GOAL", `The wave serves the specifications: ${goal}`, "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
 }, 30_000);
+
+/** Declares the plan `planName` of `repo`, its central branch at main's tip; answers its store. */
+async function declaredPlan(repo: string, planName: string): Promise<string> {
+  const store = `${basename(repo)}/${planName}`;
+  git(repo, "branch", planName, "main");
+  await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+  const { plan } = (await openBrainstorm(repo)).logs;
+  await plan.add({ plan_name: planName, approved: "yes", factory_plans: [store] }, "user");
+  return store;
+}
+
+/** Writes the contract `name` into `store`, its text `TEXT-<name>`. */
+function writeContract(store: string, name: string): void {
+  const path = join(memoryStoreRoot(), store, CONTRACT_DIR, `${name}.md`);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `TEXT-${name}\n`);
+}
+
+/** The lines of the section `heading` of `brief`, up to the next heading. */
+const sectionOf = (brief: string, heading: string): string => brief.split(`${heading}\n`)[1]?.split(/^#/m)[0] ?? "";
+
+test("the brief names the waves linked to its own through the chain, across plans, by goal, state and contract names, without their texts", async () => {
+  const repo = makeRepo(true, "chain-repo");
+  const [baseStore, ownStore, laterStore] = [await declaredPlan(repo, "base"), await declaredPlan(repo, "own"), await declaredPlan(repo, "later")];
+  const farGoal = await addGoal(repo, "base");
+  const nearGoal = await addGoal(repo, "own", [farGoal]);
+  const goal = await addGoal(repo, "own", [nearGoal]);
+  const siblingGoal = await addGoal(repo, "own");
+  const dependentGoal = await addGoal(repo, "later", [goal]);
+  await setBuilt(await goalWave(repo, "base", "far", [farGoal]));
+  await goalWave(repo, "later", "dependent", [dependentGoal], { isQueued: true });
+  const id = await goalWave(repo, "own", "mine", [goal]);
+  await appendWaveEvent(id, { kind: "update", goal: "OWN-GOAL" });
+  for (const [store, name] of [[baseStore, "wave-base-far"], [ownStore, "wave-own-mine"], [laterStore, "wave-later-dependent"]] as const) writeContract(store, name);
+
+  await orchestrate(id, repo);
+
+  const brief = briefOf(id);
+  const near = sectionOf(brief, "### You come after directly");
+  const far = sectionOf(brief, "### You come after through the chain");
+  const dependent = sectionOf(brief, "### Come after you");
+  expect(near).toContain(nearGoal);
+  for (const text of [farGoal, "feat: a goal", "plan base", "base/far, blocked", "wave-base-far"]) expect(far).toContain(text);
+  for (const text of [dependentGoal, "plan later", "later/dependent, queued", "wave-later-dependent"]) expect(dependent).toContain(text);
+  expect(sectionOf(brief, "### The rest of your plan")).toContain(siblingGoal);
+  expect(brief).not.toContain("TEXT-");
+}, 30_000);
+
+test("a wave without a goal lists the other waves of its plan, neither itself nor a cancelled one without a goal", async () => {
+  const repo = makeRepo(true, "fix-repo");
+  await declaredPlan(repo, "own");
+  const id = await goalWave(repo, "own", "fix", []);
+  await appendWaveEvent(id, { kind: "update", goal: "OWN-GOAL" });
+  await goalWave(repo, "own", "other-fix", []);
+  const cancelled = await goalWave(repo, "own", "dropped-fix", []);
+  await appendWaveEvent(cancelled, { kind: "stage", stage: "cancelled", reason: null });
+
+  await orchestrate(id, repo);
+
+  const index = briefOf(id).split("# Wave own/fix")[0]!;
+  expect(index).toContain("own/other-fix");
+  expect(index).not.toContain("own/fix");
+  expect(index).not.toContain("own/dropped-fix");
+}, 30_000);
+
 test("the brief's free pi-slots count no slot for the orchestrator's own turn", async () => {
   setMachine({ agentSlots: 3 });
   const { id, repo } = await orchestrateableWave("GOAL", []);

@@ -779,7 +779,7 @@
   },
   "waves.start": {
     "summary": "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
-    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed in the brainstorm (brainstorm.call, the brainstorm tool), never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
+    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
     "params": {
       "type": "object",
       "properties": {
@@ -1377,7 +1377,7 @@
   },
   "waves.update": {
     "summary": "Change a wave's title, reviewer request, goal, specifications or the waves it waits for",
-    "help": "- Give at least one of title, request, goal, specifications, after; all go into one `update` event, only the fields that differ\n- `request`: an extra instruction for the wave's reviewer beside its goal; a review that already runs keeps the text it started with\n- `goal`: whole new requirements of an orchestrated wave; a started wave returns to `orchestrating` and its orchestrator writes or changes the tasks; coders learn of it only through the orchestrator\n- `specifications`: replaces the ids of the plan's specifications the wave serves (`[]`: none); a link only, no turn, no stage change\n- `after`: replaces the waves it waits for (`[]`: none); it then starts on the target's tip once they are built, as in waves.start. Only for a wave without specifications: the links of goals are changed in the brainstorm\n- A changed goal or order pokes the runner; title, request and specifications poke nothing\n- Answers `{wave, changed}`\n- Refused: the wave is merged or cancelled; goal for a wave declared with tasks (no orchestrator) or one reviewing, merging, merged or cancelled (declare a new wave); specifications for a wave without a plan or ids the plan lacks; after once a task started or for a wave that serves goals",
+    "help": "- Give at least one of title, request, goal, specifications, after; all go into one `update` event, only the fields that differ\n- `request`: an extra instruction for the wave's reviewer beside its goal; a review that already runs keeps the text it started with\n- `goal`: whole new requirements of an orchestrated wave; a started wave returns to `orchestrating` and its orchestrator writes or changes the tasks; coders learn of it only through the orchestrator\n- `specifications`: replaces the ids of the plan's specifications the wave serves (`[]`: none); a link only, no turn, no stage change\n- `after`: replaces the waves it waits for (`[]`: none); it then starts on the target's tip once they are built, as in waves.start. Only for a wave without specifications: the links of goals are changed with graph.apply\n- A changed goal or order pokes the runner; title, request and specifications poke nothing\n- Answers `{wave, changed}`\n- Refused: the wave is merged or cancelled; goal for a wave declared with tasks (no orchestrator) or one reviewing, merging, merged or cancelled (declare a new wave); specifications for a wave without a plan or ids the plan lacks; after once a task started or for a wave that serves goals",
     "params": {
       "type": "object",
       "properties": {
@@ -1505,7 +1505,7 @@
   },
   "contexts.get": {
     "summary": "What an agent got at each launch: its first context and cache share",
-    "help": "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, scout, coder, documenter\n- Answers `{agent, contexts: {role, at, parts: {name, source, stable, chars, tokens, text}[], cacheShare}[]}` ordered by `at`; `contexts` is [] when none was recorded\n- Refused (invalid) for a handle without `<type>:` or an unknown type; not_found when the id names no such wave, task or scout",
+    "help": "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, planner (its run's id), scout, coder, documenter\n- Answers `{agent, contexts: {role, at, parts: {name, source, stable, chars, tokens, text}[], cacheShare}[]}` ordered by `at`; `contexts` is [] when none was recorded\n- Refused (invalid) for a handle without `<type>:` or an unknown type; not_found when the id names no such wave, task or scout",
     "params": {
       "type": "object",
       "properties": {
@@ -1747,11 +1747,34 @@
       "properties": {
         "repo": {
           "type": "string",
-          "description": "A path inside the brainstorm's repository. Default: the current directory"
+          "description": "A path inside the brainstorm's repository. Default: an agent's own, else the current directory's"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
+  "graph.goal": {
+    "summary": "One goal in full: its specification, links and contract names, or one of its contracts",
+    "help": "- Also reads goals of landed, parked and cancelled plans. Specification and contract are word for word\n- Answers `{id, title, specification, plan: {id, name, status}, repo, wave, isStarted, needs: {goal, reason}[], neededBy: {goal, reason}[], contracts}`\n- With `contract`, answers `{id, contract: {name, facts: {path, text}[]}}`\n- Refused (not_found): a repository without a brainstorm, an unknown goal, a contract the goal does not have (the message names those it has)",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the brainstorm's repository. Default: an agent's own, else the current directory's"
+        },
+        "goal": {
+          "type": "string",
+          "description": "The id of the specification"
+        },
+        "contract": {
+          "type": "string",
+          "description": "graph.goal: the name of one of the goal's contracts, to read it in full"
         }
       },
       "required": [
-        "repo"
+        "goal"
       ],
       "additionalProperties": false
     },
@@ -1759,13 +1782,13 @@
   },
   "graph.apply": {
     "summary": "Change links between goals and move goals to another plan, all in one batch or nothing",
-    "help": "- Judged on the state the batch ends in: it may turn a link around or move two linked goals\n- A move takes a goal that has not started, between two plans that are both approved or both not. Its links stay; its queued wave goes without a notice and the other plan declares a new one\n- Answers `{revision, goals, plans, notes}`: the revision for the next batch, the changed goals as `graph.get` shows them, the ids of their plans, and what a change does not do or others changed meanwhile\n- Refused, with every fault named and nothing written:\n  - refused, the text starting with `stale:`: a goal or plan the batch touches changed after `revision`; read `graph.get` again and rebuild the batch\n  - refused: goals or plans that would wait for each other, an unknown goal, a move of a started goal or one whose wave holds tasks, a plan that is not open, an approved plan left without a goal\n  - invalid: an empty batch, a blank reason, an unknown revision, changes that contradict each other, a call without a session\n  - not_found: the repository has no brainstorm",
+    "help": "- Judged on the state the batch ends in: it may turn a link around or move two linked goals\n- A move takes a goal that has not started, between two plans that are both approved or both not. Its links stay; its queued wave goes without a notice and the other plan declares a new one\n- Answers `{revision, goals, plans, notes}`: the revision for the next batch, the changed goals as `graph.get` shows them, the ids of their plans, and what a change does not do or others changed meanwhile\n- Refused, with every fault named and nothing written:\n  - refused, the text starting with `stale:`: a goal or plan the batch touches changed after `revision`; read `graph.get` again and rebuild the batch\n  - refused: goals or plans that would wait for each other, an unknown goal, a move of a started goal or one whose wave holds tasks, a plan that is not open, an approved plan left without a goal, a change outside the caller's rights, another repository than an agent's own\n  - invalid: an empty batch, a blank reason, an unknown revision, changes that contradict each other, a call without a session\n  - not_found: the repository has no brainstorm",
     "params": {
       "type": "object",
       "properties": {
         "repo": {
           "type": "string",
-          "description": "A path inside the brainstorm's repository. Default: the current directory"
+          "description": "A path inside the brainstorm's repository. Default: an agent's own, else the current directory's"
         },
         "revision": {
           "type": "string",
@@ -1812,7 +1835,6 @@
         }
       },
       "required": [
-        "repo",
         "revision",
         "changes"
       ],
@@ -2025,6 +2047,47 @@
       "additionalProperties": false
     },
     "mutates": true
+  },
+  "planner.start": {
+    "summary": "Let the planner reduce the links between the goals of open plans",
+    "help": "- An agent that reads the graph, the goals and the code, unlinks, links and moves goals that have not started, and tells the supervisor of each plan it changed. It runs in the background; `planner.get` shows it\n- Worth calling when several open plans link to or block each other; never a step every plan needs\n- Optional: nothing starts it by itself and no plan or wave waits for it\n- The calling session is told its end as one notice: no need to poll\n- Answers `{run}` at once: `{id, repo, plans: {id, name}[], request, origin, startedAt, endedAt, state: running | done | failed | interrupted, error, result: {summary, proposals, goal_conflicts: {goals, conflict}[]} | null}`\n- Refused:\n  - busy: a run is at work in the repository; the message names it\n  - not_found: an unknown plan, or a repository without a brainstorm\n  - refused: a plan that landed, was cancelled or is parked; a name several open plans have\n  - invalid: fewer than two plans, as there is nothing between them",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The names or record ids of the open plans to look at. Default: all open plans"
+        },
+        "request": {
+          "type": "string",
+          "description": "What the planner should look at in particular"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": true
+  },
+  "planner.get": {
+    "summary": "Show the latest planner run of a repository",
+    "help": "- Answers `{run}`, null before the first run: `{id, repo, plans: {id, name}[], request, origin, startedAt, endedAt, state: running | done | failed | interrupted, error, result: {summary, proposals, goal_conflicts: {goals, conflict}[]} | null}`\n- interrupted: its process died without an end; the next start is free. What it changed in the graph stays\n- Refused (not_found) when the repository has no brainstorm",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": false
   },
   "plans.start": {
     "summary": "Start an approved plan of a brainstorm, or without `plan` every due one: its plan stores and a wave per specification that may start",

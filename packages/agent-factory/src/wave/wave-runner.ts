@@ -12,8 +12,8 @@
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
- * - The process's composition root: it hands its stages what lies above them: the plan's document
- *   (`planDocument`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
+ * - The process's composition root: it hands its stages what lies above them: the index of the waves around the wave
+ *   (`surroundingsText`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
  */
 import { existsSync } from "node:fs";
 import { waveUpstreams } from "./wave-links.ts";
@@ -35,7 +35,7 @@ import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
 import { syncedTips, type SyncedTips } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
-import { planDocument } from "../views/plan-answer.ts";
+import { surroundingsText } from "../views/plan-answer.ts";
 import { landPlanStore } from "../views/plan-card.ts";
 
 /**
@@ -122,7 +122,7 @@ async function step(id: string, reported: Reported): Promise<Next> {
     if (await retriedOnGreenTarget(fold)) return "again";
     return isLandingWaiting ? "wait" : "rest";
   }
-  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, planDocument);
+  if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, surroundingsText);
   if (fold.stage === "merging") await recordChangelog(fold, events);
   const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, upstreams, closingMinorsTask)) : await merge(fold, upstreams, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);

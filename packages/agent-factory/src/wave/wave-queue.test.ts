@@ -117,6 +117,14 @@ describe("a queued wave of a goal that changes between its runner's look and its
     });
   }
 
+  test("whose goal was purged is not interrupted and names the goal", async () => {
+    const { repo, id, goal } = await freeWave();
+    await (await openBrainstorm(repo)).logs.specification.perform("user", "purge", { id: goal }, "user");
+    const { interrupted, detail } = await getWave(id);
+    expect(interrupted).toBe(false);
+    expect(detail).toContain(goal);
+  });
+
   test("ends its wait for a held lock on the stop of its runner, still queued", async () => {
     const { repo, id } = await freeWave();
     const { fold } = await readWave(id);

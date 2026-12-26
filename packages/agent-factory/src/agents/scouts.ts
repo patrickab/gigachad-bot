@@ -146,7 +146,7 @@ const scout = record("scout", {
   describe: "A scout: its declaration and state",
   fields: {
     role: choice(SCOUT_ROLES, { editable: false, initial: "scout" }),
-    caller_kind: choice(["task", "wave", "session", "plan", "workspace"] as const, fixed),
+    caller_kind: choice(["task", "wave", "session", "plan", "workspace", "planner"] as const, fixed),
     caller_id: line(nullableLine),
     repo: line(fixed),
     cwd: line(fixed),

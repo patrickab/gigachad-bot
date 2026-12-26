@@ -22,7 +22,9 @@ import {
   PROMPT_DOCUMENTER,
   PROMPT_EXPLAINER,
   PROMPT_FAST_LANE,
+  PROMPT_GOAL_LINKS,
   PROMPT_ORCHESTRATOR,
+  PROMPT_PLANNER,
   PROMPT_READ_ONLY_SHELL,
   PROMPT_REVIEWER,
   PROMPT_SCOUT,
@@ -79,18 +81,23 @@ const EDITING_TOOLS = {
 const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
 // No report_finding and no map_write: what it finds is its report
 const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
-// Its actions act on its own wave only (`factory-tool.ts`)
+// Its task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
-  actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights"] as const,
+  actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "ask_supervisor", "app", "browser", "orchestration_done"],
   otherTools: [...READING_AND_BASH_TOOLS, ...PRUNING_TOOLS],
 } satisfies RoleTools;
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
-// It only sends: nobody can answer an architect, so it has nothing to list
+// Of the messages it only sends: nobody can answer an architect, so it has nothing to list
 const ARCHITECT_TOOLS = {
-  actions: ["messages.send"] as const,
+  actions: ["messages.send", "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
+  otherTools: READING_AND_BASH_TOOLS,
+} satisfies RoleTools;
+const PLANNER_TOOLS = {
+  actions: ["graph.get", "graph.goal", "graph.apply", "messages.send"] as const,
+  factoryTools: ["factory", "map_read", "planner_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
@@ -173,11 +180,10 @@ export const ROLES = {
     planValue: AGENT_VALUE.scoutPlan,
   },
   orchestrator: {
-    system: [PROMPT_ORCHESTRATOR, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES, MAP_INDEX, MAP_READ_LINE],
+    system: [PROMPT_ORCHESTRATOR, PROMPT_READ_ONLY_SHELL, PROMPT_GOAL_LINKS, ROLE_PROMPT, REPOSITORY_RULES, MAP_INDEX, MAP_READ_LINE],
     firstMessages: {
       orchestrator: [
-        { input: "planDocument", heading: "## The plan" },
-        { input: "earlierContracts", heading: "## The contracts of the waves you come after" },
+        { input: "surroundings", heading: "## The waves around yours" },
         { input: "ownContracts", heading: "## Your contracts" },
         { input: "header" },
         { input: "goal", heading: "## Goal" },
@@ -195,7 +201,7 @@ export const ROLES = {
     planValue: AGENT_VALUE.orchestratorPlan,
   },
   architect: {
-    system: [PROMPT_ARCHITECT, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES],
+    system: [PROMPT_ARCHITECT, PROMPT_READ_ONLY_SHELL, PROMPT_GOAL_LINKS, ROLE_PROMPT, REPOSITORY_RULES],
     firstMessages: {
       architect: [
         MAP_INDEX,
@@ -203,12 +209,28 @@ export const ROLES = {
         MAP_READ_LINE,
         { input: "planDocument", heading: "## The plan" },
         { input: "planContracts", heading: "## The plan's contracts" },
+        { input: "openGraph", heading: "## The graph of open plans" },
         { input: "header" },
         { input: "instruction" },
       ],
     },
     tools: ARCHITECT_TOOLS,
     planValue: AGENT_VALUE.architectPlan,
+  },
+  planner: {
+    system: [PROMPT_PLANNER, PROMPT_READ_ONLY_SHELL, PROMPT_GOAL_LINKS, REPOSITORY_RULES],
+    firstMessages: {
+      planner: [
+        MAP_INDEX,
+        { input: "openGraph", heading: "## The graph of open plans" },
+        { input: "goalTexts", heading: "## The goals of the asked plans" },
+        { input: "messages", heading: "## The messages to you" },
+        { input: "header" },
+        { input: "request", heading: "## The request" },
+        { input: "instruction" },
+      ],
+    },
+    tools: PLANNER_TOOLS,
   },
   committer: {
     system: [PROMPT_COMMITTER],
@@ -252,7 +274,10 @@ export const SUPERVISOR_TOOLS = {
     "insights",
     "brainstorm.open",
     "graph.get",
+    "graph.goal",
     "graph.apply",
+    "planner.start",
+    "planner.get",
     "contracts.apply",
     "decisions.list",
     "decisions.record",
@@ -286,7 +311,7 @@ export const SUPERVISOR_TOOLS = {
 } satisfies RoleTools;
 
 /** The names under which a role answers its turn: a thread hands it off by its output schema, so no tool serves them. */
-const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done"];
+const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done", "planner_done"];
 
 /** The factory tools a thread of `role` is granted from the tool server. */
 export function threadServerTools(role: AgentRole): string[] {

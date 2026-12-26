@@ -91,6 +91,7 @@ test("links and a move land in one append, and the queued goal ends with one wav
   ]);
   expect(new Set(writes.slice(1).map((write) => write.at)).size).toBe(1);
   expect(await linesOf(queued)).toEqual([`${other}: a better reason`]);
+  expect((await specification.get(queued))!.sessions).toEqual([SESSION]);
   const waves = await wavesOf(queued);
   expect(waves.map(({ tag, stage }) => [tag, stage])).toEqual([[`batch-to/${queued}`, "queued"]]);
   expect(applied).toMatchObject({ plans: [from, to], notes: [], goals: [{ id: queued, wave: { id: waves[0]!.id }, links: [{ to: other, reason: "uses its API" }] }] });
@@ -99,6 +100,24 @@ test("links and a move land in one append, and the queued goal ends with one wav
   const skip = { tasks: new Set<string>(), waves: new Set<string>(), peers: new Set<string>(), scouts: new Set<string>() };
   const { notices } = await lookNotices({ origin: SESSION, repo, lastTurnAt: null, hasTree: false, skip }, () => []);
   expect(notices.map((notice) => JSON.stringify(notice)).filter((notice) => notice.includes("cancel"))).toEqual([]);
+}, TEST_TIMEOUT_MS);
+
+test("the action takes each op's own field and a calling session, which the log line names", async () => {
+  const { repo, specification, goal, draft, revision, linesOf } = await world();
+  await draft("one");
+  const [dependent, upstream] = [await goal("one"), await goal("one")];
+  const at = await revision();
+  const call = (change: { op: string; to?: string; plan?: string }, origin?: string) => callAction("graph.apply", { revision: at, changes: [{ goal: dependent, reason: "needs it", ...change }] }, { cwd: repo, origin });
+
+  for (const misplaced of [{ op: "link", to: upstream, plan: "specification-1" }, { op: "move" }]) {
+    expect(await failure(call(misplaced, SESSION))).toMatchObject({ code: "invalid" });
+  }
+  expect(await failure(call({ op: "link", to: upstream }))).toMatchObject({ code: "invalid" });
+  expect(await linesOf(dependent)).toEqual([]);
+
+  await call({ op: "link", to: upstream }, SESSION);
+  expect(await linesOf(dependent)).toEqual([`${upstream}: needs it`]);
+  expect((await specification.since(0)).at(-1)!.reason).toBe(`needs it (session ${SESSION})`);
 }, TEST_TIMEOUT_MS);
 
 test("one faulty change refuses the batch whole, every fault named, also that of a wave with tasks", async () => {

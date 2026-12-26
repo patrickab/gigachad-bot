@@ -4,7 +4,7 @@
  * - Run after a landing (`plan-landing.ts`), at the end of the wave runner's plan stage (`plan-stage.ts`) and after a
  *   change of links (`link-changes.ts`), all through `pokeDuePlans`, and by `plans.start` without `plan` (the backend's sweep). Repeated and simultaneous runs are
  *   harmless: `startApprovedPlan` is idempotent and the notes are checked and written under one lock
- * - Also wakes each queued wave whose links hold its start back no more: a runner of an earlier release does not poke the
+ * - Also wakes each queued wave whose goals are in its plan and whose links hold its start back no more: a runner of an earlier release does not poke the
  *   waves behind its own unless their records name it
  * - Also wakes the last ended wave of a plan whose landing died, after the target moved or before (it waited for its proof
  *   or for the target's checkout): its plan stage goes on with that landing, which nothing else would call
@@ -32,6 +32,7 @@ import { proofKind, proofView } from "../central/central.ts";
 import type { BrainstormLook, PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { upstreamsHolding, waveUpstreams } from "../wave/wave-links.ts";
+import { goalsGoneFromPlan } from "../wave/wave-queue.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
@@ -113,12 +114,12 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
   return { due };
 }
 
-/** Pokes the queued ones of `waves` whose links hold their start back no more; one that fails keeps no other asleep. */
+/** Pokes the queued ones of `waves` that can start: links hold them no more, goals are in the plan. One that fails keeps no other asleep. */
 async function wakeFreedWaves(waves: readonly WaveFile[], env: RunnerEnv | undefined): Promise<void> {
   for (const { fold } of waves.filter((wave) => wave.fold.stage === "queued")) {
     try {
       const isHeld = upstreamsHolding("start", await waveUpstreams(fold)).length > 0;
-      if (!isHeld) await pokeWave(fold.id, env);
+      if (!isHeld && (await goalsGoneFromPlan(fold)).length === 0) await pokeWave(fold.id, env);
     } catch (error) {
       await recordFailure("wake a queued wave", error);
     }

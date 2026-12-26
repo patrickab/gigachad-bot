@@ -11,8 +11,9 @@
  * A specification's `after` is the only home of its goal's links (contract wave-links): every write that sets it or
  * `plan_name` is refused when `linkFaults` finds a fault in the state the whole write ends in. A record stored before the
  * field existed stays without it when read, since only then its links are taken from its `from`: never fill in a default.
- * `withPlanRecordsLock` keeps a plan's start apart from writes of approvals and names; such a write takes it itself,
- * so its holder must make none, only writes of other fields (the start's `factory_plans`, `target` and `after`).
+ * `withPlanRecordsLock` keeps a plan's start apart from writes of approvals and names, and from giving a goal a wave or
+ * the start of one. A write of an approval or name takes it itself, so its holder must make none, only writes of other
+ * fields (the start's `factory_plans`, `target` and `after`).
  * A plan's `target`, the branch its store in this repository lands on, is stored by the same write that approves it, so
  * that no start sees the approval without it; which branch that is, the caller of `approvingBrainstorm` says, since a
  * session's workspace is out of reach here.

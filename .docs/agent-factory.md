@@ -138,7 +138,9 @@ need the result of others, also of other plans; the states and rules, and the br
 - **Approval** starts the plan at once; the owner can approve a whole chain, whose waves then wait for each other. Every
   goal gets its wave right away, except one with an upstream in another repository that has not merged yet.
 - **A cancelled or deleted upstream** cancels nothing: the wave keeps its work and waits; its supervisor is told once.
-- **History**: links can change (`brainstorm.call`, the supervisor's `brainstorm` tool) until the plan has landed and
+- **Who changes links**, the optional planner and what an orchestrator is told about the waves around its own: the same
+  section of that README. A supervisor can also edit a specification's links with `brainstorm.call`.
+- **History**: links can change until the plan has landed and
   take effect with the write; an approval is final once the plan started.
 - **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
 - **Interrupted landings** are finished by the same sweep: one that died after the target moved is recorded, pushed,
@@ -482,7 +484,7 @@ What a task's merge does with the queue:
 - **Folders**, each kind with a cap per machine:
   - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
-  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else by
+  - reading folders, bare: reviewer, orchestrator, architect, planner, scout, committer; `FACTORY_READING_FOLDERS`, else by
     memory: 4, from 24 GiB 20, from 48 GiB 60
   - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
@@ -512,6 +514,7 @@ group without a plan, has ended, or brings a plan message. No session has to pol
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the commit range and what the review left open |
 | a plan message, to the session that supervises the plan now | sender, text, how to answer ([Plan messages](../packages/agent-factory/README.md#plan-messages)) |
+| a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/README.md#the-planner)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
   whose delivery fails is given back and comes at a later look. Two cases lose notices:
@@ -545,7 +548,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 | Trigger | When |
 |---|---|
-| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, messages); with the panel also the logs of its brainstorm |
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts; once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs, messages); with the panel also the logs of its brainstorm |
 | a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
 | `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
 | the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
@@ -601,7 +604,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
-  role's tier. The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
+  role's tier (the planner on the architect's). The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
   its orchestrator turns on `huge`, whatever the repository set. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog** shows the repository's settings read-only with their source, a value the repository does not set
   marked `(default)`. It edits only the factory models list, which all repositories share: Save stores a changed one.
