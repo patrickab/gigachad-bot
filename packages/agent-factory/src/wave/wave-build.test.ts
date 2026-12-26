@@ -27,8 +27,15 @@ import { TIERS, type State, type WaveView } from "../answers.ts";
 import { relayReason } from "./wave-build.ts";
 import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
+import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
+import * as messageClient from "../agents/message-client.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
+import { FactoryError } from "../base/util.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
 import * as planStage from "../plan/plan-stage.ts";
-import { untoldItems, type UntoldItems } from "./orchestrator.ts";
+import { relayChanges, untoldItems, type UntoldItems } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
@@ -117,6 +124,121 @@ describe("relayReason", () => {
   });
 });
 
+const ORCHESTRATOR = () => postAddress({ role: "orchestrator", wave: WAVE() });
+const OWN_POOL = () => poolName({ kind: "orchestrator", wave: WAVE() });
+const SUPERVISOR = () => postAddress({ role: "supervisor", pool: OWN_POOL() });
+const supervisorSays = (text: string) => messageClient.say({ pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), text, author: "supervisor" });
+const askSupervisor = (text: string, fallback: string | null = null) => messageClient.postMessage({ kind: "question", pool: OWN_POOL(), from: ORCHESTRATOR(), to: SUPERVISOR(), text, default: fallback });
+const launchedTurns = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "orchestrator_launch" ? [event.turn] : []));
+const turnPrompts = () => noted<{ prompt: string }>("reviewed").map(({ prompt }) => prompt);
+/** Two pokes, each taken by a look: the second look follows a whole one. */
+async function lookTwice(): Promise<void> {
+  for (let look = 0; look < 2; look++) {
+    await pokeWave(WAVE());
+    await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
+  }
+}
+
+describe("the pool messages of a building wave's orchestrator", () => {
+  /** The wave, its tasks at work, in a plan its brainstorm knows; answers the plan's pool. */
+  async function waveOfPlan(): Promise<string> {
+    const stores = join(caseDir, "stores");
+    const store = "plan-messages";
+    process.env.MEMORY_STORE_ROOT = stores;
+    writeStore(stores, store, { memories: {}, docs: {}, dirs: ["run"] });
+    const repo = await waveRepo(undefined, "running", {}, store, "deliver b and c");
+    const { logs } = await openBrainstorm(repo);
+    await appendPlanEvent(store, { kind: "declared", repo, planName: "messages", branch: "messages", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+    const { id } = await logs.plan.add({ plan_name: "messages", approved: "yes" }, "user");
+    await logs.plan.edit(id, { factory_plans: [store] }, "factory", (await logs.plan.get(id))!.seq);
+    return poolName({ kind: "plan", plan: id });
+  }
+
+  const relayDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {} };
+  async function relay(deps = relayDeps): Promise<void> {
+    const { fold } = await readWave(WAVE());
+    await relayChanges({ ...fold, plan: fold.plan as string }, [], "REASON", deps);
+  }
+  const waitingTexts = async () => (await messageClient.pendingMessages(ORCHESTRATOR())).map(({ message }) => message.text);
+
+  test("a plain message starts no turn and comes with the next; another orchestrator's question starts one, given with how to reply", async () => {
+    const pool = await waveOfPlan();
+    const other = { pool, from: postAddress({ role: "orchestrator", wave: crypto.randomUUID() }), to: ORCHESTRATOR() };
+    await messageClient.postMessage({ kind: "message", ...other, text: "PLAIN" });
+    await lookTwice();
+    expect([await launchedTurns(), await waitingTexts()]).toEqual([[], ["PLAIN"]]);
+
+    const question = await messageClient.postMessage({ kind: "question", ...other, text: "WHICH-SHAPE", default: "the old one" });
+    await pokeWave(WAVE());
+    await until(async () => (await waitingTexts()).length === 0, 20_000);
+    await lookTwice();
+    const prompts = turnPrompts();
+    expect([await launchedTurns(), prompts.length]).toEqual([["relaying"], 1]);
+    const positions = ["PLAIN", "WHICH-SHAPE", "factory_message", "## This turn"].map((text) => prompts[0].indexOf(text));
+    expect(positions[0]).toBeGreaterThan(-1);
+    expect(positions).toEqual(positions.toSorted((left, right) => left - right));
+    expect(prompts[0]).toContain(question.id);
+  }, 40_000);
+
+  test("messages of a turn cut short come again; those of a settled turn do not, also when their confirmation was lost", async () => {
+    await waveOfPlan();
+    await supervisorSays("ONCE");
+    await relay({ ...relayDeps, cancelled: () => true });
+    expect(await waitingTexts()).toEqual(["ONCE"]);
+
+    const confirmation = spyOn(messageClient, "confirmMessages").mockRejectedValueOnce(new FactoryError("failed", "gone"));
+    await relay();
+    confirmation.mockRestore();
+    expect(turnPrompts().at(-1)).toContain("ONCE");
+    expect(await waitingTexts()).toEqual(["ONCE"]);
+
+    await relay();
+    expect(turnPrompts().at(-1)).not.toContain("ONCE");
+    expect(await waitingTexts()).toEqual([]);
+  }, 30_000);
+
+  test("the supervisor's answer to a question without a pool message starts one turn", async () => {
+    await waveOfPlan();
+    await noteToSupervisor(WAVE(), "OLD-QUESTION", null, "orchestrator");
+    await supervisorSays("OLD-ANSWER");
+    await until(async () => (await launchedTurns()).length === 1 && (await waitingTexts()).length === 0, 20_000);
+    await lookTwice();
+    expect(await launchedTurns()).toEqual(["relaying"]);
+    expect(turnPrompts()[0]).toContain("OLD-ANSWER");
+  }, 40_000);
+
+  test("an answer to a question without a pool message that comes while a turn runs starts the next turn", async () => {
+    await waveOfPlan();
+    const gate = join(caseDir, "turn-released");
+    process.env.FAKE_REVIEW_GATE = gate;
+    await noteToSupervisor(WAVE(), "OLD-QUESTION", null, "orchestrator");
+    await messageClient.postMessage({ kind: "question", pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), text: "FIRST", default: "d" });
+    await pokeWave(WAVE());
+    await until(() => noted("reviewing").length === 1, 20_000);
+    await supervisorSays("LATE-ANSWER");
+    writeFileSync(gate, "");
+    await until(async () => (await waitingTexts()).length === 0, 20_000);
+    await lookTwice();
+    expect(await launchedTurns()).toEqual(["relaying", "relaying"]);
+    expect(turnPrompts().map((prompt) => prompt.includes("LATE-ANSWER"))).toEqual([false, true]);
+  }, 40_000);
+
+  test("a coder's question waits while the orchestrator's own question asked after it is open, then its turn is given the answer", async () => {
+    await waveOfPlan();
+    const asked = { type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:01.000Z", data: { text: "CODER-QUESTION" } };
+    appendFileSync(sessionPath("a"), `${JSON.stringify(asked)}\n`);
+    setState("a", "waiting_answer");
+    await askSupervisor("PASSED-ON");
+    await lookTwice();
+    expect(await launchedTurns()).toEqual([]);
+
+    await supervisorSays("THE-ANSWER");
+    await until(async () => (await waitingTexts()).length === 0, 20_000);
+    expect(await launchedTurns()).toEqual([{ task: "a", question: "CODER-QUESTION" }]);
+    expect(turnPrompts()[0]).toContain("THE-ANSWER");
+  }, 40_000);
+});
+
 describe("a coder's handoff", () => {
   /** Appends the coder's report `text` to the session of the wave's task `key`. */
   const report = (key: string, text: string) => {
@@ -165,15 +287,8 @@ describe("a test a coder of an orchestrated wave repeats", () => {
       tests: [{ name: test, outcome }],
     });
   };
-  const relayPrompts = () => noted<{ prompt: string }>("reviewed").map((turn) => turn.prompt).filter((prompt) => prompt.includes("you are woken because"));
+  const relayPrompts = () => turnPrompts().filter((prompt) => prompt.includes("you are woken because"));
   const toldCount = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "told").length;
-  /** Two pokes, each taken by a look: the second look follows a whole one. */
-  const lookTwice = async () => {
-    for (let look = 0; look < 2; look++) {
-      await pokeWave(WAVE());
-      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
-    }
-  };
 
   test("wakes the orchestrator once per report: at the third slow failure and the sixth, not before nor for an ended streak", async () => {
     const repo = await waveRepo(undefined, "running", {}, "plan-store", "deliver b and c");
@@ -667,6 +782,58 @@ describe("an orchestrator that adds no task", () => {
     const waiting = await getWave();
     expect([waiting.stage, waiting.interrupted, await turns(), await questions()]).toEqual(["orchestrating", false, 1, ["NOTHING-TO-PLAN"]]);
   }, 30_000);
+
+  const ends: [name: string, end: (question: MessageId) => Promise<unknown>, given: string | null][] = [
+    ["answer", () => supervisorSays("THE-ANSWER"), "THE-ANSWER"],
+    [
+      "return",
+      (original) => {
+        const returned: PoolMessage = { kind: "returned", id: crypto.randomUUID() as string as MessageId, original, pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), at: new Date().toISOString(), text: "QUESTION", inCharge: null };
+        return MESSAGE_KINDS.find(({ name }) => name === "orchestrator")!.onStored!(returned);
+      },
+      null,
+    ],
+  ];
+  for (const [name, end, given] of ends) {
+    test(`rests on its own question without a default until its ${name}; a counter-question gets a turn and leaves it resting`, async () => {
+      await goalWave("NOTHING-TO-PLAN");
+      const { id } = await askSupervisor("QUESTION");
+      await runWave(WAVE());
+      expect(await launchedTurns()).toEqual([]);
+
+      await messageClient.postMessage({ kind: "question", pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), text: "COUNTER-QUESTION", default: "d" });
+      await runWave(WAVE());
+      expect([await launchedTurns(), (await getWave()).stage, await questions()]).toEqual([["relaying"], "orchestrating", ["QUESTION"]]);
+      expect(turnPrompts()[0]).toContain("COUNTER-QUESTION");
+
+      await holding(() => end(id));
+      await runWave(WAVE());
+      expect(await launchedTurns()).toEqual(["relaying", "orchestrating"]);
+      if (given !== null) expect(turnPrompts()[1]).toContain(given);
+    }, 30_000);
+  }
+
+  test("an own question with a default does not rest it", async () => {
+    await goalWave("NOTHING-TO-PLAN");
+    await askSupervisor("QUESTION", "the default");
+    await runWave(WAVE());
+    expect(await launchedTurns()).toEqual(["orchestrating"]);
+  }, 30_000);
+
+  test("takes no turn and says why while the message pools cannot be reached, then goes on", async () => {
+    await goalWave("NOTHING-TO-PLAN");
+    const pools = spyOn(messageClient, "pendingMessages").mockRejectedValue(new FactoryError("failed", "no tool server"));
+    const running = runWave(WAVE());
+    await until(async () => (await getWave()).detail?.includes("message pools") === true, 20_000);
+    await lookTwice();
+    expect(await launchedTurns()).toEqual([]);
+
+    pools.mockRestore();
+    await pokeWave(WAVE());
+    await running;
+    expect(await launchedTurns()).toEqual(["orchestrating"]);
+    expect((await getWave()).detail).not.toContain("message pools");
+  }, 40_000);
 
   test("waits orchestrating on the factory's question from its closing, takes no turn until waves.message, then its next turn", async () => {
     await goalWave("NOTHING-TO-PLAN");

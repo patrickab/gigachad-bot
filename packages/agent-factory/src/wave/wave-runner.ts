@@ -8,6 +8,8 @@
  * - A started wave not yet final reports a move of its repository's target or of its own central branch through
  *   `targetMoved`, whose detached run syncs every branch below; a built wave's own branch is reported by itself too, for the
  *   waves that have it as a source. A failure is only logged, it never stops the wave's own step
+ * - Its first look at an ended orchestrated wave, also after a cancel, tells the message pools that its orchestrator takes
+ *   no more turns, so that undelivered messages go back at once; a hint, whose failure is only logged
  * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
@@ -16,6 +18,8 @@
  *   (`surroundingsText`), the landing of a plan's store (`landPlanStore`) and the plan's steps (points, closing minors task)
  */
 import { existsSync } from "node:fs";
+import { standingChanged } from "../agents/message-client.ts";
+import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams } from "./wave-links.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
@@ -89,6 +93,8 @@ interface Reported {
   tips: SyncedTips | null;
   /** It poked the waves linked to this one because this one is built. */
   isBuilt: boolean;
+  /** It told the message pools that the wave ended. */
+  isEnd: boolean;
 }
 
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
@@ -109,6 +115,10 @@ async function step(id: string, reported: Reported): Promise<Next> {
     const failures = await pokeLinkedWaves(fold, process.env);
     for (const failure of failures) log(id, `poking a wave linked to it failed: ${failure}`);
     reported.isBuilt = failures.length === 0;
+  }
+  if (waveFinal(fold.stage) && fold.goal !== undefined && !reported.isEnd) {
+    reported.isEnd = true;
+    await standingChanged(postAddress({ role: "orchestrator", wave: id })).catch((error: unknown) => log(id, `telling the message pools of the wave's end: ${errorText(error)}`));
   }
   const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
   if (fold.started && !waveFinal(fold.stage)) await reportMovedTarget(fold, reported);
@@ -253,7 +263,7 @@ export async function runWave(id: string): Promise<number> {
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
-  const reported: Reported = { tips: null, isBuilt: false };
+  const reported: Reported = { tips: null, isBuilt: false, isEnd: false };
   try {
     for (;;) {
       await drive(id, reported);

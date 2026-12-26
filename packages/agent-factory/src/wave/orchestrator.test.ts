@@ -122,6 +122,7 @@ const UNTOLD_TEXTS = ["RELAY-MESSAGE", "FACT-OTHER", "HANDOFF-TEXT"];
 /** relayChanges on a wave with an untold message, contract change of another wave and handoff of `api-task`, whose review still runs. */
 const relayUntold = async () => {
   const { id, repo } = await waveWithContractChanges();
+  await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
   await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
   await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
   const { fold } = await readWave(id);

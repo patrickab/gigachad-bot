@@ -154,16 +154,17 @@ export type WaveEvent =
    * `delivered` (with `key`): its first that many queued messages were handed to its session (`startWaveTasks`).
    */
   | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; files?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
-  /** The supervisor's word to the wave's orchestrator (`waves.message`): an answer to its question, or unasked. */
+  /** The supervisor's word to the wave's orchestrator, answering its question or unasked, as earlier releases stored it; now a pool message (`wave-message.ts`). */
   | { at: string; kind: "message"; text: string }
   /** The orchestrator's question of the pool message `question` was answered or returned; null: its open question without an id (`wave-questions.ts`). */
   | { at: string; kind: "answered"; question: string | null }
   /**
    * A turn of the orchestrator on the wave was given `count` messages it had not been told, `contracts` contract events
    * and the handoffs of the coders who finished `handoffs` (their task keys), `syncs` messages of the central branch's syncs and the reports `stuckTests`
-   * (`stuckTestKey`) of tests a coder repeats (absent: none). `messages`: the ids of the pool messages it was given.
+   * (`stuckTestKey`) of tests a coder repeats (absent: none). `messages`: the ids of the pool messages it was given;
+   * `answers`: how many `answered` events without an id the log held as it began.
    */
-  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[]; messages?: string[] }
+  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[]; messages?: string[]; answers?: number }
   /** A turn of the orchestrator launched on `agent`, working on `turn` (absent: launched before turns were recorded); a rate-limit rerun is the same launch. */
   | { at: string; kind: "orchestrator_launch"; agent: AgentLaunch; turn?: OrchestratorTurn }
   /** The runner launches the pending task `key` with its spec as folded now; its `task` event follows (or a `stage` event). */
@@ -172,7 +173,7 @@ export type WaveEvent =
   /**
    * The wave's reviewer told the supervisor `text` (`notify_supervisor`), while reviewing the task `taskId` (null: none);
    * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (`factory_note`); `by` the
-   * orchestrator: its `ask_supervisor`, passing on the question of `taskId`'s coder when not null; `ask` its structured
+   * orchestrator: its own question, or one passing on the question of `taskId`'s coder when not null; `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
    * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;
    * `by` upstream: an upstream of the wave was cancelled or deleted, the wave waits (`noteLostUpstreams`).

@@ -65,10 +65,11 @@ export function callPoolTool(session: string, input: unknown, signal?: AbortSign
 /**
  * What a person or a supervisor says to `to` through a factory action. It answers the open question of `to` to `from`:
  * the one `question` names, else the newest, in that question's pool; without one it is a plain message in `pool`.
+ * `question` null: a plain message although a question is open, as it answers one the pools do not know.
  */
-export async function say(message: { pool: string; from: PostAddress; to: PostAddress; text: string; author: "owner" | "supervisor"; question?: MessageId }): Promise<{ stored: PoolMessage; answered: PoolQuestion | null }> {
+export async function say(message: { pool: string; from: PostAddress; to: PostAddress; text: string; author: "owner" | "supervisor"; question?: MessageId | null }): Promise<{ stored: PoolMessage; answered: PoolQuestion | null }> {
   const { pool, from, to, text, author, question } = message;
-  const answered = await questionToAnswer(from, to, question);
+  const answered = question === null ? null : await questionToAnswer(from, to, question);
   const data = { author } satisfies FactoryMessageData;
   const common = { from, to, text, data };
   const stored = await postMessage(

@@ -4,8 +4,12 @@
  * - With a `message` id it is open while no `answered` names the id, wherever in the log: the answer may come first
  * - Without one (the factory's own, or asked before pools) a later `message` or `answered` `null` closes it
  * - Only an open question without a `default` rests the wave; one with a default is still open
+ * - An answer to one without an id wakes the orchestrator through its `answered` event (`untoldAnswerCount`): the message
+ *   itself looks like any plain one
  * - The recording functions append under the log's lock, once per id. The text of an answer stays in the pool
  */
+import type { PoolMessage } from "harness-bridge/message-pools";
+import { isWaking, parsePool } from "../agents/messages.ts";
 import type { DecisionAsk } from "../answers.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { givenTaskCount, type WaveEvent, type WaveFold } from "./wave-record.ts";
@@ -16,7 +20,7 @@ export type OrchestratorQuestion = { id: string | null; text: string; default: s
 
 type QuestionNote = Extract<WaveEvent, { kind: "note" }>;
 
-const isOwnQuestion = (event: WaveEvent): event is QuestionNote => event.kind === "note" && event.by === "orchestrator" && event.taskId === null;
+export const isOwnQuestion = (event: WaveEvent): event is QuestionNote => event.kind === "note" && event.by === "orchestrator" && event.taskId === null;
 
 const isAnswerTo = (event: WaveEvent, question: string | null): boolean => event.kind === "answered" && event.question === question;
 
@@ -47,9 +51,33 @@ export function hasRestingQuestion(events: readonly WaveEvent[]): boolean {
   return events.some((event, index) => isOpenQuestionAt(events, index) && ((event as QuestionNote).default ?? null) === null);
 }
 
+/** Whether an own question asked at or after `at` is open. */
+export function hasOpenQuestionSince(events: readonly WaveEvent[], at: string): boolean {
+  return events.some((event, index) => event.at >= at && isOpenQuestionAt(events, index));
+}
+
+/**
+ * How many answers to own questions without an id no settled turn was given. Counted, not judged by a later `told`: that
+ * may be of a turn that began before the answer came.
+ */
+export function untoldAnswerCount(events: readonly WaveEvent[]): number {
+  const answered = events.filter((event) => isAnswerTo(event, null)).length;
+  const told = events.reduce((sum, event) => sum + (event.kind === "told" ? (event.answers ?? 0) : 0), 0);
+  return answered - told;
+}
+
+/**
+ * Whether the pool message `message` to the orchestrator starts a turn. What came back undelivered names only its id: the
+ * log knows the questions of the orchestrator's own pool, one of another pool counts as a question.
+ */
+export function wakesOrchestrator(message: PoolMessage, events: readonly WaveEvent[]): boolean {
+  const isOwnPool = parsePool(message.pool)?.kind === "orchestrator";
+  return isWaking(message, (original) => !isOwnPool || events.some((event) => isOwnQuestion(event) && event.message === original));
+}
+
 /**
  * Whether an orchestrating wave given no task (the factory's conflict tasks do not count) waits on its orchestrator's
- * question: its runner takes no turn and rests, and the wave is not interrupted.
+ * question: its runner takes no orchestrating turn and rests, and the wave is not interrupted.
  */
 export function awaitsOrchestratorAnswer(fold: Pick<WaveFold, "stage" | "tasks" | "fixes" | "conflicts" | "minorsTasks">, events: readonly WaveEvent[]): boolean {
   return fold.stage === "orchestrating" && givenTaskCount(fold) === 0 && hasRestingQuestion(events);
