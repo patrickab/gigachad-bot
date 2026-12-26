@@ -66,7 +66,7 @@ export function createDelivery(options: {
     try {
       return access();
     } catch (error) {
-      if (error instanceof EngineError) throw error;
+      if (error instanceof EngineError || error instanceof UnknownMessageError) throw error;
       throw new EngineError("unavailable", `The message store failed, this call stored nothing: ${(error as Error).message}`);
     }
   }
@@ -135,7 +135,7 @@ export function createDelivery(options: {
    * left out, as nobody asked for their standing.
    */
   async function deliverableMessages(address: Address): Promise<PoolMessage[]> {
-    const inbox = store.undelivered(address);
+    const inbox = onOpenStore(() => store.undelivered(address));
     const pools = new Set(inbox.map((message) => message.pool));
     for (const pool of pools) {
       const standing = await owner.standing(pool, address);
@@ -143,11 +143,11 @@ export function createDelivery(options: {
       if (standing.state === "member") continue;
       const inCharge = standing.state === "ended" ? standing.inCharge : null;
       for (const message of inbox) {
-        if (message.pool === pool) sendBack(message, inCharge);
+        if (message.pool === pool) onOpenStore(() => sendBack(message, inCharge));
       }
     }
     const inboxIds = new Set(inbox.map((message) => message.id));
-    return store.undelivered(address).filter((message) => inboxIds.has(message.id));
+    return onOpenStore(() => store.undelivered(address)).filter((message) => inboxIds.has(message.id));
   }
 
   // Delivery
@@ -240,8 +240,7 @@ export function createDelivery(options: {
     },
 
     async confirmPost(post, ids) {
-      ensureOpen();
-      store.markDelivered(post, ids);
+      onOpenStore(() => store.markDelivered(post, ids));
     },
 
     standingChanged(address) {

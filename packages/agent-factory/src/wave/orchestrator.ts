@@ -435,7 +435,8 @@ const FAILED_TURN: TurnRun = { handoff: null, closing: null, edited: [], isSettl
 /** Why no agent can run now, null when the engine answers. */
 async function engineFailure(log: (text: string) => void): Promise<string | null> {
   try {
-    await agentEngine(log);
+    // Asked: this process keeps its connection also once the engine is down.
+    await (await agentEngine(log)).harnesses();
     return null;
   } catch (error) {
     return errorText(error);

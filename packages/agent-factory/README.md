@@ -253,6 +253,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |
 | `<home>/messages/<url-encoded primary checkout>.jsonl` | messages an older release stored by plan name. Only read: each undelivered one is posted into its repository's pool once (`src/notify/older-plan-messages.ts`) |
+| `<home>/brainstorms/<URI-encoded primary checkout>` | empty file per opened brainstorm, written by `openBrainstorm`: the seats of the repository pools are found through it, so a supervisor whose session mark moved to another repository keeps its seat |
 | `<home>/message-claims.jsonl` | which session is given which pool message: ids and state, never the text (`src/notify/supervisor-inbox.ts`) |
 | `<home>/message-marks/` | one marker file per session, rewritten when a message arrives for it, so that its open notifiers look at once |
 | `<home>/explainers/<repo>/` | per repository's explainer its lock, log, `checkout` (the primary checkout) and `queue.json` (the run in progress, batching, cooldown, what a clean-up missed) |

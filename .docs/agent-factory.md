@@ -457,7 +457,8 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
-  whose delivery fails is given back and comes at a later look. Two cases lose notices:
+  whose delivery fails is given back and comes at a later look. A pool message is claimed in `message-claims.jsonl`
+  instead and waits in its pool until delivered. Two cases lose notices:
   - A process that dies during a look loses that look's notices
   - A session that ends after a retry of interrupted work, before its "retried once" was delivered, loses that notice: giving
     the claim back would retry the work a second time

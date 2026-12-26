@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
+import { postAddress } from "../agents/messages.ts";
 import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -143,6 +144,19 @@ async function messageReactions(): Promise<{ errors: unknown[] }> {
 }
 
 const caseRepo = () => join(scratch, `repo-${caseSerial()}`);
+
+test("a message an older release stored is taken over by the reactions' look", async () => {
+  const repo = caseRepo();
+  await orchestratedWave(repo, "thread-a");
+  const data = { id: crypto.randomUUID(), from: { kind: "supervisor", session: "session-x", plan: null }, to: { kind: "planner" }, text: "an old wish" };
+  mkdirSync(join(factoryHome(), "messages"), { recursive: true });
+  writeFileSync(join(factoryHome(), "messages", `${encodeURIComponent(repo)}.jsonl`), `${JSON.stringify({ seq: 1, at: new Date().toISOString(), by: "factory", op: "event", data })}\n`);
+
+  await messageReactions();
+
+  const planner = postAddress({ role: "planner", repo });
+  await until(async () => (await pendingMessages(planner)).some(({ message }) => message.text === "an old wish"));
+});
 
 test("a message to a private pool's supervisor wakes the bound thread once; one whose wake failed comes again before a later one", async () => {
   const { supervisor, tellSupervisor } = await orchestratedWave(caseRepo(), "thread-a");

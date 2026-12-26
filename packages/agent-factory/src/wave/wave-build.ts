@@ -104,6 +104,7 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
     if (!isJobRunning(job)) runInBackground(id, job, review.run);
   }
   if (handedOver || started || isStrandedCancelled) return "again";
+  if (!isInboxKnown && stage === "building" && readyForReview(fold, states)) await notePoolWait(id);
   if (isJobRunning() || !isInboxKnown) return "wait";
   // The orchestrator's turn waits for the conflict's task.
   if (stage === "orchestrating") return openConflict(fold, states) === null ? "rest" : "wait";
@@ -124,8 +125,8 @@ function engineLossDetail(views: ReadonlyMap<string, TaskView>): string | null {
   return `${losses.join(", ")}; waves.retry continues ${lost.length === 1 ? "it" : "them"}`;
 }
 
-/** What the detail of a stage ends with while a due turn waits for the message pools. */
-const POOL_WAIT_DETAIL = "the orchestrator's turn waits for the message pools, which cannot be reached";
+/** What the detail of a stage ends with while a due turn or the review waits for the message pools. */
+const POOL_WAIT_DETAIL = "the wave waits for the message pools, which cannot be reached";
 
 /** The pool messages waiting for the wave's orchestrator, null while the pools cannot be reached; once they answer the stage's detail no longer says so. */
 async function lookInbox(id: string): Promise<PendingMessage[] | null> {
@@ -148,9 +149,13 @@ async function turnOncePoolsAnswer(id: string, turn: TurnJob): Promise<boolean> 
   } catch (error) {
     if (!(error instanceof PoolsUnreachableError)) throw error;
     log(id, error.message);
-    await changeDetail(id, (detail) => [withoutPoolWait(detail), POOL_WAIT_DETAIL].filter((part) => part !== null).join("; "));
+    await notePoolWait(id);
     return false;
   }
+}
+
+async function notePoolWait(id: string): Promise<void> {
+  await changeDetail(id, (detail) => [withoutPoolWait(detail), POOL_WAIT_DETAIL].filter((part) => part !== null).join("; "));
 }
 
 /** `detail` as it was before the wait for the pools was added. */
