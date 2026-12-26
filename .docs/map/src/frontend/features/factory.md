@@ -1,14 +1,18 @@
 # `src/frontend/features/factory`
 
-Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks.
+Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans.
 
 The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result and chooses which models the factory may use and the big model of a new task; a repository's own settings come from its committed `factory.yaml`, and the factory refuses to save them from here. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
 
 A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which reads the task and wave lists through the frontend's shared factory reads: one read for all views asking the same, repeated when the backend reports a change, as soon as a view is visible, and after the user's own starts and commands. The task list holds the unfinished and recently finished tasks; the board reads the whole history once the user asks for all, and a task no list holds is asked by its id. The task screen adds the task's history, polled while an agent works, and its agent session, read and polled only while the session pane is shown; it reads the diff only while a pane showing its files is open or review comments are pending, again when the history has grown. Messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed, or the page is reloaded.
 
+`panel/` is a separate part: the panel beside an agent session that shows and steers the factory work of that session, with its plan graph.
+
 ## Boundaries
 
-- The app shell loads these screens only through `LazyFactory.ts`: a static import puts the board, task screen and dialogs in the start page's bundle
+- The app shell loads the board, changelog and agent window through `LazyFactory.ts`: a static import puts them in the start page's bundle
+- `features/pi` may import `panel/` and nothing else of this directory, because the board and task screen import `features/pi`
+- `panel/` imports neither `features/pi` nor the rest of this directory; of other features only `features/editor`
 - Whether a task can be messaged, retried, cancelled or deleted comes from the factory with the task, never derived here from its state
 
 ## Where to change
@@ -28,6 +32,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
+| [`panel/`](factory/panel.md)                                        | ? |
 | [`AgentPanel.tsx`](factory/AgentPanel.tsx.md)                       | Side panel of a factory task: what its coding agent did, and a box to send that agent a message |
 | [`AgentWindow.tsx`](factory/AgentWindow.tsx.md)                     | Floating window that shows one factory agent: its overview, and on request its session transcripts |
 | [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | Shows a repository's changelog: what each factory merge into its default branch changed, newest first. |
@@ -66,7 +71,9 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
+- [`src/frontend/components/ui/file-tree/`](../components/ui/file-tree.md)
 - [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/editor/`](editor.md)
@@ -86,19 +93,26 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 - [`src/frontend/features/mobile/factory/`](mobile/factory.md)
 - [`src/frontend/features/mobile/new/`](mobile/new.md)
 - [`src/frontend/features/navigation/`](navigation.md)
+- [`src/frontend/features/pi/`](pi.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useAgentWindow`](factory/panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/agentWindow.ts:12-14` |
 | [`useFactoryTasks`](factory/useFactoryTasks.ts.md#interface-useFactoryTasks) | function | ×3 | ×3 | Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves. | `src/frontend/features/factory/useFactoryTasks.ts:37-51` |
 | [`taskStatusLine`](factory/states.ts.md#interface-taskStatusLine) | function | ×2 | ×2 | One-line status of a task: the shown state, and the round once the first one started. | `src/frontend/features/factory/states.ts:47-51` |
 | [`taskTone`](factory/states.ts.md#interface-taskTone) | function | ×2 | ×2 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:64-68` |
 | [`waveName`](factory/waveTree.ts.md#interface-waveName) | function | ×2 | ×2 | The last segment of a wave's tag: its name on its tasks' cards. | `src/frontend/features/factory/waveTree.ts:44-46` |
+| [`AgentLine`](factory/panel/AgentLine.tsx.md#interface-AgentLine) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/AgentLine.tsx:19-31` |
+| [`AgentWindowContext`](factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/agentWindow.ts:10` |
+| [`FACTORY_TAB_ID`](factory/panel/factoryTab.ts.md#interface-FACTORY_TAB_ID) | constant | ×1 | ×1 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
 | [`FINISHED_STATES`](factory/states.ts.md#interface-FINISHED_STATES) | constant | ×1 | ×2 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:44` |
 | [`LazyAgentWindow`](factory/LazyFactory.ts.md#interface-LazyAgentWindow) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
 | [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:19-22` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's… | `src/frontend/features/factory/LazyFactory.ts:9-12` |
+| [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/agentWindow.ts:8` |
+| [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
 | [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:34` |
 | [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
 | [`knownState`](factory/states.ts.md#interface-knownState) | function | ×1 | ×1 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:21-23` |
@@ -111,11 +125,18 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useFactoryRepos`](factory/useFactoryRepos.ts.md#interface-useFactoryRepos) | function | ×1 | ×1 | Paths of the repos registered with the factory, loaded once while `enabled`; empty while the backend is down. | `src/frontend/features/factory/useFactoryRepos.ts:16-29` |
 | [`useFactoryTask`](factory/useFactoryTasks.ts.md#interface-useFactoryTask) | function | ×1 | ×1 | The task `id` as the last read list has it, undefined until a view read one. | `src/frontend/features/factory/useFactoryTasks.ts:74-92` |
 | [`useOlderTasks`](factory/useFactoryTasks.ts.md#interface-useOlderTasks) | function | ×1 | ×1 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:54-63` |
+| [`useSessionWaves`](factory/panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, as the factory selected and computed it. | `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` |
 | [`useTaskLastMessage`](factory/useFactoryTasks.ts.md#interface-useTaskLastMessage) | function | ×1 | ×1 | What the coder of task `id` said last, as the core's `tasks.get` answers it; null until read or while it has said… | `src/frontend/features/factory/useFactoryTasks.ts:127-145` |
 | [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:27-54` |
 | [`useTaskSession`](factory/useTaskSession.ts.md#interface-useTaskSession) | function | ×1 | ×1 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:65-75` |
 | [`useTaskTimeline`](factory/useTaskTimeline.ts.md#interface-useTaskTimeline) | function | ×1 | ×1 | The timeline of task `taskId`, in append order. | `src/frontend/features/factory/useTaskTimeline.ts:126-142` |
 | [`withImages`](factory/requestImages.tsx.md#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
+
+**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:12-14` · function · ×3 files · ×3 uses
+
+```ts
+export function useAgentWindow(): OpenAgentWindow | null
+```
 
 **`useFactoryTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:37-51` · function · ×3 files · ×3 uses
 
@@ -156,6 +177,26 @@ export function waveName(wave: Pick<FactoryWave, "tag">): string
 
 The last segment of a wave's tag: its name on its tasks' cards.
 
+**`AgentLine`** · `src/frontend/features/factory/panel/AgentLine.tsx:19-31` · function · ×1 files · ×1 uses
+
+```tsx
+export function AgentLine({ role, name, tier, tokens, cost, onOpen }: AgentLineProps): ReactNode
+```
+
+**`AgentWindowContext`** · `src/frontend/features/factory/panel/agentWindow.ts:10` · constant · ×1 files · ×2 uses
+
+```ts
+export const AgentWindowContext
+```
+
+**`FACTORY_TAB_ID`** · `src/frontend/features/factory/panel/factoryTab.ts:5` · constant · ×1 files · ×1 uses
+
+```ts
+export const FACTORY_TAB_ID
+```
+
+The panel's pinned tab in the file panel.
+
 **`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:44` · constant · ×1 files · ×2 uses
 
 ```ts
@@ -183,6 +224,20 @@ export const LazyFactorySurface
 ```
 
 Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's bundle.
+
+**`OpenAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:8` · type · ×1 files · ×1 uses
+
+```ts
+export type OpenAgentWindow
+```
+
+**`SessionFactory`** · `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` · interface · ×1 files · ×5 uses
+
+```ts
+export interface SessionFactory
+```
+
+The factory's part of a session's panel.
 
 **`WAITING_STATES`** · `src/frontend/features/factory/states.ts:34` · constant · ×1 files · ×1 uses
 
@@ -288,6 +343,19 @@ export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: bo
 ```
 
 The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the first answer.
+
+**`useSessionWaves`** · `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` · function · ×1 files · ×3 uses
+
+```ts
+export function useSessionWaves(sessionId: string | null): SessionFactory
+```
+
+The factory's part of session `sessionId`, as the factory selected and computed it.
+
+- A null `sessionId` reads nothing (`isRead` false), e.g. a thread without an original Pi session
+- Kept current while the app tab is in front and the page is visible, also with the panel closed: the top bar shows it too
+- Until the first read answers, the answer this browser last stored for the session (`localStorage`)
+- A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
 
 **`useTaskLastMessage`** · `src/frontend/features/factory/useFactoryTasks.ts:127-145` · function · ×1 files · ×1 uses
 

@@ -12,8 +12,8 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import PlainTextResponse
 
 from backend.identity import host_access_only
-from lib.addresses import address
-from lib.upstream import UpstreamClient, UpstreamRequestFailed, UpstreamUnavailable
+from lib.foundation.addresses import address
+from lib.foundation.upstream import UpstreamClient, UpstreamRequestFailed, UpstreamUnavailable
 
 explorer = UpstreamClient(
     env="REPO_MAP_EXPLORER_URL", default=address("shared", "repoMapExplorer").url, label="repo-map explorer", timeout=60.0,

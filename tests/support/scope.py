@@ -1,4 +1,4 @@
-"""A user scope without the database."""
+"""A user scope without the database (no package)."""
 
 from contextlib import contextmanager, nullcontext
 from types import SimpleNamespace

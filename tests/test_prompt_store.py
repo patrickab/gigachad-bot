@@ -7,8 +7,10 @@ import pytest
 
 from backend.routes.models import PromptSave, save_prompt
 import config
-from lib.prompt_store import PromptStore, seed_prompts
-from lib.tools import BUILTIN_TOOLS
+from lib.assistant.tools import BUILTIN_TOOLS
+from lib.model_access.prompt_store import PromptStore, seed_prompts
+from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 def test_prompt_seed_preserves_edits_and_deletions(data_store):

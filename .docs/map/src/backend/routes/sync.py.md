@@ -31,8 +31,8 @@ Facts:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/sync.py`](../sync.py.md)
-- [`src/lib/changes.py`](../../lib/changes.py.md)
-- [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
+- [`src/lib/storage/changes.py`](../../lib/storage/changes.py.md)
+- [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
 
 ## Imported by
 
@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/sync.py:38` |
-| [`stream_changes`](#interface-stream_changes) | function | ×0 | ×0 | Replay missed changes (or announce the head cursor without `since`), then stream live ones, for the requesting user… | `src/backend/routes/sync.py:46-72` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/sync.py:39` |
+| [`stream_changes`](#interface-stream_changes) | function | ×0 | ×0 | Replay missed changes (or announce the head cursor without `since`), then stream live ones, for the requesting user… | `src/backend/routes/sync.py:47-73` |
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/sync.py:38` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/sync.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -55,7 +55,7 @@ router
 
 <a id="interface-stream_changes"></a>
 
-**`stream_changes`** · `src/backend/routes/sync.py:46-72` · function · ×0 files · ×0 uses
+**`stream_changes`** · `src/backend/routes/sync.py:47-73` · function · ×0 files · ×0 uses
 
 ```python
 async def stream_changes(

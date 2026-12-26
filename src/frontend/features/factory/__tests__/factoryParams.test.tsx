@@ -59,7 +59,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: (
 
 import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
-import { useBrainstorm } from "@/features/factory-panel/useBrainstorm"
+import { useBrainstorm } from "@/features/factory/panel/useBrainstorm"
 
 /** The factory's answer to each action the surfaces under test call. */
 async function answer(action: string, params: Record<string, unknown>): Promise<unknown> {

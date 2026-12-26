@@ -19,13 +19,14 @@ Provides:
 - The factory release promoted when a landing changed the agent factory's or the merge queue's code
 - Exit 1 with the failed steps and the report path as last output lines, which is how the factory's supervisor learns of a failure
 - A UI build switched to only after it built and compressed; a failure of either keeps the former UI
+- The heavy jobs' environment (src/heavy_jobs/.venv) of the production worktree, installed as the last area; a failure is a failed step and stays owed, the areas before it are already live
 
 Invariants:
 - Full, landed and catch-up runs hold one lock, so two never overlap; the genai-host restart job does not take it
 - It re-runs itself in an environment of its own, which takes HOME, LANG, the two checkout paths, the SSH agent socket and, when set, XDG_STATE_HOME, PI_CODING_AGENT_DIR and MEMORY_STORE_ROOT from the calling shell and drops the rest
 - A PI_CODING_AGENT_DIR that is an agent session's private folder (<agent folder>/harness-bridge/launch/<id>/agent) becomes <agent folder> before anything uses it, else pi update would miss the user's packages
 - A deploy does not restart the Pi service itself, which holds running threads: the genai-host job restarts its keeper, which replaces an older service once that is idle
-- The Python and frontend lockfiles of the commit to deploy equal the main checkout's, else the run stops before anything is switched; bun.lock and the C4 lockfile are not compared
+- The Python and frontend lockfiles of the commit to deploy equal the main checkout's, else the run stops before anything is switched; bun.lock is not compared
 - A backend or preview gate that does not come up is reported and the run goes on, failing at its end: the next run compares from the new HEAD and would take the areas behind it as unchanged
 - Only a full deploy, a catch-up and the genai-host restart job store failures as pending: runs of the after_land hook, an upstream's included, show theirs in their own output, and storing them would fail the next landed run again
 
@@ -40,9 +41,9 @@ Facts:
 - A failing catch-up to one commit waits longer before each retry and stops after five tries until a new commit or a full deploy
 - A UI build retakes the frontend's node_modules also when their npm listing (.package-lock.json) differs from the main checkout's, not only when the range changed the lockfile
 - A PATH without rg is a `failed pi engine` step on full, landed-master and catch-up runs, also when the unit is already running; the run goes on and the engine is still started, and the genai-host restart job does not check it
-- The C4 service's packages are not installed or copied here: run-backend.sh installs them at start when its npm inputs changed
+- The bun workspace's packages are not installed or copied here: the launchers of the backend, genai-host and the Pi engine install them at start when bun.lock is newer than node_modules
 - Steps that still end the run after the production worktree moved, and so skip the areas behind them: the dependency steps, and a genai-host restart job that cannot be started
-- The start limit of the backend has to stay above what run-backend.sh may take: npm ci plus up to 30 s for each of three helper services
+- The start limit of the backend has to stay above what run-backend.sh may take: bun install plus up to 30 s for each of three helper services
 - The start limit counts checks one second apart; a check against a port that is open but does not answer adds up to 2 s, so such a wait lasts longer than the limit says
 - A failed `systemctl restart` of the backend or the preview gate is reported as `failed deploy` with the command, not under the service's own step
 - A landed deploy takes everything between production's commit and origin/master, so earlier pushed work goes live with it
@@ -54,6 +55,7 @@ Facts:
 - A landed deploy promotes the factory release also while factory work runs, unlike the factory's own promote action
 - When the shared Python environment cannot start uvicorn, production installs its own with `uv sync --frozen`
 - Changed unit files are reported and deploy/install-systemd-service.sh has to be run by hand, except on a host that still has genai-host's unit under its former name, where the run installs the units
+- The heavy jobs' environment is the one install of Python packages from the network in a normal deploy: it is not taken from the main checkout
 
 ## Directory
 

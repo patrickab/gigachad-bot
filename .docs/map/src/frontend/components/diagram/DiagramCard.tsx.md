@@ -14,7 +14,7 @@ The frame of one card in a diagram drawn with React Flow: border, fill and state
 ## Imported by
 
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](../../features/editor/architecture/ArchitectureNodeCard.tsx.md)
-- [`src/frontend/features/factory-panel/planGraph/PlanGraphCard.tsx`](../../features/factory-panel/planGraph/PlanGraphCard.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](../../features/factory/panel/planGraph/PlanGraphCard.tsx.md)
 
 ## Interfaces
 

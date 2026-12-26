@@ -1,9 +1,9 @@
 /**
  * Runs the detached runners a test starts inside the test process: booting one costs up to a second of CPU, far more than its work.
- * - The land and review of a workspace, a wave, a plan's architect and the sync of a moved target do their real work; the test process holds their locks
+ * - The land and review of a workspace, a wave, a plan's architect, a gate proof and the sync of a moved target do their real work; the test process holds their locks
  * - A task's runner is a stand-in: it notes the prompt and records the states a coder would rest in; no pi-slot, no work
- * - Every other process (a gate proof, git) stays real; `isolated` gives a
- *   test the real runners too, which one of a process's death or handover needs
+ * - Every other process (git, a gate's command) stays real; `isolated` gives a
+ *   test the real runners too, which one of a process's stop, death or handover needs
  * - `lockRunner` never finds a runner in the test process: wait with `ended`, not on `liveWaveRunners`, and never stop one
  * - Two waves run beside each other only while neither reviews nor merges: that state is the process's (`wave-process.ts`)
  *
@@ -15,6 +15,7 @@ import { basename, dirname, join } from "node:path";
 import * as locks from "../base/lock.ts";
 import * as spawns from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
+import { proveAndWake } from "../wave/gates-prove-runner.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveDir, wavePokePath } from "../wave/wave-store.ts";
 import { syncMovedTarget } from "./target-moved-runner.ts";
@@ -25,6 +26,8 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** How long a runner has to end after its test: only one a failed test left waiting takes this long. */
 const END_WAIT_MS = 20_000;
+/** How soon a wave's run still going is ended again: one in the middle of a step writes its removed folder anew. */
+const END_REPEAT_MS = 200;
 
 const START = "/factory start ";
 const REVIEWED = "/factory reviewed ";
@@ -44,6 +47,7 @@ const jobMain = (work: (id: string) => Promise<void>): RunnerMain => async ({ lo
 const RUNNER_MAINS: Record<string, RunnerMain> = {
   "workspace-land-runner.ts": jobMain((id) => landWithFullRun(id, () => landWorkspace(id, process.env), process.env)),
   "workspace-review-runner.ts": jobMain(runWorkspaceReview),
+  "gates-prove-runner.ts": jobMain(proveAndWake),
   // Loaded by the tests that start waves only: it brings the whole factory with it.
   "wave-runner.ts": async (_start, [id]) => (await import("../wave/wave-runner.ts")).runWave(id),
   // Loaded by the tests that approve a plan with an architect only.
@@ -106,12 +110,15 @@ export function useInProcessRunners(): InProcessRunners {
     undoSpies = () => spies.forEach((spy) => spy.mockRestore());
   });
   afterEach(async () => {
-    for (const end of waveEnds) end();
-    waveEnds.clear();
+    const deadline = Date.now() + END_WAIT_MS;
     try {
-      await Promise.race([ended(), Bun.sleep(END_WAIT_MS)]);
+      do {
+        for (const end of waveEnds) end();
+        await Promise.race([ended(), Bun.sleep(END_REPEAT_MS)]);
+      } while (running.size > 0 && Date.now() < deadline);
       if (running.size > 0) throw new Error(`${running.size} runners still run in the test process ${END_WAIT_MS} ms after their test`);
     } finally {
+      waveEnds.clear();
       undoSpies();
     }
   });
@@ -122,7 +129,7 @@ export function useInProcessRunners(): InProcessRunners {
 function waveEnd(id: string): () => void {
   const [dir, poke] = [waveDir(id), wavePokePath(id)];
   return () => {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
     if (existsSync(dirname(poke))) writeFileSync(poke, "");
   };
 }

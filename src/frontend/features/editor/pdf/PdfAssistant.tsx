@@ -30,7 +30,7 @@ const CHAT_PANEL_WIDTH_PX = 320
 type PdfMarkdown =
   | { status: "loading" | "extracting" }
   | { status: "ready"; markdown: string }
-  | { status: "error"; message: string; extractionFailed?: boolean }
+  | { status: "error"; message: string; extractionFailed?: boolean; advice?: string | null }
 
 const STATUS_MESSAGES: Record<"loading" | "extracting", string> = {
   loading: "Loading document text…",
@@ -51,8 +51,8 @@ function hasExtraction(path: string): boolean {
 }
 
 /** What an attach answer says about the PDF's text. An extraction that found none is an error to the reader, not a running one. */
-function pdfMarkdownOf({ parsedMd, extractionFailed }: Attachment): PdfMarkdown {
-  if (extractionFailed) return { status: "error", message: EXTRACTION_FAILED, extractionFailed }
+function pdfMarkdownOf({ parsedMd, extractionFailed, extractionAdvice }: Attachment): PdfMarkdown {
+  if (extractionFailed) return { status: "error", message: EXTRACTION_FAILED, extractionFailed, advice: extractionAdvice }
   if (parsedMd === undefined) return { status: "extracting" }
   return parsedMd.trim() ? { status: "ready", markdown: parsedMd } : { status: "error", message: "This PDF contains no text." }
 }
@@ -75,10 +75,15 @@ function usePdfMarkdown(path: string): PdfMarkdown {
   return state
 }
 
+/** Why there is no text yet, with what to do about it where the backend knows: for places that have room. */
+function statusText(pdfText: Exclude<PdfMarkdown, { status: "ready" }>): string {
+  if (pdfText.status !== "error") return STATUS_MESSAGES[pdfText.status]
+  return pdfText.advice ? `${pdfText.message}. ${pdfText.advice}` : pdfText.message
+}
+
 function DocumentStatus({ pdfText }: { pdfText: PdfMarkdown }) {
   if (pdfText.status === "ready") return null
-  const message = pdfText.status === "error" ? pdfText.message : STATUS_MESSAGES[pdfText.status]
-  return <div role="status" className="px-4 py-2 text-[11px] text-ink-subtle">{message}</div>
+  return <div role="status" className="px-4 py-2 text-[11px] text-ink-subtle">{statusText(pdfText)}</div>
 }
 
 /**
@@ -122,7 +127,7 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
       </InTopBar>}
       {pdfText.status === "error" && pdfText.extractionFailed && <InTopBar name="pdf">
         {/* `data-pdf-notice` keeps the bar visible, which otherwise shows on hover only */}
-        <span role="status" data-pdf-notice className="whitespace-nowrap px-2 text-[10px] text-danger">{pdfText.message}</span>
+        <span role="status" data-pdf-notice className="max-w-lg whitespace-normal px-2 text-[10px] text-danger">{pdfText.message}</span>
       </InTopBar>}
       <div ref={setPages} className={chatOpen ? "h-full [&_.pdf-scroll]:[scrollbar-width:none]!" : "h-full"}>
         {showText && pdfText.status === "ready"
@@ -139,12 +144,16 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
           renderAsk={(ask) => <PdfAsk {...ask} pdfText={pdfText} model={model} />}
         />
       )}
-      {renderChat && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex flex-col items-center px-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex flex-col items-center px-3">
+        {/* What to do about a failed extraction, here so it can be read and copied while the owner's chat takes the panel */}
+        {pdfText.status === "error" && pdfText.advice && (
+          <p className="pointer-events-auto mb-1 max-w-lg select-text rounded-md bg-surface px-3 py-1 text-xs text-ink-subtle shadow-[var(--shadow-md)]">{pdfText.advice}</p>
+        )}
+        {renderChat && <>
           <ErrorText className="mb-1">{sendError}</ErrorText>
           <CommentTray recipient={recipient} onSend={send} isSending={isSending} className="w-full max-w-sm" />
-        </div>
-      )}
+        </>}
+      </div>
     </div>
   )
 }
@@ -166,7 +175,7 @@ function PdfAsk({ passage, pdfText, model, isHidden, onClose }: AskProps & { pdf
         stop,
         ask: (question) => {
           if (pdfText.status !== "ready") {
-            setRefusal(pdfText.status === "error" ? pdfText.message : STATUS_MESSAGES[pdfText.status])
+            setRefusal(statusText(pdfText))
             return false
           }
           setRefusal(null)

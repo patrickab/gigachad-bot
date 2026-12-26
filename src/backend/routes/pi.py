@@ -2,12 +2,12 @@
 
 - `repo` is a name from `repository_index.list_repositories` (folders under `~/git` and `~/dev`, Git checkouts under `~`),
   resolved to the session folder here (`repository_index.resolve`)
-- `GET /repos` orders repositories by the user's agent threads (`lib.user_threads`): the most recently
+- `GET /repos` orders repositories by the user's agent threads (`lib.threads.user_threads`): the most recently
   updated thread per repository first; the engine down keeps the discovery order
 - `GET /files` answers the composer's `@` completion itself: the folder's files, ignore-aware as the file tree lists
-  them (`lib.file_walk`), never above the folder; also takes an absolute `cwd` for workbench chats: inside the file
+  them (`lib.host_files.file_walk`), never above the folder; also takes an absolute `cwd` for workbench chats: inside the file
   roots or the workbench folder only
-- `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.pi_pastes`), the
+- `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.threads.pi_pastes`), the
   composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
 - `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
 - `/findings/panel`, `details`, `dismiss`, `reopen`, `clean-up`: the Findings panel's relay (contract findings-panel);
@@ -36,11 +36,13 @@ from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import Secrets, get_file_roots, get_thread_imports, get_thread_owners
 import config
-from lib import engine, genai_host, git, pi_pastes, repository_index, user_threads
-from lib.file_roots import FileRoots
-from lib.file_walk import walk_files
-from lib.thread_imports import ThreadImports
-from lib.thread_owners import ThreadOwners
+from lib.foundation import git
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_walk import walk_files
+from lib.model_access import genai_host
+from lib.threads import engine, pi_pastes, repository_index, user_threads
+from lib.threads.thread_imports import ThreadImports
+from lib.threads.thread_owners import ThreadOwners
 
 # Keeps a listing of a huge folder bounded when the request names no limit.
 MAX_COMPLETION_FILES = 20_000

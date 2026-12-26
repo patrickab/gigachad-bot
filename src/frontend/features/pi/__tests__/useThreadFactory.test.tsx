@@ -14,7 +14,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => null }))
 
 import { FilePanelProvider, FilePanelSlot, PinnedPanel } from "@/features/editor/FilePanel"
-import { AgentWindowContext } from "@/features/factory-panel/agentWindow"
+import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import { useThreadFactory } from "../useThreadFactory"
 
 const NO_WORK = { waveRows: [], activeAgents: [], cost: 7, brainstormRef: null }

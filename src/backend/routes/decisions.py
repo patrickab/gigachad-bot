@@ -1,6 +1,6 @@
 """`/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract decision-asks-api).
 
-- Thin HTTP layer over `lib.decision_asks`, which owns validation, the store and delivery
+- Thin HTTP layer over `lib.threads.decision_asks`, which owns validation, the store and delivery
 - Unknown id 404, an ask answered or an entry overruled twice 409, an answer index out of range 422
 - Routes reading `decisions.list` (`GET /decided?origin=`, overrules of `factory:` entries) answer the factory's
   refusals as `/api/factory` does (`routes.factory.factory_result`); genai-host's failures escape to `UPSTREAM_ERRORS`
@@ -16,8 +16,8 @@ from pydantic import BaseModel
 
 from backend.identity import host_access_only
 from backend.routes.factory import factory_result
-from lib import decision_asks
-from lib.decision_asks import AnswerRequest, Ask, DecidedEntry, NewAsk, NewDecided, OverruleRequest
+from lib.threads import decision_asks
+from lib.threads.decision_asks import AnswerRequest, Ask, DecidedEntry, NewAsk, NewDecided, OverruleRequest
 
 router = APIRouter(prefix="/api/decisions", tags=["decisions"], dependencies=[host_access_only("decisions")])
 

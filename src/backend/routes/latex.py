@@ -10,10 +10,11 @@ from pydantic import BaseModel, Field
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import get_disk_files, get_file_roots, resolve_allowed
-from lib import latex, latex_templates, naming, synctex
-from lib.disk_files import DiskFiles
-from lib.file_roots import FileRoots
-from lib.workbench import kind_of
+from lib.content.workbench import kind_of
+from lib.foundation import naming
+from lib.host_files import latex, latex_templates, synctex
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots
 
 router = APIRouter(prefix="/api/latex", tags=["latex"], dependencies=[host_access_only("LaTeX")])
 # Preview URLs carry the preview's version, so a cached one never goes stale

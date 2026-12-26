@@ -5,7 +5,7 @@ Rules for changing the LaTeX template sets: what a set contains, how slides are 
 A template set is a folder from which the app starts a new LaTeX document. The app and the build script both read these folders by convention, and this guide states that convention for whoever edits them.
 
 Consumes:
-- The conventions `src/lib/latex_templates.py` and `render.py` rely on
+- The conventions `src/lib/host_files/latex_templates.py` and `render.py` rely on
 
 Provides:
 - The format of `template.toml` and of a slide pattern file, called a primitive

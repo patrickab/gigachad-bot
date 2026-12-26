@@ -16,7 +16,7 @@ The one line of a diagram connection, drawn along given points inside a feature'
 ## Imported by
 
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../../features/editor/architecture/ArchitectureEdge.tsx.md)
-- [`src/frontend/features/factory-panel/planGraph/PlanGraphSurface.tsx`](../../features/factory-panel/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
 
 ## Interfaces
 

@@ -162,6 +162,12 @@ sync_python_deps() {
     uv --directory "$root" sync --locked "$@"
 }
 
+# Installs the environment of the programs that need MinerU or GPT-Researcher (src/heavy_jobs/.venv) of the checkout
+# <root>. A current one is kept; uv itself keeps two installs from running at once.
+install_heavy_jobs_deps() {
+    (cd -- "$1" && uv sync --locked --project src/heavy_jobs)
+}
+
 # Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. A current install is kept. Holds the lock
 # of factory.yaml's `after_merge`, for which a deploy waits before it copies the packages.
 install_frontend_deps() {
@@ -172,9 +178,9 @@ install_frontend_deps() {
     flock "$(git -C "$root" rev-parse --absolute-git-dir)/packages.lock" uv --directory "$root" run --no-sync gigachad-install
 }
 
-# Installs the bun workspace of the repository root (genai-host and packages/*: one lockfile, one node_modules) when
-# node_modules is missing or older than a manifest or the lockfile. genai-host's and the Pi engine's launchers both call
-# it: a lock on the root package.json keeps two installs from running at once.
+# Installs the bun workspace of the repository root (genai-host, packages/* and src/c4: one lockfile, one node_modules)
+# when node_modules is missing or older than a manifest or the lockfile. The launchers of genai-host, the Pi engine and the
+# backend (for the C4 service) call it: a lock on the root package.json keeps two installs from running at once.
 install_workspace_deps() {
     local root lock
     root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -241,10 +247,11 @@ postgres_profile() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, genai-host, factory, frontend. The one kind is `gigachad`.
+# backend, genai-host, factory, frontend, heavy-jobs. The one kind is `gigachad`.
+# heavy-jobs restarts nothing: the backend starts its programs from the checkout for each job.
 # A path no rule names needs the backend (fail safe); docs and tests need nothing.
 deploy_areas() {
-    local kind=$1 path backend=false genai_host=false factory=false frontend=false
+    local kind=$1 path backend=false genai_host=false factory=false frontend=false heavy_jobs=false
     if [[ $kind != gigachad ]]; then
         printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
         return 2
@@ -253,10 +260,16 @@ deploy_areas() {
         [[ -z $path ]] && continue
         if [[ $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
-        elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
+        elif [[ $path == genai-host/* || $path == packages/* ]]; then
+            genai_host=true
+        elif [[ $path == package.json || $path == bun.lock ]]; then
+            # The backend's launcher runs the C4 service on the same packages.
+            backend=true
             genai_host=true
         elif [[ $path == src/frontend/* || $path == scripts/compress_ui.py ]]; then
             frontend=true
+        elif [[ $path == src/heavy_jobs/* ]]; then
+            heavy_jobs=true
         elif [[ $path == deploy/addresses.json ]]; then
             backend=true
             genai_host=true
@@ -269,13 +282,14 @@ deploy_areas() {
     [[ $genai_host == true ]] && echo genai-host
     [[ $factory == true ]] && echo factory
     [[ $frontend == true ]] && echo frontend
+    [[ $heavy_jobs == true ]] && echo heavy-jobs
     return 0
 }
 
 # Succeeds for a path production does not run: pushing it is its whole deploy.
 is_push_only_path() {
     case $1 in
-        .docs/* | tests/* | factory/* | factory.yaml) return 0 ;;
+        .docs/* | tests/* | src/lib/*/tests/* | conftest.py | factory/* | factory.yaml) return 0 ;;
     esac
     [[ $1 != */* && $1 == *.md ]]
 }

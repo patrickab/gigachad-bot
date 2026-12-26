@@ -21,7 +21,7 @@ The canvas every diagram is drawn on: the app's one mount of React Flow, with it
 ## Imported by
 
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
-- [`src/frontend/features/factory-panel/planGraph/PlanGraphSurface.tsx`](../../features/factory-panel/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
 
 ## Interfaces
 

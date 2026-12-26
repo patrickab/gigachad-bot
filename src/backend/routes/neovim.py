@@ -52,8 +52,8 @@ from starlette.websockets import WebSocketState
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib.file_roots import FileRoots
-from lib.neovim_session import ClipboardError, NeovimSession, is_neovim_installed
+from lib.host_files.file_roots import FileRoots
+from lib.host_programs.neovim_session import ClipboardError, NeovimSession, is_neovim_installed
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine

@@ -34,11 +34,11 @@ Facts:
 - [`src/backend/routes/canvases.py`](canvases.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/routes/schemas.py`](schemas.py.md)
-- [`src/lib/canvas_store.py`](../../lib/canvas_store.py.md)
-- [`src/lib/changes.py`](../../lib/changes.py.md)
-- [`src/lib/data_store.py`](../../lib/data_store.py.md)
-- [`src/lib/postgres_pool.py`](../../lib/postgres_pool.py.md)
-- [`src/lib/share_links.py`](../../lib/share_links.py.md)
+- [`src/lib/content/canvas_store.py`](../../lib/content/canvas_store.py.md)
+- [`src/lib/content/share_links.py`](../../lib/content/share_links.py.md)
+- [`src/lib/storage/changes.py`](../../lib/storage/changes.py.md)
+- [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)
+- [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
 
 ## Imported by
 

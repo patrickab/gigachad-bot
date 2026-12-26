@@ -74,9 +74,17 @@ Most routes get stores limited to the requesting user, and the access checks on 
 
 - [`src/`](../../src.md)
 - [`src/backend/`](../backend.md)
-- [`src/lib/`](../lib.md)
-- [`src/lib/prompts/`](../lib/prompts.md)
-- [`src/lib/workbench/`](../lib/workbench.md)
+- [`src/lib/assistant/`](../lib/assistant.md)
+- [`src/lib/content/`](../lib/content.md)
+- [`src/lib/factory_client/`](../lib/factory_client.md)
+- [`src/lib/foundation/`](../lib/foundation.md)
+- [`src/lib/host_files/`](../lib/host_files.md)
+- [`src/lib/host_programs/`](../lib/host_programs.md)
+- [`src/lib/machine_sync/`](../lib/machine_sync.md)
+- [`src/lib/model_access/`](../lib/model_access.md)
+- [`src/lib/previews/`](../lib/previews.md)
+- [`src/lib/storage/`](../lib/storage.md)
+- [`src/lib/threads/`](../lib/threads.md)
 
 ## Imported by
 

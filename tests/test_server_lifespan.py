@@ -13,7 +13,11 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend import server
-from lib import engine, extract_queue, jupyter_service, upstream
+from lib.content import extract_queue
+from lib.foundation import upstream
+from lib.host_programs import jupyter_service
+from lib.threads import engine
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -25,7 +29,7 @@ SYNC_DEPENDENCIES = {
         "database_url",
         "reset_cancel",
         "get_postgres_pool",
-        "cancel_parses",
+        "cancel_jobs",
         "close_postgres_pool",
     ],
     server.ollama_models: ["sync_pi_provider"],

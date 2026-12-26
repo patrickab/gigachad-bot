@@ -58,7 +58,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 - [`src/frontend/features/editor/diff/`](../features/editor/diff.md)
 - [`src/frontend/features/editor/pdf/`](../features/editor/pdf.md)
 - [`src/frontend/features/factory/`](../features/factory.md)
-- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
+- [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/latex/`](../features/latex.md)
 - [`src/frontend/features/memory/`](../features/memory.md)
 - [`src/frontend/features/navigation/`](../features/navigation.md)

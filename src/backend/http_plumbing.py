@@ -19,7 +19,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from uvicorn.protocols.websockets import websockets_sansio_impl
 from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFactory
 
-from lib import completions
+from lib.model_access import completions
 
 # `(exception or exceptions, status, detail)`, a `None` detail uses `str(exc)`.
 Rule = tuple[type[Exception] | tuple[type[Exception], ...], int, str | None]

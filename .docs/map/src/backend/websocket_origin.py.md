@@ -44,7 +44,7 @@ Facts:
 
 - [`src/backend/identity.py`](identity.py.md)
 - [`src/config.py`](../config.py.md)
-- [`src/lib/machine_settings.py`](../lib/machine_settings.py.md)
+- [`src/lib/foundation/machine_settings.py`](../lib/foundation/machine_settings.py.md)
 
 ## Imported by
 

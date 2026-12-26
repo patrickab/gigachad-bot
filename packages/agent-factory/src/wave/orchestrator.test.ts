@@ -19,7 +19,7 @@ import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave } from "./wave-store.ts";
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
-import { agentConfigPath, resolveSettings, roleTier } from "../base/settings.ts";
+import { resolveSettings, roleTier } from "../base/settings.ts";
 import { runWave } from "./wave-runner.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, waveContractName } from "./contracts.ts";
@@ -372,9 +372,9 @@ const FAKE_PI_MODEL_ID = "fake/echo";
 
 test("an orchestrating wave without a reachable engine ends blocked with that reason", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
-  // No engine key: nothing to connect to.
+  // `isolated` too: without it the stand-in engine of this process answers.
   agents.isolated();
-  writeFileSync(agentConfigPath(), "{}\n");
+  agents.unreachable();
 
   await runWave(id);
 

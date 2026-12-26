@@ -19,6 +19,7 @@ from tests.shell import REPOSITORY, environment_with, fake_command
 
 SCRIPT_FILES = ["factory/gates.sh", "factory/suite_times.py", "deploy/lib.sh", "deploy/addresses.json", "compose.yaml"]
 TRAILER_MARK = "gate-reruns: "
+UNUSED_PLUGINS_OFF = "-p no:langsmith_plugin -p no:anyio -p no:asyncio"
 
 PASSING_PYTEST = "def test_passes() -> None: pass\n"
 FAILING_PYTEST = "def test_fails() -> None: assert False\n"
@@ -74,6 +75,8 @@ def repository(tmp_path: Path) -> Path:
         (repository / "src/frontend" / name).touch()
     (repository / ".venv").symlink_to(sys.prefix)
     (repository / ".gitignore").write_text("__pycache__\nnode_modules\n.venv\n")
+    # Loading the installed plugins, which no test here uses, is most of what a run of pytest costs
+    (repository / "pyproject.toml").write_text(f"[tool.pytest.ini_options]\naddopts = '{UNUSED_PLUGINS_OFF}'\n")
     git(repository, "init", "-q", "-b", "master")
     git(repository, "add", "-A")
     return repository
@@ -129,6 +132,21 @@ def test_a_test_that_fails_again_is_named_in_the_last_line_below_the_rerun_line(
     assert trailer(output) == {"flaky": ["tests/test_sample.py::test_flaky"], "reran": ["tests/test_sample.py::test_fails"]}
 
 
+def test_the_python_step_runs_and_reruns_the_tests_of_packages_too(repository, home) -> None:
+    (repository / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests", "src/lib/*/tests"]\n')
+    folders = ["tests", "src/lib/first/tests", "src/lib/second/tests"]
+    for folder in folders:
+        (repository / folder).mkdir(parents=True, exist_ok=True)
+        (repository / folder / f"test_{Path(folder).parent.name or 'app'}.py").write_text(FAILING_PYTEST + FLAKY_PYTEST)
+    files = ["src/lib/first/tests/test_first.py", "src/lib/second/tests/test_second.py", "tests/test_app.py"]
+
+    _, output = gates_run(repository, home, "python")
+
+    rerun = output[-2].removeprefix("rerun: factory/gates.sh ")
+    assert sorted(rerun.split()) == [f"{file}::test_fails" for file in files]
+    assert sorted(trailer(output)["flaky"]) == [f"{file}::test_flaky" for file in files]
+
+
 def test_a_test_that_passes_on_its_rerun_is_flaky_and_the_run_passes(repository, home) -> None:
     (repository / "tests/test_sample.py").write_text(FLAKY_PYTEST)
 
@@ -165,7 +183,6 @@ def test_one_failure_that_was_not_rerun_leaves_the_whole_run_to_the_factory(repo
     source_file = repository / path
     source_file.parent.mkdir(parents=True, exist_ok=True)
     source_file.write_text(source)
-    (repository / "src/c4/node_modules").mkdir(parents=True, exist_ok=True)
 
     exit_code, output = gates_run(repository, home, *dict.fromkeys(["openapi", "python", "genai-host", step]))
 
@@ -332,7 +349,6 @@ def test_a_pass_with_again_ends_the_stored_failure(repository, home) -> None:
 def test_an_affected_run_repeats_a_failure_and_ignores_the_stored_one(
     repository, home, tmp_path, failing_test, is_own_tests_run
 ) -> None:
-    (repository / "src/c4/node_modules").mkdir(parents=True)  # for the types, which fail for want of a compiler
     (repository / failing_test).unlink()
     git(repository, "add", "-A")
     git(repository, "commit", "-q", "-m", "base")

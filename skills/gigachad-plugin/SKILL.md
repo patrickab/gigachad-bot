@@ -23,7 +23,7 @@ A plugin is a folder that adds a page to one project in gigachad's sidebar. Its 
 
 1. Look at the project's real files first: formats, missing and stale values, how many there are
 2. Write `plugin.json`, `server.py`, `page.tsx`
-3. Check it with the project's Python. `<runner>` is `../../src/lib/plugin_runner.py` from this skill's folder:
+3. Check it with the project's Python. `<runner>` is `../../src/lib/host_programs/plugin_runner.py` from this skill's folder:
    ```bash
    <project folder>/.venv/bin/python <runner> <plugin folder> --project <project folder>              # loads server.py, compiles page.tsx, lists the actions
    <project folder>/.venv/bin/python <runner> <plugin folder> --project <project folder> --call runs '{"dataset": "cooldata"}'

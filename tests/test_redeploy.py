@@ -207,8 +207,6 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
 
     shutil.copytree(cloned_repositories, tmp_path, symlinks=True, dirs_exist_ok=True)
     landed, prod, main = tmp_path / "landed", tmp_path / "prod", tmp_path / "main"
-    (main / "src/c4/node_modules").mkdir(parents=True)
-    (main / "src/c4/node_modules/package").write_text("from main\n")
     (main / "src/frontend/node_modules").mkdir(parents=True)
     (main / "src/frontend/node_modules/package").write_text("from main\n")
     (prod / "src/frontend/node_modules").mkdir(parents=True)
@@ -497,8 +495,8 @@ def test_catch_up_stops_before_production_when_the_main_checkout_cannot_follow(d
 
 
 def install_host_list(deployment: Deployment, address: str) -> None:
-    """`python -m lib.machines hosts` of production, which git ignores here."""
-    package = deployment.prod / "src/lib"
+    """`python -m lib.machine_sync.machines hosts` of production, which git ignores here."""
+    package = deployment.prod / "src/lib/machine_sync"
     package.mkdir(parents=True, exist_ok=True)
     (package / "machines.py").write_text(f"print({address!r})\n")
 
@@ -516,7 +514,7 @@ def test_a_landing_tells_the_other_hosts(deployment: Deployment):
 
 def test_a_landing_reports_a_host_list_it_cannot_read(deployment: Deployment):
     install_host_list(deployment, "other.ts.net")
-    (deployment.prod / "src/lib/machines.py").write_text("raise SystemExit('machines.json is invalid')\n")
+    (deployment.prod / "src/lib/machine_sync/machines.py").write_text("raise SystemExit('machines.json is invalid')\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -557,6 +555,26 @@ def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
     assert has_line(lines, "ran backend")
     assert has_line(lines, "skipped genai-host: unchanged")
     assert has_line(lines, "skipped factory release")
+
+
+def test_a_failed_install_of_the_heavy_jobs_is_reported_and_repeated_and_the_deploy_finishes(deployment: Deployment):
+    fake_command(deployment.root / "bin", "uv", "[[ $* != *src/heavy_jobs* ]]\n")
+    commit(deployment.landed, "src/heavy_jobs/uv.lock", "locked\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+
+    failed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    lines = report_lines(failed)
+    fake_command(deployment.root / "bin", "uv", "")
+    later_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+    repeated = deployment.run("landed", "gigachad", str(deployment.landed), "master", later_commit)
+
+    assert failed.returncode == 1
+    assert [line for line in lines if line.startswith("failed")] == [line for line in lines if line.startswith("failed heavy jobs")]
+    assert has_line(lines, "failed heavy jobs")
+    assert has_line(lines, "ran backend")
+    assert has_line(lines, "skipped factory release")
+    assert repeated.returncode == 0, repeated.stdout + repeated.stderr
+    assert has_line(report_lines(repeated), "ran heavy jobs")
 
 
 def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Deployment):
@@ -673,11 +691,25 @@ def test_full_deploy_of_what_genai_host_runs_requests_its_deferred_restart(deplo
     assert has_line(report_lines(done), "deferred genai-host: restart requested")
 
 
-def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_c4_to_the_start(deployment: Deployment):
+@pytest.mark.parametrize(
+    ("path", "restarts_genai_host"), [("src/c4/server.ts", False), ("bun.lock", True), ("package.json", True)]
+)
+def test_a_landed_change_of_what_the_c4_service_runs_restarts_it(deployment: Deployment, path: str, *, restarts_genai_host: bool):
+    landed_commit = commit(deployment.landed, path, "changed\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    # The backend's unit runs the C4 service
+    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert bool(deployment.calls("systemd-run")) == restarts_genai_host
+
+
+def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_the_workspaces_to_the_start(deployment: Deployment):
     (deployment.main / "src/frontend/package-lock.json").write_text("lock 2\n")
     commit(deployment.landed, "src/frontend/package-lock.json", "lock 2\n")
-    # The main checkout need not be at the C4 lock file: production installs from its own.
-    commit(deployment.landed, "src/c4/package-lock.json", "lock 2\n")
+    # The main checkout need not be at the workspace's lock file: production installs from its own.
+    commit(deployment.landed, "bun.lock", "lock 2\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 5\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -685,7 +717,7 @@ def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_c
     assert done.returncode == 0, done.stderr
     assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "from main\n"
     assert not (deployment.prod / "src/frontend/node_modules.previous").exists()
-    assert not (deployment.prod / "src/c4/node_modules").exists()
+    assert not (deployment.prod / "node_modules").exists()
     assert not [call for call in deployment.calls("npm") if call.startswith("ci")] and deployment.calls("uv") == []
 
 

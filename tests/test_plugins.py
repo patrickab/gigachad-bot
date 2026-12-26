@@ -1,4 +1,4 @@
-"""Plugins (`lib.plugins`, `lib.plugin_runner`) with real server processes in temporary folders, and their routes."""
+"""Plugins (`lib.host_programs.plugins` and its runner) with real server processes in temporary folders, and their routes."""
 
 import asyncio
 import json
@@ -21,14 +21,16 @@ from backend.routes import projects as project_routes
 from backend.routes import tool_server
 from backend.routes.deps import get_project_store
 from backend.routes.plugins import project_directory
-from lib import plugin_service, plugins
-from lib.plugin_service import RemotePluginHost
-from lib.plugins import PluginFailed, PluginHost, PluginNotFound
-from lib.upstream import UpstreamUnavailable
+from lib.foundation.upstream import UpstreamUnavailable
+from lib.host_programs import plugin_service, plugins
+from lib.host_programs.plugin_service import RemotePluginHost
+from lib.host_programs.plugins import PluginFailed, PluginHost, PluginNotFound
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 EVENT_TIMEOUT_SECONDS = 10
 SRC = Path(__file__).resolve().parent.parent / "src"
+HOST_PROGRAMS = SRC / "lib" / "host_programs"
 
 SERVER = '''
 from dataclasses import dataclass
@@ -378,19 +380,20 @@ def test_the_routes_use_the_service_and_close_the_page_when_it_ends(service, fol
 
 
 def test_the_projects_packages_win_over_the_backends_modules(folder, project):
-    """`git.py` and `tools.py` also exist next to the runner."""
-    assert (SRC / "lib" / "git.py").is_file()
-    (project / "git.py").write_text("Repo = 'the project'")
+    """`jupyter.py` and `plugins.py` also exist next to the runner."""
+    assert (HOST_PROGRAMS / "jupyter.py").is_file()
+    (project / "jupyter.py").write_text("Repo = 'the project'")
     (folder / "server.py").write_text(
         "import sys, importlib.util\nfrom gigachad_plugin import action\n"
-        "@action\ndef found():\n    import git\n    return [git.Repo, importlib.util.find_spec('plugin_runner') is None, sys.path]\n"
+        "@action\ndef found():\n    import jupyter\n"
+        "    return [jupyter.Repo, importlib.util.find_spec('plugin_runner') is None, sys.path]\n"
     )
     repo, is_runner_hidden, path = with_host(lambda host: host.call(lab(), project, "found", {}))
     assert (repo, is_runner_hidden) == ("the project", True)
-    assert str(SRC / "lib") not in path
-    runner = [sys.executable, str(SRC / "lib" / "plugin_runner.py"), str(folder), "--project", str(project), "--call", "found"]
+    assert str(HOST_PROGRAMS) not in path
+    runner = [sys.executable, str(HOST_PROGRAMS / "plugin_runner.py"), str(folder), "--project", str(project), "--call", "found"]
     checked = json.loads(subprocess.run(runner, capture_output=True, text=True, check=True).stdout)  # noqa: S603
-    assert checked[:2] == ["the project", True] and str(SRC / "lib") not in checked[2]
+    assert checked[:2] == ["the project", True] and str(HOST_PROGRAMS) not in checked[2]
 
 
 def test_a_program_an_action_starts_cannot_read_the_calls(folder, project):
@@ -458,7 +461,7 @@ def test_a_rename_moves_the_plugins_only_for_their_owner(folder, monkeypatch, ha
     store = MagicMock()
     store.update_project.return_value = {"name": "Toad", "slug": "toad", "archived": False}
     monkeypatch.setattr(project_routes, "get_postgres_pool", lambda: None)
-    monkeypatch.setattr("lib.project_store.project_states", lambda _pool, _slugs, except_user: others)
+    monkeypatch.setattr("lib.content.project_store.project_states", lambda _pool, _slugs, except_user: others)
     overrides = {get_project_store: store, get_request_identity: request_identity(has_host_access)}
     client = route_client(project_routes.router, overrides=overrides)
     assert client.patch("/api/projects/frog", json={"name": "Toad"}).status_code == 200

@@ -8,7 +8,7 @@ The factory work of an agent thread, for the Pi tab's factory part (./useThreadF
 
 ## Imports
 
-- [`src/frontend/features/factory-panel/useSessionWaves.ts`](../factory-panel/useSessionWaves.ts.md)
+- [`src/frontend/features/factory/panel/useSessionWaves.ts`](../factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)

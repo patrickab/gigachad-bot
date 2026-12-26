@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 DESKTOP_ORIGIN = "tauri://localhost"
 LISTED_ORIGIN = "https://host.tailnet.ts.net"

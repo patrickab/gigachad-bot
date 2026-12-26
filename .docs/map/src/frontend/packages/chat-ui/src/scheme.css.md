@@ -8,7 +8,7 @@ Provides:
 - `--nb-syn-*` colors for code and `--md-*` colors for prose, in dark and light
 
 Invariants:
-- The live stylesheet from `/api/theme.css` (`lib/os_theme.py`) overrides these values, so both must use the same variable names
+- The live stylesheet from `/api/theme.css` (`lib/host_files/os_theme.py`) overrides these values, so both must use the same variable names
 
 Facts:
 - Edited by hand, no generator: a changed system scheme does not reach this file

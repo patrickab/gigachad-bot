@@ -1,2 +1,7 @@
 [install]
 linker = "hoisted"
+# Supply-chain hardening, for every install in this workspace: no install scripts, and only releases at least 7 days old.
+# Bun applies the age when it resolves a version: a frozen install takes what bun.lock names. The one exception to the age
+# is the Pi SDK, which run-genai-host.sh installs with an age of 0.
+ignoreScripts = true
+minimumReleaseAge = 604800

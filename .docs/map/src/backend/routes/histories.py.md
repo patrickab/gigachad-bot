@@ -30,9 +30,9 @@ Facts:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/routes/schemas.py`](schemas.py.md)
-- [`src/lib/chat_cleanup.py`](../../lib/chat_cleanup.py.md)
-- [`src/lib/chat_store.py`](../../lib/chat_store.py.md)
-- [`src/lib/data_store.py`](../../lib/data_store.py.md)
+- [`src/lib/assistant/chat_cleanup.py`](../../lib/assistant/chat_cleanup.py.md)
+- [`src/lib/content/chat_store.py`](../../lib/content/chat_store.py.md)
+- [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)
 
 ## Imported by
 

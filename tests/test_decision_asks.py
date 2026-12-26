@@ -7,10 +7,12 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.decisions import router
-from lib import engine, factory_cli
-from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user
+from lib.factory_client import factory_cli
+from lib.threads import engine
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 SESSION = "session-1"
 FACTORY_DECISIONS = [
@@ -116,7 +118,7 @@ def factory(monkeypatch) -> FakeFactory:
 def client(postgres_pool, clean_database, monkeypatch, factory, fake_engine):
     with postgres_pool.connection() as connection:
         connection.execute("TRUNCATE decision_asks, decided_entries, decision_overrules")
-    monkeypatch.setattr("lib.decision_asks.get_postgres_pool", lambda: postgres_pool)
+    monkeypatch.setattr("lib.threads.decision_asks.get_postgres_pool", lambda: postgres_pool)
     return route_client(router, overrides={get_request_identity: request_identity()})
 
 
@@ -153,7 +155,7 @@ def _options(*recommended: bool, labels: tuple[str, ...] = ("A", "B")) -> list[d
 )
 def test_a_login_without_host_access_is_refused_before_anything_is_read_or_written(monkeypatch, factory, method, path, body):
     pool = MagicMock()
-    monkeypatch.setattr("lib.decision_asks.get_postgres_pool", lambda: pool)
+    monkeypatch.setattr("lib.threads.decision_asks.get_postgres_pool", lambda: pool)
     outsider = route_client(router, overrides={get_request_identity: request_identity(has_host_access=False)})
 
     response = outsider.request(method, f"/api/decisions{path}", json=body)

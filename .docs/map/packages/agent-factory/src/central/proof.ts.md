@@ -14,7 +14,7 @@ Provides:
 - The answer whether a target's commit may be merged into the branches below it
 
 Facts:
-- The run registers SIGTERM and SIGINT handlers on its process, which cancel the checks and leave no end
+- The caller's abort signal stops a run: it cancels the checks and leaves no end; the process signals are the runner's (wave/gates-prove-runner.ts)
 - Each failing step is rerun once; passing then, the proof is flaky
 - The worktree is removed before the end is written
 
@@ -56,6 +56,7 @@ Facts:
 | [`proofKind`](#interface-proofKind) | constant | ×3 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central/proof.ts:130-138` |
 | [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×3 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central/proof.ts:182-184` |
 | [`targetGate`](#interface-targetGate) | function | ×3 | ×2 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central/proof.ts:288-293` |
+| [`EndedProof`](#interface-EndedProof) | type | ×2 | ×1 | What `runProof` answers of the proof it ended. | `packages/agent-factory/src/central/proof.ts:125` |
 | [`failingProof`](#interface-failingProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/central/proof.ts:266-268` |
 | [`findProof`](#interface-findProof) | function | ×2 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/central/proof.ts:172-174` |
 | [`proofsDir`](#interface-proofsDir) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:93-95` |
@@ -63,11 +64,10 @@ Facts:
 | [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:255-258` |
 | [`proveBranch`](#interface-proveBranch) | function | ×2 | ×1 | `gates.prove`: a new proof of `branch`'s tip in `repo` started, whatever proofs of it exist; answers its view. | `packages/agent-factory/src/central/proof.ts:220-224` |
 | [`redProof`](#interface-redProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`proveCentral` would start one). | `packages/agent-factory/src/central/proof.ts:271-275` |
-| [`runProof`](#interface-runProof) | function | ×2 | ×1 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it… | `packages/agent-factory/src/central/proof.ts:323-377` |
+| [`runProof`](#interface-runProof) | function | ×2 | ×1 | Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it… | `packages/agent-factory/src/central/proof.ts:323-371` |
 | [`ProofState`](#interface-ProofState) | type | ×1 | ×0 |  | `packages/agent-factory/src/central/proof.ts:39` |
 | [`failingLogPath`](#interface-failingLogPath) | constant | ×1 | ×0 |  | `packages/agent-factory/src/central/proof.ts:98` |
 | [`recordedTargetGate`](#interface-recordedTargetGate) | function | ×1 | ×1 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/central/proof.ts:296-304` |
-| [`EndedProof`](#interface-EndedProof) | type | ×0 | ×0 | What `runProof` answers of the proof it ended. | `packages/agent-factory/src/central/proof.ts:125` |
 | [`FailureCause`](#interface-FailureCause) | type | ×0 | ×0 | `environment`: the worktree, a hook, or a gate that ended with `INFRA_EXIT`; the proof says nothing about the commit. | `packages/agent-factory/src/central/proof.ts:53` |
 | [`ProofDeclaration`](#interface-ProofDeclaration) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central/proof.ts:41-50` |
 | [`ProofOptions`](#interface-ProofOptions) | interface | ×0 | ×0 | A lookup of `LandedCommits` left out: such a commit is proven like any other. | `packages/agent-factory/src/central/proof.ts:84-89` |
@@ -154,6 +154,16 @@ Whether `commit` of `target` may be merged into the branches below it. One that 
 (`proveCentral`) with `fallbackOrigin` told of its end: every commit the factory authored is green already, so the
 author of an unproven commit is outside it.
 
+<a id="interface-EndedProof"></a>
+
+**`EndedProof`** · `packages/agent-factory/src/central/proof.ts:125` · type · ×2 files · ×1 uses
+
+```ts
+export type EndedProof
+```
+
+What `runProof` answers of the proof it ended.
+
 <a id="interface-failingProof"></a>
 
 **`failingProof`** · `packages/agent-factory/src/central/proof.ts:266-268` · function · ×2 files · ×1 uses
@@ -222,14 +232,14 @@ The latest failing proof of `commit` in `repo` while no proof of it passed or ru
 
 <a id="interface-runProof"></a>
 
-**`runProof`** · `packages/agent-factory/src/central/proof.ts:323-377` · function · ×2 files · ×1 uses
+**`runProof`** · `packages/agent-factory/src/central/proof.ts:323-371` · function · ×2 files · ×1 uses
 
 ```ts
-export async function runProof(id: string): Promise<EndedProof | null>
+export async function runProof(id: string, stop: AbortSignal): Promise<EndedProof | null>
 ```
 
 Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it
-answers. A runner stopped by a signal records no end and answers null: the proof reads as interrupted.
+answers. One stopped by `stop` records no end and answers null: the proof reads as interrupted.
 
 <a id="interface-ProofState"></a>
 
@@ -256,16 +266,6 @@ export async function recordedTargetGate(repo: string, commit: string, landed: P
 ```
 
 `targetGate` from what is recorded, starting nothing; null when only a new proof can tell.
-
-<a id="interface-EndedProof"></a>
-
-**`EndedProof`** · `packages/agent-factory/src/central/proof.ts:125` · type · ×0 files · ×0 uses
-
-```ts
-export type EndedProof
-```
-
-What `runProof` answers of the proof it ended.
 
 <a id="interface-FailureCause"></a>
 

@@ -12,6 +12,7 @@ from backend.routes.deps import get_file_roots
 from tests.support.file_roots import mounted_roots
 from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
 from tests.support.routes import request_identity
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 REDEPLOY = ("POST", "/api/deploy/redeploy")
 READ_ROOTS = ("GET", "/api/fileroots/enabled")

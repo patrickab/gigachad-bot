@@ -28,8 +28,8 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory-panel/FactoryDocs.tsx`](../../features/factory-panel/FactoryDocs.tsx.md)
-- [`src/frontend/features/factory-panel/PlanTree.tsx`](../../features/factory-panel/PlanTree.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../../features/factory/panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
 
 ## Interfaces
 

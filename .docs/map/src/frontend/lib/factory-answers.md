@@ -32,8 +32,8 @@ The agent factory runs coding agents in the background and lives in a package of
 ## Imported by
 
 - [`src/frontend/features/factory/`](../features/factory.md)
-- [`src/frontend/features/factory-panel/`](../features/factory-panel.md)
-- [`src/frontend/features/factory-panel/planGraph/`](../features/factory-panel/planGraph.md)
+- [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
+- [`src/frontend/features/factory/panel/planGraph/`](../features/factory/panel/planGraph.md)
 - [`src/frontend/features/mobile/new/`](../features/mobile/new.md)
 - [`src/frontend/lib/client/state/`](client/state.md)
 - [`src/frontend/lib/domain/`](domain.md)

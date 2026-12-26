@@ -318,18 +318,12 @@ function log(id: string, text: string): void {
 
 /**
  * Runs proof `id`: worktree, `after_create`, `merge_gates`, then removes the worktree and records the end, which it
- * answers. A runner stopped by a signal records no end and answers null: the proof reads as interrupted.
+ * answers. One stopped by `stop` records no end and answers null: the proof reads as interrupted.
  */
-export async function runProof(id: string): Promise<EndedProof | null> {
-  const { declaration, dependencies } = await readProof(id);
+export async function runProof(id: string, stop: AbortSignal): Promise<EndedProof | null> {
   const runner = new CommandRunner();
-  let stopping = false;
-  for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    process.on(signal, () => {
-      stopping = true;
-      runner.cancel();
-    });
-  }
+  stop.addEventListener("abort", () => runner.cancel());
+  const { declaration, dependencies } = await readProof(id);
   const path = proofWorktree(declaration);
   let steps: GateStep[] = [];
   let end: Omit<End, "at" | "steps"> = { state: "passed" };
@@ -357,7 +351,7 @@ export async function runProof(id: string): Promise<EndedProof | null> {
     }
     if (hooked) {
       log(id, "gates");
-      const gateRun = await runGates(config.merge_gates, { recordAs: { kind: "proof", wave: null, plan: null, task: null }, root: path, exec: runner.run, cleanup: runner.cleanup, gatesQueue: config.gates, stop: () => stopping });
+      const gateRun = await runGates(config.merge_gates, { recordAs: { kind: "proof", wave: null, plan: null, task: null }, root: path, exec: runner.run, cleanup: runner.cleanup, gatesQueue: config.gates, stop: () => stop.aborted });
       steps = gateRun.steps;
       if (gateRun.failing !== null) await fail(gateRun.failing.argv.join(" "), gateRun.failing.output);
       if (gateRun.verdict === "flaky") end = { state: "flaky" };
@@ -367,7 +361,7 @@ export async function runProof(id: string): Promise<EndedProof | null> {
   } finally {
     await removeWorktree(runner.cleanup, declaration.repo, path).catch((error: unknown) => log(id, `the worktree stays: ${errorText(error)}`));
   }
-  if (stopping) {
+  if (stop.aborted) {
     log(id, "stopped: no end is recorded");
     return null;
   }

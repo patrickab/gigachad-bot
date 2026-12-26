@@ -1,7 +1,7 @@
 // Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
 // - One resource per thread; `liveThread.ts` keeps it current: it adds each ended turn's usage once, however many readouts
 //   show it, and has the sums read again when the set of turns may differ
-// - The sums equal the backend's (`thread_usage` in `src/lib/engine.py`): only a completed turn with a usage counts
+// - The sums equal the backend's (`thread_usage` in `src/lib/threads/engine.py`): only a completed turn with a usage counts
 // - A turn is added only to sums whose latest read answered; while a read runs or after one failed, the sums are read again,
 //   as nobody knows whether that answer holds the turn. The same goes for the first turn after a reconnect: it may be
 //   replayed, and a read made while the socket was down holds it already

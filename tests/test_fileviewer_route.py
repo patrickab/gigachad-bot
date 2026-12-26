@@ -3,8 +3,10 @@
 import pytest
 
 from backend.routes import fileviewer as fileviewer_route
+from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 RAW_URL = "/api/fileviewer/raw"
 

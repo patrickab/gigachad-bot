@@ -15,11 +15,12 @@ from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes import neovim as neovim_route
 from backend.routes.deps import get_file_roots
-from lib import neovim_session
-from lib.neovim_rpc import NeovimRpcError
-from lib.neovim_session import ClipboardError, NeovimSession
+from lib.host_programs import neovim_session
+from lib.host_programs.neovim_rpc import NeovimRpcError
+from lib.host_programs.neovim_session import ClipboardError, NeovimSession
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 requires_nvim = pytest.mark.skipif(shutil.which("nvim") is None, reason="nvim is not installed")
 

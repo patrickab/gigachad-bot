@@ -1,6 +1,6 @@
 /**
  * Whether this machine is scarce of CPU or memory, which ends what nobody uses early (thread browsers).
- * The rule is the one `src/lib/app_slots.py` (`_is_scarce`) ends unused apps by: a load above the machine's cores, or
+ * The rule is the one `src/lib/previews/app_slots.py` (`_is_scarce`) ends unused apps by: a load above the machine's cores, or
  * less available memory than `appStopBelowMb`; both numbers come from the machine file.
  */
 import { readFileSync } from "node:fs";

@@ -96,7 +96,7 @@ UNION ALL SELECT 'vault_roots', count(*) FROM vault_roots;
 "
 ```
 
-- New containers have no application tables until backend startup applies `db/schema/` through `src/lib/db_schema.py`.
+- New containers have no application tables until backend startup applies `db/schema/` through `src/lib/storage/db_schema.py`.
 - Add new migration files rather than changing applied steps. Startup rejects changed migration checksums.
 - Compare row counts with the intended source or backup, not historical machine-specific counts.
 

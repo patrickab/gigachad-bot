@@ -15,9 +15,10 @@ from backend.identity import get_request_identity
 from backend.routes import models as models_route
 from backend.routes.deps import get_model_provider_store
 from config import OLLAMA_BASE_URL
-from lib import ollama_models
-from lib.model_provider_store import DEFAULT_MODEL_DEFAULTS
+from lib.model_access import ollama_models
+from lib.model_access.model_provider_store import DEFAULT_MODEL_DEFAULTS
 from tests.support.routes import request_identity
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 QWEN = {
     "capabilities": ["completion", "tools", "thinking"],

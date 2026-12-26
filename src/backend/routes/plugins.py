@@ -1,4 +1,6 @@
-"""Plugins of a project (`lib.plugins`) for its pages, host access only since a plugin's server runs with the user's rights.
+"""Plugins of a project (`lib.host_programs.plugins`) for its pages.
+
+Host access only, since a plugin's server runs with the user's rights.
 
 - `GET /api/plugins` lists every project's plugins without running any code
 - `GET .../page` answers the page's source, `POST .../actions/{action}` runs one action of `server.py`
@@ -20,12 +22,12 @@ from backend.identity import RequestIdentity, get_request_identity, host_access_
 from backend.plugin_service import PLUGIN_ERRORS, report_page
 from backend.routes.deps import get_file_roots, get_project_store
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket, require_trusted_request
-from lib import plugin_service, plugins
-from lib.file_roots import FileRoots
-from lib.plugins import PluginNotFound
-from lib.project_folder import project_folder
-from lib.project_store import ProjectStore
-from lib.upstream import UpstreamUnavailable
+from lib.content.project_store import ProjectStore
+from lib.foundation.upstream import UpstreamUnavailable
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.project_folder import project_folder
+from lib.host_programs import plugin_service, plugins
+from lib.host_programs.plugins import PluginNotFound
 
 router = APIRouter(prefix="/api/plugins", tags=["plugins"])
 _HOST_ONLY = [host_access_only("Plugins"), Depends(require_trusted_request)]

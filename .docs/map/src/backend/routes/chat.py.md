@@ -25,13 +25,13 @@ Facts:
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
-- [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
-- [`src/lib/completions.py`](../../lib/completions.py.md)
-- [`src/lib/image_paths.py`](../../lib/image_paths.py.md)
-- [`src/lib/reasoning_levels.py`](../../lib/reasoning_levels.py.md)
-- [`src/lib/sandbox_service.py`](../../lib/sandbox_service.py.md)
-- [`src/lib/tool_context.py`](../../lib/tool_context.py.md)
-- [`src/lib/tools.py`](../../lib/tools.py.md)
+- [`src/lib/assistant/image_paths.py`](../../lib/assistant/image_paths.py.md)
+- [`src/lib/assistant/sandbox_service.py`](../../lib/assistant/sandbox_service.py.md)
+- [`src/lib/assistant/tool_context.py`](../../lib/assistant/tool_context.py.md)
+- [`src/lib/assistant/tools.py`](../../lib/assistant/tools.py.md)
+- [`src/lib/model_access/completions.py`](../../lib/model_access/completions.py.md)
+- [`src/lib/model_access/reasoning_levels.py`](../../lib/model_access/reasoning_levels.py.md)
+- [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
 
 ## Imported by
 

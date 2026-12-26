@@ -1,5 +1,5 @@
 // The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of
-// its project's plugins (backend `src/lib/plugins.py`).
+// its project's plugins (backend `src/lib/host_programs/plugins.py`).
 // - Two fixed tools instead of one per action: a thread's tools are fixed by its grant, so a new action needs no new grant
 // - Only threads of a project with a plugin are granted them (`../engine/roleDefinition.ts`)
 // - Plugins are found by the thread's workspace, a worktree counts as its main checkout

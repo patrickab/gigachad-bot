@@ -25,8 +25,8 @@ from pydantic import BaseModel, ValidationError
 
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib.file_roots import FileRoots
-from lib.file_watch import FileWatcher
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_watch import FileWatcher
 
 log = logging.getLogger(__name__)
 

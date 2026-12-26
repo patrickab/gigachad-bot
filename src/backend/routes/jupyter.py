@@ -12,8 +12,9 @@ Every HTTP route refuses requests that no page of the app sent (`backend.websock
 a trusted `Origin`, reads may not be cross-site.
 
 These routes check the browser (host access, trusted origin, file roots) and hand the rest to the Jupyter service, the one process
-all workers share (`lib.jupyter_service`). The file roots can run git per mounted clone, so they are only asked in a worker thread.
-How the server runs, what the specs are and where kernels live is `lib.jupyter`.
+all workers share (`lib.host_programs.jupyter_service`). The file roots can run git per mounted clone, so they are only asked in a
+worker thread.
+How the server runs, what the specs are and where kernels live is `lib.host_programs.jupyter`.
 """
 
 from __future__ import annotations
@@ -31,11 +32,11 @@ from backend.identity import RequestIdentity, get_request_identity, host_access_
 from backend.reverse_proxy import PROXIED_METHODS, has_body, relay_websocket, streaming_response
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket, require_trusted_request
-from lib import jupyter, jupyter_service
-from lib.file_roots import FileRoots
-from lib.jupyter import KernelRef, KernelSpecList
-from lib.jupyter_service import RemoteJupyterHost
-from lib.upstream import UpstreamUnavailable
+from lib.foundation.upstream import UpstreamUnavailable
+from lib.host_files.file_roots import FileRoots
+from lib.host_programs import jupyter, jupyter_service
+from lib.host_programs.jupyter import KernelRef, KernelSpecList
+from lib.host_programs.jupyter_service import RemoteJupyterHost
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator

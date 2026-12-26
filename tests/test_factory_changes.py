@@ -1,4 +1,4 @@
-"""Factory change notices: `lib.factory_changes` and its socket `WS /api/factory/changes`."""
+"""Factory change notices: `lib.factory_client.factory_changes` and its socket `WS /api/factory/changes`."""
 
 import asyncio
 from collections.abc import Callable
@@ -13,8 +13,8 @@ from starlette.websockets import WebSocketDisconnect
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
-from lib import factory_changes
-from lib.factory_changes import FactoryChanges, WatchSet, scan
+from lib.factory_client import factory_changes
+from lib.factory_client.factory_changes import FactoryChanges, WatchSet, scan
 from tests.support.routes import request_identity, route_client
 
 WINDOW_SECONDS = 0.1

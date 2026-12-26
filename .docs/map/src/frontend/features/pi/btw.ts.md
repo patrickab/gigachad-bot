@@ -6,7 +6,7 @@ A side question is asked beside a running agent thread without disturbing it: it
 
 Consumes:
 - The fork's thread summary and transcript, including its streaming answer
-- The backend's message form: notes it adds before a sent text end with a blank line (`src/lib/thread_sends.py`)
+- The backend's message form: notes it adds before a sent text end with a blank line (`src/lib/threads/thread_sends.py`)
 
 Provides:
 - The check that a text is a `/btw` command, which is sent at once even while a run is active

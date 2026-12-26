@@ -1,4 +1,4 @@
-"""`lib.settings_sync`: two hosts end up with the newest choice of each setting. Two users of one database stand for the hosts."""
+"""`lib.machine_sync.settings_sync`: two hosts end up with the newest choice of each setting. Two users of one database are hosts."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -7,13 +7,14 @@ from psycopg.types.json import Jsonb
 import pytest
 import yaml
 
-from lib.changes import UserScope
-from lib.model_provider_store import ModelProviderStore
-from lib.postgres_data_store import PostgresDataStore
-from lib.prompt_store import PromptStore, seed_prompts
-from lib.settings_sync import SettingChange, _apply, receive, take_stock
-from lib.user_settings import UserSettings, UserSettingsStore
-from tests.conftest import create_user
+from lib.machine_sync.settings_sync import SettingChange, _apply, receive, take_stock
+from lib.model_access.model_provider_store import ModelProviderStore
+from lib.model_access.prompt_store import PromptStore, seed_prompts
+from lib.storage.changes import UserScope
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.storage.user_settings import UserSettings, UserSettingsStore
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

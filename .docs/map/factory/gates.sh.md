@@ -6,7 +6,7 @@ Entry: Checks and tests, run by hand and by the factory
 Developers, the agent factory (which runs coding agents and merges their work) and pre-deploy checks all use this script, so they judge a change the same way. It decides which steps a change needs, books processor cores for the whole run where the factory shares them out, runs the steps in a clean environment and prints a short verdict with the commands that repeat only what failed. The factory hands that output to the coding agent. Full runs also keep the time of every test. An agent that debugs names one test or case instead: it then runs once, and a repeated call is answered with the stored failure until a file changes.
 
 Consumes:
-- A .venv here or in the main checkout, and node_modules at the root, in src/frontend and in src/c4; missing ones of src/c4 are copied from the main checkout
+- A .venv here or in the main checkout, and node_modules at the root and in src/frontend
 - The import graph of packages/memory-store/ts/repo_map, to find the tests a change affects
 - Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
 - `factory slot`, when the `factory` command has it: it runs the booked part and hands it FACTORY_TEST_JOBS and FACTORY_SLOT_HELD
@@ -15,7 +15,7 @@ Consumes:
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 - A `types` script in the package.json of each package
 - The `name` and `workspace:` dependencies in each package's package.json, to find the packages that depend on a changed one
-- ty and import-linter in the .venv, configured in pyproject.toml, and ty-baseline.json, the known Python type errors
+- ty and import-linter in the .venv, configured in pyproject.toml, and ty-baseline.json, the known Python type errors; factory/import_packages.py, the rule type a list of packages there uses
 - FACTORY_TEST_REPORT, the path `factory slot` gives the command it books, and the caller's PI_SESSION_ID, which only this script's own `factory slot` gets to see
 
 Provides:
@@ -43,13 +43,15 @@ Invariants:
 - A new global that a step reads and the selection sets must be added to the `declare -p` list in `run_booked_steps`, else the booked part does not see it
 - The booked command starts with `bash factory/gates.sh`: the core budget sizes a probe by these two words
 - The booked part must not signal the run's end (`end_run`): the outer run still reports from the temp folder
-- The main checkout's packages are never installed or changed here, only a worktree's own
+- The main checkout's packages are never installed here; the one thing removed from them is npm's leftover src/c4/node_modules
 - Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` and the booked part it starts get the caller's, and the booked part hides it again
-- The import rules run before ruff, and ty before the TypeScript checks: a summary keeps its first 50 lines, so later findings cannot hide theirs
+- In the types step ty runs first, then the import rules, then the TypeScript checks: a summary keeps its first 50 lines, and of the Python checks only ty's errors have a limit of their own there
 - A failure that was not run again here leaves the trailer out, except of lint, types and openapi: with a trailer the factory skips the second whole run that rescues flaky failures. A new way for a test step to fail without a rerun must call `note_failure_not_rerun`
 - FACTORY_TEST_REPORT and PI_SESSION_ID are unset before any step starts: no test may see them
 - A named test that ends without a result must call `note_broke_off`, else its failure is stored and reported as one of the test
 - A stored failure is removed before its tests run again, so a later pass with --again is not answered with the old failure
+- A line import-linter prints for a problem must match the types pattern of `summary`, else it can be missing from the output: factory/import_packages.py starts each of its problems with `- `
+- Python tests lie in tests/ and src/lib/NAME/tests/: each pattern for test files here must match both, else a package's tests are left out without an error
 
 State:
 - A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process and, in a booked run, the selection and the steps' exit codes
@@ -82,18 +84,21 @@ Facts:
 - Named tests print the last 200 lines of each step, not the full output the header comment promises
 - A refused machine file ends every run that selected a step with 75, also one without tests such as lint, unless FACTORY_TEST_JOBS is set
 - Without the C4 packages the c4 step, and a types step that checks src/c4, are 75, while the python step runs on and its two architecture tests skip
-- src/c4 is type-checked with the root's TypeScript 7 against the service's own packages, not with its `check` script, which calls plain tsc
+- src/c4's packages are the root workspace's: in any checkout, main or worktree, whose src/c4 holds no package-lock.json, an npm-installed src/c4/node_modules is deleted before the root's packages are used, else it would shadow them
 - The c4 step records no test times: factory/suite_times.py does not know the suite
 - Skipped pytest and vitest tests are read from the JUnit report, because the runners' own output does not name them
 - A dry run's output must not hold the word "skipped" for a step that would run: tests/test_gates_selection.py takes it for a reused pass
 - ty reports no baseline entry whose error is gone: a leftover entry hides the error's return until ty runs with --update-baseline
 - import-linter runs through the interpreter: a worktree's .venv has the main checkout's packages but not its scripts
-- --affected never runs lint, so a broken import rule does not block a task's merge; a run with the lint step finds it
+- The import rules belong to the types step, not to lint, because --affected leaves lint out: two branches can each keep the rules and break them together
 - A summary names at most 25 Python type errors, also when no TypeScript error stands beside them
 - c4 and desktop failures, a test run that broke off or names no test file, and a failed package script other than `types` are never run again here
 - A named bun or vitest case loads its file twice: the runners match a pattern against the joined describe titles and title, where a short title also matches longer ones, so the cases are listed first and the pattern names exactly the wanted ones
 - pytest's limit is a plugin written into the run's temp folder that uses SIGALRM: it does not end a call stuck in C code
 - A pytest file that does not import counts as a run that broke off: neither stored nor reported
+- The full python step names no folder: `testpaths` in pyproject.toml decides that it runs, and reruns with --last-failed, the tests of tests/ and of src/lib/NAME/tests/
+- ty leaves out src/lib/NAME/tests/, as it never checks tests/
+- A pyproject.toml of a package in src/lib reaches lint, types, python and openapi, the root's every step but desktop
 
 ## Directory
 

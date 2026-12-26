@@ -12,15 +12,16 @@ from backend.routes.deps import (
     get_references,
     get_relocate,
 )
-from lib import latex_references
-from lib.chat_store import ChatStore
-from lib.disk_files import DiskFiles
-from lib.project_store import ProjectStore
-from lib.references import References
-from tests.fakes import MemoryAssetStore, MemoryDataStore
+from lib.content.chat_store import ChatStore
+from lib.content.project_store import ProjectStore
+from lib.content.references import References
+from lib.host_files import latex_references
+from lib.host_files.disk_files import DiskFiles
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
 from tests.support.scope import RecordingScope
+from tests.support.stores import MemoryAssetStore, MemoryDataStore
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 PAPER = "\\documentclass{article}\n\\begin{document}\n\\includegraphics{imgs/a}\n\\end{document}\n"
 

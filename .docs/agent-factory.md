@@ -202,9 +202,11 @@ flowchart LR
     - Facts of one expensive run, such as a landing or a review, belong in one test, not in a run each
     - A type check inside a test: use the repository's TypeScript 7 (`typescript-7`) or, where the test needs the compiler API, only the libraries the checked files need
     - After replacing something real, break the guarded behaviour once in the source and see the test fail: a fixture without the forbidden thing passes with the rule switched off
-    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner: `workspace/runner-test-kit.ts` does its work inside the test process, `wave/stand-in-runners-test-kit.ts` is only there. `wave/in-process-agents-test-kit.ts` plays a wave's reviewer and orchestrator without a real engine. A wave test of the building alone replaces the review (`skipReview` in `wave/wave-build.test.ts`)
+    - `packages/agent-factory`: a started task or wave runs detached processes the CPU time misses. Most tests need only its record (`writeRestingTask`, `stubTaskRunners`) or a cheap runner: `workspace/runner-test-kit.ts` does the work of waves, landings and gate proofs inside the test process, `wave/stand-in-runners-test-kit.ts` is only there. `wave/in-process-agents-test-kit.ts` plays a wave's reviewer and orchestrator without a real engine. A wave test of the building alone replaces the review (`skipReview` in `wave/wave-build.test.ts`). A turn that has to stay open is held by a file (`heldBy` of `streamedText`), not by a pause
+    - `packages/agent-factory`: a test of the notices calls the factory in the test process (`callInProcess` in `actions/actions-test-kit.ts`), not in a CLI child per look
     - `packages/harness-bridge`: share one Pi service per file, started by `test/support/quietService.ts`: it skips the search through the machine's processes and switches off Bun's garbage collection timer, which keeps idle processes busy
     - `packages/memory-store`: call a command's function in the test process instead of starting the command, and play the commands it starts with `playCommand` (`repo_map/module-map/test-support.ts`)
+    - `packages/memory-store`: the test files share three processes with their loaded modules (`--no-isolate`), so a test undoes what it changes: environment, working directory, spies, module state. A file that fails in the suite but passes when named alone (`factory/gates.sh FILE`) was hit by another file's leftovers
     - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
     - Shell scripts under test (`tests/test_redeploy.py`): replace the `sleep` of a polling loop, and the command it asks, by exported bash functions (`BASH_FUNC_sleep%%` in the environment)
     - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
@@ -214,7 +216,7 @@ flowchart LR
     ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
   - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
   - Exit 75: missing packages or tools, an empty submodule, a refused machine file, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
-    copied and refills an empty submodule and missing `src/c4/node_modules` from the main checkout.
+    copied and refills an empty submodule from the main checkout; `src/c4` takes its packages from the root's `node_modules`.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
   as `infra`.
@@ -263,7 +265,7 @@ Deeper behavior from here on.
     the package's README, "Install" and "Agents are engine threads"
   - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the backend knows
     them by the factory's record of its agent threads (`<agent dir>/factory/agent-threads`,
-    `src/lib/factory_sessions.py`). They are read in the factory's views. Threads the owner starts himself stay listed
+    `src/lib/threads/factory_sessions.py`). They are read in the factory's views. Threads the owner starts himself stay listed
   - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
     a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, deploy the
     backend first
@@ -277,7 +279,7 @@ Deeper behavior from here on.
 - **genai-host** runs no factory action and no factory session. Task sessions written before threads stay Pi session
   files: never imported as threads, read by the task view as read-only transcripts
   (`GET /api/threads/legacy/{sessionId}/items`).
-- **Backend** (`routes/factory.py`, `lib/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
+- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
   run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
@@ -285,12 +287,12 @@ Deeper behavior from here on.
   service variables; a backend restart loses a call in flight (`.docs/deployment.md`). Its own parts:
   - a `tasks.start` without `tag` gets the requesting login as its tag (the core would fall back to the host's system
     user), each character the core refuses in a tag replaced by `-`
-  - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_revert.py`: a dry run first refuses
+  - reverting a done task's `merged` commit on `tasks.remove` (`lib/factory_client/factory_revert.py`: a dry run first refuses
     when the task's target is not checked out; when the commit is not on it (a task of a wave, whose code reached the
     target only in the wave's one commit); when a revert, merge or rebase is open; and when the revert conflicts with
     later commits or uncommitted changes. A task that merged more than once has only its last commit reverted. Then, once the core removed the task, `git revert` in the repo's
     checkout; last, because the revert reloads the dev server)
-  - a task's code read by gigachad (`lib/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
+  - a task's code read by gigachad (`lib/factory_client/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
     a done task, else the task worktree while it still holds the task's branch, else the branch; nothing is written
     into a task worktree
   - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
@@ -307,7 +309,7 @@ Deeper behavior from here on.
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
-  - the owner's plans in a preview (`src/lib/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
+  - the owner's plans in a preview (`src/lib/previews/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
       which the composer's project picker lists; then Factory, Plans, Graph, Global
@@ -324,7 +326,7 @@ Deeper behavior from here on.
     preview, a failure is only reported
     - To see them: open the Findings panel of a thread in a `gigachad-bot` folder
     - Their files open only in the throwaway repository of fed plans, and only when the findings are fed after the plans
-  - app slots (`src/lib/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
+  - app slots (`src/lib/previews/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
     claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
     agent's files out under the running processes and hot reload shows them
     - What an app is lives in `factory.yaml`: `preview.apps` names its processes, each process says what restarts it
@@ -337,7 +339,7 @@ Deeper behavior from here on.
     - An ended app is removed with its ports, checkout and database after 6 hours without use, longest unused first and
       already after 5 minutes while fewer than 20 preview ports are free
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
-  - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
+  - factory change notices (`lib/factory_client/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases`, `cache` and `run-facts`, following symlinks only into the factory folder and the memory store) and the memory
     stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
     per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
@@ -352,18 +354,19 @@ Deeper behavior from here on.
     holds by its hash (`held`) and gets it anew only once that changed (`lib/client/state/brainstormReader.ts`).
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
-    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory-panel/fastLaneCards.ts`)
-  - A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
+    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory/panel/fastLaneCards.ts`)
+  - A list has one read at a time, and equal reads share one CLI run (`lib/factory_client/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
     plans that are due. The factory alone decides what is due and never starts a plan twice, so several backends may
     sweep at once; a preview backend never does
-  - images attached to a request or message: `POST /api/factory/images` (`lib/factory_images.py`, stored in
+  - images attached to a request or message: `POST /api/factory/images` (`lib/factory_client/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
   through `callFactory(action, params)`, except the task diff (the backend route above). The task view's shell opens in
   the repo's checkout. `features/pi` shows a session's factory notices and opens its panel
-  (`features/factory-panel`); neither imports `features/factory`; what both need lives in `lib/domain/factory.ts`.
+  (`features/factory/panel`), its only import from `features/factory`; the panel imports neither `features/pi` nor the rest of
+  `features/factory`; what both need lives in `lib/domain/factory.ts`.
   - Factory answers (`waves.list`, `brainstorm.get`, `plans.get`) pass one parser at the API boundary
     (`lib/domain/factoryAnswers.ts`); an unknown version or shape shows one line in the view that asked, never a render
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
@@ -404,7 +407,7 @@ stateDiagram-v2
 - **Tags**: every task has a `tag`, a login or, in a wave, the wave's tag (`plugin/m1/w1`), and may name its plan's
   memory_store (`plan`).
 - **Sessions** (a task's log, a reading agent's session folder) live in `<agent dir>/factory/sessions/<repo dir name>/`,
-  apart from the user's Pi sessions. Threads of earlier imports stay hidden; the sweep (`src/lib/factory_sessions.py`)
+  apart from the user's Pi sessions. Threads of earlier imports stay hidden; the sweep (`src/lib/threads/factory_sessions.py`)
   adopts each settled terminal session the engine lists and no user owns as a visible thread of the owner.
 
 ## Branches
@@ -599,18 +602,18 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/factory-panel/FactorySidebar.tsx`): the Factory button in the file panel's
+- **Factory panel in a Pi tab** (`features/factory/panel/FactorySidebar.tsx`): the Factory button in the file panel's
   own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
   (`WaveAnalytics.tsx`: `insights` over all waves, opening with its `summary` of what stands out, or one wave) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
-- **Waves in a Pi tab** (`features/factory-panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
+- **Waves in a Pi tab** (`features/factory/panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
   `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
-- **Brainstorm** (`features/factory-panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
+- **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
   Plans tab, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads no other part of the brainstorm there, the content comes from `brainstorm.get`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner
@@ -635,7 +638,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and
     `Withdraw approval` replaces the button; approval may be written while the start is refused
   - A missed start needs no open client: at its start and every 5 minutes the backend asks for due plans and wakes the
-    finding explainers, never in a preview (`src/lib/plan_starts.py`)
+    finding explainers, never in a preview (`src/lib/factory_client/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
     only the read error stays at the panel top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
@@ -675,7 +678,7 @@ thread-workspaces).
     run started at the plan's target. Only a conflict with a commit that may be merged is told to an agent
   - Started by a wave's, plan's or task's landing and by a passed proof (`targetMoved`), which a session's landing gets
     from its full run. The backend reports a target that moved otherwise, e.g. by
-    a commit in the main checkout, within about 30 seconds (`report_moved_targets` in `src/lib/workspace_follow_ups.py`)
+    a commit in the main checkout, within about 30 seconds (`report_moved_targets` in `src/lib/threads/workspace_follow_ups.py`)
   - A run started at a branch reaches every plan, wave and workspace below it, also a workspace on a plan's central branch
   - A branch whose sync fails is logged and holds back no other branch
   - A resting workspace is synced at once, one in a turn by its own session at the end of a step: never while a tool runs,
@@ -687,7 +690,7 @@ thread-workspaces).
     own that only resolves it (`tell_conflicts`); told again only for
     a further file or when it comes back after being resolved
   - Further commits of the target wait while conflict markers are left in the worktree
-- **Review and merge on request** (`src/lib/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
+- **Review and merge on request** (`src/lib/threads/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
   tools `review_fix_merge` and `merge_now` (`genai-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
   carries on with no browser open and after a restart
   - Only role `coding` has the tools: factory agents and threads without a workspace do not
@@ -799,7 +802,7 @@ thread-workspaces).
   - Once ready, a preview reads `ready` while its processes live, also while one reloads or hangs; HTTP probes run only
     while it starts and when the agent's browser opens it
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
-    (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
+    (`src/lib/previews/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
   - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a task or review preview
     older than 12 hours since its start, also one in use: a pane closed without Stop or a killed runner left it
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start

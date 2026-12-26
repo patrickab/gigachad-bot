@@ -31,13 +31,13 @@ from pydantic import BaseModel
 from backend.http_plumbing import REVALIDATE, content_policy, http_errors, not_modified
 from backend.routes.deps import get_asset_store, get_document_store, get_file_roots, resolve_allowed
 from backend.routes.schemas import FileContent
-from lib import document_library as lib_docs
-from lib.architecture_workspace import ArchitectureError, ArchitectureStore, split_source_path
-from lib.asset_store import Asset, AssetStore
-from lib.data_store import DataStore, Entry, StorageNotFoundError, read_text
-from lib.file_roots import FileRoots
-from lib.mime import mime_for
-from lib.references import annotation_canvas
+from lib.content import document_library as lib_docs
+from lib.content.architecture_workspace import ArchitectureError, ArchitectureStore, split_source_path
+from lib.content.references import annotation_canvas
+from lib.foundation.mime import mime_for
+from lib.host_files.file_roots import FileRoots
+from lib.storage.asset_store import Asset, AssetStore
+from lib.storage.data_store import DataStore, Entry, StorageNotFoundError, read_text
 
 router = APIRouter(prefix="/api/fileviewer", tags=["fileviewer"])
 

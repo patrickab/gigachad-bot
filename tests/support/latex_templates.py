@@ -1,10 +1,10 @@
-"""LaTeX template sets standing in for `templates/latex`."""
+"""LaTeX template sets standing in for `templates/latex` (package host_files)."""
 
 from pathlib import Path
 
 import pytest
 
-from lib import latex_templates
+from lib.host_files import latex_templates
 
 PRIMITIVE_FRAME = "\\begin{frame}{Title}\n  Body\n\\end{frame}"
 PRESENTATION_SOURCE = "\\documentclass{beamer}\n\\usetheme[progress]{demo}\n\\begin{document}\n\\end{document}\n"

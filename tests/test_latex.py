@@ -14,10 +14,11 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import latex as latex_route
 from backend.routes.deps import get_file_roots
-from lib import latex
+from lib.host_files import latex
 from tests.support.file_roots import mounted_roots
 from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 PDFLATEX_FAILURE = r"""This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex)
  restricted \write18 enabled.

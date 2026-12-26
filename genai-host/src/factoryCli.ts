@@ -2,7 +2,7 @@
  * Runs one agent-factory action through its command line, for the callers in genai-host.
  *
  * - Consumes: the CLI `factory <action> '<json>' --call`, resolved anew per call like the backend's
- *   `src/lib/factory_cli.py` (env `AGENT_FACTORY_CLI`, else `factory` on PATH); it answers one JSON line `{result}`
+ *   `src/lib/factory_client/factory_cli.py` (env `AGENT_FACTORY_CLI`, else `factory` on PATH); it answers one JSON line `{result}`
  *   or `{error: {code, message}}`
  * - Provides: `runFactoryCli`, used by `engine/factoryGrants.ts` and `explainers.ts`. A refusal's message is the
  *   factory's own sentence, which callers may show to the user

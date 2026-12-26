@@ -9,9 +9,10 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.deps import get_file_roots
 from backend.routes.pi import router
-from lib import pi_pastes, repository_index
+from lib.threads import pi_pastes, repository_index
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 VIDEO = b"\x00\x00\x00\x18ftypmp42"
 

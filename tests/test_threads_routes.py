@@ -1,4 +1,4 @@
-"""`/api/threads` over a faked `lib.engine`: ownership on HTTP and socket, registration, error mapping, event relay."""
+"""`/api/threads` over a faked `lib.threads.engine`: ownership on HTTP and socket, registration, error mapping, event relay."""
 
 import base64
 from collections.abc import AsyncIterator, Callable
@@ -19,17 +19,20 @@ from starlette.websockets import WebSocketDisconnect
 from backend import thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import deps, threads
-from lib import engine, genai_host, thread_sends, thread_shell, thread_tool_status
-from lib.changes import UserScope
-from lib.file_roots import FileRoots
-from lib.file_roots_repository import PostgresFileRootRepository
-from lib.thread_configs import ThreadConfigs
-from lib.thread_imports import ImportedThread
-from lib.thread_owners import ThreadOwners
-from lib.thread_ui_parts import ThreadUiParts
-from tests.conftest import create_user, git
+from lib.host_files.file_roots import FileRoots
+from lib.host_files.file_roots_repository import PostgresFileRootRepository
+from lib.model_access import genai_host
+from lib.storage.changes import UserScope
+from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
+from lib.threads.thread_configs import ThreadConfigs
+from lib.threads.thread_imports import ImportedThread
+from lib.threads.thread_owners import ThreadOwners
+from lib.threads.thread_ui_parts import ThreadUiParts
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.git import git
 from tests.support.routes import route_client
 from tests.support.thread_imports import record_import
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -73,7 +76,7 @@ def _summary(thread_id: str) -> engine.ThreadSummary:
 
 
 class FakeEngine:
-    """The `lib.engine` functions the tests reach.
+    """The `lib.threads.engine` functions the tests reach.
 
     `events` connects (`on_events_connect`, `connect_failure`), then streams `event_frames` and raises `events_failure`.
     """

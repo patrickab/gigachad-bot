@@ -17,10 +17,11 @@ Provides:
 - One install of the root bun workspace at a time, only when node_modules is missing or older than the root manifest, genai-host's manifest or the lockfile
 - A frontend install under the packages.lock of the checkout's git folder, which a deploy waits for before it copies the packages
 - The gateway address and gateway-only token in the environment of the Pi engine
-- The mapping from changed paths to the areas to redeploy: backend, genai-host, factory, frontend
+- The mapping from changed paths to the areas to redeploy: backend, genai-host, factory, frontend, heavy-jobs
+- One install command for the heavy jobs' environment (src/heavy_jobs/.venv) of a given checkout, used by the backend's launcher and the deploy
 
 Invariants:
-- A path no deploy rule names redeploys the backend; only docs, tests, factory files and root Markdown need nothing
+- A path no deploy rule names redeploys the backend; only docs, tests (tests/, src/lib/*/tests/, conftest.py), factory files and root Markdown need nothing
 - Every package the factory release runs has to be named in the factory rule, else its landing restarts genai-host and is not promoted
 - The gateway token file is created exclusively and with owner-only rights, as genai-host's own token loader does, so whichever starts first wins
 - The gateway token never enters a command line or a log
@@ -30,11 +31,13 @@ Facts:
 - Each address lookup starts a Python of its own
 - GIGACHAD_ENV_FILE being set is what marks a process as a production unit: the gateway address then defaults to production's genai-host instead of development's
 - A replaced gateway token needs an engine restart, since the engine's children inherit it
+- A changed root package.json or bun.lock redeploys backend and genai-host: the C4 service, which the backend's launcher starts, runs on the workspace's packages too
 - packages/agent-factory and packages/merge-queue are matched before the other packages: they redeploy the factory, the others genai-host
 - Freeing a port spares any process with a `run*.sh` launcher among its ancestors, so renaming launchers away from that pattern would make a live stack look orphaned
 - scripts/compress_ui.py redeploys the frontend, like a file under src/frontend/
 - A changed deploy/addresses.json redeploys backend, genai-host and frontend
 - Production and development PostgreSQL each have their own password variable; no environment variable overrides address or port
+- A change below src/heavy_jobs/ is an area of its own, heavy-jobs, that restarts nothing: its programs start from the checkout for each job
 
 ## Directory
 

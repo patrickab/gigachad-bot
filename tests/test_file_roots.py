@@ -24,23 +24,27 @@ from backend.routes.deps import (
     get_thread_secrets,
     get_user_scope,
 )
-from lib import engine, extract_queue, git_worktree
-from lib import git as git_library
-from lib.attachment_materialize import sync_library_pdf
-from lib.changes import UserScope, head_cursor, latest_changes
-from lib.chat_store import ChatStore
-from lib.data_store import write_text
-from lib.disk_files import DiskFiles
-from lib.document_service import add_extraction
-from lib.file_roots import FileRoots, folders_shown
-from lib.file_roots_repository import PostgresFileRootRepository
-from lib.project_store import ProjectStore
-from lib.storage_namespace import library_images_prefix, library_markdown
-from tests.conftest import create_user, git
-from tests.fakes import MemoryAssetStore, MemoryDataStore
+from lib.content import extract_queue
+from lib.content.attachment_materialize import sync_library_pdf
+from lib.content.chat_store import ChatStore
+from lib.content.document_service import add_extraction
+from lib.content.project_store import ProjectStore
+from lib.foundation import git as git_library
+from lib.foundation import git_worktree
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots, folders_shown
+from lib.host_files.file_roots_repository import PostgresFileRootRepository
+from lib.storage.changes import UserScope, head_cursor, latest_changes
+from lib.storage.data_store import write_text
+from lib.storage.storage_namespace import library_images_prefix, library_markdown
+from lib.threads import engine
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
+from tests.support.git import git
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
+from tests.support.stores import MemoryAssetStore, MemoryDataStore
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 def test_tree_lists_every_non_ignored_file_by_full_name(tmp_path):
@@ -837,7 +841,7 @@ def test_worktree_listing_reads_the_status_only_of_the_worktrees_the_sidebar_sho
 
 @pytest.fixture
 def git_folders(tmp_path, monkeypatch) -> list[Path]:
-    """The folders git was started in through `lib.git`, with *tmp_path* as home so its repositories are mountable."""
+    """The folders git was started in through `lib.foundation.git`, with *tmp_path* as home so its repositories are mountable."""
     monkeypatch.setenv("HOME", str(tmp_path))
     started: list[Path] = []
     run_git = git_library.run_git
@@ -955,7 +959,7 @@ def test_an_interrupted_pdf_replacement_leaves_no_old_text(monkeypatch):
     def interrupted(*_args: object) -> None:
         raise ConnectionError
 
-    monkeypatch.setattr("lib.attachment_materialize.store_library_pdf", interrupted)
+    monkeypatch.setattr("lib.content.attachment_materialize.store_library_pdf", interrupted)
     with pytest.raises(ConnectionError):
         sync_library_pdf(assets, "paper.pdf", b"%PDF v2")
 

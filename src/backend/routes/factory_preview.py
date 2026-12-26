@@ -1,7 +1,7 @@
 """`/api/factory/tasks/{id}/preview*`: start, read and stop the preview of a factory task, for logins with host access.
 
-- Consumes `lib.factory_preview`, which runs the `preview` processes of the `factory.yaml` in an export of the task's
-  code, `lib.preview_runtime`, which keeps their state on disk and stops them, and `factory_task_ref` (the core's
+- Consumes `lib.previews.factory_preview`, which runs the `preview` processes of the `factory.yaml` in an export of the task's
+  code, `lib.previews.preview_runtime`, which keeps their state on disk and stops them, and `factory_task_ref` (the core's
   `tasks.get`) for where that code is
 - `id` is a task id or a unique prefix of it; the preview is keyed by the full id
 - Reading and stopping by full id start no factory process, as an open preview pane polls: a task the core does not
@@ -23,8 +23,8 @@ from fastapi import APIRouter, Path
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.factory import factory_task_ref
-from lib.factory_preview import get_preview, start_preview
-from lib.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
+from lib.previews.factory_preview import get_preview, start_preview
+from lib.previews.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
 

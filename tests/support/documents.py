@@ -1,10 +1,10 @@
-"""Fixtures keeping library documents off the user's Nextcloud mirror and the extraction queue."""
+"""Fixtures keeping library documents off the user's Nextcloud mirror and the extraction queue (package content)."""
 
 from pathlib import Path
 
 import pytest
 
-from lib import attachment_materialize
+from lib.content import attachment_materialize
 
 
 @pytest.fixture(name="documents_root")
@@ -21,7 +21,7 @@ def no_enqueue_fixture(monkeypatch: pytest.MonkeyPatch):
     real asyncio queue or run MinerU. Records the PDF name each call queued."""
     calls: list[str] = []
     monkeypatch.setattr(
-        "lib.attachment_materialize.extract_queue.enqueue",
+        "lib.content.attachment_materialize.extract_queue.enqueue",
         lambda pdf: calls.append(pdf.name),
     )
     return calls

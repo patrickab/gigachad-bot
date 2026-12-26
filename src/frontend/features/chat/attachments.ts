@@ -133,7 +133,7 @@ export function collectActiveImagePaths(messages: Message[]): string[] {
   return messages.filter((m) => m.role === "user").flatMap((m) => activeImagePaths(m.attachments ?? []))
 }
 
-type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null; extractionFailed: boolean }[]>
+type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null; extractionFailed: boolean; extractionAdvice?: string | null }[]>
 
 /**
  * Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in.
@@ -146,7 +146,11 @@ export async function withParsedAttachments(attachments: Attachment[], chatId: s
   const failedReferences = lackingText.filter((a) => a.vaultPath && a.active && a.extractionFailed)
   const parsed = needsParsing.length > 0 ? await parse(chatId, needsParsing.map((a) => a.name), slug) : []
   const failed = [...failedReferences, ...parsed.filter((result) => result.extractionFailed)]
-  if (failed.length > 0) throw new Error(`Text extraction failed: ${failed.map((result) => result.name).join(", ")}`)
+  if (failed.length > 0) {
+    const names = failed.map((result) => result.name).join(", ")
+    const advice = failed.find((result) => result.extractionAdvice)?.extractionAdvice
+    throw new Error(`Text extraction failed: ${names}${advice ? `. ${advice}` : ""}`)
+  }
   return attachments.map((a) => {
     if (!needsParsing.includes(a)) return a
     const p = parsed.find((r) => r.name === a.name)

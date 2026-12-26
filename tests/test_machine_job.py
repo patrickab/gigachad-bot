@@ -1,4 +1,4 @@
-"""scripts/machine-job.sh and the reservation of `lib.machines` on this machine: in the real `tmux`, and in a stand-in for
+"""scripts/machine-job.sh and the reservation of `lib.machine_sync.machines` on this machine: in the real `tmux`, and in a stand-in for
 `screen` as on a machine without `tmux`."""
 
 import asyncio
@@ -10,8 +10,8 @@ import subprocess
 
 import pytest
 
-from lib import machines
-from lib.machines import Machine, RunnerRequest
+from lib.machine_sync import machines
+from lib.machine_sync.machines import Machine, RunnerRequest
 from tests.shell import REPOSITORY, environment_with, fake_command
 
 # A session is a folder: a FIFO its shell reads, as `stuff` types into it, and the shell's process group.

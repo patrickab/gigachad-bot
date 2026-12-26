@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createProcessTools, type ProcessTools } from "../../src/tools/process";
+import { createProcessTools, type ProcessTools, type ProcessToolsOptions } from "../../src/tools/process";
 import { fakeToolDeps, startToolServer, TEST_ROLE, TEST_SESSION, type FakeToolDeps, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer";
 
 export const POLL_INTERVAL_MS = 100;
@@ -67,7 +67,11 @@ export async function endRecordedRun(stateDirectory: string, name: string, exit:
   await rename(`${path}.exit-draft`, `${path}.exit`);
 }
 
-export async function startTerminal(overrides: ToolDepsOverrides = {}, recordedRuns: RecordedRun[] = []): Promise<TerminalHarness> {
+export async function startTerminal(
+  overrides: ToolDepsOverrides = {},
+  recordedRuns: RecordedRun[] = [],
+  processOptions: Pick<ProcessToolsOptions, "hangupGraceMs"> = {},
+): Promise<TerminalHarness> {
   const root = await mkdtemp(join(tmpdir(), "terminal-test-"));
   const stateDirectory = join(root, "state");
   const workspace = join(root, "workspace");
@@ -79,7 +83,7 @@ export async function startTerminal(overrides: ToolDepsOverrides = {}, recordedR
   });
   for (const run of recordedRuns) await recordRun(stateDirectory, run);
   const deps = fakeToolDeps({ sessionWorkspace: async () => workspace, ...overrides });
-  const options = { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false };
+  const options = { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false, ...processOptions };
   const processTools = createProcessTools(deps, options);
   onCleanUp(async () => processTools.close());
   const server = await startToolServer({ tools: processTools.tools });

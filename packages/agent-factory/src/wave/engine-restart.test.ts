@@ -8,6 +8,8 @@
  * - The reviewer's prompt holds the tasks' requests, and the fake plays what it holds: a coder's script only pauses its
  *   turn and answers (one coder with an approving verdict), which makes the reviewer's turn take as long and approve.
  *   The test writes the coder's work into its worktree during the pause
+ * - Once a test has lost the engine for the last time, `endTurnPauses` takes the pauses out of the requests: the
+ *   reviewer's last turn approves at once, a retried coder's prompt holds none anyway
  */
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -28,7 +30,7 @@ import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { readContract } from "./contracts.ts";
-import { readWave } from "./wave-store.ts";
+import { appendWaveEvent, readWave } from "./wave-store.ts";
 
 useCoreFixture();
 
@@ -64,15 +66,21 @@ const sessionOf = (record: TaskRecord) => ({ dir: record.sessionDir, id: record.
 
 const tasksOf = async (waveId: string) => (await listTasks()).filter((task) => task.wave === waveId);
 
+/** The script of the coder of `key`: a pause, then its part of the verdict. The reviewer's one answer joins both parts. */
+function coderScript(key: string, pauseMs: number): string {
+  const verdict = key === TASK_KEYS[0] ? JSON.stringify({ findings: [] }) : "";
+  return fakePiPrompt(streamedText([verdict], { pauseMs }));
+}
+
+/** Rewrites the requests of the blocked wave: what plays them from now on answers without a pause. */
+async function endTurnPauses(waveId: string): Promise<void> {
+  for (const key of TASK_KEYS) await appendWaveEvent(waveId, { kind: "update", key, request: coderScript(key, 0) });
+}
+
 /** A wave of two coders in the middle of their turns, each with an uncommitted file `<key>.new`. */
 async function startBusyWave(pi: FakePiEngine) {
   const repo = await makeThreadRepo(pi);
-  const verdict = JSON.stringify({ findings: [] });
-  // The reviewer's one answer joins both texts.
-  const tasks = TASK_KEYS.map((key, index) => {
-    const request = fakePiPrompt(streamedText([index === 0 ? verdict : ""], { pauseMs: TURN_PAUSE_MS }));
-    return { key, title: `feat: add ${key}`, request, review: false };
-  });
+  const tasks = TASK_KEYS.map((key) => ({ key, title: `feat: add ${key}`, request: coderScript(key, TURN_PAUSE_MS), review: false }));
   const wave = await startWave(repo, tasks);
   await until(() => startedTurns(pi, "coder") === TASK_KEYS.length, STATE_WAIT_MS);
   const records = await tasksOf(wave.id);
@@ -149,6 +157,7 @@ test(
       expect((await blocked(wave.id)).detail).toContain("lost the engine");
       restoreService();
 
+      await endTurnPauses(wave.id);
       await callAction("waves.retry", { id: wave.id });
       await expectLanded(repo, wave.id);
       expect(await Promise.all(records.map((record) => sessionThread(sessionOf(record))))).toEqual(threads);
@@ -175,6 +184,7 @@ test(
       expect(reasons).toEqual(records.map(() => expect.stringMatching(/^engine: /)));
       restoreService();
 
+      await endTurnPauses(wave.id);
       await callAction("waves.retry", { id: wave.id });
       await expectLanded(repo, wave.id);
       expect(await Promise.all(records.map((record) => sessionThread(sessionOf(record))))).toEqual(threads);
@@ -193,14 +203,14 @@ async function orchestrated(waveId: string): Promise<void> {
   expect({ stage, detail, isOrchestrated: await isOrchestrated() }).toMatchObject({ isOrchestrated: true });
 }
 
-/** A turn that adds task `a` and writes the contract `seam`, then stays open before it closes. */
-function orchestratorScript(waveId: string): string {
+/** A turn that adds task `a` and writes the contract `seam`, then stays open in its closing until the file `heldBy` exists. */
+function orchestratorScript(waveId: string, heldBy: string): string {
   const tasks = [{ key: "a", title: "feat: add a", request: "add a", review: false }];
   const closing = JSON.stringify({ summary: "orchestrated", decisions: [{ decision: "one task", reason: "it is small" }] });
   return fakePiPrompt(
     callServerTool("factory", "contract_write", { name: "seam", op: { op: "write_doc", text: "SEAM" } }),
     callServerTool("factory", "factory", { action: "waves.add", id: waveId, tasks }),
-    streamedText([closing], { pauseMs: TURN_PAUSE_MS }),
+    streamedText([closing, "\n"], { pauseMs: 0, heldBy }),
   );
 }
 
@@ -221,14 +231,16 @@ test(
     try {
       const repo = await makeThreadRepo(pi);
       writeStore(join(caseDir, "stores"), "engine", { memories: {}, docs: {}, dirs: ["run"] });
+      const closingReleased = join(caseDir, "closing-released");
       // Away from the start, so the script is there before the first turn that reaches the engine.
       let restoreService = keepServiceAway(pi);
       const wave = await startWave(repo, undefined, { goal: "GOAL", plan: "engine" });
       await blocked(wave.id);
-      await callAction("waves.message", { id: wave.id, text: orchestratorScript(wave.id) });
+      await callAction("waves.message", { id: wave.id, text: orchestratorScript(wave.id, closingReleased) });
       restoreService();
       await callAction("waves.retry", { id: wave.id });
-      // Both writes are done; the turn is in its pause.
+      // Both writes are done; the turn is held in its closing.
+      await until(() => existsSync(`${closingReleased}.asked`), STATE_WAIT_MS);
       await until(async () => (await getWave(wave.id)).tasks.length === 1, STATE_WAIT_MS);
       await until(async () => (await tasksOf(wave.id)).length === 1 && (await runnerEnded((await tasksOf(wave.id))[0])), STATE_WAIT_MS);
       const written = await writtenByOrchestrator(wave.id);
@@ -248,6 +260,7 @@ test(
       expect(stillLost.detail).toMatch(/the orchestrator failed: .*Pi (service|engine)/);
       restoreService();
 
+      writeFileSync(closingReleased, "");
       await callAction("waves.retry", { id: wave.id });
       await orchestrated(wave.id);
       expect(await writtenByOrchestrator(wave.id)).toEqual(written);
@@ -280,6 +293,7 @@ test(
       expect(stillLost.detail).toContain("Pi engine, which cannot be reached");
       restoreService();
 
+      await endTurnPauses(wave.id);
       await callAction("waves.retry", { id: wave.id });
       await expectLanded(repo, wave.id);
     } finally {

@@ -29,8 +29,8 @@ Facts:
 
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
-- [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
-- [`src/lib/file_watch.py`](../../lib/file_watch.py.md)
+- [`src/lib/host_files/file_roots.py`](../../lib/host_files/file_roots.py.md)
+- [`src/lib/host_files/file_watch.py`](../../lib/host_files/file_watch.py.md)
 
 ## Imported by
 

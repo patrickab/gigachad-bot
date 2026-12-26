@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 import pytest
 
 from backend import identity
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 
 

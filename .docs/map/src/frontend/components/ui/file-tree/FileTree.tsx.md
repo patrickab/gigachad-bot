@@ -55,7 +55,7 @@ Facts:
 
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../../../features/editor/architecture/ArchitectureTree.tsx.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../../features/editor/diff/diffTree.tsx.md)
-- [`src/frontend/features/factory-panel/BrainstormCards.tsx`](../../../features/factory-panel/BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../../../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../../../features/navigation/useWorktrees.tsx.md)

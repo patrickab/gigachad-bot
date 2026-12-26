@@ -1,4 +1,4 @@
-"""Project renames and key relocations (`lib.project_rename`) against Postgres and temporary workbench folders."""
+"""Project renames and key relocations (`lib.content.project_rename`) against Postgres and temporary workbench folders."""
 
 import json
 from types import SimpleNamespace
@@ -11,14 +11,10 @@ import pytest
 from backend.identity import RequestIdentity
 from backend.routes.deps import get_project_store
 import config
-from lib.architecture_workspace import ArchitectureStore, DirectoryFiles
-from lib.asset_store import AssetStore
-from lib.canvas_store import CanvasMutation, CanvasMutationStore
-from lib.changes import UserScope, latest_changes
-from lib.chat_store import ChatStore
-from lib.data_store import StorageConflictError, StorageNotFoundError
-from lib.postgres_data_store import PostgresDataStore
-from lib.project_rename import (
+from lib.content.architecture_workspace import ArchitectureStore, DirectoryFiles
+from lib.content.canvas_store import CanvasMutation, CanvasMutationStore
+from lib.content.chat_store import ChatStore
+from lib.content.project_rename import (
     CONTENT_NAMESPACES,
     JSON_SUFFIXES,
     REWRITABLE_PARAMS,
@@ -29,9 +25,14 @@ from lib.project_rename import (
     ProjectReferences,
     rewritable,
 )
-from lib.project_store import ProjectStore
-from lib.storage_namespace import WORKBENCH_CHATS
-from tests.conftest import CountingScope, create_user
+from lib.content.project_store import ProjectStore
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope, latest_changes
+from lib.storage.data_store import StorageConflictError, StorageNotFoundError
+from lib.storage.postgres_data_store import PostgresDataStore
+from lib.storage.storage_namespace import WORKBENCH_CHATS
+from tests.support.database import CountingScope, clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
 @pytest.fixture(autouse=True)

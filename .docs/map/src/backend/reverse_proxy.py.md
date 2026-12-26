@@ -24,7 +24,7 @@ Facts:
 
 ## Imports
 
-- [`src/lib/upstream.py`](../lib/upstream.py.md)
+- [`src/lib/foundation/upstream.py`](../lib/foundation/upstream.py.md)
 
 ## Imported by
 

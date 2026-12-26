@@ -25,7 +25,7 @@
 - Use this checkout or an environment with the same MinerU version, client and server speak one protocol version:
 
 ```bash
-uv run mineru-kit api-server --host 127.0.0.1 --port 8003
+uv run --locked --project src/heavy_jobs mineru-kit api-server --host 127.0.0.1 --port 8003
 ```
 
 ### Connect the client
@@ -39,7 +39,7 @@ MINERU_SERVER_URL=http://127.0.0.1:8003 ./run.sh
 | --- | --- |
 | HTTP protocol | Upload PDF, poll task, download result ZIP |
 | Access | MinerU has no authentication. Bind loopback, use SSH/private VPN, never public ingress. |
-| Quality tier | The app asks for the tier in `src/lib/mineru.py`. A server started with a lower `--tier` refuses the parse. |
+| Quality tier | The app asks for the tier in `src/lib/content/mineru.py`. A server started with a lower `--tier` refuses the parse. |
 
 ## Ollama
 

@@ -5,7 +5,7 @@ Splits a stored chat answer into the model's reasoning and its answer text, in t
 The backend stores reasoning inside the answer text, as one `<thought>` block per model round. The chat uses this split to show reasoning apart from the answer, and the history sent back to the model leaves the reasoning out.
 
 Consumes:
-- The `<thought>` block format the backend writes (`src/lib/toolcalling.py`)
+- The `<thought>` block format the backend writes (`src/lib/assistant/toolcalling.py`)
 - The chat library's preview length for collapsed answer cards
 
 Provides:

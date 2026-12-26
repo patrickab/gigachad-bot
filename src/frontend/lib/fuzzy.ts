@@ -1,7 +1,12 @@
+// Fuzzy matching and ranking shared by the file pickers and other filtered lists.
+// - A query matches only as a subsequence of the text; `null` means no match, so callers must not read a score of 0 as one
+// - `src/lib/host_files/file_search.py` ranks the same way on the host: change both together
+// - Takes the last path segment from `@/lib/paths`
+
 import { baseName } from "@/lib/paths"
 
 /**
- * Subsequence fuzzy scorer shared by the file pickers; `src/lib/file_search.py` ranks the same way on the host. Returns `null` when the
+ * Subsequence fuzzy scorer shared by the file pickers; `src/lib/host_files/file_search.py` ranks the same way on the host. Returns `null` when the
  * query is not a subsequence of the text; higher scores rank better. Adjacent
  * matches and word-boundary hits (after `/`, space, `-`, `_`) are rewarded, and
  * longer texts are mildly penalised so tighter matches float to the top.

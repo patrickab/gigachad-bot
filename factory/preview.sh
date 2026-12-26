@@ -5,18 +5,18 @@
 #   start  runs the checked-out commit's app (the `preview` section: genai-host, backend, frontend, plus its own preview
 #          gate) on free loopback ports, blocks until it serves and prints its URL as the last stdout line
 #   stop   frees what `start` took; exit 0 also when nothing runs
-#   plans  <preview url> shows the owner's present plans in a running preview or claimed app (src/lib/preview_plans.py);
+#   plans  <preview url> shows the owner's present plans in a running preview or claimed app (src/lib/previews/preview_plans.py);
 #          needs no FACTORY_TASK_ID. `start` does it too: a failure is reported and leaves the preview without them
 #   findings <preview url> writes sample findings into such a preview's memory store (factory/preview_findings.ts);
 #          `start` does it too, a failure reported the same way
-#   app    passes its arguments to src/lib/app_slots.py (claim, refresh, release, ...), which names its worktree and
+#   app    passes its arguments to src/lib/previews/app_slots.py (claim, refresh, release, ...), which names its worktree and
 #          holder in them and needs no FACTORY_TASK_ID
 #
 # - Run by the factory with cwd = the reviewed checkout of the wave branch (in the reviewer's own slot folder) and
 #   FACTORY_TASK_ID = the wave's id (the variable keeps its name; the value is only a unique id for the checkout)
 # - The factory's environment has no gigachad configuration: the development database (the server the preview's
 #   throwaway database is made on) is set up from ~/.secrets as run-backend.sh does it
-# - The work is src/lib/factory_preview.py's, run with this commit's code and the main checkout's .venv (a worktree the
+# - The work is src/lib/previews/factory_preview.py's, run with this commit's code and the main checkout's .venv (a worktree the
 #   factory adds itself has none)
 set -euo pipefail
 
@@ -26,14 +26,14 @@ FEED_TIMEOUT_SECONDS=12
 FINDINGS_FEED_SECONDS=3
 
 if [[ "${1:-}" == app ]]; then
-    module=(lib.app_slots "${@:2}")
+    module=(lib.previews.app_slots "${@:2}")
 elif [[ $# -eq 2 && "$1" == plans ]]; then
-    module=(lib.preview_plans "$2")
+    module=(lib.previews.preview_plans "$2")
 elif [[ $# -eq 2 && "$1" == findings ]]; then
     module=()
 elif [[ $# -eq 1 && "$1" =~ ^(start|stop)$ ]]; then
     : "${FACTORY_TASK_ID:?FACTORY_TASK_ID is required}"
-    module=(lib.factory_preview "review-$1")
+    module=(lib.previews.factory_preview "review-$1")
 else
     printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n       %s plans <preview url>\n       %s findings <preview url>\n       %s app <action> [options]\n' \
         "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" >&2
@@ -59,7 +59,7 @@ elif [[ "$1" == start ]]; then
     url="$("$python" -m "${module[@]}")"
     # The plans first: they make the throwaway repository the sample findings' files go into.
     feed_deadline=$((SECONDS + FEED_TIMEOUT_SECONDS))
-    timeout "$((FEED_TIMEOUT_SECONDS - FINDINGS_FEED_SECONDS))" "$python" -m lib.preview_plans "$url" >&2 || echo "The review preview shows no plans" >&2
+    timeout "$((FEED_TIMEOUT_SECONDS - FINDINGS_FEED_SECONDS))" "$python" -m lib.previews.preview_plans "$url" >&2 || echo "The review preview shows no plans" >&2
     seconds_left=$((feed_deadline - SECONDS))
     # `timeout 0` would set no limit at all.
     timeout "$((seconds_left > 0 ? seconds_left : 1))" bun factory/preview_findings.ts "$url" >&2 || echo "The review preview shows no sample findings" >&2

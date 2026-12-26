@@ -171,6 +171,7 @@ export {
   redProof,
   runProof,
   targetGate,
+  type EndedProof,
   type LandedCommits,
   type ProofState,
   type ProofView,

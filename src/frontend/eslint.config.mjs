@@ -37,11 +37,11 @@ const ON_DEMAND_PANELS = [
   "features/editor/diff/DiffViewer",
   "features/editor/pdf/AnnotatedPdfViewer",
   "features/editor/pdf/PdfAssistant",
-  "features/factory-panel/FactorySidebar",
-  "features/factory-panel/planGraph/PlanGraph",
   "features/factory/AgentWindow",
   "features/factory/ChangelogView",
   "features/factory/FactorySurface",
+  "features/factory/panel/FactorySidebar",
+  "features/factory/panel/planGraph/PlanGraph",
   "features/latex/LatexWorkbench",
   "features/latex/present/PresentationWindow",
   "features/memory/MemoryWindow",
@@ -68,6 +68,9 @@ const crossFeature = (from, to) => ({
   allow: { to: { element: { type: "feature", captured: { feature: to }, fileInternalPath: publicEntry } } },
 })
 
+// The factory's session panel is an element of its own inside `features/factory`: `features/pi` may import it, not the rest.
+const FACTORY_PANEL = { type: "factory-panel" }
+const importsFactoryPanel = (from) => ({ from: { element: from }, allow: { to: { element: { ...FACTORY_PANEL, fileInternalPath: publicEntry } } } })
 
 export default defineConfig([
   ...nextVitals,
@@ -81,6 +84,7 @@ export default defineConfig([
       "import/resolver": { typescript: { alwaysTryTypes: true } },
       "boundaries/elements": [
         { type: "app", pattern: "app", partialMatch: false },
+        { type: "factory-panel", pattern: "features/factory/panel", partialMatch: false },
         { type: "feature", pattern: "features/*", capture: ["feature"], partialMatch: false },
         { type: "shared", pattern: "{components,contexts,hooks,lib}", partialMatch: false },
         { type: "package", pattern: "packages/*", partialMatch: false },
@@ -93,15 +97,16 @@ export default defineConfig([
         policies: [
           { allow: { to: { module: { origin: ["external", "core"] } } } },
           { allow: { dependency: { relationship: { to: "internal" } } } },
-          { from: { element: { type: ["app", "feature", "shared"] } }, allow: { to: { element: { type: "shared" } } } },
-          { from: { element: { type: ["app", "feature", "shared"] } }, allow: { to: { element: { type: "package" } } } },
+          { from: { element: { type: ["app", "feature", "factory-panel", "shared"] } }, allow: { to: { element: { type: ["shared", "package"] } } } },
           { from: { element: { type: "app" } }, allow: { to: { element: { type: "feature", fileInternalPath: publicEntry } } } },
           crossFeature("conversation", "editor"),
           crossFeature("editor", "notebook"),
           crossFeature("editor", "sharing"),
           crossFeature("factory", "editor"),
-          crossFeature("factory", "factory-panel"),
-          crossFeature("factory-panel", "editor"),
+          importsFactoryPanel({ type: "app" }),
+          importsFactoryPanel({ type: "feature", captured: { feature: "factory" } }),
+          importsFactoryPanel({ type: "feature", captured: { feature: "pi" } }),
+          { from: { element: FACTORY_PANEL }, allow: { to: { element: { type: "feature", captured: { feature: "editor" }, fileInternalPath: publicEntry } } } },
           crossFeature("navigation", "factory"),
           crossFeature("latex", "workbench"),
           crossFeature("navigation", "memory"),
@@ -112,7 +117,6 @@ export default defineConfig([
           crossFeature("workbench", "pi"),
           crossFeature("factory", "pi"),
           crossFeature("pi", "editor"),
-          crossFeature("pi", "factory-panel"),
           crossFeature("pi", "settings"),
           crossFeature("pi", "conversation"),
           crossFeature("pi", "threads"),

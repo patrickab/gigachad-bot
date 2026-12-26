@@ -5,7 +5,7 @@ A *document* is a logical key or a mounted file path listed in a project's
 MinerU for a parsed markdown preview. The UI only passes back opaque keys the API
 handed it, and every read/write is scoped to the requesting user. PDFs and MinerU
 output are also mirrored into Nextcloud as a convenience copy the app never reads back.
-Where a document lives, how a move repoints its references and how a rename names it is `lib.document_service`.
+Where a document lives, how a move repoints its references and how a rename names it is `lib.content.document_service`.
 """
 
 from functools import partial
@@ -29,13 +29,10 @@ from backend.routes.deps import (
     get_relocate,
 )
 from backend.routes.schemas import FileListResponse, FileMeta, StatusResponse, file_meta, folder_meta
-from lib import document_service, jupyter_service
-from lib.architecture_workspace import ArchitectureStore
-from lib.asset_store import AssetStore
-from lib.attachments import kind_of, sync_pdf
-from lib.data_store import DataStore, StorageConflictError, validate_key
-from lib.disk_files import DiskFiles
-from lib.document_service import (
+from lib.content import document_service
+from lib.content.architecture_workspace import ArchitectureStore
+from lib.content.attachments import kind_of, sync_pdf
+from lib.content.document_service import (
     DocumentNameConflict,
     DocumentNotFound,
     DocumentScope,
@@ -44,11 +41,15 @@ from lib.document_service import (
     Relocate,
     under,
 )
-from lib.file_roots import FileRoots
-from lib.project_store import ProjectStore
-from lib.references import References
-from lib.storage_namespace import GRAPH, NOTE, architecture_prefix
-from lib.text_merge import TextMergeConflict, TextMergeError
+from lib.content.project_store import ProjectStore
+from lib.content.references import References
+from lib.foundation.text_merge import TextMergeConflict, TextMergeError
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots
+from lib.host_programs import jupyter_service
+from lib.storage.asset_store import AssetStore
+from lib.storage.data_store import DataStore, StorageConflictError, validate_key
+from lib.storage.storage_namespace import GRAPH, NOTE, architecture_prefix
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 

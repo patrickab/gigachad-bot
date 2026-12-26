@@ -8,16 +8,16 @@ Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <f
 
 ## Imports
 
-- [`src/lib/asset_store.py`](../src/lib/asset_store.py.md)
-- [`src/lib/canvas_store.py`](../src/lib/canvas_store.py.md)
-- [`src/lib/changes.py`](../src/lib/changes.py.md)
-- [`src/lib/chat_store.py`](../src/lib/chat_store.py.md)
-- [`src/lib/data_store.py`](../src/lib/data_store.py.md)
-- [`src/lib/db_schema.py`](../src/lib/db_schema.py.md)
-- [`src/lib/json_io.py`](../src/lib/json_io.py.md)
-- [`src/lib/references.py`](../src/lib/references.py.md)
-- [`src/lib/sandbox_service.py`](../src/lib/sandbox_service.py.md)
-- [`src/lib/storage_namespace.py`](../src/lib/storage_namespace.py.md)
+- [`src/lib/assistant/sandbox_service.py`](../src/lib/assistant/sandbox_service.py.md)
+- [`src/lib/content/canvas_store.py`](../src/lib/content/canvas_store.py.md)
+- [`src/lib/content/chat_store.py`](../src/lib/content/chat_store.py.md)
+- [`src/lib/content/references.py`](../src/lib/content/references.py.md)
+- [`src/lib/foundation/json_io.py`](../src/lib/foundation/json_io.py.md)
+- [`src/lib/storage/asset_store.py`](../src/lib/storage/asset_store.py.md)
+- [`src/lib/storage/changes.py`](../src/lib/storage/changes.py.md)
+- [`src/lib/storage/data_store.py`](../src/lib/storage/data_store.py.md)
+- [`src/lib/storage/db_schema.py`](../src/lib/storage/db_schema.py.md)
+- [`src/lib/storage/storage_namespace.py`](../src/lib/storage/storage_namespace.py.md)
 
 ## Interfaces
 

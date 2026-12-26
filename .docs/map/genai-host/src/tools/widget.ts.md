@@ -14,7 +14,7 @@ Provides:
 Invariants:
 - Each replaced text must occur exactly once in the page, otherwise nothing is changed
 - A page over 512 KiB is refused, because every open view of the thread loads its pages
-- The tool's name must equal the one the backend finds widgets by (`WIDGET_TOOL` in lib.thread_ui_parts)
+- The tool's name must equal the one the backend finds widgets by (`WIDGET_TOOL` in lib.threads.thread_ui_parts)
 
 Facts:
 - In a session that is no gigachad thread a new page fails as an error result, unlike other UI-only parts, which are dropped

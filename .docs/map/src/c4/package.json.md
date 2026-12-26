@@ -13,6 +13,8 @@ Invariants:
 
 Facts:
 - Runtime dependencies are pinned exactly; the service reads LikeC4 internals that the public API does not cover, so an upgrade needs `ast.ts` and the grammar property names used in `ops/` rechecked
+- A member of the root bun workspace: its packages lie in the root's node_modules, and an override for them belongs in the root manifest
+- `@types/node` has an open range so that it shares the version the other members resolve to
 
 ## Directory
 

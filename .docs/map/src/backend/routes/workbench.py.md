@@ -6,7 +6,7 @@ The workbench is where a user edits a document on disk beside an agent that work
 
 Consumes:
 - The document, project and asset stores, and the allowed file roots that bound the disk paths a request opens or pastes into
-- `lib.workbench.chats`, which holds the rules of the chats; this file maps its refusals to 400, 403 and 404
+- `lib.threads.workbench_chats`, which holds the rules of the chats; this file maps its refusals to 400, 403 and 404
 - LaTeX template sets for presentations and letters, including the image macro a set may have
 
 Provides:
@@ -34,22 +34,22 @@ Facts:
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/config.py`](../../config.py.md)
-- [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
-- [`src/lib/attachment_materialize.py`](../../lib/attachment_materialize.py.md)
-- [`src/lib/data_store.py`](../../lib/data_store.py.md)
-- [`src/lib/disk_files.py`](../../lib/disk_files.py.md)
-- [`src/lib/document_service.py`](../../lib/document_service.py.md)
-- [`src/lib/engine.py`](../../lib/engine.py.md)
-- [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
-- [`src/lib/latex.py`](../../lib/latex.py.md)
-- [`src/lib/latex_templates.py`](../../lib/latex_templates.py.md)
-- [`src/lib/project_store.py`](../../lib/project_store.py.md)
-- [`src/lib/references.py`](../../lib/references.py.md)
-- [`src/lib/storage_namespace.py`](../../lib/storage_namespace.py.md)
-- [`src/lib/thread_imports.py`](../../lib/thread_imports.py.md)
-- [`src/lib/thread_owners.py`](../../lib/thread_owners.py.md)
-- [`src/lib/workbench/__init__.py`](../../lib/workbench/__init__.py.md)
-- [`src/lib/workbench/chats.py`](../../lib/workbench/chats.py.md)
+- [`src/lib/content/attachment_materialize.py`](../../lib/content/attachment_materialize.py.md)
+- [`src/lib/content/document_service.py`](../../lib/content/document_service.py.md)
+- [`src/lib/content/project_store.py`](../../lib/content/project_store.py.md)
+- [`src/lib/content/references.py`](../../lib/content/references.py.md)
+- [`src/lib/content/workbench.py`](../../lib/content/workbench.py.md)
+- [`src/lib/host_files/disk_files.py`](../../lib/host_files/disk_files.py.md)
+- [`src/lib/host_files/file_roots.py`](../../lib/host_files/file_roots.py.md)
+- [`src/lib/host_files/latex.py`](../../lib/host_files/latex.py.md)
+- [`src/lib/host_files/latex_templates.py`](../../lib/host_files/latex_templates.py.md)
+- [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
+- [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)
+- [`src/lib/storage/storage_namespace.py`](../../lib/storage/storage_namespace.py.md)
+- [`src/lib/threads/engine.py`](../../lib/threads/engine.py.md)
+- [`src/lib/threads/thread_imports.py`](../../lib/threads/thread_imports.py.md)
+- [`src/lib/threads/thread_owners.py`](../../lib/threads/thread_owners.py.md)
+- [`src/lib/threads/workbench_chats.py`](../../lib/threads/workbench_chats.py.md)
 
 ## Imported by
 
@@ -59,28 +59,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatTarget`](#interface-ChatTarget) | class | ×0 | ×0 | Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key). | `src/backend/routes/workbench.py:296-306` |
-| [`Chats`](#interface-Chats) | constant | ×0 | ×0 |  | `src/backend/routes/workbench.py:320` |
-| [`FilePath`](#interface-FilePath) | class | ×0 | ×0 | A project document key (`project/&lt;slug>/document/&lt;name>`) or an absolute disk path. | `src/backend/routes/workbench.py:64-67` |
-| [`NewDocument`](#interface-NewDocument) | class | ×0 | ×0 | The document `name` of project `slug`, a LaTeX presentation of the template set `template` when given. | `src/backend/routes/workbench.py:77-82` |
-| [`PreparedFile`](#interface-PreparedFile) | class | ×0 | ×0 | The file on disk and its kind. | `src/backend/routes/workbench.py:70-74` |
-| [`PromotedFolder`](#interface-PromotedFolder) | class | ×0 | ×0 |  | `src/backend/routes/workbench.py:92-93` |
-| [`Promotion`](#interface-Promotion) | class | ×0 | ×0 | The LaTeX file `path` of project `slug` becomes a project folder. | `src/backend/routes/workbench.py:85-89` |
-| [`StoredImage`](#interface-StoredImage) | class | ×0 | ×0 | Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX) and the… | `src/backend/routes/workbench.py:96-103` |
-| [`ThreadNotice`](#interface-ThreadNotice) | class | ×0 | ×0 | The thread `thread_id` of the absolute file `path` was told where the file is now. | `src/backend/routes/workbench.py:106-110` |
-| [`get_chats`](#interface-get_chats) | function | ×0 | ×0 | The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the user… | `src/backend/routes/workbench.py:342-346` |
-| [`get_document_chats`](#interface-get_document_chats) | function | ×0 | ×0 |  | `src/backend/routes/workbench.py:309-317` |
-| [`post_chat`](#interface-post_chat) | function | ×0 | ×0 | Open the chat of `path` and make its thread the file's active one (`ChatTarget`). | `src/backend/routes/workbench.py:324-338` |
-| [`post_chat_informed`](#interface-post_chat_informed) | function | ×0 | ×0 | The thread `thread_id` knows where the file `path` is now, so its messages stop naming it. | `src/backend/routes/workbench.py:350-353` |
-| [`post_create`](#interface-post_create) | function | ×0 | ×0 | Create the document `name` of project `slug` in its workbench folder and list it in the project's files. | `src/backend/routes/workbench.py:189-221` |
-| [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store the PNG `file` pasted into the workbench file `path` as `imgs/img-&lt;YYYYMMDD-HHMMSS>.png` and say how to reference… | `src/backend/routes/workbench.py:249-284` |
-| [`post_prepare`](#interface-post_prepare) | function | ×0 | ×0 | The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its… | `src/backend/routes/workbench.py:141-185` |
-| [`post_promote`](#interface-post_promote) | function | ×0 | ×0 | Replace the listed `.tex` directly inside `&lt;slug>/&lt;folder>/` of a project by that folder, where it was in the list.… | `src/backend/routes/workbench.py:225-245` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/workbench.py:55` |
+| [`ChatTarget`](#interface-ChatTarget) | class | ×0 | ×0 | Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key). | `src/backend/routes/workbench.py:298-308` |
+| [`Chats`](#interface-Chats) | constant | ×0 | ×0 |  | `src/backend/routes/workbench.py:322` |
+| [`FilePath`](#interface-FilePath) | class | ×0 | ×0 | A project document key (`project/&lt;slug>/document/&lt;name>`) or an absolute disk path. | `src/backend/routes/workbench.py:66-69` |
+| [`NewDocument`](#interface-NewDocument) | class | ×0 | ×0 | The document `name` of project `slug`, a LaTeX presentation of the template set `template` when given. | `src/backend/routes/workbench.py:79-84` |
+| [`PreparedFile`](#interface-PreparedFile) | class | ×0 | ×0 | The file on disk and its kind. | `src/backend/routes/workbench.py:72-76` |
+| [`PromotedFolder`](#interface-PromotedFolder) | class | ×0 | ×0 |  | `src/backend/routes/workbench.py:94-95` |
+| [`Promotion`](#interface-Promotion) | class | ×0 | ×0 | The LaTeX file `path` of project `slug` becomes a project folder. | `src/backend/routes/workbench.py:87-91` |
+| [`StoredImage`](#interface-StoredImage) | class | ×0 | ×0 | Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX) and the… | `src/backend/routes/workbench.py:98-105` |
+| [`ThreadNotice`](#interface-ThreadNotice) | class | ×0 | ×0 | The thread `thread_id` of the absolute file `path` was told where the file is now. | `src/backend/routes/workbench.py:108-112` |
+| [`get_chats`](#interface-get_chats) | function | ×0 | ×0 | The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the user… | `src/backend/routes/workbench.py:344-348` |
+| [`get_document_chats`](#interface-get_document_chats) | function | ×0 | ×0 |  | `src/backend/routes/workbench.py:311-319` |
+| [`post_chat`](#interface-post_chat) | function | ×0 | ×0 | Open the chat of `path` and make its thread the file's active one (`ChatTarget`). | `src/backend/routes/workbench.py:326-340` |
+| [`post_chat_informed`](#interface-post_chat_informed) | function | ×0 | ×0 | The thread `thread_id` knows where the file `path` is now, so its messages stop naming it. | `src/backend/routes/workbench.py:352-355` |
+| [`post_create`](#interface-post_create) | function | ×0 | ×0 | Create the document `name` of project `slug` in its workbench folder and list it in the project's files. | `src/backend/routes/workbench.py:191-223` |
+| [`post_image`](#interface-post_image) | function | ×0 | ×0 | Store the PNG `file` pasted into the workbench file `path` as `imgs/img-&lt;YYYYMMDD-HHMMSS>.png` and say how to reference… | `src/backend/routes/workbench.py:251-286` |
+| [`post_prepare`](#interface-post_prepare) | function | ×0 | ×0 | The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its… | `src/backend/routes/workbench.py:143-187` |
+| [`post_promote`](#interface-post_promote) | function | ×0 | ×0 | Replace the listed `.tex` directly inside `&lt;slug>/&lt;folder>/` of a project by that folder, where it was in the list.… | `src/backend/routes/workbench.py:227-247` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/workbench.py:57` |
 
 <a id="interface-ChatTarget"></a>
 
-**`ChatTarget`** · `src/backend/routes/workbench.py:296-306` · class · ×0 files · ×0 uses
+**`ChatTarget`** · `src/backend/routes/workbench.py:298-308` · class · ×0 files · ×0 uses
 
 ```python
 class ChatTarget(BaseModel)
@@ -93,7 +93,7 @@ Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or 
 
 <a id="interface-Chats"></a>
 
-**`Chats`** · `src/backend/routes/workbench.py:320` · constant · ×0 files · ×0 uses
+**`Chats`** · `src/backend/routes/workbench.py:322` · constant · ×0 files · ×0 uses
 
 ```python
 Chats
@@ -101,7 +101,7 @@ Chats
 
 <a id="interface-FilePath"></a>
 
-**`FilePath`** · `src/backend/routes/workbench.py:64-67` · class · ×0 files · ×0 uses
+**`FilePath`** · `src/backend/routes/workbench.py:66-69` · class · ×0 files · ×0 uses
 
 ```python
 class FilePath(BaseModel)
@@ -111,7 +111,7 @@ A project document key (`project/<slug>/document/<name>`) or an absolute disk pa
 
 <a id="interface-NewDocument"></a>
 
-**`NewDocument`** · `src/backend/routes/workbench.py:77-82` · class · ×0 files · ×0 uses
+**`NewDocument`** · `src/backend/routes/workbench.py:79-84` · class · ×0 files · ×0 uses
 
 ```python
 class NewDocument(BaseModel)
@@ -121,7 +121,7 @@ The document `name` of project `slug`, a LaTeX presentation of the template set 
 
 <a id="interface-PreparedFile"></a>
 
-**`PreparedFile`** · `src/backend/routes/workbench.py:70-74` · class · ×0 files · ×0 uses
+**`PreparedFile`** · `src/backend/routes/workbench.py:72-76` · class · ×0 files · ×0 uses
 
 ```python
 class PreparedFile(BaseModel)
@@ -131,7 +131,7 @@ The file on disk and its kind.
 
 <a id="interface-PromotedFolder"></a>
 
-**`PromotedFolder`** · `src/backend/routes/workbench.py:92-93` · class · ×0 files · ×0 uses
+**`PromotedFolder`** · `src/backend/routes/workbench.py:94-95` · class · ×0 files · ×0 uses
 
 ```python
 class PromotedFolder(BaseModel)
@@ -139,7 +139,7 @@ class PromotedFolder(BaseModel)
 
 <a id="interface-Promotion"></a>
 
-**`Promotion`** · `src/backend/routes/workbench.py:85-89` · class · ×0 files · ×0 uses
+**`Promotion`** · `src/backend/routes/workbench.py:87-91` · class · ×0 files · ×0 uses
 
 ```python
 class Promotion(BaseModel)
@@ -149,7 +149,7 @@ The LaTeX file `path` of project `slug` becomes a project folder.
 
 <a id="interface-StoredImage"></a>
 
-**`StoredImage`** · `src/backend/routes/workbench.py:96-103` · class · ×0 files · ×0 uses
+**`StoredImage`** · `src/backend/routes/workbench.py:98-105` · class · ×0 files · ×0 uses
 
 ```python
 class StoredImage(BaseModel)
@@ -160,7 +160,7 @@ and the text that references it from the file it was pasted into.
 
 <a id="interface-ThreadNotice"></a>
 
-**`ThreadNotice`** · `src/backend/routes/workbench.py:106-110` · class · ×0 files · ×0 uses
+**`ThreadNotice`** · `src/backend/routes/workbench.py:108-112` · class · ×0 files · ×0 uses
 
 ```python
 class ThreadNotice(BaseModel)
@@ -170,7 +170,7 @@ The thread `thread_id` of the absolute file `path` was told where the file is no
 
 <a id="interface-get_chats"></a>
 
-**`get_chats`** · `src/backend/routes/workbench.py:342-346` · function · ×0 files · ×0 uses
+**`get_chats`** · `src/backend/routes/workbench.py:344-348` · function · ×0 files · ×0 uses
 
 ```python
 async def get_chats(path: str, chats: Chats) -> ChatList
@@ -181,7 +181,7 @@ user owns and the engine still has, linked Pi sessions as their imported threads
 
 <a id="interface-get_document_chats"></a>
 
-**`get_document_chats`** · `src/backend/routes/workbench.py:309-317` · function · ×0 files · ×0 uses
+**`get_document_chats`** · `src/backend/routes/workbench.py:311-319` · function · ×0 files · ×0 uses
 
 ```python
 def get_document_chats(
@@ -196,7 +196,7 @@ def get_document_chats(
 
 <a id="interface-post_chat"></a>
 
-**`post_chat`** · `src/backend/routes/workbench.py:324-338` · function · ×0 files · ×0 uses
+**`post_chat`** · `src/backend/routes/workbench.py:326-340` · function · ×0 files · ×0 uses
 
 ```python
 async def post_chat(body: ChatTarget, chats: Chats) -> OpenedChat
@@ -216,7 +216,7 @@ Open the chat of `path` and make its thread the file's active one (`ChatTarget`)
 
 <a id="interface-post_chat_informed"></a>
 
-**`post_chat_informed`** · `src/backend/routes/workbench.py:350-353` · function · ×0 files · ×0 uses
+**`post_chat_informed`** · `src/backend/routes/workbench.py:352-355` · function · ×0 files · ×0 uses
 
 ```python
 def post_chat_informed(body: ThreadNotice, chats: Chats) -> LinkedSession
@@ -226,7 +226,7 @@ The thread `thread_id` knows where the file `path` is now, so its messages stop 
 
 <a id="interface-post_create"></a>
 
-**`post_create`** · `src/backend/routes/workbench.py:189-221` · function · ×0 files · ×0 uses
+**`post_create`** · `src/backend/routes/workbench.py:191-223` · function · ×0 files · ×0 uses
 
 ```python
 def post_create(body: NewDocument, store: ProjectStore = Depends(get_project_store)) -> FilePath
@@ -242,7 +242,7 @@ Create the document `name` of project `slug` in its workbench folder and list it
 
 <a id="interface-post_image"></a>
 
-**`post_image`** · `src/backend/routes/workbench.py:249-284` · function · ×0 files · ×0 uses
+**`post_image`** · `src/backend/routes/workbench.py:251-286` · function · ×0 files · ×0 uses
 
 ```python
 def post_image(
@@ -262,7 +262,7 @@ Store the PNG `file` pasted into the workbench file `path` as `imgs/img-<YYYYMMD
 
 <a id="interface-post_prepare"></a>
 
-**`post_prepare`** · `src/backend/routes/workbench.py:141-185` · function · ×0 files · ×0 uses
+**`post_prepare`** · `src/backend/routes/workbench.py:143-187` · function · ×0 files · ×0 uses
 
 ```python
 def post_prepare(
@@ -284,7 +284,7 @@ The disk file to open for `path`: an absolute file resolved in place, a stored p
 
 <a id="interface-post_promote"></a>
 
-**`post_promote`** · `src/backend/routes/workbench.py:225-245` · function · ×0 files · ×0 uses
+**`post_promote`** · `src/backend/routes/workbench.py:227-247` · function · ×0 files · ×0 uses
 
 ```python
 def post_promote(body: Promotion, store: ProjectStore = Depends(get_project_store)) -> PromotedFolder
@@ -298,7 +298,7 @@ There is no way back.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/workbench.py:55` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/workbench.py:57` · constant · ×0 files · ×0 uses
 
 ```python
 router

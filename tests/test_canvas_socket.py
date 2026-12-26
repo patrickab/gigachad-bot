@@ -11,10 +11,11 @@ from backend.routes.canvases import router
 from backend.routes.deps import get_user_scope
 from backend.sync import ChangeBroker
 from backend.websocket_origin import POLICY_VIOLATION, KnownHostMiddleware
-from lib.canvas_store import CanvasMutation, CanvasMutationStore
-from lib.changes import UserScope
-from tests.conftest import create_user
+from lib.content.canvas_store import CanvasMutation, CanvasMutationStore
+from lib.storage.changes import UserScope
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

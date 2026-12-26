@@ -26,6 +26,8 @@ export interface Attachment {
   parsedMd?: string
   /** The PDF has no `parsedMd` because its extraction failed. True only as of the attach call that answered it. */
   extractionFailed?: boolean
+  /** What the user can do about a failed extraction, when its cause is not the PDF. */
+  extractionAdvice?: string | null
   /** A PDF the user chose not to extract: it is never parsed and the model gets no text of it. */
   noExtract?: boolean
   active: boolean

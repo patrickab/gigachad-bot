@@ -28,9 +28,10 @@ from backend.routes.deps import (
     get_prompt_store,
 )
 from backend.server import widen_default_executor
-import lib.extract_queue as extract_queue
-from lib.model_provider_store import DEFAULT_MODEL_DEFAULTS
+import lib.content.extract_queue as extract_queue
+from lib.model_access.model_provider_store import DEFAULT_MODEL_DEFAULTS
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 # Long enough to notice a stalled loop, short enough that a regression fails fast.
 _BLOCK_SECONDS = 2

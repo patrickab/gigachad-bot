@@ -22,10 +22,11 @@ from backend.routes.share_links import (
     submit_shared_mutations,
 )
 from backend.sync import ChangeBroker
-from lib.canvas_store import CanvasMutation, CanvasMutationStore
-from lib.changes import UserScope
-from lib.share_links import ShareLinks
-from tests.conftest import create_user
+from lib.content.canvas_store import CanvasMutation, CanvasMutationStore
+from lib.content.share_links import ShareLinks
+from lib.storage.changes import UserScope
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

@@ -5,7 +5,7 @@
  *   `SIDE_QUESTION_PREFIX` (so history the fork inherited never counts as one), each answered by the assistant text
  *   up to the next user item
  * - The mark opens the item or follows a blank line: the backend may lead a message with notes on where the agent works
- *   (`src/lib/thread_sends.py`), which the panel leaves out
+ *   (`src/lib/threads/thread_sends.py`), which the panel leaves out
  */
 import type { ThreadSummary, Transcript } from "@/lib/client"
 

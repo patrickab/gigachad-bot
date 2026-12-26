@@ -1,6 +1,6 @@
 """Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route.
 
-- `streaming_response` relays an upstream answer unbuffered, hop-by-hop fields dropped (`lib.upstream.forwardable_headers`)
+- `streaming_response` relays an upstream answer unbuffered, hop-by-hop fields dropped (`lib.foundation.upstream.forwardable_headers`)
 - `METHODS` is the gate's route methods, `LOGIN_HEADER` the login Tailscale Serve vouches for
 - `relay_websocket` joins a browser WebSocket to an upstream one the caller opened
 """
@@ -17,7 +17,7 @@ from starlette.websockets import WebSocket, WebSocketDisconnect, WebSocketState
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
-from lib.upstream import forwardable_headers
+from lib.foundation.upstream import forwardable_headers
 
 LOGIN_HEADER = "tailscale-user-login"
 METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]

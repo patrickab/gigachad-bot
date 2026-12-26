@@ -37,13 +37,13 @@ Facts:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/routes/schemas.py`](schemas.py.md)
-- [`src/lib/architecture_workspace.py`](../../lib/architecture_workspace.py.md)
-- [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
-- [`src/lib/data_store.py`](../../lib/data_store.py.md)
-- [`src/lib/document_library.py`](../../lib/document_library.py.md)
-- [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
-- [`src/lib/mime.py`](../../lib/mime.py.md)
-- [`src/lib/references.py`](../../lib/references.py.md)
+- [`src/lib/content/architecture_workspace.py`](../../lib/content/architecture_workspace.py.md)
+- [`src/lib/content/document_library.py`](../../lib/content/document_library.py.md)
+- [`src/lib/content/references.py`](../../lib/content/references.py.md)
+- [`src/lib/foundation/mime.py`](../../lib/foundation/mime.py.md)
+- [`src/lib/host_files/file_roots.py`](../../lib/host_files/file_roots.py.md)
+- [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
+- [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)
 
 ## Imported by
 

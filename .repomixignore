@@ -2,6 +2,7 @@
 
 # Lockfiles: versions pinned for installs, read on demand only
 uv.lock
+bun.lock
 **/package-lock.json
 
 # Generated context docs, packing them would summarize the summary

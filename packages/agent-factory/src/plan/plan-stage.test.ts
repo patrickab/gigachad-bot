@@ -2,7 +2,7 @@
  * The wave runner's plan stage (`plan-stage.ts`), run by `runWave` over real git repos, its agents played by
  * `in-process-agents-test-kit.ts`.
  */
-import { afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, type Mock } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { loadDefaults } from "../base/settings.ts";
 import { basename, join } from "node:path";
@@ -20,7 +20,11 @@ import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-s
 import { runWave } from "../wave/wave-runner.ts";
 import { caseDir, commit, eachWave, getWave, useWaveFixture, WAVE } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
+useInProcessAgents();
+useInProcessRunners();
 const test = useWaveFixture();
 
 describe("the wave runner", () => {
@@ -51,10 +55,12 @@ describe("the wave runner", () => {
 
 describe("landFinishedPlan and the plan's minor findings", () => {
   // The approval declares its waves without their runners: each would start an orchestrator no test here looks at.
+  let pokes: Mock<typeof waveStore.pokeWaveRunner>;
   beforeEach(() => {
-    spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
+    pokes = spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
   });
-  afterEach(() => mock.restore());
+  // Not `mock.restore()`: it would also take the runner kit's stand-ins away while their runners still work.
+  afterEach(() => pokes.mockRestore());
 
   const minor = (waveId: string, text: string): Point => ({ id: text, kind: "minor", state: "open", text, file: "a.ts", line: 1, waveId, wave: "p/specification-1", task: "a", why: null });
 

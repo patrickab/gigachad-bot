@@ -41,10 +41,10 @@ Facts:
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
-- [`src/lib/genai_host.py`](../../lib/genai_host.py.md)
-- [`src/lib/pty_process.py`](../../lib/pty_process.py.md)
-- [`src/lib/thread_owners.py`](../../lib/thread_owners.py.md)
-- [`src/lib/upstream.py`](../../lib/upstream.py.md)
+- [`src/lib/foundation/upstream.py`](../../lib/foundation/upstream.py.md)
+- [`src/lib/host_programs/pty_process.py`](../../lib/host_programs/pty_process.py.md)
+- [`src/lib/model_access/genai_host.py`](../../lib/model_access/genai_host.py.md)
+- [`src/lib/threads/thread_owners.py`](../../lib/threads/thread_owners.py.md)
 
 ## Imported by
 

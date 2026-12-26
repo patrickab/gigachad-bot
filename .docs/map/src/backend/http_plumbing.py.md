@@ -39,7 +39,7 @@ Facts:
 
 ## Imports
 
-- [`src/lib/completions.py`](../lib/completions.py.md)
+- [`src/lib/model_access/completions.py`](../lib/model_access/completions.py.md)
 
 ## Imported by
 

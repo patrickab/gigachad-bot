@@ -36,8 +36,8 @@ Facts:
 
 - [`src/backend/websocket_origin.py`](websocket_origin.py.md)
 - [`src/config.py`](../config.py.md)
-- [`src/lib/identity_store.py`](../lib/identity_store.py.md)
-- [`src/lib/postgres_pool.py`](../lib/postgres_pool.py.md)
+- [`src/lib/storage/identity_store.py`](../lib/storage/identity_store.py.md)
+- [`src/lib/storage/postgres_pool.py`](../lib/storage/postgres_pool.py.md)
 
 ## Imported by
 

@@ -5,7 +5,7 @@
 - State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
   leaves running is stopped after it
 - The database tests need the test database (`POSTGRES_TEST_DATABASE_URL`), without one they skip; the routes find
-  the task on a fake `lib.factory_cli.factory_call`'s `tasks.get`
+  the task on a fake `lib.factory_client.factory_cli.factory_call`'s `tasks.get`
 - The owner's plans a preview is fed with are a small store in the test's folder, the real factory a script that records
   its calls
 """
@@ -35,14 +35,16 @@ import yaml
 
 from backend.identity import get_request_identity
 from backend.routes.factory_preview import router
-from lib import factory_cli, factory_preview, preview_plans, preview_runtime
-from lib.addresses import address, tailnet_port
-from lib.factory_preview import get_preview, start_preview
-from lib.factory_task_code import FactoryTaskRef
-from lib.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
-from tests.conftest import git, is_running, requires_proc, still_running
+from lib.factory_client import factory_cli
+from lib.factory_client.factory_task_code import FactoryTaskRef
+from lib.foundation.addresses import address, tailnet_port
+from lib.previews import factory_preview, preview_plans, preview_runtime
+from lib.previews.factory_preview import get_preview, start_preview
+from lib.previews.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
+from tests.support.database import database_url_fixture  # noqa: F401
+from tests.support.git import git
+from tests.support.processes import file_server, is_running, requires_proc, still_running
 from tests.support.routes import request_identity, route_client
-from tests.test_app_slots import file_server
 
 pytestmark = requires_proc
 
@@ -208,6 +210,15 @@ def test_the_processes_name_the_configs_environment_as_their_own_to_the_factory(
     start_preview(task)
 
     assert _log(task.id) == "DATA,STORE\n"
+
+
+def test_the_processes_are_told_the_main_checkout(tmp_path):
+    """Their own code is an export without `.git`, so git cannot tell them."""
+    task = _task(tmp_path, _shell('echo "$GIGACHAD_MAIN_CHECKOUT"; exec sleep 30'))
+
+    start_preview(task)
+
+    assert _log(task.id) == f"{task.repo}\n"
 
 
 def test_the_processes_get_the_configs_environment_and_none_of_the_backends(tmp_path, monkeypatch):
@@ -622,7 +633,10 @@ def _reviewed_task(
 
 
 def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[int, str, str]:
-    """Exit code, stdout and stderr of `python -m lib.factory_preview <command>` run as factory/preview.sh runs it, polling faster."""
+    """Exit code, stdout and stderr of `python -m lib.previews.factory_preview <command>`, run like factory/preview.sh does.
+
+    Polls faster than the script.
+    """
     monkeypatch.setattr(factory_preview, "REVIEW_POLL_SECONDS", 0.05)
     monkeypatch.chdir(task.repo)
     monkeypatch.setenv("FACTORY_TASK_ID", task.id)

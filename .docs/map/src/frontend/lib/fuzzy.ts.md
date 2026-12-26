@@ -30,13 +30,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rankByScore`](#interface-rankByScore) | function | ×4 | ×4 | The `items` `score` matches, best first. | `src/frontend/lib/fuzzy.ts:39-45` |
-| [`fuzzyPathScore`](#interface-fuzzyPathScore) | function | ×3 | ×3 | Score of `path` for `query`: a match in `name`, its last segment by default, outranks the same match spread over the… | `src/frontend/lib/fuzzy.ts:32-36` |
-| [`fuzzyScore`](#interface-fuzzyScore) | function | ×2 | ×2 | Subsequence fuzzy scorer shared by the file pickers; `src/lib/file_search.py` ranks the same way on the host. Returns… | `src/frontend/lib/fuzzy.ts:9-29` |
+| [`rankByScore`](#interface-rankByScore) | function | ×4 | ×4 | The `items` `score` matches, best first. | `src/frontend/lib/fuzzy.ts:44-50` |
+| [`fuzzyPathScore`](#interface-fuzzyPathScore) | function | ×3 | ×3 | Score of `path` for `query`: a match in `name`, its last segment by default, outranks the same match spread over the… | `src/frontend/lib/fuzzy.ts:37-41` |
+| [`fuzzyScore`](#interface-fuzzyScore) | function | ×2 | ×2 | Subsequence fuzzy scorer shared by the file pickers; `src/lib/host_files/file_search.py` ranks the same way on the… | `src/frontend/lib/fuzzy.ts:14-34` |
 
 <a id="interface-rankByScore"></a>
 
-**`rankByScore`** · `src/frontend/lib/fuzzy.ts:39-45` · function · ×4 files · ×4 uses
+**`rankByScore`** · `src/frontend/lib/fuzzy.ts:44-50` · function · ×4 files · ×4 uses
 
 ```ts
 export function rankByScore<T>(items: readonly T[], score: (item: T) => number | null): T[]
@@ -46,7 +46,7 @@ The `items` `score` matches, best first.
 
 <a id="interface-fuzzyPathScore"></a>
 
-**`fuzzyPathScore`** · `src/frontend/lib/fuzzy.ts:32-36` · function · ×3 files · ×3 uses
+**`fuzzyPathScore`** · `src/frontend/lib/fuzzy.ts:37-41` · function · ×3 files · ×3 uses
 
 ```ts
 export function fuzzyPathScore(path: string, query: string, name: string = baseName(path)): number | null
@@ -56,13 +56,13 @@ Score of `path` for `query`: a match in `name`, its last segment by default, out
 
 <a id="interface-fuzzyScore"></a>
 
-**`fuzzyScore`** · `src/frontend/lib/fuzzy.ts:9-29` · function · ×2 files · ×2 uses
+**`fuzzyScore`** · `src/frontend/lib/fuzzy.ts:14-34` · function · ×2 files · ×2 uses
 
 ```ts
 export function fuzzyScore(text: string, query: string): number | null
 ```
 
-Subsequence fuzzy scorer shared by the file pickers; `src/lib/file_search.py` ranks the same way on the host. Returns `null` when the
+Subsequence fuzzy scorer shared by the file pickers; `src/lib/host_files/file_search.py` ranks the same way on the host. Returns `null` when the
 query is not a subsequence of the text; higher scores rank better. Adjacent
 matches and word-boundary hits (after `/`, space, `-`, `_`) are rewarded, and
 longer texts are mildly penalised so tighter matches float to the top.

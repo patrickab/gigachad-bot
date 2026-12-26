@@ -1,0 +1,243 @@
+# `src/lib/model_access`
+
+The backend's access to language models: model calls, the model catalogue, stored prompts and usage figures.
+
+Backend routes and other modules of the app reach models through this package, so that provider settings, prompts and usage have one home. Completions go to genai-host, the companion service that runs model calls, whose client also lives here and serves the code that drives agent threads.
+
+## Parent
+
+- [`src/lib/`](../lib.md)
+
+## Contents
+
+| Name                                                                 | Description |
+| -------------------------------------------------------------------- | --- |
+| [`__init__.py`](model_access/__init__.py.md)                         | ? |
+| [`completions.py`](model_access/completions.py.md)                   | Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes. |
+| [`genai_host.py`](model_access/genai_host.py.md)                     | Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool… |
+| [`model_provider_store.py`](model_access/model_provider_store.py.md) | User-managed model providers, each a selector prefix and its model names. |
+| [`ollama_models.py`](model_access/ollama_models.py.md)               | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
+| [`pi_models.py`](model_access/pi_models.py.md)                       | Pi as a model source: chats reach Pi's logins through genai-host's completion gateway. |
+| [`pi_models_json.py`](model_access/pi_models_json.py.md)             | Safely edits the provider list in Pi's model configuration file, `models.json` |
+| [`pi_session_files.py`](model_access/pi_session_files.py.md)         | Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript). |
+| [`prompt_store.py`](model_access/prompt_store.py.md)                 | Prompt store backed by the database-native ``prompt`` namespace. |
+| [`provider_usage.py`](model_access/provider_usage.py.md)             | Subscription quota usage of Pi's logins, read from genai-host's `/usage`. |
+| [`pyproject.toml`](model_access/pyproject.toml.md)                   | ? |
+| [`reasoning_levels.py`](model_access/reasoning_levels.py.md)         | Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`. |
+| [`usage_report.py`](model_access/usage_report.py.md)                 | Token and cost usage across every harness's session files, for the usage dashboard. |
+
+## Imports from
+
+- [`src/`](../../src.md)
+- [`src/lib/foundation/`](foundation.md)
+- [`src/lib/storage/`](storage.md)
+
+## Imported by
+
+- [`src/backend/`](../backend.md)
+- [`src/backend/routes/`](../backend/routes.md)
+- [`src/lib/assistant/`](assistant.md)
+- [`src/lib/machine_sync/`](machine_sync.md)
+- [`src/lib/threads/`](threads.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ContractModel`](model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×82 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:89-92` |
+| [`ModelProviderStore`](model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
+| [`PromptStore`](model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
+| [`DEFAULT_MODEL_DEFAULTS`](model_access/model_provider_store.py.md#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:30` |
+| [`DEFAULT_PROVIDERS`](model_access/model_provider_store.py.md#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
+| [`MODEL_DEFAULTS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_DEFAULTS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:17` |
+| [`MODEL_PROVIDERS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_PROVIDERS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:16` |
+| [`MODEL_TAB_ORDER_FILE`](model_access/model_provider_store.py.md#interface-MODEL_TAB_ORDER_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:18` |
+| [`PromptNameConflict`](model_access/prompt_store.py.md#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/model_access/prompt_store.py:73-74` |
+| [`SessionFacts`](model_access/pi_session_files.py.md#interface-SessionFacts) | class | ×1 | ×1 | What a session file's entries say about the session as a whole; None where no entry says it. | `src/lib/model_access/pi_session_files.py:77-87` |
+| [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:61-73` |
+| [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:57` |
+| [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:104-106` |
+| [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:190` |
+| [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:34-35` |
+| [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI. | `src/lib/model_access/completions.py:168-187` |
+| [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:126-129` |
+| [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:195-204` |
+| [`is_valid_document`](model_access/model_provider_store.py.md#interface-is_valid_document) | function | ×1 | ×1 | Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it. | `src/lib/model_access/model_provider_store.py:147-161` |
+| [`provider_usage`](model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:132-171` |
+| [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_access/model_provider_store.py:44-48` |
+| [`seed_prompts`](model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
+
+**`ContractModel`** · `src/lib/model_access/genai_host.py:89-92` · class · ×4 files · ×82 uses
+
+```python
+class ContractModel(BaseModel)
+```
+
+genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
+
+**`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:164-247` · class · ×4 files · ×7 uses
+
+```python
+class ModelProviderStore
+```
+
+Persists the editable provider catalog, defaults and tab order in the ``model`` namespace.
+
+**`PromptStore`** · `src/lib/model_access/prompt_store.py:77-183` · class · ×2 files · ×3 uses
+
+```python
+class PromptStore
+```
+
+Reads, resolves, and manages stored prompt definitions. The library is read on first use.
+
+**`DEFAULT_MODEL_DEFAULTS`** · `src/lib/model_access/model_provider_store.py:30` · constant · ×1 files · ×1 uses
+
+```python
+DEFAULT_MODEL_DEFAULTS
+```
+
+**`DEFAULT_PROVIDERS`** · `src/lib/model_access/model_provider_store.py:23-27` · constant · ×1 files · ×1 uses
+
+```python
+DEFAULT_PROVIDERS
+```
+
+**`MODEL_DEFAULTS_FILE`** · `src/lib/model_access/model_provider_store.py:17` · constant · ×1 files · ×1 uses
+
+```python
+MODEL_DEFAULTS_FILE
+```
+
+**`MODEL_PROVIDERS_FILE`** · `src/lib/model_access/model_provider_store.py:16` · constant · ×1 files · ×1 uses
+
+```python
+MODEL_PROVIDERS_FILE
+```
+
+**`MODEL_TAB_ORDER_FILE`** · `src/lib/model_access/model_provider_store.py:18` · constant · ×1 files · ×1 uses
+
+```python
+MODEL_TAB_ORDER_FILE
+```
+
+**`PromptNameConflict`** · `src/lib/model_access/prompt_store.py:73-74` · class · ×1 files · ×1 uses
+
+```python
+class PromptNameConflict(Exception)
+```
+
+Another prompt already has the slug of the new one.
+
+**`SessionFacts`** · `src/lib/model_access/pi_session_files.py:77-87` · class · ×1 files · ×1 uses
+
+```python
+class SessionFacts
+```
+
+What a session file's entries say about the session as a whole; None where no entry says it.
+
+`name` is Pi's last `session_info` name, `model` the last model change as `provider/id`, `thinking` the last
+thinking level and `updated_at` the last entry's timestamp.
+
+**`SessionHeader`** · `src/lib/model_access/pi_session_files.py:61-73` · class · ×1 files · ×1 uses
+
+```python
+class SessionHeader
+```
+
+A session file's header line; `title` only where OMP stores one.
+
+`imported_from` is set on an engine's own copy of an imported session (it names the original there): that copy is
+a thread's file, never a session of the user's.
+
+**`SessionSource`** · `src/lib/model_access/pi_session_files.py:57` · constant · ×1 files · ×1 uses
+
+```python
+SessionSource
+```
+
+**`SessionTranscript`** · `src/lib/model_access/pi_session_files.py:104-106` · class · ×1 files · ×3 uses
+
+```python
+class SessionTranscript
+```
+
+**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:190` · constant · ×1 files · ×1 uses
+
+```python
+THUMBNAIL_MIME
+```
+
+**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:34-35` · class · ×1 files · ×1 uses
+
+```python
+class UsageUnavailable(RuntimeError)
+```
+
+genai-host did not answer, or answered something unreadable, and no provider has a recent report.
+
+**`downscale_img`** · `src/lib/model_access/completions.py:168-187` · function · ×1 files · ×1 uses
+
+```python
+def downscale_img(img: bytes | str, max_tokens: int) -> str
+```
+
+Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI.
+
+**`forget_report`** · `src/lib/model_access/provider_usage.py:126-129` · function · ×1 files · ×1 uses
+
+```python
+def forget_report(provider: str) -> None
+```
+
+Drop the last good report of *provider*: it belongs to another account now.
+
+**`image_thumbnail`** · `src/lib/model_access/completions.py:195-204` · function · ×1 files · ×1 uses
+
+```python
+def image_thumbnail(content: bytes) -> bytes | None
+```
+
+*content* as a small WebP, None when it is no image Pillow reads or is smaller as it is.
+
+**`is_valid_document`** · `src/lib/model_access/model_provider_store.py:147-161` · function · ×1 files · ×1 uses
+
+```python
+def is_valid_document(filename: str, text: str) -> bool
+```
+
+Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it.
+
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:132-171` · function · ×1 files · ×1 uses
+
+```python
+def provider_usage(refresh: bool = False) -> dict[str, Any]
+```
+
+Usage per provider, the shape the route returns as is.
+
+`{"generated_at", "reports": [{"provider", "account", "no_limits", "windows": [window]}]}`,
+a window being `{"id", "percent", "resets_in_minutes"}`; a provider whose quota could not be read
+additionally carries `"unavailable": true`, with `no_limits` false and no windows, after its last good report
+has stood in for an hour.
+
+**`providers_for_ui`** · `src/lib/model_access/model_provider_store.py:44-48` · function · ×1 files · ×1 uses
+
+```python
+def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]
+```
+
+The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set.
+
+**`seed_prompts`** · `src/lib/model_access/prompt_store.py:54-70` · function · ×1 files · ×1 uses
+
+```python
+def seed_prompts(store: DataStore) -> None
+```
+
+Initialize editable prompts once from the shipped defaults.
+
+An existing collection is authoritative, including deleted prompts. Defaults
+remain source assets; all subsequent editor writes go to persistent storage.
+The files appear at once: `lib.machine_sync.settings_sync` takes one missing from the collection for a deleted one.

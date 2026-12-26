@@ -67,7 +67,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callAction`](#interface-callAction) | function | ×6 | ×9 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:131` |
+| [`callAction`](#interface-callAction) | function | ×6 | ×10 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/namespaces.ts:131` |
 | [`ActionName`](#interface-ActionName) | type | ×4 | ×9 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:69` |
 | [`ACTIONS`](#interface-ACTIONS) | constant | ×3 | ×12 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:77-85` |
 | [`ActionResult`](#interface-ActionResult) | type | ×3 | ×3 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:74` |
@@ -77,7 +77,7 @@ Facts:
 
 <a id="interface-callAction"></a>
 
-**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:131` · function · ×6 files · ×9 uses
+**`callAction`** · `packages/agent-factory/src/actions/namespaces.ts:131` · function · ×6 files · ×10 uses
 
 ```ts
 export async function callAction<N extends ActionName>(name: N, params?: unknown, options?: CallOptions): Promise<ActionResult<N>>

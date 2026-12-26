@@ -39,7 +39,7 @@ A caller passes its rows as data with optional callbacks; an action without a ca
 
 - [`src/frontend/features/editor/architecture/`](../../features/editor/architecture.md)
 - [`src/frontend/features/editor/diff/`](../../features/editor/diff.md)
-- [`src/frontend/features/factory-panel/`](../../features/factory-panel.md)
+- [`src/frontend/features/factory/panel/`](../../features/factory/panel.md)
 - [`src/frontend/features/navigation/`](../../features/navigation.md)
 - [`src/frontend/features/pi/`](../../features/pi.md)
 

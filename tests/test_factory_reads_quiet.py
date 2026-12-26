@@ -1,6 +1,6 @@
 """Reading the factory's state causes no change notice, else every open page would answer its own reads with more reads.
 
-The real `factory` CLI reads seeded records in a temporary home while `lib.factory_changes` watches them.
+The real `factory` CLI reads seeded records in a temporary home while `lib.factory_client.factory_changes` watches them.
 """
 
 import asyncio
@@ -12,8 +12,8 @@ import subprocess
 
 import pytest
 
-from lib.factory_changes import FactoryChanges
-from tests.conftest import git
+from lib.factory_client.factory_changes import FactoryChanges
+from tests.support.git import git
 from tests.test_factory_changes import WINDOW_SECONDS, Notices, write_as_one_event
 
 FACTORY_PACKAGE = Path(__file__).resolve().parents[1] / "packages" / "agent-factory"

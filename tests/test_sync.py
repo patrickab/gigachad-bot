@@ -12,9 +12,9 @@ from backend import sync
 from backend.identity import RequestIdentity
 from backend.routes.sync import stream_changes
 from backend.sync import CHANNEL, QUEUE_MAXSIZE, ChangeBroker
-from lib.changes import UserScope, head_cursor, latest_changes
-from lib.db_schema import SCHEMA_DIRECTORY
-from tests.conftest import create_device, create_user
+from lib.storage.changes import UserScope, head_cursor, latest_changes
+from lib.storage.db_schema import SCHEMA_DIRECTORY
+from tests.support.database import clean_database_fixture, create_device, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

@@ -1537,7 +1537,7 @@ export interface paths {
         put?: never;
         /**
          * Post Logins
-         * @description Answer another host of the owner with the logins this one has newer (`lib.login_sync`). Holds secrets.
+         * @description Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
          */
         post: operations["post_logins_api_machines_logins_post"];
         delete?: never;
@@ -2659,7 +2659,7 @@ export interface paths {
         };
         /**
          * Get Usage Report
-         * @description Tokens and cost of every harness's sessions on every host of the network, for the usage dashboard (`lib.usage_report`).
+         * @description Tokens and cost of all harness sessions on every host of the network, for the usage dashboard (`lib.model_access.usage_report`).
          *
          *     The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
          */
@@ -2681,7 +2681,7 @@ export interface paths {
         };
         /**
          * Get Usage Changes
-         * @description This host's usage records that another host of the user does not hold yet (`lib.usage_sync`).
+         * @description This host's usage records that another host of the user does not hold yet (`lib.machine_sync.usage_sync`).
          */
         get: operations["get_usage_changes_api_threads_usage_changes_get"];
         put?: never;
@@ -3572,7 +3572,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Review
-         * @description Start the review; its result reaches the agent and the merge follows by themselves (`lib.workspace_follow_ups`).
+         * @description Start the review; its result reaches the agent and the merge follows by themselves (`lib.threads.workspace_follow_ups`).
          */
         post: operations["post_workspace_review_api_internal_tools_threads__thread_id__workspace_review_post"];
         delete?: never;
@@ -4194,6 +4194,8 @@ export interface components {
              * @default false
              */
             extractionFailed: boolean;
+            /** Extractionadvice */
+            extractionAdvice?: string | null;
         };
         /**
          * BackendConfig
@@ -4331,7 +4333,7 @@ export interface components {
         };
         /**
          * CanvasDocument
-         * @description The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
+         * @description The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
          */
         CanvasDocument: {
             /**

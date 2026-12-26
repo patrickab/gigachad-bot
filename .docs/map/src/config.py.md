@@ -31,34 +31,35 @@ Facts:
 - [`src/backend/server.py`](backend/server.py.md)
 - [`src/backend/ui.py`](backend/ui.py.md)
 - [`src/backend/websocket_origin.py`](backend/websocket_origin.py.md)
-- [`src/lib/attachment_materialize.py`](lib/attachment_materialize.py.md)
-- [`src/lib/database_copy.py`](lib/database_copy.py.md)
-- [`src/lib/document_library.py`](lib/document_library.py.md)
-- [`src/lib/document_service.py`](lib/document_service.py.md)
-- [`src/lib/factory_changes.py`](lib/factory_changes.py.md)
-- [`src/lib/factory_sessions.py`](lib/factory_sessions.py.md)
-- [`src/lib/file_lock.py`](lib/file_lock.py.md)
-- [`src/lib/genai_host.py`](lib/genai_host.py.md)
-- [`src/lib/host_access.py`](lib/host_access.py.md)
-- [`src/lib/latex_templates.py`](lib/latex_templates.py.md)
-- [`src/lib/login_sync.py`](lib/login_sync.py.md)
-- [`src/lib/mineru.py`](lib/mineru.py.md)
-- [`src/lib/model_provider_store.py`](lib/model_provider_store.py.md)
-- [`src/lib/ollama_models.py`](lib/ollama_models.py.md)
-- [`src/lib/own_threads.py`](lib/own_threads.py.md)
-- [`src/lib/pi_models_json.py`](lib/pi_models_json.py.md)
-- [`src/lib/pi_session_files.py`](lib/pi_session_files.py.md)
-- [`src/lib/preview_plans.py`](lib/preview_plans.py.md)
-- [`src/lib/preview_runtime.py`](lib/preview_runtime.py.md)
-- [`src/lib/project_rename.py`](lib/project_rename.py.md)
-- [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
-- [`src/lib/references.py`](lib/references.py.md)
-- [`src/lib/research.py`](lib/research.py.md)
-- [`src/lib/settings_sync.py`](lib/settings_sync.py.md)
-- [`src/lib/thread_owners.py`](lib/thread_owners.py.md)
-- [`src/lib/thread_workspaces.py`](lib/thread_workspaces.py.md)
-- [`src/lib/usage_report.py`](lib/usage_report.py.md)
-- [`src/lib/workbench/chats.py`](lib/workbench/chats.py.md)
+- [`src/lib/assistant/research.py`](lib/assistant/research.py.md)
+- [`src/lib/content/attachment_materialize.py`](lib/content/attachment_materialize.py.md)
+- [`src/lib/content/document_library.py`](lib/content/document_library.py.md)
+- [`src/lib/content/document_service.py`](lib/content/document_service.py.md)
+- [`src/lib/content/mineru.py`](lib/content/mineru.py.md)
+- [`src/lib/content/project_rename.py`](lib/content/project_rename.py.md)
+- [`src/lib/content/references.py`](lib/content/references.py.md)
+- [`src/lib/factory_client/factory_changes.py`](lib/factory_client/factory_changes.py.md)
+- [`src/lib/foundation/file_lock.py`](lib/foundation/file_lock.py.md)
+- [`src/lib/foundation/heavy_jobs.py`](lib/foundation/heavy_jobs.py.md)
+- [`src/lib/host_files/host_access.py`](lib/host_files/host_access.py.md)
+- [`src/lib/host_files/latex_templates.py`](lib/host_files/latex_templates.py.md)
+- [`src/lib/machine_sync/login_sync.py`](lib/machine_sync/login_sync.py.md)
+- [`src/lib/machine_sync/settings_sync.py`](lib/machine_sync/settings_sync.py.md)
+- [`src/lib/model_access/genai_host.py`](lib/model_access/genai_host.py.md)
+- [`src/lib/model_access/model_provider_store.py`](lib/model_access/model_provider_store.py.md)
+- [`src/lib/model_access/ollama_models.py`](lib/model_access/ollama_models.py.md)
+- [`src/lib/model_access/pi_models_json.py`](lib/model_access/pi_models_json.py.md)
+- [`src/lib/model_access/pi_session_files.py`](lib/model_access/pi_session_files.py.md)
+- [`src/lib/model_access/prompt_store.py`](lib/model_access/prompt_store.py.md)
+- [`src/lib/model_access/usage_report.py`](lib/model_access/usage_report.py.md)
+- [`src/lib/previews/preview_plans.py`](lib/previews/preview_plans.py.md)
+- [`src/lib/previews/preview_runtime.py`](lib/previews/preview_runtime.py.md)
+- [`src/lib/storage/database_copy.py`](lib/storage/database_copy.py.md)
+- [`src/lib/threads/factory_sessions.py`](lib/threads/factory_sessions.py.md)
+- [`src/lib/threads/own_threads.py`](lib/threads/own_threads.py.md)
+- [`src/lib/threads/thread_owners.py`](lib/threads/thread_owners.py.md)
+- [`src/lib/threads/thread_workspaces.py`](lib/threads/thread_workspaces.py.md)
+- [`src/lib/threads/workbench_chats.py`](lib/threads/workbench_chats.py.md)
 
 ## Interfaces
 
@@ -72,13 +73,13 @@ Facts:
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:88` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
+| [`is_production`](#interface-is_production) | function | ×2 | ×3 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:55` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:92` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:84` |
 | [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:86` |
 | [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:74-76` |
 | [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:58-60` |
-| [`is_production`](#interface-is_production) | function | ×1 | ×2 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:63-66` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:48-50` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:12` |
@@ -157,6 +158,16 @@ def is_development() -> bool
 
 Whether this process runs as a local development checkout.
 
+<a id="interface-is_production"></a>
+
+**`is_production`** · `src/config.py:38-40` · function · ×2 files · ×3 uses
+
+```python
+def is_production() -> bool
+```
+
+Whether this process runs as the production deployment.
+
 <a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
 
 **`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:55` · constant · ×1 files · ×1 uses
@@ -208,16 +219,6 @@ def is_preview() -> bool
 ```
 
 Whether this backend runs in a preview, beside the instance that owns the real state.
-
-<a id="interface-is_production"></a>
-
-**`is_production`** · `src/config.py:38-40` · function · ×1 files · ×2 uses
-
-```python
-def is_production() -> bool
-```
-
-Whether this process runs as the production deployment.
 
 <a id="interface-own_threads_file"></a>
 

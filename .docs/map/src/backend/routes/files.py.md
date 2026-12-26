@@ -27,10 +27,10 @@ Facts:
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/routes/schemas.py`](schemas.py.md)
-- [`src/lib/asset_store.py`](../../lib/asset_store.py.md)
-- [`src/lib/attachments.py`](../../lib/attachments.py.md)
-- [`src/lib/data_store.py`](../../lib/data_store.py.md)
-- [`src/lib/references.py`](../../lib/references.py.md)
+- [`src/lib/content/attachments.py`](../../lib/content/attachments.py.md)
+- [`src/lib/content/references.py`](../../lib/content/references.py.md)
+- [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
+- [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)
 
 ## Imported by
 

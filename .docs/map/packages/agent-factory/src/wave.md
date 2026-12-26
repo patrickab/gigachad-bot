@@ -193,6 +193,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`passedOnNoteIndex`](wave/wave-record.ts.md#interface-passedOnNoteIndex) | function | ×1 | ×1 | The index of the orchestrator's last note that passed on the question `task` asked at its state entry; -1 while none… | `packages/agent-factory/src/wave/wave-record.ts:535-538` |
 | [`pokeWaveRunner`](wave/wave-store.ts.md#interface-pokeWaveRunner) | function | ×1 | ×1 | Pokes the wave's runner and waits until a new one looked at the wave; one that cannot start or ends before that is… | `packages/agent-factory/src/wave/wave-store.ts:125-132` |
 | [`proofGate`](wave/wave-proof-gate.ts.md#interface-proofGate) | function | ×1 | ×1 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:24-33` |
+| [`proveAndWake`](wave/gates-prove-runner.ts.md#interface-proveAndWake) | function | ×1 | ×1 | Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops… | `packages/agent-factory/src/wave/gates-prove-runner.ts:19-30` |
 | [`queueMessage`](wave/wave-task-steps.ts.md#interface-queueMessage) | function | ×1 | ×1 | `tasks.message` to a wave's pending task: an `update` event holding the message with its sender line, which… | `packages/agent-factory/src/wave/wave-task-steps.ts:233-248` |
 | [`readContract`](wave/contracts.ts.md#interface-readContract) | function | ×1 | ×1 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:98-119` |
 | [`releaseStatus`](wave/release-promotion.ts.md#interface-releaseStatus) | function | ×1 | ×1 | The current release against master's head of the factory's repository `repo`. | `packages/agent-factory/src/wave/release-promotion.ts:89-113` |
@@ -974,6 +975,14 @@ export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promi
 ```
 
 Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed.
+
+**`proveAndWake`** · `packages/agent-factory/src/wave/gates-prove-runner.ts:19-30` · function · ×1 files · ×1 uses
+
+```ts
+export async function proveAndWake(id: string): Promise<void>
+```
+
+Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops nothing.
 
 **`queueMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:233-248` · function · ×1 files · ×1 uses
 

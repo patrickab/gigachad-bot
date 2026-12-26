@@ -57,11 +57,14 @@ install_workspace_deps
 
 # The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the Pi engine's
 # threads, so it reads them with the SDK of the Pi that writes them. Not saved: the manifest names no version. A failed fetch (offline) leaves the SDK that is installed.
+# Without bunfig.toml's release age: Pi updates itself on release day and pins its dependencies exactly, some of them days
+# old. The installed Pi runs those versions already. The flag covers version ranges too: one that bun.lock does not hold yet
+# resolves to the newest release, whatever its age. Install scripts stay off.
 pi_version="$("${GENAI_HOST_PI_BIN:-pi}" --version 2>/dev/null | awk 'END { print $NF }')" || pi_version=''
 sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$workspace_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"
 if [[ -n "$pi_version" && "$pi_version" != "$sdk_version" ]]; then
     printf 'Pi is %s, the Pi SDK %s: installing the SDK of %s\n' "$pi_version" "${sdk_version:-missing}" "$pi_version"
-    (cd -- "$genai_host_dir" && bun add --no-save --exact "@earendil-works/pi-coding-agent@$pi_version" "@earendil-works/pi-ai@$pi_version") \
+    (cd -- "$genai_host_dir" && bun add --no-save --exact --minimum-release-age=0 "@earendil-works/pi-coding-agent@$pi_version" "@earendil-works/pi-ai@$pi_version") \
         || printf 'The Pi SDK of %s could not be installed, genai-host runs with %s\n' "$pi_version" "${sdk_version:-none}" >&2
 fi
 

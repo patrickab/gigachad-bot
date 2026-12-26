@@ -16,7 +16,8 @@ Provides:
 Facts:
 - A proof stopped by a signal answers nothing, so nobody is woken
 - A failed poke is only logged
-- The wake-up logic is private to the module and runs only when the file is the process's entry
+- The process runs only when the file is its entry; the test kit of in-process runners calls the same work inside the test process
+- Its SIGTERM and SIGINT handlers stay until the waking ended, so a signal after the proof's end does not cut the pokes short; they are removed then, for a test process that goes on
 
 ## Directory
 
@@ -29,3 +30,23 @@ Facts:
 - [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`proveAndWake`](#interface-proveAndWake) | function | ×1 | ×1 | Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops… | `packages/agent-factory/src/wave/gates-prove-runner.ts:19-30` |
+
+<a id="interface-proveAndWake"></a>
+
+**`proveAndWake`** · `packages/agent-factory/src/wave/gates-prove-runner.ts:19-30` · function · ×1 files · ×1 uses
+
+```ts
+export async function proveAndWake(id: string): Promise<void>
+```
+
+Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops nothing.

@@ -229,7 +229,7 @@ function migrate(d: LegacyDoc): CanvasDocument {
 
 /**
  * Parse and migrate a saved canvas; blank text is a new, empty one.
- * Throws for anything else that is no version 1 canvas, like `canonical_snapshot` in `src/lib/canvas_store.py`: shown as empty, the next save would overwrite it.
+ * Throws for anything else that is no version 1 canvas, like `canonical_snapshot` in `src/lib/content/canvas_store.py`: shown as empty, the next save would overwrite it.
  */
 export function parseCanvasDoc(text: string): CanvasDocument {
   if (!text.trim()) return emptyCanvasDoc()

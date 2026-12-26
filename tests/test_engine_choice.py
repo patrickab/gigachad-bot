@@ -16,12 +16,13 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib import engine, factory_sessions, thread_owners
-from lib.thread_imports import ImportedThread
-from lib.thread_owners import ThreadOwners
-from tests.conftest import create_user
+from lib.threads import engine, factory_sessions, thread_owners
+from lib.threads.thread_imports import ImportedThread
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
 from tests.support.thread_imports import record_import
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from pathlib import Path

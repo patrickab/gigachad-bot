@@ -23,6 +23,7 @@ The check script runs its steps in a clean environment: with `--changed` or `--a
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
 | [`gates.sh`](factory/gates.sh.md)                       | The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory. |
+| [`import_packages.py`](factory/import_packages.py.md)   | The import-linter contract type `packages`: checks src/lib against the list of its packages in pyproject.toml. |
 | [`preview.sh`](factory/preview.sh.md)                   | Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings. |
 | [`preview_factory.py`](factory/preview_factory.py.md)   | The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only… |
 | [`preview_findings.ts`](factory/preview_findings.ts.md) | Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged… |

@@ -2,8 +2,7 @@
 skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, how
 it books cores, the test times a full run records, and that ty and the import rules refuse what they are there for.
 
-Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
-the TypeScript outside READ_TYPESCRIPT is emptied there: no test may expect an import in it.
+Runs in the copy of this working tree of tests/support/gates.py. Runs of named tests are in tests/test_gates_named_runs.py.
 """
 
 from collections.abc import Callable, Iterator
@@ -19,96 +18,27 @@ import time
 
 import pytest
 
-from tests.conftest import still_running
-from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.shell import REPOSITORY, fake_command
+from tests.support.gates import (
+    PYTEST_SAMPLE,
+    gates_result,
+    genai_host_samples_fixture,  # noqa: F401
+    git,
+    repository_copy_fixture,  # noqa: F401
+    run_events,
+    run_gates,
+    run_own_tests,
+    sample_package_fixture,  # noqa: F401
+    sample_tests,
+)
+from tests.support.processes import still_running
 
 STEPS = "lint|types|python|frontend|genai-host|packages|openapi|c4|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
-# The TypeScript whose imports a test here asks about. Parsing the rest would take most of this file's time.
-READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
-IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
-EMPTY_MODULE = "export {};\n"
 ANSWERS_COPY_CHECK = "scripts/sync-factory-answers.sh --check"
 BROAD_SUITE_FILES = 40
 RUN_START_SECONDS = 120
 CLEAN_UP_SECONDS = 30
-
-PYTEST_SAMPLE = "tests/test_skipping.py"
-SKIPPING_PYTEST = """
-import pytest
-
-@pytest.fixture
-def tool() -> None: pytest.skip("no tool")
-
-def test_runs() -> None: pass
-def test_first(tool) -> None: pass
-@pytest.mark.parametrize("case", ["a - b"])
-def test_second(tool, case) -> None: pass
-@pytest.mark.skipif(True, reason="no network")
-def test_third() -> None: pass
-"""
-
-
-def git(directory: Path, *arguments: str) -> str:
-    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
-    return subprocess.run(["git", *identity, *arguments], cwd=directory, text=True, capture_output=True, check=True).stdout
-
-
-@pytest.fixture(scope="module")
-def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    copy = tmp_path_factory.mktemp("gates") / "repository"
-    # No step reads the documentation, half of the repository's files.
-    listed_files = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":!.docs"]
-    for name in git(REPOSITORY, *listed_files).split("\0"):
-        source = REPOSITORY / name
-        if name and source.is_file():
-            (copy / name).parent.mkdir(parents=True, exist_ok=True)
-            if source.suffix in {".ts", ".tsx"} and not name.startswith(READ_TYPESCRIPT):
-                (copy / name).write_text(EMPTY_MODULE)
-            else:
-                shutil.copy(source, copy / name)
-    (copy / PYTEST_SAMPLE).write_text(SKIPPING_PYTEST)
-    git(copy, "init", "-q", "-b", "master")
-    git(copy, "add", "-A")
-    git(copy, "commit", "-q", "-m", "base")
-    (copy / "node_modules").symlink_to(REPOSITORY / "node_modules")
-    (copy / ".venv").symlink_to(sys.prefix)
-    return copy
-
-
-def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
-    """A finished run with an empty home and a Docker without images, so it starts no database.
-
-    The import graph's command is this repository's, as the copy's is emptied. It parses without workers: each costs more
-    CPU time to start than it saves here. The number of test workers is given: reading it from the machine file starts
-    another bun.
-    """
-    home = repository.parent / "home"
-    home.mkdir(exist_ok=True)
-    fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
-    bun = f"""
-        [[ $1 != {IMPORT_GRAPH_COMMAND} ]] || set -- {REPOSITORY}/"$@"
-        REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"
-    """
-    if not (home / "bun").exists():  # `recorded_runners` has one of its own
-        fake_command(home, "bun", bun)
-    environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "2", **variables})
-    command = ["bash", "factory/gates.sh", *arguments]
-    return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
-
-
-def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
-    """The output of a passing run."""
-    run = gates_result(repository, *arguments, **variables)
-    assert run.returncode == 0, run.stdout + run.stderr
-    return run.stdout
-
-
-def run_own_tests(repository: Path, changed_tests: list[str], **variables: str) -> subprocess.CompletedProcess[str]:
-    """A finished run as at the merge of a wave's task that changed *changed_tests*: it repeats what fails."""
-    changed_list = repository.parent / "changed"
-    changed_list.write_text("".join(f"{path}\n" for path in changed_tests))
-    return gates_result(repository, "--affected", FACTORY_OWN_TESTS="1", FACTORY_CHANGED=str(changed_list), **variables)
 
 
 def change_files(repository: Path, *paths: str) -> None:
@@ -140,7 +70,7 @@ def steps_of_changes_in_three_parts(repository_copy: Path) -> dict[str, str]:
 
     One run for three facts: each part is judged for itself, and starting the import graph is most of a run's cost.
     """
-    paths = ["tests/fakes.py", "packages/harness-bridge/src/contract.ts", "src/frontend/lib/platform/desktop.ts"]
+    paths = ["tests/support/stores.py", "packages/harness-bridge/src/contract.ts", "src/frontend/lib/platform/desktop.ts"]
     change_files(repository_copy, *paths)
     try:
         return dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", "--affected")))
@@ -149,7 +79,7 @@ def steps_of_changes_in_three_parts(repository_copy: Path) -> dict[str, str]:
 
 
 def pytest_files(python_step: str) -> set[str]:
-    return set(re.findall(r"tests/\S+\.py", python_step))
+    return set(re.findall(r"(?:src/lib/\w+/)?tests/\S+\.py", python_step))
 
 
 def every_package() -> list[str]:
@@ -162,20 +92,94 @@ def type_checked_packages(output: str) -> list[str]:
 
 
 def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
-    selected = pytest_files(selected_steps("src/lib/git_diff.py", "--affected")["python"])
+    selected = pytest_files(selected_steps("src/lib/host_files/git_diff.py", "--affected")["python"])
 
     reading_the_sources = {"tests/test_desktop_origin.py", "tests/test_jupyter.py"}
     assert {"tests/test_git_diff.py"} | reading_the_sources <= selected
-    assert "tests/test_text_merge.py" not in selected
+    assert "src/lib/foundation/tests/test_text_merge.py" not in selected
     assert len(selected) < BROAD_SUITE_FILES
 
 
-@pytest.mark.parametrize("path", ["tests/conftest.py", "pyproject.toml", "db/schema/0001_postgres_storage.sql"])
+@pytest.mark.parametrize("path", ["conftest.py", "pyproject.toml", "db/schema/0001_postgres_storage.sql"])
 def test_a_change_the_import_graph_cannot_judge_runs_every_python_test(selected_steps, path) -> None:
     python_step = selected_steps(path, "--affected")["python"]
 
     assert "-m pytest" in python_step
     assert pytest_files(python_step) == set()
+
+
+PACKAGE_TEST = "src/lib/sample_base/tests/test_leaf.py"
+USING_PACKAGE_TEST = "src/lib/sample_user/tests/test_user.py"
+UNRELATED_PACKAGE_TEST = "src/lib/sample_other/tests/test_other.py"
+JOINING_TEST = "tests/test_sample_join.py"
+PYTHON_PACKAGE_FILES = {
+    "src/lib/sample_base/__init__.py": "",
+    "src/lib/sample_base/pyproject.toml": "",
+    "src/lib/sample_base/leaf.py": "LEAF = 1\n",
+    PACKAGE_TEST: "from lib.sample_base import leaf\ndef test_leaf(): assert leaf.LEAF\n",
+    "src/lib/sample_user/__init__.py": "",
+    "src/lib/sample_user/user.py": "from lib.sample_base.leaf import LEAF\n",
+    USING_PACKAGE_TEST: "import lib.sample_user.user\n",
+    "src/lib/sample_other/__init__.py": "",
+    "src/lib/sample_other/other.py": "OTHER = 1\n",
+    UNRELATED_PACKAGE_TEST: "from lib.sample_other.other import OTHER\n",
+    JOINING_TEST: "from lib.sample_base.leaf import LEAF\n",
+}
+
+
+@pytest.fixture
+def python_packages(repository_copy: Path) -> Iterator[None]:
+    """Three packages in folders of src/lib with tests of their own, committed: the import graph judges no untracked file."""
+    for name, content in PYTHON_PACKAGE_FILES.items():
+        (repository_copy / name).parent.mkdir(parents=True, exist_ok=True)
+        (repository_copy / name).write_text(content)
+    git(repository_copy, "add", "-A")
+    git(repository_copy, "commit", "-q", "-m", "packages")
+    yield
+    git(repository_copy, "reset", "-q", "--hard", "HEAD~")
+
+
+def test_a_changed_module_of_a_package_runs_its_tests_and_those_of_its_users(python_packages, selected_steps) -> None:
+    selected = pytest_files(selected_steps("src/lib/sample_base/leaf.py", "--affected")["python"])
+
+    assert {PACKAGE_TEST, USING_PACKAGE_TEST, JOINING_TEST} <= selected
+    assert UNRELATED_PACKAGE_TEST not in selected
+    assert len(selected) < BROAD_SUITE_FILES
+
+
+@pytest.mark.parametrize(
+    ("path", "steps"),
+    [
+        ("src/lib/sample_base/pyproject.toml", {"lint", "types", "python", "openapi"}),
+        (PACKAGE_TEST, {"lint", "python"}),
+        ("conftest.py", {"lint", "python"}),
+    ],
+    ids=["manifest", "test", "root conftest"],
+)
+def test_a_change_beside_the_modules_of_a_package_reaches_only_python_steps(python_packages, selected_steps, path, steps) -> None:
+    selected = selected_steps(path, "--changed")
+
+    assert set(selected) == steps
+    assert pytest_files(selected["python"]) == set()
+    if "types" in steps:
+        assert TY in selected["types"]
+        assert "tsc" not in selected["types"]
+
+
+def test_a_test_file_and_a_node_id_of_a_package_are_run_as_named(repository_copy, python_packages) -> None:
+    node_id = f"{PACKAGE_TEST}::test_leaf"
+
+    python_step = dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", node_id, UNRELATED_PACKAGE_TEST)))["python"]
+
+    assert {node_id, UNRELATED_PACKAGE_TEST} <= set(python_step.split())
+    assert "== python: passed" in run_gates(repository_copy, node_id)
+
+
+def test_a_wave_task_runs_the_package_test_it_changed(repository_copy, python_packages) -> None:
+    run = run_own_tests(repository_copy, ["src/lib/sample_base/leaf.py", PACKAGE_TEST])
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "== python: passed" in run.stdout
 
 
 def test_a_test_helper_is_never_handed_to_pytest(steps_of_changes_in_three_parts) -> None:
@@ -240,7 +244,8 @@ def test_a_pass_that_left_the_types_to_the_types_step_does_not_count_without_it(
     (sample_package / "package.json").write_text('{"scripts": {\n"types": "exit 1"\n}}')
     target = "packages/sample:types"
 
-    with_types_step = gates_result(repository_copy, "--changed", "--reuse", "types", target)
+    with fake_typescript(repository_copy, "exit 0"):
+        with_types_step = gates_result(repository_copy, "--changed", "--reuse", "types", target)
     alone = gates_result(repository_copy, "--reuse", target)
 
     assert "== packages: passed" in with_types_step.stdout
@@ -258,8 +263,8 @@ def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_cop
 @pytest.mark.parametrize(
     ("changed", "steps"),
     [
-        (["src/lib/git_diff.py", "tests/fakes.py"], set()),
-        (["src/lib/git_diff.py", "tests/test_gates_selection.py", "tests/test_deleted.py"], {"python"}),
+        (["src/lib/host_files/git_diff.py", "tests/support/stores.py"], set()),
+        (["src/lib/host_files/git_diff.py", "tests/test_gates_selection.py", "tests/test_deleted.py"], {"python"}),
         (["packages/agent-factory/src/task/gates.test.ts"], {"packages"}),
         (["packages/agent-factory/src/scenarios/scenarios-wave.test.ts"], set()),
     ],
@@ -313,13 +318,22 @@ TY = "-m ty check"
 IMPORT_RULES = "lint_imports_command()"
 
 
-# --affected leaves `lint` out. The import graph judges no `__init__.py`, so this run does not start it.
-@pytest.mark.parametrize(("path", "mode"), [("src/lib/text_merge.py", "--changed"), ("src/backend/__init__.py", "--affected")])
+# The import graph judges no `__init__.py`, so the --affected runs do not start it.
+@pytest.mark.parametrize(
+    ("path", "mode"),
+    [
+        ("src/lib/foundation/text_merge.py", "--changed"),
+        ("src/backend/__init__.py", "--affected"),
+        ("pyproject.toml", "--changed"),
+        ("pyproject.toml", "--affected"),
+    ],
+)
 def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps, path, mode) -> None:
     steps = selected_steps(path, mode)
 
     assert TY in steps["types"]
-    assert mode == "--affected" or IMPORT_RULES in steps["lint"]
+    assert "".join(steps.values()).count(IMPORT_RULES) == 1
+    assert IMPORT_RULES in steps["types"]
 
 
 @pytest.mark.parametrize(
@@ -332,7 +346,7 @@ def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(
 ) -> None:
     change_files(repository_copy, *typescript_paths)
 
-    steps = selected_steps("src/lib/text_merge.py", "--changed")
+    steps = selected_steps("src/lib/foundation/text_merge.py", "--changed")
 
     assert {"lint", "types", "python", "openapi"} <= set(steps)
     assert TY in steps["types"]
@@ -345,7 +359,7 @@ def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> Non
     steps = selected_steps("ty-baseline.json", mode)
 
     assert set(steps) == {"types"}
-    ty_command, checked = steps["types"].strip().splitlines()
+    ty_command, checked = steps["types"].strip().splitlines()  # so without the import rules
     assert TY in ty_command
     assert checked == "checked: src/lib src/backend"
 
@@ -359,7 +373,7 @@ def test_a_change_without_python_runs_neither_ty_nor_the_import_rules(selected_s
 
     assert "tsc" in steps["types"]
     assert TY not in steps["types"]
-    assert IMPORT_RULES not in steps.get("lint", "")
+    assert IMPORT_RULES not in "".join(steps.values())
 
 
 def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(selected_steps) -> None:
@@ -372,24 +386,29 @@ def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(se
 MANY_ERRORS = 60
 
 
-@pytest.fixture
-def failing_typescript(repository_copy: Path) -> Iterator[None]:
-    """Packages whose TypeScript compiler finds many errors, whatever it checks."""
+@contextmanager
+def fake_typescript(repository_copy: Path, body: str) -> Iterator[None]:
+    """Packages whose TypeScript compiler does what *body* says, whatever it checks."""
     root_packages, frontend_packages = repository_copy / "node_modules", repository_copy / "src/frontend/node_modules"
     linked_packages = root_packages.readlink()
     root_packages.unlink()
     for packages in (root_packages, frontend_packages):
         (packages / "typescript-7/bin").mkdir(parents=True)
-        errors = f"printf 'lib/x.ts(%s,1): error TS2322: planted\\n' {{1..{MANY_ERRORS}}}; exit 2"
-        fake_command(packages / "typescript-7/bin", "tsc", errors)
+        fake_command(packages / "typescript-7/bin", "tsc", body)
     yield
     shutil.rmtree(root_packages)
     shutil.rmtree(frontend_packages)
     root_packages.symlink_to(linked_packages)
 
 
+@pytest.fixture
+def failing_typescript(repository_copy: Path) -> Iterator[None]:
+    with fake_typescript(repository_copy, f"printf 'lib/x.ts(%s,1): error TS2322: planted\\n' {{1..{MANY_ERRORS}}}; exit 2"):
+        yield
+
+
 def test_a_failed_types_step_names_python_and_typescript_errors(repository_copy, failing_typescript) -> None:
-    module = repository_copy / "src/lib/text_merge.py"
+    module = repository_copy / "src/lib/foundation/text_merge.py"
     first_call = len(module.read_text().splitlines()) + 2
     with module.open("a") as source:
         source.write("def _planted(argument: str) -> None: ...\n" + "_planted()\n" * MANY_ERRORS)
@@ -400,26 +419,25 @@ def test_a_failed_types_step_names_python_and_typescript_errors(repository_copy,
     undo_changes(repository_copy)
 
     assert run.returncode == 1
-    assert f"src/lib/text_merge.py:{first_call}:1: error[missing-argument]" in run.stdout
+    assert f"src/lib/foundation/text_merge.py:{first_call}:1: error[missing-argument]" in run.stdout
     assert "lib/x.ts(1,1): error TS2322" in run.stdout
 
 
-def test_a_failed_lint_step_names_the_imports_that_break_a_rule(repository_copy) -> None:
-    """`lib.disk_files` imports `lib.text_merge`: the import back closes a cycle."""
-    with (repository_copy / "src/lib/text_merge.py").open("a") as source:
-        source.write("from backend.sync import planted\nfrom lib.disk_files import planted\n")
-    frontend_packages = repository_copy / "src/frontend/node_modules"
-    frontend_packages.mkdir()  # the step waits for them, but lints no frontend file here
+def test_a_failed_types_step_names_the_imports_that_break_a_rule(repository_copy) -> None:
+    """`disk_files` imports `foundation.text_merge`: the import back closes a cycle, and their packages do not allow it."""
+    with (repository_copy / "src/lib/foundation/text_merge.py").open("a") as source:
+        source.write("from backend.sync import planted\nfrom lib.host_files.disk_files import planted\n")
 
-    run = gates_result(repository_copy, "--changed", "lint")
+    run = gates_result(repository_copy, "--changed", "types")
     undo_changes(repository_copy)
-    frontend_packages.rmdir()
 
     assert run.returncode == 1
     assert "backend may import lib, never the reverse BROKEN" in run.stdout
-    assert "- lib.text_merge -> backend.sync (l." in run.stdout
+    assert "- lib.foundation.text_merge -> backend.sync (l." in run.stdout
     assert "no import cycles BROKEN" in run.stdout
-    assert "- .text_merge -> .disk_files (1 import)" in run.stdout
+    assert "- .foundation -> .host_files (1 import)" in run.stdout
+    assert "packages of src/lib BROKEN" in run.stdout
+    assert "- lib.foundation.text_merge -> lib.host_files.disk_files (l." in run.stdout
 
 
 def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(repository_copy, selected_steps) -> None:
@@ -452,7 +470,7 @@ def passed_run(repository_copy: Path) -> str:
     ("fixed_path", "is_reused"),
     [
         ("src/desktop/build.rs", True),
-        ("src/lib/text_merge.py", False),
+        ("src/lib/foundation/text_merge.py", False),
         ("factory/gates.sh", False),
         # Read by the Python tests that run the factory's CLI or select from the whole tree.
         ("packages/agent-factory/src/cli.ts", False),
@@ -490,7 +508,7 @@ def test_a_pass_does_not_count_for_other_installed_python_packages(repository_co
     "reason",
     [
         "POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests",
-        "the packages of the C4 service (src/c4/node_modules) are missing",
+        "the packages of the C4 service (node_modules/@likec4) are missing",
     ],
 )
 def test_a_pass_without_a_service_its_tests_need_is_not_reused(repository_copy, reason) -> None:
@@ -564,30 +582,8 @@ def test_a_pass_of_one_test_does_not_count_for_the_whole_step(repository_copy, p
     assert "-m pytest" in dict(STEP_OUTPUT.findall(output))["python"]
 
 
-# An error between tests, which bun's --retry does not repeat, in the first run only.
-FLAKY_TEST = """
-import { test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
-const marker = `${import.meta.dir}/has-run`;
-if (!existsSync(marker)) {
-  writeFileSync(marker, "");
-  throw new Error("first run");
-}
-test("passes", () => {});
-"""
 FAILING_TEST = 'import { test } from "bun:test";\ntest("fails", () => { throw new Error("always"); });\n'
 EXITING_TEST = 'import { test } from "bun:test";\ntest("exits", () => process.exit(1));\n'
-
-
-@pytest.fixture
-def sample_package(repository_copy: Path) -> Iterator[Path]:
-    """A package whose a.test.ts is flaky."""
-    package = repository_copy / "packages/sample"
-    package.mkdir()
-    (package / "package.json").write_text('{"scripts": {\n"test": "bun test"\n}}')
-    (package / "a.test.ts").write_text(FLAKY_TEST)
-    yield package
-    shutil.rmtree(package)
 
 
 def test_a_package_test_file_that_passes_alone_is_flaky(repository_copy, sample_package) -> None:
@@ -666,16 +662,6 @@ def test_a_refused_machine_file_is_a_broken_environment_unless_the_workers_are_b
     assert booked.returncode == 0
 
 
-@pytest.fixture
-def genai_host_samples(repository_copy: Path) -> Iterator[Path]:
-    """A folder of genai-host whose a.test.ts is flaky."""
-    samples = repository_copy / "genai-host/samples"
-    samples.mkdir()
-    (samples / "a.test.ts").write_text(FLAKY_TEST)
-    yield samples
-    shutil.rmtree(samples)
-
-
 def test_a_genai_host_test_file_that_passes_alone_is_flaky(repository_copy, genai_host_samples) -> None:
     output = run_own_tests(repository_copy, ["genai-host/samples/a.test.ts"]).stdout
 
@@ -714,19 +700,6 @@ test("silent", { skip: true }, () => {});
 PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
 
 
-@contextmanager
-def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
-    """The test files *samples*, by path, and what the frontend's and the diagram service's runner need."""
-    links = [repository / "src/frontend/node_modules", repository / "src/c4/node_modules"]
-    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
-    links[1].symlink_to(repository)  # the samples import no package
-    for path, source in samples.items():
-        (repository / path).write_text(source)
-    yield
-    for path in [*links, *(repository / sample for sample in samples)]:
-        path.unlink()
-
-
 @pytest.fixture
 def skipping_tests(repository_copy: Path) -> Iterator[list[str]]:
     """A test file per step: all but genai-host's skip tests, the package's fails too."""
@@ -761,177 +734,6 @@ def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step
     }
 
 
-CASES_SOURCE = """
-import {{ describe, test }} from "{module}";
-import {{ appendFileSync }} from "node:fs";
-const record = (name) => () => appendFileSync(`${{process.env.HOME}}/events`, `${{name}}\\n`);
-test("adds", record("top"));
-test("never adds", record("longer"));
-test("adds (a|b).* [1] $", record("pattern"));
-describe("group", () => {{
-  test("adds", record("in group"));
-  test("fails", () => {{ record("fails")(); throw new Error("always"); }});
-  test.skip("off", () => {{}});
-}});
-"""
-BUN_CASES, VITEST_CASES = "genai-host/cases.test.ts", "src/frontend/cases.test.ts"
-BUN_AND_VITEST = pytest.mark.parametrize("path", [BUN_CASES, VITEST_CASES], ids=["bun", "vitest"])
-
-
-@pytest.fixture
-def case_files(repository_copy: Path) -> Iterator[None]:
-    """The same cases for bun and for vitest, each recording that it ran."""
-    samples = {BUN_CASES: CASES_SOURCE.format(module="bun:test"), VITEST_CASES: CASES_SOURCE.format(module="vitest")}
-    (repository_copy.parent / "home/events").unlink(missing_ok=True)
-    with sample_tests(repository_copy, samples):
-        yield
-    (repository_copy.parent / "home/events").unlink(missing_ok=True)
-
-
-@BUN_AND_VITEST
-@pytest.mark.parametrize(
-    ("case", "ran"),
-    [("group > adds", ["in group"]), ("adds", ["top", "in group"]), ("adds (a|b).* [1] $", ["pattern"]), ("group > off", [])],
-)
-def test_a_named_case_runs_alone_its_name_taken_literally(repository_copy, case_files, path, case, ran) -> None:
-    output = run_gates(repository_copy, f"{path}::{case}")
-
-    assert run_events(repository_copy) == ran
-    skipped = re.findall(r"^skipped: .*$", output, re.M)
-    assert skipped == ([f"skipped: 1 test: {path} > group > off"] if case.endswith("off") else [])
-
-
-@BUN_AND_VITEST
-def test_a_failed_case_is_all_the_rerun_line_names(repository_copy, case_files, path) -> None:
-    run = gates_result(repository_copy, f"{path}::adds", f"{path}::group > fails")
-
-    assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {path}::group\\ \\>\\ fails"
-    assert run_events(repository_copy) == ["top", "in group", "fails"]
-
-
-@BUN_AND_VITEST
-@pytest.mark.parametrize("case", ["add", "adds.*", "group adds"])
-def test_a_name_that_matches_no_case_fails_and_names_file_and_case(repository_copy, case_files, tmp_path, path, case) -> None:
-    report = tmp_path / "report"
-
-    run = gates_result(repository_copy, f"{path}::{case}", FACTORY_TEST_REPORT=str(report))
-
-    assert run.returncode == 1
-    assert f'no such case: {path} has no case named "{case}"' in run.stdout
-    assert run_events(repository_copy) == []
-    assert not report.exists()
-
-
-@BUN_AND_VITEST
-def test_a_case_of_a_file_that_does_not_load_fails_with_its_error(repository_copy, case_files, path) -> None:
-    (repository_copy / path).write_text('import "./missing";\n')
-
-    run = gates_result(repository_copy, f"{path}::adds")
-
-    assert run.returncode == 1
-    assert "./missing" in run.stdout
-    assert "no such case" not in run.stdout
-
-
-SLOW_BUN = 'import { test } from "bun:test";\ntest("slow", () => Bun.sleep(3000));\n'
-SLOW_VITEST = 'import { test } from "vitest";\ntest("slow", () => new Promise((end) => setTimeout(end, 3000)));\n'
-SLOW_PYTEST = "import time\n\ndef test_slow() -> None: time.sleep(3)\n"
-LIMITED_TESTS = {"packages/sample/a.test.ts": SLOW_BUN, "src/frontend/slow.test.ts": SLOW_VITEST, "tests/test_slow.py": SLOW_PYTEST}
-
-
-@pytest.fixture
-def slow_tests(repository_copy, sample_package) -> Iterator[None]:
-    """A test of 3 s per runner; a preload and vitest's configuration set default limits that let it pass."""
-    (sample_package / "bunfig.toml").write_text('[test]\npreload = ["./preload.ts"]\n')
-    (sample_package / "preload.ts").write_text('import { setDefaultTimeout } from "bun:test";\nsetDefaultTimeout(30_000);\n')
-    config = repository_copy / "src/frontend/vitest.config.ts"
-    emptied_config = config.read_text()
-    config.write_text("export default { test: { testTimeout: 15_000 } };\n")
-    bun_test = sample_package / "a.test.ts"
-    bun_test.write_text(SLOW_BUN)
-    with sample_tests(repository_copy, {path: source for path, source in LIMITED_TESTS.items() if "sample" not in path}):
-        yield
-    config.write_text(emptied_config)
-
-
-@pytest.mark.parametrize("path", LIMITED_TESTS, ids=["bun", "vitest", "pytest"])
-def test_a_named_runs_limit_beats_the_default_ones(repository_copy, slow_tests, path) -> None:
-    limited = gates_result(repository_copy, "--timeout", "1", path)
-
-    assert limited.returncode == 1
-    assert "timed out" in limited.stdout
-    run_gates(repository_copy, "--timeout", "20", path)
-
-
-def test_the_limit_reaches_every_pytest_worker(repository_copy, slow_tests) -> None:
-    run = gates_result(repository_copy, "--timeout", "1", "tests/test_slow.py", PYTEST_SAMPLE)
-
-    assert run.returncode == 1
-    assert "timed out after 1 s" in run.stdout
-
-
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        ["--again", "python"],
-        ["--timeout", "5", "--affected"],
-        ["--again", "--changed", PYTEST_SAMPLE],
-        ["--timeout", "0", PYTEST_SAMPLE],
-    ],
-    ids=" ".join,
-)
-def test_options_of_a_named_run_are_refused_without_one(repository_copy, arguments) -> None:
-    run = gates_result(repository_copy, *arguments)
-
-    assert run.returncode == 2
-    assert arguments[0] in run.stderr
-
-
-def test_the_report_holds_every_named_test_with_its_outcome(repository_copy, case_files, tmp_path) -> None:
-    report = tmp_path / "report"
-    failing_function = "tests/test_reported.py::test_fails"
-    outcomes = {
-        PYTEST_SAMPLE: "passed",
-        failing_function: "failed",
-        f"{BUN_CASES}::adds": "passed",
-        f"{BUN_CASES}::group > fails": "failed",
-        VITEST_CASES: "failed",
-    }
-    (repository_copy / "tests/test_reported.py").write_text("def test_fails() -> None: assert False\n")
-
-    first = gates_result(repository_copy, *outcomes, FACTORY_TEST_REPORT=str(report))
-    written = report.read_text()
-    report.unlink()
-    second = gates_result(repository_copy, *outcomes, FACTORY_TEST_REPORT=str(report))
-    (repository_copy / "tests/test_reported.py").unlink()
-
-    assert written == "".join(f"{outcome}\t{name}\n" for name, outcome in outcomes.items())
-    assert (first.returncode, second.returncode) == (1, 1)
-    assert "--again" in second.stderr
-    assert not report.exists()
-
-
-@BUN_AND_VITEST
-def test_a_test_named_twice_runs_and_is_reported_once(repository_copy, case_files, tmp_path, path) -> None:
-    report = tmp_path / "report"
-    named = [f"{path}::group > fails", PYTEST_SAMPLE]
-
-    gates_result(repository_copy, *named, *named, FACTORY_TEST_REPORT=str(report))
-
-    assert run_events(repository_copy) == ["fails"]
-    assert report.read_text() == f"failed\t{named[0]}\npassed\t{named[1]}\n"
-
-
-def test_a_run_nobody_named_tests_for_writes_no_report(repository_copy, genai_host_samples, tmp_path) -> None:
-    report = tmp_path / "report"
-
-    run_own_tests(repository_copy, ["genai-host/samples/a.test.ts"], FACTORY_TEST_REPORT=str(report))
-    run_gates(repository_copy, "packages/machine-settings:types", FACTORY_TEST_REPORT=str(report))
-
-    assert not report.exists()
-
-
 def test_a_reused_pass_still_names_its_skipped_tests(repository_copy, passed_run) -> None:
     reusing_run = run_gates(repository_copy, "--reuse", PYTEST_SAMPLE)
 
@@ -940,21 +742,84 @@ def test_a_reused_pass_still_names_its_skipped_tests(repository_copy, passed_run
     assert first == reused != []
 
 
-def test_a_worktree_takes_the_diagram_services_packages_from_the_main_checkout(repository_copy, tmp_path) -> None:
-    packages = repository_copy / "src/c4/node_modules"
+def install_layout_package(packages: Path, origin: str) -> None:
+    """A package `layout` in node_modules folder *packages* whose value and type are *origin*."""
     (packages / "layout").mkdir(parents=True)
-    (packages / "layout/index.js").write_text('module.exports = "main checkout"')
+    (packages / "layout/package.json").write_text('{"name": "layout", "type": "module", "exports": "./index.js"}')
+    (packages / "layout/index.js").write_text(f'export default "{origin}"')
+    (packages / "layout/index.d.ts").write_text(f'declare const origin: "{origin}"\nexport default origin\n')
+
+
+@pytest.fixture
+def root_packages(repository_copy: Path) -> Iterator[Path]:
+    """The root's node_modules as a folder of its own, with a package `layout` beside what the types step needs."""
+    packages = repository_copy / "node_modules"
+    linked_packages = packages.readlink()
+    packages.unlink()
+    install_layout_package(packages, "root")
+    for name in ("typescript-7", "@typescript", "@types", "undici-types"):
+        (packages / name).symlink_to(linked_packages / name)
+    yield packages
+    shutil.rmtree(packages)
+    packages.symlink_to(linked_packages)
+
+
+C4_PACKAGE_TEST = """
+import layout from "layout"
+const origin: "root" = layout
+if (String(origin) !== "root") throw new Error(origin)
+"""
+
+
+@pytest.mark.parametrize("arguments", [("src/c4/packages.test.ts",), ("--changed", "types")], ids=["c4", "types"])
+def test_a_worktree_takes_the_diagram_services_packages_from_the_root_install(
+    repository_copy, root_packages, tmp_path, arguments
+) -> None:
     worktree = tmp_path / "worktree"
     git(repository_copy, "worktree", "add", "-q", "--detach", str(worktree))
-    (worktree / "src/c4/packages.test.ts").write_text('import layout from "layout";\nif (layout !== "main checkout") throw layout;\n')
+    packages_of_npm = worktree / "src/c4/node_modules"
+    install_layout_package(packages_of_npm, "npm")
+    (packages_of_npm / ".package-lock.json").touch()
+    (worktree / "src/c4/packages.test.ts").write_text(C4_PACKAGE_TEST)
 
-    run = gates_result(worktree, "src/c4/packages.test.ts", FACTORY_TEST_JOBS="1")
+    run = gates_result(worktree, *arguments)
 
-    in_main_checkout = sorted(path.name for path in packages.rglob("*"))
+    is_shadowed = packages_of_npm.exists()
     git(repository_copy, "worktree", "remove", "--force", str(worktree))
-    shutil.rmtree(packages)
     assert run.returncode == 0, run.stdout + run.stderr
-    assert in_main_checkout == ["index.js", "layout"]
+    assert not is_shadowed
+
+
+@pytest.mark.parametrize("arguments", [("src/c4/packages.test.ts",), ("--changed", "types")], ids=["c4", "types"])
+def test_the_main_checkout_takes_the_diagram_services_packages_from_the_root_install(
+    repository_copy, root_packages, arguments
+) -> None:
+    packages_of_npm = repository_copy / "src/c4/node_modules"
+    install_layout_package(packages_of_npm, "npm")
+    (packages_of_npm / ".package-lock.json").touch()
+    sample = repository_copy / "src/c4/packages.test.ts"
+    sample.write_text(C4_PACKAGE_TEST)
+
+    run = gates_result(repository_copy, *arguments)
+
+    sample.unlink()
+    is_shadowed = packages_of_npm.exists()
+    shutil.rmtree(packages_of_npm, ignore_errors=True)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert not is_shadowed
+
+
+@pytest.mark.parametrize("arguments", [("src/c4/packages.test.ts",), ("--changed", "types")], ids=["c4", "types"])
+def test_a_missing_root_install_is_a_broken_environment_for_the_diagram_service(repository_copy, root_packages, arguments) -> None:
+    absent_packages = root_packages.rename(repository_copy.parent / "absent_node_modules")
+    sample = repository_copy / "src/c4/packages.test.ts"
+    sample.write_text(C4_PACKAGE_TEST)
+
+    run = gates_result(repository_copy, *arguments)
+
+    sample.unlink()
+    absent_packages.rename(root_packages)
+    assert run.returncode == 75, run.stdout + run.stderr
 
 
 PYTEST_TIMES = """
@@ -977,10 +842,9 @@ describe("group", () => {
 @pytest.fixture(scope="module")
 def timed_run(repository_copy: Path) -> Iterator[Path]:
     """The check-logs folder of a full run of two suites that hold one test file each."""
-    for suite, pattern in (("tests", "test_*.py"), ("genai-host", "*.test.ts")):
+    for suite, pattern in (("tests", "test_*.py"), ("src/lib", "test_*.py"), ("genai-host", "*.test.ts")):
         for test_file in (repository_copy / suite).rglob(pattern):
             test_file.unlink()
-    (repository_copy / "tests/conftest.py").unlink()  # its imports cost every worker a second, and no test here needs it
     (repository_copy / "tests/test_times.py").write_text(PYTEST_TIMES)
     for name in "ab":  # two files, so that bun really runs them in parallel
         (repository_copy / f"genai-host/{name}.test.ts").write_text(BUN_TIMES)
@@ -1125,12 +989,6 @@ FACTORY_TEST_JOBS={BOOKED_CORES} FACTORY_SLOT_HELD=1 exec "$@"
 """
 
 
-def run_events(repository: Path) -> list[str]:
-    """What the fake commands of the last run recorded, in order."""
-    events = repository.parent / "home/events"
-    return events.read_text().splitlines() if events.exists() else []
-
-
 @pytest.fixture(scope="module")
 def install_factory(repository_copy: Path) -> Iterator[Callable[[str], None]]:
     """`install_factory(body)`: put a fake `factory` on the runs' PATH and forget earlier events."""
@@ -1232,7 +1090,7 @@ exit 127
         (["packages"], ["slot suite"]),
         (["packages/agent-factory:test"], ["slot suite"]),
         (["genai-host"], ["slot probe"]),
-        (["tests/test_text_merge.py::test_name"], ["slot probe"]),
+        (["src/lib/foundation/tests/test_text_merge.py::test_name"], ["slot probe"]),
         (["packages/agent-factory/src/task/gates.test.ts"], ["slot probe"]),
         (["lint"], []),
         (["types", "packages/memory-store:types"], []),
@@ -1252,13 +1110,13 @@ def test_a_run_books_a_suite_for_most_of_a_large_suite_and_nothing_without_tests
         assert (run.returncode, run.stderr.splitlines()[-1]) == (75, "factory: refused")
 
 
-@pytest.mark.parametrize(("path", "use"), [("tests/fakes.py", "suite"), ("src/lib/text_merge.py", "probe")])
+@pytest.mark.parametrize(("path", "use"), [("tests/support/stores.py", "suite"), ("src/lib/foundation/text_merge.py", "probe")])
 def test_an_affected_run_books_a_suite_when_it_reaches_most_of_one(repository_copy, install_factory, path, use) -> None:
     python_tests = sorted((repository_copy / "tests").glob("test_*.py"))
     if use == "suite":
         for test_file in python_tests[: len(python_tests) * 2 // 3]:
-            test_file.write_text(f"import tests.fakes\n{test_file.read_text()}")
-        git(repository_copy, "commit", "-qam", "most tests import the fakes")
+            test_file.write_text(f"import tests.support.stores\n{test_file.read_text()}")
+        git(repository_copy, "commit", "-qam", "most tests import the stores")
     with (repository_copy / path).open("a") as changed_file:
         changed_file.write("\n")
     install_factory(REFUSING_SLOT)
@@ -1274,7 +1132,7 @@ def test_an_affected_run_books_a_suite_when_it_reaches_most_of_one(repository_co
 def test_booked_steps_that_break_off_never_pass(repository_copy, install_factory) -> None:
     install_factory('[[ $1 == slot ]] || { echo "factory slot"; exit; }\nexit 0')
 
-    run = gates_result(repository_copy, "tests/test_text_merge.py", FACTORY_SLOT_HELD="")
+    run = gates_result(repository_copy, "src/lib/foundation/tests/test_text_merge.py", FACTORY_SLOT_HELD="")
 
     assert run.returncode == 75
     assert "all passed" not in run.stdout
@@ -1283,7 +1141,7 @@ def test_booked_steps_that_break_off_never_pass(repository_copy, install_factory
 def test_a_run_inside_a_booked_one_books_nothing(repository_copy, install_factory) -> None:
     install_factory(REFUSING_SLOT)
 
-    run_gates(repository_copy, "tests/test_text_merge.py", FACTORY_SLOT_HELD="1", FACTORY_TEST_JOBS="2")
+    run_gates(repository_copy, "src/lib/foundation/tests/test_text_merge.py", FACTORY_SLOT_HELD="1", FACTORY_TEST_JOBS="2")
 
     assert run_events(repository_copy) == []
 

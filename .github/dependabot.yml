@@ -1,12 +1,23 @@
 # .github/dependabot.yml
 # Every update PR is a supply-chain change: review the lockfile diff before merging.
-# The 7-day cooldown matches `exclude-newer` in pyproject.toml and `min-release-age` in .npmrc.
+# The 7-day cooldown matches `exclude-newer` in pyproject.toml, `min-release-age` in src/frontend/.npmrc and
+# `minimumReleaseAge` in bunfig.toml.
 
 version: 2
 updates:
 
   - package-ecosystem: "uv"
     directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    reviewers:
+      - "patrickab"
+
+  # The environment of PDF parsing and deep research, with a lock of its own
+  - package-ecosystem: "uv"
+    directory: "/src/heavy_jobs"
     schedule:
       interval: "weekly"
     cooldown:
@@ -23,8 +34,9 @@ updates:
     reviewers:
       - "patrickab"
 
-  - package-ecosystem: "npm"
-    directory: "/src/c4"
+  # The root workspace: genai-host, packages/* and src/c4.
+  - package-ecosystem: "bun"
+    directory: "/"
     schedule:
       interval: "weekly"
     cooldown:

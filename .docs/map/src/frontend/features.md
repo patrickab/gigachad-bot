@@ -4,7 +4,7 @@ The web app's screens and tools, one directory per feature: chat, coding agents,
 
 The pages in `app/` decide which address shows what and mount the parts from here; the features hold the actual behaviour, except what the desktop's app shell in `app/_components/` does itself, such as loading a saved chat into its tab. They reach the backend through the frontend's shared data layer, except for the terminal, Neovim and Jupyter connections, which `editor/` and `notebook/` open themselves at addresses from that layer, and build on its shared interface parts.
 
-On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a factory screen; beside an agent thread that `pi/` shows, `factory-panel/` shows the plans, analytics and docs of the agent factory, which runs coding agents in the background. Many heavy views load on demand through small modules named `Lazy…` or through `next/dynamic`, because a static import would put them in the start page's bundle. Desktop chats and agent threads share one message box, from `conversation/composer/`, and one display of turns, from `conversation/`, so a change to either shows in both. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so an agent thread or a saved chat started on one device continues on the other. A desktop chat that was never saved stays in its tab. In a saved chat open on both devices, each adds its new turns after those stored meanwhile, and the desktop refuses an edit of an earlier turn once the chat was continued elsewhere.
+On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a factory screen; beside an agent thread that `pi/` shows, the panel in `factory/panel/` shows the plans, analytics and docs of the agent factory, which runs coding agents in the background. Many heavy views load on demand through small modules named `Lazy…` or through `next/dynamic`, because a static import would put them in the start page's bundle. Desktop chats and agent threads share one message box, from `conversation/composer/`, and one display of turns, from `conversation/`, so a change to either shows in both. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so an agent thread or a saved chat started on one device continues on the other. A desktop chat that was never saved stays in its tab. In a saved chat open on both devices, each adds its new turns after those stored meanwhile, and the desktop refuses an edit of an earlier turn once the chat was continued elsewhere.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 - Change the message box of chats and agent threads, on the desktop or on the phone: `src/frontend/features/conversation/composer`, `src/frontend/features/mobile/MobileComposer.tsx`
 - Change how questions, answers and tool calls look in the desktop's chats and agent threads alike: `src/frontend/features/conversation`
 - Change where a picked file, chat or agent session opens, or add a kind of tab item: `src/frontend/features/navigation/TabManager.tsx`, `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
-- Change the factory panel beside an agent's conversation, not the factory's own board: `src/frontend/features/factory-panel/FactorySidebar.tsx`
+- Change the factory panel beside an agent's conversation, not the factory's own board: `src/frontend/features/factory/panel/FactorySidebar.tsx`
 - Change how messages to a working agent are queued and sent, on desktop and phone: `src/frontend/features/threads`
 - Change the model picker used by the desktop's chats and agent threads: `src/frontend/features/settings/ModelDropdown.tsx`
 
@@ -26,26 +26,25 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 
 ## Contents
 
-| Name                                          | Description |
-| --------------------------------------------- | --- |
-| [`ambient/`](features/ambient.md)             | The desktop UI's animated background: a night ocean behind every view, or if off in the dark theme a plain grain. |
-| [`chat/`](features/chat.md)                   | The chat with a language model: conversation view, chat tools, what the model reads of attachments, saved chats. |
-| [`conversation/`](features/conversation.md)   | What chats and agent threads share: scrolling turns, tool calls, the message box and attachment views. |
-| [`editor/`](features/editor.md)               | Shared views and editors for files and documents in the desktop app: text, canvas, architecture, PDF, diffs, terminals. |
-| [`factory-panel/`](features/factory-panel.md) | The panel beside an agent session that shows and steers its agent factory work: plans, analytics and docs. |
-| [`factory/`](features/factory.md)             | Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks. |
-| [`latex/`](features/latex.md)                 | The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck. |
-| [`memory/`](features/memory.md)               | The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic. |
-| [`mobile/`](features/mobile.md)               | The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch. |
-| [`navigation/`](features/navigation.md)       | The desktop app's navigation: the sidebar tree, the open tabs with their switcher and the usage display. |
-| [`notebook/`](features/notebook.md)           | The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim. |
-| [`pi/`](features/pi.md)                       | The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff. |
-| [`plugins/`](features/plugins.md)             | Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app. |
-| [`projects/`](features/projects.md)           | A project's kanban board in a floating window, with cards in Backlog, Doing and Done. |
-| [`settings/`](features/settings.md)           | The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines. |
-| [`sharing/`](features/sharing.md)             | Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens. |
-| [`threads/`](features/threads.md)             | Gives desktop and phone views the live state of agent threads and the actions a user can take on them. |
-| [`workbench/`](features/workbench.md)         | The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side. |
+| Name                                        | Description |
+| ------------------------------------------- | --- |
+| [`ambient/`](features/ambient.md)           | The desktop UI's animated background: a night ocean behind every view, or if off in the dark theme a plain grain. |
+| [`chat/`](features/chat.md)                 | The chat with a language model: conversation view, chat tools, what the model reads of attachments, saved chats. |
+| [`conversation/`](features/conversation.md) | What chats and agent threads share: scrolling turns, tool calls, the message box and attachment views. |
+| [`editor/`](features/editor.md)             | Shared views and editors for files and documents in the desktop app: text, canvas, architecture, PDF, diffs, terminals. |
+| [`factory/`](features/factory.md)           | Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans. |
+| [`latex/`](features/latex.md)               | The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck. |
+| [`memory/`](features/memory.md)             | The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic. |
+| [`mobile/`](features/mobile.md)             | The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch. |
+| [`navigation/`](features/navigation.md)     | The desktop app's navigation: the sidebar tree, the open tabs with their switcher and the usage display. |
+| [`notebook/`](features/notebook.md)         | The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim. |
+| [`pi/`](features/pi.md)                     | The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff. |
+| [`plugins/`](features/plugins.md)           | Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app. |
+| [`projects/`](features/projects.md)         | A project's kanban board in a floating window, with cards in Backlog, Doing and Done. |
+| [`settings/`](features/settings.md)         | The app's settings: models, reasoning, providers, system prompts, theme, server address, Pi packages and machines. |
+| [`sharing/`](features/sharing.md)           | Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens. |
+| [`threads/`](features/threads.md)           | Gives desktop and phone views the live state of agent threads and the actions a user can take on them. |
+| [`workbench/`](features/workbench.md)       | The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side. |
 
 ## Imports from
 
@@ -109,7 +108,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`saveOpenDocument`](features/editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:22-25` |
 | [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×2 | ×2 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
 | [`workbenchView`](features/workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` |
-| [`AgentWindowContext`](features/factory-panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory-panel/agentWindow.ts:10` |
+| [`AgentWindowContext`](features/factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:48-55` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
@@ -342,7 +341,7 @@ export function useSidebar()
 export const workbenchView
 ```
 
-**`AgentWindowContext`** · `src/frontend/features/factory-panel/agentWindow.ts:10` · constant · ×1 files · ×2 uses
+**`AgentWindowContext`** · `src/frontend/features/factory/panel/agentWindow.ts:10` · constant · ×1 files · ×2 uses
 
 ```ts
 export const AgentWindowContext

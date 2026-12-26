@@ -7,8 +7,9 @@
 #                                         desktop included when no step is named
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
 #                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed)
-#   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py` or a pytest node
-#                                         id in one (with the throwaway database), `src/frontend/**` (vitest),
+#   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py`, those of a Python
+#                                         package, `src/lib/NAME/tests/*.py`, or a pytest node id in one of both
+#                                         (with the throwaway database), `src/frontend/**` (vitest),
 #                                         `genai-host/**` and `packages/**` (bun test), `src/c4/*` (node --test). Prints each
 #                                         step's full output. FILE::CASE runs one case of a bun or vitest file
 #   factory/gates.sh --timeout SECONDS TEST...  with this limit per test
@@ -72,11 +73,13 @@
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
 #   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
 #   depend on those (`with_dependent_packages`), `lint` eslint on the changed
-#   frontend files (all of them when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
-#   tests the changed files import (`vitest --changed`, all when a package or config file changed)
+#   frontend files (all of them when eslint's config or the packages changed), `types` also ty and the import rules for a
+#   Python file of src/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
+#   config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
-#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's as
-#     --changed does. A change of ty's baseline alone runs only ty
+#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and
+#     import rules as --changed does: two branches can each keep the rules and break them together. A change
+#     of ty's baseline alone runs only ty
 #   - Keeps desktop for a change that reaches it: no test stands in for the build
 #   - A path the graph cannot judge (`is_judged_by_imports`) runs the steps --changed maps it to in full, tests a graph
 #     misses because they load code by path or package name are searched for (`unseen_users`)
@@ -108,15 +111,18 @@
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
 # - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
-#   node_modules, which only a started app installs, are copied from the main checkout when missing (`need_c4_packages`),
-#   for the python step too: tests/test_postgres_mode_end_to_end.py starts the service. Without them there the c4 and types
-#   steps are 75, the Python tests skip
+#   packages are the root workspace's, for the python step too: tests/test_postgres_mode_end_to_end.py starts the service.
+#   Without them the c4 and types steps are 75, the Python tests skip
+# - Python tests lie in tests/ and in src/lib/NAME/tests/, the tests of a package. All are one suite: the full python step
+#   leaves it to `testpaths` in pyproject.toml, which must name both places, as must every pattern for Python tests here
+#   - A change of a package's tests reaches lint and python alone, one of its pyproject.toml also types and openapi
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
-# - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
-#   ty-baseline.json, `lint` checks the import rules with import-linter (`backend` imports `lib`, never the reverse; no
-#   cycles). Both check all of it, and with --changed only when the change holds a Python file of src/, a path no rule knows
-#   (pyproject.toml is one) or, for ty alone, the baseline
+# - Python of src/lib and src/backend but its tests, configured in pyproject.toml: `types` checks it with ty against the
+#   known errors in ty-baseline.json, and its import rules with import-linter (`backend` imports `lib`, never the reverse; no cycles;
+#   factory/import_packages.py defines the rule type for a list of packages). Both check all of it, and with
+#   --changed or --affected only when the change holds a Python file of src/ that is no test, a package's pyproject.toml, a path
+#   no rule knows (the root's pyproject.toml is one) or, for ty alone, the baseline
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`), then
 #   `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
@@ -128,7 +134,7 @@
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
 #     (scripts/sync-factory-answers.sh --check)
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
-# - The root package.json is a bun workspace of genai-host and packages/*: one bun.lock and one node_modules at the root.
+# - The root package.json is a bun workspace of genai-host, packages/* and src/c4: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
 #   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the
@@ -263,7 +269,8 @@ if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGE
         case "$path" in
             # The end-to-end scenarios are the release's check, no gate runs them (`run_package_tests`).
             packages/agent-factory/src/scenarios/*) ;;
-            tests/test_*.py|tests/*/test_*.py|src/frontend/*.test.*|genai-host/*.test.*|packages/*.test.*|src/c4/*.test.*)
+            tests/test_*.py|tests/*/test_*.py|src/lib/*/tests/test_*.py|src/lib/*/tests/*/test_*.py\
+                |src/frontend/*.test.*|genai-host/*.test.*|packages/*.test.*|src/c4/*.test.*)
                 [[ ! -f $path ]] || own_tests+=("$path") ;;
         esac
     done <"$FACTORY_CHANGED"
@@ -280,7 +287,7 @@ unset FACTORY_OWN_TESTS FACTORY_CHANGED
 step_of() {
     local file="${1%%::*}"
     case "$1" in
-        tests/*.py|tests/*.py::*) [[ -f $file ]] && echo python ;;
+        tests/*.py|tests/*.py::*|src/lib/*/tests/*.py|src/lib/*/tests/*.py::*) [[ -f $file ]] && echo python ;;
         src/frontend/*) [[ -f $file ]] && echo frontend ;;
         genai-host/*) [[ -f $file ]] && echo genai-host ;;
         src/c4/*.test.*) [[ -f $1 ]] && echo c4 ;;
@@ -308,11 +315,11 @@ named_test_arguments=()
 package_dirs=(packages/*/)
 for arg in "$@"; do
     step="$(step_of "$arg")" || {
-        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/frontend/, genai-host/, packages/ or src/c4/)\n' "$arg" "${known_steps[*]}" >&2
+        printf 'unknown step or test %s (steps: %s; tests are under tests/, src/lib/NAME/tests/, src/frontend/, genai-host/, packages/ or src/c4/)\n' "$arg" "${known_steps[*]}" >&2
         exit 2
     }
     case "$arg" in
-        tests/*) python_tests+=("$arg") ;;
+        tests/*|src/lib/*) python_tests+=("$arg") ;;
         src/frontend/*) frontend_files+=("${arg#src/frontend/}") ;;
         genai-host/*) genai_host_files+=("$arg") ;;
         packages/*) package_targets+=("$arg") ;;
@@ -334,7 +341,7 @@ is_case() {
 
 if [[ $changed_mode -eq 1 || $is_own_tests_run -eq 1 ]]; then
     for arg in "${named_test_arguments[@]}"; do
-        if is_case "$arg" && [[ $arg != tests/* ]]; then
+        if is_case "$arg" && [[ $(step_of "$arg") != python ]]; then
             printf -- '--changed runs whole test files: name %s without its case\n' "${arg%%::*}" >&2
             exit 2
         fi
@@ -398,8 +405,8 @@ set_reached_steps() {
         packages/*) reached_steps="packages types genai-host" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
-        src/*.py) reached_steps="lint types python openapi" ;;
-        tests/*.py) reached_steps="lint python" ;;
+        conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
+        src/*.py|src/lib/*/pyproject.toml) reached_steps="lint types python openapi" ;;
         db/*) reached_steps="python" ;;
         "$TY_BASELINE") reached_steps="types" ;;
         *) reached_steps="${all_steps[*]}" ;;
@@ -445,11 +452,12 @@ with_dependent_packages() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|explorations/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
 
+# Whether one of the changed paths $1 is a Python source of the app, tests excepted, or the manifest of a package.
 has_python_source() {
-    grep -qE '^src/.*\.py$' <<<"$1"
+    grep -qP '^src/(?!lib/[^/]+/tests/).*\.py$|^src/lib/[^/]+/pyproject\.toml$' <<<"$1"
 }
 
 # Whether one of the changed paths $1 beside ty's baseline reaches a step.
@@ -534,7 +542,7 @@ is_copying_packages() {
 need_node_modules() {
     local dir="$1" tries=0
     [[ $dry_run -eq 1 ]] && return 0
-    [[ $dir != . ]] || adopt_root_workspace
+    [[ $dir != . ]] || { adopt_root_workspace; drop_former_c4_packages; }
     while [[ ! -d $dir/node_modules ]]; do
         if ! is_copying_packages || ((tries++ >= 60)); then
             # The copy may have ended between the two checks.
@@ -559,27 +567,22 @@ adopt_root_workspace() {
     fi
 }
 
-# Waits for a parallel step that does the same, then copies the C4 service's packages from the main checkout when they are
-# missing and brings them in line with the worktree's lockfile.
-need_c4_packages() {
-    local stage="$root.c4.node_modules"
-    [[ $dry_run -eq 1 ]] && return 0
+# A checkout, main or worktree, that installed src/c4 before it joined the root workspace keeps npm's packages there
+# (npm leaves .package-lock.json), which would shadow the root's. The lock keeps a parallel step from starting on a half
+# removed folder.
+drop_former_c4_packages() {
+    [[ ! -f src/c4/package-lock.json ]] || return 0
     (
         flock 9
-        [[ ! -d src/c4/node_modules && -d $primary/src/c4/node_modules ]] || exit 0
-        rm -rf "$stage"
-        cp -a --reflink=auto "$primary/src/c4/node_modules" "$stage" && mv "$stage" src/c4/node_modules
-    ) 9>"$(git rev-parse --git-dir)/gates-copy-c4.lock"
-    [[ -d src/c4/node_modules ]] || { infra "src/c4/node_modules is missing, run 'npm ci --ignore-scripts' in the main checkout's src/c4"; return; }
-    sync_node_modules src/c4
+        [[ ! -e src/c4/node_modules/.package-lock.json ]] || rm -rf src/c4/node_modules
+    ) 9>"$(git rev-parse --git-dir)/gates-drop-c4.lock"
 }
 
-declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json [src/c4]=package-lock.json)
+declare -A lockfiles=([.]=bun.lock [src/frontend]=package-lock.json)
 # Installs that follow the lockfile and never write it.
 declare -A install_commands=(
     [.]="bun install --frozen-lockfile"
     [src/frontend]="npm ci --ignore-scripts --no-audit --no-fund"
-    [src/c4]="npm ci --ignore-scripts --no-audit --no-fund"
 )
 # In node_modules: the hash of the lockfile a sync installed them from.
 installed_stamp=.gates-installed-lockfile
@@ -678,7 +681,7 @@ is_test_path() {
     [[ $1 =~ \.test\.[a-z]+$|(^|/)(test|tests|__tests__)/ ]]
 }
 
-# The folder whose tests run together and that file or folder $1 belongs to; tests/ holds those of the Python sources.
+# The folder whose tests run together and that file or folder $1 belongs to. "tests" stands for all Python tests and sources.
 test_root() {
     case "$1" in
         packages/*) cut -d/ -f1,2 <<<"$1" ;;
@@ -701,7 +704,7 @@ files_matching() {
 unseen_users() {
     local path package root users packages=() roots=" "
     local finds_modules_by_path='\bimport\.meta\.(dir|dirname|url|path|filename)\b|\b__dirname\b|\bimport\([^"'\''`)]'
-    local loads_python_unseen='import_module|parents\[[0-9]\] / "src"|import .*\bSRC\b|"bash", "factory/gates'
+    local loads_python_unseen='import_module|parents\[[0-9]\] / "src"|import .*\bSRC\b|"bash", "factory/gates|tests\.support\.gates'
     for path in "$@"; do
         is_test_path "$path" && continue
         root="$(test_root "$path")"
@@ -712,12 +715,12 @@ unseen_users() {
                 files_matching "$finds_modules_by_path" "$root/*.ts" "$root/*.tsx" "$root/*.mjs" || return
             fi
             if [[ $root == packages/machine-settings ]]; then
-                files_matching 'machine-settings' 'src/*.py' 'tests/test_*.py' || return
+                files_matching 'machine-settings' 'src/*.py' 'tests/test_*.py' || return  # src/ with the packages' tests
             fi
         fi
         if [[ " $(select_steps <<<"$path") " == *" python "* && $roots != *" python "* ]]; then
             roots+="python "
-            files_matching "$loads_python_unseen" 'tests/test_*.py' || return
+            files_matching "$loads_python_unseen" 'tests/test_*.py' 'src/lib/*/tests/test_*.py' || return
         fi
     done
     # The loop reads what it appends: a package reached through another one.
@@ -778,7 +781,7 @@ narrow_to_affected_tests() {
     while IFS= read -r file; do
         [[ $roots == *" $(test_root "$file") "* ]] || continue
         case "$file" in
-            tests/test_*.py|tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
+            tests/test_*.py|tests/*/test_*.py|src/lib/*/tests/test_*.py|src/lib/*/tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
             src/frontend/*.test.*) ! is_narrowed frontend || frontend_files+=("${file#src/frontend/}") ;;
             genai-host/*.test.*) ! is_narrowed genai-host || genai_host_files+=("$file") ;;
             packages/agent-factory/src/scenarios/*) ;;  # as in `run_package_tests`
@@ -860,10 +863,6 @@ step_lint() {
     # packages/ are TypeScript packages; their Python files are parser fixtures, some invalid on purpose.
     done < <({ git diff --name-only "$base" -- '*.py' ':!packages/**'; git ls-files --others --exclude-standard -- '*.py' ':!packages/**'; } | sort -u)
     local status=0
-    # First, so that many findings of the others push no broken rule out of the summary.
-    if [[ $checks_python_imports -eq 1 ]]; then
-        check_python_imports || status=1
-    fi
     if [[ ${#files[@]} -gt 0 ]]; then
         run "$python" -m ruff check "${files[@]}" || status=1
     fi
@@ -874,6 +873,7 @@ step_lint() {
 }
 
 # The import rules of pyproject.toml. Through the interpreter: a worktree's .venv has the package but not its script.
+# import-linter puts the working directory first on Python's path: it finds this checkout's factory/import_packages.py there.
 check_python_imports() {
     local lint_imports='from importlinter.cli import lint_imports_command; lint_imports_command()'
     # At the default 80 columns a long import breaks over two lines, which `summary` could not read.
@@ -882,10 +882,14 @@ check_python_imports() {
 
 step_types() {
     local status=0 project dir typed_packages=() checked=()
-    # First, so that many TypeScript errors push no Python error out of the summary.
+    # First, so that many TypeScript errors push no Python error out of the summary, and ty before the import rules: only its
+    # errors have a limit there (MAX_PYTHON_TYPE_ERRORS).
     if [[ $checks_python_types -eq 1 ]]; then
-        run "$python" -m ty check --python "$python" --output-format concise src/lib src/backend || status=1
+        run "$python" -m ty check --python "$python" --output-format concise --exclude 'src/lib/*/tests/' src/lib src/backend || status=1
         checked+=(src/lib src/backend)
+    fi
+    if [[ $checks_python_imports -eq 1 ]]; then
+        check_python_imports || status=1
     fi
     for project in "${type_projects[@]}"; do
         case "$project" in
@@ -895,8 +899,7 @@ step_types() {
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
-            # The compiler is the root's, the types it reads are the service's own.
-            c4) need_node_modules . && need_c4_packages || return
+            c4) need_node_modules . || return
                 run node_modules/typescript-7/bin/tsc --noEmit -p src/c4 || status=1 ;;
         esac
     done
@@ -933,12 +936,13 @@ is_full_suite() {
 }
 
 # Sets `measured`, the command prefix that records the times of suite $1 (a step or packages/NAME), and `junit_report`, where
-# its test runner writes the time per test. Both stay empty when the suite does not run in full.
+# its test runner writes the time per test. $2 is its number of workers when it is not `worker_count`. Both stay empty when the
+# suite does not run in full.
 measure_suite() {
     local record="$logs/times-${1//\//-}"
     measured=() junit_report=""
     is_full_suite "${1%%/*}" || return 0
-    measured=("$python" "$root/factory/suite_times.py" measure "$record.json" "$1" "$worker_count")
+    measured=("$python" "$root/factory/suite_times.py" measure "$record.json" "$1" "${2:-$worker_count}")
     junit_report="$record.xml"
 }
 
@@ -956,11 +960,12 @@ step_python() {
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
     fi
     # Without them the tests that start the C4 service skip.
-    need_c4_packages || true
+    need_node_modules . || true
     cache="$(mktemp -d)"
-    # Each worker has a database of its own (tests/conftest.py).
+    # Each worker has a database of its own (conftest.py in the repository's root).
     selection=("${python_tests[@]}")
     is_single_python_file || selection+=(-n "$worker_count" --dist loadfile)
+    compile_python_once
     measure_suite python
     : "${junit_report:=$TMPDIR/python-tests.xml}"
     # xunit1 names each test's file.
@@ -992,6 +997,16 @@ step_python() {
     fi
     rm -rf "$cache"
     return "$status"
+}
+
+# In a fresh worktree every pytest worker would compile all of src and tests for itself, as all start at once: one
+# collection does it before them. Only pytest writes the tests' bytecode, with its rewritten asserts. An error here is
+# the run's to report.
+compile_python_once() {
+    if [[ $dry_run -eq 1 ]] || is_single_python_file || compgen -G 'tests/__pycache__/*-pytest-*.pyc' >/dev/null; then
+        return 0
+    fi
+    "$python" -m pytest --collect-only -q -p no:cacheprovider "${python_tests[@]}" >/dev/null 2>&1 || true
 }
 
 # Writes the pytest plugin that ends a test, or its fixtures' set-up, after --timeout: pytest has no limit of its own. A
@@ -1291,16 +1306,22 @@ BUN_TEST_TIMEOUT_MS=60000
 # test, but not an error between tests, as a loaded machine causes.
 test_package() {
     local target="$1" tests=("${@:2}") folder output status=0 file files=() flaky=() measured junit_report report_options=()
-    local bun_test=(bun test --retry=1 --timeout="$BUN_TEST_TIMEOUT_MS")
+    local bun_test=(bun test --retry=1 --timeout="$BUN_TEST_TIMEOUT_MS") suite_workers="$worker_count" isolation=()
     [[ ${#tests[@]} -ne 1 ]] || target="${tests[0]}"
     folder="$(test_root "${target%:*}")"
     # Without ./ bun takes a path as a substring to match.
     tests=("${tests[@]/#"$folder"\//./}")
+    # memory-store's tests put back what they change, so its files share three workers instead of loading its modules, the
+    # parsers above all, for each file. Whether a failure comes from sharing shows a run of the file alone.
+    if [[ $folder == packages/memory-store ]]; then
+        suite_workers=$((worker_count < 3 ? worker_count : 3))
+        isolation=(--no-isolate)
+    fi
     # A file, not a pipe: a process that a test leaves behind would keep a pipe open.
     output="$(mktemp)"
-    measure_suite "$folder"
+    measure_suite "$folder" "$suite_workers"
     [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
-    run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" --parallel="$worker_count" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
+    run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" --parallel="$suite_workers" "${isolation[@]}" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
     [[ $status -eq 0 ]] || mark_broken_off_bun_run "$target" "$output"
     cat "$output"
     mapfile -t files < <(failed_bun_targets "$folder" <"$output" | sort -u)
@@ -1467,7 +1488,7 @@ step_packages() {
 # The tests of the diagram service. The reporter is named because Node's default depends on its version.
 step_c4() {
     [[ $dry_run -eq 1 ]] || command -v node >/dev/null || { infra 'node is missing, the C4 service runs on it'; return; }
-    need_c4_packages || return
+    need_node_modules . || return
     (cd src/c4 && run node --test --test-concurrency="$worker_count" --test-reporter=spec "${c4_files[@]}")
 }
 
@@ -1527,8 +1548,8 @@ step_scope() {
     is_narrowed "$1" && printf 'affected tests only\n'
     [[ -z $test_timeout_seconds ]] || printf 'limit per test: %s s\n' "$test_timeout_seconds"
     case "$1" in
-        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" "python imports: $checks_python_imports" ;;
-        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" "python types: $checks_python_types" ;;
+        lint) printf '%s\n' "${eslint_files[@]}" "$(lint_base)" ;;
+        types) printf '%s\n' "${type_projects[@]}" "${type_package_dirs[@]}" "python types: $checks_python_types" "python imports: $checks_python_imports" ;;
         python) printf '%s\n' "${python_tests[@]}" ;;
         frontend) printf '%s\n' "${frontend_files[@]}"; [[ $frontend_all -eq 1 ]] || printf 'since %s\n' "$base" ;;
         genai-host) printf '%s\n' "${genai_host_files[@]}" ;;
@@ -1540,8 +1561,9 @@ step_scope() {
     esac
 }
 
-# Files every step's result may depend on: this script, manifests, lockfiles and tool configuration.
-SHARED_INPUTS='^factory|(^|/)(package(-lock)?\.json|bun\.lock|bunfig\.toml|uv\.lock|pyproject\.toml|mise\.toml|tsconfig[^/]*\.json|[^/]+\.config\.[a-z]+)$'
+# Files every step's result may depend on: this script, manifests, lockfiles and tool configuration. Not the pyproject.toml of
+# a package in src/lib, which only the Python steps read (`set_reached_steps`).
+SHARED_INPUTS='^factory|^pyproject\.toml$|(^|/)(package(-lock)?\.json|bun\.lock|bunfig\.toml|uv\.lock|mise\.toml|tsconfig[^/]*\.json|[^/]+\.config\.[a-z]+)$'
 
 # The lines of a `git ls-tree -r` on stdin whose files step $1 may read: those whose change reaches it. Three steps read
 # more than `set_reached_steps` maps to them:
@@ -1655,9 +1677,11 @@ summary() {
     case "$1" in
         python) pattern='^flaky: |^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
         frontend) pattern='^no such case: |^-- running the failed|^flaky: |^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
-        types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: ' ;;
-        # The import rules: a broken rule, and its imports, which end in their lines or their number.
-        lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
+        types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: '
+            # The import rules: a broken rule, its imports, which end in their lines or their number, the problems
+            # factory/import_packages.py finds, and a list of packages it cannot read.
+            pattern+='| BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^- |is not configured correctly:$|^ +packages: ' ;;
+        lint) pattern='^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
         genai-host|packages) pattern='^no such case: |^-- (packages/|running the failed|broke off)|^flaky: |^\(fail\)|^error:|error TS[0-9]+|^Expected|^Received|^ *[0-9]+ fail$' ;;
         openapi) pattern='^Traceback|Error|^error:|not up-to-date|openapi\.ts is not|factory-answers/.* is stale' ;;
         c4) pattern='^test at |^ *✖ |^ +[A-Za-z]*Error|^ℹ fail ' ;;
@@ -1962,7 +1986,7 @@ booking_use() {
 # Every test file of suite $1: python, frontend or a package's folder.
 suite_test_files() {
     case "$1" in
-        python) files_on_disk ':(glob)tests/**/test_*.py' ;;
+        python) files_on_disk ':(glob)tests/**/test_*.py'; files_on_disk ':(glob)src/lib/*/tests/**/test_*.py' ;;
         frontend) files_on_disk 'src/frontend/*.test.*' ;;
         packages/*) package_test_files "$1" | grep -v '^packages/agent-factory/src/scenarios/' ;;
     esac

@@ -1,5 +1,5 @@
 /**
- * The full run after a landing, with the real proof runner. One case lands through the actions a client
+ * The full run after a landing, with a real gate proof. One case lands through the actions a client
  * calls and the detached land runner; the others follow the full run of a commit put on the target (`followLanded`).
  */
 import { expect, test } from "bun:test";

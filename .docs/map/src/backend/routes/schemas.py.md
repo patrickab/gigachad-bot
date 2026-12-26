@@ -25,9 +25,9 @@ Facts:
 
 ## Imports
 
-- [`src/lib/canvas_store.py`](../../lib/canvas_store.py.md)
-- [`src/lib/document_library.py`](../../lib/document_library.py.md)
-- [`src/lib/file_walk.py`](../../lib/file_walk.py.md)
+- [`src/lib/content/canvas_store.py`](../../lib/content/canvas_store.py.md)
+- [`src/lib/content/document_library.py`](../../lib/content/document_library.py.md)
+- [`src/lib/host_files/file_walk.py`](../../lib/host_files/file_walk.py.md)
 
 ## Imported by
 
@@ -60,7 +60,7 @@ Facts:
 | [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder entry *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:53-55` |
 | [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:67-70` |
 | [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null when that is the text the save sent. | `src/backend/routes/schemas.py:73-76` |
-| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them. | `src/backend/routes/schemas.py:102-110` |
+| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them. | `src/backend/routes/schemas.py:102-110` |
 | [`CanvasMutationRequest`](#interface-CanvasMutationRequest) | class | ×0 | ×0 |  | `src/backend/routes/schemas.py:86-91` |
 
 <a id="interface-StatusResponse"></a>
@@ -203,7 +203,7 @@ class RootFileWritten(OkResponse)
 class CanvasDocument(BaseModel)
 ```
 
-The canonical v1 canvas (`lib.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
+The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
 
 <a id="interface-CanvasMutationRequest"></a>
 

@@ -16,10 +16,11 @@ from backend.routes.canvases import follow_canvas, router, stream_batches, submi
 from backend.routes.deps import get_canvas_store
 from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.sync import ChangeBroker
-from lib.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot, with_packed_points
-from lib.changes import UserScope
-from lib.db_schema import SCHEMA_DIRECTORY
-from tests.conftest import create_user
+from lib.content.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot, with_packed_points
+from lib.storage.changes import UserScope
+from lib.storage.db_schema import SCHEMA_DIRECTORY
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 

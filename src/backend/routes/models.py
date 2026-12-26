@@ -2,7 +2,8 @@
 
 - Every JSON route declares a response model mirroring `lib/domain/types.ts`, so the OpenAPI schema types it
 - The models never change the answer: optional keys the libs leave out stay out (`response_model_exclude_unset`)
-- Works with `lib.model_provider_store`, `lib.pi_models`, `lib.provider_usage` and `lib.prompt_store`, which own the shapes
+- Works with `lib.model_access.model_provider_store`, `lib.model_access.pi_models`, `lib.model_access.provider_usage`
+  and `lib.model_access.prompt_store`, which own the shapes
 """
 
 import asyncio
@@ -14,14 +15,15 @@ from pydantic import BaseModel, Field
 
 from backend.http_plumbing import http_errors
 from backend.identity import get_request_identity, host_access_only
-from lib import claude_accounts, ollama_models, pi_models, reasoning_levels
-from lib.claude_accounts import AccountRefused, AccountUnknown, ClaudeAccounts, ProfileUnavailable
-from lib.login_sync import LoginsUnreadable
-from lib.model_provider_store import ModelProviderStore, providers_for_ui
-from lib.postgres_pool import get_postgres_pool
-from lib.prompt_store import PromptNameConflict, PromptStore
-from lib.provider_usage import UsageUnavailable, forget_report, provider_usage
-from lib.upstream import UpstreamRequestFailed, UpstreamUnavailable
+from lib.foundation.upstream import UpstreamRequestFailed, UpstreamUnavailable
+from lib.machine_sync import claude_accounts
+from lib.machine_sync.claude_accounts import AccountRefused, AccountUnknown, ClaudeAccounts, ProfileUnavailable
+from lib.machine_sync.login_sync import LoginsUnreadable
+from lib.model_access import ollama_models, pi_models, reasoning_levels
+from lib.model_access.model_provider_store import ModelProviderStore, providers_for_ui
+from lib.model_access.prompt_store import PromptNameConflict, PromptStore
+from lib.model_access.provider_usage import UsageUnavailable, forget_report, provider_usage
+from lib.storage.postgres_pool import get_postgres_pool
 
 from .deps import get_model_provider_store, get_prompt_store
 
@@ -222,7 +224,7 @@ def _account_errors() -> AbstractContextManager[None]:
     )
 
 
-# Sync handlers: `lib.claude_accounts` blocks and needs FastAPI's threadpool.
+# Sync handlers: `lib.machine_sync.claude_accounts` blocks and needs FastAPI's threadpool.
 @router.get("/claude-accounts", dependencies=[_ACCOUNTS_ACCESS])
 def get_claude_accounts() -> ClaudeAccounts:
     """The Claude subscriptions Pi can use: the one it uses now and the others."""

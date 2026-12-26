@@ -8,7 +8,8 @@ streaming live rows as they are committed. Event data is JSON::
     data: {"seq": 41, "resource_kind": "document", "resource_key": "notes/a.md",
            "version": 3, "operation": "write" | "move" | "delete", "device_id": "0f1e...-uuid" | null, "moved_to": null}
 
-`operation` tells a deleted resource from a rewritten or moved one. `moved_to` names the key a renamed resource now lives under (on the vacated old key's event), so a device showing the old key can follow.
+`operation` tells a deleted resource from a rewritten or moved one. `moved_to` names the key a renamed resource
+now lives under (on the vacated old key's event), so a device showing the old key can follow.
 
 Without `since` (a fresh page) nothing is replayed: the first event is the user's current
 head, `event: cursor` with `data: {"seq": 41}`, taken after the live subscription, and only
@@ -32,8 +33,8 @@ from sse_starlette.sse import EventSourceResponse
 from backend.http_plumbing import live_stream
 from backend.identity import RequestIdentity, get_request_identity
 from backend.sync import get_change_broker
-from lib.changes import EVENT_KEYS, head_cursor, latest_changes
-from lib.postgres_pool import get_postgres_pool
+from lib.storage.changes import EVENT_KEYS, head_cursor, latest_changes
+from lib.storage.postgres_pool import get_postgres_pool
 
 router = APIRouter(prefix="/api/sync", tags=["sync"])
 

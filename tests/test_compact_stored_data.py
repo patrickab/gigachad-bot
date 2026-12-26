@@ -4,13 +4,13 @@ import json
 
 import pytest
 
-from lib.asset_store import AssetStore
-from lib.canvas_store import CanvasMutationStore, canonical_snapshot
-from lib.changes import UserScope
-from lib.chat_store import ChatStore
-from lib.postgres_data_store import PostgresDataStore
+from lib.content.canvas_store import CanvasMutationStore, canonical_snapshot
+from lib.content.chat_store import ChatStore
+from lib.storage.asset_store import AssetStore
+from lib.storage.changes import UserScope
+from lib.storage.postgres_data_store import PostgresDataStore
 from scripts.compact_stored_data import compact
-from tests.conftest import create_user
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
