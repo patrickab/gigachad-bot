@@ -50,7 +50,7 @@ Facts:
 | [`EarlierItems`](#interface-EarlierItems) | interface | ×1 | ×2 | What the loaded transcript leaves out at its start. | `src/frontend/lib/client/state/threadTypes.ts:27-32` |
 | [`Harness`](../../domain/threads.ts.md#interface-Harness) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
 | [`ThreadImage`](../../domain/threads.ts.md#interface-ThreadImage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
-| [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×21 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
+| [`ThreadItem`](../../domain/threads.ts.md#interface-ThreadItem) | re-export | ×1 | ×22 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:10` |
 | [`ThreadSearchResult`](../../domain/threads.ts.md#interface-ThreadSearchResult) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`ThreadUsage`](../../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`TimedStatusText`](#interface-TimedStatusText) | interface | ×1 | ×2 |  | `src/frontend/lib/client/state/threadTypes.ts:62-65` |
@@ -147,7 +147,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#int
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×1 files · ×21 uses
+**`ThreadItem`** · `src/frontend/lib/client/state/threadTypes.ts:10` · re-export · ×1 files · ×22 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../domain/threads.ts.md#interface-ThreadItem)
 

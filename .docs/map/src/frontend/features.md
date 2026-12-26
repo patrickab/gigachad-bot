@@ -47,6 +47,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`store/`](features/store.md)               | The store: one window for browsing and installing agents, skills, connectors and Pi packages, each kind in its own tab. |
 | [`threads/`](features/threads.md)           | Gives desktop and phone views the live state of agent threads and the actions a user can take on them. |
 | [`workbench/`](features/workbench.md)       | The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side. |
+| [`zettelkasten/`](features/zettelkasten.md) | ? |
 
 ## Imports from
 

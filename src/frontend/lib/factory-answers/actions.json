@@ -133,6 +133,11 @@
             "models": {
               "type": "object",
               "properties": {
+                "cheap": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
                 "mini": {
                   "type": "string",
                   "pattern": "^[^/\\s]+/\\S+$",
@@ -394,6 +399,11 @@
             "models": {
               "type": "object",
               "properties": {
+                "cheap": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
                 "mini": {
                   "type": "string",
                   "pattern": "^[^/\\s]+/\\S+$",
@@ -493,6 +503,7 @@
         },
         "tier": {
           "enum": [
+            "cheap",
             "mini",
             "small",
             "big",
@@ -954,6 +965,11 @@
             "models": {
               "type": "object",
               "properties": {
+                "cheap": {
+                  "type": "string",
+                  "pattern": "^[^/\\s]+/\\S+$",
+                  "description": "provider/model; absent: Pi's session model"
+                },
                 "mini": {
                   "type": "string",
                   "pattern": "^[^/\\s]+/\\S+$",

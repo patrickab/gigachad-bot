@@ -21,7 +21,7 @@ import { checked, errorText, FactoryError, isRecord } from "./util.ts";
 
 // DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT)
 export const MAX_ROUNDS_LIMIT = 20;
-/** The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks. */
+/** The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no agent. */
 export const WAVE_TIERS: readonly Tier[] = ["small", "big", "huge"];
 /** The tiers a `tasks.start` task may name, by its role. */
 export const TASK_TIERS: Record<TaskRole, readonly Tier[]> = { coder: ["mini", "small", "big"], documenter: ["mini", "small", "big"] };

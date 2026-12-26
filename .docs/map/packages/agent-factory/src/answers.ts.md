@@ -214,7 +214,7 @@ Facts:
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×5 | ×17 |  | `packages/agent-factory/src/answers.ts:572` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×5 | ×5 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `packages/agent-factory/src/answers.ts:1133-1150` |
 | [`PlanView`](#interface-PlanView) | interface | ×5 | ×18 | A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.… | `packages/agent-factory/src/answers.ts:522-529` |
-| [`TIERS`](#interface-TIERS) | constant | ×5 | ×8 | The model tiers a project names; `roles` say which role runs on which. | `packages/agent-factory/src/answers.ts:190` |
+| [`TIERS`](#interface-TIERS) | constant | ×5 | ×8 | The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's:… | `packages/agent-factory/src/answers.ts:190` |
 | [`WaveDependency`](#interface-WaveDependency) | interface | ×5 | ×9 | A cross-repository dependency of a plan wave: the primary checkout of the other repository and the full sha it is… | `packages/agent-factory/src/answers.ts:359` |
 | [`WaveReason`](#interface-WaveReason) | type | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:349` |
 | [`WaveTable`](#interface-WaveTable) | interface | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:754-766` |
@@ -689,7 +689,7 @@ A plan's own agents as clients see them: its architect and its scouts (caller ki
 export const TIERS
 ```
 
-The model tiers a project names; `roles` say which role runs on which.
+The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's: gigachad runs small one-shot chores on it.
 
 <a id="interface-WaveDependency"></a>
 

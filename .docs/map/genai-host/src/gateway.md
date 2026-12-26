@@ -2,18 +2,18 @@
 
 Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 
-Clients that speak the OpenAI chat API reach every configured model here, whichever provider or login stands behind it. The completions themselves are run by the completion-bridge package; this directory adds the HTTP side and the choice of backend.
+Clients that speak the OpenAI chat API reach the models here, whichever provider or login stands behind them. The completions themselves are run by the completion-bridge package; this directory adds the HTTP side and hands that package the adapters of the two agent harnesses, Pi and OMP, between which the package chooses for each call.
 
-A request arrives at the routes in `index.ts`, which hand its body on unchanged to the one shared bridge from `completionBridge.ts`. That bridge sends Anthropic models through the OMP command-line tool when it is installed and all others through Pi. The answer returns whole or as a stream; a failure before the first chunk keeps its HTTP status, a later one arrives inside the stream. In a review preview, an environment variable pins every model call to one model, and genai-host refuses to start when that model is not available.
+A request arrives at the routes in `index.ts`, which hand its body on to the one shared bridge from `completionBridge.ts`. That bridge sends Anthropic completions through OMP when it is set up and enabled and all others through Pi; the model list and the quota come from Pi only. The answer returns whole or as a stream: a failure before the first chunk keeps its HTTP status, a later one arrives inside the stream. In a review preview, an environment variable pins chat completions and agent threads to one model (`previewModel.ts`), and genai-host refuses to start when that model is not available.
 
 ## Boundaries
 
-- Only this directory picks completion-bridge adapters within genai-host
+- Within genai-host, only this directory picks completion-bridge adapters
 - The agent engine layer takes its pinned preview model from here
 
 ## Where to change
 
-- Send a provider's completions through another harness: `genai-host/src/gateway/completionBridge.ts`
+- Change which harness adapters completions can use (which provider goes to which is decided in `packages/completion-bridge/src/route.ts`): `genai-host/src/gateway/completionBridge.ts`
 - Change the HTTP routes, streaming or error answers for completions: `genai-host/src/gateway/index.ts`
 
 ## Parent
@@ -24,6 +24,7 @@ A request arrives at the routes in `index.ts`, which hand its body on unchanged 
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
+| [`cheapModel.ts`](gateway/cheapModel.ts.md)             | The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note. |
 | [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi. |
 | [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for. |
 | [`index.ts`](gateway/index.ts.md)                       | Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota. |
@@ -32,17 +33,20 @@ A request arrives at the routes in `index.ts`, which hand its body on unchanged 
 ## Imports from
 
 - [`deploy/`](../../deploy.md)
+- [`genai-host/src/`](../src.md)
 
 ## Imported by
 
 - [`genai-host/src/`](../src.md)
 - [`genai-host/src/engine/`](engine.md)
+- [`genai-host/src/tools/`](tools.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×2 | ×2 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
+| [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:30-36` |
 | [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
 | [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:110` |
 
@@ -53,6 +57,14 @@ export const PREVIEW_MODEL: string | undefined
 ```
 
 This genai-host's pinned model, undefined when not pinned.
+
+**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:30-36` · function · ×1 files · ×1 uses
+
+```ts
+export async function askCheapModel(request: string): Promise<string>
+```
+
+The cheap model's answer to `request`; rejects when there is none.
 
 **`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×1 files · ×1 uses
 

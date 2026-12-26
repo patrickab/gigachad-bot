@@ -5,7 +5,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { Brain, FolderPlus } from "lucide-react"
+import { Brain, FolderPlus, LibraryBig } from "lucide-react"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -18,6 +18,7 @@ import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/cont
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
+import { openZettelkasten } from "@/features/zettelkasten/snapZettelkastenView"
 import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree,
 } from "@/lib/client"
@@ -54,6 +55,8 @@ export interface SidebarBodyProps {
   /** The question of the tab's chat that was revealed last, marked in its branch rows. */
   activeQaIndex?: number | null
 }
+
+const HEAD_BUTTON_CLASS = "rounded-md p-1 text-ink-subtle hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
 
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void }) {
   const { onNewChat, renderSettings } = props
@@ -131,10 +134,14 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
 
   return <>
     <div className="flex h-10 shrink-0 items-center justify-between pl-4 pr-2">
-      {code.hostAccess ? <button onClick={openMemoryViewer} aria-label="Open memory"
-        className="rounded-md p-1 text-ink-subtle hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors">
-        <Brain className="h-4 w-4" />
-      </button> : <span />}
+      {code.hostAccess ? <div className="flex items-center gap-1">
+        <button onClick={openMemoryViewer} aria-label="Open memory" className={HEAD_BUTTON_CLASS}>
+          <Brain className="h-4 w-4" />
+        </button>
+        <button onClick={() => openZettelkasten()} aria-label="Open zettelkasten" className={HEAD_BUTTON_CLASS}>
+          <LibraryBig className="h-4 w-4" />
+        </button>
+      </div> : <span />}
       <PanelToggleButton side="left" open onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
     </div>
     {code.hostAccess && <SessionInbox onOpenItem={props.onItemOpen} />}

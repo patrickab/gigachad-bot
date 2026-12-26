@@ -34,16 +34,17 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
+- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InlineText`](#interface-InlineText) | function | ×2 | ×4 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
+| [`InlineText`](#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
 
 <a id="interface-InlineText"></a>
 
-**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:29-135` · function · ×2 files · ×4 uses
+**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:29-135` · function · ×3 files · ×6 uses
 
 ```tsx
 export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)

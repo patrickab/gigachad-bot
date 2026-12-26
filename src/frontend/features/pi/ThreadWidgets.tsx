@@ -4,6 +4,7 @@
 // - A version is a UI-only part `{widget, title, html}`; a tab always shows the newest one, so an edit updates an open tab
 // - A new version opens and comes to the front by itself only when it arrives live in the thread the user is looking at;
 //   loaded ones and those of a background tab wait for a click on their row. A canvas over the panel stays there until that click
+// - A zettelkasten note (tool `zettelkasten_write`) is a row too, `{name, title}`, that opens the zettelkasten instead of a tab
 // - A script error of an open widget goes to the backend, which hands it to the agent with the next message; its row says so
 // - Untrusted pages: framed by `HtmlFrame`, and as a browser tab of their own served in a sandbox (`threadWidgetPageUrl`)
 // - `PiTab.tsx` wraps its thread in `ThreadWidgets`; a transcript outside it shows the rows without the button.
@@ -12,7 +13,7 @@
 
 import dynamic from "next/dynamic"
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
-import { ExternalLink, FileText, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
+import { ExternalLink, FileText, LibraryBig, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
 import { useTabActive } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
 import { PinnedPanel, useRevealPanelTab, useFreePanelFront } from "@/features/editor/FilePanel"
@@ -23,7 +24,8 @@ import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
 import type { SnapRect } from "@/components/ui/snap-view/openViews"
 import { fileView } from "@/features/editor/snapViews"
-import { filePreviewOf, newestWidgets, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type UiPart } from "@/lib/domain/threads"
+import { openZettelkasten } from "@/features/zettelkasten/snapZettelkastenView"
+import { filePreviewOf, newestWidgets, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, writtenNoteOf, ZETTELKASTEN_UI_PART_TOOL, type UiPart } from "@/lib/domain/threads"
 
 // Loaded with the first file shown: Neovim and the notebook sync stay out of the start page's bundle.
 const LazyFilePreview = dynamic(
@@ -128,14 +130,14 @@ function FileTab({ file, title, onClose }: { file: string; title: string; onClos
 }
 
 /** The row of something the agent showed; `pageUrl` also offers it as a browser tab of its own. */
-function ShownRow({ tab, title, icon: Icon, pageUrl }: { tab: string; title: string; icon: LucideIcon; pageUrl?: (threadId: string) => string }) {
+function ShownRow({ onOpen, title, icon: Icon, pageUrl }: { onOpen: (actions: WidgetActions) => void; title: string; icon: LucideIcon; pageUrl?: (threadId: string) => string }) {
   const actions = useContext(WidgetContext)
   return (
     <div className="my-1 flex items-center gap-1 text-xs text-ink-muted">
       <button
         type="button"
         disabled={!actions}
-        onClick={() => actions?.open(tab)}
+        onClick={() => actions && onOpen(actions)}
         className="flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink focus-visible:outline focus-visible:outline-1 disabled:hover:text-ink-muted"
       >
         <Icon size={12} aria-hidden="true" className="shrink-0" />
@@ -159,13 +161,18 @@ function ShownRow({ tab, title, icon: Icon, pageUrl }: { tab: string; title: str
 registerUiPartRenderer(WIDGET_UI_PART_TOOL, (part, next) => {
   const widget = widgetOf(part.content)
   if (!widget) return next()
-  return <ShownRow tab={widgetTab(widget.widget)} title={widget.title} icon={PanelsTopLeft} pageUrl={(threadId) => threadWidgetPageUrl(threadId, widget.widget)} />
+  return <ShownRow onOpen={({ open }) => open(widgetTab(widget.widget))} title={widget.title} icon={PanelsTopLeft} pageUrl={(threadId) => threadWidgetPageUrl(threadId, widget.widget)} />
 })
 
 // No browser tab of its own: the raw file URL is the app's origin, where an untrusted page would reach the app
 registerUiPartRenderer(PREVIEW_UI_PART_TOOL, (part, next) => {
   const preview = filePreviewOf(part.content)
-  return preview ? <ShownRow tab={fileTab(preview.file)} title={preview.title} icon={FileText} /> : next()
+  return preview ? <ShownRow onOpen={({ open }) => open(fileTab(preview.file))} title={preview.title} icon={FileText} /> : next()
+})
+
+registerUiPartRenderer(ZETTELKASTEN_UI_PART_TOOL, (part, next) => {
+  const note = writtenNoteOf(part.content)
+  return note ? <ShownRow onOpen={() => openZettelkasten(note.name)} title={note.title} icon={LibraryBig} /> : next()
 })
 
 registerUiPartRenderer(WIDGET_ERROR_UI_PART_TOOL, (part, next) => {

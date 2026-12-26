@@ -29,22 +29,23 @@ The views open beside the tabs: floating over the app, docked as a tab of one ta
 - [`src/frontend/features/navigation/TabManager.tsx`](../../../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../../../features/pi/ThreadWidgets.tsx.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../../../features/workbench/snapWorkbenchView.tsx.md)
+- [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../../features/zettelkasten/snapZettelkastenView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OpenView`](#interface-OpenView) | interface | ×8 | ×15 |  | `src/frontend/components/ui/snap-view/openViews.ts:20-32` |
-| [`openViews`](#interface-openViews) | constant | ×7 | ×11 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
+| [`openViews`](#interface-openViews) | constant | ×8 | ×12 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
 | [`SnapRect`](#interface-SnapRect) | interface | ×6 | ×26 |  | `src/frontend/components/ui/snap-view/openViews.ts:10` |
 | [`closeView`](#interface-closeView) | function | ×4 | ×4 | Close the view's window or panel; what it shows stays. | `src/frontend/components/ui/snap-view/openViews.ts:143-145` |
+| [`navigateView`](#interface-navigateView) | function | ×3 | ×4 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:133-135` |
 | [`placeView`](#interface-placeView) | function | ×3 | ×5 | Put the window on top, optionally at a new place. | `src/frontend/components/ui/snap-view/openViews.ts:127-130` |
 | [`SIDEBAR_DOCK`](#interface-SIDEBAR_DOCK) | constant | ×2 | ×3 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:35` |
 | [`SnapParams`](#interface-SnapParams) | interface | ×2 | ×5 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:13-18` |
 | [`dockView`](#interface-dockView) | function | ×2 | ×3 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:118-124` |
 | [`floatView`](#interface-floatView) | function | ×2 | ×4 | Show the open view as a window on top, at `rect` or its last place. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:112-115` |
 | [`floatViewsOfTab`](#interface-floatViewsOfTab) | function | ×2 | ×2 | Show the views docked in tab `tabId` as windows, for one that goes without the user closing it; its own view goes with… | `src/frontend/components/ui/snap-view/openViews.ts:159-162` |
-| [`navigateView`](#interface-navigateView) | function | ×2 | ×2 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:133-135` |
 | [`ownedViewId`](#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:91-93` |
 | [`returnView`](#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:148-150` |
 | [`MIN_VIEW_SIZE`](#interface-MIN_VIEW_SIZE) | constant | ×1 | ×2 |  | `src/frontend/components/ui/snap-view/openViews.ts:41` |
@@ -68,7 +69,7 @@ export interface OpenView extends SnapParams
 
 <a id="interface-openViews"></a>
 
-**`openViews`** · `src/frontend/components/ui/snap-view/openViews.ts:48` · constant · ×7 files · ×11 uses
+**`openViews`** · `src/frontend/components/ui/snap-view/openViews.ts:48` · constant · ×8 files · ×12 uses
 
 ```ts
 export const openViews
@@ -91,6 +92,16 @@ export function closeView(id: string)
 ```
 
 Close the view's window or panel; what it shows stays.
+
+<a id="interface-navigateView"></a>
+
+**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:133-135` · function · ×3 files · ×4 uses
+
+```ts
+export function navigateView(id: string, params: Partial<SnapParams>)
+```
+
+Point the view at something else of its kind; its content stays mounted.
 
 <a id="interface-placeView"></a>
 
@@ -151,16 +162,6 @@ export function floatViewsOfTab(tabId: string)
 ```
 
 Show the views docked in tab `tabId` as windows, for one that goes without the user closing it; its own view goes with it.
-
-<a id="interface-navigateView"></a>
-
-**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:133-135` · function · ×2 files · ×2 uses
-
-```ts
-export function navigateView(id: string, params: Partial<SnapParams>)
-```
-
-Point the view at something else of its kind; its content stays mounted.
 
 <a id="interface-ownedViewId"></a>
 

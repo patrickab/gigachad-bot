@@ -27,6 +27,8 @@ interface ConsoleEditorProps {
   value: string
   onChange: (value: string) => void
   language: string
+  /** The text field's name for assistive technology. */
+  label?: string
   placeholder?: string
   readOnly?: boolean
   startLineNumber?: number
@@ -41,6 +43,7 @@ export function ConsoleEditor({
   value,
   onChange,
   language,
+  label,
   placeholder = "Waiting for output...",
   readOnly = false,
   startLineNumber = 1,
@@ -107,6 +110,7 @@ export function ConsoleEditor({
       {/* Transparent textarea on top */}
       <textarea
         ref={textareaRef}
+        aria-label={label}
         className={cn(
           "console-textarea h-full w-full resize-none bg-transparent text-transparent caret-ink outline-none placeholder:text-ink-faint whitespace-pre-wrap break-words",
           fitContent ? "absolute inset-0 overflow-hidden" : "relative overflow-auto",

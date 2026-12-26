@@ -1,6 +1,6 @@
 ---
 # Coding threads, the default role of the Pi tab. Includes `thread` and adds what only coding has: a workspace of its own
-# with the tools to review and merge it, the user memory (tools and prompt extension) and the tool to report a finding.
+# with the tools to review and merge it, the user memory (tools and prompt extension), the zettelkasten and the tool to report a finding.
 # The body stays empty. Relative paths resolve against this folder, `~` to home.
 name: coding
 include: thread.role.md
@@ -9,7 +9,7 @@ worktree: true
 # How to write LaTeX: one line in the prompt, read when needed. The LaTeX chat has the whole guide (`workbench-latex`).
 skills: [../skills/gigachad-latex]
 serverTools:
-  gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit, report_finding]
+  gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit, zettelkasten_search, zettelkasten_read, zettelkasten_write, report_finding]
 harness:
   pi-bare:
     extensions:

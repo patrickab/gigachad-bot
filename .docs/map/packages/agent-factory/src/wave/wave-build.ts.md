@@ -33,7 +33,7 @@ Facts:
 - A task still in waiting_answer while a runner delivers the answer counts as answered: the message call returns before the state changes
 - Supervisor messages, contract changes and a slow test a coder repeats without a pass wake the orchestrator at once; handoffs wait until a decision nears, 10 minutes at most; syncs have no time limit
 - Started tasks stacked on a cancelled task are cancelled too; the note about it doubles as the marker that stops a second cancel
-- A turn that ends with a closing while the wave holds no task keeps the wave orchestrating and resting until waves.message answers the orchestrator's question or a task is added
+- A turn that ends with a closing while the wave was given no task, the factory's conflict tasks not counted, keeps the wave orchestrating and resting until waves.message answers the orchestrator's question or a task is added
 - A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
 - An orchestrating turn that changed files in its folder blocks the wave, even when it ended with a closing
 - The event that begins the wait for unmerged waves, or else the review, says that the wave is built; a wave on a stack commit of an earlier release never says so, so what comes after it waits for its merge

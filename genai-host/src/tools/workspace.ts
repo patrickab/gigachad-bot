@@ -52,6 +52,7 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
     name: "review_fix_merge",
     description:
       ONLY_WHEN_ASKED +
+      "\"rfm\" from the user is short for review, fix & merge and asks for this. " +
       "Have this session's finished work reviewed by an independent reviewer and then merged into its target branch; a merge " +
       "may deploy. Commit first. The review's result " +
       "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings and call this again, up to the " +

@@ -22,6 +22,7 @@ import { connectSession, connectTerminal, fakeSession, FakeSessionEngine, NO_SES
 import { callTerminal, cleanUpTerminals, startTerminal, waitFor } from "./terminalHarness.ts";
 
 const BACKEND_TOKEN = "full-token";
+const TERMINAL_TOKEN = "terminal-token";
 const THREAD_ID = "thread-1" as SessionId;
 const WORKER_ROLE = `---
 name: worker
@@ -113,12 +114,12 @@ async function setUp(backendUrl = "http://127.0.0.1:9", sessionProcesses: Sessio
     factories: [
       (given) => {
         deps = given;
-        return [echoTool("alpha"), echoTool("beta"), echoTool("gamma")];
+        return [echoTool("alpha"), echoTool("beta"), echoTool("gamma"), echoTool("zettelkasten_search")];
       },
     ],
     port: 0,
     statePath: join(temporaryFolder(), "tool-server.json"),
-    fixedToken: "",
+    fixedToken: TERMINAL_TOKEN,
     rolesDirectory,
     ...sessionProcesses,
   });
@@ -184,6 +185,14 @@ test("a role's thread sees exactly its listed tools, is refused others and loses
 
   expect((await engineCall(setup.address, "deleteSession", [THREAD_ID])).status).toBe(200);
   expect((await mcp(endpoint, "tools/list")).status).toBe(401);
+});
+
+test("terminal Pi's token reaches every tool but the zettelkasten's", async () => {
+  const thread = await createWorkerThread(await setUp());
+  const endpoint = await initialized({ ...thread, headers: { Authorization: `Bearer ${TERMINAL_TOKEN}` } });
+
+  const listed = await mcp(endpoint, "tools/list");
+  expect(listed.answer?.result?.tools?.map((tool) => tool.name).sort()).toEqual(["alpha", "beta", "gamma", "intercom"]);
 });
 
 test("role: null gets no tool server entry", async () => {

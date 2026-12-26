@@ -120,6 +120,7 @@ test("taskCoderTier: a tasks.start tier is one of its role's tiers, roles.coder 
     ["coder", "mini", "s/mini"],
     ["coder", "big", "s/big"],
     ["coder", "huge", null],
+    ["coder", "cheap", null],
     ["documenter", "mini", "s/mini"],
     ["documenter", "big", "s/big"],
     ["documenter", "huge", null],

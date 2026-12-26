@@ -69,6 +69,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/sharing/`](../features/sharing.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
+- [`src/frontend/features/zettelkasten/`](../features/zettelkasten.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)

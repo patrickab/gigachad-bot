@@ -198,6 +198,8 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     status: (session, key, text) => {
       statuses.push({ session, key, text });
     },
+    askAside: async () => notFaked("askAside"),
+    askCheapModel: async () => notFaked("askCheapModel"),
     requestBackend: fakeBackendRequest({}),
     ...depsOverrides,
     secrets: {

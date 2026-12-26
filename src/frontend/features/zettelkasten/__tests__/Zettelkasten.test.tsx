@@ -1,0 +1,172 @@
+/** The zettelkasten shows notes by folder and finds them, moves them and changes folders, opens one as read, follows the links between notes, and leaves `[[…]]` in code alone. */
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { beforeEach, expect, it, vi } from "vitest"
+import "@/components/content/markdown/MarkdownRenderer"
+import { ApiError } from "@/lib/client"
+import { linkPairs, withNoteLinks } from "../noteLinks"
+import { Zettelkasten } from "../Zettelkasten"
+
+const api = vi.hoisted(() => ({
+  zettelkastenNotes: vi.fn(),
+  zettelkastenNote: vi.fn(),
+  zettelkastenFolders: vi.fn(),
+  moveZettelkastenNote: vi.fn(async () => {}),
+  createZettelkastenFolder: vi.fn(async () => {}),
+  renameZettelkastenFolder: vi.fn(async () => {}),
+  deleteZettelkastenFolder: vi.fn(async () => {}),
+  markZettelkastenNoteRead: vi.fn(async () => {}),
+  deleteZettelkastenNote: vi.fn(async () => {}),
+  editZettelkastenNote: vi.fn(async () => {}),
+}))
+vi.mock("@/lib/client/api/zettelkasten", () => api)
+vi.mock("@/contexts/UndoDeleteContext", () => ({
+  useUndoDelete: () => ({ schedule: (_key: string, _label: string, run: () => Promise<void>) => void run(), pending: () => false }),
+}))
+
+const entry = (name: string, title: string, isUnread = false, folder = "", links: string[] = []) => ({ name, folder, title, summary: `About ${title}`, tags: ["sync"], links, created: "2026-01-01", isUnread, updatedAt: "2026-01-01T00:00:00Z", length: 900 })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.zettelkastenNotes.mockResolvedValue([entry("crdt", "CRDTs", true, "databases"), entry("raft", "Raft", false, "", ["crdt", "missing"])])
+  api.zettelkastenFolders.mockResolvedValue(["databases", "math"])
+  api.zettelkastenNote.mockResolvedValue({ ...entry("crdt", "CRDTs", true), body: "Compare [[raft]].", source: "---\ntitle: CRDTs\n---\n\nCompare [[raft]].\n" })
+})
+
+it("lists the notes, marks the unread ones and searches", async () => {
+  const onOpen = vi.fn()
+  render(<Zettelkasten note={null} onOpen={onOpen} />)
+  fireEvent.click(await screen.findByRole("button", { name: /About CRDTs/ }))
+  expect(onOpen).toHaveBeenCalledWith("crdt")
+  expect(screen.getAllByRole("img", { name: "Unread" })).toHaveLength(1)
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search notes" }), { target: { value: "raft" } })
+  await waitFor(() => expect(api.zettelkastenNotes).toHaveBeenCalledWith("raft", expect.anything()))
+})
+
+it("shows every folder with its notes, the unsorted ones first and empty folders too", async () => {
+  render(<Zettelkasten note={null} onOpen={vi.fn()} />)
+  const databases = await screen.findByRole("region", { name: "databases" })
+  expect(within(databases).getByRole("button", { name: /About CRDTs/ })).toBeTruthy()
+  await screen.findByRole("region", { name: "math" })
+  const sections = within(screen.getByRole("region", { name: "Notes" })).getAllByRole("region")
+  expect(sections.map((section) => section.getAttribute("aria-label"))).toEqual(["Unsorted", "databases", "math"])
+})
+
+it("moves a note, and creates, renames and deletes folders; only an empty one can be deleted", async () => {
+  render(<Zettelkasten note={null} onOpen={vi.fn()} />)
+  await screen.findByRole("region", { name: "math" })
+  fireEvent.click(screen.getByRole("button", { name: "Move Raft" }))
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "databases" }))
+  expect(api.moveZettelkastenNote).toHaveBeenCalledWith("raft", "databases")
+
+  expect(screen.queryByRole("button", { name: "Delete databases" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Delete math" }))
+  expect(api.deleteZettelkastenFolder).toHaveBeenCalledWith("math")
+
+  const nameFolder = (name: string) => {
+    const field = screen.getByRole("textbox", { name: "Folder name" })
+    fireEvent.change(field, { target: { value: name } })
+    fireEvent.keyDown(field, { key: "Enter" })
+  }
+  fireEvent.click(screen.getByRole("button", { name: "New folder" }))
+  nameFolder("physics")
+  await waitFor(() => expect(api.createZettelkastenFolder).toHaveBeenCalledWith("physics"))
+  await waitFor(() => expect(screen.queryByRole("textbox", { name: "Folder name" })).toBeNull())
+  fireEvent.click(screen.getByRole("button", { name: "Rename databases" }))
+  nameFolder("storage")
+  await waitFor(() => expect(api.renameZettelkastenFolder).toHaveBeenCalledWith("databases", "storage"))
+})
+
+it("marks an opened note as read and follows a link to another note", async () => {
+  const onOpen = vi.fn()
+  render(<Zettelkasten note="crdt" onOpen={onOpen} />)
+  fireEvent.click(await screen.findByRole("link", { name: "Raft" }))
+  expect(onOpen).toHaveBeenCalledWith("raft")
+  expect(api.markZettelkastenNoteRead).toHaveBeenCalledWith("crdt")
+})
+
+it("names the notes that link to the open one, and a tag searches the overview", async () => {
+  const onOpen = vi.fn()
+  render(<Zettelkasten note="crdt" onOpen={onOpen} />)
+  fireEvent.click(within(await screen.findByRole("region", { name: "Linked from" })).getByRole("button", { name: /Raft/ }))
+  expect(onOpen).toHaveBeenLastCalledWith("raft")
+  fireEvent.click(screen.getByRole("button", { name: "#sync" }))
+  expect(onOpen).toHaveBeenLastCalledWith(null)
+  await waitFor(() => expect(api.zettelkastenNotes).toHaveBeenCalledWith("#sync", expect.anything()))
+})
+
+it("shows the notes as a graph that opens them", async () => {
+  const onOpen = vi.fn()
+  render(<Zettelkasten note={null} onOpen={onOpen} />)
+  await screen.findByRole("region", { name: "databases" })
+  fireEvent.click(screen.getByRole("button", { name: "Show graph" }))
+  fireEvent.click(within(screen.getByRole("group", { name: "Graph of notes" })).getByRole("button", { name: "Raft" }))
+  expect(onOpen).toHaveBeenCalledWith("raft")
+  expect(screen.queryByRole("region", { name: "databases" })).toBeNull()
+})
+
+it("connects two notes once, and only notes that exist", () => {
+  expect(linkPairs([entry("b", "B", false, "", ["a", "b", "gone"]), entry("a", "A", false, "", ["b"])])).toEqual([["a", "b"]])
+})
+
+it("edits a note with its header, keeps unsaved text when the note is left, and shows why a save was refused", async () => {
+  const source = "---\ntitle: CRDTs\n---\n\nCompare [[raft]].\n"
+  const { unmount } = render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
+  const field = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })
+  expect(field.value).toBe(source)
+  fireEvent.change(field, { target: { value: "mine" } })
+  unmount()
+
+  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })).value).toBe("mine")
+  api.editZettelkastenNote.mockRejectedValueOnce(new Error("The note crdt was changed meanwhile."))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
+  await screen.findByText("The note crdt was changed meanwhile.")
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Note text" }), { key: "s", ctrlKey: true })
+  expect(await screen.findByRole("article", { name: "CRDTs" })).toBeTruthy()
+  expect(api.editZettelkastenNote).toHaveBeenLastCalledWith("crdt", "mine", source)
+})
+
+it("deletes a note and returns to the list", async () => {
+  const onOpen = vi.fn()
+  render(<Zettelkasten note="crdt" onOpen={onOpen} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Delete note" }))
+  expect(api.deleteZettelkastenNote).toHaveBeenCalledWith("crdt")
+  expect(onOpen).toHaveBeenCalledWith(null)
+})
+
+it("saves over a note changed meanwhile only when the user says so", async () => {
+  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
+  fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
+  expect(screen.queryByRole("button", { name: "Overwrite" })).toBeNull()
+  api.editZettelkastenNote.mockRejectedValueOnce(new ApiError("The note crdt was changed meanwhile.", 409, "conflict"))
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
+  const overwrite = await screen.findByRole("button", { name: "Overwrite" })
+  const current = await api.zettelkastenNote("crdt")
+  api.zettelkastenNote.mockResolvedValueOnce({ ...current, source: "theirs" })
+  fireEvent.click(overwrite)
+  expect(await screen.findByRole("article", { name: "CRDTs" })).toBeTruthy()
+  expect(api.editZettelkastenNote).toHaveBeenLastCalledWith("crdt", "mine", "theirs")
+})
+
+it("forgets the unsaved text of a deleted note", async () => {
+  const { unmount } = render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
+  fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
+  fireEvent.click(screen.getByRole("button", { name: "Delete note" }))
+  await waitFor(() => expect(api.deleteZettelkastenNote).toHaveBeenCalledWith("crdt"))
+  unmount()
+
+  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  expect(await screen.findByRole("article", { name: "CRDTs" })).toBeTruthy()
+  expect(screen.queryByRole("textbox", { name: "Note text" })).toBeNull()
+})
+
+it("turns note links into Markdown links outside code only", () => {
+  const titleOf = (name: string) => (name === "raft" ? "Raft" : undefined)
+  expect(withNoteLinks("[[raft]] and [[no|text]]", titleOf)).toBe("[Raft](#zettelkasten/raft) and [text](#zettelkasten/no)")
+  for (const code of ["`[[raft]]`", "```mermaid\nA[[raft]]\n```", "```\n[[raft]]"]) expect(withNoteLinks(code, titleOf)).toBe(code)
+  expect(withNoteLinks("```\n[[raft]]\n```\n[[raft]]", titleOf)).toBe("```\n[[raft]]\n```\n[Raft](#zettelkasten/raft)")
+})

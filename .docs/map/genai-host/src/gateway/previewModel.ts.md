@@ -31,19 +31,20 @@ Facts:
 
 - [`genai-host/src/engine/agents.ts`](../engine/agents.ts.md)
 - [`genai-host/src/engine/index.ts`](../engine/index.ts.md)
+- [`genai-host/src/gateway/cheapModel.ts`](cheapModel.ts.md)
 - [`genai-host/src/gateway/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PREVIEW_MODEL`](#interface-PREVIEW_MODEL) | constant | ×3 | ×3 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
+| [`PREVIEW_MODEL`](#interface-PREVIEW_MODEL) | constant | ×4 | ×4 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
 | [`PREVIEW_MODEL_VARIABLE`](#interface-PREVIEW_MODEL_VARIABLE) | constant | ×0 | ×0 |  | `genai-host/src/gateway/previewModel.ts:17` |
 | [`readPreviewModel`](#interface-readPreviewModel) | function | ×0 | ×0 | The pinned `&lt;provider>/&lt;model id>` from `environment`, undefined when unset or empty; throws for a model `bridge` does… | `genai-host/src/gateway/previewModel.ts:20-31` |
 
 <a id="interface-PREVIEW_MODEL"></a>
 
-**`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×3 files · ×3 uses
+**`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×4 files · ×4 uses
 
 ```ts
 export const PREVIEW_MODEL: string | undefined

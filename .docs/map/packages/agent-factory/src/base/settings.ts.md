@@ -74,7 +74,7 @@ Facts:
 | [`resolveSettings`](#interface-resolveSettings) | function | ×12 | ×14 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:240-251` |
 | [`roleTier`](#interface-roleTier) | function | ×7 | ×7 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:255-261` |
 | [`agentConfig`](#interface-agentConfig) | function | ×4 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:136-142` |
-| [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks. | `packages/agent-factory/src/base/settings.ts:25` |
+| [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no… | `packages/agent-factory/src/base/settings.ts:25` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:70-72` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×3 |  | `packages/agent-factory/src/base/settings.ts:131-133` |
 | [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:264-266` |
@@ -132,7 +132,7 @@ The shipped `agents` with each key the machine file sets replaced; `~/` expanded
 export const WAVE_TIERS: readonly Tier[]
 ```
 
-The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks.
+The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no agent.
 
 <a id="interface-settingsSchema"></a>
 

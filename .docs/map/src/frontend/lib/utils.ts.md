@@ -266,6 +266,10 @@ Facts:
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../features/workbench/usePreparedWorkbench.ts.md)
+- [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../features/zettelkasten/NoteEditor.tsx.md)
+- [`src/frontend/features/zettelkasten/NoteGraph.tsx`](../features/zettelkasten/NoteGraph.tsx.md)
+- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../features/zettelkasten/Zettelkasten.tsx.md)
+- [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../hooks/useDocumentChat.ts.md)
@@ -284,11 +288,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×139 | ×392 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×60 | ×85 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
+| [`cn`](#interface-cn) | function | ×141 | ×400 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](#interface-errorMessage) | function | ×62 | ×89 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
-| [`isRecord`](#interface-isRecord) | function | ×18 | ×55 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
-| [`isModKey`](#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
+| [`isRecord`](#interface-isRecord) | function | ×18 | ×56 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
+| [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×7 | ×7 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
@@ -301,7 +305,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×139 files · ×392 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×141 files · ×400 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -309,7 +313,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×60 files · ×85 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×62 files · ×89 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -329,7 +333,7 @@ Message of an `Error`, else the string form of `error`.
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:80-82` · function · ×18 files · ×55 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:80-82` · function · ×18 files · ×56 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>
@@ -339,7 +343,7 @@ True for a plain object (not null, not an array), its values typed `V`: the shap
 
 <a id="interface-isModKey"></a>
 
-**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×16 files · ×16 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×17 files · ×17 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean

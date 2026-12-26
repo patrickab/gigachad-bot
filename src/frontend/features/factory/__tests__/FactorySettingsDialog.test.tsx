@@ -33,7 +33,7 @@ const DEFAULTS: FactoryResolvedSettings = {
   fixMinors: false,
   outputReportTokens: 0,
   outputStopTokens: 0,
-  models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
+  models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
   roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
 }
 const SETTINGS: FactoryRepoSettings = {
@@ -81,6 +81,7 @@ describe("FactorySettingsDialog", () => {
 
     expect(core.getSettings).toHaveBeenCalledWith(REPO)
     expect(shownSettings(section)).toEqual({
+      "Cheap model": "mistral/deepseek-v4-1-flash-1017 (default)",
       "Mini model": "anthropic/claude-haiku-5-5 (default)",
       "Small model": "anthropic/claude-sonnet-5-5 (default)",
       "Big model": "own/big-model",

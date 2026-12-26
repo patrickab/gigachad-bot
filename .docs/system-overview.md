@@ -24,6 +24,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Factory task, wave | A task is a coding run the factory drives through checks and merge. A wave is a set of tasks reviewed and merged as a whole |
 | Decision | A question an agent asks you, or a choice it made for you that you can overrule |
 | Memory | Durable facts about you in a topic tree that coding threads read and extend |
+| Zettelkasten | Markdown notes in folders, which agents write on your word, for you to read up on topics later |
 | Share link | A secret address that gives its holder one stored resource |
 | Plugin | A page with actions of its own for one project, used by you and by the project's agents |
 | Host access | The permission to run code on the machine. Threads, factory, plugins, workbench, notebooks, Neovim and the shell need it |
@@ -67,7 +68,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 1. Open a Pi tab, or choose a folder in an empty chat, and write the task.
 2. In a repository the factory knows, the thread gets its own workspace: a branch and worktree started from the branch picked in the composer. New commits of that branch are merged into it while you work.
 3. Watch the run: tool calls, subagents, the agent's browser, its factory waves.
-4. Look at the diff and the live preview, which reloads as the agent edits.
+4. Look at the diff (branch icon) and the live preview (eye icon), both in the composer row. The preview opens in the side panel and reloads as the agent edits.
 5. Say "review and merge" or click **Review, fix & merge**: findings are fixed and reviewed again, at most three reviews, and an approved change merges by itself. An objection before that stops the merge. **Merge now** skips review and tests. Either merge waits while the thread, a fork or a side question still works in the worktree, names the sessions it waits for, and then starts by itself.
 6. Keep writing in the same thread while it merges and after: the agent answers questions from the main checkout, which it can read but not change, and the merge does not wait for it. Until the merge is through, that checkout does not hold it yet. The composer row, also on the phone, says where the thread is: "Worktree" or "Read-only".
 7. Ask for the next change in the same thread: the agent requests a worktree by itself, ends its turn and goes on there with the task. After a merge that is a fresh workspace, after a merge that failed for good the one still open. When none can be opened, the thread tells you.
@@ -131,6 +132,15 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Share a canvas by link: holders edit it with you until you revoke it.
 - Edit a project's architecture in the diagram or in its `.c4` sources. Invalid edits are refused with file and line.
 - Removing an element from a view keeps it in the model; deleting it from the model removes it everywhere.
+
+## Zettelkasten
+
+- Tell a thread "write a note about … to my zk". It works on while the note is written from everything the thread knows, and a row in the thread opens it.
+- Agents write notes only when told to, and revise an existing note on the same topic.
+- The `cheap` model tier sorts a new note into the folder that fits, or a new one, unless you name the folder, and tags it. One it cannot place stays under "Unsorted".
+- Notes connect by `[[name]]` links and by tags. A note shows its tags and the notes that link to it; a tag, or `#tag` in the search, finds every note with it.
+- The zettelkasten window shows every folder with its notes, or all notes as a graph of their links, each dot larger the longer its text. Search, read, edit, move and delete notes there, and create, rename and delete folders. It floats and snaps. New and revised notes are marked until opened.
+- The notes are plain Markdown files in `~/zettelkasten`, its folders one level of directories, with a YAML header and links as Obsidian reads them: edit and sort them with any tool. They belong to the machine's owner, like memory.
 
 ## Memory
 

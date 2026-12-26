@@ -4,7 +4,7 @@
  *
  * - Consumes: the engine bridge's lazy connection (`../engine/index.ts`, no second connection), the backend's internal
  *   routes (`backend.ts`), `GIGACHAD_TOOLS_PORT` (default: the development tools port of `deploy/addresses.json`),
- *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool), role secret sidecars `roles/<role>.secrets`
+ *   `GIGACHAD_TOOLS_TOKEN` (terminal Pi's fixed token, role `supervisor`, every tool but the zettelkasten's), role secret sidecars `roles/<role>.secrets`
  * - Provides: `startToolHost`, whose `server` the bridge issues thread grants on and whose `handle` serves
  *   `PUT /tools/secret-values/{requestId}`; the `ToolDeps` (`deps.ts`) every tool module gets; the life of the sessions'
  *   browsers (`browserSessions.ts`) and terminals (`process.ts`); the message pool behind `intercom`, open as long as the host
@@ -37,6 +37,7 @@ import type { Engine, SessionId } from "harness-bridge";
 import { createToolServer, type RunningToolServer, type ThreadItemPart, type Tool } from "harness-bridge/tools";
 import addresses from "../../../deploy/addresses.json";
 import { ROLES_DIRECTORY } from "../engine/roleDefinition.ts";
+import { askCheapModel } from "../gateway/cheapModel.ts";
 import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import type { AgentBrowser } from "./browserSessions.ts";
@@ -132,6 +133,12 @@ export async function startToolHost({
     injectContext: async (session, context) => {
       await engine.injectContext(session, context);
     },
+    askAside: async (session, request) => {
+      const answer = await engine.btw(session, { message: [{ type: "text", text: request }] });
+      if (answer.status === "failed") throw new Error(answer.message);
+      return answer.text;
+    },
+    askCheapModel,
     publishUiPart: (part, options) => publishUiPart(publisher, requestBackend, part, options),
     status: (session, key, text) => {
       if (!server) throw new Error("the tool server is not started yet");
@@ -148,7 +155,9 @@ export async function startToolHost({
   };
   const intercom = await openIntercom(engine, dirname(statePath));
   const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool({ name: INTERCOM_TOOL_NAME })];
-  const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: tools.map((tool) => tool.name) }] : [];
+  // The zettelkasten belongs to threads started in the app's composer (role `coding`), never to a terminal session.
+  const terminalTools = tools.map(({ name }) => name).filter((name) => !name.startsWith("zettelkasten_"));
+  const fixedTokens = fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: terminalTools }] : [];
   server = await createToolServer({
     name: TOOL_SERVER_NAME,
     engine,

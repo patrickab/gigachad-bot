@@ -593,7 +593,7 @@ Per repo in the `settings` section of its `factory.yaml`, committed on the defau
 `factory.yaml` there), `settings.set` always refuses. `preview` (boolean) is kept there for gigachad only.
 A task keeps the settings it started with; a wave resolves its settings once at `waves.start`.
 
-- **Tiers and roles**: `models` names a `provider/model` per tier (`mini`, `small`, `big`, `huge`); `roles` names the tier of
+- **Tiers and roles**: `models` names a `provider/model` per tier (`cheap`, `mini`, `small`, `big`, `huge`; `cheap` runs no agent, only gigachad's small one-shot chores); `roles` names the tier of
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their

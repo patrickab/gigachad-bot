@@ -21,6 +21,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/PreviewAppView.tsx`](PreviewAppView.tsx.md)
@@ -37,14 +38,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The preview for the file panel: its pinned tab and, while open, its whole-window view, and its button. Nothing for a… | `src/frontend/features/pi/useThreadPreview.tsx:62-68` |
+| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; both parts show nothing for a thread without one. | `src/frontend/features/pi/useThreadPreview.tsx:82-91` |
+| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:74-79` |
 
 <a id="interface-useThreadPreview"></a>
 
-**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:62-68` · function · ×1 files · ×1 uses
+**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:82-91` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useThreadPreview(threadId: string): ReactNode
+export function useThreadPreview(threadId: string): ThreadPreview
 ```
 
-The preview for the file panel: its pinned tab and, while open, its whole-window view, and its button. Nothing for a thread without a preview.
+The thread's preview; both parts show nothing for a thread without one.
+
+<a id="interface-ThreadPreview"></a>
+
+**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:74-79` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface ThreadPreview
+```

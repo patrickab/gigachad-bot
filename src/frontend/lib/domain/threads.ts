@@ -397,6 +397,15 @@ export function filePreviewOf(content: unknown): ShownFilePreview | null {
   return typeof title === "string" && typeof file === "string" ? { title, file } : null
 }
 
+export const ZETTELKASTEN_UI_PART_TOOL = "zettelkasten_write"
+
+/** The zettelkasten note a part's content says was written, null for any other content. */
+export function writtenNoteOf(content: unknown): { name: string; title: string } | null {
+  if (!isRecord(content)) return null
+  const { name, title } = content
+  return typeof name === "string" && typeof title === "string" ? { name, title } : null
+}
+
 export const WIDGET_ERROR_UI_PART_TOOL = "widget_error"
 
 /** A script error of a widget; pending until the thread's next message takes it to the agent. */
@@ -497,6 +506,16 @@ export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, 
   const depths = new Map<string, number>()
   for (const call of calls) depths.set(call.callId, (depths.get(call.parentCallId) ?? -1) + 1)
   return depths
+}
+
+/** One line for the user on a `factory-sync` message, whose wording agent-factory owns (`syncMessage`, `conflictText`). */
+export function branchSyncTitle(text: string): string {
+  // Only at the places the factory writes them: the diff below may hold the same words
+  const isConflict = /^`[^`]+` moved, and this worktree conflicts with it/.test(text) || /^[^\n]*\n\nConflicts: /.test(text)
+  if (isConflict) return "New changes conflict with this work, the agent resolves them"
+  const files = /^Changed files that matter to your work:\n((?:- .*(?:\n|$))+)/m.exec(text)?.[1].trim().split("\n").length
+  if (files === undefined) return "New changes were merged into this work"
+  return `New changes were merged into this work: ${files} related ${files === 1 ? "file" : "files"}`
 }
 
 /** The text of a Pi custom message's `content`: a string, or the text blocks of a block list. */

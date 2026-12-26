@@ -2552,6 +2552,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pi/zettelkasten/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zettelkasten Notes
+         * @description The zettelkasten's notes that hold every word of *query*, all of them without one.
+         */
+        get: operations["get_zettelkasten_notes_api_pi_zettelkasten_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zettelkasten Note
+         * @description The note *name* with its text.
+         */
+        get: operations["get_zettelkasten_note_api_pi_zettelkasten_note_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Read
+         * @description Mark a note as read.
+         */
+        post: operations["post_zettelkasten_read_api_pi_zettelkasten_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Delete
+         * @description Delete a note from disk.
+         */
+        post: operations["post_zettelkasten_delete_api_pi_zettelkasten_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Edit
+         * @description Replace a note's file, header included, with what the user wrote; refused when it changed since they read it.
+         */
+        post: operations["post_zettelkasten_edit_api_pi_zettelkasten_edit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Move
+         * @description Move a note into a folder, created when missing; "" leaves it unsorted.
+         */
+        post: operations["post_zettelkasten_move_api_pi_zettelkasten_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Zettelkasten Folders
+         * @description The zettelkasten's folders, the empty ones too.
+         */
+        get: operations["get_zettelkasten_folders_api_pi_zettelkasten_folders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/folders/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Folder
+         * @description Create an empty folder.
+         */
+        post: operations["post_zettelkasten_folder_api_pi_zettelkasten_folders_create_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/folders/rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Folder Rename
+         * @description Rename a folder; links to its notes keep working.
+         */
+        post: operations["post_zettelkasten_folder_rename_api_pi_zettelkasten_folders_rename_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/zettelkasten/folders/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Zettelkasten Folder Delete
+         * @description Delete an empty folder.
+         */
+        post: operations["post_zettelkasten_folder_delete_api_pi_zettelkasten_folders_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pi/findings/panel": {
         parameters: {
             query?: never;
@@ -8255,6 +8455,107 @@ export interface components {
             /** Content */
             content: string | null;
         };
+        /** ZettelkastenDone */
+        ZettelkastenDone: {
+            /**
+             * Ok
+             * @constant
+             */
+            ok: true;
+        };
+        /** ZettelkastenEdit */
+        ZettelkastenEdit: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Replaced */
+            replaced: string;
+        };
+        /**
+         * ZettelkastenEntry
+         * @description A note of the zettelkasten as its list shows it.
+         *
+         *     - `name` is its file name without `.md`, `folder` "" while it is unsorted
+         *     - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
+         *     - `length` counts the characters of its text without the header
+         */
+        ZettelkastenEntry: {
+            /** Name */
+            name: string;
+            /** Folder */
+            folder: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: string[];
+            /** Links */
+            links: string[];
+            /** Created */
+            created: string;
+            /** Isunread */
+            isUnread: boolean;
+            /** Updatedat */
+            updatedAt: string;
+            /** Length */
+            length: number;
+        };
+        /** ZettelkastenFolderName */
+        ZettelkastenFolderName: {
+            /** Folder */
+            folder: string;
+        };
+        /** ZettelkastenFolderRename */
+        ZettelkastenFolderRename: {
+            /** Folder */
+            folder: string;
+            /** To */
+            to: string;
+        };
+        /** ZettelkastenMove */
+        ZettelkastenMove: {
+            /** Name */
+            name: string;
+            /** Folder */
+            folder: string;
+        };
+        /**
+         * ZettelkastenNote
+         * @description A note with its text; `source` is the whole file, YAML header included.
+         */
+        ZettelkastenNote: {
+            /** Name */
+            name: string;
+            /** Folder */
+            folder: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Tags */
+            tags: string[];
+            /** Links */
+            links: string[];
+            /** Created */
+            created: string;
+            /** Isunread */
+            isUnread: boolean;
+            /** Updatedat */
+            updatedAt: string;
+            /** Length */
+            length: number;
+            /** Body */
+            body: string;
+            /** Source */
+            source: string;
+        };
+        /** ZettelkastenNoteName */
+        ZettelkastenNoteName: {
+            /** Name */
+            name: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -13576,6 +13877,368 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EditResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zettelkasten_notes_api_pi_zettelkasten_notes_get: {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zettelkasten_note_api_pi_zettelkasten_note_get: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenNote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_read_api_pi_zettelkasten_read_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenNoteName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_delete_api_pi_zettelkasten_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenNoteName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_edit_api_pi_zettelkasten_edit_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_move_api_pi_zettelkasten_move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_zettelkasten_folders_api_pi_zettelkasten_folders_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_folder_api_pi_zettelkasten_folders_create_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenFolderName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_folder_rename_api_pi_zettelkasten_folders_rename_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenFolderRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_zettelkasten_folder_delete_api_pi_zettelkasten_folders_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZettelkastenFolderName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZettelkastenDone"];
                 };
             };
             /** @description Validation Error */

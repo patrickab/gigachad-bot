@@ -1,4 +1,4 @@
-"""`/api/pi/memory/*`: the Memory window's host-only relay to genai-host's user memory routes (genai-host stubbed)."""
+"""`/api/pi/memory/*` and `/api/pi/zettelkasten/*`: the host-only relays to genai-host's user memory and notes (genai-host stubbed)."""
 
 import json
 
@@ -102,3 +102,64 @@ def test_genai_hosts_error_status_and_body_pass_through(monkeypatch, method, pat
     response = _client().request(method, f"/api/pi{path}", json={"edits": []} if method == "POST" else None)
 
     assert (response.status_code, response.json()) == (status, body)
+
+
+NOTE_ENTRY = {
+    "name": "raft",
+    "folder": "sync",
+    "title": "Raft",
+    "summary": "Consensus by a leader",
+    "tags": ["consensus"],
+    "links": ["crdt"],
+    "created": "2026-01-01",
+    "isUnread": True,
+    "updatedAt": "2026-01-01T00:00:00.000Z",
+    "length": 4,
+}
+NOTE = {**NOTE_ENTRY, "body": "Text", "source": "---\ntitle: Raft\n---\n\nText\n"}
+
+
+@pytest.mark.parametrize(
+    ("path", "params", "answer"),
+    [
+        ("/zettelkasten/notes", {"query": "#consensus leader"}, [NOTE_ENTRY]),
+        ("/zettelkasten/note", {"name": "What is Raft (intro)"}, NOTE),
+        ("/zettelkasten/folders", {}, ["R&D", "sync"]),
+    ],
+)
+def test_zettelkasten_reads_pass_through_unchanged(monkeypatch, path, params, answer):
+    host = _serve(monkeypatch, {f"GET {path}": (200, answer)})
+
+    response = _client().get(f"/api/pi{path}", params=params)
+
+    assert (response.status_code, response.json()) == (200, answer)
+    assert dict(host.requests[0].url.params) == params
+
+
+ZETTELKASTEN_CHANGES = [
+    ("/zettelkasten/read", {"name": "raft"}),
+    ("/zettelkasten/delete", {"name": "raft"}),
+    ("/zettelkasten/edit", {"name": "raft", "source": "new", "replaced": "old"}),
+    ("/zettelkasten/move", {"name": "raft", "folder": ""}),
+    ("/zettelkasten/folders/create", {"folder": "sync"}),
+    ("/zettelkasten/folders/rename", {"folder": "sync", "to": "consensus"}),
+    ("/zettelkasten/folders/delete", {"folder": "sync"}),
+]
+
+
+@pytest.mark.parametrize(("path", "body"), ZETTELKASTEN_CHANGES)
+@pytest.mark.parametrize(("status", "answer"), [(200, {"ok": True}), (409, {"code": "conflict", "message": "changed meanwhile"})])
+def test_zettelkasten_changes_and_their_refusals_pass_through(monkeypatch, path, body, status, answer):
+    host = _serve(monkeypatch, {f"POST {path}": (status, answer)})
+
+    response = _client().post(f"/api/pi{path}", json=body)
+
+    assert (response.status_code, response.json()) == (status, answer)
+    assert json.loads(host.requests[0].content) == body
+
+
+def test_the_zettelkasten_needs_host_access(monkeypatch):
+    host = _serve(monkeypatch, {})
+
+    assert _client(has_host_access=False).get("/api/pi/zettelkasten/notes").status_code == 403
+    assert host.requests == []

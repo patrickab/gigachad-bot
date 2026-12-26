@@ -13,5 +13,6 @@ import { secretTools } from "./secrets.ts";
 import { webTools } from "./web.ts";
 import { widgetTools } from "./widget.ts";
 import { workspaceTools } from "./workspace.ts";
+import { zettelkastenTools } from "./zettelkasten.ts";
 
-export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, secretTools, browserTools, memoryTools, widgetTools, previewTools, pluginTools, workspaceTools, runnerTools, findingTools];
+export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, secretTools, browserTools, memoryTools, widgetTools, previewTools, pluginTools, workspaceTools, runnerTools, findingTools, zettelkastenTools];
