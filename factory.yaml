@@ -37,6 +37,8 @@ hooks:
     - [uv, sync, --locked]
     - [flock, .git/packages.lock, npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
     - [flock, .git/packages.lock, bun, install, --frozen-lockfile]
+# Each merge into the default branch adds its entry to CHANGELOG.md in the same commit.
+changelog: true
 # A task may not change the hooks, gates and agent instructions that judge it. The list replaces the factory's default
 # (`.factory/**` alone), so it names both.
 protected: [factory.yaml, ".factory/**"]
