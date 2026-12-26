@@ -3,9 +3,12 @@
 // of `workspace:` context files.
 // - Layers arrive lowest first; nearest wins for scalars, lists are additive by identity (a repeated item keeps its
 //   first position and takes the highest layer's value), and a layer's `hide` removes items of lower layers only
+//   - `"*"` hides every item inherited at that point, each recorded as if named; not in `hide.harness`
+// - `mcpTools` sets the tools of the merged MCP server of that name, whichever layer brought the server; one for a server
+//   nobody brought has no effect here (`resolvePlace` reports an agent's)
 // - `worktree` resolves `false` when no layer sets it
-// - `resolveLayers` builds the definition for one harness with provenance; `flattenLayers` merges a role chain into one
-//   layer whose `hide` still applies to the places below it; both share `mergeList` and `mergeHarnessExtras`
+// - `resolveLayers` builds the definition for one harness with provenance; `flattenLayers` merges a role chain or an
+//   agent's layers into one layer whose `hide` still applies to the places below it; both share `mergeList` and `mergeHarnessExtras`
 // - Context file positions follow the place order (adjacent role layers are one place: their global lists, then
 //   their harness lists), not the layer order
 // Used by `runRole` (one role layer plus the run's own harness/model/thinking) and by `resolvePlace`.
@@ -18,6 +21,7 @@ import { PlaceError, type PlaceHide, type PlaceSource, type ProvenanceEntry, typ
 import { isPlainObject } from "../values";
 
 const WORKSPACE_PREFIX = "workspace:";
+const HIDE_ALL = "*";
 const HIDE_LIST_KINDS = ["tools", "mcpServers", "skills", "contextFiles"] as const;
 
 type Skill = PlaceLayer["skills"][number];
@@ -29,8 +33,14 @@ type MergedItem<T> = { identity: string; value: T; from: PlaceSource; introduced
 type HiddenItem = { identity: string; from: PlaceSource; hiddenBy: PlaceSource };
 type MergedList<T> = { items: MergedItem<T>[]; hidden: HiddenItem[] };
 
-/** One layer's part of a list: the identities it hides of lower layers, then the items it lists. */
-type ListContribution<T> = { source: PlaceSource; hidden: readonly string[]; items: { identity: string; value: T }[] };
+/** The identities a layer hides, given the items it inherits. */
+type HiddenIdentities<T> = (inherited: MergedItem<T>[]) => string[];
+/** One layer's part of a list: what it hides of lower layers, then the items it lists. */
+type ListContribution<T> = {
+  source: PlaceSource;
+  hiddenIdentities: HiddenIdentities<T>;
+  items: { identity: string; value: T }[];
+};
 
 type MergedLayers = {
   role?: SetValue<string>;
@@ -42,6 +52,8 @@ type MergedLayers = {
   tools: MergedList<BuiltinTool>;
   mcpServers: MergedList<McpServer>;
   serverTools: MergedList<ServerTool>;
+  /** Tool names per MCP server, of the highest layer naming the server. */
+  mcpTools: Map<string, string[]>;
   skills: MergedList<Skill>;
 };
 
@@ -69,7 +81,7 @@ export async function resolveLayers(
   const definition: AgentDefinition = {
     systemPrompt: systemPrompt?.value ?? "",
     tools: valuesOf(merged.tools),
-    mcpServers: valuesOf(merged.mcpServers),
+    mcpServers: valuesOf(merged.mcpServers).map((server) => limitTools(server, merged.mcpTools)),
     skills: valuesOf(merged.skills),
     contextFiles: contextFiles.items.map((item) => ({ path: item.identity })),
     ...(extras.value === undefined ? {} : { extras: extras.value }),
@@ -98,7 +110,7 @@ export async function resolveLayers(
   };
 }
 
-/** Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of lower places. No workspace is known: `workspace` context files compare by their relative path. */
+/** Merge the layers of one place (a role's chain, base first, or an agent's) into one with the last layer's `source`: `hide` is what they hide of lower places. No workspace is known: `workspace` context files compare by their relative path. */
 export function flattenLayers(layers: PlaceLayer[]): PlaceLayer {
   const top = layers.at(-1);
   if (top === undefined) throw new Error("flattenLayers needs at least one layer");
@@ -127,6 +139,7 @@ export function flattenLayers(layers: PlaceLayer[]): PlaceLayer {
     tools: valuesOf(merged.tools),
     mcpServers: valuesOf(merged.mcpServers),
     serverTools: groupServerTools(valuesOf(merged.serverTools)),
+    ...(merged.mcpTools.size === 0 ? {} : { mcpTools: Object.fromEntries(merged.mcpTools) }),
     skills: valuesOf(merged.skills),
     contextFiles: valuesOf(mergeContextFiles(layers, (layer) => layer.contextFiles, null)),
     harnessContextFiles,
@@ -182,22 +195,34 @@ function mergeLayers(layers: PlaceLayer[]): MergedLayers {
     thinking: nearest(layers, (layer) => layer.thinking),
     worktree: nearest(layers, (layer) => layer.worktree),
     systemPrompt: nearest(layers, (layer) => layer.systemPrompt),
-    tools: mergeList(layers.map((layer) => contribution(layer, layer.hide.tools, layer.tools, (tool) => tool))),
+    tools: mergeList(
+      layers.map((layer) => contribution(layer, namedOrAll(layer.hide.tools), layer.tools, (tool) => tool)),
+    ),
     mcpServers: mergeList(
-      layers.map((layer) => contribution(layer, layer.hide.mcpServers, layer.mcpServers, (server) => server.name)),
+      layers.map((layer) =>
+        contribution(layer, namedOrAll(layer.hide.mcpServers), layer.mcpServers, (server) => server.name),
+      ),
     ),
     serverTools: mergeList(
       layers.map((layer) =>
         contribution(
           layer,
-          serverToolsOf(layer.hide.serverTools ?? {}).map(serverToolIdentity),
+          namedOrAllServerTools(layer.hide.serverTools),
           serverToolsOf(layer.serverTools),
           serverToolIdentity,
         ),
       ),
     ),
-    skills: mergeList(layers.map((layer) => contribution(layer, layer.hide.skills, layer.skills, (skill) => skill.name))),
+    mcpTools: new Map(layers.flatMap((layer) => Object.entries(layer.mcpTools ?? {}))),
+    skills: mergeList(
+      layers.map((layer) => contribution(layer, namedOrAll(layer.hide.skills), layer.skills, (skill) => skill.name)),
+    ),
   };
+}
+
+function limitTools(server: McpServer, mcpTools: Map<string, string[]>): McpServer {
+  const tools = mcpTools.get(server.name);
+  return tools === undefined ? server : { ...server, tools };
 }
 
 function nearest<T>(layers: PlaceLayer[], valueOf: (layer: PlaceLayer) => T | undefined): SetValue<T> | undefined {
@@ -210,23 +235,38 @@ function nearest<T>(layers: PlaceLayer[], valueOf: (layer: PlaceLayer) => T | un
 
 function contribution<T>(
   layer: PlaceLayer,
-  hidden: readonly string[] | undefined,
+  hiddenIdentities: HiddenIdentities<T>,
   items: readonly T[],
   identityOf: (item: T) => string,
 ): ListContribution<T> {
   return {
     source: layer.source,
-    hidden: hidden ?? [],
+    hiddenIdentities,
     items: items.map((item) => ({ identity: identityOf(item), value: item })),
   };
+}
+
+/** The hidden names, `"*"` standing for every inherited item. */
+function namedOrAll<T>(names: readonly string[] = []): HiddenIdentities<T> {
+  return (inherited) =>
+    names.flatMap((name) => (name === HIDE_ALL ? inherited.map((item) => item.identity) : [name]));
+}
+
+/** The hidden tools per server, `"*"` standing for every inherited tool of its server. */
+function namedOrAllServerTools(serverTools: PlaceHide["serverTools"] = {}): HiddenIdentities<ServerTool> {
+  return (inherited) =>
+    serverToolsOf(serverTools).flatMap((hidden) => {
+      if (hidden.tool !== HIDE_ALL) return [serverToolIdentity(hidden)];
+      return inherited.filter((item) => item.value.server === hidden.server).map((item) => item.identity);
+    });
 }
 
 /** Merge one additive list over the layers, lowest first: each layer hides inherited items, then adds its own. */
 function mergeList<T>(contributions: ListContribution<T>[]): MergedList<T> {
   const present = new Map<string, MergedItem<T>>();
   const hidden = new Map<string, HiddenItem>();
-  contributions.forEach(({ source, hidden: hiddenIdentities, items }, layerIndex) => {
-    for (const identity of hiddenIdentities) {
+  contributions.forEach(({ source, hiddenIdentities, items }, layerIndex) => {
+    for (const identity of hiddenIdentities([...present.values()])) {
       const inherited = present.get(identity);
       if (inherited === undefined) continue;
       present.delete(identity);
@@ -280,7 +320,7 @@ function mergeContextFiles(
     layers.map((layer) =>
       contribution(
         layer,
-        layer.hide.contextFiles?.map((entry) => hiddenContextFileIdentity(entry, workspace)),
+        namedOrAll(layer.hide.contextFiles?.map((entry) => hiddenContextFileIdentity(entry, workspace))),
         filesOf(layer),
         (file) => contextFileIdentity(file, workspace),
       ),
@@ -368,7 +408,7 @@ function mergeHarnessExtras(
       layers.map((layer) =>
         contribution(
           layer,
-          layer.hide.harness?.[harness]?.[key]?.map(extrasItemIdentity),
+          () => layer.hide.harness?.[harness]?.[key]?.map(extrasItemIdentity) ?? [],
           (valueOf(layer) ?? []) as Json[],
           extrasItemIdentity,
         ),

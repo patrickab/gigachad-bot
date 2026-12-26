@@ -1,6 +1,6 @@
 // The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the commands to try and install one.
 // - Asks the public npm registry straight from the browser, which it allows (CORS `*`): search and each package's `latest`
-// - Installed marks come from Pi's user settings (`GET /api/pi/packages`) and are optional: a failed read is ignored
+// - Installed marks come from Pi's user settings (`GET /api/pi/packages`) and are optional: a failed or slow read is ignored
 // - Installs nothing itself, the user runs the copied command
 "use client"
 
@@ -9,7 +9,6 @@ import { Check, Copy, Package } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { Skeleton } from "@/components/ui/Skeleton"
-import { useLoaded } from "@/hooks/useLoaded"
 import { fetchPiPackages } from "@/lib/client"
 import { copyText } from "@/lib/copyText"
 import { describeError } from "@/lib/utils"
@@ -19,6 +18,7 @@ import { compactNumber, StoreDetail, StoreSection } from "./StoreDetail"
 const REGISTRY = "https://registry.npmjs.org"
 const PAGE_SIZE = 50
 const COPIED_MS = 1500
+const INSTALLED_MARKS_TIMEOUT_MS = 2000
 const RESOURCE_KINDS = ["extensions", "skills", "prompts", "themes"] as const
 
 interface PiPackage extends StoreEntry {
@@ -64,8 +64,9 @@ function toPiPackage({ downloads, package: npmPackage }: SearchHit, installedNam
 }
 
 async function fetchInstalledNames(signal: AbortSignal): Promise<Set<string>> {
-  // Installed marks are optional: browsing works without them
-  const installed = await fetchPiPackages(signal).catch(() => [])
+  // Installed marks are optional: browsing works without them, so a hanging backend must not hold back the list
+  const marksSignal = AbortSignal.any([signal, AbortSignal.timeout(INSTALLED_MARKS_TIMEOUT_MS)])
+  const installed = await fetchPiPackages(marksSignal).catch(() => [])
   return new Set(installed.flatMap(({ npm }) => npm ? [npm] : []))
 }
 
@@ -90,8 +91,8 @@ async function searchPiPackages({ query, cursor, signal }: StoreRequest): Promis
   }
 }
 
-async function fetchManifest(name: string): Promise<PiManifest> {
-  const response = await fetch(`${REGISTRY}/${name}/latest`)
+async function fetchManifest(name: string, signal: AbortSignal): Promise<PiManifest> {
+  const response = await fetch(`${REGISTRY}/${name}/latest`, { signal })
   if (!response.ok) throw new Error(`npm answered ${response.status} for ${name}`)
   const { pi } = await response.json() as { pi?: PiManifest }
   return pi ?? {}
@@ -110,8 +111,22 @@ function repositoryLabel(url: string): string {
   return /^https?:\/\/(www\.)?github\.com\//.test(url) ? "GitHub" : "Repository"
 }
 
+/** The manifest of `name`, the request cancelled once the view moves on. */
+function useManifest(name: string): { manifest?: PiManifest; error: unknown } {
+  const [answer, setAnswer] = useState<{ name: string; manifest?: PiManifest; error: unknown } | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchManifest(name, controller.signal).then(
+      (manifest) => setAnswer({ name, manifest, error: null }),
+      (error: unknown) => { if (!controller.signal.aborted) setAnswer({ name, error }) },
+    )
+    return () => controller.abort()
+  }, [name])
+  return answer?.name === name ? answer : { error: null }
+}
+
 function PiPackageDetail({ entry }: { entry: PiPackage }) {
-  const { value: manifest, error } = useLoaded(entry.name, fetchManifest)
+  const { manifest, error } = useManifest(entry.name)
   const kinds = manifest && RESOURCE_KINDS.filter((kind) => manifest[kind]?.length)
   const facts = [entry.version, `${compactNumber(entry.monthlyDownloads)} downloads/month`, `updated ${entry.date.slice(0, 10)}`]
   const npmLink = { label: "npm", href: entry.npmUrl }

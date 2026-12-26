@@ -4,12 +4,13 @@
   resolved to the session folder here (`repository_index.resolve`)
 - `GET /repos` orders repositories by the user's agent threads (`lib.threads.user_threads`): the most recently
   updated thread per repository first; the engine down keeps the discovery order
+- `GET /agents`: the agents a thread can start with on this host (contract thread-agents), genai-host's list unchanged
 - `GET /files` answers the composer's `@` completion itself: the folder's files, ignore-aware as the file tree lists
   them (`lib.host_files.file_walk`), never above the folder; also takes an absolute `cwd` for workbench chats: inside the file
   roots or the workbench folder only
 - `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.threads.pi_pastes`), the
   composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
-- `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
+- `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the installed marks of the store's Pi packages tab
 - `/findings/panel`, `details`, `dismiss`, `reopen`, `clean-up`: the Findings panel's relay (contract findings-panel);
   `repo` is a folder, answered for by its primary checkout, and only refs of that repository's explorations pass
 - `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to genai-host's user memory routes
@@ -111,6 +112,12 @@ def _installed_packages() -> list[InstalledPackage]:
 @http_router.get("/packages")
 async def get_packages() -> list[InstalledPackage]:
     return await asyncio.to_thread(_installed_packages)
+
+
+@http_router.get("/agents")
+async def get_agents() -> list[engine.AgentChoice]:
+    """The agents a thread can start with, the owner's own first."""
+    return await engine.agents()
 
 
 @http_router.get("/repos")

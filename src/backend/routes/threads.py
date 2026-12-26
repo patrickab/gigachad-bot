@@ -12,6 +12,9 @@
   once the engine took the switch
 - `GET /{id}/configuration` (the 'why' answer) and `GET /defaults` (a new thread's harness, model and thinking) ask
   genai-host's resolve route (`engine.resolve`); nothing here resolves or hard-codes a default model
+- A thread's agent (contract thread-agents): `POST /api/threads` and `GET /defaults` take one beside the coding role only,
+  any other role with it is 400; genai-host's resolution answers an unknown agent 404 and an invalid one 400 before anything
+  is created. Its version is fixed in the record at the start, every summary names it
 - Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` starts one, which no `threads_changed`
   announces, as no list shows it; `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
   `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
@@ -111,7 +114,7 @@ from lib.model_access.genai_host import ContractModel
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import engine, repository_index, thread_imports, thread_sends, thread_shell, thread_workspaces, user_threads
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig
+from lib.threads.thread_configs import ROLE_NAME_PATTERN, AgentRef, Deviations, RoleName, ThreadConfig
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
@@ -173,6 +176,8 @@ http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_
 class NewThreadBody(ContractModel):
     """`model` None starts on what the places resolve for the role; `role` None is the coding role.
 
+    `agent` is an `AgentChoice`'s id, None starts the role alone.
+
     `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
     """
 
@@ -180,11 +185,12 @@ class NewThreadBody(ContractModel):
     branch: str | None = None
     model: engine.ModelRef | None = None
     role: RoleName | None = None
+    agent: str | None = None
     title: str | None = None
 
 
 class ThreadConfiguration(engine.Resolution):
-    """A thread's record and what genai-host resolves it to now."""
+    """A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's."""
 
     role: str
     deviations: Deviations
@@ -385,6 +391,7 @@ def _mount_thread_repositories(summaries: list[engine.ThreadSummary], roots: Fil
 async def get_threads(
     owners: Owners,
     imports: Imports,
+    configs: Configs,
     secrets: Secrets,
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     projects: Annotated[ProjectStore, Depends(get_project_store)],
@@ -399,7 +406,17 @@ async def get_threads(
     """
     summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
     await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
-    return [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
+    matching = [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
+    return await user_threads.with_agents(configs, matching)
+
+
+def _agent_ref(agent_id: str | None, role: str) -> AgentRef | None:
+    """The current version of the agent, None without one; 400 beside another role than coding."""
+    if agent_id is None:
+        return None
+    if role != engine.CODING_ROLE:
+        raise HTTPException(status_code=400, detail=f"An agent runs on the role {engine.CODING_ROLE}, not on {role}")
+    return AgentRef(id=agent_id)
 
 
 @http_router.post("")
@@ -414,6 +431,7 @@ async def post_thread(
         configs,
         Path(body.cwd),
         config,
+        agent=_agent_ref(body.agent, config.role),
         title=body.title,
         workspace_owner=str(identity.user_id),
         branch=body.branch,
@@ -424,10 +442,15 @@ async def post_thread(
 # Declared before the `/{thread_id}` routes, which would otherwise take `defaults` for a thread id.
 @http_router.get("/defaults")
 async def get_defaults(
-    cwd: str, role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE
+    cwd: str,
+    role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE,
+    agent: str | None = None,
 ) -> engine.NewThreadDefaults:
-    """The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations, and the layer of the model."""
-    resolution = await engine.resolve(Path(cwd), role)
+    """The harness, model and thinking a new thread of *role* and *agent* in *cwd* starts on without deviations.
+
+    With the layer that set the model.
+    """
+    resolution = await engine.resolve(Path(cwd), role, agent=_agent_ref(agent, role))
     return engine.NewThreadDefaults(
         harness=resolution.harness,
         model=resolution.model,
@@ -512,13 +535,14 @@ def get_usage_changes(after: Annotated[int, Query(ge=0)] = 0, feed: UUID | None 
 
 
 @http_router.get("/{thread_id}")
-async def get_thread(thread_id: OwnedThread, imports: Imports) -> engine.ThreadSummary:
+async def get_thread(thread_id: OwnedThread, imports: Imports, configs: Configs) -> engine.ThreadSummary:
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
         # Unlike in lists, an open secret request does not make it `waiting`: an open view follows the engine's status, and no
         # event would end that `waiting`
-        summary = await engine.get_thread(thread_id)
-        return await asyncio.to_thread(thread_imports.with_imported, summary, imported)
+        summary = await asyncio.to_thread(thread_imports.with_imported, await engine.get_thread(thread_id), imported)
+        (summary,) = await user_threads.with_agents(configs, [summary])
+        return summary
     summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)
     if summary is None:
         raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
@@ -655,13 +679,16 @@ async def put_model(thread_id: EngineThread, body: ModelBody, configs: Configs, 
 
 @http_router.get("/{thread_id}/configuration", response_model_exclude_unset=True)
 async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadConfiguration:
-    """The thread's role and deviations, and what they resolve to now with where each value comes from."""
+    """The thread's role, deviations and agent, and what they resolve to now with where each value comes from."""
     config = await asyncio.to_thread(configs.get, thread_id)
     if config is None:
         raise HTTPException(status_code=404, detail="Thread has no configuration record")
     summary = await engine.get_thread(thread_id)
-    resolution = await engine.resolve(Path(summary.cwd), config.role, config.deviations)
-    return ThreadConfiguration(role=config.role, deviations=config.deviations, **resolution.model_dump(exclude_unset=True))
+    resolution = await engine.resolve(Path(summary.cwd), config.role, config.deviations, config.agent)
+    resolved = resolution.model_dump(exclude_unset=True, exclude={"agent", "issues"})
+    return ThreadConfiguration(
+        role=config.role, deviations=config.deviations, agent=config.agent, issues=resolution.issues, **resolved
+    )
 
 
 @http_router.put("/{thread_id}/pin", status_code=204, dependencies=[changes_thread])
@@ -837,9 +864,11 @@ async def post_side_question(
 
 
 @http_router.get("/{thread_id}/side-questions")
-async def get_side_questions(thread_id: OwnedThread, owners: Owners, secrets: Secrets) -> list[engine.ThreadSummary]:
+async def get_side_questions(
+    thread_id: OwnedThread, owners: Owners, configs: Configs, secrets: Secrets
+) -> list[engine.ThreadSummary]:
     """The thread's side questions, oldest first."""
-    return await user_threads.side_questions(owners, secrets, thread_id)
+    return await user_threads.with_agents(configs, await user_threads.side_questions(owners, secrets, thread_id))
 
 
 @http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])

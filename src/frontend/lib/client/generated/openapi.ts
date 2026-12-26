@@ -2277,6 +2277,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pi/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agents
+         * @description The agents a thread can start with, the owner's own first.
+         */
+        get: operations["get_agents_api_pi_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pi/repos": {
         parameters: {
             query?: never;
@@ -2542,7 +2562,9 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description The harness, model and thinking a new thread of *role* in *cwd* starts on without deviations, and the layer of the model.
+         * @description The harness, model and thinking a new thread of *role* and *agent* in *cwd* starts on without deviations.
+         *
+         *     With the layer that set the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -2888,7 +2910,7 @@ export interface paths {
         };
         /**
          * Get Configuration
-         * @description The thread's role and deviations, and what they resolve to now with where each value comes from.
+         * @description The thread's role, deviations and agent, and what they resolve to now with where each value comes from.
          */
         get: operations["get_configuration_api_threads__thread_id__configuration_get"];
         put?: never;
@@ -3690,7 +3712,7 @@ export interface paths {
         };
         /**
          * Get Thread Config
-         * @description The thread's role and deviations; 404 when it has no record.
+         * @description The thread's role, deviations and agent, null without one; 404 when it has no record.
          */
         get: operations["get_thread_config_api_internal_tools_threads__thread_id__config_get"];
         put?: never;
@@ -4109,6 +4131,26 @@ export interface components {
             slug: string;
             /** Paths */
             paths: string[];
+        };
+        /**
+         * AgentChoice
+         * @description An agent a thread can start with; `origin` tells where an installed one came from.
+         */
+        AgentChoice: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Origin */
+            origin: string | null;
+            /** Issues */
+            issues: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
         };
         /**
          * AnnotationCanvas
@@ -5667,6 +5709,23 @@ export interface components {
             /** Data */
             data: string;
         };
+        /**
+         * MissingLayerIssue
+         * @description A skill, connector or model alias the agent names is not available: it runs without it.
+         */
+        MissingLayerIssue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "missing";
+            /** Layer */
+            layer: string;
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
         /** Model */
         Model: {
             /** Id */
@@ -5824,6 +5883,8 @@ export interface components {
          * NewThreadBody
          * @description `model` None starts on what the places resolve for the role; `role` None is the coding role.
          *
+         *     `agent` is an `AgentChoice`'s id, None starts the role alone.
+         *
          *     `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
          */
         NewThreadBody: {
@@ -5834,6 +5895,8 @@ export interface components {
             model?: components["schemas"]["ModelRef"] | null;
             /** Role */
             role?: string | null;
+            /** Agent */
+            agent?: string | null;
             /** Title */
             title?: string | null;
         };
@@ -5841,7 +5904,7 @@ export interface components {
          * NewThreadDefaults
          * @description A new thread's harness, model and thinking, and the layer that set the model.
          *
-         *     The launcher lets the user's most recently used model override a global or role default, never a project's.
+         *     The launcher lets the user's most recently used model override a global or role default, never a project's or an agent's.
          */
         NewThreadDefaults: {
             /** Harness */
@@ -5851,7 +5914,7 @@ export interface components {
             /** Thinking */
             thinking: string | null;
             /** Modelplace */
-            modelPlace: ("global" | "role" | "project" | "thread") | null;
+            modelPlace: ("global" | "role" | "project" | "agent" | "thread") | null;
         };
         /** NewerLogin */
         NewerLogin: {
@@ -6078,20 +6141,25 @@ export interface components {
          * PlaceSource
          * @description harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
          *
-         *     The `thread` place is the thread's deviations, read from no file: it has no `path`.
+         *     The `thread` place is the thread's deviations and the `agent` place the agent named by `id` and `version`: they have
+         *     no `path`.
          */
         PlaceSource: {
             /**
              * Place
              * @enum {string}
              */
-            place: "global" | "role" | "project" | "thread";
+            place: "global" | "role" | "project" | "agent" | "thread";
             /** Path */
             path?: string | null;
             /** Name */
             name?: string | null;
             /** Commit */
             commit?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Version */
+            version?: string | null;
         };
         /** PluginAction */
         PluginAction: {
@@ -6769,6 +6837,21 @@ export interface components {
             context: boolean;
         };
         /**
+         * SignInIssue
+         * @description A connector of the agent waits for `login` to be signed in.
+         */
+        SignInIssue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sign_in";
+            /** Login */
+            login: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * SkillSummary
          * @description A skill of the user's library, called as `$<name>`.
          */
@@ -7026,17 +7109,30 @@ export interface components {
             root: string;
         };
         /**
+         * ThreadAgent
+         * @description The agent of a thread; `name` as it was at the thread's start.
+         */
+        ThreadAgent: {
+            /** Id */
+            id: string;
+            /** Version */
+            version?: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
          * ThreadConfig
-         * @description A thread's role (file `roles/<role>.role.md`) and its deviations.
+         * @description A thread's role (file `roles/<role>.role.md`), its deviations and its agent, None for the role alone.
          */
         ThreadConfig: {
             /** Role */
             role: string;
             deviations: components["schemas"]["Deviations"];
+            agent?: components["schemas"]["ThreadAgent"] | null;
         };
         /**
          * ThreadConfiguration
-         * @description A thread's record and what genai-host resolves it to now.
+         * @description A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's.
          */
         ThreadConfiguration: {
             /** Harness */
@@ -7060,6 +7156,9 @@ export interface components {
             layers: components["schemas"]["PlaceSource"][];
             /** Version */
             version: string;
+            agent?: components["schemas"]["ThreadAgent"] | null;
+            /** Issues */
+            issues?: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
             /** Role */
             role: string;
             deviations: components["schemas"]["Deviations"];
@@ -7107,6 +7206,7 @@ export interface components {
             model: components["schemas"]["ModelRef"];
             /** Role */
             role?: string | null;
+            agent?: components["schemas"]["ThreadAgent"] | null;
             /** Createdat */
             createdAt: string;
             /** Updatedat */
@@ -7354,6 +7454,21 @@ export interface components {
         UiPartsAnswer: {
             /** Parts */
             parts: components["schemas"]["UiPartView"][];
+        };
+        /**
+         * UnappliedFieldIssue
+         * @description A field of the agent has no effect here.
+         */
+        UnappliedFieldIssue: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "unapplied";
+            /** Field */
+            field: string;
+            /** Text */
+            text: string;
         };
         /**
          * UnreadableChatMeta
@@ -12501,6 +12616,39 @@ export interface operations {
             };
         };
     };
+    get_agents_api_pi_agents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_repositories_api_pi_repos_get: {
         parameters: {
             query?: never;
@@ -13016,6 +13164,7 @@ export interface operations {
             query: {
                 cwd: string;
                 role?: string;
+                agent?: string | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;

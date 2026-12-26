@@ -1,16 +1,27 @@
 // Public types and `PlaceError` of contract `places`: place layers, thread deviations, the resolved place with its provenance.
 // Holds shapes only (no `resolvePlace`, which lives in `resolvePlace.ts`); exported whole from the package entry.
+// The place `agent`, its option and its issues are contract `agent-definition`, whose data is `agents/types.ts`.
+import type { AgentId, AgentIssue, AgentRef, AgentRegistry } from "../agents/types";
 import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
 
-export type PlaceName = "global" | "role" | "project" | "thread";
+/** In precedence order, lowest first. */
+export type PlaceName = "global" | "role" | "project" | "agent" | "thread";
 export type PlaceSource =
   | { place: "global"; path: string }
   | { place: "role"; path: string; name: string }
   /** `path`: absolute path in the checkout; `commit`: the default branch commit read. */
   | { place: "project"; path: string; commit: string }
+  /** The agent the thread is, at the version read; null for an agent read live. */
+  | { place: "agent"; id: AgentId; version: string | null }
   | { place: "thread" };
 
-/** `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:<path>`. */
+/**
+ * Items of lower layers to leave out; what the hiding layer lists itself stays.
+ * - `"*"` in `tools`, `mcpServers`, `skills`, `contextFiles` or a server's list of `serverTools` hides every such item
+ *   (of that server); in `harness` it is an ordinary item
+ * - `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:<path>`; a place or role file cannot
+ *   write `"*"` here
+ */
 export type PlaceHide = {
   tools?: string[];
   mcpServers?: string[];
@@ -33,6 +44,8 @@ export type ThreadDeviations = {
   tools?: BuiltinTool[];
   mcpServers?: McpServer[];
   serverTools?: { [server: string]: string[] };
+  /** Only these tools of the named MCP server, by their own MCP names; of several layers naming a server the highest wins. */
+  mcpTools?: { [mcpServer: string]: string[] };
   skills?: string[];
   contextFiles?: string[];
   harnessBlocks?: { [harnessId: string]: { contextFiles?: string[]; extras?: { [key: string]: Json } } };
@@ -78,6 +91,8 @@ export type ResolvedPlace = {
   /** The layers read, in precedence order. */
   layers: PlaceSource[];
   version: ConfigVersion;
+  /** What a person must know about the agent; set when one was given. */
+  issues?: AgentIssue[];
 };
 
 export type ResolveOptions = {
@@ -85,6 +100,8 @@ export type ResolveOptions = {
   globalFile?: string | null;
   /** Look for a project file; default true. */
   project?: boolean;
+  /** The agent the thread is, merged above the project and below the thread's deviations. */
+  agent?: { ref: AgentRef; registry: AgentRegistry };
 };
 
 export type PlaceErrorCode = "not_found" | "invalid" | "unreadable";

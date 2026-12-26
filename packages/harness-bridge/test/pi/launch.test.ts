@@ -228,6 +228,29 @@ describe("launch with a setup", () => {
     expect(await jsonOf(join(agentDir, "settings.json"))).toEqual({ theme: "dark" });
   });
 
+  test("a server with `tools` hides all of its other tools", async () => {
+    const url = "http://127.0.0.1:9/mcp";
+    const agent: AgentDefinition = {
+      ...EMPTY_AGENT,
+      mcpServers: [
+        { name: "narrowed", url, tools: ["list_issues", "get-issue", "*"] },
+        { name: "closed", url, tools: [] },
+        { name: "open", url },
+      ],
+    };
+
+    await buildPiLaunch(launchInput(world, agent));
+
+    const { agentDir } = sessionLaunchPaths(world.stateDir, SESSION_ID);
+    expect(await jsonOf(join(agentDir, "mcp.json"))).toEqual({
+      mcpServers: {
+        narrowed: { url, exposure: "hidden", toolExposure: { list_issues: "direct", "get-issue": "direct" } },
+        closed: { url, exposure: "hidden", toolExposure: {} },
+        open: { url, exposure: "direct" },
+      },
+    });
+  });
+
   test("a second build after the definition changed leaves nothing of the first", async () => {
     await buildPiLaunch(launchInput(world, setup));
     const changed: AgentDefinition = { ...EMPTY_AGENT, systemPrompt: "Changed.", extras: { extensions: [] } };

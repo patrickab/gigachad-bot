@@ -24,7 +24,7 @@ from lib.host_files.file_roots_repository import PostgresFileRootRepository
 from lib.model_access import genai_host
 from lib.storage.changes import UserScope
 from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
-from lib.threads.thread_configs import ThreadConfigs
+from lib.threads.thread_configs import AgentRef, ThreadAgent, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
@@ -60,6 +60,10 @@ CONTEXT_BREAKDOWN = {
 }
 
 
+REVIEWER = ThreadAgent(id="library:pr-review", version="3f2a", name="PR review")
+REVIEWER_ISSUES = [{"kind": "sign_in", "login": "linear", "text": "Sign in to Linear"}]
+
+
 def _summary(thread_id: str) -> engine.ThreadSummary:
     return engine.ThreadSummary(
         thread_id=thread_id,
@@ -78,6 +82,7 @@ def _summary(thread_id: str) -> engine.ThreadSummary:
 class FakeEngine:
     """The `lib.threads.engine` functions the tests reach.
 
+    `resolve` knows the agent `REVIEWER`, which sets the model.
     `events` connects (`on_events_connect`, `connect_failure`), then streams `event_frames` and raises `events_failure`.
     """
 
@@ -89,17 +94,26 @@ class FakeEngine:
         self.on_events_connect: Callable[[], None] = lambda: None
         self.interrupt_failure: Exception | None = None
         self.create_failure: Exception | None = None
+        self.resolve_failure: Exception | None = None
 
-    async def create_thread(self, cwd, model, role=None, title=None) -> engine.ThreadSummary:
-        self.calls.append(("create_thread", (cwd, model, role, title)))
+    async def create_thread(self, cwd, model, role=None, title=None, agent=None) -> engine.ThreadSummary:
+        self.calls.append(("create_thread", (cwd, model, role, title, agent)))
         if self.create_failure is not None:
             raise self.create_failure
         return _summary("created")
 
-    async def resolve(self, cwd, role, deviations=None) -> engine.Resolution:
-        return engine.Resolution(
-            harness="pi", model="sonnet", thinking=None, server_tools={}, provenance=[], layers=[], version="v"
-        )
+    async def resolve(self, cwd, role, deviations=None, agent: AgentRef | None = None) -> engine.Resolution:
+        if self.resolve_failure is not None:
+            raise self.resolve_failure
+        resolution = {"harness": "pi", "model": "sonnet", "thinking": None, "serverTools": {}, "layers": [], "version": "v"}
+        if agent is None:
+            return engine.Resolution.model_validate(resolution | {"provenance": []})
+        assert agent.id == REVIEWER.id
+        source = {"place": "agent", "id": REVIEWER.id, "version": REVIEWER.version}
+        resolved_agent = {
+            "agent": REVIEWER.model_dump(), "issues": REVIEWER_ISSUES, "provenance": [{"field": "model", "from": source}]
+        }
+        return engine.Resolution.model_validate(resolution | resolved_agent)
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         self.calls.append(("get_thread", (thread_id,)))
@@ -404,6 +418,63 @@ def test_a_start_the_engine_refuses_leaves_no_thread_owner_or_record_behind(fake
     assert [summary["threadId"] for summary in client.get("/api/threads").json()] == ["mine"]
     assert ThreadOwners(pool, alice).owned() == ["mine"]
     assert ThreadConfigs(pool).get("created") is None
+
+
+def test_a_start_with_an_agent_fixes_its_version_and_every_summary_names_it(fake, alice):
+    client = _client(alice)
+
+    started = client.post("/api/threads", json={"cwd": "/home/me/git/app", "agent": REVIEWER.id}).json()
+    forked = client.post("/api/threads/created/fork", json={"checkpointId": "cp-1"}).json()
+
+    created_with = [arguments[-1] for name, arguments in fake.calls if name == "create_thread"]
+    agent_by_listed_id = {summary["threadId"]: summary["agent"] for summary in client.get("/api/threads").json()}
+    agent = REVIEWER.model_dump()
+    assert created_with == [REVIEWER]
+    assert (started["agent"], forked["agent"]) == (agent, agent)
+    assert client.get("/api/threads/created").json()["agent"] == agent
+    assert agent_by_listed_id == {"created": agent, "forked": agent, "mine": None}
+
+
+@pytest.mark.parametrize(
+    ("failure", "status"),
+    [
+        (engine.ThreadNotFound("unknown agent own:gone"), 404),
+        (engine.EngineRejected(400, "agent own:broken: prompt x does not exist", "invalid_input"), 400),
+    ],
+    ids=["unknown", "invalid"],
+)
+def test_an_agent_genai_host_refuses_leaves_no_thread(fake, pool, alice, failure, status):
+    fake.resolve_failure = failure
+
+    response = _client(alice).post("/api/threads", json={"cwd": "/home/me/git/app", "agent": "own:refused"})
+
+    assert (response.status_code, response.json()["detail"]) == (status, str(failure))
+    assert fake.calls == []
+    assert ThreadOwners(pool, alice).owned() == ["mine"]
+
+
+def test_an_agent_beside_another_role_than_coding_answers_400(fake, alice):
+    client = _client(alice)
+    choice = {"cwd": "/home/me/git/app", "role": "review", "agent": REVIEWER.id}
+
+    assert client.post("/api/threads", json=choice).status_code == 400
+    assert client.get("/api/threads/defaults", params=choice).status_code == 400
+    assert fake.calls == []
+
+
+def test_the_defaults_with_an_agent_name_it_as_the_models_place(fake, alice):
+    defaults = _client(alice).get("/api/threads/defaults", params={"cwd": "/home/me/git/app", "agent": REVIEWER.id})
+
+    assert defaults.json()["modelPlace"] == "agent"
+
+
+def test_the_configuration_of_a_thread_with_an_agent_carries_its_issues(fake, alice):
+    client = _client(alice)
+    client.post("/api/threads", json={"cwd": "/home/me/git/app", "agent": REVIEWER.id})
+
+    configuration = client.get("/api/threads/created/configuration").json()
+
+    assert (configuration["agent"], configuration["issues"]) == (REVIEWER.model_dump(), REVIEWER_ISSUES)
 
 
 def test_archiving_and_deleting_reach_the_engine_and_announce_the_thread(fake, pool, alice):

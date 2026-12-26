@@ -1,0 +1,75 @@
+/**
+ * The agents a thread can be (contract agent-definition): genai-host's one agent registry and the reading of the `agent`
+ * a request names (contract fact genai-host-agent-routes). A further source of agents, layer kind or model alias is
+ * added in `createThreadAgents`.
+ *
+ * - Consumes: harness-bridge's registry, its source of the owner's agent files and `piAgentHarness`, whose global
+ *   instructions file follows `PI_CODING_AGENT_DIR` of this process
+ * - Provides: `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
+ *   turn-start refresh (`threadSetup.ts`). `roleDefinition.ts` resolves a thread's place with the agent they answer
+ *
+ * Invariants:
+ * - The ref holds the id and version alone: it enters the config version, which a stored name must not change
+ */
+import {
+  createAgentRegistry,
+  EngineError,
+  ownAgentSource,
+  PlaceError,
+  type AgentId,
+  type AgentRef,
+  type AgentRegistry,
+  type AgentRegistryOptions,
+} from "harness-bridge";
+import { piAgentHarness } from "harness-bridge/pi";
+import { isRecord } from "../json.ts";
+
+/** The agent of a thread as the backend stores it; `name` as it was at the thread's start. */
+export type ThreadAgent = { id: string; version: string | null; name: string };
+
+export type ThreadAgentsOptions = Required<Pick<AgentRegistryOptions, "serverTools">> & {
+  /** The owner's agent files, prompt files and skills; default: harness-bridge's folders. */
+  agentsDirectory?: string;
+  promptsDirectory?: string;
+  skillLibrary?: string;
+};
+
+export function createThreadAgents({ agentsDirectory, promptsDirectory, skillLibrary, serverTools }: ThreadAgentsOptions): AgentRegistry {
+  return createAgentRegistry({
+    sources: [ownAgentSource({ directory: agentsDirectory, skillLibrary })],
+    harnesses: [piAgentHarness],
+    serverTools,
+    promptsDirectory,
+  });
+}
+
+/** The ref a request's `agent` stands for, the current one when it names no version; undefined without an agent. */
+export async function requestedAgent(value: unknown, registry: AgentRegistry): Promise<AgentRef | undefined> {
+  if (value === undefined || value === null) return undefined;
+  if (!isAgentInput(value)) throw new EngineError("invalid_input", "agent must be null or {id: string, version?: string | null}");
+  const id = value.id as AgentId;
+  if (typeof value.version === "string") return { id, version: value.version };
+  const current = await currentAgent(id, registry);
+  if (current === null) throw new EngineError("not_found", `there is no agent ${id}`);
+  return current;
+}
+
+/** The ref of a thread's stored agent, never a newer one; undefined without an agent. */
+export function recordedAgent(agent: ThreadAgent | null | undefined): AgentRef | undefined {
+  if (!agent) return undefined;
+  return { id: agent.id as AgentId, version: agent.version };
+}
+
+async function currentAgent(id: AgentId, registry: AgentRegistry): Promise<AgentRef | null> {
+  try {
+    return await registry.current(id);
+  } catch (error) {
+    if (error instanceof PlaceError) throw new EngineError("invalid_input", error.message);
+    throw error;
+  }
+}
+
+function isAgentInput(value: unknown): value is { id: string; version?: string | null } {
+  if (!isRecord(value) || typeof value.id !== "string") return false;
+  return value.version === undefined || value.version === null || typeof value.version === "string";
+}

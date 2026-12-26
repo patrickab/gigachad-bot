@@ -4,7 +4,20 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { PlaceError, resolvePlace, type ModelId, type PlaceSource, type ThreadDeviations } from "../../src/index";
+import {
+  PlaceError,
+  resolvePlace,
+  type AgentId,
+  type AgentIssue,
+  type AgentRef,
+  type AgentRegistry,
+  type ConfigVersion,
+  type GeneralAgent,
+  type HarnessId,
+  type ModelId,
+  type PlaceSource,
+  type ThreadDeviations,
+} from "../../src/index";
 import {
   git,
   removeTemporaryDirectories,
@@ -275,6 +288,142 @@ describe("the config version", () => {
 
     expect(afterGuideEdit.version).toBe(first.version);
     expect(afterGlobalEdit.version).not.toBe(first.version);
+  });
+});
+
+describe("the agent", () => {
+  const OWN_REVIEWER: AgentRef = { id: "own:reviewer" as AgentId, version: null };
+  const REVIEWER_PLACE: PlaceSource = { place: "agent", ...OWN_REVIEWER };
+
+  /** A fake of the contract's `AgentRegistry` that knows one agent and answers `layers` and `issues` for it. */
+  function fakeAgentRegistry(layers: ThreadDeviations[], issues: AgentIssue[] = [], prompt = ""): AgentRegistry {
+    const agent: GeneralAgent = { name: "Reviewer", description: "Reads a change", prompt, layers: {} };
+    return {
+      list: async () => [],
+      current: async () => OWN_REVIEWER,
+      resolve: async () => ({ agent, layers, issues }),
+    };
+  }
+
+  const withAgent = (...registry: Parameters<typeof fakeAgentRegistry>) => ({
+    agent: { ref: OWN_REVIEWER, registry: fakeAgentRegistry(...registry) },
+  });
+
+  test("wins over the project and loses to the thread, all its layers being one place", async () => {
+    const globalFile = await globalPlaceFile(["defaults: { harness: pi, model: global-model }"]);
+    const repository = await newRepository();
+    await commitFile(
+      repository,
+      PLACE_FILE,
+      fileText(["defaults: { model: project-model, thinking: low }", "tools: [read, bash]"], "project prompt"),
+    );
+    const agentLayers: ThreadDeviations[] = [
+      { systemPrompt: "agent prompt" },
+      { model: "agent-model" as ModelId, thinking: "high" },
+      { tools: ["grep", "edit"], hide: { tools: ["*"] } },
+    ];
+    const deviations: ThreadDeviations = { model: "thread-model" as ModelId, hide: { tools: ["edit"] } };
+
+    const place = await resolvePlace(repository, deviations, { globalFile, ...withAgent(agentLayers) });
+
+    expect(place).toMatchObject({ model: "thread-model", thinking: "high", issues: [] });
+    expect(place.definition).toMatchObject({ systemPrompt: "agent prompt", tools: ["grep"] });
+    expect(place.layers.map((layer) => layer.place)).toEqual(["global", "project", "agent", "thread"]);
+    expect(place.provenance).toContainEqual({ field: "systemPrompt", from: REVIEWER_PLACE });
+    expect(place.provenance).toContainEqual({
+      field: "tools",
+      item: "read",
+      from: expect.objectContaining({ place: "project" }),
+      hiddenBy: REVIEWER_PLACE,
+    });
+  });
+
+  const listing: ThreadDeviations = { tools: ["grep", "read"], skills: ["/agent/review"] };
+  const hiding: ThreadDeviations = { tools: ["edit"], hide: { tools: ["*", "grep"], skills: ["*"] } };
+  const layerOrders: { order: string; agentLayers: ThreadDeviations[] }[] = [
+    { order: "below", agentLayers: [hiding, listing] },
+    { order: "above", agentLayers: [listing, hiding] },
+  ];
+  test.each(layerOrders)("a hiding layer $order another of the same agent removes only what lower places brought", async ({ agentLayers }) => {
+    const { cwd, globalFile } = await plainPlace(["tools: [read, bash]"]);
+
+    const place = await resolvePlace(cwd, undefined, { globalFile, ...withAgent(agentLayers) });
+
+    expect(place.definition.tools.toSorted()).toEqual(["edit", "grep", "read"]);
+    expect(place.definition.skills).toEqual([{ name: "review", path: "/agent/review" }]);
+    const hiddenItems = place.provenance.filter((entry) => entry.hiddenBy !== undefined).map((entry) => entry.item);
+    expect(hiddenItems).toEqual(["bash"]);
+  });
+
+  test("is resolved for the harness the thread runs on", async () => {
+    const { cwd, globalFile } = await plainPlace();
+    const registry = fakeAgentRegistry([]);
+    const askedHarnesses: string[] = [];
+    const resolve: AgentRegistry["resolve"] = (ref, harness) => {
+      askedHarnesses.push(harness);
+      return registry.resolve(ref, harness);
+    };
+    const agent = { ref: OWN_REVIEWER, registry: { ...registry, resolve } };
+
+    await resolvePlace(cwd, undefined, { globalFile, agent });
+    await resolvePlace(cwd, { harness: "codex" as HarnessId }, { globalFile, agent });
+
+    expect(askedHarnesses).toEqual(["pi", "codex"]);
+  });
+
+  test("the version changes with the agent and with the text of a prompt it names", async () => {
+    const { cwd, globalFile } = await plainPlace();
+    const promptFile = join(cwd, "core.md");
+    await writeText(promptFile, "first");
+    const version = async (prompt: string) => {
+      const agent = withAgent([{ systemPrompt: prompt }, { contextFiles: [promptFile] }], [], prompt);
+      return (await resolvePlace(cwd, undefined, { globalFile, ...agent })).version;
+    };
+
+    const first = await version("Look at the diff");
+    expect(await version("Look at the diff")).toBe(first);
+    expect(await version("Look at the tests")).not.toBe(first);
+    await writeText(promptFile, "second");
+    expect(await version("Look at the diff")).not.toBe(first);
+  });
+
+  test("a prompt file that is gone rejects PlaceError invalid naming the agent", async () => {
+    const { cwd, globalFile } = await plainPlace();
+    const agent = withAgent([{ contextFiles: [join(cwd, "gone.md")] }]);
+
+    const error = await rejection(resolvePlace(cwd, undefined, { globalFile, ...agent }));
+
+    expect(error).toBeInstanceOf(PlaceError);
+    expect(error).toMatchObject({ code: "invalid", path: OWN_REVIEWER.id });
+  });
+
+  test("its issues are answered, with one for tools of a server the thread does not have", async () => {
+    const { cwd, globalFile } = await plainPlace(["mcpServers: [{ name: linear, url: 'http://linear' }]"]);
+    const missingSkill: AgentIssue = { kind: "missing", layer: "skills", name: "de-slop", text: "No skill de-slop." };
+    const agent = withAgent([{ mcpTools: { linear: ["list_issues"], notion: ["search"] } }], [missingSkill]);
+
+    const place = await resolvePlace(cwd, undefined, { globalFile, ...agent });
+
+    expect(place.issues).toEqual([
+      missingSkill,
+      { kind: "unapplied", field: "tools", text: expect.stringContaining("notion") },
+    ]);
+    expect(place.definition.mcpServers).toEqual([{ name: "linear", url: "http://linear", tools: ["list_issues"] }]);
+  });
+
+  test("without one there are no issues and the version stays the one running threads already have", async () => {
+    const globalFile = await globalPlaceFile(["role: coder.role.md", "tools: [read]"], "global prompt");
+    await writeText(
+      join(dirname(globalFile), "coder.role.md"),
+      fileText(["name: coder", "defaults: { harness: pi, model: m }"], "role prompt"),
+    );
+    const repository = await newRepository();
+    await commitFile(repository, PLACE_FILE, fileText(["tools: [bash]"], "project prompt"));
+
+    const place = await resolvePlace(repository, { thinking: "high", hide: { tools: ["bash"] } }, { globalFile });
+
+    expect(place).not.toHaveProperty("issues");
+    expect(place.version).toBe("bc93baebe27e6517cd30e238f9de96d66639c4bfdfa7e09b871ca8537d0ebe4d" as ConfigVersion);
   });
 });
 

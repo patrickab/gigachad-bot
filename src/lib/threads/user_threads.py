@@ -3,7 +3,11 @@
 - A thread is an engine session, its owner (`lib.threads.thread_owners`), its config record (`lib.threads.thread_configs`) and, for
   some, a workspace (`lib.threads.thread_workspaces`). This module alone decides in which order these are made and removed
 - The record refers to the owner's row, so a thread is registered before its record is created. A new thread gets its
-  role and deviations as record, a fork or side question a copy of its parent's
+  role, deviations and agent as record, a fork or side question a copy of its parent's
+- The agent's version is fixed before the thread exists: `start_in_resolved_place` stores and starts with the one the
+  resolution answers
+- Summaries of new threads name their agent; those read or listed get it through `with_agents`, which a caller that shows
+  them applies: the engine knows no records
 - Only the start in a workspace undoes something: a thread that does not start there releases the workspace opened for it.
   Every other step that fails leaves what the steps before it made
 - Side questions are owned but in no list or search (`ThreadOwners.listed`). Deleting a thread deletes them first, so a
@@ -30,7 +34,7 @@ if TYPE_CHECKING:
 
     from psycopg_pool import ConnectionPool
 
-    from lib.threads.thread_configs import ThreadConfigs
+    from lib.threads.thread_configs import AgentRef, ThreadConfigs
     from lib.threads.thread_imports import ImportedThread, ThreadImports
     from lib.threads.thread_owners import ThreadOwners
     from lib.threads.thread_secrets import ThreadSecrets
@@ -41,10 +45,15 @@ async def start(
     owners: ThreadOwners, configs: ThreadConfigs, folder: Path, config: ThreadConfig, title: str | None = None
 ) -> engine.ThreadSummary:
     """Start a thread in *folder* itself, whatever its place says of worktrees."""
-    summary = await engine.create_thread(folder, config.deviations, role=config.role, title=title)
+    summary = await engine.create_thread(folder, config.deviations, role=config.role, title=title, agent=config.agent)
     await asyncio.to_thread(owners.register, summary.thread_id)
+    return await _recorded(configs, summary, config)
+
+
+async def _recorded(configs: ThreadConfigs, summary: engine.ThreadSummary, config: ThreadConfig) -> engine.ThreadSummary:
+    """Store the new, registered thread's record; its summary with the record's agent."""
     await asyncio.to_thread(configs.create, summary.thread_id, config)
-    return summary
+    return summary.model_copy(update={"agent": config.agent})
 
 
 async def start_in_resolved_place(
@@ -54,16 +63,19 @@ async def start_in_resolved_place(
     cwd: Path,
     config: ThreadConfig,
     *,
+    agent: AgentRef | None,
     title: str | None,
     workspace_owner: str,
     branch: str | None,
 ) -> engine.ThreadSummary:
     """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
 
+    - The thread's record gets the *agent* the place resolved with, also none
     - The workspace forks from and merges into *branch*, None is the repository's default branch
     - A folder in no repository registered with the factory starts as without `worktree`; any other refusal fails
     """
-    resolution = await engine.resolve(cwd, config.role, config.deviations)
+    resolution = await engine.resolve(cwd, config.role, config.deviations, agent)
+    config = config.model_copy(update={"agent": resolution.agent})
     opened = None
     if resolution.worktree:
         opened = await thread_workspaces.open_workspace(cwd, title or cwd.name, workspace_owner, branch)
@@ -102,9 +114,7 @@ async def fork(
     summary = await engine.fork(thread_id, checkpoint_id)
     await asyncio.to_thread(owners.register, summary.thread_id)
     await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
-    if parent_config is not None:
-        await asyncio.to_thread(configs.create, summary.thread_id, parent_config)
-    return summary
+    return summary if parent_config is None else await _recorded(configs, summary, parent_config)
 
 
 async def _latest_checkpoint(thread_id: str) -> engine.Checkpoint | None:
@@ -121,7 +131,7 @@ async def start_side_question(
 ) -> engine.ThreadSummary:
     """A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
 
-    - Without a checkpoint it is a new thread of the parent's role and deviations; a parent without record (made
+    - Without a checkpoint it is a new thread of the parent's role, deviations and agent; a parent without record (made
       before records existed) gives role `coding` on its current model. A reading parent's one is made read-only before
       anybody can use it, as a fork is by itself
     - The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
@@ -131,16 +141,14 @@ async def start_side_question(
     if checkpoint is None:
         parent = await engine.get_thread(thread_id)
         config = config or ThreadConfig(role=engine.CODING_ROLE, deviations=Deviations.of_model(parent.model))
-        summary = await engine.create_thread(Path(parent.cwd), config.deviations, role=config.role)
+        summary = await engine.create_thread(Path(parent.cwd), config.deviations, role=config.role, agent=config.agent)
         if parent.is_read_only:
             summary = await engine.move_thread(summary.thread_id, Path(parent.cwd), read_only=True)
     else:
         summary = await engine.fork(thread_id, checkpoint.id)
     await asyncio.to_thread(owners.register_side_question, summary.thread_id, thread_id)
     await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
-    if config is not None:
-        await asyncio.to_thread(configs.create, summary.thread_id, config)
-    return summary
+    return summary if config is None else await _recorded(configs, summary, config)
 
 
 async def set_archived(pool: ConnectionPool, imports: ThreadImports, thread_id: str, archived: bool) -> bool:
@@ -208,6 +216,12 @@ async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id
     """The thread's side questions, oldest first."""
     side_question_ids = await asyncio.to_thread(owners.side_questions, thread_id)
     return await _summaries(side_question_ids, {}, secrets)
+
+
+async def with_agents(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
+    """The summaries with the agent of each thread's record, read in one query."""
+    agents = await asyncio.to_thread(configs.agents_of, [summary.thread_id for summary in summaries])
+    return [summary.model_copy(update={"agent": agents.get(summary.thread_id)}) for summary in summaries]
 
 
 async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:

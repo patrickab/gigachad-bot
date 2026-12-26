@@ -1,4 +1,4 @@
-// `PlaceLayer`: one place file's (or the thread deviations') contribution with every path resolved (contract `places-internals`).
+// `PlaceLayer`: one place file's (or the agent's or thread deviations') contribution with every path resolved (contract `places-internals`).
 // Internal to `src/places/`: the shape `layerFile.ts` produces and `merge.ts` consumes; not exported from the package entry.
 // A `Role` and a role-place layer hold the same fields under the same names (`defaults.*` flat on the layer).
 import type { BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
@@ -21,6 +21,8 @@ export type PlaceLayer = {
   tools: BuiltinTool[];
   mcpServers: McpServer[];
   serverTools: { [server: string]: string[] };
+  /** As `ThreadDeviations.mcpTools`; no place or role file sets it. */
+  mcpTools?: { [mcpServer: string]: string[] };
   /** `path` absolute, `name` the folder's base name. */
   skills: { name: string; path: string }[];
   /** `role` paths absolute, `workspace` paths relative to the workspace. */

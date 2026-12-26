@@ -270,11 +270,12 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 
 ### Roles and places
 
-- A thread stores only its role and what the user changed (`lib/threads/thread_configs.py`). Its harness, model, tools, extensions and context files are resolved from these layers, the later one winning:
+- A thread stores only its role, its agent and what the user changed (`lib/threads/thread_configs.py`). Its harness, model, tools, extensions and context files are resolved from these layers, the later one winning:
   1. Global place file `~/.config/agents/place.md`
   2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`. Each includes `thread.role.md`, the base with what every thread gets, and lists only what it adds: a tool added to `coding` reaches no other role
   3. The repository's `.agents/place.md`, as committed on the default branch: an edit counts once it is merged
-  4. The thread's deviations
+  4. The agent chosen on top of the role `coding`, if any. Its version is fixed when the thread starts
+  5. The thread's deviations
 - genai-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.
 - A thread's harness never changes.
 - The user's skill library (harness-bridge `listSkills`, `readSkill`: `~/.os/chezmoi/dot_agents/skills`, helper files from its deployed copy `~/.agents/skills`) is no part of a place, so it costs no context: `thread_sends.send` puts a skill into the message that calls it with `$<name>` (`/skill:<name>` is still accepted).

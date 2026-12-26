@@ -1,5 +1,6 @@
 // Entry `harness-bridge/pi`: the Pi engine, answering the contract's `Engine` on Pi's own session files.
-// Provides `connectPi`, and `TURN_LEFT_WITHOUT_END`: the failed result of a turn whose Pi process is gone, which also
+// Provides `connectPi`, `piAgentHarness` (what the agent layers of contract `agent-definition` must know about Pi), and
+// `TURN_LEFT_WITHOUT_END`: the failed result of a turn whose Pi process is gone, which also
 // ends the turns of a service that stopped.
 // It connects to the long-lived Pi service of the state dir (`client.ts`). By default the caller's process starts it
 // (detached, in the caller's cgroup) when none runs and replaces an older idle one; with `runningServiceOnly` it does
@@ -7,18 +8,25 @@
 // than this process counts as older, while this process itself is current: for one client per state dir, since two from
 // different checkouts would replace each other's.
 import { stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 
-import { EngineError, type Engine } from "harness-bridge";
+import { EngineError, type AgentHarness, type Engine } from "harness-bridge";
 
 import { piAgentDir } from "../places/piAgentDir";
 import { connectService, type RunningServiceOnly } from "./client";
+import { PI_BARE_HARNESS, PI_BUILTIN_TOOLS } from "./definition";
 import { PiEngine } from "./engine";
 import { defaultStateDir, isInside } from "./wire/paths";
 
 export { TURN_LEFT_WITHOUT_END } from "./wire/operations";
 
 const DEFAULT_PI_COMMAND = ["pi"];
+
+export const piAgentHarness: AgentHarness = {
+  id: PI_BARE_HARNESS,
+  builtinTools: PI_BUILTIN_TOOLS,
+  globalInstructionFiles: () => [join(piAgentDir(), "AGENTS.md")],
+};
 
 /**
  * Rejects `invalid_input` for an agent dir that is no directory, a state dir inside its `sessions/` or an empty

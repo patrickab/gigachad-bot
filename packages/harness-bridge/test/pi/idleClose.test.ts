@@ -1,10 +1,11 @@
 // `setAgent` against a session's resting Pi process, on the fake Pi's native mode with throwaway agent and state dirs:
 // an idle process is closed so the next turn starts from the new setup, unless only copied agent dir files changed;
+// an equal definition closes it only when a context file's text changed;
 // a process running a turn is left alive.
 // `moveSession` likewise: the next turn's process runs in the new workspace, with setup and conversation kept.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readlink, realpath, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -132,6 +133,26 @@ test(
     const [nextPid] = await pidsMatching(session);
     await engine.setAgent(session, withCopy("newer", true));
     expect(await isAlive(nextPid!)).toBe(false);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "setAgent with an equal definition closes the idle process only when a context file's text changed",
+  async () => {
+    const contextFile = join(root, "context.md");
+    await writeFile(contextFile, "context-v1");
+    const agent = { ...markedDefinition(), contextFiles: [{ path: contextFile }] };
+    const session = await newSession(agent);
+    await loadedInstructionsOf(session);
+    const [idlePid] = await pidsMatching(session);
+
+    await engine.setAgent(session, agent);
+    expect(await isAlive(idlePid!)).toBe(true);
+
+    await writeFile(contextFile, "context-v2");
+    await engine.setAgent(session, agent);
+    expect(await loadedInstructionsOf(session)).toContain("context-v2");
   },
   TURN_TIMEOUT_MS,
 );

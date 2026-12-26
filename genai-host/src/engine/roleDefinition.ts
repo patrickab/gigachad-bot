@@ -1,7 +1,7 @@
 /**
  * A role thread's place (contract thread-config, contract places): resolved by harness-bridge's `resolvePlace` from the
  * global place file, the role file picked by name from the roles folder, the workspace repository's project place file
- * and the thread's deviations, its Pi extras completed by harness-bridge's `completedDefinition`, the rest here.
+ * the thread's agent (contract agent-definition) and its deviations, its Pi extras completed by harness-bridge's `completedDefinition`, the rest here.
  *
  * - Consumes: harness-bridge's `resolvePlace`, `completedDefinition` and `copiedAgentDirFiles`; `roles/<name>.role.md`
  *   under the roles folder;
@@ -15,11 +15,12 @@
  * - Every file is read anew on every call: an edit applies to the next resolution without restart
  * - A `PlaceError` or `RoleError` becomes `invalid_input` naming the file and its issues; so do deviations with a key
  *   other than `harness`, `model`, `thinking`, `hide.tools`, `contextFiles` (absolute paths), and a resolved server other than the running one or `factory`
+ * - An agent nobody knows is `not_found`, unlike a missing role file; a broken or unreadable one is `invalid_input`
  * - Skills folders are expanded into their skills here; the Pi `extensions` and `agentDirCopies` are completed by
  *   harness-bridge (`places/piExtras.ts`), which reads the copied files anew at every call
  * - The plugin tools (`../tools/plugins.ts`) are left out unless the workspace's project has a plugin; with one, the
  *   version says so, so the first plugin reaches a running thread with its next turn
- * - The version covers the place and role files, the deviations, that plugin suffix, and a hash of the copied agent dir
+ * - The version covers the place and role files, the agent with the prompts it names, the deviations, that plugin suffix, and a hash of the copied agent dir
  *   files (path and content) and of the expanded skills' paths, whatever order they are listed in on disk. Not covered:
  *   the content of skills, context files and extensions
  * - One grant per server of the resolved `serverTools`, issued last so no earlier failure leaks one: the factory grant
@@ -37,11 +38,13 @@ import {
   RoleError,
   type AgentDefinition,
   type ResolvedPlace,
+  type ResolveOptions,
   type ThreadDeviations,
 } from "harness-bridge";
 import type { ToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PLUGIN_TOOLS } from "../tools/plugins.ts";
+import type { ThreadAgent } from "./agents.ts";
 import { FACTORY_SERVER, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 
 /** The repository's `roles/` folder. */
@@ -63,8 +66,8 @@ export type Deviations = {
   contextFiles?: string[];
 };
 
-/** A thread's record in the backend: its role name and deviations. */
-export type ThreadConfig = { role: string; deviations: Deviations };
+/** A thread's record in the backend: its role name, deviations and agent; an absent agent is none. */
+export type ThreadConfig = { role: string; deviations: Deviations; agent?: ThreadAgent | null };
 
 /**
  * Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile`
@@ -80,18 +83,21 @@ export type PlaceOptions = {
 /** A place's agent definition without server grants, and the tools it lists on genai-host's and agent-factory's servers. */
 export type PlaceSetup = { agent: AgentDefinition; gigachadTools?: readonly string[]; factoryTools?: readonly string[] };
 
-/** The place of a thread in `workspace` with role `roleName` and `deviations`. */
+/** The place of a thread in `workspace` with role `roleName`, `deviations` and, when given, `agent` on top of the role. */
 export async function resolveThreadPlace(
   workspace: string,
   roleName: unknown,
   deviations: Deviations,
   options: PlaceOptions,
+  agent?: ResolveOptions["agent"],
 ): Promise<ResolvedPlace> {
   const threadDeviations = { ...deviations, role: roleFilePath(roleName, options.rolesDirectory) } as ThreadDeviations;
   try {
-    const place = await resolvePlace(workspace, threadDeviations, { globalFile: options.globalPlaceFile });
+    const place = await resolvePlace(workspace, threadDeviations, { globalFile: options.globalPlaceFile, agent });
     return await withPluginTools(await withFilesInVersion(place), workspace, options);
   } catch (error) {
+    const isUnknownAgent = error instanceof PlaceError && error.code === "not_found" && error.path === agent?.ref.id;
+    if (isUnknownAgent) throw new EngineError("not_found", error.message);
     if (error instanceof PlaceError || error instanceof RoleError) throw new EngineError("invalid_input", error.message);
     throw error;
   }

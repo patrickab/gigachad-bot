@@ -309,7 +309,7 @@ async def post_worktree_request(thread_id: str, body: WorktreeRequestBody) -> No
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)
 async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig:
-    """The thread's role and deviations; 404 when it has no record."""
+    """The thread's role, deviations and agent, null without one; 404 when it has no record."""
     config = await asyncio.to_thread(configs.get, thread_id)
     if config is None:
         raise HTTPException(status_code=404, detail="Thread has no configuration record")

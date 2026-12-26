@@ -89,6 +89,17 @@ describe("Pi packages tab", () => {
     expect(screen.queryByRole("alert")).toBeNull()
   })
 
+  it("lists packages without marks when reading the installed ones hangs", async () => {
+    api.fetchPiPackages.mockImplementation((signal: AbortSignal) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason))
+    }))
+
+    render(<StoreWindow tabs={STORE_TABS} onClose={() => {}} />)
+
+    expect(await screen.findByRole("option", { name: /pi-small/ }, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.queryByLabelText("Installed")).toBeNull()
+  })
+
   it("shows the first package's resources, commands and links", async () => {
     await openPiPackages()
 

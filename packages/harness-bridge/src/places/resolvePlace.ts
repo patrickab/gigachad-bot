@@ -1,10 +1,15 @@
 // `resolvePlace` (contract `places`): gathers a thread's layers, merges them and stamps the result with its config version.
 // - Layers, lowest first: the global file (on disk), the picked role's include chain (base first), the project file (as
-//   committed on the default branch), the thread's deviations
+//   committed on the default branch), the agent (`options.agent`, asked of its registry), the thread's deviations
+// - The agent's layers are one place: they are flattened to one layer, and what one of them hides never removes what
+//   another lists, whatever their order. They are asked for the harness the other layers
+//   set, so an agent sets neither harness nor role
 // - The role pick: the highest of thread, project and global that sets `role:`; a role picked by the project file
 //   is read as committed for every file of its chain inside that repository, any other role file from disk
 // - The config version hashes each layer's bytes as read (deviations in a canonical, key-sorted form) and nothing
 //   else: no paths, so a linked worktree shares its main checkout's version, and no referenced file's content
+//   - Exception: an agent's layer hashes the agent, its layers and the text of its context files, the prompts it names
+//   - Running threads compare against stored versions: what is hashed without an agent must not change
 // - `deviations: {}` is a thread layer (empty) and `undefined` is none: the two differ in `layers` and `version`
 // - `resolveRoleInPlaces` serves `runRole`: a loaded `Role` stands in for the role layer, no `role:` pick applies. Its
 //   definition is completed for the engine (`piExtras.ts`); `resolvePlace` answers the extras as the files write them
@@ -12,16 +17,19 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative } from "node:path";
+import type { AgentId, AgentIssue } from "../agents/types";
+import type { HarnessId } from "../contract";
 import { RoleError, type Role } from "../roles/role";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { readRoleChain, parsePlaceFile } from "./layerFile";
-import { emptyLayer, resolveLayers, roleLayer } from "./merge";
+import { emptyLayer, flattenLayers, resolveLayers, roleLayer } from "./merge";
 import { completedDefinition } from "./piExtras";
 import { findProjectPlaceFile, readCommittedFile, type CommittedFile } from "./projectFile";
 import { isPlainObject } from "../values";
 import {
   PlaceError,
   type ConfigVersion,
+  type PlaceSource,
   type ResolvedPlace,
   type ResolveOptions,
   type ThreadDeviations,
@@ -33,6 +41,7 @@ const WORKSPACE_PREFIX = "workspace:";
 /** A layer with the bytes the config version hashes for it. */
 type ReadLayer = { layer: PlaceLayer; versionInput: string };
 type ProjectPlace = { file: CommittedFile; read: ReadLayer };
+type AgentPlace = { read: ReadLayer; issues: AgentIssue[] };
 
 export async function resolvePlace(
   cwd: string,
@@ -44,10 +53,18 @@ export async function resolvePlace(
   const thread = deviations === undefined ? null : threadPlace(deviations);
   const role = await readPickedRole(global, project, thread);
 
-  const readLayers = [global, ...role, project?.read ?? null, thread].filter((read) => read !== null);
+  const belowAgent = [global, ...role, project?.read ?? null].filter((read) => read !== null);
+  const agent = options.agent === undefined ? null : await readAgentPlace(options.agent, belowAgent, thread, cwd);
+
+  const readLayers = [...belowAgent, agent?.read ?? null, thread].filter((read) => read !== null);
   const layers = readLayers.map((read) => read.layer);
   const resolved = await resolveLayers(layers, cwd);
-  return { ...resolved, layers: layers.map((layer) => layer.source), version: configVersion(readLayers) };
+  return {
+    ...resolved,
+    layers: layers.map((layer) => layer.source),
+    version: configVersion(readLayers),
+    ...(agent === null ? {} : { issues: [...agent.issues, ...unappliedMcpTools(agent.read.layer, resolved)] }),
+  };
 }
 
 /** `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick applies. The definition is ready for the engine but for tool server grants. */
@@ -83,7 +100,58 @@ async function readProjectPlace(cwd: string): Promise<ProjectPlace | null> {
 }
 
 function threadPlace(deviations: ThreadDeviations): ReadLayer {
-  return { layer: deviationsLayer(deviations), versionInput: canonicalJson(deviations) };
+  return { layer: deviationsLayer(deviations, { place: "thread" }), versionInput: canonicalJson(deviations) };
+}
+
+/** The agent's layers as one, for the harness the layers around it set. */
+async function readAgentPlace(
+  { ref, registry }: NonNullable<ResolveOptions["agent"]>,
+  belowAgent: ReadLayer[],
+  thread: ReadLayer | null,
+  cwd: string,
+): Promise<AgentPlace> {
+  const harness = thread?.layer.harness ?? nearestHarness(belowAgent);
+  if (harness === undefined) throw new PlaceError("invalid", cwd, ["defaults.harness: no place sets a harness"]);
+
+  const { agent, layers, issues } = await registry.resolve(ref, harness);
+  const source: PlaceSource = { place: "agent", id: ref.id, version: ref.version };
+  const layer = flattenAgentLayers(layers.map((deviations) => deviationsLayer(deviations, source)), source);
+  const contextFileTexts = await readAgentContextFiles(layer, ref.id);
+  return { read: { layer, versionInput: canonicalJson({ ref, agent, layers, contextFileTexts }) }, issues };
+}
+
+/** The agent's layers as one: all hides come before all items, so they reach only the places below the agent. */
+function flattenAgentLayers(layers: PlaceLayer[], source: PlaceSource): PlaceLayer {
+  const hides = layers.map((layer) => ({ ...emptyLayer(source), hide: layer.hide }));
+  const items = layers.map((layer) => ({ ...layer, hide: {} }));
+  return flattenLayers([emptyLayer(source), ...hides, ...items]);
+}
+
+/** The texts of the agent's context files; workspace files stay out of the version, as for every other layer. */
+function readAgentContextFiles({ contextFiles }: PlaceLayer, agentId: AgentId): Promise<string[]> {
+  const agentFiles = contextFiles.filter((file) => file.root === "role");
+  return Promise.all(
+    agentFiles.map(async ({ path }) => {
+      const text = await readTextFromDisk(path, (issue) => new PlaceError("invalid", agentId, [`${path}: ${issue}`]));
+      if (text === null) throw new PlaceError("invalid", agentId, [`${path}: file does not exist`]);
+      return text;
+    }),
+  );
+}
+
+function nearestHarness(readLayers: ReadLayer[]): HarnessId | undefined {
+  return readLayers.findLast((read) => read.layer.harness !== undefined)?.layer.harness;
+}
+
+/** One issue per MCP server whose tools the agent names and the resolved thread does not have. */
+function unappliedMcpTools(agentLayer: PlaceLayer, { definition }: Pick<ResolvedPlace, "definition">): AgentIssue[] {
+  const presentServers = new Set(definition.mcpServers.map((server) => server.name));
+  const absentServers = Object.keys(agentLayer.mcpTools ?? {}).filter((server) => !presentServers.has(server));
+  return absentServers.map((server) => ({
+    kind: "unapplied",
+    field: "tools",
+    text: `The agent names tools of ${server}, which this thread does not have.`,
+  }));
 }
 
 /** The picked role's chain, one layer per file, base first; none when no layer picks a role. */
@@ -141,8 +209,8 @@ async function readTextFromDisk(path: string, unreadable: (issue: string) => Err
   }
 }
 
-function deviationsLayer(deviations: ThreadDeviations): PlaceLayer {
-  const { role, harness, model, thinking, worktree, systemPrompt } = deviations;
+function deviationsLayer(deviations: ThreadDeviations, source: PlaceSource): PlaceLayer {
+  const { role, harness, model, thinking, worktree, systemPrompt, mcpTools } = deviations;
   const harnessBlocks = Object.entries(deviations.harnessBlocks ?? {});
   const harnessContextFiles = harnessBlocks.flatMap(([harnessId, block]) =>
     block.contextFiles === undefined ? [] : [[harnessId, block.contextFiles.map(contextFileRef)] as const],
@@ -151,7 +219,7 @@ function deviationsLayer(deviations: ThreadDeviations): PlaceLayer {
     block.extras === undefined ? [] : [[harnessId, block.extras] as const],
   );
   return {
-    ...emptyLayer({ place: "thread" }),
+    ...emptyLayer(source),
     ...(role === undefined ? {} : { role }),
     ...(harness === undefined ? {} : { harness }),
     ...(model === undefined ? {} : { model }),
@@ -161,6 +229,7 @@ function deviationsLayer(deviations: ThreadDeviations): PlaceLayer {
     tools: deviations.tools ?? [],
     mcpServers: deviations.mcpServers ?? [],
     serverTools: deviations.serverTools ?? {},
+    ...(mcpTools === undefined ? {} : { mcpTools }),
     skills: (deviations.skills ?? []).map((path) => ({ name: basename(path), path })),
     contextFiles: (deviations.contextFiles ?? []).map(contextFileRef),
     harnessContextFiles: Object.fromEntries(harnessContextFiles),

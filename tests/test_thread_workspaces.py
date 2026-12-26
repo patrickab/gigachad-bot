@@ -153,10 +153,10 @@ class FakeEngine:
         self.cwd_by_thread: dict[str, str] = {}
         self.reading: set[str] = set()
 
-    async def resolve(self, cwd, role, deviations=None) -> engine.Resolution:
+    async def resolve(self, cwd, role, deviations=None, agent=None) -> engine.Resolution:
         return engine.Resolution.model_validate(RESOLVED | {"worktree": self.worktree})
 
-    async def create_thread(self, cwd, deviations, role=engine.CODING_ROLE, title=None) -> engine.ThreadSummary:
+    async def create_thread(self, cwd, deviations, role=engine.CODING_ROLE, title=None, agent=None) -> engine.ThreadSummary:
         if self.create_failure is not None:
             raise self.create_failure
         thread_id = f"thread-{len(self.created)}"

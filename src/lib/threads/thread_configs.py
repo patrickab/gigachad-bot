@@ -1,4 +1,4 @@
-"""Each agent thread's configuration record (contract thread-config): its role name and its deviations.
+"""Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent.
 
 - The only writer of `thread_configs`; a record goes with its thread's ownership row (`lib.threads.thread_owners`), so a
   thread is registered before its record is created
@@ -7,6 +7,7 @@
 - Deviations hold only the keys a thread sets: `{}` follows the resolver's defaults; unknown keys are refused
 - Deviations' JSON (stored, sent to genai-host, answered by the routes) is harness-bridge's camelCase: `context_files` is
   `contextFiles`; Python code builds them by field name
+- The agent (contract thread-agents) is chosen on top of the role and fixed at the thread's start: no write changes it later
 - Written at every thread creation and copied to forks and side questions (`lib.threads.user_threads`), updated by the model
   route; read by genai-host through `backend.routes.tool_server`
 """
@@ -22,6 +23,8 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 from lib.threads.thread_owners import ThreadNotOwned
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from psycopg_pool import ConnectionPool
 
     from lib.threads.engine import ModelRef
@@ -64,13 +67,33 @@ class Deviations(BaseModel):
         return self.model_dump(exclude_none=True, by_alias=True)
 
 
+class AgentRef(BaseModel):
+    """harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    version: str | None = None
+
+    def ref_json(self) -> dict[str, JsonValue]:
+        """The reference alone, as sent to genai-host."""
+        return {"id": self.id, "version": self.version}
+
+
+class ThreadAgent(AgentRef):
+    """The agent of a thread; `name` as it was at the thread's start."""
+
+    name: str
+
+
 class ThreadConfig(BaseModel):
-    """A thread's role (file `roles/<role>.role.md`) and its deviations."""
+    """A thread's role (file `roles/<role>.role.md`), its deviations and its agent, None for the role alone."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     role: RoleName
     deviations: Deviations
+    agent: ThreadAgent | None = None
 
 
 class ThreadConfigs:
@@ -82,24 +105,34 @@ class ThreadConfigs:
     def get(self, thread_id: str) -> ThreadConfig | None:
         with self._pool.connection() as connection:
             row = connection.execute(
-                "SELECT role, deviations FROM thread_configs WHERE thread_id = %s", (thread_id,)
+                "SELECT role, deviations, agent FROM thread_configs WHERE thread_id = %s", (thread_id,)
             ).fetchone()
         if row is None:
             return None
-        role, deviations = row
-        return ThreadConfig(role=role, deviations=Deviations.model_validate(deviations))
+        role, deviations, agent = row
+        return ThreadConfig(role=role, deviations=Deviations.model_validate(deviations), agent=agent)
+
+    def agents_of(self, thread_ids: Iterable[str]) -> dict[str, ThreadAgent]:
+        """The agent of each of the threads that has one."""
+        with self._pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT thread_id, agent FROM thread_configs WHERE thread_id = ANY(%s) AND agent IS NOT NULL",
+                (list(thread_ids),),
+            ).fetchall()
+        return {thread_id: ThreadAgent.model_validate(agent) for thread_id, agent in rows}
 
     def create(self, thread_id: str, config: ThreadConfig) -> bool:
         """Store the thread's record unless it has one, never overwriting; whether it was stored.
 
         Raises `ThreadNotOwned` when the thread is no registered agent thread.
         """
+        agent = None if config.agent is None else Jsonb(config.agent.model_dump())
         try:
             with self._pool.connection() as connection:
                 cursor = connection.execute(
-                    "INSERT INTO thread_configs (thread_id, role, deviations) VALUES (%s, %s, %s)"
+                    "INSERT INTO thread_configs (thread_id, role, deviations, agent) VALUES (%s, %s, %s, %s)"
                     " ON CONFLICT (thread_id) DO NOTHING",
-                    (thread_id, config.role, Jsonb(config.deviations.as_json())),
+                    (thread_id, config.role, Jsonb(config.deviations.as_json()), agent),
                 )
         except errors.ForeignKeyViolation as exc:
             raise ThreadNotOwned(thread_id) from exc

@@ -80,7 +80,7 @@ import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
-import { sessionLaunchPaths } from "../launch";
+import { isLaunchedSystemPrompt, sessionLaunchPaths } from "../launch";
 import { readMarks } from "../marks";
 import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
@@ -503,6 +503,11 @@ export class Sessions {
   /** Stores `agent` as the session's setup, read at its next Pi process start. */
   storeSetup(id: SessionId, agent: AgentDefinition): Promise<void> {
     return writeSetup(this.api.stateDir, id, agent);
+  }
+
+  /** Whether the session's Pi process was last launched with `systemPrompt`. */
+  isLaunchedSystemPrompt(id: SessionId, systemPrompt: string): Promise<boolean> {
+    return isLaunchedSystemPrompt(this.api.stateDir, id, systemPrompt);
   }
 
   /** The session's facts on disk, as `ServiceApi.withSessionWriter` takes them; `not_found` when there is none. */

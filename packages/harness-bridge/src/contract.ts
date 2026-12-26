@@ -214,7 +214,11 @@ export type BuiltinTool =
   | "web_fetch"
   | "web_search"
   | "browser";
-export type McpServer = { name: string } & (
+export type McpServer = {
+  name: string;
+  /** Only these of the server's tools reach the agent, by their own MCP names; absent: all. */
+  tools?: string[];
+} & (
   | { command: string; args: string[]; env?: Record<string, string> }
   | { url: string; headers?: Record<string, string> }
 );

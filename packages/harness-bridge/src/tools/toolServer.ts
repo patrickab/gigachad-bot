@@ -123,6 +123,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   return {
     name: options.name,
     url,
+    toolNames: [...toolNames],
     issue(grant): ToolGrant {
       const unknownTools = grant.tools.filter((tool) => !toolNames.has(tool));
       if (unknownTools.length > 0) {

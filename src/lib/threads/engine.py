@@ -15,6 +15,9 @@
   thinking: genai-host resolves them from the places, `{}` starting the thread on the defaults
 - `resolve` asks genai-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
   place wants a worktree of its own (`Resolution.worktree`); it writes nothing
+- A thread's agent (contract thread-agents) is sent to `createSession` and `resolve` beside its role, and only when it has
+  one. A genai-host that knows no agents yet answers none: `agents` is empty, `Resolution.agent` None. A `ThreadSummary`
+  made here has no `agent`, as the engine knows no records: `lib.threads.user_threads` fills it in
 - `skills` and `skill` read the user's skill library (genai-host's `GET /engine/skills`), which no thread loads
 - `list_sessions` pages through every session the engine lists, for the update message of `backend.routes.threads`
 - `image` reads genai-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
@@ -37,7 +40,7 @@ from functools import cache
 import json
 import logging
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import quote, urlencode
 
 import httpx
@@ -48,7 +51,7 @@ from websockets.exceptions import ConnectionClosed, ConnectionClosedError, Inval
 from lib.foundation.upstream import TIMEOUT_SECONDS, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.model_access import genai_host
 from lib.model_access.genai_host import ContractModel
-from lib.threads.thread_configs import Deviations
+from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent
 
 log = logging.getLogger(__name__)
 
@@ -163,6 +166,8 @@ class ThreadSummary(ContractModel):
     harness: HarnessId
     model: ModelRef
     role: str | None = None
+    # From the thread's record (`lib.threads.user_threads`); None: the role alone
+    agent: ThreadAgent | None = None
     created_at: str
     updated_at: str
     status: ThreadStatus
@@ -491,9 +496,13 @@ CODING_ROLE = "coding"
 
 
 async def create_thread(
-    cwd: Path, deviations: Deviations, role: str = CODING_ROLE, title: str | None = None
+    cwd: Path,
+    deviations: Deviations,
+    role: str = CODING_ROLE,
+    title: str | None = None,
+    agent: ThreadAgent | None = None,
 ) -> ThreadSummary:
-    """A new thread in *cwd* of role file *role*, on what the places resolve with *deviations*.
+    """A new thread in *cwd* of role file *role* and *agent*, on what the places resolve with *deviations*.
 
     genai-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
     wants, so it is never sent.
@@ -501,23 +510,28 @@ async def create_thread(
     request: dict[str, JsonValue] = {"role": role, "workspace": str(cwd), "deviations": deviations.as_json()}
     if title is not None:
         request["title"] = title
+    if agent is not None:
+        request["agent"] = agent.ref_json()
     session = await _call_as(_Session, "createSession", request, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
 
 
-PlaceName = Literal["global", "role", "project", "thread"]
+PlaceName = Literal["global", "role", "project", "agent", "thread"]
 
 
 class PlaceSource(ContractModel):
     """harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
 
-    The `thread` place is the thread's deviations, read from no file: it has no `path`.
+    The `thread` place is the thread's deviations and the `agent` place the agent named by `id` and `version`: they have
+    no `path`.
     """
 
     place: PlaceName
     path: str | None = None
     name: str | None = None
     commit: str | None = None
+    id: str | None = None
+    version: str | None = None
 
 
 class ProvenanceEntry(ContractModel):
@@ -527,6 +541,47 @@ class ProvenanceEntry(ContractModel):
     item: str | None = None
     from_: PlaceSource = Field(alias="from")
     hidden_by: PlaceSource | None = None
+
+
+class MissingLayerIssue(ContractModel):
+    """A skill, connector or model alias the agent names is not available: it runs without it."""
+
+    kind: Literal["missing"]
+    layer: str
+    name: str
+    text: str
+
+
+class SignInIssue(ContractModel):
+    """A connector of the agent waits for `login` to be signed in."""
+
+    kind: Literal["sign_in"]
+    login: str
+    text: str
+
+
+class UnappliedFieldIssue(ContractModel):
+    """A field of the agent has no effect here."""
+
+    kind: Literal["unapplied"]
+    field: str
+    text: str
+
+
+AgentIssue = Annotated[MissingLayerIssue | SignInIssue | UnappliedFieldIssue, Field(discriminator="kind")]
+"""harness-bridge's `AgentIssue`: what a person must know about an agent, `text` ready to show."""
+
+
+class AgentChoice(ContractModel):
+    """An agent a thread can start with; `origin` tells where an installed one came from."""
+
+    id: str
+    version: str | None
+    name: str
+    description: str
+    source: str
+    origin: str | None
+    issues: list[AgentIssue]
 
 
 class ThreadDefaults(ContractModel):
@@ -542,6 +597,7 @@ class Resolution(ThreadDefaults):
 
     `worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a genai-host that does
     not answer it yet asks for none.
+    `agent`: the one it was resolved with, its version fixed and its present name; `issues` are that agent's.
     """
 
     server_tools: dict[str, list[str]]
@@ -549,28 +605,49 @@ class Resolution(ThreadDefaults):
     provenance: list[ProvenanceEntry]
     layers: list[PlaceSource]
     version: str
+    agent: ThreadAgent | None = None
+    issues: list[AgentIssue] = Field(default_factory=list)
 
     def place_of(self, field: str) -> PlaceName | None:
-        """The layer (`global`, `role`, `project`, `thread`) that set the single value *field*; None when none did."""
+        """The layer (`global`, `role`, `project`, `agent`, `thread`) that set the single value *field*; None when none did."""
         return next((entry.from_.place for entry in self.provenance if entry.field == field and entry.item is None), None)
 
 
 class NewThreadDefaults(ThreadDefaults):
     """A new thread's harness, model and thinking, and the layer that set the model.
 
-    The launcher lets the user's most recently used model override a global or role default, never a project's.
+    The launcher lets the user's most recently used model override a global or role default, never a project's or an agent's.
     """
 
     model_place: PlaceName | None
 
 
-async def resolve(cwd: Path, role: str, deviations: Deviations | None = None) -> Resolution:
-    """What a thread of *role* in *cwd* resolves to with *deviations*; a bad place or role file is `EngineRejected` 400."""
+async def resolve(
+    cwd: Path, role: str, deviations: Deviations | None = None, agent: AgentRef | None = None
+) -> Resolution:
+    """What a thread of *role* in *cwd* resolves to with *deviations* and *agent*.
+
+    A bad place, role file or agent is `EngineRejected` 400, an unknown agent `ThreadNotFound`.
+    """
     body: dict[str, JsonValue] = {"workspace": str(cwd), "role": role}
     if deviations is not None:
         body["deviations"] = deviations.as_json()
+    if agent is not None:
+        body["agent"] = agent.ref_json()
     response = await _request("POST", "/engine/resolve", json=body, timeout=HARNESS_TIMEOUT_SECONDS)
     return _answer(Resolution, response, "resolve")
+
+
+async def agents() -> list[AgentChoice]:
+    """The agents a thread can start with, the owner's own first."""
+    try:
+        response = await _request("GET", "/engine/agents")
+    except EngineRejected as exc:
+        is_route_unknown = exc.status == 404
+        if is_route_unknown:
+            return []
+        raise
+    return _answer(list[AgentChoice], response, "agents")
 
 
 async def skills() -> list[SkillSummary]:

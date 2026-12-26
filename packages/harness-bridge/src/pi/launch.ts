@@ -41,6 +41,7 @@ import { EngineError, type AgentDefinition, type ModelId, type SessionId, type T
 
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
+import { readFileUnlessMissing } from "./files";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 import type { ToolGate } from "./wire/operations";
 
@@ -142,6 +143,16 @@ export function sessionLaunchPaths(stateDir: string, sessionId: SessionId): { ag
   return { agentDir: join(directory, "agent"), systemPromptFile: join(directory, "system-prompt.md") };
 }
 
+/** Whether the session's last launch with a setup passed Pi exactly `systemPrompt`, context file texts included. */
+export async function isLaunchedSystemPrompt(stateDir: string, sessionId: SessionId, systemPrompt: string): Promise<boolean> {
+  const launched = await readFileUnlessMissing(sessionLaunchPaths(stateDir, sessionId).systemPromptFile);
+  return launched === systemPromptFileContent(systemPrompt);
+}
+
+function systemPromptFileContent(systemPrompt: string): string {
+  return systemPrompt === "" ? EMPTY_SYSTEM_PROMPT : systemPrompt;
+}
+
 /** The launch of the session's Pi process; with a setup it first rebuilds the session's launch files. */
 export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
   const [command, ...commandArguments] = input.piCommand;
@@ -206,7 +217,7 @@ async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Prom
   await buildSessionAgentDir(paths.agentDir, input.userAgentDir, definition);
   await mkdir(dirname(paths.systemPromptFile), { recursive: true });
   // A file, because Pi would read prompt text that happens to name an existing file.
-  await writeFile(paths.systemPromptFile, definition.systemPrompt === "" ? EMPTY_SYSTEM_PROMPT : definition.systemPrompt);
+  await writeFile(paths.systemPromptFile, systemPromptFileContent(definition.systemPrompt));
   const args = [
     "--agent-dir",
     paths.agentDir,

@@ -4,7 +4,8 @@
  * - Consumes: by default harness-bridge's Pi engine (`connectPi` on its default dirs) with the moved and frozen threads of
  *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
  * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
- *   `POST /engine/resolve` (contract thread-config); `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
+ *   `POST /engine/resolve` (contract thread-config); `GET /engine/agents`, the agents a thread can be with their issues
+ *   (contract thread-agents), which needs no engine; `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
  *   skill library (`listSkills`, `readSkill`), which needs no engine; `server.ts` mounts them behind the full token and the Origin check
  *
  * Calls pass through unreshaped apart from the contract's JSON
@@ -22,8 +23,11 @@
  * place file, the deviations): its harness, model, thinking and definition; a top-level harness, model or thinking is
  * refused `invalid_input`. It stores the place's config version for the new thread; `deleteSession` forgets it.
  * `role: null` keeps the explicit form: the caller's harness, model and thinking, the empty definition.
- * `POST /engine/resolve` `{workspace, role, deviations?}` answers a place read-only: what a new thread starts on and
- * why (provenance, layers, version), and whether it asks for its own worktree (`worktree`, contract places-worktree:
+ * An `agent` `{id, version?}` beside the role (`agents.ts`) adds that agent's layers above the project file; without a
+ * version it is the agent's current one. An unknown agent is `not_found`, a broken one `invalid_input`; neither creates
+ * a session. `role: null` takes no agent.
+ * `POST /engine/resolve` `{workspace, role, deviations?, agent?}` answers a place read-only: what a new thread starts on and
+ * why (provenance, layers, version), the agent used with its issues, and whether it asks for its own worktree (`worktree`, contract places-worktree:
  * the backend opens the workspace, this bridge never does); a place or role file problem is `invalid_input`.
  *
  * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named genai-host's tool server,
@@ -67,11 +71,12 @@
  * session and ends its terminals there.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
-import { EngineError, listSkills, readSkill, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
+import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type Engine, type ErrorCode, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
-import type { RunningToolServer, ToolServer } from "harness-bridge/tools";
+import type { RunningToolServer } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
+import { createThreadAgents, requestedAgent, type ThreadAgent } from "./agents.ts";
 import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 import { createOwnThreadsGuard } from "./ownThreads.ts";
 import { PiThreadsEngine } from "./piThreads.ts";
@@ -125,6 +130,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   unauthorized: 502,
 };
 
+const AGENTS_PATH = "/engine/agents";
 const SKILLS_PATH = "/engine/skills";
 const IMAGE_PATH = /^\/engine\/images\/([^/]+)$/;
 export const EVENTS_PATH = "/engine/events";
@@ -163,6 +169,9 @@ export type EngineBridge = {
   close(): Promise<void>;
 };
 
+/** What a request says of a thread's place; the unchecked fields are checked when the place is resolved. */
+type PlaceRequest = { workspace: string; role: unknown; deviations: unknown; agent: unknown };
+
 /** What `ServerWebSocket.send` answers besides the bytes sent. */
 const SEND_WAITS = -1;
 const SEND_DROPPED = 0;
@@ -182,7 +191,8 @@ async function connectPiThreads(): Promise<Engine> {
  * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
  * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
- * `skillLibrary` is the folder of the user's skills (default: harness-bridge's).
+ * `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
+ * agents name (default: harness-bridge's).
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
@@ -193,6 +203,8 @@ export interface EngineBridgeOptions {
   configVersions?: ConfigVersions;
   ownThreadsFile?: string;
   skillLibrary?: string;
+  agentsDirectory?: string;
+  promptsDirectory?: string;
 }
 
 export function createEngineBridge({
@@ -204,13 +216,22 @@ export function createEngineBridge({
   configVersions = configVersionStore(),
   ownThreadsFile = process.env.GIGACHAD_OWN_THREADS_FILE,
   skillLibrary,
+  agentsDirectory,
+  promptsDirectory,
 }: EngineBridgeOptions = {}): EngineBridge {
   const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
   const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
   let connection: Promise<Engine> | undefined;
-  let toolServer: ToolServer | undefined;
+  let toolServer: RunningToolServer | undefined;
   let threadSetup: ThreadSetup | undefined;
   let sessionDeleted: ((session: SessionId) => void) | undefined;
+  const agents = createThreadAgents({
+    agentsDirectory,
+    promptsDirectory,
+    skillLibrary,
+    // Asked at each resolution: the tool server starts after this bridge
+    serverTools: () => (toolServer ? { [toolServer.name]: toolServer.toolNames } : {}),
+  });
 
   function engine(): Promise<Engine> {
     if (connection) return connection;
@@ -292,23 +313,34 @@ export function createEngineBridge({
   async function createSession(args: unknown[]): Promise<unknown> {
     const input = args[0];
     if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
-    const { role, deviations, ...request } = input;
+    const { role, deviations, agent: agentInput, ...request } = input;
     const start = (sessionInput: Record<string, unknown>) => async () =>
       reachEngine("createSession", [await withPinnedModel(sessionInput), ...args.slice(1)]);
-    if (role === null) return start(emptyDefinitionInput(request))();
+    if (role === null) {
+      if (agentInput !== undefined && agentInput !== null) throw new EngineError("invalid_input", "createSession with role null takes no agent");
+      return start(emptyDefinitionInput(request))();
+    }
 
     const chosenField = MODEL_FIELDS.find((field) => request[field] !== undefined);
     if (chosenField !== undefined) {
       throw new EngineError("invalid_input", `createSession with a role takes ${chosenField} from its deviations, not top level`);
     }
     if (typeof request.workspace !== "string") throw new EngineError("invalid_input", "createSession expects a workspace string");
-    const place = await resolveThreadPlace(request.workspace, role, parseDeviations(deviations), placeOptions);
+    const { place } = await requestedPlace({ workspace: request.workspace, role, deviations, agent: agentInput });
     const { agent, grants } = await grantedAgent(await placeSetup(place, toolServer), role as string, toolServer, factoryGrants);
     const { harness, model, thinking } = place;
     const sessionInput = { ...request, harness, model, ...(thinking === undefined ? {} : { thinking }), agent };
     const session = await grantedSession(grants, start(sessionInput));
     await storedVersion(session.id, place.version);
     return session;
+  }
+
+  /** The place a request names, and the ref of its agent. */
+  async function requestedPlace(request: PlaceRequest): Promise<{ place: ResolvedPlace; agentRef: AgentRef | undefined }> {
+    const agentRef = await requestedAgent(request.agent, agents);
+    const agent = agentRef && { ref: agentRef, registry: agents };
+    const place = await resolveThreadPlace(request.workspace, request.role, parseDeviations(request.deviations), placeOptions, agent);
+    return { place, agentRef };
   }
 
   /** Store a new thread's config version; a failure only costs one rebuild at the thread's next turn. */
@@ -349,15 +381,28 @@ export function createEngineBridge({
     }
   }
 
-  /** `POST /engine/resolve`: the place of a thread with `role` and `deviations` in `workspace`, read-only. */
+  /** `POST /engine/resolve`: the place of a thread with `role`, `deviations` and `agent` in `workspace`, read-only. */
   async function resolveRoute(request: Request): Promise<Response> {
     const body = await readJson(request);
     if (!isRecord(body) || typeof body.workspace !== "string") {
-      throw new EngineError("invalid_input", "expected {workspace: string, role: string, deviations?: object}");
+      throw new EngineError("invalid_input", "expected {workspace: string, role: string, deviations?: object, agent?: object}");
     }
-    const place = await resolveThreadPlace(body.workspace, body.role, parseDeviations(body.deviations), placeOptions);
-    const { harness, model, thinking, worktree, serverTools, provenance, layers, version } = place;
-    return Response.json({ harness, model, thinking: thinking ?? null, worktree, serverTools, provenance, layers, version });
+    const { workspace, role, deviations } = body;
+    const { place, agentRef } = await requestedPlace({ workspace, role, deviations, agent: body.agent });
+    const { harness, model, thinking, worktree, serverTools, provenance, layers, version, issues = [] } = place;
+    const agent = agentRef ? await namedAgent(agentRef, place) : null;
+    return Response.json({ harness, model, thinking: thinking ?? null, worktree, serverTools, provenance, layers, version, agent, issues });
+  }
+
+  async function namedAgent(ref: AgentRef, { harness }: ResolvedPlace): Promise<ThreadAgent> {
+    const { agent } = await agents.resolve(ref, harness);
+    return { ...ref, name: agent.name };
+  }
+
+  /** `GET /engine/agents`: the agents a thread can be. */
+  async function listAgentsRoute(): Promise<Response> {
+    const listed = await agents.list();
+    return Response.json(listed.map(({ ref, ...agent }) => ({ ...ref, ...agent })));
   }
 
   const lazyEngine = new Proxy({} as Engine, {
@@ -420,6 +465,10 @@ export function createEngineBridge({
         if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
         return answering(() => resolveRoute(request));
       }
+      if (url.pathname === AGENTS_PATH) {
+        if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        return answering(listAgentsRoute);
+      }
       if (url.pathname === SKILLS_PATH || url.pathname.startsWith(`${SKILLS_PATH}/`)) {
         if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
         const name = decodeURIComponent(url.pathname.slice(SKILLS_PATH.length + 1));
@@ -467,6 +516,7 @@ export function createEngineBridge({
         records: setup.records,
         versions: configVersions,
         places: placeOptions,
+        agents,
         factoryGrants,
         pinnedModel,
       });

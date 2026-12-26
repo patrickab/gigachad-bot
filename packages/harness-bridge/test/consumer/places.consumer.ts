@@ -28,6 +28,8 @@ function describeSource(source: PlaceSource): string {
       return `role ${source.name} (${source.path})`;
     case "project":
       return `project ${source.path} at ${source.commit}`;
+    case "agent":
+      return `agent ${source.id} at ${source.version ?? "live"}`;
     case "thread":
       return "thread";
     default:

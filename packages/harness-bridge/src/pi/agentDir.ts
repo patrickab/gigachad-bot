@@ -5,7 +5,7 @@
 //   stays the user's); a link to the user's `bin` when it exists (Pi downloads `fd` and `rg` there, so they are not
 //   fetched again at every start); `mcp.json` with exactly the definition's servers; a link per `agentDirEntries` entry that
 //   exists in the user's agent dir (an entry under another listed one is reached through that link); each
-//   `agentDirFiles` file as a regular file; `settings.json` holding the listed `settingsKeys` the user's settings have,
+//   `agentDirFiles` file as a regular file (a server with `tools` hides all its other tools); `settings.json` holding the listed `settingsKeys` the user's settings have,
 //   absent without `settingsKeys`; a user `settings.json` that is no JSON object fails the build
 // - The directory is removed first, so nothing of an earlier build survives. Removing deletes links, never their
 //   targets; a session's own writes into its agent dir (outside linked entries) are lost at the next start
@@ -55,16 +55,24 @@ export async function buildSessionAgentDir(
   }
 }
 
-/** The session's `mcp.json`: exactly `servers`, their tools declared to the model directly. */
+/** The session's `mcp.json`: exactly `servers`, their tools (all, or those a server lists) declared to the model. */
 function piMcpConfig(servers: McpServer[]): string {
   const entries = servers.map((server) => {
     const connection =
       "command" in server
         ? { command: server.command, args: server.args, env: piLiteralValues(server.env) }
         : { url: server.url, headers: piLiteralValues(server.headers) };
-    return [server.name, { ...connection, exposure: "direct" }] as const;
+    return [server.name, { ...connection, ...piToolExposure(server.tools) }] as const;
   });
   return JSON.stringify({ mcpServers: Object.fromEntries(entries) }, null, 2);
+}
+
+/** How Pi exposes a server's tools: `hidden` ones are unreachable for the model and for codemode scripts alike. */
+function piToolExposure(tools: string[] | undefined) {
+  if (tools === undefined) return { exposure: "direct" };
+  // Pi reads `*` in a key as a pattern, which would expose more than the one name listed
+  const exactNames = tools.filter((tool) => !tool.includes("*"));
+  return { exposure: "hidden", toolExposure: Object.fromEntries(exactNames.map((tool) => [tool, "direct"])) };
 }
 
 function piLiteralValues(values: Record<string, string> | undefined): Record<string, string> | undefined {

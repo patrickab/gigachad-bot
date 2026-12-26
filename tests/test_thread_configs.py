@@ -9,7 +9,7 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads, tool_server
 from lib.threads import engine
-from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
+from lib.threads.thread_configs import Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
@@ -39,6 +39,7 @@ RESOLVED = {
     "layers": [{"place": "global", "path": "/home/me/.config/agents/place.md"}],
     "version": "v-1",
 }
+REVIEWER = ThreadAgent(id="library:pr-review", version="3f2a", name="PR review")
 THREAD_LAYER = {"place": "thread"}
 RESOLVED_WITH_DEVIATIONS = RESOLVED | {
     "provenance": [{"field": "model", "from": THREAD_LAYER}],
@@ -69,7 +70,7 @@ class FakeEngine:
         self.checkpoint_ids = ["cp-1"]
         self.resolution: dict[str, Any] = RESOLVED
 
-    async def create_thread(self, cwd, deviations, role=engine.CODING_ROLE, title=None) -> engine.ThreadSummary:
+    async def create_thread(self, cwd, deviations, role=engine.CODING_ROLE, title=None, agent=None) -> engine.ThreadSummary:
         self.calls.append(("create_thread", (str(cwd), deviations, role)))
         return _summary(CHILD)
 
@@ -86,7 +87,7 @@ class FakeEngine:
     async def set_model(self, thread_id: str, model: engine.ModelRef) -> None:
         self.calls.append(("set_model", (thread_id, model)))
 
-    async def resolve(self, cwd: Path, role: str, deviations: Deviations | None = None) -> engine.Resolution:
+    async def resolve(self, cwd: Path, role: str, deviations: Deviations | None = None, agent=None) -> engine.Resolution:
         self.calls.append(("resolve", (str(cwd), role, deviations)))
         return engine.Resolution.model_validate(self.resolution)
 
@@ -149,12 +150,12 @@ def test_a_new_thread_records_its_explicit_model_or_follows_the_defaults(fake, c
     ids=["pinned", "defaults"],
 )
 def test_the_model_route_pins_model_and_thinking_only(fake, client, configs, recorded, expected):
-    configs.create(PARENT, ThreadConfig(role="review", deviations=recorded))
+    configs.create(PARENT, ThreadConfig(role="review", deviations=recorded, agent=REVIEWER))
 
     response = client.put(f"/api/threads/{PARENT}/model", json={"model": {"harness": "pi", "model": "anthropic/opus"}})
 
     assert response.status_code == 204
-    assert configs.get(PARENT) == ThreadConfig(role="review", deviations=expected)
+    assert configs.get(PARENT) == ThreadConfig(role="review", deviations=expected, agent=REVIEWER)
 
 
 @pytest.mark.parametrize(
@@ -166,7 +167,7 @@ def test_the_model_route_pins_model_and_thinking_only(fake, client, configs, rec
     ],
 )
 def test_forks_and_side_questions_copy_the_parents_record(fake, client, configs, path, checkpoint_ids, engine_call):
-    parent_config = ThreadConfig(role="review", deviations=Deviations(**PINNED))
+    parent_config = ThreadConfig(role="review", deviations=Deviations(**PINNED), agent=REVIEWER)
     configs.create(PARENT, parent_config)
     fake.checkpoint_ids = checkpoint_ids
 
@@ -199,7 +200,7 @@ def test_the_internal_create_stores_once_then_answers_409(internal, configs, use
     read = internal.get(f"/api/internal/tools/threads/{PARENT}/config", headers=AUTHORIZED)
 
     assert (created.status_code, refused.status_code) == (201, 409)
-    assert (read.status_code, read.json()) == (200, first)
+    assert (read.status_code, read.json()) == (200, first | {"agent": None})
     stored = Deviations(harness="pi", model="anthropic/sonnet", context_files=[CONTEXT_FILE])
     assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=stored)
 
@@ -220,8 +221,23 @@ def test_context_files_are_stored_as_context_files_and_read_back(postgres_pool, 
     read = internal.get(f"/api/internal/tools/threads/{PARENT}/config", headers=AUTHORIZED)
 
     assert stored == json
-    assert read.json() == {"role": "coding", "deviations": json}
+    assert read.json() == {"role": "coding", "deviations": json, "agent": None}
     assert configs.get(PARENT) == ThreadConfig(role="coding", deviations=deviations)
+
+
+@pytest.mark.parametrize(
+    "agent",
+    [REVIEWER, ThreadAgent(id="own:reviewer", version=None, name="Reviewer"), None],
+    ids=["fixed-version", "read-live", "none"],
+)
+def test_a_records_agent_is_stored_and_answered_to_genai_host(internal, configs, user, agent):
+    config = ThreadConfig(role="coding", deviations=Deviations(), agent=agent)
+
+    configs.create(PARENT, config)
+
+    read = internal.get(f"/api/internal/tools/threads/{PARENT}/config", headers=AUTHORIZED)
+    assert configs.get(PARENT) == config
+    assert read.json() == {"role": "coding", "deviations": {}, "agent": agent and agent.model_dump()}
 
 
 def test_the_internal_read_of_an_unknown_thread_answers_404(internal, configs):
@@ -251,7 +267,8 @@ def test_the_configuration_route_answers_the_record_and_its_resolution(fake, cli
 
     response = client.get(f"/api/threads/{PARENT}/configuration")
 
-    assert response.json() == {"role": "coding", "deviations": {"model": "anthropic/opus"}} | resolution
+    record = {"role": "coding", "deviations": {"model": "anthropic/opus"}, "agent": None}
+    assert response.json() == record | {"issues": []} | resolution
     assert fake.calls == [("resolve", ("/repo", "coding", Deviations(model="anthropic/opus")))]
 
 
