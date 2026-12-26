@@ -7,6 +7,7 @@
 
 import { memo, useCallback } from "react"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
+import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTakeover"
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
@@ -14,6 +15,7 @@ import type { ChatReveal } from "@/features/chat/ChatContainer"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
 import { useHostAccess, useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { useStore } from "@/hooks/useStore"
 import { useResource } from "@/hooks/useResource"
 import { modelsResource, promptsResource } from "@/lib/client"
 
@@ -47,11 +49,17 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 
   const view = useSidebarView()
+  const takeoverHost = useStore(sidebarTakeover, (takeover) => takeover?.isCovering ? takeover.host : null)
   const { toggleCollapsed } = useSidebar()
+  // A docked view stays mounted under the view that took the sidebar over
+  const cover = (view || takeoverHost) && <>
+    {view && <div className={takeoverHost ? "hidden" : "contents"}><SidebarView key={view.id} view={view} onCollapse={toggleCollapsed} /></div>}
+    {takeoverHost && <SidebarTakeoverSlot host={takeoverHost} />}
+  </>
 
   return (
     <Sidebar
-      cover={view && <SidebarView key={view.id} view={view} onCollapse={toggleCollapsed} />}
+      cover={cover}
       onProjectSelect={onOpenProject}
       onProjectRenamed={onProjectRenamed}
       onNewChat={onNewChat}

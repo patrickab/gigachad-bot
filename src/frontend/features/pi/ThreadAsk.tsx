@@ -1,4 +1,5 @@
-// A question about a passage, answered at the passage: by a hidden fork of the thread, as `/btw` does, so the thread is untouched.
+// A question about a passage, answered at the passage: by a hidden thread of its own (`open`), so the chat is untouched.
+// - `forkOf` opens it as a fork of a chat, as `/btw` does; a task's changes open a reading one in the task's folder
 // - Every further question goes to the same fork; closing the card or its view deletes it, also while it is still being made
 "use client"
 
@@ -16,8 +17,10 @@ function questionText({ document, text, lines, page }: SelectedPassage, question
   return `About this passage of ${document.name}${place && ` (${place})`}:\n\n${quote}\n\n${question}`
 }
 
-/** `threadId` answers the thread to fork, which a document's chat may have to open first. */
-export function ThreadAsk({ passage, isHidden, onClose, threadId }: AskProps & { threadId: () => Promise<string> }) {
+/** Forks the chat `threadId` answers, which a document's may have to open first. */
+export const forkOf = (threadId: () => Promise<string>) => () => threadId().then(postSideQuestion)
+
+export function ThreadAsk({ passage, isHidden, onClose, open }: AskProps & { open: () => Promise<ThreadSummary> }) {
   const [fork, setFork] = useState<ThreadSummary | null>(null)
   const [transcript, setTranscript] = useState<Transcript | undefined>()
   const [asked, setAsked] = useState<string[]>([])
@@ -44,7 +47,7 @@ export function ThreadAsk({ passage, isHidden, onClose, threadId }: AskProps & {
     setError(null)
     setAsked([...asked, question])
     try {
-      made.current ??= threadId().then(postSideQuestion)
+      made.current ??= open()
       const target = await made.current
       setFork(target)
       await sendToThread(target.threadId, sideQuestionText(isFirst ? questionText(passage, question) : question), [], "prompt")

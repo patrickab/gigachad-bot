@@ -71,6 +71,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../components/ui/file-tree.md)
@@ -112,6 +113,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:19-22` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's… | `src/frontend/features/factory/LazyFactory.ts:9-12` |
 | [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/agentWindow.ts:8` |
+| [`PlanDiscussion`](factory/panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` |
 | [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
 | [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:34` |
 | [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
@@ -230,6 +232,14 @@ Own module, like LazyAnnotatedPdfViewer: a static import would put the board, ta
 ```ts
 export type OpenAgentWindow
 ```
+
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface PlanDiscussion
+```
+
+The chat beside the document: who gets its comments, and how a question about it is answered.
 
 **`SessionFactory`** · `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` · interface · ×1 files · ×5 uses
 

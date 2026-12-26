@@ -75,6 +75,7 @@ Facts:
 - [`src/backend/routes/chat.py`](chat.py.md)
 - [`src/backend/routes/config.py`](config.py.md)
 - [`src/backend/routes/documents.py`](documents.py.md)
+- [`src/backend/routes/factory.py`](factory.py.md)
 - [`src/backend/routes/file_attach.py`](file_attach.py.md)
 - [`src/backend/routes/file_git.py`](file_git.py.md)
 - [`src/backend/routes/file_roots.py`](file_roots.py.md)
@@ -104,9 +105,9 @@ Facts:
 | [`get_file_roots`](#interface-get_file_roots) | function | ×14 | ×46 |  | `src/backend/routes/deps.py:231-235` |
 | [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×17 |  | `src/backend/routes/deps.py:135-136` |
 | [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:208-213` |
+| [`get_thread_owners`](#interface-get_thread_owners) | function | ×5 | ×6 |  | `src/backend/routes/deps.py:72-73` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:244-245` |
 | [`get_document_store`](#interface-get_document_store) | function | ×4 | ×14 |  | `src/backend/routes/deps.py:131-132` |
-| [`get_thread_owners`](#interface-get_thread_owners) | function | ×4 | ×5 |  | `src/backend/routes/deps.py:72-73` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:105` |
 | [`Secrets`](#interface-Secrets) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:84` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:163-164` |
@@ -170,6 +171,14 @@ def get_project_store(
 ) -> ProjectStore
 ```
 
+<a id="interface-get_thread_owners"></a>
+
+**`get_thread_owners`** · `src/backend/routes/deps.py:72-73` · function · ×5 files · ×6 uses
+
+```python
+def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
+```
+
 <a id="interface-get_disk_files"></a>
 
 **`get_disk_files`** · `src/backend/routes/deps.py:244-245` · function · ×4 files · ×6 uses
@@ -184,14 +193,6 @@ def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope 
 
 ```python
 def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
-```
-
-<a id="interface-get_thread_owners"></a>
-
-**`get_thread_owners`** · `src/backend/routes/deps.py:72-73` · function · ×4 files · ×5 uses
-
-```python
-def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
 ```
 
 <a id="interface-Configs"></a>

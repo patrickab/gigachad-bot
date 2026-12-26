@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/answerPassage.ts`
 
-The selected passage of an answer in a conversation, for `Passages`: Markdown, with formulas and code as their source.
+The selected passage of an answer in a conversation, for `Passages`.
 
 ## Directory
 
@@ -8,9 +8,8 @@ The selected passage of an answer in a conversation, for `Passages`: Markdown, w
 
 ## Imports
 
-- [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](../../components/content/markdown/selectionToMarkdown.ts.md)
 - [`src/frontend/components/content/passages/Passages.tsx`](../../components/content/passages/Passages.tsx.md)
-- [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
+- [`src/frontend/components/content/passages/passageText.ts`](../../components/content/passages/passageText.ts.md)
 
 ## Imported by
 
@@ -21,14 +20,25 @@ The selected passage of an answer in a conversation, for `Passages`: Markdown, w
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readAnswerPassage`](#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer; a triple click's range may end at the start of whatever… | `src/frontend/features/conversation/answerPassage.ts:26-37` |
+| [`REPLY`](#interface-REPLY) | constant | ×2 | ×2 | Every answer of a conversation is one document: the agent wrote them and finds the quote. | `src/frontend/features/conversation/answerPassage.ts:7` |
+| [`readAnswerPassage`](#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:10-14` |
+
+<a id="interface-REPLY"></a>
+
+**`REPLY`** · `src/frontend/features/conversation/answerPassage.ts:7` · constant · ×2 files · ×2 uses
+
+```ts
+export const REPLY
+```
+
+Every answer of a conversation is one document: the agent wrote them and finds the quote.
 
 <a id="interface-readAnswerPassage"></a>
 
-**`readAnswerPassage`** · `src/frontend/features/conversation/answerPassage.ts:26-37` · function · ×2 files · ×2 uses
+**`readAnswerPassage`** · `src/frontend/features/conversation/answerPassage.ts:10-14` · function · ×2 files · ×2 uses
 
 ```ts
 export function readAnswerPassage(range: Range): ReadPassage | null
 ```
 
-`range`, the current selection, when it lies in one answer; a triple click's range may end at the start of whatever follows it.
+`range`, the current selection, when it lies in one answer.

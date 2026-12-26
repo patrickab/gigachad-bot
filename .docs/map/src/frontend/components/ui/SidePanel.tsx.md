@@ -56,7 +56,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×8 | ×16 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:205-284` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×9 | ×18 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:205-284` |
 | [`SidePanel`](#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:134-185` |
 | [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:33` |
 | [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×1 | ×1 | Where an open card lies, as distances to the window's edges (`mt-3.5`, `mb-5` and the gutter below), for shapes that… | `src/frontend/components/ui/SidePanel.tsx:19` |
@@ -65,7 +65,7 @@ Facts:
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:205-284` · function · ×8 files · ×16 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:205-284` · function · ×9 files · ×18 uses
 
 ```tsx
 export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {

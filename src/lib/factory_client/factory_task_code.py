@@ -8,6 +8,7 @@
   and `export_task_code` (the head's files as plain files in a new folder). `TaskCodeUnavailable` when the code is gone
   or the task has no target yet
 - A diff over `MAX_PATCH_CHARS` leaves out whole files and names them in `TaskDiff.omitted`
+- `task_folder` is where an agent can read the task's code: that worktree, or the repo's checkout once the task merged
 - Never writes into the worktree: its snapshot is staged in a scratch copy of the folder's index
 - Blocking git: async callers use `asyncio.to_thread`
 """
@@ -82,6 +83,16 @@ def _task_worktree(task: FactoryTaskRef) -> Path | None:
     """The worktree of the repo that has the task's branch checked out."""
     worktrees = list_worktrees(Path(task.repo))
     return next((Path(worktree.path) for worktree in worktrees if worktree.branch == task.branch), None)
+
+
+def task_folder(task: FactoryTaskRef) -> Path:
+    """The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none."""
+    if task.merged:
+        return Path(task.repo)
+    folder = _task_worktree(task)
+    if folder is None:
+        raise TaskCodeUnavailable("The task's work folder is gone")
+    return folder
 
 
 def task_head(task: FactoryTaskRef) -> str:

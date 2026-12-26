@@ -41,7 +41,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×3 | ×5 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:10` |
 | [`DocumentTarget`](#interface-DocumentTarget) | interface | ×2 | ×9 | What the panel shows instead of the list: the document of card `documentId` on tab `tab`. | `src/frontend/features/factory/panel/brainstormDocument.ts:14` |
-| [`BrainstormDocument`](#interface-BrainstormDocument) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:30` |
+| [`BrainstormDocument`](#interface-BrainstormDocument) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:30` |
 | [`BuiltOnLine`](#interface-BuiltOnLine) | interface | ×1 | ×1 | A specification of another plan in this plan's chain; planId: the card id of the plan with its plan_name, null when… | `src/frontend/features/factory/panel/brainstormDocument.ts:17` |
 | [`DocumentSectionKey`](#interface-DocumentSectionKey) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:32-34` |
 | [`DocumentTab`](#interface-DocumentTab) | type | ×1 | ×4 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:12` |
@@ -72,7 +72,7 @@ What the panel shows instead of the list: the document of card `documentId` on t
 
 <a id="interface-BrainstormDocument"></a>
 
-**`BrainstormDocument`** · `src/frontend/features/factory/panel/brainstormDocument.ts:30` · type · ×1 files · ×1 uses
+**`BrainstormDocument`** · `src/frontend/features/factory/panel/brainstormDocument.ts:30` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrainstormDocument

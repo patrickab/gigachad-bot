@@ -55,7 +55,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`ShellNotices.tsx`](pi/ShellNotices.tsx.md)                         | Shows the end of an agent's background shell session as one line in the transcript, and hides successful ones. |
 | [`ShellOutput.tsx`](pi/ShellOutput.tsx.md)                           | Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output. |
 | [`SubagentMessages.tsx`](pi/SubagentMessages.tsx.md)                 | Shows messages from subagents and other sessions in the transcript as folded one-line cards. |
-| [`ThreadAsk.tsx`](pi/ThreadAsk.tsx.md)                               | A question about a passage, answered at the passage: by a hidden fork of the thread, as `/btw` does, so the thread is… |
+| [`ThreadAsk.tsx`](pi/ThreadAsk.tsx.md)                               | A question about a passage, answered at the passage: by a hidden thread of its own (`open`), so the chat is untouched. |
 | [`ThreadPreviewPanel.tsx`](pi/ThreadPreviewPanel.tsx.md)             | The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running. |
 | [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness. |
 | [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel. |
@@ -129,6 +129,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×4 | ×5 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:112-118` |
 | [`PiCatalogProps`](pi/PiTopBar.tsx.md#interface-PiCatalogProps) | type | ×3 | ×4 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:57` |
+| [`ThreadAsk`](pi/ThreadAsk.tsx.md#interface-ThreadAsk) | function | ×2 | ×2 |  | `src/frontend/features/pi/ThreadAsk.tsx:23-89` |
 | [`Transcript`](../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:73` |
 | [`newThreadSessionKey`](pi/PiTab.tsx.md#interface-newThreadSessionKey) | function | ×2 | ×3 | The composer key of the launcher in `repo`. | `src/frontend/features/pi/PiTab.tsx:115-117` |
 | [`piDraftKey`](pi/composerInput.ts.md#interface-piDraftKey) | function | ×2 | ×3 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/pi/composerInput.ts:23-25` |
@@ -142,13 +143,13 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` |
 | [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:45-85` |
 | [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions pinned, waiting for the user, unread, running, under review or merge, or changed within… | `src/frontend/features/pi/SessionInbox.tsx:34-99` |
-| [`ThreadAsk`](pi/ThreadAsk.tsx.md#interface-ThreadAsk) | function | ×1 | ×1 | `threadId` answers the thread to fork, which a document's chat may have to open first. | `src/frontend/features/pi/ThreadAsk.tsx:20-86` |
 | [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:64` |
 | [`ThreadTab`](pi/PiTab.tsx.md#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its… | `src/frontend/features/pi/PiTab.tsx:195-240` |
 | [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-649` |
-| [`ThreadView`](pi/ThreadView.tsx.md#interface-ThreadView) | function | ×1 | ×1 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:284-550` |
+| [`ThreadView`](pi/ThreadView.tsx.md#interface-ThreadView) | function | ×1 | ×1 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:284-552` |
 | [`ThreadWork`](pi/useThreadWork.ts.md#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:14-28` |
 | [`UPLOAD_RUNNING`](pi/PiTab.tsx.md#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:60` |
+| [`forkOf`](pi/ThreadAsk.tsx.md#interface-forkOf) | constant | ×1 | ×1 | Forks the chat `threadId` answers, which a document's may have to open first. | `src/frontend/features/pi/ThreadAsk.tsx:21` |
 | [`imagesAmong`](pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:77-79` |
 | [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:40-42` |
 | [`legacySessionItem`](pi/LegacySessionTab.tsx.md#interface-legacySessionItem) | function | ×1 | ×1 | The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`. | `src/frontend/features/pi/LegacySessionTab.tsx:27-29` |
@@ -183,6 +184,12 @@ export type PiCatalogProps
 ```
 
 The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models.
+
+**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:23-89` · function · ×2 files · ×2 uses
+
+```tsx
+export function ThreadAsk({ passage, isHidden, onClose, open }: AskProps & { open: () => Promise<ThreadSummary> })
+```
 
 **`Transcript`** · `src/frontend/features/pi/ThreadTranscript.tsx:73` · re-export · ×2 files · ×4 uses
 
@@ -315,14 +322,6 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
 
 Lists the sessions pinned, waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one.
 
-**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:20-86` · function · ×1 files · ×1 uses
-
-```tsx
-export function ThreadAsk({ passage, isHidden, onClose, threadId }: AskProps & { threadId: () => Promise<string> })
-```
-
-`threadId` answers the thread to fork, which a document's chat may have to open first.
-
 **`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:64` · type · ×1 files · ×1 uses
 
 ```tsx
@@ -368,7 +367,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
 
 A transcript as turn cards; the last turn is live while the thread runs or streams.
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:284-550` · function · ×1 files · ×1 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:284-552` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadView({
@@ -397,6 +396,14 @@ export const UPLOAD_RUNNING
 ```
 
 Why a folder is not switched yet: the composer that uploads goes with the old one.
+
+**`forkOf`** · `src/frontend/features/pi/ThreadAsk.tsx:21` · constant · ×1 files · ×1 uses
+
+```tsx
+export const forkOf
+```
+
+Forks the chat `threadId` answers, which a document's may have to open first.
 
 **`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:77-79` · function · ×1 files · ×2 uses
 

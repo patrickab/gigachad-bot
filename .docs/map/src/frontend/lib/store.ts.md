@@ -16,6 +16,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/ui/SidebarTakeover.tsx`](../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
 - [`src/frontend/components/ui/snap-view/detachDrag.ts`](../components/ui/snap-view/detachDrag.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
@@ -31,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×9 | ×9 |  | `src/frontend/lib/store.ts:8-22` |
+| [`createStore`](#interface-createStore) | function | ×10 | ×11 |  | `src/frontend/lib/store.ts:8-22` |
 | [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×9 files · ×9 uses
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×10 files · ×11 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

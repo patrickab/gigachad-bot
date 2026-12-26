@@ -20,6 +20,7 @@ Invariants:
 
 ## Imports
 
+- [`src/frontend/components/content/passages/Passages.tsx`](../../../components/content/passages/Passages.tsx.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/branchPatch.ts`](branchPatch.ts.md)
 
@@ -32,22 +33,24 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:12-14` |
-| [`BranchDiffReview`](#interface-BranchDiffReview) | type | ×0 | ×0 | The pending review comments, the open draft and what edits them, as `useBranchReview` answers them. | `src/frontend/features/editor/diff/BranchDiff.tsx:9` |
+| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-18` |
+| [`BranchDiffReview`](#interface-BranchDiffReview) | type | ×0 | ×0 | The pending review comments, the open draft and what edits them, as `useBranchReview` answers them. | `src/frontend/features/editor/diff/BranchDiff.tsx:11` |
 
 <a id="interface-BranchDiff"></a>
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:12-14` · function · ×1 files · ×1 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-18` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview })
+export function BranchDiff({ files, root, review, renderAsk }: {
+  files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode
+})
 ```
 
 A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the branch.
 
 <a id="interface-BranchDiffReview"></a>
 
-**`BranchDiffReview`** · `src/frontend/features/editor/diff/BranchDiff.tsx:9` · type · ×0 files · ×0 uses
+**`BranchDiffReview`** · `src/frontend/features/editor/diff/BranchDiff.tsx:11` · type · ×0 files · ×0 uses
 
 ```tsx
 export type BranchDiffReview

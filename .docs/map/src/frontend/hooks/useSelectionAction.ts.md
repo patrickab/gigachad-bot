@@ -30,7 +30,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSelectionAction`](#interface-useSelectionAction) | function | ×2 | ×2 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
+| [`useSelectionAction`](#interface-useSelectionAction) | function | ×2 | ×2 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
 | [`lastLineBounds`](#interface-lastLineBounds) | function | ×1 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 
 <a id="interface-useSelectionAction"></a>
@@ -45,7 +45,7 @@ export function useSelectionAction<T>(
 ): { selected: T | null; clear: () => void }
 ```
 
-The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
+The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`.
 
 - Captured on pointer or key release inside the container
 - Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value

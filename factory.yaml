@@ -176,6 +176,12 @@ preview:
         url: "http://127.0.0.1:{port.frontend}/preview/{port.frontend}/slot-version"
 # The pool behind the agents' `app` tool: runs the apps of `preview.apps`.
 app_slots: [bash, factory/preview.sh, app]
+# What agents and chats may report with report_finding. Replaces the built-in categories, which give chats no friction.
+categories_findings:
+  security: Someone can read, change or run something they must not.
+  data-loss: User data or work can be lost or silently corrupted.
+  performance: A user waits noticeably, or cost grows with data that keeps growing.
+  friction: Tools, environment, instructions or protocol cost you time or made you guess.
 # The factory's review preview (contract review-preview): a review of a change to what users see runs the reviewed
 # commit's app through factory/preview.sh, so the reviewer checks it in a browser.
 review_preview:

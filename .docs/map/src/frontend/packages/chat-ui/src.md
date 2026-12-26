@@ -55,6 +55,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 
 - [`src/frontend/app/_components/`](../../app/_components.md)
 - [`src/frontend/components/content/markdown/`](../../components/content/markdown.md)
+- [`src/frontend/components/content/passages/`](../../components/content/passages.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/components/ui/composerEditor/`](../../components/ui/composerEditor.md)
 - [`src/frontend/features/ambient/`](../../features/ambient.md)

@@ -56,9 +56,9 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×6 | ×11 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
 | [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:85-86` |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×5 | ×10 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
 | [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:139-140` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
@@ -106,6 +106,14 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:201-207` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:95-98` |
 
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×6 files · ×11 uses
+
+```python
+class ThreadOwners
+```
+
+One user's view of thread ownership.
+
 **`ThreadImports`** · `src/lib/threads/thread_imports.py:68-106` · class · ×5 files · ×6 uses
 
 ```python
@@ -121,14 +129,6 @@ class ThreadNotOwned(LookupError)
 ```
 
 The user does not own the thread, or no such thread is registered.
-
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×5 files · ×10 uses
-
-```python
-class ThreadOwners
-```
-
-One user's view of thread ownership.
 
 **`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:139-140` · class · ×3 files · ×8 uses
 

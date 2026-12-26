@@ -32,6 +32,8 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/passages/Passages.tsx`](../../../components/content/passages/Passages.tsx.md)
+- [`src/frontend/components/content/passages/passageText.ts`](../../../components/content/passages/passageText.ts.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
@@ -42,25 +44,40 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/pi/useThreadFactory.tsx`](../../pi/useThreadFactory.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:205-268` |
+| [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` |
+| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:224-298` |
+
+<a id="interface-PlanDiscussion"></a>
+
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` · interface · ×2 files · ×3 uses
+
+```tsx
+export interface PlanDiscussion
+```
+
+The chat beside the document: who gets its comments, and how a question about it is answered.
 
 <a id="interface-BrainstormDocument"></a>
 
-**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:205-268` · function · ×1 files · ×1 uses
+**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:224-298` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions }: {
+export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, discussion = null, isShown = true }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
   refusal: string | null
   onDismissRefusal: () => void
   actions: OverviewActions
+  discussion?: PlanDiscussion | null
+  /** Whether the panel is in sight: the cards at its passages hide with it. */
+  isShown?: boolean
 })
 ```
 

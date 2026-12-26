@@ -37,6 +37,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/passages/Passages.tsx`](../../components/content/passages/Passages.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../../components/ui/InlineConfirm.tsx.md)
 - [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
@@ -56,6 +57,7 @@ Facts:
 - [`src/frontend/features/factory/useFactoryTasks.ts`](useFactoryTasks.ts.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](useTaskTimeline.ts.md)
+- [`src/frontend/features/pi/ThreadAsk.tsx`](../pi/ThreadAsk.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
@@ -69,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:64-164` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:72-174` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:64-164` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:72-174` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {

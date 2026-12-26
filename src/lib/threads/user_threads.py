@@ -176,8 +176,12 @@ async def delete(pool: ConnectionPool, owners: ThreadOwners, imports: ThreadImpo
 
 
 async def _delete_side_questions(owners: ThreadOwners, thread_id: str) -> None:
-    """Delete the thread's side questions, running ones too; one the engine no longer has is only forgotten."""
+    """Delete the thread's side questions, running ones too; one the engine no longer has is only forgotten.
+
+    A question without a parent, as one about a factory task, is registered as its own: the caller deletes it."""
     for side_question_id in await asyncio.to_thread(owners.side_questions, thread_id):
+        if side_question_id == thread_id:
+            continue
         with suppress(engine.ThreadNotFound):
             await engine.delete_thread(side_question_id)
         await asyncio.to_thread(owners.forget, side_question_id)

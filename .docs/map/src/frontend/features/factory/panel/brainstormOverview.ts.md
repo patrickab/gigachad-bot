@@ -34,7 +34,7 @@ The Brainstorm tab's flat model (contract brainstorm-overview): every idea and p
 | [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:87-95` |
 | [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×8 | done green, notYet grey, working blue, landing yellow (in review or merging), blocked danger; needsYou bright ink, set… | `src/frontend/features/factory/panel/brainstormOverview.ts:34` |
 | [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/factory/panel/brainstormOverview.ts:31` |
-| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×4 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/factory/panel/brainstormOverview.ts:57-60` |
+| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×5 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/factory/panel/brainstormOverview.ts:57-60` |
 | [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | A card another card refers to (idea &lt;-> plan); `id` is the referred card's id. | `src/frontend/features/factory/panel/brainstormOverview.ts:42` |
 | [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:28` |
 | [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:29` |
@@ -113,7 +113,7 @@ title: "Needs you" | "Building" | "Ideas" | "Landed" | "Parked"; isOpenAtFirst f
 
 <a id="interface-SpecificationLine"></a>
 
-**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:57-60` · interface · ×2 files · ×4 uses
+**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:57-60` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface SpecificationLine

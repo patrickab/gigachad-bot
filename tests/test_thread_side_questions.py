@@ -74,7 +74,7 @@ class FakeEngine:
         return [engine.ThreadSearchResult(thread_id=thread_id, hits=[]) for thread_id in thread_ids]
 
     async def delete_thread(self, thread_id: str) -> None:
-        if thread_id == LOST_SIDE_QUESTION:
+        if thread_id == LOST_SIDE_QUESTION or thread_id in self.deleted:
             raise engine.ThreadNotFound(thread_id)
         self.deleted.add(thread_id)
 
@@ -173,6 +173,18 @@ def test_deleting_a_thread_deletes_its_side_questions_also_one_the_engine_lost(f
     assert response.status_code == 204
     assert fake.deleted == {PARENT, SIDE_QUESTION}
     assert set(owners.owned()) == {"other", "others-side-question"}
+
+
+def test_a_question_without_a_parent_is_deleted_once(fake, client, postgres_pool, user):
+    """One about a factory task is registered as its own parent."""
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, SIDE_QUESTION)
+
+    response = client.delete(f"/api/threads/{SIDE_QUESTION}")
+
+    assert response.status_code == 204
+    assert fake.deleted == {SIDE_QUESTION}
+    assert SIDE_QUESTION not in owners.owned()
 
 
 def test_a_refused_workspace_release_deletes_neither_the_thread_nor_its_side_questions(

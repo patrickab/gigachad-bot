@@ -19,7 +19,9 @@ State:
 
 ## Imports
 
+- [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/hooks/useRequiredContext.ts`](../../hooks/useRequiredContext.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
@@ -35,12 +37,12 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSidebar`](#interface-useSidebar) | function | ×5 | ×5 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
-| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
+| [`useSidebar`](#interface-useSidebar) | function | ×5 | ×5 |  | `src/frontend/features/navigation/SidebarContext.tsx:43-45` |
+| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.… | `src/frontend/features/navigation/SidebarContext.tsx:23-41` |
 
 <a id="interface-useSidebar"></a>
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:32-34` · function · ×5 files · ×5 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:43-45` · function · ×5 files · ×5 uses
 
 ```tsx
 export function useSidebar()
@@ -48,10 +50,11 @@ export function useSidebar()
 
 <a id="interface-SidebarProvider"></a>
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:18-30` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:23-41` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })
 ```
 
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
+While a view has taken the sidebar over, open or shut is that view's and nothing of it is remembered.

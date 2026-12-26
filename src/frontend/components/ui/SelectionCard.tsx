@@ -1,4 +1,4 @@
-// The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
+// The floating card beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
 "use client"
 
 import { useRef, type CSSProperties, type ReactNode } from "react"

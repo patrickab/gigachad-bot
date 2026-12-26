@@ -68,7 +68,6 @@ Editing changes the markdown source, not the rendered text, and only where the h
 - [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../../features/chat/messages.md)
-- [`src/frontend/features/conversation/`](../../features/conversation.md)
 - [`src/frontend/features/mobile/canvas/`](../../features/mobile/canvas.md)
 - [`src/frontend/features/mobile/factory/`](../../features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](../../features/mobile/files.md)

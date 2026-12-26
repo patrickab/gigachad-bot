@@ -40,6 +40,8 @@ interface PassagesProps {
   read: (range: Range) => ReadPassage | null
   /** The document `root` shows alone: its comments follow its text, and one whose passage is gone is marked. */
   documentKey?: string
+  /** `root` may show only a part of the document: a passage it does not show says nothing about the comment. */
+  isPartial?: boolean
   /** Parts of `root` whose text is kept apart; without it the whole text is one. */
   scopes?: PassageScopes
   /** A comment was made at `range`: lets a surface add what it can only find out later. */
@@ -48,6 +50,8 @@ interface PassagesProps {
   linesAt?: (range: Range) => LineRange | null
   /** False where nobody takes comments. Default true. */
   canComment?: boolean
+  /** False while `root` is out of sight within its tab, e.g. in a shut panel: its cards hide. Default true. */
+  isShown?: boolean
   renderAsk?: (props: AskProps) => ReactNode
   /** Where the comment under the pointer or being read is, null once it is left. */
   onPoint?: (range: Range | null) => void
@@ -61,8 +65,9 @@ const DRAFT = "draft"
 /** Where a press has its own meaning. */
 const OWN_PRESS = "a, button, input, textarea, summary, .gc-markdown-block-editor, [data-passage-ui]"
 
-export function Passages({ root, recipient, read, documentKey, scopes, onAdded, linesAt, canComment = true, renderAsk, onPoint }: PassagesProps) {
+export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps) {
   const isTabActive = useTabActive()
+  const isInFront = isTabActive && isShown
   const stored = useComments(recipient)
   const comments = useMemo(() => documentKey === undefined ? stored : stored.filter(({ document }) => document.key === documentKey), [stored, documentKey])
   const [open, setOpen] = useState<Open | null>(null)
@@ -89,7 +94,7 @@ export function Passages({ root, recipient, read, documentKey, scopes, onAdded, 
 
   // The marks are where the comments are now: what the agent is told follows them
   const follow = useEffectEvent(() => {
-    if (documentKey === undefined) return
+    if (documentKey === undefined || isPartial) return
     const ranges = new Map(marks.map(({ id, range }) => [id, range]))
     for (const comment of comments) {
       const { id, lines, isChanged = false } = comment
@@ -132,17 +137,17 @@ export function Passages({ root, recipient, read, documentKey, scopes, onAdded, 
   useEventListener("window", REVEAL_COMMENT as "resize", (event) => {
     const id = (event as unknown as CustomEvent<string>).detail
     const mark = marks.find((candidate) => candidate.id === id)
-    if (!mark || !isTabActive) return
+    if (!mark || !isInFront) return
     mark.range.startContainer.parentElement?.scrollIntoView({ block: "center" })
     setPointed(id)
   })
 
   const close = () => setOpen(null)
   const edited = open?.kind === "edit" ? comments.find(({ id }) => id === open.id) : undefined
-  if (open?.kind === "ask" && renderAsk) return renderAsk({ passage: open.passage, isHidden: !isTabActive, onClose: close })
+  if (open?.kind === "ask" && renderAsk) return renderAsk({ passage: open.passage, isHidden: !isInFront, onClose: close })
   if (open?.kind === "new") {
     const { bounds, document, text, lines = null, page, anchor } = open.passage
-    return <NoteCard bounds={bounds} quote={text} isHidden={!isTabActive} onClose={close} onSave={(note) => {
+    return <NoteCard bounds={bounds} quote={text} isHidden={!isInFront} onClose={close} onSave={(note) => {
       const range = marks.find(({ id }) => id === DRAFT)?.range
       const id = addComment(recipient, { document, text, lines, page, anchor, note })
       if (range) onAdded?.(id, range)
@@ -155,14 +160,14 @@ export function Passages({ root, recipient, read, documentKey, scopes, onAdded, 
         bounds={open.bounds}
         quote={edited.text}
         note={edited.note}
-        isHidden={!isTabActive}
+        isHidden={!isInFront}
         onClose={close}
         onSave={(note) => updateComment(recipient, edited.id, { note })}
         onRemove={() => removeComment(recipient, edited.id)}
       />
     )
   }
-  if (!isTabActive || !selected) return null
+  if (!isInFront || !selected) return null
   const start = (kind: "ask" | "new") => () => {
     const selection = window.getSelection()
     // Whole words only now: while selecting, the keyboard could not leave a word again. `read` looks at the selection itself

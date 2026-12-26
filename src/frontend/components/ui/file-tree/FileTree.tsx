@@ -60,7 +60,7 @@ export interface FileTreeItem<T = unknown> {
   /** Children shown before a "Show more" row, a child holding the active item always shows. */
   childLimit?: number
   isActive?: boolean
-  badge?: string | number
+  badge?: ReactNode
   /** Replaces the chevron of an app-generated branch (worktrees, sessions), marking it apart from the files beside it. */
   icon?: ElementType
   /** A folder shown as a chevron and its child count in the disclosure column, `label` only its accessible name, e.g. a row hiding rarely used entries. */
@@ -110,6 +110,8 @@ interface FileTreeProps<T> {
   headerActions?: ReactNode
   renderBeforeItem?: (item: FileTreeItem<T>) => ReactNode
   onMoveToRoot?: (id: string) => Promise<void>
+  /** The label only names the tree for assistive tech, for a tree whose surroundings already show it. */
+  hidesLabel?: boolean
   /** Makes the section label a button named `label`, e.g. to open the section's settings. */
   labelAction?: { label: string; onClick: () => void }
 }
@@ -195,7 +197,7 @@ function selectableIds<T>(items: FileTreeItem<T>[], controller: FileBranchContro
 }
 
 /** Render every hierarchy level with the same indentation, disclosure, selection and action rules. */
-export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, labelAction }: FileTreeProps<T>) {
+export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel, labelAction }: FileTreeProps<T>) {
   const [creation, setCreation] = useState<{
     parentId: string | null
     action: Extract<FileTreeCreateAction, { onSubmit: unknown }>
@@ -437,7 +439,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
   }
 
   return <div aria-label={label} data-file-tree>
-    <div className="group/row flex h-7 items-center justify-between px-2 mb-1">
+    {!hidesLabel && <div className="group/row flex h-7 items-center justify-between px-2 mb-1">
       <div className="flex items-center gap-1.5">
         {labelAction
           ? <button type="button" aria-label={labelAction.label} onClick={labelAction.onClick} className="rounded text-xs font-medium text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">{label}</button>
@@ -449,7 +451,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           <TreeActionButton icon={Plus} label={create.label} onClick={() => { void startCreate(null, create) }} />
         </div>}
       </div>
-    </div>
+    </div>}
     {creation?.parentId === null && <InlineCreateForm action={creation.action} depth={0}
       onDone={() => setCreation((current) => current === creation ? null : current)} onCancel={() => setCreation(null)} />}
     {loading ? <div className="space-y-2 px-2 py-1"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-32" /></div>

@@ -51,7 +51,7 @@ function selectCode(start: HTMLElement, end = start, startOffset = 0, endOffset 
 
 async function openComment(view: ReturnType<typeof render>, text = "new") {
   selectCode(await within(view.getByLabelText("Diff")).findByText(text))
-  fireEvent.click(view.getByRole("button", { name: "Add comment to selection" }))
+  fireEvent.click(view.getByRole("button", { name: "Comment on selection" }))
 }
 
 beforeEach(() => {
@@ -267,7 +267,7 @@ describe("DiffViewer", () => {
     const start = await diff.findByText("keep")
     const end = diff.getByText("new")
     selectCode(start, end, 1, 2)
-    fireEvent.click(view.getByRole("button", { name: "Add comment to selection" }))
+    fireEvent.click(view.getByRole("button", { name: "Comment on selection" }))
     const editor = view.getByRole("textbox", { name: "Note on a.txt line 3" })
     expect(editor).toHaveFocus()
     expect(end.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -275,7 +275,7 @@ describe("DiffViewer", () => {
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
     fireEvent.click(view.getByRole("button", { name: "Copy review" }))
     await view.findByRole("status")
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Selected code:\n```\neep\n\nold\nne\n```"))
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Selected code:\n```\nkeep\n\nold\nnew\n```"))
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("simplify this block"))
     expect(view.getByText("simplify this block")).toBeVisible()
   })
@@ -285,7 +285,7 @@ describe("DiffViewer", () => {
     const diff = within(view.getByLabelText("Diff"))
     const start = await diff.findByText("keep")
     selectCode(start, diff.getByText("new"), 0, 0)
-    fireEvent.click(view.getByRole("button", { name: "Add comment to selection" }))
+    fireEvent.click(view.getByRole("button", { name: "Comment on selection" }))
     expect(view.getByRole("textbox", { name: "Note on a.txt old line 2" })).toHaveFocus()
   })
 
@@ -295,11 +295,11 @@ describe("DiffViewer", () => {
     fireEvent.click(view.getByRole("button", { name: "split" }))
     const diff = within(view.getByLabelText("Diff"))
     selectCode(diff.getByText("old"), diff.getByText("new"))
-    expect(view.queryByRole("button", { name: "Add comment to selection" })).toBeNull()
+    expect(view.queryByRole("button", { name: "Comment on selection" })).toBeNull()
     selectCode(diff.getAllByText("keep")[1]!, diff.getByText("new"))
-    expect(view.getByRole("button", { name: "Add comment to selection" })).toBeVisible()
+    expect(view.getByRole("button", { name: "Comment on selection" })).toBeVisible()
     window.getSelection()?.removeAllRanges()
     fireEvent(document, new Event("selectionchange"))
-    expect(view.queryByRole("button", { name: "Add comment to selection" })).toBeNull()
+    expect(view.queryByRole("button", { name: "Comment on selection" })).toBeNull()
   })
 })

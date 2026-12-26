@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
     const diff = await core.diff(id)
     return { base: "abc", diff, files: [...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(([, path]) => ({ path, added: 1, removed: 1 })) }
   }),
+  postTaskQuestion: vi.fn(async () => ({ threadId: "question" })),
   getFactoryPreview: vi.fn<(id: string) => Promise<FactoryPreview | null>>(),
   fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
   startFactoryPreview: vi.fn(),
@@ -51,6 +52,17 @@ vi.mock("@/features/factory/TaskSession", () => ({ TaskSession: () => <div data-
 vi.mock("@/features/factory/AgentPanel", () => ({
   AgentPanel: ({ entries, canMessage }: { entries: readonly FactoryTimelineEntry[]; canMessage: boolean }) =>
     <div data-testid="agent-panel" data-can-message={String(canMessage)}>{entries.length} entries</div>,
+}))
+
+/** Shows what the ask card is given; its own behaviour is `ThreadAsk`'s test. */
+vi.mock("@/features/pi/ThreadAsk", () => ({
+  ThreadAsk: ({ passage, open, onClose }: { passage: { text: string; document: { name: string }; lines: unknown }; open: () => void; onClose: () => void }) => (
+    <div data-testid="ask">
+      <p>{JSON.stringify([passage.document.name, passage.lines, passage.text])}</p>
+      <button type="button" onClick={open}>open</button>
+      <button type="button" onClick={onClose}>close</button>
+    </div>
+  ),
 }))
 
 import { TaskView } from "@/features/factory/TaskView"
@@ -275,17 +287,22 @@ describe("TaskView", () => {
 
 /** Selects the diff line showing `text` and comments `comment` on it, as the user does. */
 async function comment(text: string, note: string) {
+  await select(text)
+  fireEvent.click(screen.getByRole("button", { name: "Comment on selection" }))
+  const editor = screen.getByLabelText(/^Note on /)
+  fireEvent.change(editor, { target: { value: note } })
+  fireEvent.keyDown(editor, { key: "Enter" })
+}
+
+async function select(text: string, from = 0) {
   const code = await within(screen.getByLabelText("Diff")).findByText(text)
   const range = document.createRange()
   range.selectNodeContents(code)
+  if (from > 0) range.setStart(code.firstChild!, from)
   const selection = window.getSelection()!
   selection.removeAllRanges()
   selection.addRange(range)
   fireEvent(document, new Event("selectionchange"))
-  fireEvent.click(screen.getByRole("button", { name: "Add comment to selection" }))
-  const editor = screen.getByLabelText(/^Note on /)
-  fireEvent.change(editor, { target: { value: note } })
-  fireEvent.keyDown(editor, { key: "Enter" })
 }
 
 const sendReview = () => screen.queryByRole("button", { name: /^Send review/ })
@@ -315,6 +332,25 @@ describe("TaskView review", () => {
     expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "Use a constant"))
     expect(screen.queryByText("Use a constant")).toBeNull()
     expect(store.refresh).toHaveBeenCalled()
+  })
+
+  it("asks about selected code in a thread of the task, without a comment to the coder", async () => {
+    store.task = task("blocked")
+    renderView()
+    // From inside the word: the whole word is asked about
+    await select("new", 1)
+    fireEvent.click(screen.getByRole("button", { name: "Ask about selection" }))
+
+    const card = within(screen.getByTestId("ask"))
+    const [name, lines, text] = JSON.parse(card.getByText(/^\[/).textContent!) as [string, unknown, string]
+    expect(name).toContain(`a.txt in the changes of the task "${store.task.title}" (branch ${store.task.branch}`)
+    expect([lines, text]).toEqual([{ start: 1, end: 1 }, "new"])
+    expect(screen.queryByRole("button", { name: "Comment on selection" })).toBeNull()
+    fireEvent.click(card.getByText("open"))
+    expect(api.postTaskQuestion).toHaveBeenCalledWith("t1")
+    fireEvent.click(card.getByText("close"))
+    expect(screen.queryByTestId("ask")).toBeNull()
+    expect(sendReview()).toBeNull()
   })
 
   it("does not send stored comments before the diff was read when the task arrives after the mount", async () => {
@@ -386,14 +422,14 @@ describe("TaskView review", () => {
     await comment("new", "Still here")
     expect(core.diff).toHaveBeenCalledTimes(1)
     await growTimeline("2025-01-01T00:03:00Z", 2)
-    expect(core.diff).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(core.diff).toHaveBeenCalledTimes(2))
 
     openPane("Session")
     openPane("Changes")
     openPane("Session")
     expect(core.diff).toHaveBeenCalledTimes(2)
     await growTimeline("2025-01-01T00:04:00Z", 3)
-    expect(core.diff).toHaveBeenCalledTimes(3)
+    await waitFor(() => expect(core.diff).toHaveBeenCalledTimes(3))
 
     fireEvent.click(sendReview()!)
     await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "Still here")))

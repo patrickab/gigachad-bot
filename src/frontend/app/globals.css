@@ -572,6 +572,7 @@ code {
    4px from the trigger: up for a `bottom-full` menu, down otherwise. `backwards` hands the settled
    state back to the element, so a menu also animated by framer-motion keeps its own exit.
    .motion-fade-in: plain fade, e.g. a side panel mounting.
+   .motion-sidebar-in: a view's content taking over the sidebar slides in.
    .motion-expand-in: an opened branch's contents fade and settle 2px down, collapse stays instant. */
 @keyframes motion-popover {
   from { opacity: 0; transform: translateY(var(--motion-popover-shift, -4px)) scale(0.98); }
@@ -585,6 +586,10 @@ code {
   from { opacity: 0; transform: translateY(-2px); }
 }
 
+@keyframes motion-sidebar {
+  from { opacity: 0; transform: translateX(12px); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-menu-popover] > :not(:first-child) {
     transform-origin: top;
@@ -596,6 +601,9 @@ code {
   }
   .motion-fade-in {
     animation: motion-fade 200ms ease-out backwards;
+  }
+  .motion-sidebar-in {
+    animation: motion-sidebar 180ms ease-out backwards;
   }
   .motion-expand-in {
     animation: motion-expand 150ms ease-out backwards;
