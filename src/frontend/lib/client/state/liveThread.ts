@@ -1,6 +1,8 @@
 // One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
-// - Holders count: the first `attach` subscribes, the last release unsubscribes and empties the state; the object itself
-//   stays registered, so a view that keeps it across a remount and a newcomer share one subscriber
+// - Holders count: the first `attach` subscribes. After the last release a loaded thread rests: it stays subscribed for
+//   `RESTING_THREAD_MS`, at most `MAX_RESTING_THREADS` of them, so going back to it shows it without a read. Then, or once it
+//   would have to read again, it unsubscribes and empties its state. The object itself stays registered, so a view that keeps
+//   it across a remount and a newcomer share one subscriber
 // - A reload (`reread`, or a subscription without cursor once the backend says it stands: first subscribe, resync,
 //   reconnect before any event) reads summary, items and checkpoints; events
 //   arriving meanwhile are held and applied after them, replacing items by id, so nothing is lost or doubled
@@ -8,8 +10,9 @@
 //   newer reload starts or the last holder leaves. Events stay held meanwhile: no read answers the activity they tell.
 //   A refusal (4xx) is final
 // - A thread opens with the newest page of its transcript. The view showing it asks for the rest in the background
-//   (`loadInBackground`), one read for all of it, as every read costs the engine the whole transcript; `loadEarlier` (the reader
-//   or a search needs it now) joins that read. `thread.earlier`: what is still left out, a new object after every reload.
+//   (`loadInBackground`), after the first paint so opening never waits for it, one read for all of it, as every read costs the
+//   engine the whole transcript; `loadEarlier` (the reader left the end or a search needs it now) starts or joins that read.
+//   `thread.earlier`: what is still left out, a new object after every reload.
 //   Changes of older items arriving during the read win over it
 // - A later reload reads back to the first item loaded before, so nothing loaded goes. An imported thread's history precedes
 //   the first item, so it shows once everything is loaded
@@ -104,7 +107,19 @@ const BACKGROUND_READ_DELAY_MS = 1_000
 /** The longest `error` shown, in characters. */
 const MAX_ERROR_LENGTH = 160
 
+/** How many threads no view holds stay live, so going back to one shows it at once, and for how long. */
+const MAX_RESTING_THREADS = 4
+const RESTING_THREAD_MS = 10 * 60_000
+
 const liveThreads = new Map<string, LiveThread>()
+
+/** The loaded threads whose last view closed, longest resting first, each with what ends its rest and empties it. */
+const restingThreads = new Map<string, () => void>()
+
+/** Empty every resting thread, as if each had rested too long. */
+export function dropRestingThreads(): void {
+  for (const drop of [...restingThreads.values()]) drop()
+}
 
 /** The thread's live state, shared by every view of it. */
 export function liveThread(threadId: string): LiveThread {
@@ -196,6 +211,8 @@ function createLiveThread(threadId: string): LiveThread {
   const store = createStore<LiveThreadState>(initialState())
   let holders = 0
   let unsubscribe: (() => void) | null = null
+  /** Set while no view holds the loaded thread but it stays live. */
+  let stopResting: (() => void) | null = null
   /** Counts reloads, summary and checkpoint reads: an answer of an outdated one is dropped. */
   let reloadGeneration = 0
   let summaryGeneration = 0
@@ -463,12 +480,16 @@ function createLiveThread(threadId: string): LiveThread {
       if (event.type === "item.added" || event.type === "item.updated") restRead?.changedItems.set(event.item.id, event.item)
       if (store.get().isLoaded) cancelFlush ??= scheduleFrame(flush)
     },
-    onReload: reload,
+    onReload: () => {
+      if (stopResting) empty()
+      else void reload()
+    },
     onSummaryChanged: refreshSummary,
     onUiPartsChanged: refreshUiParts,
     onToolStatusChanged: refreshToolStatus,
     onToolNotice: (notice: ToolNotice) => showNotices([liveNoticeOf(notice)]),
     onError: (_status, message) => {
+      if (stopResting) return empty()
       hasStreamError = true
       update({ error: errorLine(message) })
     },
@@ -482,9 +503,31 @@ function createLiveThread(threadId: string): LiveThread {
     },
   })
 
+  /** Stay subscribed for a while without a view; what the thread would have to read again (a reload, an error) ends it. */
+  const rest = () => {
+    const timer = setTimeout(empty, RESTING_THREAD_MS)
+    restingThreads.set(threadId, () => {
+      clearTimeout(timer)
+      empty()
+    })
+    stopResting = () => {
+      clearTimeout(timer)
+      restingThreads.delete(threadId)
+      stopResting = null
+    }
+    if (restingThreads.size > MAX_RESTING_THREADS) restingThreads.values().next().value?.()
+  }
+
   const release = () => {
     holders -= 1
     if (holders > 0) return
+    const { isLoaded, error } = store.get()
+    if (isLoaded && error === null) rest()
+    else empty()
+  }
+
+  const empty = () => {
+    stopResting?.()
     unsubscribe?.()
     unsubscribe = null
     resetReloadRetry()
@@ -511,8 +554,11 @@ function createLiveThread(threadId: string): LiveThread {
   return {
     store,
     attach: () => {
+      // A read failed while the thread rested: it may have missed something
+      if (stopResting && store.get().error !== null) empty()
       holders += 1
-      if (holders === 1) unsubscribe = subscribe()
+      stopResting?.()
+      if (holders === 1) unsubscribe ??= subscribe()
       let isHeld = true
       return () => {
         if (!isHeld) return
@@ -522,6 +568,11 @@ function createLiveThread(threadId: string): LiveThread {
     },
     loadEarlier,
     loadInBackground,
-    reread: () => holders > 0 ? reload() : Promise.resolve(),
+    reread: () => {
+      if (holders > 0) return reload()
+      // A resting thread would come back as it was before what the caller changed
+      if (stopResting) empty()
+      return Promise.resolve()
+    },
   }
 }

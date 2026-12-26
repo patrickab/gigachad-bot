@@ -130,7 +130,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useSessionWaves`](factory/panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, as the factory selected and computed it. | `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` |
 | [`useTaskLastMessage`](factory/useFactoryTasks.ts.md#interface-useTaskLastMessage) | function | ×1 | ×1 | What the coder of task `id` said last, as the core's `tasks.get` answers it; null until read or while it has said… | `src/frontend/features/factory/useFactoryTasks.ts:127-145` |
 | [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:27-54` |
-| [`useTaskSession`](factory/useTaskSession.ts.md#interface-useTaskSession) | function | ×1 | ×1 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:65-75` |
+| [`useTaskSession`](factory/useTaskSession.ts.md#interface-useTaskSession) | function | ×1 | ×1 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:68-78` |
 | [`useTaskTimeline`](factory/useTaskTimeline.ts.md#interface-useTaskTimeline) | function | ×1 | ×1 | The timeline of task `taskId`, in append order. | `src/frontend/features/factory/useTaskTimeline.ts:126-142` |
 | [`withImages`](factory/requestImages.tsx.md#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
 
@@ -394,7 +394,7 @@ the list again.
 - A sent review clears the comments it sent and reads the list again, a failed one keeps them and reports the error
 - Comments are discarded when the task finishes while it is shown, as its diff then no longer moves
 
-**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:65-75` · function · ×1 files · ×1 uses
+**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:68-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTaskSession(sessionId: string, revision: string, running: boolean, isShown = true): { transcript: Transcript | null; error: string }

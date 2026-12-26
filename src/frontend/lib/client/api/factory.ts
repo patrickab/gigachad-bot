@@ -8,6 +8,9 @@ import type { FactoryActionName, FactoryPreview } from "@/lib/domain/factory"
 import type { BranchChanges } from "@/lib/domain/files"
 import type { ThreadSummary } from "@/lib/domain/threads"
 
+/** The lists read again on every factory change. Read by GET, so the browser gets an unchanged one from its cache (304). */
+const UNCHANGING_READS: ReadonlySet<FactoryActionName> = new Set(["waves.list", "tasks.list", "brainstorm.get"])
+
 /**
  * Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the
  * core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refused`, `failed`) and its `detail`
@@ -19,6 +22,9 @@ export function callFactory<T>(
   params: Record<string, unknown> = {},
   options: { origin?: string } = {},
 ): Promise<T> {
+  if (UNCHANGING_READS.has(action) && options.origin === undefined) {
+    return dataOf(apiClient.GET("/api/factory/read", { params: { query: { action, params: JSON.stringify(params) } } })) as Promise<T>
+  }
   const origin = options.origin === undefined ? {} : { origin: options.origin }
   return post<T>("/factory/call", { action, params, ...origin })
 }

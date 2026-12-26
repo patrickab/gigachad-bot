@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFilePicker`](#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:16-51` |
+| [`useFilePicker`](#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:19-56` |
 
 <a id="interface-useFilePicker"></a>
 
-**`useFilePicker`** · `src/frontend/features/chat/useFilePicker.ts:16-51` · function · ×1 files · ×1 uses
+**`useFilePicker`** · `src/frontend/features/chat/useFilePicker.ts:19-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFilePicker({ hasMessages, chatInputRef, track, onOpenItem }: {

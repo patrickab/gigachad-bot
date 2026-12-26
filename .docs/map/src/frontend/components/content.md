@@ -106,6 +106,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`VisualOutputs`](content/VisualActions.tsx.md#interface-VisualOutputs) | function | ×3 | ×6 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:31-33` |
 | [`WholeOutput`](content/WholeOutput.tsx.md#interface-WholeOutput) | function | ×3 | ×6 |  | `src/frontend/components/content/WholeOutput.tsx:12-20` |
 | [`commentsMessage`](content/passages/passage.ts.md#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent. | `src/frontend/components/content/passages/passage.ts:162-169` |
+| [`loadMarkdownRenderer`](content/markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×3 | ×3 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:43-46` |
 | [`useLoadFailure`](content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
 | [`useSendComments`](content/passages/useSendComments.ts.md#interface-useSendComments) | function | ×3 | ×3 | `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message. | `src/frontend/components/content/passages/useSendComments.ts:10-31` |
 | [`visualTitle`](content/visualFiles.ts.md#interface-visualTitle) | constant | ×3 | ×3 | `name` as the user gave it. | `src/frontend/components/content/visualFiles.ts:11` |
@@ -122,7 +123,6 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`frameFontSize`](content/MissingFile.tsx.md#interface-frameFontSize) | function | ×2 | ×2 | `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the… | `src/frontend/components/content/MissingFile.tsx:30-32` |
 | [`isDiagramPath`](content/visualFiles.ts.md#interface-isDiagramPath) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:8` |
 | [`isPlotPath`](content/visualFiles.ts.md#interface-isPlotPath) | constant | ×2 | ×4 |  | `src/frontend/components/content/visualFiles.ts:7` |
-| [`loadMarkdownRenderer`](content/markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×2 | ×2 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:43-46` |
 | [`passageText`](content/passages/passageText.ts.md#interface-passageText) | function | ×2 | ×2 | The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of… | `src/frontend/components/content/passages/passageText.ts:21-30` |
 | [`readPdfPassage`](content/pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
 | [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:75-102` |
@@ -299,6 +299,14 @@ export function commentsMessage(comments: readonly PassageComment[]): string
 
 It never starts with a note: one starting with `/` or `!` would run as a command.
 
+**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:43-46` · function · ×3 files · ×3 uses
+
+```ts
+export function loadMarkdownRenderer(): void
+```
+
+Load the renderer unless it is there; a load that failed is tried again by the next call.
+
 **`useLoadFailure`** · `src/frontend/components/content/MissingFile.tsx:35-41` · function · ×3 files · ×3 uses
 
 ```tsx
@@ -429,14 +437,6 @@ export const isDiagramPath
 ```ts
 export const isPlotPath
 ```
-
-**`loadMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:43-46` · function · ×2 files · ×2 uses
-
-```ts
-export function loadMarkdownRenderer(): void
-```
-
-Load the renderer unless it is there; a load that failed is tried again by the next call.
 
 **`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-30` · function · ×2 files · ×2 uses
 

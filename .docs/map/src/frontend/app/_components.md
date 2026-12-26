@@ -43,6 +43,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 
 ## Imports from
 
+- [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
 - [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)

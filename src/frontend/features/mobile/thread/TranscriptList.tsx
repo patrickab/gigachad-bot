@@ -6,11 +6,11 @@
 // - Consecutive tool calls and thoughts are one row (`StepGroup`): the phone shows what was said, the steps open on tap
 // - Follows the bottom while the reader is there; scrolled up, the first shown item is held, so new items neither remove
 //   what is being read nor move it. Back at the bottom only the newest page is shown again
-// - The thread opens with its newest items; the rest arrives in the background and changes nothing the reader sees
+// - The thread opens with its newest items; the rest arrives in the background, at once when the reader scrolls up, and changes nothing they see
 // - Reads the transcript through `useThreadSelector`: it is the only part of the conversation that re-renders per delta
 "use client"
 
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
 import { VisualOutputs } from "@/components/content/VisualActions"
 import { StatusDot } from "@/components/ui/StatusDot"
@@ -35,11 +35,13 @@ function isNearBottom(scroller: HTMLElement): boolean {
 export function TranscriptList({ threadId }: { threadId: string }) {
   const { items, streaming, status } = useThreadSelector(threadId, selectTranscript)
   const hasEarlier = useWholeTranscript(threadId)
-  const loadEarlier = hasEarlier ? () => { void liveThread(threadId).loadEarlier() } : undefined
+  const loadEarlier = useCallback(() => { void liveThread(threadId).loadEarlier() }, [threadId])
   return (
     <TranscriptThreadContext value={threadId}>
       <VisualOutputs>
-        <TranscriptItems items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={loadEarlier} />
+        <TranscriptItems
+          items={items} streaming={streaming} isRunning={status === "running"} onLoadEarlier={hasEarlier ? loadEarlier : undefined}
+        />
       </VisualOutputs>
     </TranscriptThreadContext>
   )
@@ -118,6 +120,9 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
     observer.observe(list)
     return () => observer.disconnect()
   }, [])
+
+  // Ahead of need: read before the reader reaches the top
+  useEffect(() => { if (isAway) onLoadEarlier?.() }, [isAway, onLoadEarlier])
 
   const showEarlier = () => {
     if (firstShown === 0) {

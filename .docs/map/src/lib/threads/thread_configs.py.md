@@ -17,6 +17,7 @@ Each agent thread's configuration record (contract thread-config): its role name
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/threads/engine.py`](engine.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/threads/user_threads.py`](user_threads.py.md)
 - [`src/lib/threads/workbench_chats.py`](workbench_chats.py.md)
@@ -25,10 +26,10 @@ Each agent thread's configuration record (contract thread-config): its role name
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Deviations`](#interface-Deviations) | class | ×5 | ×8 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
+| [`Deviations`](#interface-Deviations) | class | ×6 | ×10 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
+| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×5 | ×14 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
+| [`AgentRef`](#interface-AgentRef) | class | ×4 | ×8 | harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current. | `src/lib/threads/thread_configs.py:70-80` |
 | [`ThreadConfig`](#interface-ThreadConfig) | class | ×4 | ×10 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
-| [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×4 | ×12 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
-| [`AgentRef`](#interface-AgentRef) | class | ×3 | ×4 | harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current. | `src/lib/threads/thread_configs.py:70-80` |
 | [`ROLE_NAME_PATTERN`](#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:32` |
 | [`RoleName`](#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:33` |
 | [`ThreadAgent`](#interface-ThreadAgent) | class | ×1 | ×3 | The agent of a thread; `name` as it was at the thread's start. | `src/lib/threads/thread_configs.py:83-86` |
@@ -37,13 +38,33 @@ Each agent thread's configuration record (contract thread-config): its role name
 
 <a id="interface-Deviations"></a>
 
-**`Deviations`** · `src/lib/threads/thread_configs.py:44-67` · class · ×5 files · ×8 uses
+**`Deviations`** · `src/lib/threads/thread_configs.py:44-67` · class · ×6 files · ×10 uses
 
 ```python
 class Deviations(BaseModel)
 ```
 
 A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
+
+<a id="interface-ThreadConfigs"></a>
+
+**`ThreadConfigs`** · `src/lib/threads/thread_configs.py:104-174` · class · ×5 files · ×14 uses
+
+```python
+class ThreadConfigs
+```
+
+The configuration record of every thread; callers check thread ownership themselves.
+
+<a id="interface-AgentRef"></a>
+
+**`AgentRef`** · `src/lib/threads/thread_configs.py:70-80` · class · ×4 files · ×8 uses
+
+```python
+class AgentRef(BaseModel)
+```
+
+harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current.
 
 <a id="interface-ThreadConfig"></a>
 
@@ -54,26 +75,6 @@ class ThreadConfig(ThreadIdentity)
 ```
 
 A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
-
-<a id="interface-ThreadConfigs"></a>
-
-**`ThreadConfigs`** · `src/lib/threads/thread_configs.py:104-174` · class · ×4 files · ×12 uses
-
-```python
-class ThreadConfigs
-```
-
-The configuration record of every thread; callers check thread ownership themselves.
-
-<a id="interface-AgentRef"></a>
-
-**`AgentRef`** · `src/lib/threads/thread_configs.py:70-80` · class · ×3 files · ×4 uses
-
-```python
-class AgentRef(BaseModel)
-```
-
-harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current.
 
 <a id="interface-ROLE_NAME_PATTERN"></a>
 

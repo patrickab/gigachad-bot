@@ -32,6 +32,7 @@ Facts:
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/user_threads.py`](user_threads.py.md)
 - [`src/lib/threads/workbench_chats.py`](workbench_chats.py.md)
 
@@ -39,7 +40,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadImports`](#interface-ThreadImports) | class | ×7 | ×12 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
+| [`ThreadImports`](#interface-ThreadImports) | class | ×8 | ×13 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
 | [`ImportedThread`](#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/threads/thread_imports.py:46-65` |
 | [`terminal_sessions`](#interface-terminal_sessions) | function | ×1 | ×1 | The session files under *roots* a user ran in a terminal, newest first: never the engine's own files. | `src/lib/threads/thread_imports.py:114-117` |
 | [`HISTORY_ITEM_PREFIX`](#interface-HISTORY_ITEM_PREFIX) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:36` |
@@ -53,7 +54,7 @@ Facts:
 
 <a id="interface-ThreadImports"></a>
 
-**`ThreadImports`** · `src/lib/threads/thread_imports.py:68-106` · class · ×7 files · ×12 uses
+**`ThreadImports`** · `src/lib/threads/thread_imports.py:68-106` · class · ×8 files · ×13 uses
 
 ```python
 class ThreadImports

@@ -5,7 +5,7 @@ Loads a factory agent's session as a read-only transcript and keeps it current w
 Reads the agent's saved session file through the backend, for the desktop and phone task screens and the floating agent window. Unchanged answers are dropped, so a poll without news does not redraw the transcript.
 
 Consumes:
-- The backend's transcript of a stored session, served as thread items
+- The backend's transcript of a stored session file, read on after the last settled item
 - The session file being append-only with stable item ids, which the change check relies on
 
 Provides:
@@ -18,12 +18,12 @@ Invariants:
 - The change check must cover every way a transcript can change: a tool result fills an existing item, so answered calls are counted separately
 
 State:
-- The mark of the last shown read lives in the reader, which is created per session id
+- The mark and items of the last read live in the reader, which is created per session id
 
 Facts:
+- The route reads one session file and no engine thread: the factory's own session file of a task run as an engine thread holds the task log of factory entries, not the coder's messages
 - A read asked for while one is pending is dropped, not queued
-- Polling pauses while the page is hidden or the tab is not in front
-- The transcript and error are kept while not shown, so an owner that shows the error elsewhere would show a stale one
+- Polls every 2 s while the agent runs, and pauses while the page is hidden or the tab is not in front
 
 ## Directory
 
@@ -48,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskSession`](#interface-useTaskSession) | function | ×3 | ×3 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:65-75` |
+| [`useTaskSession`](#interface-useTaskSession) | function | ×3 | ×3 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:68-78` |
 
 <a id="interface-useTaskSession"></a>
 
-**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:65-75` · function · ×3 files · ×3 uses
+**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:68-78` · function · ×3 files · ×3 uses
 
 ```ts
 export function useTaskSession(sessionId: string, revision: string, running: boolean, isShown = true): { transcript: Transcript | null; error: string }

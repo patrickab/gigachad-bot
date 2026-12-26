@@ -34,6 +34,7 @@ Facts:
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/threads/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/threads/thread_sends.py`](thread_sends.py.md)

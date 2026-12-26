@@ -21,4 +21,7 @@ for pending in follow_up worktree_request; do
   docker exec "$dev" psql -U "$user" -d gigachad -v ON_ERROR_STOP=1 -qc \
     "DO \$\$ BEGIN UPDATE thread_workspaces SET $pending = NULL; EXCEPTION WHEN undefined_column THEN NULL; END \$\$"
 done
+# Production goes on using its spare threads, and the dev backend prepares none for the places production's users start in.
+docker exec "$dev" psql -U "$user" -d gigachad -v ON_ERROR_STOP=1 -qc \
+  "DO \$\$ BEGIN DELETE FROM agent_threads USING thread_spares spare WHERE spare.thread_id = agent_threads.thread_id; DELETE FROM thread_start_places; EXCEPTION WHEN undefined_table THEN NULL; END \$\$"
 docker exec "$dev" psql -U "$user" -d gigachad -tAc "select 'dev gigachad: ' || pg_size_pretty(pg_database_size('gigachad'))"

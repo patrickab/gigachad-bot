@@ -38,11 +38,14 @@ function isSameRead(shown: ReadMark | null, seen: ReadMark): boolean {
 function sessionReader(sessionId: string, show: (transcript: Transcript) => void, report: (error: string) => void): () => void {
   let reading = false
   let shown: ReadMark | null = null
+  let held: LegacySessionItems["items"] = []
   return () => {
     if (sessionId === "" || reading) return
     reading = true
-    fetchLegacySessionItems(sessionId)
+    const answer = held.length === 0 ? fetchLegacySessionItems(sessionId) : fetchLegacySessionItems(sessionId, undefined, held)
+    answer
       .then((read) => {
+        held = read.items
         const seen = readMarkOf(read)
         if (!isSameRead(shown, seen)) show({ items: read.items, streaming: null, status: "idle", dialog: null })
         shown = seen

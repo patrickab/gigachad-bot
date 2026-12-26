@@ -27,13 +27,14 @@ function iconFor(kind: FileKind) {
   return FileText
 }
 
+const { compare: compareNames } = new Intl.Collator()
+
+/** By extension, then name. The keys are taken once per file: a comparison runs hundreds of thousands of times in a large mount. */
 function sortFiles(paths: string[], nameOf: (path: string) => string): string[] {
-  return [...paths].sort((a, b) => {
-    const ea = extOf(a)
-    const eb = extOf(b)
-    if (ea !== eb) return ea.localeCompare(eb)
-    return nameOf(a).toLowerCase().localeCompare(nameOf(b).toLowerCase())
-  })
+  return paths
+    .map((path) => ({ path, extension: extOf(path), name: nameOf(path).toLowerCase() }))
+    .sort((a, b) => a.extension === b.extension ? compareNames(a.name, b.name) : compareNames(a.extension, b.extension))
+    .map(({ path }) => path)
 }
 
 /** `sortFiles` that runs on the first call and keeps its result: opening the picker without searching never pays for it. */

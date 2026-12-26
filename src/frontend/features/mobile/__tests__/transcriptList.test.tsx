@@ -121,10 +121,11 @@ describe("items not loaded yet", () => {
     const loaded = all.slice(ITEM_COUNT - 50)
     const { rerender } = render(<TranscriptItems items={loaded} streaming={null} isRunning={false} onLoadEarlier={onLoadEarlier} />)
     const scroller = screen.getByRole("list", { name: "Transcript" }).parentElement!
+    expect(onLoadEarlier).not.toHaveBeenCalled()
     scrollTo(scroller, 1000)
+    expect(onLoadEarlier).toHaveBeenCalledOnce()
 
     fireEvent.click(screen.getByRole("button", { name: "Show earlier" }))
-    expect(onLoadEarlier).toHaveBeenCalledOnce()
 
     rerender(<TranscriptItems items={all} streaming={null} isRunning={false} />)
     expect(shownItems()).toHaveLength(50 + PAGE_SIZE)

@@ -31,7 +31,7 @@ from lib.factory_client import factory_cli
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.previews.preview_runtime import PreviewError
 from lib.storage.postgres_pool import get_postgres_pool
-from lib.threads import engine, thread_owners, thread_workspaces
+from lib.threads import engine, spare_threads, thread_owners, thread_workspaces
 
 Delivery = Literal["sent", "pending", "failed"]
 
@@ -310,7 +310,7 @@ async def _thread_of_session(session: str) -> str | None:
 async def _inject_into_thread(thread_id: str, text: str, summary: str) -> None:
     """Give the thread's agent *text* where its next turn belongs; a running turn gets it between its steps."""
     pool = get_postgres_pool()
-    async with thread_workspaces.place_for_turn(pool, thread_id, "work") as place:
+    async with spare_threads.place_for_turn(pool, thread_id, "work") as place:
         folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
         await engine.inject(thread_id, text if folder_note is None else f"{folder_note.text}\n\n{text}", summary)
         if place is not None and folder_note is not None:

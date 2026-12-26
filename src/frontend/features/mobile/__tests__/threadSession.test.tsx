@@ -5,6 +5,7 @@
 // dropped socket it shows the thread reconnecting, then every event once, though the backend delivers the last one again.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { dropRestingThreads } from "@/lib/client"
 import type { EngineEvent, Harness, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { ThreadConversation } from "../thread/ThreadConversation"
@@ -159,6 +160,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  dropRestingThreads()
   answerTakeBack = () => jsonResponse({ text: "Afterwards, commit", images: [] })
   answerSend = () => new Response(null, { status: 204 })
 })

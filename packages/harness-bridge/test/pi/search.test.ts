@@ -5,7 +5,7 @@
 // escapes, a query taken literally and a hidden, binary-looking file; a running session is read live; a file removed
 // after the listing or during the search is skipped, while a missing `rg` or an unreadable file rejects.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -341,6 +341,16 @@ test("a session file removed after the listing is no match, the others still mat
 
   const matches = await searchListing([keptFile, removedFile], word);
   expect(matches).toHaveLength(1);
+});
+
+test("a search finds what was written to a file since an earlier search read it", async () => {
+  const [word, laterWord] = [uniqueWord(), uniqueWord()];
+  const file = await sessionFileWith(word);
+  expect(await searchListing([file], word)).toHaveLength(1);
+
+  await rm(file);
+  await rename(await sessionFileWith(`${word} ${laterWord}`), file);
+  expect(await searchListing([file], laterWord)).toHaveLength(1);
 });
 
 test("a session file rg cannot read rejects the search", async () => {

@@ -111,7 +111,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
 │       ├── 0045_login_choices.sql                When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch…
 │       ├── 0046_thread_agents.sql                The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",…
-│       └── 0047_thread_workspace_told_reading.sql  What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its…
+│       ├── 0047_thread_workspace_told_reading.sql  What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its…
+│       ├── 0048_thread_spares.sql                Threads prepared ahead of use, so that a new one starts at once. Written only by `lib/threads/spare_threads.py` and…
+│       └── 0049_thread_spare_start.sql           What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
@@ -2267,6 +2269,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── pyproject.toml                    ?
 │           ├── repository_index.py               Keeps the list of folders on the host where a coding session may start.
 │           ├── secret_allow_list.py              The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
+│           ├── spare_threads.py                  Threads prepared ahead of use: a new thread takes one over instead of waiting for its worktree and its agent's process.
 │           ├── thread_configs.py                 Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent.
 │           ├── thread_imports.py                 Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt.
 │           ├── thread_owners.py                  Records which user owns which agent thread and which threads the user's lists show.

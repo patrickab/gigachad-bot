@@ -2961,7 +2961,7 @@ export interface paths {
         put?: never;
         /**
          * Post Thread
-         * @description Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
+         * @description Start a thread in *cwd*, or in a workspace of its own when its place sets `worktree`; at once when a spare fits.
          */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
@@ -3079,6 +3079,8 @@ export interface paths {
         /**
          * Get Legacy Items
          * @description The active branch of a session file that is not a thread; `complete` is false when a line did not parse.
+         *
+         *     Only what follows the item *after* while that is on the branch, for callers that read a running session again.
          */
         get: operations["get_legacy_items_api_threads_legacy__session_id__items_get"];
         put?: never;
@@ -4369,6 +4371,28 @@ export interface paths {
          * @description Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result.
          */
         post: operations["post_call_api_factory_call_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/factory/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Read
+         * @description The answer of one of the lists views read again on every factory change, *params* as JSON.
+         *
+         *     A GET, unlike `/call`, so an unchanged answer is a 304 without its megabytes.
+         */
+        get: operations["get_read_api_factory_read_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6106,6 +6130,8 @@ export interface components {
             }[];
             /** Complete */
             complete: boolean;
+            /** After */
+            after?: string | null;
         };
         /**
          * LinkedSession
@@ -15075,7 +15101,9 @@ export interface operations {
     };
     get_legacy_items_api_threads_legacy__session_id__items_get: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: string | null;
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -17548,6 +17576,42 @@ export interface operations {
                 "application/json": components["schemas"]["FactoryCall"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_read_api_factory_read_get: {
+        parameters: {
+            query: {
+                action: string;
+                params?: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

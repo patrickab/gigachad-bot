@@ -4,7 +4,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
-import { errorLine, liveThread } from "@/lib/client"
+import { dropRestingThreads, errorLine, liveThread } from "@/lib/client"
 import { useThread, useThreadActions, useWholeTranscript } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -146,6 +146,7 @@ beforeAll(() => {
 
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
+  dropRestingThreads()
   persisted.clear()
   FakeSocket.isHoldingSubscribed = false
   itemReads.length = 0
@@ -171,6 +172,54 @@ describe("opening a thread while its agent works", () => {
     answerItems()
 
     await vi.waitFor(() => expect(itemIds()).toEqual(["u1", "a1", "a2", "a3"]))
+  })
+})
+
+describe("going back to a thread", () => {
+  async function openAndLeave(threadId: string) {
+    persisted.set(threadId, { items: [user("u1", "t1")], checkpoints: [] })
+    const view = mountThread(threadId)
+    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(1))
+    unmounts.pop()!()
+  }
+
+  it("shows it at once, with what arrived meanwhile and without a read", async () => {
+    await openAndLeave("back")
+    socket().emit("back", { type: "item.added", item: assistant("a1", "t1") })
+    await vi.waitFor(() => expect(liveThread("back").store.get().thread.transcript.items).toHaveLength(2))
+    const view = mountThread("back")
+    expect(view.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["u1", "a1"])
+    expect(itemReads).toEqual(["back"])
+  })
+
+  it("keeps only the threads left last", async () => {
+    for (const threadId of ["r1", "r2", "r3", "r4", "r5"]) await openAndLeave(threadId)
+    expect(liveThread("r1").store.get().isLoaded).toBe(false)
+    expect(liveThread("r2").store.get().isLoaded).toBe(true)
+  })
+
+  it("drops one whose subscription failed instead of subscribing it again", async () => {
+    await openAndLeave("failed")
+    vi.useFakeTimers()
+    try {
+      const send = vi.spyOn(FakeSocket.prototype, "send")
+      act(() => socket().onmessage?.({ data: JSON.stringify({ type: "error", threadId: "failed", status: 503, message: "down" }) }))
+      vi.advanceTimersByTime(10_000)
+      expect(liveThread("failed").store.get().isLoaded).toBe(false)
+      expect(send.mock.calls.map(([data]) => JSON.parse(data).type)).toEqual(["unsubscribe"])
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
+  })
+
+  it("reads one anew after a read of it failed while it rested", async () => {
+    await openAndLeave("missed")
+    act(() => liveThread("missed").store.set({ ...liveThread("missed").store.get(), error: "down" }))
+    const view = mountThread("missed")
+    await vi.waitFor(() => expect(itemReads).toEqual(["missed", "missed"]))
+    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(1))
+    expect(liveThread("missed").store.get().error).toBeNull()
   })
 })
 
@@ -254,6 +303,19 @@ describe("removeTurn", () => {
 
     expect(await actions.current.removeTurn("t2", { restoreFiles: false })).toEqual(["t2", "t3"])
     expect(itemIds()).toEqual(["a1"])
+  })
+
+  it("has a thread left before the removal answered read again when it comes back", async () => {
+    persisted.set("rr", { items: [assistant("a1", "t1"), assistant("a2", "t2")], checkpoints: [] })
+    const view = mountThread("rr")
+    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(2))
+    const { result: actions } = renderHook(() => useThreadActions("rr"))
+    unmounts.pop()!()
+
+    await actions.current.removeTurn("t2", { restoreFiles: false })
+
+    const back = mountThread("rr")
+    await vi.waitFor(() => expect(back.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["a1"]))
   })
 })
 

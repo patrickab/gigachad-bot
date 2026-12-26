@@ -21,6 +21,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`pyproject.toml`](threads/pyproject.toml.md)                             | ? |
 | [`repository_index.py`](threads/repository_index.py.md)                   | Keeps the list of folders on the host where a coding session may start. |
 | [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server). |
+| [`spare_threads.py`](threads/spare_threads.py.md)                         | Threads prepared ahead of use: a new thread takes one over instead of waiting for its worktree and its agent's process. |
 | [`thread_configs.py`](threads/thread_configs.py.md)                       | Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent. |
 | [`thread_imports.py`](threads/thread_imports.py.md)                       | Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt. |
 | [`thread_owners.py`](threads/thread_owners.py.md)                         | Records which user owns which agent thread and which threads the user's lists show. |
@@ -57,9 +58,9 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:119-273` |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
-| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:85-86` |
+| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
 | [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
@@ -67,7 +68,6 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`NoticeLevel`](threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:38` |
 | [`SecretReferenceRefused`](threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:61-62` |
 | [`SecretRequestNotFound`](threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:53-54` |
-| [`ThreadConfig`](threads/thread_configs.py.md#interface-ThreadConfig) | class | ×2 | ×4 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadSecrets`](threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
 | [`ThreadUiParts`](threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_ui_parts.py:72-182` |
@@ -82,7 +82,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ChatList`](threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link and its linked threads the user owns and the engine still has, unarchived, in link order. | `src/lib/threads/workbench_chats.py:86-90` |
 | [`ChatThreadNotFound`](threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:54-55` |
 | [`DecidedEntry`](threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:200-207` |
-| [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×2 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
+| [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
 | [`DocumentChats`](threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:103-200` |
 | [`LinkedSession`](threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/threads/workbench_chats.py:58-63` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:42` |
@@ -103,12 +103,13 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`SecretRequest`](threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:70-74` |
 | [`SessionsAtWork`](threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:182-187` |
 | [`StatusLine`](threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:42-46` |
+| [`ThreadConfig`](threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadConfigs`](threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
 | [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:203-209` |
-| [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:95-98` |
+| [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:119-273` · class · ×7 files · ×12 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×7 files · ×12 uses
 
 ```python
 class ThreadOwners
@@ -124,7 +125,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:85-86` · class · ×5 files · ×8 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×5 files · ×8 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -185,14 +186,6 @@ class SecretRequestNotFound(LookupError)
 ```
 
 No such request for the thread, or it is not in the state the operation needs.
-
-**`ThreadConfig`** · `src/lib/threads/thread_configs.py:98-101` · class · ×2 files · ×4 uses
-
-```python
-class ThreadConfig(ThreadIdentity)
-```
-
-A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
 
 **`ThreadSecrets`** · `src/lib/threads/thread_secrets.py:85-234` · class · ×2 files · ×4 uses
 
@@ -302,7 +295,7 @@ The thread asked for by id is not the user's, or the engine lost it.
 class DecidedEntry(_Model)
 ```
 
-**`Deviations`** · `src/lib/threads/thread_configs.py:44-67` · class · ×1 files · ×2 uses
+**`Deviations`** · `src/lib/threads/thread_configs.py:44-67` · class · ×1 files · ×1 uses
 
 ```python
 class Deviations(BaseModel)
@@ -453,6 +446,14 @@ Sessions work in the worktree that was to be released; the message names them.
 class StatusLine
 ```
 
+**`ThreadConfig`** · `src/lib/threads/thread_configs.py:98-101` · class · ×1 files · ×3 uses
+
+```python
+class ThreadConfig(ThreadIdentity)
+```
+
+A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
+
 **`ThreadConfigs`** · `src/lib/threads/thread_configs.py:104-174` · class · ×1 files · ×3 uses
 
 ```python
@@ -480,7 +481,7 @@ def canvas_key(path: str) -> str | None
 
 *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves rewrite.
 
-**`thread_changes`** · `src/lib/threads/thread_owners.py:95-98` · function · ×1 files · ×1 uses
+**`thread_changes`** · `src/lib/threads/thread_owners.py:97-100` · function · ×1 files · ×1 uses
 
 ```python
 async def thread_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]

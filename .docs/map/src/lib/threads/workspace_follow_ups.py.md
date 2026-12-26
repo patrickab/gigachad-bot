@@ -23,6 +23,7 @@ Provides:
 - [`src/lib/previews/preview_runtime.py`](../previews/preview_runtime.py.md)
 - [`src/lib/threads/engine.py`](engine.py.md)
 - [`src/lib/threads/own_threads.py`](own_threads.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_up_store.py`](workspace_follow_up_store.py.md)
 

@@ -15,7 +15,7 @@
 - Lists and search leave out import originals their import shows (`lib.threads.thread_imports`)
 - Knows nothing of HTTP and announces nothing: callers check ownership, map the errors and announce. Errors are those of the
   engine, of `lib.factory_client.factory_cli` and `thread_workspaces.SessionsAtWork` and `WorkspaceEnded`
-- Used by `backend.routes.threads`, `backend.routes.pi` and `lib.threads.workbench_chats`
+- Used by `backend.routes.threads`, `backend.routes.pi`, `lib.threads.workbench_chats` and `lib.threads.spare_threads`
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from lib.threads import engine, thread_imports, thread_workspaces
 from lib.threads.thread_configs import Deviations, ThreadConfig
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Callable, Collection
 
     from psycopg_pool import ConnectionPool
 
@@ -42,21 +42,22 @@ if TYPE_CHECKING:
 
 
 async def start(
-    owners: ThreadOwners, configs: ThreadConfigs, folder: Path, config: ThreadConfig, title: str | None = None
+    owners: ThreadOwners, configs: ThreadConfigs, folder: Path, config: ThreadConfig, title: str | None = None,
+    register: Callable[[str], None] | None = None,
 ) -> engine.ThreadSummary:
-    """Start a thread in *folder* itself, whatever its place says of worktrees."""
+    """Start a thread in *folder* itself, whatever its place says of worktrees; *register* replaces `owners.register`."""
     summary = await engine.create_thread(folder, config.deviations, role=config.role, title=title, agent=config.agent)
-    await asyncio.to_thread(owners.register, summary.thread_id)
+    await asyncio.to_thread(register or owners.register, summary.thread_id)
     return await _recorded(configs, summary, config)
 
 
 async def _recorded(configs: ThreadConfigs, summary: engine.ThreadSummary, config: ThreadConfig) -> engine.ThreadSummary:
     """Store the new, registered thread's record; its summary with the record's role and agent."""
     await asyncio.to_thread(configs.create, summary.thread_id, config)
-    return _with_record(summary, config)
+    return with_record(summary, config)
 
 
-def _with_record(summary: engine.ThreadSummary, record: ThreadIdentity | None) -> engine.ThreadSummary:
+def with_record(summary: engine.ThreadSummary, record: ThreadIdentity | None) -> engine.ThreadSummary:
     """The summary with the record's agent and its role, the latter only when it is another one than `coding`."""
     has_other_role = record is not None and record.role != engine.CODING_ROLE
     role = record.role if has_other_role else None
@@ -75,6 +76,7 @@ async def start_in_resolved_place(
     title: str | None,
     workspace_owner: str,
     branch: str | None,
+    register: Callable[[str], None] | None = None,
 ) -> engine.ThreadSummary:
     """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
 
@@ -88,8 +90,8 @@ async def start_in_resolved_place(
     if resolution.worktree:
         opened = await thread_workspaces.open_workspace(cwd, title or cwd.name, workspace_owner, branch)
     if opened is None:
-        return await start(owners, configs, cwd, config, title)
-    return await _start_in_workspace(pool, owners, configs, opened, config, title)
+        return await start(owners, configs, cwd, config, title, register)
+    return await _start_in_workspace(pool, owners, configs, opened, config, title, register)
 
 
 async def _start_in_workspace(
@@ -99,11 +101,12 @@ async def _start_in_workspace(
     opened: OpenedWorkspace,
     config: ThreadConfig,
     title: str | None,
+    register: Callable[[str], None] | None,
 ) -> engine.ThreadSummary:
     """A thread in the workspace's folder that reads its context file; a thread that does not start releases it."""
     workspace_config = config.model_copy(update={"deviations": opened.with_context_file(config.deviations)})
     try:
-        summary = await start(owners, configs, opened.folder, workspace_config, title)
+        summary = await start(owners, configs, opened.folder, workspace_config, title, register)
         await thread_workspaces.bind_opener(pool, summary.thread_id, opened)
     except BaseException:
         await thread_workspaces.release_unbound(opened.workspace.id)
@@ -229,7 +232,7 @@ async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id
 async def with_records(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
     """The summaries with the role and agent of each thread's record, read in one query."""
     records = await asyncio.to_thread(configs.identities_of, [summary.thread_id for summary in summaries])
-    return [_with_record(summary, records.get(summary.thread_id)) for summary in summaries]
+    return [with_record(summary, records.get(summary.thread_id)) for summary in summaries]
 
 
 async def _listed_thread_ids(owners: ThreadOwners, imports: ThreadImports) -> list[str]:

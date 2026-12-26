@@ -46,6 +46,7 @@ Facts:
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
+- [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_sends.py`](thread_sends.py.md)
 - [`src/lib/threads/user_threads.py`](user_threads.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](workspace_follow_ups.py.md)
@@ -55,8 +56,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×4 | ×9 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
+| [`TurnPlace`](#interface-TurnPlace) | class | ×3 | ×7 | Where a thread's turn runs: in the worktree of *workspace*, or reading the repository's main checkout. | `src/lib/threads/thread_workspaces.py:261-275` |
 | [`NoThreadWorkspace`](#interface-NoThreadWorkspace) | class | ×2 | ×5 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:140-141` |
-| [`TurnPlace`](#interface-TurnPlace) | class | ×2 | ×6 | Where a thread's turn runs: in the worktree of *workspace*, or reading the repository's main checkout. | `src/lib/threads/thread_workspaces.py:261-275` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×2 | ×5 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
 | [`WorkspaceBusy`](#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:175-179` |
 | [`MAX_REVIEWS`](#interface-MAX_REVIEWS) | constant | ×1 | ×3 |  | `src/lib/threads/thread_workspaces.py:126` |
 | [`NoHeldMerge`](#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:206-213` |
@@ -66,7 +68,7 @@ Facts:
 | [`ReviewLimitReached`](#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:190-196` |
 | [`SessionBusy`](#interface-SessionBusy) | class | ×1 | ×1 | The session moves or its running turn is in the way: the same works in a moment. | `src/lib/threads/thread_workspaces.py:155-156` |
 | [`SessionsAtWork`](#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:182-187` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
+| [`TurnStarter`](#interface-TurnStarter) | constant | ×1 | ×1 |  | `src/lib/threads/thread_workspaces.py:134` |
 | [`WorkspaceConflict`](../factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | re-export | ×1 | ×1 | from src/lib/factory_client/factory_workspaces.py | `src/lib/threads/thread_workspaces.py:100` |
 | [`FolderNote`](#interface-FolderNote) | class | ×0 | ×0 | What the agent is told of the folder its turn runs in, and the line the user sees for it. | `src/lib/threads/thread_workspaces.py:663-667` |
 | [`FollowUp`](#interface-FollowUp) | class | ×0 | ×0 | What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing. | `src/lib/threads/thread_workspaces.py:229-239` |
@@ -75,7 +77,6 @@ Facts:
 | [`REVIEW_REQUEST`](#interface-REVIEW_REQUEST) | constant | ×0 | ×0 |  | `src/lib/threads/thread_workspaces.py:127-130` |
 | [`ShellPlace`](#interface-ShellPlace) | class | ×0 | ×0 | The folder a `!` command runs in. | `src/lib/threads/thread_workspaces.py:279-283` |
 | [`TURN_END_WAIT_SECONDS`](#interface-TURN_END_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_workspaces.py:136` |
-| [`TurnStarter`](#interface-TurnStarter) | constant | ×0 | ×0 |  | `src/lib/threads/thread_workspaces.py:134` |
 | [`WorkingSession`](#interface-WorkingSession) | class | ×0 | ×0 | A session bound to the workspace that runs a turn, or waits in one for an answer. | `src/lib/threads/thread_workspaces.py:216-226` |
 | [`WorkspaceParked`](#interface-WorkspaceParked) | class | ×0 | ×0 | The workspace was given back since the caller read it. | `src/lib/threads/thread_workspaces.py:168-172` |
 | [`are_sessions_idle`](#interface-are_sessions_idle) | function | ×0 | ×0 | Whether no session bound to the thread's workspace works; also False while the engine does not answer. | `src/lib/threads/thread_workspaces.py:922-928` |
@@ -133,19 +134,9 @@ class WorkspaceEnded(Exception)
 
 The thread's workspace ended and no turn or `!` command can start now; the message says why.
 
-<a id="interface-NoThreadWorkspace"></a>
-
-**`NoThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:140-141` · class · ×2 files · ×5 uses
-
-```python
-class NoThreadWorkspace(Exception)
-```
-
-The thread works in no workspace.
-
 <a id="interface-TurnPlace"></a>
 
-**`TurnPlace`** · `src/lib/threads/thread_workspaces.py:261-275` · class · ×2 files · ×6 uses
+**`TurnPlace`** · `src/lib/threads/thread_workspaces.py:261-275` · class · ×3 files · ×7 uses
 
 ```python
 class TurnPlace
@@ -157,6 +148,29 @@ Where a thread's turn runs: in the worktree of *workspace*, or reading the repos
 - `is_merging`: the merge starts or runs
 - `is_moved_back`: the session was reading until now
 - `request`: the agent's worktree request this turn carries out
+
+<a id="interface-NoThreadWorkspace"></a>
+
+**`NoThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:140-141` · class · ×2 files · ×5 uses
+
+```python
+class NoThreadWorkspace(Exception)
+```
+
+The thread works in no workspace.
+
+<a id="interface-ThreadWorkspace"></a>
+
+**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:242-257` · class · ×2 files · ×5 uses
+
+```python
+class ThreadWorkspace(WorkspaceBase)
+```
+
+A thread's factory workspace: its branch, its folder (None once released) and its state.
+
+- `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
+- `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
 
 <a id="interface-WorkspaceBusy"></a>
 
@@ -246,18 +260,13 @@ class SessionsAtWork(Exception)
 
 Sessions work in the worktree that was to be released; the message names them.
 
-<a id="interface-ThreadWorkspace"></a>
+<a id="interface-TurnStarter"></a>
 
-**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:242-257` · class · ×1 files · ×3 uses
+**`TurnStarter`** · `src/lib/threads/thread_workspaces.py:134` · constant · ×1 files · ×1 uses
 
 ```python
-class ThreadWorkspace(WorkspaceBase)
+TurnStarter
 ```
-
-A thread's factory workspace: its branch, its folder (None once released) and its state.
-
-- `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
-- `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
 
 <a id="interface-WorkspaceConflict"></a>
 
@@ -331,14 +340,6 @@ The folder a `!` command runs in.
 
 ```python
 TURN_END_WAIT_SECONDS
-```
-
-<a id="interface-TurnStarter"></a>
-
-**`TurnStarter`** · `src/lib/threads/thread_workspaces.py:134` · constant · ×0 files · ×0 uses
-
-```python
-TurnStarter
 ```
 
 <a id="interface-WorkingSession"></a>

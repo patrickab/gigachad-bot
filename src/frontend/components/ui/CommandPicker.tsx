@@ -181,9 +181,10 @@ function PickerPreview({ finder, aspect, hasControls, onClose, children }: { fin
     scrollable.scrollBy({ top: event.deltaY, left: event.deltaX })
   }, { passive: true })
   const shown = children !== null && children !== undefined && children !== false
-  // The page washes out in its own paper color and blurs, a modal's dark scrim would turn a light page grey
-  return createPortal(<ModalBackdrop onClose={onClose} className="z-[var(--z-picker)] bg-paper/50 backdrop-blur-[14px]">
-    {shown && box && <FloatingPanel aria-hidden={!hasControls} className={cn(PICKER_PANEL_CLASS, "pointer-events-none fixed")}
+  // The page washes out in its own paper color and blurs, a modal's dark scrim would turn a light page grey.
+  // Both appear at once: a picker is opened by key many times an hour, so a fade is only a wait
+  return createPortal(<ModalBackdrop isInstant onClose={onClose} className="z-[var(--z-picker)] bg-paper/50 backdrop-blur-[14px]">
+    {shown && box && <FloatingPanel isInstant aria-hidden={!hasControls} className={cn(PICKER_PANEL_CLASS, "pointer-events-none fixed")}
       style={{ left: box.left, top: box.top, width: box.width, height: box.height } as CSSProperties}>
       <AmbientCopy left={box.left} top={box.top} />
       <div ref={content} className="contents">{children}</div>
@@ -219,7 +220,8 @@ function PickerList<T>({
   const shownGroups = searchText && words.length > 0 ? groups.map((group) => ({ ...group, items: group.items.filter(matches) })) : groups
   const shownItems = shownGroups.flatMap((group) => group.items)
   const shownKeys = shownItems.map(itemKey)
-  const rowId = (key: string) => `${baseId}-row-${shownKeys.indexOf(key)}`
+  const indexOfKey = new Map(shownKeys.map((key, index) => [key, index]))
+  const rowId = (key: string) => `${baseId}-row-${indexOfKey.get(key)}`
   // The row moved to last while it is shown, else `initialKey` while nothing is typed, else the first
   const restingKey = initialKey !== undefined && words.length === 0 && shownKeys.includes(initialKey) ? initialKey : shownKeys[0] ?? null
   const activeKey = highlightedKey !== null && shownKeys.includes(highlightedKey) ? highlightedKey : restingKey
@@ -289,6 +291,8 @@ function PickerList<T>({
       }}
       data-highlighted={isHighlighted || undefined}
       className={cn(
+        // A long list lays out and paints only the rows in view
+        "[content-visibility:auto] [contain-intrinsic-size:auto_2.25rem]",
         "group flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors",
         isHighlighted ? "bg-surface-elevated text-ink" : "text-ink-muted",
       )}

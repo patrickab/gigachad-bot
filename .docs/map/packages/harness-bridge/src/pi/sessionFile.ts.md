@@ -57,9 +57,9 @@ Facts:
 | [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×12 |  | `packages/harness-bridge/src/pi/sessionFile.ts:42-52` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×3 | ×9 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:25` |
 | [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×3 | ×6 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-21` |
+| [`parseEntries`](#interface-parseEntries) | function | ×3 | ×4 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:133-135` |
 | [`PiMessage`](#interface-PiMessage) | type | ×2 | ×13 |  | `packages/harness-bridge/src/pi/sessionFile.ts:94` |
 | [`PiUsage`](#interface-PiUsage) | type | ×2 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:29-36` |
-| [`parseEntries`](#interface-parseEntries) | function | ×2 | ×3 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:133-135` |
 | [`parseSessionFile`](#interface-parseSessionFile) | function | ×2 | ×2 | The header and the entries of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:125-130` |
 | [`PiCustomEntry`](#interface-PiCustomEntry) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/sessionFile.ts:108` |
 | [`PiCustomMessage`](#interface-PiCustomMessage) | type | ×1 | ×4 | An extension's message: a `custom_message` entry in the file, a `role: "custom"` message in the stream. | `packages/harness-bridge/src/pi/sessionFile.ts:85-92` |
@@ -121,6 +121,16 @@ export type PiImageBlock
 export type PiSessionHeader
 ```
 
+<a id="interface-parseEntries"></a>
+
+**`parseEntries`** · `packages/harness-bridge/src/pi/sessionFile.ts:133-135` · function · ×3 files · ×4 uses
+
+```ts
+export function parseEntries(content: string | Uint8Array): PiEntry[]
+```
+
+The entries on the lines of a part of a session file, in file order.
+
 <a id="interface-PiMessage"></a>
 
 **`PiMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:94` · type · ×2 files · ×13 uses
@@ -136,16 +146,6 @@ export type PiMessage
 ```ts
 export type PiUsage
 ```
-
-<a id="interface-parseEntries"></a>
-
-**`parseEntries`** · `packages/harness-bridge/src/pi/sessionFile.ts:133-135` · function · ×2 files · ×3 uses
-
-```ts
-export function parseEntries(content: string | Uint8Array): PiEntry[]
-```
-
-The entries on the lines of a part of a session file, in file order.
 
 <a id="interface-parseSessionFile"></a>
 

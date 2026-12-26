@@ -2,7 +2,7 @@
 
 - A session with its own worktree edits only there, never in the main checkout, and looks at its changes in its own preview.
 - The user's running instance (frontend `localhost:2999`, backend `127.0.0.1:8001`) hot-reloads from the main checkout: it shows a worktree's work only once merged. Never start a second copy.
-- Task previews (ports 8100-8199) are started by the backend, never by you.
+- Task previews (ports 8100-8299) are started by the backend, never by you.
 
 ## Testing
 

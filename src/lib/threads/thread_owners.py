@@ -8,6 +8,7 @@
   `thread_factory_sessions`: imported earlier, or adopted and later found in the factory's record,
   `hide_factory_agents`) are owned like any thread but left out of `listed()`, which feeds every thread list;
   `owned()` still holds them, so ownership checks and reads by id work
+- Spares (table `thread_spares`, `lib.threads.spare_threads`) are hidden the same way until a new thread takes one over
 - Adopted threads (table `adopted_threads`, contract engine-choice): sessions the Pi engine listed that no user owned,
   registered by `adopt` to the owner login's user; listed like any thread
 - Production runs several backend workers: a registration, an adoption, the hiding of a factory agent's thread and
@@ -46,6 +47,7 @@ if TYPE_CHECKING:
 _HIDDEN = (
     " AND NOT EXISTS (SELECT 1 FROM thread_side_questions side WHERE side.thread_id = agent_threads.thread_id)"
     " AND NOT EXISTS (SELECT 1 FROM thread_factory_sessions factory WHERE factory.thread_id = agent_threads.thread_id)"
+    " AND NOT EXISTS (SELECT 1 FROM thread_spares spare WHERE spare.thread_id = agent_threads.thread_id)"
 )
 
 
@@ -222,6 +224,22 @@ class ThreadOwners:
                 " ON CONFLICT (thread_id) DO NOTHING",
                 (thread_id, parent_thread_id),
             )
+
+    def register_spare(self, thread_id: str, place: tuple[object, ...]) -> None:
+        """Record the user as owner of *thread_id*, a spare (`lib.threads.spare_threads`) hidden from lists until `reveal_spare`."""
+        with self._pool.connection() as connection, connection.transaction():
+            self._register(connection, thread_id)
+            connection.execute(
+                "INSERT INTO thread_spares (thread_id, cwd, branch, role, agent, model) VALUES (%s, %s, %s, %s, %s, %s)",
+                (thread_id, *place),
+            )
+
+    def reveal_spare(self, thread_id: str) -> None:
+        """Make the spare a thread like any other, registered now."""
+        with self._pool.connection() as connection, connection.transaction():
+            connection.execute("DELETE FROM thread_spares WHERE thread_id = %s", (thread_id,))
+            connection.execute("UPDATE agent_threads SET created_at = clock_timestamp() WHERE thread_id = %s", (thread_id,))
+            announce_change(connection, thread_id)
 
     def side_questions(self, parent_thread_id: str) -> list[str]:
         """The user's side questions of *parent_thread_id*, oldest first."""

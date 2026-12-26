@@ -321,6 +321,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     else setAnchor(Math.max(0, anchor - TURN_PAGE_SIZE))
   }, [anchor, start, onLoadEarlier])
 
+  // Ahead of need: read before the reader reaches the top
+  const isAway = anchor !== null
+  useEffect(() => { if (isAway) onLoadEarlier?.() }, [isAway, onLoadEarlier])
+
   const shownLoadRef = useRef(0)
   useEffect(() => {
     if (shownLoadRef.current === loadedSeq || start === 0) return
@@ -530,7 +534,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
       </div>
       <WideModeToggle wide={wide} onToggle={toggleWide} />
     </div>
-    <TurnRail turns={turns} scroller={scrollRef} bottom={paddingBottom} columnWidth={columnWidth} renderBody={renderBody} onJump={jumpToTurn} />
+    <TurnRail turns={turns} scroller={scrollRef} bottom={paddingBottom} columnWidth={columnWidth} renderBody={renderBody} onJump={jumpToTurn} onEnter={onLoadEarlier} />
     </>
   )
 }

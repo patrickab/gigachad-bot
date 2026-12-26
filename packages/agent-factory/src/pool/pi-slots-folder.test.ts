@@ -278,6 +278,18 @@ function withAnnouncedFlock(): string {
   return announced;
 }
 
+/** An `npm` first on PATH that notes each run and then runs the real one: how many runs there were. */
+function withCountedNpm(): () => number {
+  const bin = join(caseDir, "npm-bin");
+  const runs = join(caseDir, "npm-runs");
+  mkdirSync(bin);
+  writeFileSync(runs, "");
+  writeFileSync(join(bin, "npm"), `#!/bin/sh\necho run >> '${runs}'\nexec '${Bun.which("npm", { PATH: testPath })}' "$@"\n`);
+  chmodSync(join(bin, "npm"), 0o755);
+  process.env.PATH = `${bin}:${process.env.PATH}`;
+  return () => readFileSync(runs, "utf8").split("\n").filter(Boolean).length;
+}
+
 describe("prepareSlotFolder on a primary whose installs hold packages.lock", () => {
   test("a clone waits for the install running in the primary", async () => {
     withFakeAgentSubvol();
@@ -324,6 +336,31 @@ describe("prepareSlotFolder on a primary whose installs hold packages.lock", () 
     await prepareSlotFolder(repo, dir, { commit });
 
     expect(isLinked(dir, "first")).toBe(true);
+  });
+
+  test("npm installs again only once something changed what it installed", async () => {
+    withFakeAgentSubvol();
+    const repo = makeRepo(false);
+    writeFileSync(join(repo, ".git", "packages.lock"), "");
+    writeFileSync(join(repo, ".gitignore"), "node_modules\n");
+    mkdirSync(join(repo, "local", "@scope", "first"), { recursive: true });
+    writeFileSync(join(repo, "local", "@scope", "first", "package.json"), JSON.stringify({ name: "@scope/first", version: "1.0.0" }));
+    writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "root", private: true, dependencies: { "@scope/first": "file:local/@scope/first" } }));
+    const installed = Bun.spawnSync(["npm", "install", "--offline", "--no-audit", "--no-fund"], { cwd: repo, env: process.env });
+    expect(installed.exitCode).toBe(0);
+    const commit = commitAll(repo, "npm package");
+    const npmRuns = withCountedNpm();
+    const dir = slotDir();
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(npmRuns()).toBe(1);
+
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(npmRuns()).toBe(1);
+
+    rmSync(join(dir, "node_modules", "@scope", "first"), { recursive: true });
+    await prepareSlotFolder(repo, dir, { commit });
+    expect(npmRuns()).toBe(2);
+    expect(isLinked(dir, "@scope/first")).toBe(true);
   });
 
   test("a failed install fails the prepare with its reason and is done anew", async () => {

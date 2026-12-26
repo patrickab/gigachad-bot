@@ -80,7 +80,7 @@ from lib.previews import preview_cleanup
 from lib.storage.data_store import StorageConflictError
 from lib.storage.db_schema import database_url, upgrade
 from lib.storage.postgres_pool import close_postgres_pool, get_postgres_pool
-from lib.threads import engine, factory_sessions, repository_index, workspace_follow_ups
+from lib.threads import engine, factory_sessions, repository_index, spare_threads, workspace_follow_ups
 
 log = logging.getLogger(__name__)
 
@@ -131,9 +131,11 @@ def start_background_jobs() -> BackgroundJobs:
     # In a preview for its own threads only.
     jobs.start("workspace-follow-ups", workspace_follow_ups.carry_on_forever(pool))
     if not is_preview():
-        # These end real previews, start plans of the user's real repositories or parse every session file into a fresh database.
+        # These end real previews, start plans or threads in the user's real repositories or parse every session file into a
+        # fresh database.
         jobs.start("preview-cleanup", preview_cleanup.clean_up_forever())
         jobs.start("app-slot-upkeep", preview_cleanup.maintain_app_slots_forever())
+        jobs.start("spare-threads", spare_threads.keep_forever(pool))
         jobs.start("plan-starts", plan_starts.sweep_forever())
         jobs.start("usage-refresh", usage_report.refresh_forever(pool))
         if is_production() or is_development():  # only reads from the other hosts

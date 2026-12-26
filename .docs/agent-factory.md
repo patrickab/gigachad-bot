@@ -256,7 +256,7 @@ Deeper behavior from here on.
   - a task's code read by gigachad (`lib/factory_client/factory_task_code.py`, `GET /api/factory/tasks/{id}/diff`): the landed commit of
     a done task, else the task worktree while it still holds the task's branch, else the branch; nothing is written
     into a task worktree
-  - previews of a task (ports 8100-8199, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
+  - previews of a task (ports 8100-8299, behind `preview_gate.py`, stopped after a successful `tasks.remove`): the
     processes run in an export of the task's code in the preview's state directory, exported at each start (the
     `preview.setup` commands run there before the processes); never in the task worktree
     - a preview runs the task's genai-host, backend, frontend and C4 service; genai-host on its own ports and token files,

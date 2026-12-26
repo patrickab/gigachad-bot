@@ -297,7 +297,7 @@ uses_config = true
 [tool.importlinter.contracts.packages.threads]
 interface = [
   "lib.threads.decision_asks", "lib.threads.engine", "lib.threads.factory_sessions", "lib.threads.own_threads",
-  "lib.threads.pi_pastes", "lib.threads.repository_index", "lib.threads.secret_allow_list", "lib.threads.thread_configs",
+  "lib.threads.pi_pastes", "lib.threads.repository_index", "lib.threads.secret_allow_list", "lib.threads.spare_threads", "lib.threads.thread_configs",
   "lib.threads.thread_imports", "lib.threads.thread_owners", "lib.threads.thread_secrets", "lib.threads.thread_sends",
   "lib.threads.thread_shell", "lib.threads.thread_tool_status", "lib.threads.thread_ui_parts", "lib.threads.thread_workspaces",
   "lib.threads.user_threads", "lib.threads.workspace_follow_up_store", "lib.threads.workspace_follow_ups",

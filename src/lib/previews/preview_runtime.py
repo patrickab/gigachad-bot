@@ -102,6 +102,10 @@ class PreviewError(RuntimeError):
     """A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why."""
 
 
+class NoFreePreviewPort(PreviewError):
+    """Every port of `PREVIEW_PORTS` is held or listened on."""
+
+
 class PreviewNotConfigured(LookupError):
     """The workspace's `factory.yaml` has no `preview` section."""
 
@@ -570,7 +574,7 @@ def allocate_ports(names: list[str]) -> dict[str, int]:
     for name in names:
         port = next((port for port in PREVIEW_PORTS if port not in taken and _is_bindable(port)), None)
         if port is None:
-            raise PreviewError(f"No free preview port for {name} in {PREVIEW_PORTS.start}-{PREVIEW_PORTS.stop - 1}")
+            raise NoFreePreviewPort(f"No free preview port for {name} in {PREVIEW_PORTS.start}-{PREVIEW_PORTS.stop - 1}")
         taken.add(port)
         ports[name] = port
     return ports

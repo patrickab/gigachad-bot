@@ -49,7 +49,7 @@ function useReadTurn(scroller: RefObject<HTMLDivElement | null>, lastKey: string
   return readKey
 }
 
-export function TurnRail<T extends { key: string; label: string }>({ turns, scroller, bottom = 0, columnWidth, renderBody, onJump }: {
+export function TurnRail<T extends { key: string; label: string }>({ turns, scroller, bottom = 0, columnWidth, renderBody, onJump, onEnter }: {
   turns: readonly T[]
   scroller: RefObject<HTMLDivElement | null>
   /** Height a floating composer covers. */
@@ -59,6 +59,8 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
   /** An open turn's card content, the column's own. */
   renderBody: (turn: T, index: number, collapse: undefined) => ReactNode
   onJump: (key: string) => void
+  /** The pointer came to the rail. */
+  onEnter?: () => void
 }) {
   const readKey = useReadTurn(scroller, turns.at(-1)?.key)
   /** `at`: the tick's place as a percentage of the rail's height. */
@@ -90,6 +92,7 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
       data-turn-rail
       className={cn("pointer-events-none absolute right-0 z-10 flex w-4 flex-col justify-center", BARRIER_TOP)}
       style={{ bottom: bottom + 16 }}
+      onMouseEnter={onEnter}
       onMouseLeave={() => setHovered(null)}
     >
       <div
