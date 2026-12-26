@@ -8,6 +8,7 @@ import { afterEach, describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
+import * as messageClient from "../agents/message-client.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
@@ -19,7 +20,7 @@ import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
 import { findWorkspace } from "../workspace/workspaces.ts";
 import { proofsOfCommit } from "../central-worktree/central.ts";
-import { NO_USAGE } from "../base/util.ts";
+import { FactoryError, NO_USAGE } from "../base/util.ts";
 import { registerRepo } from "../base/home.ts";
 import { create, memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
@@ -182,6 +183,22 @@ describe("the wave runner", () => {
       const wave = await getWave();
       expect([wave.stage, wave.reason]).toEqual(["blocked", "gates"]);
     }, 30_000);
+
+    test("while the message pools cannot be reached: the supervisor is told once, then the ruling runs", async () => {
+      await orchestratedWave();
+      const pools = spyOn(messageClient, "pendingMessages").mockRejectedValue(new FactoryError("failed", "no tool server"));
+      const running = runWave(WAVE());
+      const poolNotes = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "note" && event.text.includes("message pools"));
+      await until(async () => (await poolNotes()).length > 0, 20_000);
+      await pokeWave(WAVE());
+      await Bun.sleep(1_000);
+      expect([await poolNotes(), await rulings()]).toMatchObject([[{ taskId: null }], []]);
+
+      pools.mockRestore();
+      await pokeWave(WAVE());
+      await running;
+      expect((await rulings()).map((event) => event.key)).toEqual([null]);
+    }, 40_000);
 
     test("without a goal: no turn, the supervisor rules", async () => {
       await approveBranch(await waveRepo(failing));

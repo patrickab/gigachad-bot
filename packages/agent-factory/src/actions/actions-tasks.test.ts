@@ -16,9 +16,12 @@ import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, runne
 import { sentCommands, stubTaskRunners, registeredRepo } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize } from "../task/task-views.ts";
-import { taskInboxPath } from "../task/launch.ts";
-import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
-import { listTasks, lockTask, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { messageTask, taskInboxPath } from "../task/launch.ts";
+import { pendingMessages } from "../agents/message-client.ts";
+import { messageData, postAddress } from "../agents/messages.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+import { takeInboxLine } from "../task/session-inbox.ts";
+import { listTasks, lockTask, taskChangedPath, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
@@ -34,6 +37,7 @@ import { sessionThread } from "../agents/agent-runs.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
+useInProcessPools();
 useCoreFixture();
 
 /** From now on the coders of `repo`'s tasks are threads of the fake Pi engine. */
@@ -409,17 +413,21 @@ describe("task actions", () => {
   }, 30_000);
 });
 
+/** What waits in the pool for the coder of the lone task `record`: each text with who the factory says wrote it. */
+const waitingForCoder = async (record: TaskRecord) => (await pendingMessages(postAddress({ role: "coder", task: record.id }))).map(({ message }) => [message.text, messageData(message).author]);
+
 describe("tasks.message", () => {
-  test("a resting task gets the message through a new runner", async () => {
+  test("a resting task gets a runner that takes the message from its pool", async () => {
     const startRunner = stubTaskRunners();
     const record = await writeRestingTask(makeRepo());
     const view = (await callAction("tasks.message", { id: record.id, text: "please fix it" })) as TaskView;
     expect(view.id).toBe(record.id);
-    expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nplease fix it"]]);
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory messages"]]);
+    expect(await waitingForCoder(record)).toEqual([["please fix it", "owner"]]);
     expect(existsSync(taskInboxPath(record.id))).toBe(false);
   });
 
-  test("a message sent as the runner ends, after its last look at the inbox: the coder gets it once, a final task refuses it", async () => {
+  test("a word of the factory sent as the runner ends, after its last look at the inbox: the coder gets it once, a final task refuses it", async () => {
     const startRunner = stubTaskRunners();
     for (const final of [false, true]) {
       const record = await writeRestingTask(makeRepo(true, `repo-${final}`));
@@ -427,7 +435,7 @@ describe("tasks.message", () => {
       // A runner that closed Pi's stdin: it holds the task lock and ends without reading the inbox again.
       const runner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: end });
       await until(async () => !(await runnerEnded(record)));
-      const sent = callAction("tasks.message", { id: record.id, text: "late note" });
+      const sent = messageTask(record, "late note");
       const outcome = sent.then(() => undefined, (error: unknown) => error);
       await until(() => existsSync(taskInboxPath(record.id)));
       // The task ends `cancelled` while the line waits.
@@ -442,25 +450,23 @@ describe("tasks.message", () => {
         continue;
       }
       expect(error).toBeUndefined();
-      expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nlate note"]]);
+      expect(sentCommands(startRunner)).toEqual([[record.id, "late note"]]);
       // Marked sent: no runner sends it again.
       expect(Number(readFileSync(`${taskInboxPath(record.id)}.read`, "utf8"))).toBe(readFileSync(taskInboxPath(record.id)).length);
     }
   }, 30_000);
 
-  test("a running task's live runner gets an inbox line; no state and merging are refused", async () => {
+  test("a running task's live runner is told to look into the pool; no state and merging are refused", async () => {
     await writeTask(fakeRecord(ID_1, "/r"));
     await expectError(callAction("tasks.message", { id: ID_1, text: "hi" }), "refused");
     const startRunner = stubTaskRunners();
     const record = await writeRestingTask(makeRepo(), "running");
     await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
-    const sent = callAction("tasks.message", { id: record.id, text: "also do c" });
-    // The call ends once the runner has marked the line as sent.
-    const inbox = taskInboxPath(record.id);
-    await until(() => existsSync(inbox));
-    await writeInboxOffset(inbox, statSync(inbox).size);
-    expect(((await sent) as TaskView).running).toBe(true);
-    expect(readFileSync(inbox, "utf8")).toBe('{"text":"From the supervisor:\\nalso do c"}\n');
+    await until(async () => !(await runnerEnded(record)));
+    const view = (await callAction("tasks.message", { id: record.id, text: "also do c" }, { origin: "session-0" })) as TaskView;
+    expect(view.running).toBe(true);
+    expect(await waitingForCoder(record)).toEqual([["also do c", "supervisor"]]);
+    expect([existsSync(taskChangedPath(record.id)), existsSync(taskInboxPath(record.id))]).toEqual([true, false]);
     expect(sentCommands(startRunner)).toEqual([]);
 
     const merging = fakeRecord(ID_2, "/r");
@@ -485,7 +491,7 @@ describe("runner environment", () => {
     const record = await writeRestingTask(repo);
     await callAction("tasks.message", { id: record.id, text: "more" }, { env });
     expect(startRunner.mock.calls.map(([runner]) => runner.env)).toEqual([env]);
-    expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nmore"]]);
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory messages"]]);
   }, 30_000);
 
 });
@@ -628,7 +634,9 @@ describe("a wave's task named by wave and key", () => {
     try {
       const view = (await callAction("tasks.retry", { wave, key: "a", message: "try the other way" })) as TaskView;
       expect(view.id).toBe(record.id);
-      expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"], [record.id, "From the supervisor:\ntry the other way"]]);
+      expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"], [record.id, "/factory messages"]]);
+      const waiting = await pendingMessages(postAddress({ role: "coder", wave, key: "a" }));
+      expect(waiting.map(({ message }) => message.text)).toEqual(["try the other way"]);
     } finally {
       await end();
     }

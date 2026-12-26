@@ -53,11 +53,11 @@ Wave actions (`waves.get`, `waves.table`, `waves.retry`, `waves.cancel`, `waves.
 
 **A blocked task's notice** (`taskNoticeCard`) shows the failed gate step and the output from its first error line on, at most 10 lines. Its `log` row names the task's Pi session file: its factory-gate entry holds the failing command, exit code and the last 4000 characters of output (no separate gate log file). Blocked-task notices with the same cause (same failed gate step and first error line) are held while `BLOCK_GROUP_WINDOW_MS` is open and another task of the repository still runs; they then arrive as one notice naming every such task with its log (`blockedTasksCard`), each task delivered once (`notified.jsonl`).
 
-A `tasks.message` to a wave's task that has not started is queued and delivered when the task starts, like a message to a started task.
+A `tasks.message` to a wave's task that has not started answers `queued`: it waits in the coder's [pool](.docs/planning.md#a-coders-messages) and is given at the task's start.
 
 A wave that names specifications (`specifications` of `waves.start`, `waves.update`) shows them in the row `specifications`, on every card of the wave. Grouping by specification is `plans.get` and `plans.report`; a timeline keeps its order.
 
-The orchestrator's question is a notice beside the pool message that asks it: its title names `factory_message or waves.message`, its row `next` only `waves.message`, by which the app offers to answer; a message in the wave's log (e.g. the copy of a `tasks.message`) that its orchestrator will not read because the wave reviews, merges or waits for approval is an attention notice that starts the supervisor's turn. The question and `plan_failed` carry the wave's state.
+The orchestrator's question is a notice beside the pool message that asks it: its title names `factory_message or waves.message`, its row `next` only `waves.message`, by which the app offers to answer; a contract change that its orchestrator will not read because the wave reviews, merges or waits for approval is a notice. A coder's question that the orchestrator's turns left open is noted to the supervisor, naming the task. The question and `plan_failed` carry the wave's state.
 
 An orchestrating wave without a task that waits on its orchestrator's question (one without a default) is not interrupted: its card's `why` row says it waits for the supervisor's answer, and the question is the same notice.
 

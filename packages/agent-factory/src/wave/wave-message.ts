@@ -17,7 +17,7 @@ import { findWave, readWave } from "./wave-store.ts";
 import { lookWave } from "./wave-views.ts";
 
 /** `origin`: the calling session. `question`: the text of the question the message answered, null when none was open. */
-export async function messageOrchestrator(waveId: string, message: string, origin: string | undefined): Promise<{ wave: WaveView; question: string | null }> {
+export async function messageOrchestrator(waveId: string, message: string, origin: string | undefined): Promise<{ wave: WaveView; question: string | null; author: "owner" | "supervisor" }> {
   const text = nonEmpty(message);
   if (text === undefined) throw new FactoryError("invalid", "waves.message: text must not be empty");
   const { id } = (await findWave(waveId)).declaration;
@@ -27,13 +27,14 @@ export async function messageOrchestrator(waveId: string, message: string, origi
 
   const open = openOrchestratorQuestion(events);
   const pool = poolName({ kind: "orchestrator", wave: id });
+  const author = origin === undefined ? "owner" : "supervisor";
   const { answered } = await say({
     pool,
     from: postAddress({ role: "supervisor", pool }),
     to: postAddress({ role: "orchestrator", wave: id }),
     text,
-    author: origin === undefined ? "owner" : "supervisor",
+    author,
     question: open?.id as MessageId | null | undefined,
   });
-  return { wave: (await lookWave(id)).view, question: answered?.text ?? open?.text ?? null };
+  return { wave: (await lookWave(id)).view, question: answered?.text ?? open?.text ?? null, author };
 }

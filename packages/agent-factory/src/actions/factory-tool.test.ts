@@ -12,8 +12,12 @@ import { agentError } from "../views/agent-view.ts";
 import { PARAM_DESCRIPTIONS } from "./action.ts";
 import { agentActions, callFactoryTool, hasView, offeredActions } from "./factory-tool.ts";
 import { FactoryError } from "../base/util.ts";
+import { pendingMessages } from "../agents/message-client.ts";
+import { messageData, postAddress } from "../agents/messages.ts";
+import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, waveLockPath } from "../wave/wave-store.ts";
 
+useInProcessPools();
 useCoreFixture();
 afterEach(() => mock.restore());
 
@@ -109,7 +113,9 @@ test("an orchestrator's tasks.retry acts on its own wave's task by key, and its 
     const params = { action: "tasks.retry", wave: otherWave, key: "a", message: "try the other way" };
     const { result } = await callFactoryTool(params, "orchestrator", { wave: ownWave, origin: "orchestrator-session" });
     expect((result as { id: string }).id).toBe(record.id);
-    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"], [record.id, "From your orchestrator:\ntry the other way"]]);
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"], [record.id, "/factory messages"]]);
+    const waiting = await pendingMessages(postAddress({ role: "coder", wave: ownWave, key: "a" }));
+    expect(waiting.map(({ message }) => [message.text, messageData(message).author])).toEqual([["try the other way", undefined]]);
     expect(await readDecisions(origin)).toHaveLength(1);
     expect(await readDecisions("orchestrator-session")).toEqual([]);
   } finally {

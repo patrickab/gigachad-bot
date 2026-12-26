@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
 import { commitSettings, expectError } from "../base/base-test-kit.ts";
-import { approvedPlanStore, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, fakeRecord, makeRepo, startPlanStore, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { writeTask } from "../task/tasks.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { pointId, planPoints, recordWavePoints, wavePoints, type Point } from "./plan-points.ts";
 import type { MinorFinding, WaveStage, WaveView } from "../answers.ts";
@@ -141,6 +142,55 @@ describe("the plan's list", () => {
       const other = await otherWave();
       expect((await recordWavePoints(view, [])).planOpen).toBe(3);
       expect(await minorsTasks(other)).toEqual([]);
+    });
+  }
+
+  test("a point named as left in the closing message stays open with its why, as one of an older left note does", async () => {
+    await recordWavePoints(wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: findings }), []);
+    const [inLine, inNote, fixed, ungiven] = await planPoints(store);
+    const key = `minors-${id.slice(0, 8)}`;
+    const record = fakeRecord(crypto.randomUUID(), repo);
+    await writeTask(record);
+    const report = `Handoff\n- left ${inLine.id}: not valid\nleft ffffffff: unknown\nleft ${ungiven.id}: not given`;
+    writeSession(record, [
+      { type: "session", version: 3, id: record.sessionId, cwd: repo },
+      { type: "message", timestamp: AT, message: { role: "assistant", content: [{ type: "text", text: report }], stopReason: "stop" } },
+    ]);
+    const merged = wave({
+      id,
+      repo,
+      plan: store,
+      tasks: [{ ...waveTask(key, "done"), taskId: record.id }],
+      notes: [{ kind: "left", text: "too large", task: key, point: inNote.id }],
+    });
+    const events: WaveEvent[] = [{ at: AT, kind: "tasks", tasks: [minorsSpec(key)], by: "plan", points: [inLine.id, inNote.id, fixed.id] }];
+
+    expect(await recordWavePoints(merged, events)).toMatchObject({ fixed: 1, left: 2 });
+    const settled = (await planPoints(store)).map((point) => [point.id, point.state, point.why]);
+    expect(settled).toEqual([[inLine.id, "open", "not valid"], [inNote.id, "open", "too large"], [fixed.id, "closed", null], [ungiven.id, "open", null]]);
+  });
+
+  const leftLines: ((id: string) => string)[] = [
+    (id) => `- \`left ${id}: not valid\``,
+    (id) => `**left ${id}**: not valid`,
+    (id) => `- left \`${id}\`: not valid`,
+    (id) => `* **left ${id}: not valid**`,
+  ];
+  for (const leftLine of leftLines) {
+    test(`a closing line written as ${leftLine("<id>")} keeps its point open with the why`, async () => {
+      await recordWavePoints(wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: findings }), []);
+      const [point] = await planPoints(store);
+      const key = `minors-${id.slice(0, 8)}`;
+      const record = fakeRecord(crypto.randomUUID(), repo);
+      await writeTask(record);
+      writeSession(record, [
+        { type: "session", version: 3, id: record.sessionId, cwd: repo },
+        { type: "message", timestamp: AT, message: { role: "assistant", content: [{ type: "text", text: `Handoff\n${leftLine(point.id)}` }], stopReason: "stop" } },
+      ]);
+      const merged = wave({ id, repo, plan: store, tasks: [{ ...waveTask(key, "done"), taskId: record.id }] });
+
+      await recordWavePoints(merged, [{ at: AT, kind: "tasks", tasks: [minorsSpec(key)], by: "plan", points: [point.id] }]);
+      expect((await planPoints(store))[0]).toMatchObject({ state: "open", why: "not valid" });
     });
   }
 

@@ -272,7 +272,7 @@ export const asksOrchestrator = (task: TaskView, isOrchestrated: boolean): boole
 /** Whether the supervisor hears of the tests the task repeats: its coder is at work, and no orchestrator hears of them instead. */
 export const reportsStuckTests = (task: TaskView, isOrchestrated: boolean): boolean => !isOrchestrated && task.running && task.state === "running";
 
-/** The notice key of the note that passed the task's open question on to the supervisor; undefined while none did. */
+/** The notice key of the note that left the task's open question to the supervisor; undefined while none did. */
 export function passedOnQuestionKey(waveId: string, task: TaskView, events: readonly WaveEvent[]): string | undefined {
   const index = passedOnNoteIndex(task, events);
   return index === -1 ? undefined : noteKey(waveId, index);
@@ -399,7 +399,7 @@ export function pendingNotices(
     if (task.wave !== null && stages.get(task.wave) !== "building") continue;
     // An interrupted wave's one notice names its interrupted tasks: none of their own.
     if (task.wave !== null && task.interrupted && interruptedWaves.has(task.wave)) continue;
-    // A coder's question in an orchestrated wave goes to the orchestrator; the supervisor hears of it when the orchestrator passes it on.
+    // A coder's question in an orchestrated wave goes to the orchestrator; the supervisor hears of it by the note on one its turns left open.
     const orchestrated = task.wave === null ? undefined : orchestratedWaves.get(task.wave);
     if (asksOrchestrator(task, orchestrated !== undefined)) continue;
     // So does a block after its rounds, until the orchestrator has ruled on it.

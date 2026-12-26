@@ -75,7 +75,7 @@ export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_que
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;

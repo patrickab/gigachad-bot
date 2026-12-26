@@ -4,19 +4,23 @@
  * - Only the wave's runner calls it, holding its lock: no task starts twice; an orphaned record is adopted
  * - Nothing starts before the wave's proof gate passed (`wave-proof-gate.ts`)
  * - While a conflict of the wave is open only its own task starts: others would work without the code it brings in
- * - Messages queued for a pending task (`queueMessage`) go to its session once its `task` event is in, recorded as
- *   delivered first: a restart never sends them twice
+ * - Messages an older release queued on a pending task in the wave's log go into its coder's pool
+ *   (`postQueuedMessages`). It goes with `older-coders.ts`, whose header says when
  */
 import { join } from "node:path";
 import { contractsForLaunch } from "./contracts.ts";
 import { launchSpec } from "./wave-update.ts";
-import { launchTask, type LaunchInput, messageTask as deliverMessage, type RunnerEnv, stackCommit } from "../task/launch.ts";
+import { launchTask, type LaunchInput, type RunnerEnv, stackCommit } from "../task/launch.ts";
+import { say } from "../agents/message-client.ts";
+import { derivedMessageId } from "../agents/messages.ts";
 import { runCommand } from "../base/run.ts";
 import type { StoredSettings } from "../answers.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
+import { type OlderMessage, olderMessage } from "../task/tool-outbox.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
-import { appendWaveEvent, appendWaveEvents, readWave, waveDir } from "./wave-store.ts";
+import { waveCoderSeat } from "./coder-seat.ts";
+import { appendWaveEvent, readWave, waveDir } from "./wave-store.ts";
 import { passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { conflictStart, openConflict } from "./wave-fixes.ts";
@@ -91,6 +95,8 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     launches.map(async ({ key, launch }) => {
       let record: TaskRecord;
       try {
+        // Before the launch, so the coder gets them at its start and a crash after it loses none.
+        await postQueuedMessages(id, key);
         record = await launch();
       } catch (error) {
         failures.push({ key, error });
@@ -98,7 +104,9 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
       }
       await appendWaveEvent(id, { kind: "task", key, taskId: record.id, sessionId: record.sessionId });
       try {
-        await deliverQueuedMessages(id, key, record, env);
+        // Until the `task` event an older release may have queued more; from it on it refuses to.
+        const postedCount = await postQueuedMessages(id, key);
+        if (postedCount > 0) await appendWaveEvent(id, { kind: "update", key, delivered: postedCount });
       } catch (error) {
         failures.push({ key, error });
       }
@@ -114,15 +122,16 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
 }
 
 /**
- * Hands the messages queued for the started task `key` to its session as follow-ups, in order. Read and marked
- * delivered under the log lock after its `task` event: no message queued later is missed (`queueMessage` refuses a
- * started task), and none is sent twice. At most once: if a delivery throws, the messages not yet handed over are lost.
+ * Posts the messages an older release queued on task `key` into its coder's pool, in order, and answers how many they
+ * are. Repeated until they are marked delivered: their derived ids store each once.
  */
-async function deliverQueuedMessages(waveId: string, key: string, record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
-  let queued: string[] = [];
-  await appendWaveEvents(waveId, (fold) => {
-    queued = fold.tasks.find((task) => task.key === key)?.messages ?? [];
-    return queued.length === 0 ? null : [{ kind: "update", key, delivered: queued.length }];
-  });
-  for (const text of queued) await deliverMessage(record, text, env);
+async function postQueuedMessages(waveId: string, key: string): Promise<number> {
+  const { fold } = await readWave(waveId);
+  const queued = fold.tasks.find((task) => task.key === key)?.messages ?? [];
+  const { pool, partner, post } = waveCoderSeat(fold, key);
+  for (const [index, line] of queued.entries()) {
+    const { text, author }: OlderMessage = olderMessage(line) ?? { text: line };
+    await say({ pool, from: partner, to: post, text, author, id: derivedMessageId("queued-task-message", waveId, key, String(index)) });
+  }
+  return queued.length;
 }

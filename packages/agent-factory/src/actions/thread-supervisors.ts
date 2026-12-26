@@ -18,6 +18,8 @@
  *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
  *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one waits for its next turn.
  *     A live runner of an older release fetches none: it is handed all of them (`wave/older-messages.ts`), then poked
+ *   - For a coder: its live runner is signalled, a task at rest that a message takes up gets a runner
+ *     (`wave/coder-delivery.ts`)
  *   - Each look first posts what an older release stored by plan name (`notify/older-plan-messages.ts`)
  *   - `arrived` is only a hint. The look at the start and every `MESSAGE_LOOK_INTERVAL_MS` finds the same messages in
  *     the pools
@@ -31,7 +33,7 @@ import { mkdirSync, watch } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
 import { EngineError, type Engine, type InjectedContext, type SessionId } from "harness-bridge";
-import type { PoolMessage } from "harness-bridge/message-pools";
+import type { PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
 import { isWaking, parsePost } from "../agents/messages.ts";
@@ -41,6 +43,7 @@ import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { takeOverOlderPlanMessages } from "../notify/older-plan-messages.ts";
 import { isBeingDeliveredTo, markMessageFor, sessionOfPost, waitingPosts } from "../notify/supervisor-inbox.ts";
+import { deliverToCoderPost } from "../wave/coder-delivery.ts";
 import { handOverToOlderRunner } from "../wave/older-messages.ts";
 import { pokeWave } from "../wave/wave-store.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
@@ -209,6 +212,7 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       const isWoken = isHandedOver || (await pendingMessages(address)).some(({ message }) => isWakingOrchestrator(message));
       if (isWoken) await pokeWave(post.wave);
     }
+    if (post.role === "coder") await deliverToCoderPost(address, post, onError);
   };
   const look = async () => {
     await takeOverOlderPlanMessages(onError);
@@ -230,6 +234,7 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       const isHandedOver = await handOverToOlderRunner(post.wave);
       if (isHandedOver || isWakingOrchestrator(message)) await pokeWave(post.wave);
     }
+    if (post?.role === "coder") await deliverToCoderPost(message.to as PostAddress, post, onError);
   };
 
   const repeat = setInterval(scheduleLook, MESSAGE_LOOK_INTERVAL_MS);

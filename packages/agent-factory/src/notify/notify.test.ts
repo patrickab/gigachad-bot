@@ -71,12 +71,16 @@ test("an interrupted wave is one notice for it and its interrupted tasks, also a
   expect(keys(pendingNotices([], [interrupted([{ kind: "tasks" }, { kind: "stage" }, { kind: "update" }, { kind: "task" }])]))).not.toEqual(keys(first));
 });
 
-test("a coder's question in an orchestrated wave reaches the supervisor only once the orchestrator passes it on", () => {
+test("a coder's question in an orchestrated wave reaches the supervisor only once the orchestrator left it to it", () => {
   const asking = task({ state: "waiting_answer", wave: WAVE_ID });
   const orchestrated = (events: { kind: string }[]) => wave({ goal: "deliver a thing" }, events);
   expect(pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }])])).toEqual([]);
-  const passedOn = pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }, { kind: "note", text: "Which branch?", taskId: TASK_ID, by: "orchestrator" } as { kind: string }])]);
-  expect(passedOn.map((notice) => notice.needsAnswer)).toEqual([true]);
+  const given = { kind: "told", count: 0, messages: ["question-1"] };
+  expect(pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }, given])])).toEqual([]);
+  const note = { kind: "note", text: "Which branch?", taskId: TASK_ID, by: "orchestrator" };
+  const [left, ...others] = pendingNotices([asking], [orchestrated([{ kind: "tasks" }, { kind: "stage" }, given, note])]);
+  expect([left.needsAnswer, others]).toEqual([true, []]);
+  expect(left.brief).toContain("Which branch?");
 });
 
 test("a test a coder repeats is one notice per report to its supervisor, that needs an answer; none in an orchestrated wave or for a task not at work", () => {

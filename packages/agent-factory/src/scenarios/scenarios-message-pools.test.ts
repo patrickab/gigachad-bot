@@ -1,17 +1,22 @@
 /**
- * Orchestrators that message through the pools, end to end (`scenario-kit.ts`): the real tool server holds the messages,
+ * Orchestrators and coders that message through the pools, end to end (`scenario-kit.ts`): the real tool server holds the messages,
  * the real wave runners fetch them, the model is scripted as orchestrators and coders.
  * - The waves serve goals of two plans. The link between them is set once both work, so that neither waits to start
  * - The asker's coder waits until its orchestrator read the reply: without a wake its wave would never go on
+ * - A coder's question goes up to the supervisor and its answer back down, as messages the tool server keeps across its
+ *   own restart
  * - No step waits for a time: a missed reaction to a message shows as a step that takes the 10 s of a runner's own look
  */
 import { expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { poolName, postAddress } from "../agents/messages.ts";
+import { toolServerPaths } from "../agents/tool-server.ts";
+import { lockHolderPid } from "../base/lock.ts";
+import { messagesTaken, recordById } from "../task/core-test-kit.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { isPoolMessage, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
 
 const ASKER = "feat: add asker";
 const RESTER = "feat: add rester";
@@ -117,4 +122,79 @@ scenario(
     expect([PEER_QUESTION, PEER_REPLY, SUPERVISOR_ANSWER].map(toldCount)).toEqual([1, 1, 1]);
   },
   { afterTool: endTurn },
+);
+
+const CODER_TITLE = "feat: add format";
+const CODER_QUESTION = "Which format does the file get?";
+const FORWARDED_QUESTION = "The coder needs the format: which one?";
+const OWNERS_FORMAT = "FORMAT-SHORT";
+const CODER_REPLY = "Write it in the short format";
+
+/** An orchestrator that settles nothing itself: a coder's question goes to its supervisor, whose answer to the coder. */
+function relayingScript(): Script {
+  let coderQuestion = "";
+  return ({ role, prompt }) => {
+    if (role === "reviewer") return verdict();
+    if (role === "coder") {
+      if (prompt.includes(CODER_REPLY)) return [write("format.txt", "short\n")];
+      return [message({ action: "ask", to: "post:orchestrator", message: CODER_QUESTION })];
+    }
+    if (prompt.includes("Write its changelog entry")) return "- The file is there";
+    if (prompt.includes("its brief is in")) return [addTask(CODER_TITLE)];
+    if (prompt.includes(CODER_QUESTION)) {
+      coderQuestion = prompt.match(/^Question (\S+) from/m)![1]!;
+      return [message({ action: "ask", to: "post:supervisor", message: FORWARDED_QUESTION })];
+    }
+    if (prompt.includes(OWNERS_FORMAT)) return [message({ action: "reply", messageId: coderQuestion, message: CODER_REPLY })];
+    return RELAYED;
+  };
+}
+
+/** Ends the turn of a tool result: one that asked or replied leaves the plan as it is, one that added the task closes it. */
+const endRelayingTurn: Script = ({ role, prompt }) => {
+  if (role !== "orchestrator") return undefined;
+  const isMessageStored = /^(Question|Answer to question) /.test(prompt);
+  return isMessageStored ? RELAYED : CLOSING;
+};
+
+/** Ends the running tool server, as a restart of it does; whoever needs one next starts the successor. */
+async function endToolServer(c: Case): Promise<number> {
+  const { lock } = toolServerPaths();
+  const pid = (await lockHolderPid(lock))!;
+  process.kill(pid, "SIGTERM");
+  await c.until(async () => (await lockHolderPid(lock)) !== pid);
+  return pid;
+}
+
+scenario(
+  "S24 a coder's question goes through its orchestrator to the supervisor and the answer back, across a restart of the tool server; the coder goes on in its round and each message is read once",
+  relayingScript(),
+  async (c) => {
+    const theWave = async () => (await listWaves({ repo: c.repo })).find(({ declaration }) => declaration.title === CODER_TITLE)!;
+    const readCount = (role: string, text: string) => c.calls.filter((call) => call.role === role && call.prompt.includes(text)).length;
+
+    await c.act("repos.add");
+    await c.act("brainstorm.open");
+    await startPlan(c, "relayed", CODER_TITLE);
+    await c.until(async () => openOrchestratorQuestion((await theWave()).events)?.text === FORWARDED_QUESTION);
+    await c.until(() => c.notices.some(({ text }) => text.includes(FORWARDED_QUESTION)));
+    const { fold } = await theWave();
+    const task = fold.tasks[0]!.id;
+    const asking = await c.act("tasks.get", { id: task });
+    expect([asking.state, asking.question]).toEqual(["waiting_answer", CODER_QUESTION]);
+
+    const endedServer = await endToolServer(c);
+    await c.act("waves.message", { id: fold.id, text: OWNERS_FORMAT });
+    await c.until(async () => (await theWave()).fold.stage === "merged");
+    expect(await lockHolderPid(toolServerPaths().lock)).not.toBe(endedServer);
+
+    const done = await c.act("tasks.get", { id: task });
+    expect([done.state, done.round]).toEqual(["done", 1]);
+    expect(c.git("show", `${fold.target}:format.txt`)).toBe("short");
+    const reads = [readCount("orchestrator", CODER_QUESTION), readCount("orchestrator", OWNERS_FORMAT), readCount("coder", CODER_REPLY)];
+    expect(reads).toEqual([1, 1, 1]);
+    expect(await messagesTaken(await recordById(task))).toEqual([expect.stringContaining(CODER_REPLY)]);
+    expect(c.notices.filter((notice) => isPoolMessage(notice) && notice.text.includes(FORWARDED_QUESTION))).toHaveLength(1);
+  },
+  { afterTool: endRelayingTurn },
 );

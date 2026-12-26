@@ -33,7 +33,7 @@
  * - Once both servers listen it starts the notice delivery to bound supervisor threads (`startThreadSupervisors`),
  *   waking through the supervisor server, and to engine sessions whose own Pi process is gone
  *   (`startEngineSessionDelivery`), through the engine. `startMessageReactions` has waiting pool messages delivered to
- *   supervisors, closed ones included, and pokes the waves of orchestrators. Delivery errors go to the log; all three
+ *   supervisors, closed ones included, pokes the waves of orchestrators and has coders' tasks take theirs. Delivery errors go to the log; all three
  *   stop before the servers close
  */
 import { existsSync } from "node:fs";

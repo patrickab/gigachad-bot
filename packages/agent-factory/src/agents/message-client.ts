@@ -71,17 +71,36 @@ export function callPoolTool(session: string, input: unknown, signal?: AbortSign
 /**
  * What a person or a supervisor says to `to` through a factory action. It answers the open question of `to` to `from`:
  * the one `question` names, else the newest, in that question's pool; without one it is a plain message in `pool`.
- * `question` null: a plain message although a question is open, as it answers one the pools do not know.
+ * - `question` null: a plain message although a question is open, as it answers one the pools do not know
+ * - `author` absent: the holder of `from` speaks itself
+ * - `id`: a derived id, for a takeover that may be repeated. A repeated call stores nothing and answers the stored
+ *   message, `answered` null then: a stored answer names its question
  */
-export async function say(message: { pool: string; from: PostAddress; to: PostAddress; text: string; author: "owner" | "supervisor"; question?: MessageId | null }): Promise<{ stored: PoolMessage; answered: PoolQuestion | null }> {
-  const { pool, from, to, text, author, question } = message;
+export async function say(message: { pool: string; from: PostAddress; to: PostAddress; text: string; author?: "owner" | "supervisor"; question?: MessageId | null; id?: MessageId }): Promise<{ stored: PoolMessage; answered: PoolQuestion | null }> {
+  const { pool, from, to, text, author, question, id } = message;
+  const earlier = id === undefined ? null : await storedMessage({ id, pool, from, to, text });
+  if (earlier !== null) return { stored: earlier, answered: null };
+
   const answered = question === null ? null : await questionToAnswer(from, to, question);
-  const data = { author } satisfies FactoryMessageData;
-  const common = { from, to, text, data };
+  const data = author && ({ author } satisfies FactoryMessageData);
+  const common = { from, to, text, ...(data && { data }), ...(id && { id }) };
   const stored = await postMessage(
     answered === null ? { kind: "message", pool, ...common } : { kind: "answer", question: answered.id, pool: answered.pool, ...common },
   );
   return { stored, answered };
+}
+
+/**
+ * What is stored under the id of `draft`, null when nothing is. The pools answer a stored id before they look at the
+ * rest, and refuse a new answer to a question that is not open: one that names itself is never stored.
+ */
+async function storedMessage(draft: { id: MessageId; pool: string; from: PostAddress; to: PostAddress; text: string }): Promise<PoolMessage | null> {
+  try {
+    return await postMessage({ ...draft, kind: "answer", question: draft.id });
+  } catch (error) {
+    if (error instanceof FactoryError && error.code === "refused") return null;
+    throw error;
+  }
 }
 
 async function questionToAnswer(from: PostAddress, to: PostAddress, named: MessageId | undefined): Promise<PoolQuestion | null> {

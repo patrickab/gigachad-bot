@@ -201,7 +201,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   ];
   const notes = fold.tasks.flatMap((task) => (views.get(task.key)?.notes ?? []).map((note) => ({ ...note, task: task.key })));
   const waveRecords = await readAgentRecords({ kind: "wave", id });
-  const orchestrator = await readWaveOrchestrator(full, file.events, waveRecords);
+  const orchestrator = await readWaveOrchestrator(full, file.events, waveRecords, views);
   const waveScoutReads = await readScouts({ kind: "wave", id: fold.id });
   const scouts = waveScoutReads.map(scoutRow);
   const scouting = scouts.some((scout) => scout.state === "running");

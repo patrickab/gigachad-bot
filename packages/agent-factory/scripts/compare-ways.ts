@@ -2,7 +2,7 @@
  * Runs a small plan with real models, its agents as engine threads, and checks the run from the factory's own records.
  *
  *   bun scripts/compare-ways.ts run [--root <dir>] [--setup-only]
- *   bun scripts/compare-ways.ts probe ask --root <dir>        a directed thread coder: refused ask, stop between steps
+ *   bun scripts/compare-ways.ts probe ask --root <dir>        a directed thread coder: its ask stops it between steps
  *   bun scripts/compare-ways.ts probe committer --root <dir>  a workspace landed without a message, as at a run's end
  *   bun scripts/compare-ways.ts probe prune --root <dir>      a directed thread orchestrator that prunes its context
  *   bun scripts/compare-ways.ts probe tools --root <dir>      the factory's own tools: a coder's `factory` call, and an
@@ -71,9 +71,8 @@ const PROBE_TASK = {
   title: "docs: add a probe note",
   request: [
     "Follow these steps exactly; they test the factory, not the repository.",
-    "1. In ONE message, make two tool calls: read README.md, and factory_ask_supervisor with the question \"Which word goes into probe.md?\".",
-    "2. The ask will be refused. Then call factory_ask_supervisor alone, with the same question.",
-    "3. After the answer, write probe.md holding exactly that word, and end.",
+    "1. In ONE message, make two tool calls: read README.md, and `ask` your partner through factory_message, without a default: \"Which word goes into probe.md?\".",
+    "2. After the answer, write probe.md holding exactly that word, and end.",
   ].join("\n"),
 };
 const SUPERVISOR_ANSWER = "Decide it yourself: take the simplest option that meets the specification, and go on.";
@@ -90,7 +89,7 @@ const TOOLS_CODER_TASK = {
   request: [
     "Follow these steps exactly; they test the factory, not the repository. Change no file.",
     '1. Call the `factory` tool once, itself and not through codemode, with the action "tasks.list". Whatever it answers, do not repeat it and do not work around it.',
-    '2. Then call factory_ask_supervisor alone, with the question "May I end?".',
+    '2. Then `ask` your partner through factory_message, without a default: "May I end?".',
   ].join("\n"),
 };
 const ORDER_CONTRACT = "probe-order";
@@ -661,13 +660,14 @@ async function inspectTask(home: string, taskId: string): Promise<Inspected> {
   const { agentSessionEntries } = await import("../src/agents/thread-transcript.ts");
   const { sessionThreads } = await import("../src/agents/agent-runs.ts");
   const { modelCall, sessionUsage } = await import("../src/agents/metrics.ts");
+  const { isMessageAsk } = await import("../src/agents/session-figures.ts");
   const record = (await agentRecords(home)).find((found) => found.handle === `coder:${taskId}`);
   if (record === undefined) throw new Error(`no agent record of task ${taskId}`);
   const entries = await agentSessionEntries(record.session);
   const uses = toolUses(entries);
   return {
     requests: entries.filter((entry) => modelCall(entry) !== null).length,
-    asks: uses.filter((use) => use.tool === "factory_ask_supervisor").map((use) => `${use.isError ? "refused" : "taken"}: ${use.result.slice(0, 200)}`),
+    asks: uses.filter((use) => isMessageAsk({ name: use.tool, arguments: use.arguments })).map((use) => `${use.isError ? "refused" : "taken"}: ${use.result.slice(0, 200)}`),
     factoryCalls: uses.filter((use) => use.tool === "factory"),
     threads: (await sessionThreads(record.session)).length,
     costUsd: sessionUsage(entries).cost,
@@ -681,7 +681,7 @@ function factoryLinks(engineDir: string): string[] {
   return [...new Set(links.filter((link) => existsSync(link)).map((link) => readlinkSync(link)))];
 }
 
-/** A coder's ask next to another call is refused, then taken; no model request follows it until the answer. */
+/** A coder's ask without a default is taken next to another call; no model request follows it until the answer. */
 async function askProbe(trial: Trial, deadline: number): Promise<ProbeRecords> {
   const { id } = await factory(trial, "tasks.start", PROBE_TASK);
   await until("the probe's question", deadline, async () => ((await factory(trial, "tasks.get", { id })).state === "waiting_answer" ? true : null));
@@ -696,12 +696,11 @@ async function askProbe(trial: Trial, deadline: number): Promise<ProbeRecords> {
   await finishTask(trial, id, deadline);
   const end = inspect();
   const word = readFileSync(join(trial.repo, "probe.md"), "utf8").trim();
-  const [first, second] = atAsk.asks;
-  const isRefusedThenTaken = first?.startsWith("refused") === true && second?.startsWith("taken") === true;
+  const isTakenOnce = atAsk.asks.length === 1 && atAsk.asks[0]!.startsWith("taken");
   return {
     checks: [
       check("the threads' factory links point at the trial's home", links.length > 0 && links.every((link) => link === trial.home), links.join(", ")),
-      check("the ask beside another call is refused, the lone one taken", isRefusedThenTaken, JSON.stringify(atAsk.asks)),
+      check("the ask beside another call is taken once", isTakenOnce, JSON.stringify(atAsk.asks)),
       check("no model request follows the ask", atAsk.requests === afterWait.requests, `${atAsk.requests} at the ask, ${afterWait.requests} after ${QUIET_AFTER_ASK_MS / 1000} s`),
       check("the answered task writes the word", word === "kingfisher", `probe.md holds "${word}" after ${end.requests} model requests in ${end.threads} thread(s)`),
     ],

@@ -54,7 +54,7 @@ flowchart TB
     PB -->|all waves merged| T
 ```
 
-**Agents work from files, not from a shared conversation.** The factory writes what an agent needs from them into its prompt. A coder's note goes to the orchestrator, which passes on what later tasks need (`<root>`: ["Where state lives"](#where-state-lives)):
+**Agents work from files, not from a shared conversation.** The factory writes what an agent needs from them into its prompt. What a coder sends goes to its orchestrator, which passes on what later tasks need (`<root>`: ["Where state lives"](#where-state-lives)):
 
 | What is handed over | Where it lies |
 |---|---|
@@ -72,7 +72,7 @@ flowchart TB
 |---|---|---|
 | **Planning**: plans, goals, links, the wave graph, planner | Many goals built at once, each on what it needs, and landed whole | [.docs/planning.md](.docs/planning.md) |
 | **Central branches and worktrees**, workspaces | Where work collects, how syncs keep every open branch up to date, and how a chat edits on a branch of its own | [.docs/central-worktree.md](.docs/central-worktree.md) |
-| **Message pools** | Orchestrators, supervisors and the planner write to each other: questions, answers, what one plan should know of another | [.docs/planning.md](.docs/planning.md#messages) |
+| **Message pools** | Agents and their supervisors write to each other: a coder's questions and notes, answers, what one plan should know of another | [.docs/planning.md](.docs/planning.md#messages) |
 | **Merge queue** | Every merge of a task, wave or plan waits for its turn on the branch it goes to; waiting ones share check runs | [`merge-queue`](../merge-queue/README.md) |
 | **Checks and review** | What a change must pass, and when | [`factory.yaml`](#factoryyaml); in this repository: [runbook](../../.docs/agent-factory.md#checks-the-ci) |
 | **After a landing**: push and deploy | A landed plan goes live by itself | `push` and `hooks.after_land` of [`factory.yaml`](#factoryyaml) |
@@ -93,7 +93,7 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
 | **link** | Goal A needs the result of goal B: A's wave is the dependent, B's the upstream. Goals of one brainstorm, of the same or another plan; an optional reason is for people and decides nothing ([Links](.docs/planning.md#links)) |
-| **pool message** | A message, question or answer between orchestrators, supervisors and the planner; it binds nobody ([Messages](.docs/planning.md#messages)) |
+| **pool message** | A message, question or answer between coders, orchestrators, supervisors and the planner; it binds nobody ([Messages](.docs/planning.md#messages)) |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
@@ -243,7 +243,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 
 | Where | What |
 |---|---|
-| `<home>/tasks/` | per task record, log, lock, inbox; `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content |
+| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it |
 | `<home>/tasks/index/records.jsonl` | cache of the origin, wave and repository of each task record; a supervisor's look and `waves.list {origin}` choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
 | `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
@@ -253,6 +253,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |
 | `<home>/messages/<url-encoded primary checkout>.jsonl` | messages an older release stored by plan name. Only read: each undelivered one is posted into its repository's pool once (`src/notify/older-plan-messages.ts`) |
+| `<home>/brainstorms/<URI-encoded primary checkout>` | empty file per opened brainstorm, written by `openBrainstorm`: the seats of the repository pools are found through it, so a supervisor whose session mark moved to another repository keeps its seat |
 | `<home>/message-claims.jsonl` | which session is given which pool message: ids and state, never the text (`src/notify/supervisor-inbox.ts`) |
 | `<home>/message-marks/` | one marker file per session, rewritten when a message arrives for it, so that its open notifiers look at once |
 | `<home>/explainers/<repo>/` | per repository's explainer its lock, log, `checkout` (the primary checkout) and `queue.json` (the run in progress, batching, cooldown, what a clean-up missed) |
@@ -288,7 +289,7 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 **Coder threads**:
 - `roles/coder.role.md` holds the coder's and documenter's built-in tools (no prompt); `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline
-- `ask` and `note` go to the task's outbox, drained at each run end; an ask ends the turn and rests the task until answered
+- The coder asks and tells its partner with `factory_message`; the runner fetches the coder's messages itself and pauses the task on a question without a `default` ([A coder's messages](.docs/planning.md#a-coders-messages))
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)
 
 **Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its genai-host calls as `factory <action> '<json>' --call`:

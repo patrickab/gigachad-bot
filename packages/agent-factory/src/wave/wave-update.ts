@@ -1,10 +1,8 @@
 /**
- * A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`), a coder's handover
- * (`handOver`), a message its done task refused (`noteUndelivered`), the wave runner's side of a task's launch (`launchSpec`),
+ * A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`),
+ * a message its done task refused (`noteUndelivered`), the wave runner's side of a task's launch (`launchSpec`),
  * and what a task's run takes from and gives its wave, on both hosts (`taskRunWave`, `retitleTask`).
  * - Every change is an `update` event in the wave's log, checked and appended under its log lock
- * - A handover is appended to a pending task's text as read under the lock; a `tasks.update` that gives a new text
- *   replaces the whole text, its handovers included
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
  * - A changed `after` queues a wave none of whose tasks started after other waves of its plan; a wave that serves goals
  *   takes none (`refuseNamedUpstreams`)
@@ -14,7 +12,7 @@
  * - A wave's new specifications are checked against its plan and appended under the plan-records lock, by the caller's plan
  *   step (`withGoalsKept`): plan/ lies above wave
  */
-import { findTask, findTaskOrPending, findWaveTask, isPending, messageTask, type TaskName } from "./wave-task-steps.ts";
+import { findTask, findTaskOrPending, findWaveTask, isPending, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
 import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
@@ -118,7 +116,7 @@ export interface TaskUpdated {
 
 /**
  * `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and stored.
- * A given text replaces the whole text, with the handovers appended to it.
+ * A given text replaces the whole text.
  */
 export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated> {
   const wanted = nonEmpty(update.id)?.trim() || undefined;
@@ -317,43 +315,8 @@ async function startedTaskKeys(waveId: string, tasks: readonly FoldedTask[]): Pr
 }
 
 /**
- * A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its
- * `change` (a structured task) or `request` (a text task) while pending, sent as a message while it lives, told to the supervisor (a `note` event) once it ended.
- */
-export async function handOver(waveId: string, fromTaskId: string, key: string, text: string): Promise<string> {
-  const read = async () => (await readWave(waveId)).fold.tasks;
-  const tasks = await read();
-  const from = tasks.find((task) => task.id === fromTaskId)?.key ?? short(fromTaskId);
-  const target = tasks.find((task) => task.key === key && key !== from);
-  if (target === undefined) throw new FactoryError("invalid", `wave ${short(waveId)} has no other task ${key}: name one of ${tasks.map((task) => task.key).filter((other) => other !== from).join(", ")}`);
-  const appendedText = `\n\nHandover from task ${from}: ${text}`;
-  const handover = appendedText.trimStart();
-  if (!target.started) {
-    try {
-      await appendPendingUpdate(waveId, key, async (task) => {
-        const body = "change" in task ? { change: task.change + appendedText } : { request: task.request + appendedText };
-        return { kind: "update", key, ...changedBody(task, body) };
-      });
-      await pokeWave(waveId).catch(() => undefined);
-      return `appended to the pending task ${key}`;
-    } catch (error) {
-      // Refused because it started meanwhile: it gets the handover as a started task.
-      if (!(await read()).some((task) => task.key === key && task.started)) throw error;
-    }
-  }
-  const record = await findTask(target.id);
-  const { state } = await taskView(record);
-  if (state === "done" || state === "cancelled") {
-    await appendWaveEvents(waveId, [{ kind: "note", text: handover, taskId: fromTaskId, to: key }]);
-    return `task ${key} is ${state}: told the supervisor`;
-  }
-  await messageTask(record, handover, undefined);
-  return `sent to task ${key} as a message`;
-}
-
-/**
  * A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,
- * as a handover to an ended task is, so it is not lost. A removed wave has nobody left to tell.
+ * so it is not lost. A removed wave has nobody left to tell.
  */
 export async function noteUndelivered(waveId: string, taskId: string, message: string): Promise<void> {
   try {

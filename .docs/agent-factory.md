@@ -358,8 +358,10 @@ stateDiagram-v2
 3. **Pass**: the task merges by itself, a wave's task into the wave's central branch.
 4. **End**: `done` (merged, or `no_changes` when the diff is empty), else `blocked` with a reason.
 
-- **Questions**: the coder may ask (`factory_ask_supervisor`). The task waits in `waiting_answer` with its
-  `question`; the next `tasks.message` answers it and continues the same round.
+- **Questions**: the coder may ask its partner, the wave's orchestrator or else the supervisor (`factory_message`).
+  Without a `default` the task waits in `waiting_answer` with its `question`; the answer, or the next `tasks.message`,
+  continues the same round. What a message does in each state:
+  [A coder's messages](../packages/agent-factory/.docs/planning.md#a-coders-messages).
 - **Interrupted**: a task or wave that should be moving but has no live runner. `tasks.retry` / `waves.retry` resume
   it with a fresh round budget.
 - **A message to a resting task** opens new rounds. A wave's task can only be continued while its wave is `building`;
@@ -435,7 +437,8 @@ What a task's merge does with the queue:
   task review starts no preview.
 - **Minor findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open minor
   points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
-  approved (reviewed on its own, as no final review follows it), then merges after its gates. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
+  approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task names each
+  point it does not fix in its closing message, one line `left <point id>: <why>`. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
   its list.
 - **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
 - **After a rejection** the factory adds a fix task by itself, up to a cap; who rules then: [planning](../packages/agent-factory/.docs/planning.md#a-wave-from-start-to-merge).
@@ -458,7 +461,8 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
-  whose delivery fails is given back and comes at a later look. Two cases lose notices:
+  whose delivery fails is given back and comes at a later look. A pool message is claimed in `message-claims.jsonl`
+  instead and waits in its pool until delivered. Two cases lose notices:
   - A process that dies during a look loses that look's notices
   - A session that ends after a retry of interrupted work, before its "retried once" was delivered, loses that notice: giving
     the claim back would retry the work a second time

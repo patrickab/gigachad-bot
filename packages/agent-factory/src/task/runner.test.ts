@@ -7,8 +7,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { join } from "node:path";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, stateOf, TASK_AGENTS, useCoreFixture } from "./core-test-kit.ts";
-import { busyUntilAborted, callServerTool, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
+import { pendingMessages } from "../agents/message-client.ts";
 import { transcriptItems } from "../agents/thread-transcript.ts";
 import { connectEngine } from "../base/engine.ts";
 import { sessionFolder } from "../base/session-move.ts";
@@ -18,7 +19,8 @@ import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "./prepare-branch.ts";
 import { runTaskCommand, taskLaunch } from "./runner.ts";
 import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "./tasks.ts";
-import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { coderSeat } from "../wave/coder-seat.ts";
+import { useInProcessAgents, useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
 useCoreFixture();
 
@@ -71,6 +73,8 @@ describe("taskLaunch", () => {
 describe("runner with a thread coder", () => {
   const agents = useInProcessAgents();
   beforeEach(() => agents.isolated());
+  // After `isolated`, which points the client at the tool server: that one would start runners of its own.
+  useInProcessPools();
 
   const THREAD_TEST_TIMEOUT_MS = 90_000;
   const CODER = { coder: { tier: "big", model: "fake/echo", thinking: null } };
@@ -155,10 +159,27 @@ describe("runner with a thread coder", () => {
   );
 
   test(
+    "an older release's argument and inbox line, each with its sender line, reach the coder once through its pool, the inbox offset stored",
+    async () => {
+      const c = await threadTask(fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n"), reply("added")), [["false"]]);
+      expect(await run(c)).toBe(0);
+      appendFileSync(c.inbox, `${JSON.stringify({ text: "From your orchestrator:\nUSE-SPACES" })}\n`);
+      expect(await run(c, "From the supervisor:\nUSE-TABS")).toBe(0);
+
+      const seat = (await coderSeat(c))!;
+      expect(readFileSync(`${c.inbox}.read`, "utf8").trim()).toBe(String(readFileSync(c.inbox).length));
+      expect(await pendingMessages(seat.post)).toEqual([]);
+      const read = (await userMessages(c)).join("\n");
+      expect(["USE-TABS", "USE-SPACES", "The supervisor wrote this message"].map((text) => read.split(text).length - 1)).toEqual([1, 1, 1]);
+      expect(read).not.toContain("From the supervisor:");
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test(
     "work an index.lock kept from being committed is on the branch after the next lease of its folder",
     async () => {
-      const ask = callServerTool("factory", "factory_ask_supervisor", { question: "QUESTION?" });
-      const c = await threadTask(fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n"), pause(), ask, reply("asked")));
+      const c = await threadTask(fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n"), pause(), reply("added")), [["false"]]);
       const running = run(c);
       await until(() => existsSync(workFile(c, "fix.txt")));
       const { dir } = (await lookPiSlots()).slots[0]!.slot;

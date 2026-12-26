@@ -63,6 +63,8 @@ describe("decisions", () => {
     const wave = await writeWave(origin, "build it");
     const record = { ...fakeRecord(ID_1, (await readWave(wave)).fold.repo), wave, origin };
     await writeTask(record);
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: record.title, request: "do a", after: [], id: record.id }] });
+    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
     await appendWaveEvent(wave, { kind: "stage", stage, reason: null });
     const asked: object[] = [];
     const ask = (minute: number) => {

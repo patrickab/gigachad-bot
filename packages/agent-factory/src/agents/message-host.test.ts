@@ -125,6 +125,32 @@ test("say refuses a question that is closed or not between the two", async () =>
   expect(await pendingTexts(WORKER)).toEqual(["yes"]);
 });
 
+test("say repeated with the same id stores one message and answers it, whatever is open by then", async () => {
+  const first = await ask("one?");
+  const answer = { pool: POOL, from: BOSS, to: WORKER, text: "yes", question: first.id, id: crypto.randomUUID() as string as MessageId };
+  const plain = { pool: POOL, from: BOSS, to: WORKER, text: "by the way", id: crypto.randomUUID() as string as MessageId };
+
+  const said = [await say(answer), await say(plain)];
+  const second = await ask("two?");
+  const repeated = [await say(answer), await say({ ...answer, question: undefined }), await say(plain)];
+
+  expect(said.map(({ stored, answered }) => [stored.id, stored.kind, answered?.id])).toEqual([[answer.id, "answer", first.id], [plain.id, "message", undefined]]);
+  expect(repeated).toEqual([said[0]!, said[0]!, said[1]!].map(({ stored }) => ({ stored, answered: null })));
+  expect(await pendingTexts(WORKER)).toEqual(["yes", "by the way"]);
+  expect((await openQuestions(BOSS)).map(({ id }) => id)).toEqual([second.id]);
+});
+
+test("say with an id refuses a question that is not between the two and leaves it open", async () => {
+  const question = await ask("one?");
+  await expectError(say({ pool: PLAN_POOL, from: PLANNED, to: WORKER, text: "yes", question: question.id, id: crypto.randomUUID() as string as MessageId }), "refused");
+  expect(await openQuestions(BOSS)).toHaveLength(1);
+});
+
+test("what is said without an author carries none", async () => {
+  const { stored } = await say({ pool: POOL, from: BOSS, to: WORKER, text: "go on" });
+  expect(stored.data).toBeUndefined();
+});
+
 test("a post whose answer was lost with its server is repeated and stored once", async () => {
   let requests = 0;
   await serveControl(async (request) => {

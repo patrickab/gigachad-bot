@@ -78,7 +78,7 @@ export default function (pi: ExtensionAPI) {
   });
   pi.on("session_shutdown", async () => {
     await workspace.rest();
-    if (kind === "task") task.shutdown();
+    if (kind === "task") await task.shutdown();
     else await supervisor.shutdown();
   });
   pi.on("turn_end", async (event, ctx) => {
@@ -86,7 +86,7 @@ export default function (pi: ExtensionAPI) {
     await supervisor.turnEnd(ctx);
     return workspace.turnEnd(event, ctx);
   });
-  pi.on("tool_call", (event, ctx) => (kind === "task" ? task.toolCall(event, ctx) : undefined));
+  pi.on("tool_call", async (event, ctx) => (kind === "task" ? ((await task.refuseBeforePause()) ?? task.toolCall(event, ctx)) : undefined));
   pi.on("before_agent_start", (event, ctx) => (kind === "task" ? task.beforeAgentStart(event, ctx) : supervisor.beforeAgentStart(event, ctx)));
   pi.on("session_tree", (_event, ctx) => (kind === "task" ? task.sessionTree(ctx) : undefined));
   pi.on("input", (event, ctx) => {

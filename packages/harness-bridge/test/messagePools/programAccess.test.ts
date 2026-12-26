@@ -217,6 +217,22 @@ test("a post the store cannot write is unavailable and keeps its question open",
   expect(await pools.openQuestions(LEAD)).toEqual([asked] as never);
 });
 
+test("taking and confirming a post's messages are unavailable while the store cannot be written", async () => {
+  await pools.close();
+  const database = new Database(statePath);
+  for (const change of ["UPDATE", "DELETE"]) {
+    database.run(`CREATE TRIGGER refuse_${change} BEFORE ${change} ON messages BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+  }
+  database.close();
+  pools = await openPools();
+  const taken = await pools.post(message());
+  await pools.post(message({ to: GONE }));
+
+  const unavailable = { name: "EngineError", code: "unavailable" };
+  await expect(pools.confirm(LEAD, [taken.id])).rejects.toMatchObject(unavailable);
+  await expect(pools.pending(GONE)).rejects.toMatchObject(unavailable);
+});
+
 test("closed pools are unavailable", async () => {
   await pools.close();
 
