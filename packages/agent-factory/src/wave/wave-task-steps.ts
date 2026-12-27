@@ -5,8 +5,9 @@
  *   (`queueMessage`): it gets it at its start. The orchestrator of the wave is told what others said
  * - Each step throws the task's `refusal` (`task-views.ts`) for its action before it acts
  * - `cancelTask` stores its request (`requestCancel`), stops a live runner and records the state itself, without a pi-slot or
- *   the engine. A request whose caller died is completed by the task's runner as it ends and by each look of the wave's
- *   runner (`completeRequestedCancels`); a retry of the task ends it
+ *   the engine. A request whose caller died or was refused as `busy` is completed by the task's runner as it ends and by
+ *   each look of the wave's runner (`completeRequestedCancels`); a retry of the task ends it
+ * - The task's scouts are cancelled by whoever records the cancel, under the task lock and before the request ends
  * - A wave's pending task is dropped in its wave's log instead, and what waited for it waits for what it waited for (`cancelPendingWaveTask`)
  * - A done task of a merged wave has landed whatever its branch holds (`hasLandedWithWave`): removing it drops no work
  * - A task outside a wave never targets an open wave's central branch (invariant 13, `startLoneTask`)
@@ -158,7 +159,6 @@ export async function withTaskLock<T>(record: TaskRecord, check: (view: TaskView
  */
 export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
   await requestCancel(record.id);
-  await cancelScouts({ kind: "task", id: record.id });
   const deadline = Date.now() + CANCEL_LOCK_WAIT_MS;
   for (;;) {
     try {
@@ -195,9 +195,10 @@ async function withoutRunner(record: TaskRecord, act: () => Promise<void>): Prom
   }
 }
 
-/** Records the cancel and only then ends its request; the caller holds the task lock and no runner lives. */
+/** Records the cancel, ends the task's scouts and only then its request; the caller holds the task lock and no runner lives. */
 async function recordCancel(record: TaskRecord): Promise<void> {
   await cancelWithoutRunner(record);
+  await cancelScouts({ kind: "task", id: record.id });
   await endCancelRequest(record.id);
 }
 

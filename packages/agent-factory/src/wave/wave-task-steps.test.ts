@@ -1,7 +1,7 @@
 /**
  * The steps of a wave's task (`wave-task-steps.ts`): named by key or id, the order kept when it is cancelled pending, its
- * removal once its wave merged, what a cancel of a started task records without any runner, and what `tasks.message` leaves
- * in the pools and starts. Task runners are stood in for.
+ * removal once its wave merged, what a cancel of a started task records without any runner and when it ends the task's
+ * scouts, and what `tasks.message` leaves in the pools and starts. Task runners are stood in for.
  */
 import { afterEach, expect, mock, spyOn } from "bun:test";
 import { rmSync, writeFileSync } from "node:fs";
@@ -12,6 +12,7 @@ import { startMessageReactions, type MessageReactions } from "../actions/thread-
 import * as messageClient from "../agents/message-client.ts";
 import { openQuestions, pendingMessages, postMessage } from "../agents/message-client.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
+import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { State } from "../answers.ts";
 import * as lock from "../base/lock.ts";
 import { handLockFile, unlockFile } from "../base/lock.ts";
@@ -19,7 +20,7 @@ import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { caseTests, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, makeRepo, runnerHolding, stateEntry, stateOf, TASK_ENTRY, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask, writeSession } from "../task/core-test-kit.ts";
-import { isCancelRequested, requestCancel, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { isCancelRequested, lockTaskInPi, requestCancel, taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { deliverToCoderPost } from "./coder-delivery.ts";
 import { coderSeat } from "./coder-seat.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
@@ -196,6 +197,31 @@ test("a retried task is not cancelled by the earlier request", async () => {
   await callAction("tasks.retry", { id: record.id });
   await completeRequestedCancels([record.id], console.error);
   expect(await stateOf(record)).toBe("blocked");
+});
+
+/** A blocked task with a queued scout, its lock held by a user's Pi; `scoutState` reads the scout's state. */
+async function taskWithScoutHeldByPi(): Promise<{ record: TaskRecord; scoutState: () => Promise<string> }> {
+  const repo = makeRepo();
+  const record = await writeRestingTask(repo);
+  const caller = { kind: "task" as const, id: record.id };
+  const dir = scoutDir(caller, taskId(9));
+  await writeScoutDeclaration(dir, { id: taskId(9), caller, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
+  await lockTaskInPi(record.id);
+  return { record, scoutState: async () => (await readScout(dir)).fold.state };
+}
+
+test("a cancel refused as busy leaves the task's scouts running", async () => {
+  const { record, scoutState } = await taskWithScoutHeldByPi();
+  await expect(callAction("tasks.cancel", { id: record.id })).rejects.toMatchObject({ code: "busy" });
+  expect([await stateOf(record), await scoutState()]).toEqual(["blocked", "queued"]);
+});
+
+test("a remembered cancel, completed once the task is free, ends the task and its scouts", async () => {
+  const { record, scoutState } = await taskWithScoutHeldByPi();
+  await expect(callAction("tasks.cancel", { id: record.id })).rejects.toMatchObject({ code: "busy" });
+  await unlockFile(taskLockPath(record.id));
+  await completeRequestedCancels([record.id], console.error);
+  expect([await stateOf(record), await scoutState()]).toEqual(["cancelled", "cancelled"]);
 });
 
 /** What waits at `post`: each text with who the factory says wrote it. */
