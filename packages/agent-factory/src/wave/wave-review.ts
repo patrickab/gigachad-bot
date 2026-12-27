@@ -218,7 +218,7 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
       // Cut short: the step runs again (or the stage moved on, or the runner stops).
       if (fit === null) return null;
       const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
-      const event: Extract<NewWaveEvent, { kind: "review" }> = { kind: "review", round, commit: tip, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
+      const event: Extract<NewWaveEvent, { kind: "review" }> = { kind: "review", round, scope: "whole", commit: tip, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
       if (verdict === "failed") {
         const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
         return choice("blocked", "review_failed", why, [event]);

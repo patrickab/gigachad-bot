@@ -167,6 +167,27 @@ describe("review per task", () => {
     expect(taskCalls()[0]!.prompt).not.toContain("### Message 2");
   });
 
+  test("each review records how much of the change its diff held", async () => {
+    const repo = await eachWave(["a"]);
+    const worktree = branchFolder((await listTasks())[0]!);
+    const reviewRound = async (round: number, rejected: string[] = []) => {
+      standInReviewer(rejected);
+      setState("a", "reviewing", round);
+      expect(await reviewTaskA()).toBe(true);
+    };
+    await reviewRound(1, ["a"]);
+    commit(worktree, "fix.txt", "fixed\n", "fix: the finding");
+    await reviewRound(2);
+    commit(worktree, "more.txt", "more\n", "feat: more");
+    await reviewRound(3);
+    await reviewRound(4);
+    waveCommit(repo, "other.txt", "other\n", "feat: another task");
+    git(worktree, "merge", "--quiet", "--no-edit", BRANCH);
+    commit(worktree, "last.txt", "last\n", "feat: last");
+    await reviewRound(5);
+    expect((await taskReviews()).map((review) => review.scope)).toEqual(["whole", "since_rejection", "since_approval", "unchanged", "whole"]);
+  });
+
   test("a major finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
     installStandInRunners(["wave"]);
     runThreadCoder(await eachWave(["a"]));
