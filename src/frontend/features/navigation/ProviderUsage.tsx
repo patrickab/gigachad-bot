@@ -44,11 +44,11 @@ function AccountRow({ report, actions, nested, children }: { report: ProviderUsa
   const [open, setOpen] = useState(false)
   // The name's button stretches over the whole row, so that `actions` can be buttons of their own.
   return <div>
-    <div className="group/row relative rounded-md px-2 py-0.5 text-xs hover:bg-hover">
+    <div className="group/row relative rounded-md px-2 py-0.5 text-xs">
       <div className="flex items-center gap-1">
         <button
           onClick={() => setOpen((value) => !value)} aria-expanded={open}
-          className="min-w-0 truncate text-left text-ink-muted after:absolute after:inset-0 after:rounded-md"
+          className="min-w-0 truncate text-left text-ink-muted hover:text-ink after:absolute after:inset-0 after:rounded-md"
         >
           {report.provider}
         </button>

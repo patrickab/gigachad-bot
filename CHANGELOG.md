@@ -2,6 +2,12 @@
 
 # 2026-12-27
 
+## fix(usage): highlight only the provider name on hover
+
+*Interactive session*
+
+- Hovering a provider in the usage panel now highlights only its name, without a grey background
+
 ## feat: record what the machine and the agents were doing at every moment
 
 *Brainstorm plan perf-machine-samples*
