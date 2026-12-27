@@ -219,6 +219,14 @@ describe("waves", () => {
     });
   }
 
+  test("a wave whose runner recorded an interrupted task and rested on it stands still and is not interrupted", async () => {
+    const id = waveId(7, 14);
+    await waveWithRestingTask(id, makeRepo(), undefined, "running");
+    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null, standstill: "task_interrupted" });
+    const { view } = await lookWave(id);
+    expect([view.standstill?.cause, view.stuck, view.interrupted]).toEqual(["task_interrupted", true, false]);
+  });
+
   for (const { name, goal, isStuckAtOnce } of [
     { name: "with an orchestrator, once it was told", goal: "GOAL", isStuckAtOnce: false },
     { name: "without an orchestrator, at once", goal: undefined, isStuckAtOnce: true },
@@ -253,7 +261,9 @@ describe("waves", () => {
     expect((await lookWave(id)).view.standstill).not.toBeNull();
 
     await lockFile(join(dir, ORCHESTRATOR_TURN_LOCK), "a turn runs");
-    expect((await lookWave(id)).view.standstill).toBeNull();
+    const { view, standstillKeys } = await lookWave(id);
+    expect(view.standstill).toBeNull();
+    expect(standstillKeys).toEqual(["t"]);
   });
 
   test("a waiting wave names the wave and the plan it waits for, or the goal that has no wave", async () => {

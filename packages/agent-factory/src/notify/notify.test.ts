@@ -58,7 +58,11 @@ test("a standstill is one notice naming reason, waiting waves and action, which 
 });
 
 test("a standstill the orchestrator is still to be told of gives neither the wave's nor the task's notice", () => {
-  expect(pendingNotices([blockedOfWave], [standing({ stuck: false })])).toEqual([]);
+  const cases: { name: string; input: NoticeWave }[] = [
+    { name: "its turn is due", input: standing({ stuck: false }) },
+    { name: "a turn runs", input: { ...standing({ stuck: false, standstill: null }), standstillKeys: ["actions"] } },
+  ];
+  for (const { name, input } of cases) expect(pendingNotices([blockedOfWave], [input]), name).toEqual([]);
 });
 
 test("a wave without an orchestrator gives its standstill notice at once", () => {

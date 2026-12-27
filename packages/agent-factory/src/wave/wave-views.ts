@@ -4,6 +4,9 @@
  * - A look reads the records of its wave's started tasks alone: its cost does not grow with the tasks of other waves
  * - Every agent row comes from `agentRow`; an agent's sessions only from its caller's agent records (`agent-runs.ts`),
  *   every other field from the caller's state
+ * - While an orchestrator turn runs the view names no standstill; the look still names its tasks (`standstillKeys`), whose
+ *   notices the notifier holds back
+ * - A runner that records an interrupted task as the standstill rests on purpose: its wave is not interrupted
  * - A merged wave's map update (`wave-map-update.ts`) can outlive the landing: the wave shows as final and that scout as
  *   done, not as at work
  * - Imports nothing above wave/: the answers joining plans, the brainstorm and the tree live in `src/views/`
@@ -17,7 +20,7 @@ import { awaitsOrchestratorAnswer, openOrchestratorQuestion } from "./wave-quest
 import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
-import { openConflict, readyForReview, stackOf, standstillOf, startsTasks, unreachableKeys, waveTaskState, type TaskStates } from "./wave-tasks.ts";
+import { openConflict, readyForReview, stackOf, standstillOf, startsTasks, unreachableKeys, waveTaskState, type StandstillJudgement, type TaskStates } from "./wave-tasks.ts";
 import { lockHeld } from "../base/lock.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
@@ -120,9 +123,10 @@ export function waveNeedsAttention(look: { view: WaveView }): boolean {
  * reached its final stage. `orchestrator`: its session read once for the look, null before its first turn. `runs`: its
  * agents' runs and the unknown runs of tasks whose record is gone; `unknown`: the runs of unknown usage. `taskLooks`:
  * its started tasks' looks by key. `lastFacts`: the time of the last fact its records hold of each agent's run, by
- * handle (`waveLastFacts`); an agent without one is absent.
+ * handle (`waveLastFacts`); an agent without one is absent. `standstillKeys`: the tasks that hold a wave that stands
+ * still, also while an orchestrator turn runs; empty when it does not.
  */
-export type WaveLook = { view: WaveView; events: WaveEvent[]; orchestratorUsage: Usage | null; orchestrator: WaveOrchestrator | null; agents: AgentRow[]; runs: AgentRun[]; unknown: Unknown[]; began: string | null; ended: string | null; taskLooks: ReadonlyMap<string, TaskLook>; lastFacts: ReadonlyMap<string, string> };
+export type WaveLook = { view: WaveView; events: WaveEvent[]; orchestratorUsage: Usage | null; orchestrator: WaveOrchestrator | null; agents: AgentRow[]; runs: AgentRun[]; unknown: Unknown[]; began: string | null; ended: string | null; taskLooks: ReadonlyMap<string, TaskLook>; lastFacts: ReadonlyMap<string, string>; standstillKeys: string[] };
 
 /** What a row takes from its agent's sessions (or the records of their spending): `usage` its own calls, null: unknown. */
 type SessionPart = Pick<AgentRow, "usage" | "context" | "firstTurn" | "sessionIds">;
@@ -162,13 +166,17 @@ function conflictHoldDetail(fold: WaveFold, states: TaskStates): string | null {
   return isHeldBack ? `its other tasks start once ${conflict.key} resolved the conflict on ${conflict.files.join(", ")}` : null;
 }
 
-/** Why the wave stands still, with the waves that wait for it; null when it does not, and while a turn of its orchestrator runs. `waves`: every open one. */
-async function waveStandstill({ fold, events }: WaveFile, states: TaskStates, views: ReadonlyMap<string, TaskView>, orchestrator: WaveOrchestrator | null, waves: readonly WaveFile[]): Promise<Standstill | null> {
-  const isTurnRunning = orchestrator !== null && orchestrator.subject !== null;
-  const judgement = isTurnRunning ? null : standstillOf(fold, states, views, openOrchestratorQuestion(events) !== null);
+/** The wave's standstill with the waves that wait for it; null without a judgement. `waves`: every open one. */
+async function waveStandstill(fold: WaveFold, judgement: StandstillJudgement | null, waves: readonly WaveFile[]): Promise<Standstill | null> {
   if (judgement === null) return null;
   const waiting = await wavesLinkedTo(fold, waves);
   return { ...judgement, waiting: waiting.map(({ id, tag }) => ({ id, tag })) };
+}
+
+/** Whether the runner recorded the interrupted task of the standstill since `since` and rested on it, rather than dying with the task. */
+function isInterruptionRecorded(events: readonly WaveEvent[], since: string): boolean {
+  const inForce = events.findLast((event) => event.kind === "stage");
+  return inForce?.standstill === "task_interrupted" && inForce.at >= since;
 }
 
 /**
@@ -197,11 +205,13 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const stackedOn = full.started ? upstreamIds(upstreamsHolding("merge", upstreams)) : [];
   const waveRecords = await readAgentRecords({ kind: "wave", id });
   const orchestrator = await readWaveOrchestrator(full, file.events, waveRecords, views);
-  const standstill = await waveStandstill(file, states, views, orchestrator, waves);
+  const judgement = standstillOf(full, states, views, openOrchestratorQuestion(file.events) !== null);
+  const isTurnRunning = orchestrator !== null && orchestrator.subject !== null;
+  const standstill = await waveStandstill(full, isTurnRunning ? null : judgement, waves);
   const stuck = standstill !== null && !awaitsStandstillTurn(file.events, full.goal !== undefined, standstill);
   const isWaitingForAnswer = awaitsOrchestratorAnswer(full, file.events);
   // A crash that ended the wave's runner and a task's leaves work `waves.retry` takes up: no rest, although it stands still.
-  const isRestingStuck = stuck && standstill.cause !== "task_interrupted";
+  const isRestingStuck = stuck && (standstill.cause !== "task_interrupted" || isInterruptionRecorded(file.events, standstill.since));
   const interrupted = (!waveRests(fold.stage) && !held && !isRestingStuck && !isWaitingForAnswer) || (await queueStalled(full, upstreams, running));
   const tasks = fold.tasks.map((task) => {
     const state = waveTaskState(task, states);
@@ -242,7 +252,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const began = full.started ? (file.events.find((event) => event.kind === "start")?.at ?? full.createdAt) : null;
   const ended = waveFinal(full.stage) ? full.spent.since : null;
   const lastFacts = waveLastFacts(full, orchestrator, waveScoutReads, looks);
-  return { view, events: file.events, orchestratorUsage: orchestrator?.summary.ownUsage ?? null, orchestrator, agents, runs, unknown: unknownRuns(runs), began, ended, taskLooks: looks, lastFacts };
+  return { view, events: file.events, orchestratorUsage: orchestrator?.summary.ownUsage ?? null, orchestrator, agents, runs, unknown: unknownRuns(runs), began, ended, taskLooks: looks, lastFacts, standstillKeys: judgement?.tasks ?? [] };
 }
 
 /** The last fact of each agent's run: the orchestrator's last write, the reviewer's latest pass, each scout's end, each task's (`taskLastFacts`). */
