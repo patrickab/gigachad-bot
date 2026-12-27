@@ -12,8 +12,10 @@ import dynamic from "next/dynamic"
 import { Factory } from "lucide-react"
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
-import { PanelLauncher } from "@/features/editor/FilePanel"
+import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
 import { callFactory } from "@/lib/client"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
+import { useUserSetting } from "@/lib/settings/userSettings"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
 import { useAgentWindow } from "@/features/factory/panel/agentWindow"
 import type { PlanDiscussion } from "@/features/factory/panel/BrainstormDocument"
@@ -49,8 +51,11 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
   // Counts the owner's clicks: the panel reveals its tab on each, also when it mounts once the brainstorm exists
   const [factoryRequests, setFactoryRequests] = useState(0)
   const [openError, setOpenError] = useState<string | null>(null)
+  const [panelTab] = useUserSetting("factory_panel_tab")
+  const isPanelTabShown = usePanelTabShown(FACTORY_TAB_ID)
   // A thread without a brainstorm gets one first: the panel's brainstorm is where its factory work starts
   const openFactory = useCallback(async () => {
+    if (panelTab === "plans" && !isPanelTabShown) startInteraction("open_plans")
     try {
       // Before every id was read, or after a failed read, opening would re-point an existing brainstorm at the thread's folder
       if (!brainstorm && isRead) {
@@ -60,10 +65,11 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
       setOpenError(null)
     } catch (cause) {
       console.error("brainstorm.open failed", cause)
+      cancelInteraction("open_plans")
       setOpenError(`brainstorm.open failed: ${describeError(cause)}`)
     }
     setFactoryRequests((count) => count + 1)
-  }, [brainstorm, isRead, repo, origin, refresh])
+  }, [panelTab, isPanelTabShown, brainstorm, isRead, repo, origin, refresh])
 
   // Comments on a plan wait above this thread's composer; a question goes to a fork of it, which knows the plan's background
   const discussion = useMemo<PlanDiscussion>(() => ({

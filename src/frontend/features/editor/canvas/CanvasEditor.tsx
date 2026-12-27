@@ -3,7 +3,7 @@
 // - `CollaborativeCanvasEditor` binds it to a canvas's sync and is the one place that tells when edits are not stored
 "use client"
 
-import { useCallback, useMemo, useRef, type ComponentProps, type RefObject } from "react"
+import { useCallback, useEffect, useMemo, useRef, type ComponentProps, type RefObject } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { inkColor } from "@/lib/drawing"
@@ -20,6 +20,7 @@ import { useCanvasHistory } from "@/features/editor/canvas/useCanvasHistory"
 import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
 import { canvasEndpoint, type CanvasEndpoint } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { keyScopeOf, useKeyScope } from "@/contexts/KeyScope"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -83,6 +84,10 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const isPasteTarget = useCallback((target: EventTarget | null) => isPasteTargetOfCanvas(target, rootRef.current, keyScope), [keyScope])
   // gates the window/document key listeners below to the frontmost tab
   const active = useTabActive()
+  useEffect(() => {
+    // Without a key the mark would count for whatever file is being opened
+    if (docPath) interactionPainted("open_file", "shown", { key: docPath })
+  }, [docPath])
 
   const { scale, offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
   const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
@@ -317,6 +322,10 @@ type CollaborativeCanvasEditorProps = Omit<CanvasEditorProps, "doc" | "onChange"
 /** A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or a shared canvas. */
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps) {
   const { document, replace, status, retry } = useCollaborativeCanvas(endpoint)
+  const hasFailedToLoad = !document && status === "error"
+  useEffect(() => {
+    if (hasFailedToLoad) cancelInteraction("open_file")
+  }, [hasFailedToLoad])
 
   if (!document) {
     return status === "error"

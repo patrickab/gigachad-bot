@@ -9,6 +9,7 @@ import { cn, errorMessage } from "@/lib/utils"
 import { copyText } from "@/lib/copyText"
 import { retryImport } from "@/lib/retryImport"
 import { neovimSessionUrl } from "@/lib/client"
+import { interactionPainted } from "@/lib/perf"
 import { readClipboardForPaste, storeClipboardImage } from "./clipboardPaste"
 import { TERMINAL_FONT_SIZE, terminalTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
@@ -230,9 +231,19 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         pendingContentRef.current = null
         if (backgroundIsLight !== null) sendBackground(backgroundIsLight)
       }
+      // The end of the output so far, where a redraw's end marker split between two chunks starts
+      let outputTail = ""
+      // A redraw that reached its end shows the buffer, which is when an opened file counts as shown
+      const markRedraw = (chunk: Uint8Array) => {
+        const scanned = outputTail + BYTE_DECODER.decode(chunk)
+        outputTail = scanned.slice(1 - SYNC_END.length)
+        const key = readOptions().shownPath?.() ?? readDocument()?.path
+        if (scanned.includes(SYNC_END)) interactionPainted("open_file", "shown", { key })
+      }
       socket.onmessage = async (event: MessageEvent<ArrayBuffer | string>) => {
         if (typeof event.data !== "string") {
           const chunk = new Uint8Array(event.data)
+          markRedraw(chunk)
           if (!pendingResize) { xterm.write(chunk); return }
           pendingResize.held.push(chunk)
           const scanned = pendingResize.scanned + BYTE_DECODER.decode(chunk)

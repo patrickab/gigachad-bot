@@ -33,12 +33,15 @@ interface PlanGraphProps {
   changePlan: (planId: string, changes: PlanChanges) => Promise<void>
   /** What opens a node's existing details; null when it has none to open. */
   detailsOpenerOf: (node: WorkNode) => (() => void) | null
+  /** Called once the graph is there, after its code loaded. Keep it stable. */
+  onDrawn?: () => void
 }
 
 /** The plans of `shownPlanIds` with their waves and tasks. */
 export function PlanGraph({
-  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf,
+  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf, onDrawn,
 }: PlanGraphProps): ReactElement {
+  useEffect(() => onDrawn?.(), [onDrawn])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const detailsRef = useRef<HTMLDivElement>(null)
   const lastSelectedId = useRef<string | null>(null)

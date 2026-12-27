@@ -14,6 +14,7 @@
 
 import { createContext, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/settings/deviceSettings"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { PictureInPicture2, X, type LucideIcon } from "lucide-react"
@@ -196,7 +197,10 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     ownerRef.current = null
     setOwnerId(null)
   }, [])
-  const closeFile = useCallback(() => setFile(null), [])
+  const closeFile = useCallback(() => {
+    cancelInteraction("open_file")
+    setFile(null)
+  }, [])
   const showBuffer = useCallback((path: string) => setFile((shown) => shown && { ...shown, path }), [])
   const showTab = useCallback((tab: PanelTab) => setFront(tab === OWNER_TAB ? null : { tab, isHeld: pinnedTabs.some(({ id, isHeld }) => id === tab && isHeld) }), [pinnedTabs])
   const revealTab = useCallback((id: string, isHeld = false) => {
@@ -218,8 +222,13 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setLaunchers((list) => [...others(list), launcher].sort((first, second) => first.order - second.order))
     return () => setLaunchers(others)
   }, [])
+  // A ref, so that `openFile` keeps its identity across the files it opens
+  const filePathRef = useRef<string | null>(null)
+  useLayoutEffect(() => { filePathRef.current = file?.path ?? null }, [file])
   // Reopening the shown file claims nothing, so expand and show it here too
   const openFile = useCallback((path: string, line?: number) => {
+    // The file the panel already holds is not drawn again, so nothing would end its interaction
+    if (path !== filePathRef.current) startInteraction("open_file", { key: path })
     setFile((shown) => {
       const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)
       return { path, sessionKey: joinsSession ? shown.sessionKey : path }

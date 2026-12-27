@@ -3,10 +3,11 @@
 // - The chat is keyed by the project folder, else the file; its lead (`lib/workbenchLead`) names the project or the file
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { dirName } from "@/lib/paths"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { cn } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import type { AskProps } from "@/components/content/passages/Passages"
@@ -82,6 +83,8 @@ export interface WorkbenchProps extends WorkbenchChatProps {
   /** `:q` in Neovim. */
   onClose: () => void
   renderPane: (pane: WorkbenchPane) => ReactNode
+  /** The pane's content comes after the text, e.g. a built PDF: without Neovim in view the pane ends `open_file` itself. */
+  isPaneDrawnLater?: boolean
   /** Shown in the `workbenchStatus` top-bar slot after the view switch. */
   status?: ReactNode
   /** Controls in the top bar's `center` slot, given what they may do to Neovim. Only while Neovim is enabled. */
@@ -109,7 +112,7 @@ export interface WorkbenchProps extends WorkbenchChatProps {
  * - Until the item shows a chat of its own, its chat is the one the document was opened from (`originThread`), attached once the drawer opens or the document leaves the tab
  * - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
  */
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps) {
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(project?.folder ?? dirName(path))
   const snap = useWorkbenchSnap()
@@ -134,6 +137,14 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
     onNotice: (text) => report(EDITOR_NOTICE, text),
   })
   const { content, loadError } = editor
+
+  // A Neovim page in view marks itself once it has drawn
+  const isNeovimInView = neovim.enabled && view !== "render"
+  const isTextShown = content !== null && !isNeovimInView && !isPaneDrawnLater
+  useEffect(() => {
+    if (loadError) cancelInteraction("open_file")
+    else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
+  }, [loadError, isTextShown, path])
 
   const actions: WorkbenchEditorActions | null = neovim.enabled ? {
     reveal: (target, line, column, { focus = false } = {}) => {

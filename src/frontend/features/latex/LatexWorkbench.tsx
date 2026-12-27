@@ -8,6 +8,7 @@ import { useEffect, useEffectEvent } from "react"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { Workbench, type WorkbenchProps } from "@/features/workbench/Workbench"
 import { useWorkbenchNotice } from "@/features/workbench/useWorkbenchNotice"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { InsertIntoDocument } from "@/features/workbench/InsertIntoDocument"
 import { pdfFileNameOf, type TexProject } from "@/lib/domain/latex"
 import { AddSlide } from "./AddSlide"
@@ -60,6 +61,9 @@ export function LatexWorkbench({ texFolder, onTexFolder, ...props }: LatexWorkbe
   useEffect(() => {
     if (folder !== undefined && folder !== texFolder) rememberFolder(folder)
   }, [folder, texFolder])
+  useEffect(() => {
+    if (error) cancelInteraction("open_file")
+  }, [error])
 
   if (!project) {
     return <div className="pt-11">{error ? <LoadFailure message={error} onRetry={reload} /> : <LoadingPlaceholder />}</div>
@@ -86,6 +90,7 @@ function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: Pr
     <Workbench
       {...props}
       project={{ folder: project.folder, root: project.root }}
+      isPaneDrawnLater
       notices={notices}
       renderPane={({ layout, editor, saveUnsaved, showPassage, comments }) => project.root === null && project.candidates.length > 0 ? (
         <LatexRootPicker folder={project.folder} candidates={project.candidates} onChoose={choose} />
@@ -98,6 +103,7 @@ function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: Pr
           pageBox={layout}
           onPageDoubleClick={editor === null ? undefined : (page, x, y, word) => inverseSearch.reveal(page, x, y, word, (path, line, column) => editor.reveal(path, line, column, { focus: true }))}
           reveal={forwardSearch.target}
+          onDrawn={() => interactionPainted("open_file", "shown", { key: props.path })}
           slideGap={theme === null || editor === null ? undefined : {
             marked: slideGap.marked,
             onChoose: (page) => slideGap.choose(page, (path, line) => editor.reveal(path, line)),
