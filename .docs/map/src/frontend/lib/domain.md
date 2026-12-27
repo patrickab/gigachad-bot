@@ -248,7 +248,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:150-152` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×8 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:17` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
-| [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:533-537` |
+| [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:553-557` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:8` |
 | [`AgentIssue`](domain/threads.ts.md#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:100` |
 | [`ArchitectureElement`](domain/architecture.ts.md#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:11-20` |
@@ -284,7 +284,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`LatexTemplates`](domain/latex.ts.md#interface-LatexTemplates) | type | ×2 | ×4 | The template set of a LaTeX root: `theme` is null when the root is not a presentation, then `primitives` is empty. | `src/frontend/lib/domain/latex.ts:45` |
 | [`MEMORY_TOOL_NAMES`](domain/memoryTool.ts.md#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 | The memory tools' names; the backend expands the chat's `memory` toggle into these. | `src/frontend/lib/domain/memoryTool.ts:7` |
 | [`Model`](domain/threads.ts.md#interface-Model) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:59` |
-| [`NestedCallState`](domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:507` |
+| [`NestedCallState`](domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:527` |
 | [`NestedCanvasAttachment`](domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:44-48` |
 | [`NoticeLevel`](domain/threads.ts.md#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
 | [`PREVIEW_UI_PART_TOOL`](domain/threads.ts.md#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:390` |
@@ -312,22 +312,23 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`bendPoint`](domain/edgeBend.ts.md#interface-bendPoint) | re-export | ×2 | ×2 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`buildHistoryFile`](domain/historyFile.ts.md#interface-buildHistoryFile) | function | ×2 | ×2 | Inverse of `parseHistoryFile`. | `src/frontend/lib/domain/historyFile.ts:11-13` |
 | [`cameraToOffset`](domain/viewport.ts.md#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
-| [`codemodeScriptOf`](domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:502-505` |
+| [`codemodeScriptOf`](domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:522-525` |
 | [`defaultArchitectureEntry`](domain/architecturePaths.ts.md#interface-defaultArchitectureEntry) | constant | ×2 | ×3 | The entry a window opens without a file: the first system, else the first entry that has a view. | `src/frontend/lib/domain/architecturePaths.ts:12-13` |
 | [`factoryNoticesLabel`](domain/factoryNotices.ts.md#interface-factoryNoticesLabel) | function | ×2 | ×2 | The one line of `notices` closed: a single one's title, else their number and the newest that needs attention, or the… | `src/frontend/lib/domain/factoryNotices.ts:137-140` |
 | [`factoryNoticesOf`](domain/factoryNotices.ts.md#interface-factoryNoticesOf) | function | ×2 | ×3 | The notices of an injection by the factory's tool server; null for any other injection. | `src/frontend/lib/domain/factoryNotices.ts:126-129` |
 | [`filePreviewOf`](domain/threads.ts.md#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:404-408` |
 | [`firstNamedModel`](domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:328-330` |
 | [`hasWaveSummary`](domain/factoryNotices.ts.md#interface-hasWaveSummary) | function | ×2 | ×3 | Whether the notice's body is a merged wave's summary, written for the user. | `src/frontend/lib/domain/factoryNotices.ts:132-134` |
-| [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. | `src/frontend/lib/domain/threads.ts:494-496` |
+| [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows: an ended process's name and how it ended, a message's sender, any other… | `src/frontend/lib/domain/threads.ts:513-516` |
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:26` |
 | [`isModelSetByPlace`](domain/threads.ts.md#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:121-123` |
-| [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:516-520` |
-| [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:510-513` |
+| [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:536-540` |
+| [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:530-533` |
 | [`newestWidgets`](domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:451-454` |
 | [`offsetToCamera`](domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×3 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
 | [`plotTitleOf`](domain/threads.ts.md#interface-plotTitleOf) | function | ×2 | ×2 | The name of the plot a part's content shows, null for any other content; the figure is read apart (`fetchThreadPlot`). | `src/frontend/lib/domain/threads.ts:394-396` |
 | [`polylineMidpoint`](domain/edgeRouting.ts.md#interface-polylineMidpoint) | function | ×2 | ×2 | The point halfway along a polyline. | `src/frontend/lib/domain/edgeRouting.ts:302-314` |
+| [`poolMessageOf`](domain/threads.ts.md#interface-poolMessageOf) | function | ×2 | ×2 | A message of another agent as people read it: who sent it, and its Markdown without the heading of ids; null for any… | `src/frontend/lib/domain/threads.ts:498-510` |
 | [`shellRunOf`](domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:376-386` |
 | [`shownFiles`](domain/threads.ts.md#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:457-460` |
 | [`threadAgentName`](domain/threads.ts.md#interface-threadAgentName) | function | ×2 | ×2 | The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an… | `src/frontend/lib/domain/threads.ts:115-118` |
@@ -343,7 +344,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`BrainstormQuestion`](domain/brainstorm.ts.md#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:58` |
 | [`BranchChild`](domain/histories.ts.md#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:13` |
 | [`CANVAS_ASPECT`](domain/canvasDocument.ts.md#interface-CANVAS_ASPECT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:11` |
-| [`CODEMODE_TOOL`](domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:499` |
+| [`CODEMODE_TOOL`](domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:519` |
 | [`COLLECTION_KIND`](domain/canvasDocument.ts.md#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:103-108` |
 | [`CORNER_RADIUS`](domain/edgeRouting.ts.md#interface-CORNER_RADIUS) | constant | ×1 | ×1 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:329` |
 | [`CanvasSnapshot`](domain/canvasDocument.ts.md#interface-CanvasSnapshot) | interface | ×1 | ×2 | A canonical materialized canvas: every entity carries a stable `id`. | `src/frontend/lib/domain/canvasDocument.ts:126-129` |
@@ -429,7 +430,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`arrowHeadPath`](domain/edgeRouting.ts.md#interface-arrowHeadPath) | function | ×1 | ×1 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:317-324` |
 | [`bendThrough`](domain/edgeBend.ts.md#interface-bendThrough) | constant | ×1 | ×3 | The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`. | `src/frontend/lib/domain/edgeBend.ts:30` |
 | [`bendThrough`](domain/edgeBend.ts.md#interface-bendThrough) | re-export | ×1 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
-| [`branchSyncTitle`](domain/threads.ts.md#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on a `factory-sync` message, whose wording agent-factory owns (`syncMessage`, `conflictText`). | `src/frontend/lib/domain/threads.ts:523-530` |
+| [`branchSyncTitle`](domain/threads.ts.md#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on a `factory-sync` message, whose wording agent-factory owns (`syncMessage`, `conflictText`). | `src/frontend/lib/domain/threads.ts:543-550` |
 | [`browserTimezone`](domain/schedules.ts.md#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:43` |
 | [`choiceOnServedHarness`](domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:350-357` |
 | [`dayAndTime`](domain/schedules.ts.md#interface-dayAndTime) | function | ×1 | ×4 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:93-103` |
@@ -1413,7 +1414,7 @@ export function pairMessages(messages: Message[]): Pair[]
 
 Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
-**`piCustomText`** · `src/frontend/lib/domain/threads.ts:533-537` · function · ×3 files · ×3 uses
+**`piCustomText`** · `src/frontend/lib/domain/threads.ts:553-557` · function · ×3 files · ×3 uses
 
 ```ts
 export function piCustomText(content: unknown): string
@@ -1675,7 +1676,7 @@ The memory tools' names; the backend expands the chat's `memory` toggle into the
 export type Model
 ```
 
-**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:507` · type · ×2 files · ×3 uses
+**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:527` · type · ×2 files · ×3 uses
 
 ```ts
 export type NestedCallState
@@ -1865,7 +1866,7 @@ export function cameraToOffset(camera: InfiniteViewportCamera, viewport: Viewpor
 
 Screen offset of the world origin for a camera centered on `centerX/centerY`.
 
-**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:502-505` · function · ×2 files · ×2 uses
+**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:522-525` · function · ×2 files · ×2 uses
 
 ```ts
 export function codemodeScriptOf(toolName: string, args: unknown): string | null
@@ -1919,13 +1920,13 @@ export function hasWaveSummary(notice: FactoryNotice): boolean
 
 Whether the notice's body is a merged wave's summary, written for the user.
 
-**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:494-496` · function · ×2 files · ×2 uses
+**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:513-516` · function · ×2 files · ×2 uses
 
 ```ts
 export function injectedContextLabel(item: InjectedContextItem): string
 ```
 
-The one line an injected context shows: an ended process's name and how it ended, any other injection's summary.
+The one line an injected context shows: an ended process's name and how it ended, a message's sender, any other injection's summary.
 
 **`isFolderNode`** · `src/frontend/lib/domain/files.ts:26` · constant · ×2 files · ×7 uses
 
@@ -1943,7 +1944,7 @@ export function isModelSetByPlace({ modelPlace }: ThreadDefaults): boolean
 
 Whether the model is set by a place the user's most recently used model does not override: project, agent or thread.
 
-**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:516-520` · function · ×2 files · ×2 uses
+**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:536-540` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number>
@@ -1951,7 +1952,7 @@ export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, 
 
 Each nested call's depth below the row's own call: 0 for a call the row's tool made itself.
 
-**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:510-513` · function · ×2 files · ×2 uses
+**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:530-533` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallState(call: NestedToolCall): NestedCallState
@@ -1990,6 +1991,14 @@ export function polylineMidpoint(points: readonly Point[]): Point
 ```
 
 The point halfway along a polyline.
+
+**`poolMessageOf`** · `src/frontend/lib/domain/threads.ts:498-510` · function · ×2 files · ×2 uses
+
+```ts
+export function poolMessageOf(item: InjectedContextItem): { label: string; markdown: string } | null
+```
+
+A message of another agent as people read it: who sent it, and its Markdown without the heading of ids; null for any other injection.
 
 **`shellRunOf`** · `src/frontend/lib/domain/threads.ts:376-386` · function · ×2 files · ×2 uses
 
@@ -2099,7 +2108,7 @@ export type BranchChild
 export const CANVAS_ASPECT
 ```
 
-**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:499` · constant · ×1 files · ×2 uses
+**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:519` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CODEMODE_TOOL
@@ -2735,7 +2744,7 @@ The bend that makes a connection pass `point`'s projection onto the normal: the 
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-bendThrough)
 
-**`branchSyncTitle`** · `src/frontend/lib/domain/threads.ts:523-530` · function · ×1 files · ×1 uses
+**`branchSyncTitle`** · `src/frontend/lib/domain/threads.ts:543-550` · function · ×1 files · ×1 uses
 
 ```ts
 export function branchSyncTitle(text: string): string

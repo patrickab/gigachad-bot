@@ -490,9 +490,29 @@ function processEnding(item: InjectedContextItem): string {
   return `failed, exit code ${exit}`
 }
 
-/** The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. */
+// The first paragraph `heading` of harness-bridge's `messagePools/agentText.ts` writes
+const POOL_MESSAGE_HEADING = /^(Message|Question|Answer) \S+ (?:to your question \S+ )?from (.+) in pool "[^"\n]*":\n\n/
+const RETURNED_MESSAGE_HEADING = /^Returned \S+: your message \S+ never reached (.+) in pool "[^"\n]*"\. Its text:\n\n/
+
+/** A message of another agent as people read it: who sent it, and its Markdown without the heading of ids; null for any other injection. */
+export function poolMessageOf(item: InjectedContextItem): { label: string; markdown: string } | null {
+  if (item.source.kind !== "toolServer") return null
+  const withoutAddress = (member: string) => member.replace(/ \([^()\s]+\)$/, "")
+  const received = POOL_MESSAGE_HEADING.exec(item.text)
+  if (received) {
+    const [heading, kind, sender] = received
+    return { label: `${kind} from ${withoutAddress(sender)}`, markdown: item.text.slice(heading.length) }
+  }
+  const returned = RETURNED_MESSAGE_HEADING.exec(item.text)
+  if (!returned) return null
+  const [heading, recipient] = returned
+  return { label: `Message never reached ${withoutAddress(recipient)}`, markdown: item.text.slice(heading.length) }
+}
+
+/** The one line an injected context shows: an ended process's name and how it ended, a message's sender, any other injection's summary. */
 export function injectedContextLabel(item: InjectedContextItem): string {
-  return item.source.kind === "process" ? `${item.source.name} · ${processEnding(item)}` : item.summary
+  if (item.source.kind === "process") return `${item.source.name} · ${processEnding(item)}`
+  return poolMessageOf(item)?.label ?? item.summary
 }
 
 /** The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. */
