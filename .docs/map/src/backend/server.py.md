@@ -9,7 +9,7 @@ Consumes:
 - Backend settings, above all the allowed browser origins and whether this backend runs in production, development or a preview
 - The checks for unknown hosts and untrusted origins in `src/backend/websocket_origin.py`
 - PostgreSQL, the engine and the Jupyter and plugin services
-- The recording middleware, event loop watch and compaction job of `src/backend/request_records.py`, and the machine sampling job of `src/backend/machine_samples.py`
+- The recording middleware, event loop watch, compaction job and factory figures export job of `src/backend/request_records.py`, and the machine sampling job of `src/backend/machine_samples.py`
 
 Provides:
 - The FastAPI app with every router, `/healthz`, and the static web app mounted last
@@ -21,7 +21,7 @@ Invariants:
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The transfer, host and origin middlewares stay inside CORS; the recording middleware is added last, so it is the outermost
 - The UI mount stays after every router, since it takes every path left
-- A preview's backend starts no preview cleanup, app slot upkeep, spare threads, plan starts, usage refresh, performance compaction, machine sampling or exchange with other hosts, and fires no due scheduled task
+- A preview's backend starts no preview cleanup, app slot upkeep, spare threads, plan starts, usage refresh, performance compaction, factory figures export, machine sampling or exchange with other hosts, and fires no due scheduled task
 - The malloc limits are set before the worker's threads start
 - Performance recording starts before any child process: its start takes its variable out of the environment children inherit
 

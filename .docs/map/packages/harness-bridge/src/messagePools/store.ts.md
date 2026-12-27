@@ -2,6 +2,24 @@
 
 The message store of the message pools: one SQLite file with one inbox per address, in the order stored.
 
+Consumes:
+- `bun:sqlite`
+
+Provides:
+- Durable, idempotent writes of messages and their outcomes
+
+Invariants:
+- Every write is one transaction and durable when it returns, a power loss included
+- The file stays locked while the store is open, so one store per file exists across all processes
+- A file that cannot be read as a store of this format is refused and left as it is
+
+State:
+- The SQLite file, the only record of what is undelivered
+
+Facts:
+- `bun:sqlite` is imported at opening because programs that do not run on Bun load the package entry
+- An answer closes its question in the same transaction as it is stored
+
 ## Directory
 
 - [`packages/harness-bridge/src/messagePools/`](../messagePools.md)
