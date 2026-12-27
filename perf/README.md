@@ -70,6 +70,11 @@ One folder for all instances of the machine: `$GIGACHAD_PERF_DIR`, else `${XDG_S
 - `uv run python -m perf.compact` turns days that ended at least 10 minutes ago into Parquet. The backend runs it at start and hourly. It takes no options: also `--help` runs it
 - Raw files that arrive for a day whose records are already removed stay in `raw/`, named by every run in the backend's log
 
+## Reports over time
+
+- `perf/reports/` holds what the scheduled performance rounds measured and changed, `perf/reports/factory/` the same for the agent factory's cost and run time
+- Per round, under one timestamp (local time in the file name, the title also names UTC, which the records use): `-analysis.md` (key waits against the last round, regressions, findings) and `-optimization.md` (before and after per change, what was rejected and why). Read the latest pair before you measure or optimize: compare only figures of the same machine and kind of instance
+
 ## Find a bottleneck
 
 Run from a checkout or release. All days are UTC.
