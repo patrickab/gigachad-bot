@@ -2,6 +2,13 @@
 
 # 2026-12-27
 
+## fix(ui): align the usage panel and drop the made-up 5h line
+
+*Interactive session*
+
+- Plans without a 5-hour limit no longer show an empty `5h 0%` line
+- The account list in the usage panel is slightly indented, smaller and more evenly spaced
+
 ## feat(ui): find bar searches the area last clicked
 
 *Interactive session*

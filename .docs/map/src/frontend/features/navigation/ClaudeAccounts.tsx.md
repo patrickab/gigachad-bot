@@ -24,7 +24,7 @@ The Claude subscriptions of the usage section: a list of which one Pi uses (and 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaudeAccounts`](#interface-ClaudeAccounts) | function | ×1 | ×1 | The accounts below Anthropic's row, a level deeper than its limits. | `src/frontend/features/navigation/ClaudeAccounts.tsx:95-140` |
+| [`ClaudeAccounts`](#interface-ClaudeAccounts) | function | ×1 | ×1 | The accounts below Anthropic's name, on one left edge with it and the limits. | `src/frontend/features/navigation/ClaudeAccounts.tsx:95-140` |
 | [`ClaudeResets`](#interface-ClaudeResets) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:80-87` |
 | [`ResetOutcome`](#interface-ResetOutcome) | type | ×1 | ×1 | What a redemption came to, or why it failed: shown by the parent, which outlives the grant and the expanded row. | `src/frontend/features/navigation/ClaudeAccounts.tsx:31` |
 
@@ -36,7 +36,7 @@ The Claude subscriptions of the usage section: a list of which one Pi uses (and 
 export function ClaudeAccounts()
 ```
 
-The accounts below Anthropic's row, a level deeper than its limits.
+The accounts below Anthropic's name, on one left edge with it and the limits.
 
 <a id="interface-ClaudeResets"></a>
 
