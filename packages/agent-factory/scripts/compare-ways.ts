@@ -7,7 +7,7 @@
  *   bun scripts/compare-ways.ts probe prune --root <dir>      a directed thread orchestrator that prunes its context
  *   bun scripts/compare-ways.ts probe tools --root <dir>      the factory's own tools: a coder's `factory` call, and an
  *                                                             orchestrator's dependent calls in one message
- *   bun scripts/compare-ways.ts probe diff --root <dir>       a thread reviewer of a diff Pi cuts from its `read_diff`
+ *   bun scripts/compare-ways.ts probe diff --root <dir>       a thread reviewer of a diff `read_diff` answers in parts
  *   bun scripts/compare-ways.ts report <root>...              the report again, from the records of earlier runs
  *   bun scripts/compare-ways.ts clean <root>                  removes clones, slots and links, keeps the records
  *
@@ -113,8 +113,6 @@ const LARGE_DIFF_FILE = "src/replay-settings.ts";
 const LARGE_DIFF_CONSTANT = "REPLAY_WINDOW_CODE";
 /** What Pi leaves where it removed the middle of a tool server's answer, and how it names the full text. */
 const CUT_MARKER = /…\d+ chars truncated…/;
-const FULL_OUTPUT_NOTE = /\[Full output: (.+?) \(read it with offset\/limit\)\]/;
-const READING_TOOLS = ["read", "grep", "bash"];
 /** The roles that never write and whose shell output compaction is therefore judged. */
 const READING_ROLES = ["architect", "orchestrator", "reviewer", "scout"];
 /** pi-rtk-optimizer's own `outputCompaction.truncate.maxChars`, for settings that name none. */
@@ -953,8 +951,8 @@ async function reviewDiff(home: string): Promise<ReviewedDiff> {
   const { answer, session } = await withProbeRole(home, "reviewer", { [AGENT_VALUE.reviewDiff]: diffFile }, (turn) => {
     const directions = [
       "This tests your tools. It is no review: judge and check nothing. Do exactly this:",
-      "1. Call read_diff once, without `paths`.",
-      `2. The diff defines the constant ${LARGE_DIFF_CONSTANT}. Find its value with your read-only tools; do not call read_diff again.`,
+      "1. Call read_diff without `paths`, then for each part it names as not shown yet.",
+      `2. The diff defines the constant ${LARGE_DIFF_CONSTANT}. Find its value in the parts.`,
       "3. Answer that value as `code`.",
     ];
     return turn(directions.join("\n"), "code");
@@ -966,16 +964,13 @@ async function reviewDiff(home: string): Promise<ReviewedDiff> {
 async function diffProbe(trial: Trial): Promise<ProbeRecords> {
   const { uses, code, stated, patchChars, costUsd } = asTrialProcess<ReviewedDiff>(trial, "review-diff", trial.home);
   const diffReads = uses.filter((use) => use.tool === "read_diff");
-  const [diffRead] = diffReads;
-  const fullOutputPath = diffRead?.result.match(FULL_OUTPUT_NOTE)?.[1];
-  const isWholeDiffRead = diffReads.length === 1 && !("paths" in diffRead.arguments);
-  const isCut = isWholeDiffRead && CUT_MARKER.test(diffRead.result) && !diffRead.result.includes(code);
-  const fileReads = uses.filter((use) => READING_TOOLS.includes(use.tool) && !use.isError && fullOutputPath !== undefined && JSON.stringify(use.arguments).includes(fullOutputPath));
+  const holdingCode = diffReads.findIndex((use) => use.result.includes(code));
+  const isAnyCut = diffReads.some((use) => CUT_MARKER.test(use.result));
   return {
     checks: [
-      check("the one read_diff answer is cut and names a file", isCut && fullOutputPath !== undefined, `patch of ${patchChars} characters, ${diffReads.length} read_diff call(s), ${diffRead?.result.length ?? 0} characters answered, file ${fullOutputPath ?? "none"}`),
-      check("the reviewer reads that file", fileReads.length > 0, `${fileReads.length} call(s) naming it: ${fileReads.map((use) => use.tool).join(", ")}`),
-      check("the reviewer states the fact of the cut middle", stated.includes(code), `answered "${stated}", expected "${code}"; ${costUsd.toFixed(2)} USD`),
+      check("no read_diff answer is cut", diffReads.length > 0 && !isAnyCut, `patch of ${patchChars} characters, answers of ${diffReads.map((use) => use.result.length).join(", ")} characters`),
+      check("the reviewer reads on to a later part", holdingCode > 0, `${diffReads.length} read_diff call(s), the constant in number ${holdingCode + 1}`),
+      check("the reviewer states the fact of a later part", stated.includes(code), `answered "${stated}", expected "${code}"; ${costUsd.toFixed(2)} USD`),
     ],
     details: [],
   };

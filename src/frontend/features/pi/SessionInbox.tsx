@@ -7,14 +7,14 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { SessionCard } from "@/components/ui/SessionCard"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
-import { useSupervisedWork } from "@/features/threads/useSupervisedWork"
+import { heldSupervisedWork, useSupervisedWork } from "@/features/threads/useSupervisedWork"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
-import { useUnmergedThreads, useWatchedThreadWorkspace, useWorkspaceJobs } from "@/features/threads/threadWorkspace"
+import { useUnmergedThreads, useWatchedThreadWorkspace, useWorkspaceJobs, workspaceJob } from "@/features/threads/threadWorkspace"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, IDLE_SESSION_STATUS, renameSessionRow, type SessionRow, type SessionStatus } from "@/lib/client"
+import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowList, sessionStatus, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import { shortPath } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { PiStatusDot } from "./usePiSidebar"
@@ -32,6 +32,37 @@ function inboxGroup({ waiting, failed, running, workspaceJob, factoryWork }: Ses
   if (failed) return "Needs you"
   if (factoryWork) return "Running"
   return pinned ? "Pinned" : "Recent"
+}
+
+function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, factoryWork }: SessionStatus, isUnmerged: boolean, now: number): boolean {
+  return row.pinned || waiting || unread || running || workspaceJob !== undefined || factoryWork !== undefined || isUnmerged || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+}
+
+const ORDER_READ_MS = 5_000
+
+/**
+ * The inbox's rows in the order the sidebar lists them, for keys that step through it.
+ * Computed when asked from what is already held, so nothing polls for it; only a list never read yet is read once.
+ */
+export async function inboxOrder(): Promise<SessionRow[]> {
+  const list = sessionRowList({})
+  const signal = AbortSignal.timeout(ORDER_READ_MS)
+  const [listed, unmergedIds] = await Promise.all([
+    list.get() ?? list.load(signal).catch(() => []),
+    unmergedThreadsResource.get() ?? unmergedThreadsResource.load(signal).catch(() => []),
+  ])
+  const unmerged = new Set(unmergedIds)
+  const marks = currentReadMarks()
+  const factoryWorkOf = heldSupervisedWork()
+  const now = Date.now()
+  const groups = new Map<InboxGroup, SessionRow[]>(INBOX_GROUPS.map((group) => [group, []]))
+  for (const row of listed) {
+    if (row.thread.archived) continue
+    const workspace = threadWorkspaceResource(row.key).get()?.workspace
+    const status = { ...sessionStatus(row, marks[row.key]), workspaceJob: (workspace && workspaceJob(workspace)) ?? undefined, factoryWork: factoryWorkOf(row) }
+    if (isInboxDue(row, status, unmerged.has(row.key), now)) groups.get(inboxGroup(status, row.pinned))?.push(row)
+  }
+  return [...groups.values()].flat()
 }
 
 /** Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work or unmerged work, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
@@ -54,10 +85,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
   const [renaming, setRenaming] = useState<{ key: string; group: InboxGroup } | null>(null)
   const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row), row.pinned)
-  const isDue = (row: SessionRow) => {
-    const { waiting, unread, running, workspaceJob, factoryWork } = statusOf(row)
-    return renaming?.key === row.key || row.pinned || waiting || unread || running || workspaceJob !== undefined || factoryWork !== undefined || unmerged.has(row.key) || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
-  }
+  const isDue = (row: SessionRow) => renaming?.key === row.key || isInboxDue(row, statusOf(row), unmerged.has(row.key), now)
   const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
   const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))

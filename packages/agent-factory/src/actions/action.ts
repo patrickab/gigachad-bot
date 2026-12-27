@@ -137,6 +137,8 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   all: "true: the whole history, not only what is unfinished or ended recently",
   brief: "waves.list: true names only the session's brainstorm, without its content; workspaces.review: text for the reviewer, what the user wanted and which choices were deliberate",
   wait: "true: answer once the scout ended, after 15 minutes at the latest; default: answer at once",
+  part: "tasks.get: read this part of the task instead of its summary; tasks.diff: the number of the patch's part",
+  key: "A task's key in its wave",
   about: "help: the action to explain, default every action; decisions.record: the wave, task or brainstorm record id the decision belongs to",
 };
 

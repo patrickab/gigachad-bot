@@ -8,9 +8,12 @@ import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { addComment, clearComments } from "@/components/content/passages/commentStore"
 import { clearChips, stageChip } from "@/features/conversation/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
+import { TabContext, type Tab } from "@/contexts/TabContext"
+import { inboxOrder } from "../SessionInbox"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit, type PiSubmitResult } from "../PiComposer"
 import type { ExtensionDialog, PiCommand } from "../types"
 
+vi.mock("../SessionInbox", () => ({ inboxOrder: vi.fn(async () => []) }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -105,6 +108,75 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "followUp" })))
     send("and this")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "and this" }, mode: "steer" })))
+  })
+
+  it("steps through the inbox with Ctrl+Enter and Alt+Enter on an empty composer only, and stops at its end", async () => {
+    const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Awaited<ReturnType<typeof inboxOrder>>[number]
+    vi.mocked(inboxOrder).mockResolvedValue([row("before"), row("front"), row("after")])
+    const opened = vi.fn()
+    const onSubmit = vi.fn(async () => true as const)
+    const piItem = (threadId: string) => ({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } })
+    const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: ExtensionDialog; item?: object } = {}) => {
+      const tab = { id: "tab", workspaceItem: item } as Tab
+      return <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: (item) => opened(item?.pi?.threadId), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+        <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} editorText={null} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
+      </TabContext.Provider>
+    }
+    const { rerender } = render(inTab("front"))
+    const press = (keys: { ctrlKey?: boolean; altKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })
+    await press({ ctrlKey: true })
+    expect(opened).toHaveBeenLastCalledWith("after")
+    await press({ altKey: true })
+    expect(opened).toHaveBeenLastCalledWith("before")
+    rerender(inTab("after"))
+    await press({ ctrlKey: true })
+    expect(opened).toHaveBeenCalledTimes(2)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    // A key held down
+    rerender(inTab("front"))
+    await act(async () => { fireEvent.keyDown(composerEditor(), { key: "Enter", ctrlKey: true, repeat: true }) })
+    expect(opened).toHaveBeenCalledTimes(2)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    // The chat docked at a document, and a dialog of the agent, keep the tab
+    for (const kept of [inTab("front", { item: { kind: "workbench", path: "/git/proj/a.md", projectSlug: null } }), inTab("front", { dialog: { id: "d", method: "confirm", title: "Go on?" } as ExtensionDialog })]) {
+      rerender(kept)
+      await press({ ctrlKey: true })
+      await press({ altKey: true })
+      expect(opened).toHaveBeenCalledTimes(2)
+    }
+
+    rerender(inTab("after"))
+    typeInto(composerEditor(), "hello")
+    await press({ ctrlKey: true })
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+    expect(opened).toHaveBeenCalledTimes(2)
+  })
+
+  it("stays in the session while an upload runs, also one started while the inbox was read", async () => {
+    const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Awaited<ReturnType<typeof inboxOrder>>[number]
+    const rows = [row("front"), row("after")]
+    const opened = vi.fn()
+    const tab = { id: "tab", workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } } } as Tab
+    render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: opened, setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} editorText={null} insertion={null} onInserted={vi.fn()} onSubmit={vi.fn()} onAbort={async () => []} onAnswerDialog={vi.fn()} />
+    </TabContext.Provider>)
+    const press = (keys: { ctrlKey?: boolean; altKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })
+
+    let answerInbox = (_rows: typeof rows) => {}
+    vi.mocked(inboxOrder).mockReturnValueOnce(new Promise((resolve) => { answerInbox = resolve }))
+    await press({ ctrlKey: true })
+    vi.mocked(pastePiVideo).mockReturnValueOnce(new Promise(() => {}))
+    const clip = new File(["v"], "clip.mp4", { type: "video/mp4" })
+    await act(async () => { fireEvent.paste(composerEditor(), { clipboardData: { files: [clip], items: [], getData: () => "" } }) })
+    await act(async () => answerInbox(rows))
+    expect(opened).not.toHaveBeenCalled()
+
+    vi.mocked(inboxOrder).mockResolvedValue(rows)
+    await press({ ctrlKey: true })
+    await press({ altKey: true })
+    expect(opened).not.toHaveBeenCalled()
   })
 
   it("aborts with Esc while running and takes the queued messages back into the draft", async () => {

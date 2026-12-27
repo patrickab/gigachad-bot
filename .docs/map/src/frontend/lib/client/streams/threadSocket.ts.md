@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/streams/threadSocket.ts`
 
-The page's one WebSocket for agent threads, carrying live events of every open thread and list changes.
+The page's one WebSocket for agent threads, carrying live events of every open thread and change signals.
 
 All watched threads share one connection. A thread is read only once the backend answers its subscribe with `subscribed`, so no event falls between the read and the stream. Each thread resumes from its own last event after a drop, so it reloads its transcript only when it has no cursor yet or the server refuses the cursor.
 
@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - Per thread its events, change signals, errors and connection state
 - On `subscribed` with `resumed: false` the reload request; with `resumed: true` the signals to read summary, UI parts and tool status lines again
-- For observers the signals that thread lists or secret requests changed and that a thread's subscription stands
+- For observers the signals that thread lists, secret requests, decision asks or decided entries changed, that a thread's subscription stands and that the socket opened
 - Whether the socket is open now, so list changes are being announced
 
 Invariants:
@@ -29,6 +29,7 @@ Facts:
 - UI parts, status lines and secret requests are outside the engine's events and are not replayed from a cursor, so each standing subscription has them read again
 - A thread's cursor lives here and not in the shared reconnect core, which knows only one cursor per stream
 - An error frame resubscribes only that thread with backoff, except 404, which is not retried until the socket reopens
+- `asks_changed` and `decided_changed` carry no thread and reach observers only
 - Observers do not keep the socket open unless they ask to hold it
 - After a reopen observers have to re-read their lists, because signals sent while it was down are lost
 - The socket closes 2 s after its last holder, so a remount reuses it

@@ -52,6 +52,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 
@@ -59,10 +60,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`waveDetail`](#interface-waveDetail) | function | ×2 | ×2 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
 | [`listWaveAnswer`](#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer: the full one, or with `listing.parts` only the parts it names, any other absent. | `packages/agent-factory/src/views/wave-answers.ts:68` |
-| [`waveDetail`](#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
 | [`waveFindings`](#interface-waveFindings) | function | ×1 | ×1 | The findings reported for a wave, out of the log of its repository. `repo` is the wave's primary checkout: its folder… | `packages/agent-factory/src/views/wave-answers.ts:26-31` |
 | [`WaveListing`](#interface-WaveListing) | interface | ×0 | ×0 | What `waves.list` narrows its listing by; `repo` a primary checkout. | `packages/agent-factory/src/views/wave-answers.ts:47-59` |
+
+<a id="interface-waveDetail"></a>
+
+**`waveDetail`** · `packages/agent-factory/src/views/wave-answers.ts:34-44` · function · ×2 files · ×2 uses
+
+```ts
+export async function waveDetail(id: string)
+```
+
+`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know.
 
 <a id="interface-listWaveAnswer"></a>
 
@@ -73,16 +84,6 @@ export function listWaveAnswer(listing: Omit<WaveListing, "parts">): Promise<Wav
 ```
 
 `waves.list`'s answer: the full one, or with `listing.parts` only the parts it names, any other absent.
-
-<a id="interface-waveDetail"></a>
-
-**`waveDetail`** · `packages/agent-factory/src/views/wave-answers.ts:34-44` · function · ×1 files · ×1 uses
-
-```ts
-export async function waveDetail(id: string)
-```
-
-`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know.
 
 <a id="interface-waveFindings"></a>
 

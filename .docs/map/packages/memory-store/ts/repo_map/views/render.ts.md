@@ -46,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderMapViews`](#interface-renderMapViews) | function | ×2 | ×1 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `packages/memory-store/ts/repo_map/views/render.ts:218-220` |
+| [`renderMapViews`](#interface-renderMapViews) | function | ×2 | ×1 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `packages/memory-store/ts/repo_map/views/render.ts:215-217` |
 | [`interfaceLocation`](#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `packages/memory-store/ts/repo_map/views/render.ts:126-130` |
-| [`renderOverview`](#interface-renderOverview) | function | ×1 | ×0 | A directory's whole overview under its name and summary line. | `packages/memory-store/ts/repo_map/views/render.ts:184-187` |
+| [`renderOverview`](#interface-renderOverview) | function | ×1 | ×0 | A directory's whole overview under its name and summary line. | `packages/memory-store/ts/repo_map/views/render.ts:181-184` |
 | [`renderRepositoryIndex`](#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: the root first, each directory under its parent, its own files right below it. | `packages/memory-store/ts/repo_map/views/render.ts:117-120` |
 
 <a id="interface-renderMapViews"></a>
 
-**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:218-220` · function · ×2 files · ×1 uses
+**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:215-217` · function · ×2 files · ×1 uses
 
 ```ts
 export function renderMapViews(entries: MapViewEntry[]): string
@@ -73,7 +73,7 @@ Where a row is defined: `<path>:<start>-<end>` across lines, `<path>:<line>` on 
 
 <a id="interface-renderOverview"></a>
 
-**`renderOverview`** · `packages/memory-store/ts/repo_map/views/render.ts:184-187` · function · ×1 files · ×0 uses
+**`renderOverview`** · `packages/memory-store/ts/repo_map/views/render.ts:181-184` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderOverview(directory: DirectoryPath, overview: Overview): string

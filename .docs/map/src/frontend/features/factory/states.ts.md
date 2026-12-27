@@ -12,7 +12,7 @@ Provides:
 - Shown states beyond the factory's own: starting (no state yet), interrupted, and unknown for a state this frontend does not know
 - The board columns and which states wait on the user or supervisor
 - A one-line status of state and round
-- A revision text that changes when a task's state, round, time, runner or output changes; the task screens and the agent window read a task's details again on it
+- A revision text of a task's row (state, round, time, runner, output) and of a wave's (stage, runner, attention, tasks' states, last review or merge, output): a detail is read again when its row's text changes
 
 Invariants:
 - Every shown state belongs to exactly one board column, or its tasks vanish from the board or show twice

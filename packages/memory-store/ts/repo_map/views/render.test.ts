@@ -169,20 +169,20 @@ const interfaceRows: FileInterface[] = [
   { path: "lib/c.ts", name: "gone", kind: "unknown", line: null, endLine: null, description: "", documentation: "", signature: "", importedBy: ["app/x.ts"], useCount: 0, useCountByImporter: { "app/x.ts": 0 } },
 ];
 
-const alignedRowLines = [
-  "lib/a.ts:12  add   function  export function add(a: number, b: number): number  Adds two numbers.",
-  "lib/b.ts:3   Box   class",
-  "lib/c.ts     gone  unknown",
+const rowLines = [
+  "lib/a.ts:12  add  function  export function add(a: number, b: number): number  Adds two numbers.",
+  "lib/b.ts:3  Box  class",
+  "lib/c.ts  gone  unknown",
 ];
 
-test("a view with interfaces ends in one aligned line per row, in order, the path alone for a null line", () => {
+test("a view with interfaces ends in one line per row, in order, the path alone for a null line", () => {
   const fileText = renderMapViews([{ ...fileView("description"), full: noteRead, interfaces: interfaceRows }]);
   const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null, interfaces: interfaceRows };
   const directoryText = renderMapViews([directory]);
 
   for (const text of [fileText, directoryText]) {
     const lines = text.trimEnd().split("\n");
-    expect(lines.slice(-alignedRowLines.length)).toEqual(alignedRowLines);
+    expect(lines.slice(-rowLines.length)).toEqual(rowLines);
   }
   expect(fileText.startsWith(renderNote(noteRead).trimEnd())).toBe(true);
 });

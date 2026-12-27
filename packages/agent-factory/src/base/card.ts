@@ -14,7 +14,7 @@ export type CardFinding = { severity: "blocker" | "major" | "minor"; file?: stri
 /** A commit: `sha` short (8 characters), `subject` its subject line. */
 export type CardCommit = { sha: string; subject: string };
 /** A wave's task; `commit` the one it landed, absent when it landed none. */
-export type CardTask = { key: string; title: string; state: string; commit?: CardCommit };
+export type CardTask = { key: string; title: string; state: string; /** Its short id, where the agent is to look it up. */ id?: string; commit?: CardCommit };
 /** One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`. */
 export type CardSpecification = {
   id: string;

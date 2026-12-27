@@ -442,14 +442,15 @@ def test_diff_routes_admit_linked_worktrees_anywhere_for_host_access_only(tmp_pa
 
 
 @pytest.mark.parametrize("host_access", [False, True])
-def test_host_access_reaches_unmounted_home_files_but_never_credentials(tmp_path, monkeypatch, host_access):
+def test_host_access_reaches_unmounted_files_but_never_credentials(tmp_path, monkeypatch, host_access):
     home, outside = tmp_path / "home", tmp_path / "outside"
     mounted, elsewhere = home / "mounted", home / "elsewhere"
     monkeypatch.setenv("HOME", str(home))
-    for directory in (mounted, elsewhere / ".ssh", elsewhere / ".config" / "gh", outside):
+    for directory in (mounted, elsewhere / ".secrets", elsewhere / ".ssh", elsewhere / ".config" / "gh", outside):
         directory.mkdir(parents=True)
-    secrets = (elsewhere / ".env", elsewhere / ".ssh" / "id_ed25519", elsewhere / ".netrc", elsewhere / ".config" / "gh" / "hosts.yml")
-    for path in (mounted / ".env", elsewhere / "notes.md", outside / "shadow", *secrets):
+    secret_names = (".env", ".secrets/notes.txt", ".ssh/id_ed25519", ".netrc", ".config/gh/hosts.yml")
+    secrets = [elsewhere / name for name in secret_names]
+    for path in (mounted / ".env", elsewhere / "notes.md", outside / "notes.md", *secrets):
         path.write_text("v1")
     client = route_client(
         fileviewer_route.router,
@@ -470,7 +471,7 @@ def test_host_access_reaches_unmounted_home_files_but_never_credentials(tmp_path
     assert read_status(elsewhere / "notes.md") == (200 if host_access else 403)
     assert (saved.status_code < 400) == host_access
     assert (elsewhere / "notes.md").read_text() == ("v2" if host_access else "v1")
-    assert read_status(outside / "shadow") == 403
+    assert read_status(outside / "notes.md") == (200 if host_access else 403)
     for secret in secrets:
         assert read_status(secret) == 403, secret
 
@@ -485,11 +486,16 @@ def test_host_access_reaches_unmounted_home_files_but_never_credentials(tmp_path
     ".local/state/gigachad-bot/factory-grants.json",
     ".local/state/gigachad-bot/prod-tools/tool-server.json",
     ".pi/agent/web-search.json",
+    ".bws-token",
+    ".claude/.credentials.json",
+    ".claude.json",
+    ".codex/auth.json",
+    ".config/gigachad/desktop-updater.key",
 ])
-def test_the_apps_own_secret_files_are_never_served(tmp_path, monkeypatch, secret):
+def test_secret_files_are_never_served(tmp_path, monkeypatch, secret):
     monkeypatch.setenv("HOME", str(tmp_path))
     file, neighbour = tmp_path / secret, (tmp_path / secret).with_name("notes.md")
-    file.parent.mkdir(parents=True)
+    file.parent.mkdir(parents=True, exist_ok=True)
     for path in (file, neighbour):
         path.write_text("v1")
     client = route_client(
@@ -966,3 +972,19 @@ def test_an_interrupted_pdf_replacement_leaves_no_old_text(monkeypatch):
         sync_library_pdf(assets, "paper.pdf", b"%PDF v2")
 
     assert library_markdown("paper") not in assets.assets
+
+
+def test_host_access_opens_files_anywhere_but_in_system_folders(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    report = tmp_path / "report.md"
+    report.write_text("v1")
+    roots = mounted_roots(host_access=True)
+
+    assert roots.resolve(str(report)) == report
+    assert not mounted_roots().contains(report)
+    with pytest.raises(FileNotFoundError):
+        roots.resolve(str(tmp_path / "gone.md"))
+    assert roots.contains(Path("/etc/hostname"))
+    assert roots.contains(Path("/run/media/disk/notes.md"))
+    for system_file in ("/proc/self/environ", "/dev/zero", "/sys/kernel/notes", "/run/secrets/key"):
+        assert not roots.contains(Path(system_file)), system_file

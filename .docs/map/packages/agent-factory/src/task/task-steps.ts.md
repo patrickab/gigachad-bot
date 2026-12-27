@@ -47,13 +47,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`droppedWork`](#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:47-56` |
-| [`sendToRestingTask`](#interface-sendToRestingTask) | function | ×1 | ×1 | A command for a task at rest goes through a new runner; the last one must have ended first. | `packages/agent-factory/src/task/task-steps.ts:33-36` |
-| [`taskDiff`](#interface-taskDiff) | function | ×1 | ×1 | `tasks.diff`: the patch of the task's branch against `base`, the commit its reviewer's diff starts at (`taskBase`), and… | `packages/agent-factory/src/task/task-steps.ts:16-26` |
+| [`droppedWork`](#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:60-69` |
+| [`sendToRestingTask`](#interface-sendToRestingTask) | function | ×1 | ×1 | A command for a task at rest goes through a new runner; the last one must have ended first. | `packages/agent-factory/src/task/task-steps.ts:46-49` |
+| [`taskDiff`](#interface-taskDiff) | function | ×1 | ×3 | `tasks.diff`: the task's patch, its paths and its files' counts. | `packages/agent-factory/src/task/task-steps.ts:21-34` |
 
 <a id="interface-droppedWork"></a>
 
-**`droppedWork`** · `packages/agent-factory/src/task/task-steps.ts:47-56` · function · ×2 files · ×3 uses
+**`droppedWork`** · `packages/agent-factory/src/task/task-steps.ts:60-69` · function · ×2 files · ×3 uses
 
 ```ts
 export async function droppedWork(record: TaskRecord, force: boolean, landed = false): Promise<string | null>
@@ -64,7 +64,7 @@ commits are merged whatever its branch holds (a done task of a merged wave: squa
 
 <a id="interface-sendToRestingTask"></a>
 
-**`sendToRestingTask`** · `packages/agent-factory/src/task/task-steps.ts:33-36` · function · ×1 files · ×1 uses
+**`sendToRestingTask`** · `packages/agent-factory/src/task/task-steps.ts:46-49` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sendToRestingTask(record: TaskRecord, message: string, env: RunnerEnv | undefined): Promise<void>
@@ -74,10 +74,12 @@ A command for a task at rest goes through a new runner; the last one must have e
 
 <a id="interface-taskDiff"></a>
 
-**`taskDiff`** · `packages/agent-factory/src/task/task-steps.ts:16-26` · function · ×1 files · ×1 uses
+**`taskDiff`** · `packages/agent-factory/src/task/task-steps.ts:21-34` · function · ×1 files · ×3 uses
 
 ```ts
-export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; files: Awaited<ReturnType<typeof diffFileCounts>> }>
+export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; paths: string[]; files: Awaited<ReturnType<typeof diffFileCounts>> }>
 ```
 
-`tasks.diff`: the patch of the task's branch against `base`, the commit its reviewer's diff starts at (`taskBase`), and its files' counts.
+`tasks.diff`: the task's patch, its paths and its files' counts.
+- Done and merged: its merge commit against that one's parent; its branch and target may be gone
+- Else, also when a merged task runs again, against `taskBase`, where its reviewer's diff starts: its worktree with uncommitted work, without one its branch
