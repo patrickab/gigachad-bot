@@ -2,6 +2,7 @@
  * Records what the app's TypeScript processes spend their time on, as JSON lines the perf reports read.
  * - Used by genai-host and harness-bridge's Pi service. The Python recorder writes the same lines: field names, folders and
  *   the variables `GIGACHAD_PERF_INSTANCE` and `GIGACHAD_PERF_DIR` are shared with it
+ * - A `sample.*` record is a state at a time, not an event: it tells of the `detail.interval_ms` that end at its `at`
  * - Off until `startRecording` got an instance: until then every call only runs the measured code
  * - Never throws and never blocks: a call appends to memory, a timer writes it. What does not fit or cannot be written is
  *   dropped and counted
@@ -22,7 +23,8 @@ import { dirname, join } from "node:path";
 const INSTANCES = ["production", "dev", "preview"] as const;
 export type Instance = (typeof INSTANCES)[number];
 export type Outcome = "ok" | "not_modified" | "refused" | "error" | "cancelled";
-export type Detail = Record<string, string | number | boolean>;
+type DetailValue = string | number | boolean | DetailValue[] | { [key: string]: DetailValue };
+export type Detail = Record<string, DetailValue>;
 
 /** One line of a raw file. */
 export interface PerfRecord {
@@ -51,6 +53,7 @@ const GIT_TIMEOUT_MS = 5_000;
 const TRACE_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const LOOP_TICK_MS = 50;
 const LOOP_STALL_MS = 200;
+const SAMPLE_INTERVAL_MS = 10_000;
 
 const traces = new AsyncLocalStorage<string | undefined>();
 let recorder: Recorder | undefined;
@@ -235,18 +238,46 @@ export function currentTrace(): string | undefined {
   return traces.getStore();
 }
 
-/**
- * Records every stall of the event loop from `LOOP_STALL_MS` on. Call it after `startRecording`.
- *
- * `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
- */
-export function watchEventLoop(processName: string): void {
+/** Records what `read` answers about every `SAMPLE_INTERVAL_MS`, as a sample. Call it after `startRecording`. */
+export function recordSamples(area: string, name: string, read: () => Detail): void {
   if (recorder === undefined) return;
-  let tickedAt = performance.now();
+  let sampledAt = performance.now();
   setInterval(() => {
     const now = performance.now();
-    const stallMs = now - tickedAt;
-    if (stallMs >= LOOP_STALL_MS) record({ area: "loop.stall", name: processName, ms: stallMs });
+    record({ area, name, detail: { interval_ms: Math.round(now - sampledAt), ...read() } });
+    sampledAt = now;
+  }, SAMPLE_INTERVAL_MS).unref();
+}
+
+/**
+ * Records every stall of the event loop from `LOOP_STALL_MS` on, and a sample of the lag of its ticks about every
+ * `sampleIntervalMs`. Call it after `startRecording`.
+ *
+ * A stall's `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
+ * A tick's lag is how much later than `LOOP_TICK_MS` it came.
+ */
+export function watchEventLoop(processName: string, sampleIntervalMs = SAMPLE_INTERVAL_MS): void {
+  if (recorder === undefined) return;
+  let tickedAt = performance.now();
+  let sampledAt = tickedAt;
+  let lagsMs: number[] = [];
+  setInterval(() => {
+    const now = performance.now();
+    const gapMs = now - tickedAt;
     tickedAt = now;
+    if (gapMs >= LOOP_STALL_MS) record({ area: "loop.stall", name: processName, ms: gapMs });
+    lagsMs.push(Math.max(0, gapMs - LOOP_TICK_MS));
+
+    const intervalMs = now - sampledAt;
+    if (intervalMs < sampleIntervalMs) return;
+    const totalLagMs = lagsMs.reduce((total, lagMs) => total + lagMs, 0);
+    const detail = {
+      interval_ms: Math.round(intervalMs),
+      max_lag_ms: Math.round(Math.max(...lagsMs)),
+      mean_lag_ms: Number((totalLagMs / lagsMs.length).toFixed(2)),
+    };
+    record({ area: "sample.loop", name: processName, detail });
+    sampledAt = now;
+    lagsMs = [];
   }, LOOP_TICK_MS).unref();
 }

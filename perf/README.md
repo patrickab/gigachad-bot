@@ -15,6 +15,8 @@ Records how long the app's work takes and how many bytes it moves, and answers w
 | `session` | the steps of starting a session | backend, Pi service |
 | `browser.*` | what the user waits for in the page, see [The web page](#the-web-page) | web page |
 | `bench.*` | benchmark runs | benchmarks |
+| `sample.loop` | about every 10 s: the lag of the event loop | genai-host, Pi service |
+| `sample.agents` | about every 10 s: each agent session with a Pi process and its state | Pi service |
 
 - **Never recorded**: user text, paths, queries, secrets. A `name` is a route template, method, action, message type or phase, and `detail` holds only such values, ids, numbers and flags
 - One record per event: `at` (its end), `instance` (`production`, `dev`, `preview`, `agent`: caused by an agent's browser outside a preview), `commit`, `area`, `name`, `ms`, `bytes`, `count`, `outcome`, `trace`, `detail`. `perf/store.py` adds `date` and `source`
