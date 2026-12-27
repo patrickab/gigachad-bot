@@ -50,7 +50,7 @@ export interface paths {
         };
         /**
          * Get Chat Tools
-         * @description The names of the tools a chat may enable: genai-host's one list (`CHAT_TOOLS`).
+         * @description The names of the tools this login's chats may enable: genai-host's list (`chatTools.ts`).
          */
         get: operations["get_chat_tools_api_chat_tools_get"];
         put?: never;

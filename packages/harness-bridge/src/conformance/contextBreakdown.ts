@@ -151,6 +151,34 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
       TURN_TIMEOUT_MS,
     );
 
+    test(
+      "a later turn without a report keeps the reported prompt parts and estimates the conversation",
+      async () => {
+        const reportContextUsage = subject.scenarios.reportContextUsage;
+        if (!hasCapability() || reportContextUsage === undefined) return;
+        const { id } = await newSession();
+        const report: ReportedContextUsage = {
+          systemPrompt: 31,
+          contextFiles: [],
+          builtinTools: 20,
+          builtinToolRows: [{ name: "reported", tokens: 20 }],
+          mcpServers: [],
+          skills: [],
+          conversation: { user: 7001, assistant: 7002, thinking: 7003, toolCalls: 7004, toolResults: 7005, other: 7006 },
+        };
+        await runTurn(id, reportContextUsage(report));
+        await runTurn(id, subject.scenarios.reply("hello"));
+
+        const breakdown = await engine().contextBreakdown(id);
+
+        expect(breakdown.systemPrompt).toEqual({ tokens: 31, estimated: false });
+        expect(breakdown.builtinTools).toMatchObject({ tokens: 20, estimated: false });
+        expect(breakdown.conversationParts!.user.estimated).toBe(true);
+        expect(breakdown.conversationParts!.other).toBeUndefined();
+      },
+      TURN_TIMEOUT_MS,
+    );
+
     /** Resolves once the session's context usage is above zero; fails after `USAGE_WAIT_MS`. */
     const usageRecorded = async (id: SessionId): Promise<void> => {
       const deadline = Date.now() + USAGE_WAIT_MS;

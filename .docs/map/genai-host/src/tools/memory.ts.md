@@ -23,6 +23,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/tools/chatTools.ts`](chatTools.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 
 ## Imported by
@@ -33,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`memoryTools`](#interface-memoryTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/memory.ts:11-19` |
+| [`memoryTools`](#interface-memoryTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/memory.ts:12-20` |
 
 <a id="interface-memoryTools"></a>
 
-**`memoryTools`** · `genai-host/src/tools/memory.ts:11-19` · constant · ×1 files · ×1 uses
+**`memoryTools`** · `genai-host/src/tools/memory.ts:12-20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const memoryTools: ToolFactory

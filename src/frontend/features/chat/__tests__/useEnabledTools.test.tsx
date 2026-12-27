@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useEnabledTools, useSeedEnabledTools } from "@/features/chat/useEnabledTools"
-import { TOOLS } from "@/features/chat/tools"
+import { chatTools } from "@/features/chat/tools"
 import { chatToolsResource, fetchChatTools, resetResources } from "@/lib/client"
 
+const TOOLS = chatTools(undefined)
 const KNOWN_TOOLS = TOOLS.map((tool) => tool.name)
 let offered: string[] = []
 
@@ -132,6 +133,17 @@ describe("useEnabledTools", () => {
     expect(enabled_tools.enabled).toContain("tool_on")
     expect(enabled_tools.enabled).not.toContain("tool_off")
     expect(enabled_tools.known).toEqual(expect.arrayContaining(["tool_on", "tool_off"]))
+  })
+
+  it("leaves a tool the tab never started with to new chats when another one is toggled", () => {
+    localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: KNOWN_TOOLS, known: KNOWN_TOOLS } }))
+    chatToolsResource.set([...KNOWN_TOOLS, "memory_read"])
+
+    const openTab = renderTools(KNOWN_TOOLS)
+    act(() => openTab.result.current.toggleTool("show_plot"))
+
+    expect(openTab.result.current.enabledTools).toEqual(["web_search", "web_fetch"])
+    expect(renderTools().result.current.enabledTools).toEqual(["web_search", "web_fetch", "memory_read"])
   })
 
   it("loads a saved list naming the retired memory tool without it", () => {

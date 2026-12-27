@@ -42,7 +42,7 @@ import { askCheapModel } from "../gateway/cheapModel.ts";
 import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import type { AgentBrowser } from "./browserSessions.ts";
-import { chatToken, handleChatTools } from "./chatTools.ts";
+import { chatTokens, handleChatTools } from "./chatTools.ts";
 import { canUseUserScope } from "./childEnv.ts";
 import type { PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
@@ -159,10 +159,10 @@ export async function startToolHost({
   const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool({ name: INTERCOM_TOOL_NAME })];
   // The zettelkasten belongs to threads started in the app's composer (role `coding`), never to a terminal session.
   const terminalTools = tools.map(({ name }) => name).filter((name) => !name.startsWith("zettelkasten_"));
-  const chat = chatToken();
-  const offered = new Set(tools.map(({ name }) => name));
+  const chats = chatTokens(new Set(tools.map(({ name }) => name)));
   const fixedTokens = [
-    { ...chat, tools: chat.tools.filter((name) => offered.has(name)) },
+    chats.everyone,
+    chats.hostAccess,
     ...(fixedToken ? [{ token: fixedToken, role: SUPERVISOR_ROLE, tools: terminalTools }] : []),
   ];
   server = await createToolServer({
@@ -182,7 +182,7 @@ export async function startToolHost({
   return {
     server: started,
     handle: async (request, url) =>
-      (await secretValues.handle(request, url)) ?? (await handleChatTools(request, url, `${started.url}/mcp`, chat)),
+      (await secretValues.handle(request, url)) ?? (await handleChatTools(request, url, `${started.url}/mcp`, chats)),
     sessionDeleted: (session) => {
       browsers.close(session).catch(logFailure(`closing the browser of deleted thread ${session}`));
       terminals.endSession(session).catch(logFailure(`ending the terminals of deleted thread ${session}`));

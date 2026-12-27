@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import sse_tool_event_stream, stream_completion
-from backend.identity import get_request_identity
+from backend.identity import RequestIdentity, get_request_identity
 from config import TEMPLATES
 from lib.assistant.chat_skills import CHAT_SKILLS, called_skill
 from lib.assistant.chat_tools import ChatTools, ToolOptions, offered_tools, stream_chat_with_tools
@@ -50,10 +50,10 @@ def get_chat_skills() -> list[ChatSkillEntry]:
     return [ChatSkillEntry(name=skill.name, description=skill.description) for skill in CHAT_SKILLS]
 
 
-@router.get("/chat/tools", dependencies=[Depends(get_request_identity)])
-async def get_chat_tools() -> list[str]:
-    """The names of the tools a chat may enable: genai-host's one list (`CHAT_TOOLS`)."""
-    return [tool.name for tool in await offered_tools()]
+@router.get("/chat/tools")
+async def get_chat_tools(identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> list[str]:
+    """The names of the tools this login's chats may enable: genai-host's list (`chatTools.ts`)."""
+    return [tool.name for tool in await offered_tools(has_host_access=identity.has_host_access)]
 
 
 class ChatRequest(BaseModel):
@@ -93,6 +93,7 @@ async def chat(
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     files: Annotated[SandboxFiles, Depends(get_sandbox_files)],
     model_defaults: Annotated[dict[str, str], Depends(get_model_defaults)],
+    identity: Annotated[RequestIdentity, Depends(get_request_identity)],
 ) -> EventSourceResponse:
     """Stream a completion as SSE, running the tool loop when `req.tools` is non-empty."""
     kwargs = reasoning_levels.effort_kwargs(req.reasoning_effort)
@@ -115,7 +116,7 @@ async def chat(
         sees_images = await asyncio.to_thread(pi_models.sees_images, model)
         return sse_tool_event_stream(
             stream_chat_with_tools(
-                ChatTools(req.chat_id, req.tool_options, files, sees_images),
+                ChatTools(req.chat_id, req.tool_options, files, sees_images, identity.has_host_access),
                 enabled=req.tools,
                 model=model,
                 user_msg=user_msg,

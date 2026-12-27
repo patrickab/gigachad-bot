@@ -2,6 +2,23 @@
 
 # 2026-12-27
 
+## feat(chat): add memory tools for host logins, keep real tool sizes
+
+*Interactive session*
+
+- Chats can look up, save and edit your memories, the same ones your agents use. Only logins with full access to this machine get these tools
+- Each of the four memory tools can be switched off in a chat's tool menu
+- Changing a tool in an older open chat no longer switches new tools off for future chats
+- The Tools section of an agent session's context view keeps the real sizes when a new turn starts, and says "not measured" when there are none yet
+
+<details><summary>What changed</summary>
+
+- `genai-host/src/tools/chatTools.ts` holds two lists: tools for every chat, and tools only for logins with host access. The backend passes the login's access on, both for the list and for each call
+- Memory changes made in a chat are recorded with the actor `chat:<id>`
+- `packages/harness-bridge` keeps the prompt parts of the last context report while the session's setup is unchanged; conversation numbers of an older report are never reused
+
+</details>
+
 ## feat(chat): let one list decide the chat tools, drop gone models
 
 *Interactive session*

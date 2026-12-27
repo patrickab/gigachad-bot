@@ -23,7 +23,13 @@ export const TOOLS: readonly ToolMeta[] = [
   { name: "web_search", selectorLabel: "Web Search", cardLabel: "Web search", icon: Globe, defaultEnabled: true },
   { name: "web_fetch", selectorLabel: "Read Web Pages", cardLabel: "Web page", icon: FileText, defaultEnabled: true, follows: "web_search" },
   { name: "show_plot", selectorLabel: "Interactive Plot", cardLabel: "Interactive plot", icon: LineChart, defaultEnabled: true, follows: "sandbox_plot" },
+  { name: "memory_tree", selectorLabel: "Memory: Topics", cardLabel: "Memory topics", icon: Brain, defaultEnabled: true },
+  { name: "memory_read", selectorLabel: "Memory: Read", cardLabel: "Memory read", icon: Brain, defaultEnabled: true },
+  { name: "memory_remember", selectorLabel: "Memory: Save", cardLabel: "Memory saved", icon: Brain, defaultEnabled: true },
+  { name: "memory_edit", selectorLabel: "Memory: Edit", cardLabel: "Memory edited", icon: Brain, defaultEnabled: true },
 ]
+/** Offered to some logins only: not listed before the server has answered. */
+const HOST_TOOL_PREFIX = "memory_"
 
 /** `memory_tree` -> `Memory tree` */
 function labelOf(name: string): string {
@@ -33,7 +39,7 @@ function labelOf(name: string): string {
 
 /** The offered tools as the menu lists them: the known ones first. Until the server has answered (undefined) the known ones stand in. */
 export function chatTools(offered: readonly string[] | undefined): readonly ToolMeta[] {
-  if (!offered) return TOOLS
+  if (!offered) return TOOLS.filter((tool) => !tool.name.startsWith(HOST_TOOL_PREFIX))
   const isKnown = (name: string) => TOOLS.some((tool) => tool.name === name)
   return [
     ...TOOLS.filter((tool) => offered.includes(tool.name)),

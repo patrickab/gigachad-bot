@@ -42,13 +42,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextUsagePopover`](#interface-ContextUsagePopover) | function | ×1 | ×1 | `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. | `src/frontend/features/pi/ContextUsagePopover.tsx:239-263` |
-| [`ContextBreakdownView`](#interface-ContextBreakdownView) | function | ×0 | ×0 | The panel's content: header, window bar, the prompt and conversation parts, free space and buffer. | `src/frontend/features/pi/ContextUsagePopover.tsx:190-226` |
-| [`partColor`](#interface-partColor) | function | ×0 | ×0 |  | `src/frontend/features/pi/ContextUsagePopover.tsx:24-27` |
+| [`ContextUsagePopover`](#interface-ContextUsagePopover) | function | ×1 | ×1 | `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. | `src/frontend/features/pi/ContextUsagePopover.tsx:241-265` |
+| [`ContextBreakdownView`](#interface-ContextBreakdownView) | function | ×0 | ×0 | The panel's content: header, window bar, the prompt and conversation parts, free space and buffer. | `src/frontend/features/pi/ContextUsagePopover.tsx:192-228` |
+| [`partColor`](#interface-partColor) | function | ×0 | ×0 |  | `src/frontend/features/pi/ContextUsagePopover.tsx:25-28` |
 
 <a id="interface-ContextUsagePopover"></a>
 
-**`ContextUsagePopover`** · `src/frontend/features/pi/ContextUsagePopover.tsx:239-263` · function · ×1 files · ×1 uses
+**`ContextUsagePopover`** · `src/frontend/features/pi/ContextUsagePopover.tsx:241-265` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ContextUsagePopover({ breakdown, harnessSessionId, triggerContent, triggerLabel, triggerClassName }: {
@@ -64,7 +64,7 @@ export function ContextUsagePopover({ breakdown, harnessSessionId, triggerConten
 
 <a id="interface-ContextBreakdownView"></a>
 
-**`ContextBreakdownView`** · `src/frontend/features/pi/ContextUsagePopover.tsx:190-226` · function · ×0 files · ×0 uses
+**`ContextBreakdownView`** · `src/frontend/features/pi/ContextUsagePopover.tsx:192-228` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdown })
@@ -74,7 +74,7 @@ The panel's content: header, window bar, the prompt and conversation parts, free
 
 <a id="interface-partColor"></a>
 
-**`partColor`** · `src/frontend/features/pi/ContextUsagePopover.tsx:24-27` · function · ×0 files · ×0 uses
+**`partColor`** · `src/frontend/features/pi/ContextUsagePopover.tsx:25-28` · function · ×0 files · ×0 uses
 
 ```tsx
 export function partColor(id: ContextPartId): string

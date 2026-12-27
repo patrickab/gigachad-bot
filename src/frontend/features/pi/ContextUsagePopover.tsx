@@ -3,6 +3,7 @@
 //   below their rows. Tools unfold by origin (built-in, then one group per MCP server) once the breakdown lists an MCP server
 // - Hovering a row or a bar segment singles it out in both
 // - A count the harness estimated reads `~` (and "about" to a screen reader); a part or row the breakdown lacks is not shown
+// - Tools the harness has not measured yet read "not measured" instead of an estimate from their names
 // - Nothing here knows the harness: what shows depends only on the fields the breakdown carries
 "use client"
 
@@ -27,6 +28,7 @@ export function partColor(id: ContextPartId): string {
 }
 
 const BUFFER_FILL = "repeating-linear-gradient(135deg, var(--divider-strong) 0 2px, transparent 2px 5px)"
+const NOT_MEASURED = "not measured"
 type Highlight = ContextPartId | "free" | "buffer" | null
 
 function segmentStyle(id: Exclude<Highlight, null>): CSSProperties {
@@ -105,12 +107,12 @@ function PartRow({ part, total, highlight, onHighlight }: {
     <span aria-hidden="true" className="relative size-2 shrink-0 rounded-[3px]" style={{ backgroundColor: color }} />
     <span className="relative min-w-0 flex-1 truncate text-left text-ink-muted">{part.label}</span>
     {rowCount > 0 && <ChevronRight size={12} aria-hidden="true" className={cn("relative shrink-0 text-ink-faint transition-transform", open && "rotate-90")} />}
-    <span className="relative w-24 shrink-0 text-right font-mono tabular-nums text-ink">{formatTokens(part)}</span>
-    <span className="relative w-9 shrink-0 text-right font-mono tabular-nums text-ink-faint">{formatShare(part.tokens, total)}</span>
+    <span className="relative w-24 shrink-0 text-right font-mono tabular-nums text-ink">{part.unmeasured ? NOT_MEASURED : formatTokens(part)}</span>
+    <span className="relative w-9 shrink-0 text-right font-mono tabular-nums text-ink-faint">{!part.unmeasured && formatShare(part.tokens, total)}</span>
   </>
   const rowClass = cn("relative flex h-6 w-full items-center gap-2 rounded px-1.5 text-xs transition-opacity duration-150", dimmed && "opacity-40")
   const hover = { onMouseEnter: () => onHighlight(part.id), onMouseLeave: () => onHighlight(null) }
-  const tokensLabel = `${part.estimated ? "about " : ""}${part.tokens} tokens`
+  const tokensLabel = part.unmeasured ? NOT_MEASURED : `${part.estimated ? "about " : ""}${part.tokens} tokens`
   return (
     <li>
       {rowCount > 0 ? (
@@ -130,12 +132,12 @@ function PartRow({ part, total, highlight, onHighlight }: {
                 <li key={group.server ?? ""}>
                   <div className="flex h-5 items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-ink-faint">
                     <span className="min-w-0 flex-1 truncate">{group.server === null ? "Built-in" : `MCP · ${group.server}`}</span>
-                    <span className="shrink-0 font-mono normal-case tracking-normal tabular-nums">{formatTokens(group)} · {formatShare(group.tokens, total)}</span>
+                    <span className="shrink-0 font-mono normal-case tracking-normal tabular-nums">{!part.unmeasured && `${formatTokens(group)} · ${formatShare(group.tokens, total)}`}</span>
                   </div>
-                  <ul>{group.items.map((item) => <DetailLine key={item.name} detail={item} />)}</ul>
+                  <ul>{group.items.map((item) => <DetailLine key={item.name} detail={item} unmeasured={part.unmeasured} />)}</ul>
                 </li>
               ))
-            : part.items.map((item) => <DetailLine key={item.name} detail={item} />)}
+            : part.items.map((item) => <DetailLine key={item.name} detail={item} unmeasured={part.unmeasured} />)}
         </ul>
       )}
     </li>
@@ -143,11 +145,11 @@ function PartRow({ part, total, highlight, onHighlight }: {
 }
 
 /** One row of a part: its name (a skill, a file's path, a tool) and tokens. */
-function DetailLine({ detail }: { detail: ContextDetail }) {
+function DetailLine({ detail, unmeasured }: { detail: ContextDetail; unmeasured?: boolean }) {
   return (
     <li className="flex h-5 items-center gap-2 text-[11px]">
       <span className="min-w-0 flex-1 truncate text-left font-mono text-ink-subtle" title={detail.name}>{detail.name}</span>
-      <span className="shrink-0 font-mono tabular-nums text-ink-muted">{formatTokens(detail)}</span>
+      <span className="shrink-0 font-mono tabular-nums text-ink-muted">{!unmeasured && formatTokens(detail)}</span>
     </li>
   )
 }

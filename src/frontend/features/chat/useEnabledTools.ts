@@ -83,7 +83,9 @@ export function useEnabledTools(): EnabledToolsState {
     const names = tools.map((tool) => tool.name)
     const unlisted = (saved?.known ?? []).filter((known) => !names.includes(known))
     const unlistedOn = unlisted.filter((known) => saved?.enabled.includes(known) && !enabled.includes(known))
-    setUserSetting("enabled_tools", { enabled: [...enabled, ...unlistedOn], known: [...names, ...unlisted] })
+    // A tool this tab never started with is off without anybody's choice: it stays unknown, so new chats still get it
+    const chosen = names.filter((tool) => tool === name || enabled.includes(tool) || saved?.known.includes(tool))
+    setUserSetting("enabled_tools", { enabled: [...enabled, ...unlistedOn], known: [...chosen, ...unlisted] })
   }, [tools, enabledTools, saved, updateConfig])
   return useMemo(() => ({
     tools,

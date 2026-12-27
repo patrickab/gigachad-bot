@@ -153,6 +153,11 @@ export function readPiContextUsage(widgetOutput: Json | undefined): PiContextRep
   };
 }
 
+/** `report` for a later turn than its own: its conversation numbers are out of date, the prompt's still hold. */
+export function withoutConversation(report: PiContextReport): PiContextReport {
+  return { ...report, conversation: {}, otherConversation: 0 };
+}
+
 function estimatedParts(definition: SizedDefinition): DefinitionParts {
   const skillCharacters = definition.skills.map((skill) => skill.name.length + skill.path.length);
   const systemPrompt = estimatedTokens(definition.systemPrompt.length + sum(skillCharacters));

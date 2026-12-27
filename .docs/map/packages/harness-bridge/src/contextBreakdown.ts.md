@@ -47,10 +47,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CHARACTERS_PER_TOKEN`](#interface-CHARACTERS_PER_TOKEN) | constant | ×1 | ×1 | Rule of thumb converting characters to estimated tokens. | `packages/harness-bridge/src/contextBreakdown.ts:42` |
 | [`CONTEXT_USAGE_WIDGET_KEY`](#interface-CONTEXT_USAGE_WIDGET_KEY) | constant | ×1 | ×1 | The widget key of Pi's context-usage extension. | `packages/harness-bridge/src/contextBreakdown.ts:55` |
-| [`PiContextReport`](#interface-PiContextReport) | type | ×1 | ×1 | What Pi's context-usage widget reports for the contract's parts; `null`: the category is not in the widget. | `packages/harness-bridge/src/contextBreakdown.ts:69-83` |
+| [`PiContextReport`](#interface-PiContextReport) | type | ×1 | ×2 | What Pi's context-usage widget reports for the contract's parts; `null`: the category is not in the widget. | `packages/harness-bridge/src/contextBreakdown.ts:69-83` |
 | [`SizedDefinition`](#interface-SizedDefinition) | type | ×1 | ×2 | A definition as the breakdown sizes it: each context file as the block the agent gets. | `packages/harness-bridge/src/contextBreakdown.ts:58-60` |
 | [`breakdownOf`](#interface-breakdownOf) | function | ×1 | ×2 | The breakdown of `usage` into the parts; `null` when neither a definition nor a report gives them. | `packages/harness-bridge/src/contextBreakdown.ts:94-99` |
 | [`readPiContextUsage`](#interface-readPiContextUsage) | function | ×1 | ×1 | The report in a `context_usage` widget's `{ lines }`; `null` for anything not shaped as the extension writes it. | `packages/harness-bridge/src/contextBreakdown.ts:129-154` |
+| [`withoutConversation`](#interface-withoutConversation) | function | ×1 | ×1 | `report` for a later turn than its own: its conversation numbers are out of date, the prompt's still hold. | `packages/harness-bridge/src/contextBreakdown.ts:157-159` |
 
 <a id="interface-CHARACTERS_PER_TOKEN"></a>
 
@@ -74,7 +75,7 @@ The widget key of Pi's context-usage extension.
 
 <a id="interface-PiContextReport"></a>
 
-**`PiContextReport`** · `packages/harness-bridge/src/contextBreakdown.ts:69-83` · type · ×1 files · ×1 uses
+**`PiContextReport`** · `packages/harness-bridge/src/contextBreakdown.ts:69-83` · type · ×1 files · ×2 uses
 
 ```ts
 export type PiContextReport
@@ -116,3 +117,13 @@ export function readPiContextUsage(widgetOutput: Json | undefined): PiContextRep
 ```
 
 The report in a `context_usage` widget's `{ lines }`; `null` for anything not shaped as the extension writes it.
+
+<a id="interface-withoutConversation"></a>
+
+**`withoutConversation`** · `packages/harness-bridge/src/contextBreakdown.ts:157-159` · function · ×1 files · ×1 uses
+
+```ts
+export function withoutConversation(report: PiContextReport): PiContextReport
+```
+
+`report` for a later turn than its own: its conversation numbers are out of date, the prompt's still hold.

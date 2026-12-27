@@ -10,9 +10,10 @@
 // - Context-usage widget: Pi's context-usage extension sends it as a fire-and-forget `extension_ui_request`
 //   `setWidget` with key `context_usage`; it is never in the session file. The service keeps the latest one per
 //   session (a cleared or malformed one reads as no report) together with the turn the conversation was in when it
-//   arrived; it counts only while that turn is still the conversation's latest, so a new turn (by the service or a
-//   terminal Pi) or a rewind that removes the turn drops it until the extension reports again. Kept in the service's
-//   memory only: a service restart forgets it, and the breakdown is estimated until the next widget
+//   arrived; its conversation numbers count only while that turn is still the conversation's latest, so a new turn (by
+//   the service or a terminal Pi) or a rewind that removes the turn drops them until the extension reports again. What it
+//   says of the prompt (system prompt, context files, tools, skills) holds on for as long as the session's setup is the one
+//   it was measured with. Kept in the service's memory only: a service restart forgets it, and the breakdown is estimated until the next widget
 // - A session without a stored setup (started in a terminal) has its parts named by the widget alone; with no widget
 //   either, all its tokens are `conversation`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `CONTEXT_USAGE_METHODS`.
@@ -20,6 +21,7 @@ import type { AgentDefinition, ContextBreakdown, ContextUsage, Json, SessionId, 
 
 import {
   breakdownOf,
+  withoutConversation,
   CONTEXT_USAGE_WIDGET_KEY,
   readPiContextUsage,
   type PiContextReport,
@@ -31,8 +33,8 @@ import { CONTEXT_USAGE_METHODS, OPERATIONS } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { GroupContext, OperationGroup } from "./sessionMethods";
 
-/** A widget's report and the conversation's latest turn when it arrived (`undefined` before any turn). */
-type ReceivedReport = { report: PiContextReport | null; turn: TurnId | undefined };
+/** A widget's report, the conversation's latest turn (`undefined` before any) and the session's setup when it arrived. */
+type ReceivedReport = { report: PiContextReport | null; turn: TurnId | undefined; setup: Promise<string | null> };
 
 const NO_DEFINITION: SizedDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
@@ -49,7 +51,11 @@ const contextUsageGroup: OperationGroup = {
     sessions.onLiveSessionStarted((live) => {
       let announcedTokens = live.conversation.contextTokens();
       live.observe(async (event) => {
-        if (isContextUsageWidget(event)) receivedReports.set(live.id, reportOf(live, event));
+        if (isContextUsageWidget(event)) {
+          const { report, turn } = reportOf(live, event);
+          const setup = sessions.setupOf(live.id).then(setupKey, () => null);
+          receivedReports.set(live.id, { report, turn, setup });
+        }
         const usedTokens = live.conversation.contextTokens();
         if (usedTokens === announcedTokens) return;
         announcedTokens = usedTokens;
@@ -74,14 +80,27 @@ async function contextBreakdownOf(
 ): Promise<ContextBreakdown> {
   const conversation = await context.sessions.conversationOf(id);
   const usage = { usedTokens: conversation.contextTokens(), windowTokens: await windowTokensOf(context, id) };
-  const isReportCurrent = received !== undefined && received.turn === conversation.turnInProgress();
-  const report = isReportCurrent ? received.report : null;
   const setup = await context.sessions.setupOf(id);
+  const report = received === undefined ? null : await countingReport(received, conversation.turnInProgress(), setupKey(setup));
   const definition = setup === undefined ? undefined : await sizedDefinitionOf(setup);
   return (
     breakdownOf(usage, definition, report, conversation.items) ??
     breakdownOf(usage, NO_DEFINITION, null, conversation.items)
   );
+}
+
+/** What of a report still holds in the conversation's latest `turn` under the session's `setup`. */
+async function countingReport(
+  { report, ...measured }: ReceivedReport,
+  turn: TurnId | undefined,
+  setup: string,
+): Promise<PiContextReport | null> {
+  if (report === null || measured.turn === turn) return report;
+  return (await measured.setup) === setup ? withoutConversation(report) : null;
+}
+
+function setupKey(setup: AgentDefinition | undefined): string {
+  return JSON.stringify(setup ?? null);
 }
 
 /** The context window of the session's current model as Pi lists it; `null` when Pi lists no such model. */
@@ -102,7 +121,7 @@ function isContextUsageWidget(event: PiRecord): boolean {
   return isSetWidget && event.widgetKey === CONTEXT_USAGE_WIDGET_KEY;
 }
 
-function reportOf(live: LiveSession, widget: PiRecord): ReceivedReport {
+function reportOf(live: LiveSession, widget: PiRecord): Omit<ReceivedReport, "setup"> {
   const lines = (widget.widgetLines ?? null) as Json;
   return { report: readPiContextUsage({ lines }), turn: live.conversation.turnInProgress() };
 }

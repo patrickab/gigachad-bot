@@ -1,6 +1,7 @@
 """The plain chat's tools: gigachad's MCP tools, listed and called over genai-host's chat route, bound to one turn.
 
-- Consumes genai-host's `POST /tools/chat` (`genai-host/src/tools/chatTools.ts`): what a chat may call at all is decided there.
+- Consumes genai-host's `POST /tools/chat` (`genai-host/src/tools/chatTools.ts`): what a chat may call at all is decided there,
+  by whether its login has host access: every message says so, and one that does not gets no tool that needs it.
   Descriptions and schemas are the tools' own, nothing of them is repeated here
 - Provides `offered_tools` for the composer's menu and `stream_chat_with_tools`: the turn's enabled tools, run by the loop of
   `lib.assistant.toolcalling`
@@ -51,6 +52,7 @@ UNSEEN_DRAFT = (
 
 _CHAT_TOOLS_PATH = "/tools/chat"
 _SESSION_HEADER = "Harness-Bridge-Session"
+_HOST_ACCESS_HEADER = "Gigachad-Host-Access"
 _LIST_TIMEOUT_SECONDS = 15.0
 # Above the longest call: several searches of 60 s each, or a plot's script and its image waiting for others.
 _CALL_TIMEOUT_SECONDS = 240.0
@@ -84,10 +86,12 @@ class ChatToolError(RuntimeError):
     """The tool server refused the message itself, not a tool that failed."""
 
 
-async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
+async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float, *, has_host_access: bool) -> dict[str, Any]:
     """One MCP message as the chat *chat_id*. The server answers JSON or, for the same content, one event of a stream."""
     message = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
     headers = {_SESSION_HEADER: quote(chat_id, safe="") or "chat"}
+    if has_host_access:
+        headers[_HOST_ACCESS_HEADER] = "1"
     response = await genai_host.send_request("POST", _CHAT_TOOLS_PATH, json=message, headers=headers, timeout=timeout)
     body = response.text
     if response.headers.get("content-type", "").startswith("text/event-stream"):
@@ -100,15 +104,17 @@ async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float
     return answer["result"]
 
 
-async def offered_tools(chat_id: str = "") -> list[Tool]:
-    """Every tool of the chat route."""
-    listed = await _rpc(chat_id, "tools/list", {}, _LIST_TIMEOUT_SECONDS)
+async def offered_tools(chat_id: str = "", *, has_host_access: bool) -> list[Tool]:
+    """Every tool of the chat route for such a login."""
+    listed = await _rpc(chat_id, "tools/list", {}, _LIST_TIMEOUT_SECONDS, has_host_access=has_host_access)
     return [Tool(tool["name"], tool.get("description", ""), tool["inputSchema"]) for tool in listed["tools"]]
 
 
-async def list_tools(chat_id: str, enabled: list[str]) -> list[Tool]:
+async def list_tools(chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:
     """The tools of the chat route among *enabled*; a name it does not offer is no error."""
-    return [tool for tool in await offered_tools(chat_id) if tool.name in enabled] if enabled else []
+    if not enabled:
+        return []
+    return [tool for tool in await offered_tools(chat_id, has_host_access=has_host_access) if tool.name in enabled]
 
 
 @dataclass
@@ -119,6 +125,7 @@ class ChatTools:
     options: ToolOptions
     files: SandboxFiles
     sees_images: bool
+    has_host_access: bool
     _labels: dict[str, str] = field(default_factory=dict)
     _latest_draft: int | None = None
     _shown_drafts: set[str] = field(default_factory=set)
@@ -127,7 +134,7 @@ class ChatTools:
         stage(_STAGES.get(call.name, "Tool call"))
         arguments = self._with_search_domains(call.arguments) if call.name == "web_search" else call.arguments
         params = {"name": call.name, "arguments": arguments}
-        result = await _rpc(self.chat_id, "tools/call", params, _CALL_TIMEOUT_SECONDS)
+        result = await _rpc(self.chat_id, "tools/call", params, _CALL_TIMEOUT_SECONDS, has_host_access=self.has_host_access)
         content = result.get("content", [])
         text = "\n\n".join(part["text"] for part in content if part["type"] == "text")
         if result.get("isError"):
@@ -231,7 +238,7 @@ async def stream_chat_with_tools(
     **turn: Any,  # noqa: ANN401 - the turn's fields pass through to the loop
 ) -> AsyncGenerator[tuple[str, Any], None]:
     """Stream a turn that may call the *enabled* tools."""
-    offered = await list_tools(tools.chat_id, enabled)
+    offered = await list_tools(tools.chat_id, enabled, has_host_access=tools.has_host_access)
     async with aclosing(stream_tool_turn(tools=offered, run=tools.run, guidance=TOOL_GUIDANCE, **turn)) as events:
         async for event in events:
             yield event
