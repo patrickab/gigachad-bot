@@ -135,7 +135,7 @@ describe("plans.finish on a landing stop", () => {
       round: 1,
       task: { title: task.title, request: "r", settings: { branch: fold.branch, maxRounds: 1 }, branch: "resolving", mainBranch: fold.branch, baseSha: start, mergesIn: fold.conflicts[0].onto },
       config: { ...parseFactoryConfig(undefined), protected: DEFAULT_PROTECTED },
-      lands: { kind: "committed-worktree", message: { title: task.title, body: "" }, refusesStaleNotes: false },
+      lands: { kind: "committed-worktree", message: { title: task.title, body: "" } },
       gates: { kind: "none" },
       intent: () => undefined,
     });

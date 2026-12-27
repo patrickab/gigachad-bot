@@ -3,11 +3,11 @@
 Background process that carries out one scout: waits its turn, runs the agent and saves its report.
 Entry: Detached process of one scout: `bun scout-runner.ts <scout dir>`
 
-A scout is a read-only agent that explores a repository for a caller; one of role scout writes the repository map as it goes, one of role explainer does not. Starting a scout spawns this process detached, so it outlives the caller's turn. It runs the agent on a snapshot of the caller's folder and ends the scout as done, failed or cancelled.
+A scout is a read-only agent that explores a repository for a caller; one of role scout writes the repository map as it goes, one of role explainer does not. Starting a scout spawns this process detached, so it outlives the caller's turn. It runs the agent on a snapshot of the caller's folder, or on the commit the request named, and ends the scout as done, failed or cancelled.
 
 Consumes:
 - The scout's declaration in its directory, its role among it
-- The git ref holding the snapshot of the caller's folder, uncommitted files included
+- The git ref holding the commit of the scout's folder: a snapshot of the caller's folder, uncommitted files included, or the named commit
 - The wave of the caller, itself or through its task, for the scout's run facts
 
 Provides:
@@ -25,9 +25,10 @@ State:
 
 Facts:
 - The declaration's role picks the brief's parts from the role table, the agent's tools and the description of its answer
+- A scout at a named commit is briefed to write the notes its concern asks for; one on a folder snapshot to write the note of every file it reads
 - A stop signal alone does not end the wait for a free place: the wait ends when the scout's state is final, which a cancel records first
 - The brief is sent as the message itself; `prompt.md` is only the record
-- The map in the brief is read at the declared commit, which holds uncommitted changes but, for a caller other than a task, not the untracked files the folder also holds
+- The map in the brief is read at the declared commit; for a snapshot and a caller other than a task it lacks the untracked files the folder also holds
 - When the calling task is gone, the scout's run facts carry no wave instead of failing
 
 ## Directory
@@ -56,12 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:35` |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:47-55` |
+| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:36` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:48-57` |
 
 <a id="interface-SCOUT_ANSWER"></a>
 
-**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:35` · constant · ×0 files · ×0 uses
+**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:36` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCOUT_ANSWER
@@ -69,7 +70,7 @@ export const SCOUT_ANSWER
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:47-55` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:48-57` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

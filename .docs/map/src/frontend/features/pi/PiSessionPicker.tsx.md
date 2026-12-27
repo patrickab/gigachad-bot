@@ -29,7 +29,7 @@ State:
 - Keys of changing rows, the armed row, the query and the last action error, in the component
 
 Facts:
-- A preview read starts only 150 ms after the highlight rests, also on opening and for a thread already held live
+- Preview reads start at once on opening, later only 50 ms after the highlight rests
 - A preview read in progress finishes before a newer version is read, else a running thread's preview would never arrive
 - The preview of an open thread is a snapshot per row version, it does not stream
 - A failed preview is not read again until it is retried or its row was left

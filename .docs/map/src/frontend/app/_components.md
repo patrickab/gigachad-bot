@@ -38,7 +38,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 | [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | ? |
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog. |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match. |
-| [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat, canvas or document to show at startup. |
+| [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat or workspace item to show at startup. |
 | [`useTabChat.ts`](_components/useTabChat.ts.md)               | Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts. |
 
 ## Imports from

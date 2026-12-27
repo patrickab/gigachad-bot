@@ -43,6 +43,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_sample_plan.ts`](../../../../factory/preview_sample_plan.ts.md)
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
@@ -102,13 +103,13 @@ Facts:
 | [`withLock`](#interface-withLock) | re-export | ×20 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×16 | ×25 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×12 | ×15 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockFile`](#interface-lockFile) | re-export | ×9 | ×9 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`procStart`](#interface-procStart) | re-export | ×6 | ×7 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHolderPid`](#interface-lockHolderPid) | re-export | ×5 | ×5 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`procAlive`](#interface-procAlive) | re-export | ×5 | ×5 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockRunner`](#interface-lockRunner) | function | ×4 | ×4 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:23-27` |
 | [`startRunner`](#interface-startRunner) | function | ×4 | ×5 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:45-60` |
-| [`handLockFile`](#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`handLockFile`](#interface-handLockFile) | re-export | ×2 | ×2 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`RunnerStart`](#interface-RunnerStart) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/lock.ts:29-38` |
 
 <a id="interface-withLock"></a>
@@ -125,7 +126,7 @@ Facts:
 
 <a id="interface-lockFile"></a>
 
-**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×9 files · ×9 uses
+**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×10 files · ×10 uses
 
 <a id="interface-procStart"></a>
 
@@ -163,7 +164,7 @@ releases the lock and throws.
 
 <a id="interface-handLockFile"></a>
 
-**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
+**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×2 files · ×2 uses
 
 <a id="interface-RunnerStart"></a>
 

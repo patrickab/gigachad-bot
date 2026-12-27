@@ -39,6 +39,8 @@ genai-host, the app's local service for models and agents, takes model calls fro
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`AgentLaunch`](packages/agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:37-43` |
+| [`EntryDraft`](packages/agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:172` |
 | [`Evidence`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-Evidence) | re-export | ×1 | ×3 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:52` |
 | [`Evidence`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
 | [`Explanation`](packages/memory-store/ts/exploration/records.ts.md#interface-Explanation) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:46` |
@@ -47,16 +49,51 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`FindingOutcome`](packages/memory-store/ts/exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:50` |
 | [`FindingReport`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:52` |
 | [`FindingReport`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | interface | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:22-28` |
+| [`NewWaveEvent`](packages/agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:233` |
+| [`PlanSpecification`](packages/agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:590-601` |
 | [`REPORTED_EXPLORATION`](packages/memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:54` |
 | [`REPORTED_EXPLORATION`](packages/memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | constant | ×1 | ×2 | The name of the exploration that holds a repository's reported findings. | `packages/memory-store/ts/exploration/reported.ts:17` |
 | [`ReportSource`](packages/memory-store/ts/exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:54` |
 | [`ReportSource`](packages/memory-store/ts/exploration/reported.ts.md#interface-ReportSource) | interface | ×1 | ×2 | Where a report comes from; set by the tool, never by the agent. | `packages/memory-store/ts/exploration/reported.ts:20-29` |
+| [`State`](packages/agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:23` |
+| [`TaskRecord`](packages/agent-factory/src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:24-57` |
+| [`Usage`](packages/agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:206` |
+| [`WaveReview`](packages/agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:432-450` |
+| [`WaveTaskEntry`](packages/agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:31` |
 | [`addFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals` in one append, all or nothing, and answers those added. One whose title, category and places of… | `packages/memory-store/ts/exploration/index.ts:236-256` |
+| [`appendPlanEvent`](packages/agent-factory/src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
+| [`appendWaveEvents`](packages/agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:278-293` |
 | [`applyExplainerReport`](packages/memory-store/ts/exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report` in one append; a report applied twice changes nothing the second time. `by`… | `packages/memory-store/ts/exploration/index.ts:377-391` |
+| [`create`](packages/agent-factory/src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
+| [`createWave`](packages/agent-factory/src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:253-264` |
+| [`factoryHome`](packages/agent-factory/src/base/home.ts.md#interface-factoryHome) | function | ×1 | ×1 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`handLockFile`](packages/agent-factory/src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockFile`](packages/agent-factory/src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`openBrainstorm`](packages/agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:461-466` |
 | [`recordExplainFailure`](packages/memory-store/ts/exploration/index.ts.md#interface-recordExplainFailure) | function | ×1 | ×1 | Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up. | `packages/memory-store/ts/exploration/index.ts:394-398` |
+| [`registerRepo`](packages/agent-factory/src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:54-56` |
+| [`repoDirName`](packages/agent-factory/src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
 | [`reportFinding`](packages/memory-store/ts/exploration/index.ts.md#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:290-306` |
 | [`resolveFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-resolveFindings) | function | ×1 | ×1 | Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced.… | `packages/memory-store/ts/exploration/index.ts:404-426` |
+| [`specificationMarkdown`](packages/agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
 | [`startExploration`](packages/memory-store/ts/exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. | `packages/memory-store/ts/exploration/index.ts:193-204` |
+| [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | function | ×1 | ×1 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
+| [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:50` |
+| [`writeTask`](packages/agent-factory/src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:135-137` |
+
+**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:37-43` · interface · ×1 files · ×2 uses
+
+```ts
+export interface AgentLaunch
+```
+
+One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed.
+
+**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:172` · type · ×1 files · ×1 uses
+
+```ts
+export type EntryDraft
+```
 
 **`Evidence`** · `packages/memory-store/ts/exploration/index.ts:52` · re-export · ×1 files · ×3 uses
 
@@ -100,6 +137,22 @@ Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](packages/memo
 export interface FindingReport
 ```
 
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:233` · type · ×1 files · ×3 uses
+
+```ts
+export type NewWaveEvent
+```
+
+An event to append; `at` defaults to now.
+
+**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:590-601` · interface · ×1 files · ×1 uses
+
+```ts
+export interface PlanSpecification
+```
+
+One brainstorm specification of the plan, as stored on its record; ids `specification-<n>`.
+
 **`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:54` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](packages/memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION)
@@ -124,6 +177,48 @@ export interface ReportSource
 
 Where a report comes from; set by the tool, never by the agent.
 
+**`State`** · `packages/agent-factory/src/answers.ts:23` · type · ×1 files · ×1 uses
+
+```ts
+export type State
+```
+
+`waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
+task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
+verdict comes as `/factory reviewed`.
+
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:24-57` · interface · ×1 files · ×1 uses
+
+```ts
+export interface TaskRecord
+```
+
+**`Usage`** · `packages/agent-factory/src/answers.ts:206` · type · ×1 files · ×2 uses
+
+```ts
+export type Usage
+```
+
+Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
+
+**`WaveReview`** · `packages/agent-factory/src/answers.ts:432-450` · type · ×1 files · ×1 uses
+
+```ts
+export type WaveReview
+```
+
+**`WaveTaskEntry`** · `packages/agent-factory/src/wave/wave-record.ts:31` · type · ×1 files · ×1 uses
+
+```ts
+export type WaveTaskEntry
+```
+
+A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,
+`[A-Za-z0-9._-]+`; `after` = keys of the same wave; `model`: which tier this task's coder runs on, absent: the last
+of the wave's `roles.coder`, resolved against the wave's stored settings when the task starts. `id`: the task's id,
+given when it is declared and taken by its launch. `review`: the wave's reviewer judges this task before it merges;
+absent: only the wave's final review sees its change.
+
 **`addFindings`** · `packages/memory-store/ts/exploration/index.ts:236-256` · function · ×1 files · ×1 uses
 
 ```ts
@@ -138,6 +233,26 @@ export async function addFindings(
 Adds `proposals` in one append, all or nothing, and answers those added.
 One whose title, category and places of evidence a held finding has already is skipped, so a report can be loaded twice;
 a held one resolved as fixed or obsolete does not count.
+
+**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:75-87` · function · ×1 files · ×1 uses
+
+```ts
+export async function appendPlanEvent(store: string, event: NewPlanEvent | ((state: PlanState | null) => Promise<NewPlanEvent | null>)): Promise<PlanState | null>
+```
+
+Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the
+current state (a compare-and-append): null appends nothing. Answers the state after it.
+
+**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:278-293` · function · ×1 files · ×1 uses
+
+```ts
+export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ((fold: WaveFold) => NewWaveEvent[] | null | Promise<NewWaveEvent[] | null>)): Promise<WaveEvent[] | null>
+```
+
+Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold
+read under that lock (a compare-and-append): it returns the events, or null to append nothing; it may throw, and it
+never appends to the same wave (it would wait on the lock it runs inside). Returns the events as written, null when
+the function returned null.
 
 **`applyExplainerReport`** · `packages/memory-store/ts/exploration/index.ts:377-391` · function · ×1 files · ×1 uses
 
@@ -156,6 +271,43 @@ Applies every usable outcome of `report` in one append; a report applied twice c
 - `missed`: the given findings still without an outcome
 - `refused`: the outcomes on other findings that were not applied
 
+**`create`** · `packages/agent-factory/src/base/store.ts:41-43` · function · ×1 files · ×1 uses
+
+```ts
+export async function create(store: string, dirs: readonly string[]): Promise<void>
+```
+
+Creates `store` when missing and declares `dirs` in it; idempotent.
+
+**`createWave`** · `packages/agent-factory/src/wave/wave-store.ts:253-264` · function · ×1 files · ×1 uses
+
+```ts
+export async function createWave(declaration: WaveDeclaration): Promise<void>
+```
+
+Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`. Throws when the wave exists.
+
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×1 files · ×1 uses
+
+```ts
+export function factoryHome(): string
+```
+
+The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
+its own whose `factory` links to the user's, and below that long path a socket exceeds the unix limit.
+
+**`handLockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
+
+**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
+
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:461-466` · function · ×1 files · ×1 uses
+
+```ts
+export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>
+```
+
+The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as that session's.
+
 **`recordExplainFailure`** · `packages/memory-store/ts/exploration/index.ts:394-398` · function · ×1 files · ×1 uses
 
 ```ts
@@ -163,6 +315,22 @@ export async function recordExplainFailure(run: ExplainerRun, reason: string, by
 ```
 
 Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up.
+
+**`registerRepo`** · `packages/agent-factory/src/base/home.ts:54-56` · function · ×1 files · ×1 uses
+
+```ts
+export async function registerRepo(repo: string): Promise<void>
+```
+
+Registers `repo` (a primary checkout): its registration file, empty.
+
+**`repoDirName`** · `packages/agent-factory/src/base/home.ts:40-42` · function · ×1 files · ×1 uses
+
+```ts
+export function repoDirName(repo: string): string
+```
+
+Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
 
 **`reportFinding`** · `packages/memory-store/ts/exploration/index.ts:290-306` · function · ×1 files · ×2 uses
 
@@ -192,6 +360,16 @@ export async function resolveFindings(
 Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced.
 With `isIncluded` those it refuses are left as they are.
 
+**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:109-113` · function · ×1 files · ×1 uses
+
+```ts
+export function specificationMarkdown(specification: PlanSpecification): string
+```
+
+What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,
+Requirements and Constraints as bullets, each only with entries.
+- The approval compares an open wave's goal with this render: any change of it changes every open wave's goal
+
 **`startExploration`** · `packages/memory-store/ts/exploration/index.ts:193-204` · function · ×1 files · ×1 uses
 
 ```ts
@@ -199,3 +377,21 @@ export async function startExploration(exploration: string, start: ExplorationSt
 ```
 
 Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already.
+
+**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:35-37` · function · ×1 files · ×1 uses
+
+```ts
+export function waveLockPath(id: string): string
+```
+
+The wave runner's lock: whoever holds it is the wave's one runner.
+
+**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:50` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/agent-factory/src/base/home.ts`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath)
+
+**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:135-137` · function · ×1 files · ×1 uses
+
+```ts
+export async function writeTask(record: TaskRecord): Promise<void>
+```

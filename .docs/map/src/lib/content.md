@@ -66,12 +66,12 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`CanvasBatch`](content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:86-96` |
 | [`DocumentNameConflict`](content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:57-58` |
 | [`DocumentNotFound`](content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:53-54` |
-| [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×2 | ×7 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
 | [`InvalidCanvasSnapshot`](content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
 | [`PostgresProjectRenamer`](content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×2 | ×3 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`Released`](content/references.py.md#interface-Released) | class | ×2 | ×3 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/content/references.py:185-205` |
 | [`ShareLinks`](content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:96-131` |
 | [`UnsupportedPath`](content/workbench.py.md#interface-UnsupportedPath) | class | ×2 | ×5 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
+| [`document_folder`](content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`is_project_document`](content/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/content/references.py:157-159` |
 | [`kind_of`](content/attachments.py.md#interface-kind_of) | function | ×2 | ×5 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/content/attachments.py:67-76` |
 | [`require_kind`](content/workbench.py.md#interface-require_kind) | function | ×2 | ×2 | `kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit. | `src/lib/content/workbench.py:40-45` |
@@ -83,6 +83,7 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`CanvasNotFound`](content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/content/canvas_store.py:53-54` |
 | [`Change`](content/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/content/architecture_service.py:27-40` |
 | [`ChatUploads`](content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/content/attachments.py:131-253` |
+| [`DocumentScope`](content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
 | [`Entity`](content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:37` |
 | [`InvalidCanvasMutation`](content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/content/canvas_store.py:61-62` |
 | [`InvalidDocumentName`](content/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/content/document_service.py:65-66` |
@@ -110,7 +111,6 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`attach_project_pdf`](content/attachments.py.md#interface-attach_project_pdf) | function | ×1 | ×1 | The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library. | `src/lib/content/attachments.py:107-111` |
 | [`canonical_snapshot`](content/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/content/canvas_store.py:135-173` |
 | [`canvas_meta`](content/references.py.md#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/content/references.py:105-107` |
-| [`document_folder`](content/workbench.py.md#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`document_meta`](content/document_library.py.md#interface-document_meta) | function | ×1 | ×2 | Describe a document for the API: path (logical key, or absolute for a FileRoots reference), name, MIME. | `src/lib/content/document_library.py:19-22` |
 | [`find_grant`](content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`is_canvas_key`](content/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/content/canvas_store.py:110-111` |
@@ -228,16 +228,6 @@ class DocumentNotFound(Exception)
 
 The document is unknown, outside the scope it was named in, or not stored.
 
-**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×2 files · ×7 uses
-
-```python
-class DocumentScope
-```
-
-The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
-
-Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
-
 **`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:57-58` · class · ×2 files · ×2 uses
 
 ```python
@@ -285,6 +275,14 @@ class UnsupportedPath(ValueError)
 ```
 
 The workbench does not work on what the path names, the message says why.
+
+**`document_folder`** · `src/lib/content/workbench.py:58-60` · function · ×2 files · ×4 uses
+
+```python
+def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
+```
+
+The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control character.
 
 **`is_project_document`** · `src/lib/content/references.py:157-159` · function · ×2 files · ×2 uses
 
@@ -372,6 +370,16 @@ class ChatUploads
 ```
 
 The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey.
+
+**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×1 files · ×6 uses
+
+```python
+class DocumentScope
+```
+
+The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
+
+Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
 
 **`Entity`** · `src/lib/content/canvas_store.py:37` · constant · ×1 files · ×1 uses
 
@@ -579,14 +587,6 @@ def canvas_meta(document: object) -> Meta
 ```
 
 The meta stored beside a canvas: its references.
-
-**`document_folder`** · `src/lib/content/workbench.py:58-60` · function · ×1 files · ×3 uses
-
-```python
-def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
-```
-
-The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control character.
 
 **`document_meta`** · `src/lib/content/document_library.py:19-22` · function · ×1 files · ×2 uses
 

@@ -1,0 +1,39 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\title{Temperature Scales}
+\author{Sample Author}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Three scales}
+Celsius, Fahrenheit and Kelvin describe the same quantity with different zero points and step sizes.
+
+\section{Conversions}
+\begin{align}
+  F &= \frac{9}{5} C + 32 \\
+  K &= C + 273.15
+\end{align}
+
+\section{Fixed points}
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+Point & Celsius & Fahrenheit & Kelvin \\
+\hline
+Absolute zero & $-273.15$ & $-459.67$ & 0.00 \\
+Water freezes & 0.00 & 32.00 & 273.15 \\
+Water boils & 100.00 & 212.00 & 373.15 \\
+\hline
+\end{tabular}
+\end{center}
+
+\section{Remarks}
+\begin{itemize}
+  \item A difference of one kelvin equals a difference of one degree Celsius.
+  \item Both scales show the same number at $-40$: there $C = F$.
+\end{itemize}
+\end{document}

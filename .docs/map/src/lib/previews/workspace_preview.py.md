@@ -2,14 +2,28 @@
 
 Runs live previews of the app out of factory workspaces, so a user or agent can see the changes there.
 
+A live preview runs in the workspace's own folder, so edits hot-reload. It is started by the user selecting it or by the agent's browser opening its address, and stopped by the user, by idleness or to make room for more recently selected ones.
+
 Consumes:
-- The `preview` section of the workspace's `factory.yaml` and the preview runtime
+- The `preview` section of the workspace's `factory.yaml` in its live variant, and the preview runtime
+- The development database, copied for `database: copy`
+- The machine's `warm_previews` setting
 
 Provides:
-- A preview address per workspace from the start, with processes started only on selection or by the agent's browser
+- A fixed address for the agent (`agent_url`, through the preview's own gate) and a shared-gate URL for the user's browser
+- Start, stop, keep-alive, status, idle stop and removal of a workspace's preview
+
+Invariants:
+- Preparing a preview starts no process
+- The workspace id is checked before it names a directory or database
+
+State:
+- One state.json per workspace under the preview state root, key `live-<workspace id>`
 
 Facts:
-- Preparing a workspace's preview starts no process but holds its ports until the preview is forgotten
+- Every start except the restart after a crash makes a fresh database copy; a stop drops it
+- An open page of the preview through its own gate (the agent's browser) holds a connection and keeps it from the 15-minute idle stop
+- A ready preview reads `ready` while its processes live, without an HTTP probe
 
 ## Directory
 

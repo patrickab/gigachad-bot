@@ -12,6 +12,7 @@ Disk layout of workbench documents: one chat directory per kind, one folder per 
 
 ## Imported by
 
+- [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
 - [`src/backend/routes/latex.py`](../../backend/routes/latex.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/lib/content/document_service.py`](document_service.py.md)
@@ -25,11 +26,11 @@ Disk layout of workbench documents: one chat directory per kind, one folder per 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UnsupportedPath`](#interface-UnsupportedPath) | class | ×2 | ×5 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
+| [`document_folder`](#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`kind_of`](#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/content/workbench.py:35-37` |
 | [`require_kind`](#interface-require_kind) | function | ×2 | ×2 | `kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit. | `src/lib/content/workbench.py:40-45` |
 | [`KINDS`](#interface-KINDS) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:24` |
 | [`Kind`](#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:23` |
-| [`document_folder`](#interface-document_folder) | function | ×1 | ×3 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`kind_directory`](#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/content/workbench.py:53-55` |
 | [`new_folder`](#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/content/workbench.py:64-74` |
 | [`suffix_of`](#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
@@ -48,6 +49,16 @@ class UnsupportedPath(ValueError)
 ```
 
 The workbench does not work on what the path names, the message says why.
+
+<a id="interface-document_folder"></a>
+
+**`document_folder`** · `src/lib/content/workbench.py:58-60` · function · ×2 files · ×4 uses
+
+```python
+def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
+```
+
+The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control character.
 
 <a id="interface-kind_of"></a>
 
@@ -84,16 +95,6 @@ KINDS: tuple[Kind, ...]
 ```python
 Kind
 ```
-
-<a id="interface-document_folder"></a>
-
-**`document_folder`** · `src/lib/content/workbench.py:58-60` · function · ×1 files · ×3 uses
-
-```python
-def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
-```
-
-The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control character.
 
 <a id="interface-kind_directory"></a>
 

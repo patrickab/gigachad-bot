@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/PreviewBody.tsx`
 
-The body of a thread workspace's preview (contract thread-workspaces), for the desktop's panel and whole-window view…
+Draws a session's app preview, as a sandboxed frame or as its starting, stopped or failed state.
+
+The desktop's preview tab and whole-window view and the phone's full-screen view share it, so the app and its errors look the same in all three.
+
+Consumes:
+- The workspace preview answer (state, url, error) and the caller's start action
+
+Provides:
+- An iframe of the preview URL once ready, reloaded by remounting when the caller's reload round changes
+- Start buttons and the error log for stopped and failed previews
+
+Facts:
+- The frame's sandbox lets popups escape it, else the browser blocks pages with a Cross-Origin-Opener-Policy in the opened tab
 
 ## Directory
 

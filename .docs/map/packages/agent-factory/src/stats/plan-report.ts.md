@@ -35,7 +35,7 @@ Facts:
 - A plan without a launch or command recorded with a machine has null machine figures, even when samples exist for its window
 - Probes (lookups that fail normally) are counted apart from failures
 - An unreadable map-use log fails the report and names the file, while a failed migration lookup becomes a line in the summary
-- A wave's last closing event restates the closing whole, so earlier ones are ignored; decisions repeat across turns and are deduplicated
+- A wave's last closing event states its lists whole, so earlier ones are ignored; decisions are not in it but in the wave's contract, and each distinct text is listed once
 - The plan's architect and scouts belong to no wave, so `plans.report` adds their cost once beside the waves; the document shows neither that cost nor a plan total
 
 ## Directory

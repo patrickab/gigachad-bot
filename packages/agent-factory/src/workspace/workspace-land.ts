@@ -339,9 +339,8 @@ function refusalOf(result: Exclude<MergeResult, { kind: "merged" }>, record: Wor
       if (result.checkoutCollides) return refusal("failed", `${error}: commit or stash ${result.checkoutCollides.join(", ")} in the primary checkout ${repo}, ${landAgain}`);
       return refusal("failed", `${error}; ${landAgain} once that is fixed`);
     }
-    // Neither occurs for a workspace: its landing commits the worktree and checks no notes.
+    // Does not occur for a workspace: its landing commits the worktree.
     case "dirty":
-    case "stale_notes":
       return refusal("failed", `the merge ended ${result.kind}; ${landAgain}`);
   }
 }

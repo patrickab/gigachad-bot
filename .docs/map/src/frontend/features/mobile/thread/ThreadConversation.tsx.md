@@ -13,6 +13,7 @@ Provides:
 - Hooks for the caller to rewrite a message before it is sent and to learn that it went out or was held
 - The thread's live notices (e.g. why a queued follow-up could not start) above the message field, errors as alerts
 - The session's place beside the model picker, nothing for a session without a workspace
+- Marks `open_session` or `return_session`, `new_session`, `send` and whether an answer streams, for the performance records
 
 Invariants:
 - Thread state is read on every render and never copied, so a resumed thread redraws without loss or repetition
@@ -24,6 +25,7 @@ Facts:
 - A turn waiting for an answer (open dialog or secret request) counts as in progress: Stop shows and a message goes as steer or follow-up, since the engine refuses a prompt
 - Stop puts queued and held messages back into the draft, their images as attached files; the engine's messages come before the held ones
 - A message with a file other than an image is refused: an agent takes images only
+- `send` is cancelled when a turn fails or a message is held, `open_session` when the thread cannot be read
 
 ## Directory
 

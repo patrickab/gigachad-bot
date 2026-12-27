@@ -23,11 +23,11 @@ The card of the `insights` answer (`insights.ts`, action `actions/actions-insigh
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`insightsCard`](#interface-insightsCard) | function | ×1 | ×1 | The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a… | `packages/agent-factory/src/stats/insights-card.ts:63-102` |
+| [`insightsCard`](#interface-insightsCard) | function | ×1 | ×1 | The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a… | `packages/agent-factory/src/stats/insights-card.ts:67-108` |
 
 <a id="interface-insightsCard"></a>
 
-**`insightsCard`** · `packages/agent-factory/src/stats/insights-card.ts:63-102` · function · ×1 files · ×1 uses
+**`insightsCard`** · `packages/agent-factory/src/stats/insights-card.ts:67-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function insightsCard(answer: Insights): FactoryCard

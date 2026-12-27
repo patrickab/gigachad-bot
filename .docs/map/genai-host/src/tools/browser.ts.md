@@ -6,12 +6,14 @@ The model sends commands in the style of the agent-browser command line, one or 
 
 Consumes:
 - The browser sessions adapter, which starts the thread's browser and refuses actions while the user holds control
-- The workspace's preview opener, asked before an address of this machine is opened
+- The backend's workspace preview opener, asked before an address of this machine is opened
+- harness-bridge's page-after-failure helper
 - The photon image library, to scale and encode screenshots
 
 Provides:
 - Screenshots as JPEG images (quality 80) scaled to the pixel budget of the requested level and never enlarged
 - Text output capped at 6000 characters, with the full text retrievable by an id
+- A failed command answers with the page as it is now
 
 Invariants:
 - The flags and commands on the refusal lists, which would name another session, profile or browser or change launch settings, are refused before agent-browser is called
@@ -23,6 +25,7 @@ State:
 
 Facts:
 - A new agent-browser flag or command that reaches beyond the thread's browser has to be added to the refusal lists: they are deny lists
+- Only `open`, `goto`, `navigate` and `tab` with a localhost or 127.0.0.1 address start the workspace preview
 - Full-page screenshots taller than two viewports are refused above level low
 
 ## Directory

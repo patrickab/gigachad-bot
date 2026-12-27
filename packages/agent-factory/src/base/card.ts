@@ -59,8 +59,11 @@ export interface FactoryCard {
   specifications?: CardSpecification[];
   /** Plan card: minor findings over all its waves. */
   minors?: { fixed: number; open: number };
-  /** Plan card: the summary's non-empty sections, in order. */
-  summary?: CardSection[];
+  /**
+   * string -> a merged wave's card: Markdown for the user, every view shows it whole and unfolded
+   * CardSection[] -> a plan card: the summary's non-empty sections, in order
+   */
+  summary?: string | CardSection[];
 }
 
 type Draft = Omit<FactoryCard, "v" | "kind" | "tone" | "title"> & { kind?: CardKind; tone?: CardTone; title?: string };

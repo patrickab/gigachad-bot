@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { factoryNoticesLabel, factoryNoticesOf } from "../factoryNotices"
+import { factoryNoticesLabel, factoryNoticesOf, hasWaveSummary } from "../factoryNotices"
 
 const SOURCE = { kind: "toolServer", server: "factory" } as const
 const read = (text: string) => factoryNoticesOf({ source: SOURCE, text }) ?? []
@@ -64,6 +64,21 @@ describe("factoryNoticesOf", () => {
     const [gate] = read("factory: the gates of master fail  id a1  failing\n  failing: frontend · failing test: src/lib/__tests__/a.test.ts\n  next: fix the branch")
     expect(gate.rows).toEqual([{ label: "failing", text: "frontend · failing test: src/lib/__tests__/a.test.ts" }])
     expect(gate.body).toBe("")
+  })
+
+  it("reads a merged wave's summary whole, also between other notices", () => {
+    const summary = [
+      "## What changed", "", "Failed logins say why.", "",
+      "## How to try it", "", "```sh", "# Label: stays", "", "factory: not a notice", "  next: not the ending", "```", "",
+      "- 3 of 4 cases", "  - one is open",
+    ].join("\n")
+    const head = "factory: wave app/login was merged  id 0a82c5c1  merged  2/2 done  $1.50"
+    const withSummary = `${head}\n  landing: master at 1a2b3c4d\n${summary}\n  details: waves.get id=0a82c5c1`
+    expect(read(withSummary)[0]).toMatchObject({ body: summary, rows: [{ label: "landing", text: "master at 1a2b3c4d" }] })
+
+    const notices = read([QUESTION, withSummary, MERGED].join("\n\n"))
+    expect(notices.map(hasWaveSummary)).toEqual([false, true, false])
+    expect(notices[1].body).toBe(summary)
   })
 
   it("parts notices without an ending line", () => {

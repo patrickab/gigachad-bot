@@ -2,7 +2,7 @@
 /**
  * `bun agent-call.ts <tool> --session <engine session id>`: runs one tool for an engine thread, as the tool server's child
  * (`agents/tool-server-runner.ts`), from the release that launched the thread's run.
- * - Input: the tool's params as JSON on stdin; output: one `{text, isError}` object on stdout, exit 0 (2: bad usage)
+ * - Input: the tool's params as JSON on stdin; output: one `{text, isError, images?}` object on stdout, exit 0 (2: bad usage)
  * - The session's caller, in this order: its thread record (`agents/tool-server.ts`), whose tool comes from the agent
  *   tool table; else its supervisor binding, whose tool comes from the supervisor's table (`actions/agent-tools.ts`)
  * - A thread record becomes the agent values' assignment file (`ASSIGNMENT_ENV`), so `agentValue()` reads what a Pi

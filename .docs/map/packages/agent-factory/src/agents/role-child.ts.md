@@ -97,8 +97,8 @@ Facts:
 | [`withRoleSlot`](#interface-withRoleSlot) | function | ×7 | ×7 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:167-182` |
 | [`runRoleChild`](#interface-runRoleChild) | function | ×6 | ×6 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:190-206` |
 | [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:222` |
-| [`RoleRun`](#interface-RoleRun) | interface | ×3 | ×3 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:131-139` |
-| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×2 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:87-123` |
+| [`RoleRun`](#interface-RoleRun) | interface | ×4 | ×5 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:131-139` |
+| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×3 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:87-123` |
 | [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:143-155` |
 
 <a id="interface-composedPrompt"></a>
@@ -145,7 +145,7 @@ A composed message and its volatile parts, to record with the launch.
 
 <a id="interface-RoleRun"></a>
 
-**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:131-139` · interface · ×3 files · ×3 uses
+**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:131-139` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface RoleRun
@@ -158,7 +158,7 @@ A run's events, how it ended, and what it changed in its slot (put back: paths, 
 
 <a id="interface-RoleLaunch"></a>
 
-**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:87-123` · interface · ×2 files · ×2 uses
+**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:87-123` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface RoleLaunch

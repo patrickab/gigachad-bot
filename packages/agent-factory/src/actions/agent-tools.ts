@@ -26,7 +26,7 @@
  *   end its turn
  * - `app` claims a warm app of the repository for the agent's folder (`pool/app-claims.ts`)
  * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
- *   holds its limits); refused without either
+ *   holds its limits); refused without either. A call takes one command or several and answers screenshots as `images`
  * - `app` and `browser` calls also take turns per folder (`inFolderTurn`), since `inOrder` waits only 60 s for a claim
  * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`, `planner_done`) are never in the
  *   table: on a thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
@@ -40,6 +40,7 @@ import { readFileSync } from "node:fs";
 import { arr, int, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "harness-bridge/schema";
 import { headCommit } from "memory-store/repo-map";
 import { findingCategories } from "memory-store/report-finding";
+import type { ToolImage } from "harness-bridge/tools";
 import { readScout } from "../agents/scouts.ts";
 import { AGENT_ROLES, ROLES, roleTools, type ToolRole } from "../agents/agent-roles.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
@@ -72,7 +73,7 @@ import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolFailureLine }
 import { AGENT_VALUE, agentChildEnv, agentValue, isScoutPi, type AgentValueName } from "../base/agent-values.ts";
 
 export type AgentToolCall = { cwd: string; sessionId: string; signal: AbortSignal };
-export type AgentToolResult = { text: string; isError: boolean };
+export type AgentToolResult = { text: string; isError: boolean; images?: ToolImage[] };
 
 export type AgentToolListing = { description: string; parameters: Schema };
 
@@ -231,19 +232,25 @@ const READ_DIFF_TOOL: AgentTool = {
   },
 };
 
-const BROWSER_PARAMS = obj({
+const BROWSER_CALL_PARAMS = {
   command: oneOf(BROWSER_COMMANDS, { description: "One agent-browser command" }),
   args: opt(arr(str(), { description: "Its arguments: open takes a URL or path of the preview; refs (@e1) and selectors as agent-browser takes them; no global flags" })),
+};
+const BROWSER_PARAMS = obj({
+  command: opt(BROWSER_CALL_PARAMS.command),
+  args: BROWSER_CALL_PARAMS.args,
+  commands: opt(arr(obj(BROWSER_CALL_PARAMS), { minItems: 1, description: "Several commands, run in order until one fails; instead of `command` and `args`" })),
 });
 const BROWSER_TOOL: AgentTool = {
   name: "browser",
   label: "Browser",
   description: [
-    "One agent-browser command on the app you claimed, else on the running preview of the change under review; refused without either.",
+    "agent-browser commands on the app you claimed, else on the running preview of the change under review; refused without either.",
+    "- Pass `command` (one) or `commands` (several, run in order until one fails). Put steps you already know into one call, e.g. open, wait, screenshot, console, errors; start a new call where the next step depends on what you see, such as the refs of a new snapshot",
     `- Commands: ${BROWSER_COMMANDS.join(", ")}`,
     "- an argument starting with `-` (e.g. a value `-5`) is refused: record such a check as not_checked, do not retry",
     "- open: without an argument the app's start page; else a URL of its origin or a path resolved against its URL; no other origin",
-    "- snapshot is compact (add -i for interactive elements only); screenshot (optionally --full) answers the JPEG's path: look at it with read",
+    "- snapshot is compact (add -i for interactive elements only); screenshot (optionally --full) answers the image and the JPEG's path",
     "- drag <source> <target>: a real pointer drag between refs or selectors",
     "- viewport <width> <height>: whole CSS pixels, e.g. 390 844 for a phone; holds until the next claim or preview",
     "- keyboard <text>: types into the focused element without a selector, e.g. an editor, or a terminal after `focus` on its \"Terminal input\"; a terminal's text (Neovim, shell) is not in the snapshot, read it from a screenshot",
@@ -256,7 +263,7 @@ const BROWSER_TOOL: AgentTool = {
     return inFolderTurn(folder, signal, async () => {
       const claim = await visitedApp(runCommand, folder);
       const claimValues: Partial<Record<AgentValueName, string>> | null = claim && { [AGENT_VALUE.reviewPreviewUrl]: claim.url, [AGENT_VALUE.reviewBrowserSession]: claim.session, [AGENT_VALUE.reviewScreenshots]: claim.screenshots };
-      return runReviewBrowser(params, claimValues ? (name) => claimValues[name] : agentValue, runCommand, cwd);
+      return runReviewBrowser(params, claimValues ? (name) => claimValues[name] : agentValue, runCommand, cwd, signal);
     });
   },
 };
@@ -268,7 +275,7 @@ const APP_PARAMS = obj({
 });
 const APP_TOOL_DESCRIPTION = [
   "Run an app of this repository with your current files, uncommitted ones included, and check it with the browser tool or over its URL.",
-  "- claim: gives you a running app and answers its URL; its data is fresh and yours alone",
+  "- claim: gives you a running app and answers its URL and links to its sample content; its data is fresh and yours alone",
   "- refresh: brings it to your files after you edited them, keeping its data",
   "- release: frees it for other agents. Claim right before you test and release right after: warm apps are few",
   "- an error of your code comes back with the log: fix it, then refresh",
@@ -318,7 +325,9 @@ const APP_TOOL: AgentTool = {
     const name = app ?? (names.length === 1 ? names[0] : undefined);
     if (name === undefined || !names.includes(name)) throw new FactoryError("refused", `name one of the apps:\n${lines.join("\n") || "none declared"}`);
     const served = await serveAppInTurn(folder, action, name, signal);
-    return { text: `${name} serves your current files at ${served.url} (${served.seconds} s)`, isError: false };
+    const answer = `${name} serves your current files at ${served.url} (${served.seconds} s)`;
+    const links = (served.links ?? []).map((link) => `- ${link.name}: ${link.url}`);
+    return { text: [answer, ...links].join("\n"), isError: false };
   },
 };
 

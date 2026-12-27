@@ -2,13 +2,14 @@
 
 The frontend's live connections to the backend, which report changes and agent activity as they happen.
 
-Open views follow other devices, running agents, files on disk and the agent factory (which runs coding agents in the background) through these connections; a few reads are still polled, such as a running factory task's timeline and a thread's code workspace. Some carry the new data itself, such as canvas edits, thread events or browser images; others only say that something changed, and the listener reads it again.
+Open views follow other devices, running agents, files and git checkouts on disk and the agent factory (which runs coding agents in the background) through these connections; a few reads are still polled, such as a running factory task's timeline and a thread's code workspace. Some carry the new data itself, such as canvas edits, thread events or browser images; others only say that something changed, and the listener reads it again.
 
-Except for the agent browser's stream, each one supplies how to open its connection and, where it needs them, the order of its positions, its retry delays and how long it outlives its last subscriber, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. A signed-in user's canvases share one socket too, but there each canvas subscription is a stream of its own on the shared core. Disk changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory.
+Except for the agent browser's stream, each one supplies how to open its connection and, where it needs them, the order of its positions, its retry delays and how long it outlives its last subscriber, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. A signed-in user's canvases share one socket too, but there each canvas subscription is a stream of its own on the shared core. File and folder changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory, while git checkout reports go to that checkout's listeners. The WebSockets and EventSources are opened through `transports.ts`, which reports every received message to the platform for the performance records before the stream gets it.
 
 ## Boundaries
 
 - A stream on the shared reconnect core reports a broken connection to it and never reconnects by itself
+- A stream opens its WebSocket or EventSource through `transports.ts`, else its messages are missing from the performance records
 - The agent browser's stream stays off the shared core, so a browser that fails to start does not mark the whole app as offline
 - Views share a thread through `src/frontend/lib/client/state/liveThread.ts`: the thread socket takes one subscriber per thread
 
@@ -17,7 +18,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 - Change retry timing, resuming after a drop or when the app counts as offline: `src/frontend/lib/client/streams/connection.ts`
 - Fix agent thread events lost or repeated after a reconnect: `src/frontend/lib/client/streams/threadSocket.ts`
 - Fix a view that misses changes made on another device: `src/frontend/lib/client/streams/changes.ts`
-- Change how often factory views re-read while a factory is busy: `src/frontend/lib/client/streams/factoryChanges.ts`
+- Change how often factory views re-read while a factory is busy: `src/frontend/lib/client/streams/factoryChanges.ts`, `src/frontend/lib/client/streams/pacedRuns.ts`
 
 ## Parent
 
