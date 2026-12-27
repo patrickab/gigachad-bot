@@ -131,16 +131,19 @@ const selectIsRunning = (state: LiveThreadState) => state.summary?.status === "r
 /** Who opened the browser tab, null while it is closed. */
 type Opener = "agent" | "user" | null
 
+/** What the user can do with the page the agent is on, given its address. */
+type PageButton = (agentPage: string) => ReactNode
+
 /** The open browser tab; connected while shown. */
-function OpenBrowserTab({ threadId, isActing, opener, onClose }: { threadId: string; isActing: boolean; opener: Opener; onClose: () => void }) {
+function OpenBrowserTab({ threadId, isActing, opener, onClose, pageButton }: { threadId: string; isActing: boolean; opener: Opener; onClose: () => void; pageButton?: PageButton }) {
   const [hasSize, setHasSize] = useState(false)
   const isPanelTabShown = usePanelTabShown(BROWSER_TAB_ID)
   const browser = useBrowserStream(threadId, hasSize && isPanelTabShown, opener === "user")
-  return <BrowserTab browser={browser} isActing={isActing} onShownChange={setHasSize} onClose={onClose} revealKey={opener === "user" ? opener : null} />
+  return <BrowserTab browser={browser} isActing={isActing} onShownChange={setHasSize} pageButton={pageButton} onClose={onClose} revealKey={opener === "user" ? opener : null} />
 }
 
 /** The browser tab while open: a running browser call opens it, unless the user closed it during the same turn. */
-function ThreadBrowserTab({ threadId, opener, setOpener }: { threadId: string; opener: Opener; setOpener: (opener: Opener) => void }) {
+function ThreadBrowserTab({ threadId, opener, setOpener, pageButton }: { threadId: string; opener: Opener; setOpener: (opener: Opener) => void; pageButton?: PageButton }) {
   const isActing = useThreadSelector(threadId, selectIsBrowserCallRunning)
   const isRunning = useThreadSelector(threadId, selectIsRunning)
   const isClosedForTurn = useRef(false)
@@ -155,7 +158,7 @@ function ThreadBrowserTab({ threadId, opener, setOpener }: { threadId: string; o
     setOpener(null)
   }, [isRunning, setOpener])
   if (opener === null) return null
-  return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} />
+  return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} pageButton={pageButton} />
 }
 
 /** The browser's tab in the file panel, there once the thread called the browser tool. */
@@ -165,10 +168,10 @@ function BrowserLauncher({ threadId, onOpen }: { threadId: string; onOpen: () =>
 }
 
 /** The thread's browser for the file panel: its tab while open and its button. */
-export function useThreadBrowser(threadId: string): ReactNode {
+export function useThreadBrowser(threadId: string, pageButton?: PageButton): ReactNode {
   const [opener, setOpener] = useState<Opener>(null)
   return useMemo(() => <>
     <BrowserLauncher threadId={threadId} onOpen={() => setOpener((current) => current ?? "user")} />
-    <ThreadBrowserTab threadId={threadId} opener={opener} setOpener={setOpener} />
-  </>, [threadId, opener])
+    <ThreadBrowserTab threadId={threadId} opener={opener} setOpener={setOpener} pageButton={pageButton} />
+  </>, [threadId, opener, pageButton])
 }

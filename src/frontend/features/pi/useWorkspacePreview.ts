@@ -41,8 +41,31 @@ function useKeepAlive(isKept: boolean, keep: () => void): void {
   }, [isKept, keep])
 }
 
+/** The address of the preview's page the agent has open at `agentPage`, for the user's browser; null for a page of another site. */
+export function previewPageUrl(preview: WorkspacePreview, agentPage: string): string | null {
+  if (preview.url === null || !URL.canParse(agentPage)) return null
+  const page = new URL(agentPage)
+  if (page.hostname === "localhost") page.hostname = "127.0.0.1"
+  if (page.origin !== new URL(preview.agent_url).origin) return null
+  // Both addresses lead to the same app under the same path, through different gates
+  const url = new URL(preview.url)
+  url.pathname = page.pathname
+  url.search = page.search
+  url.hash = page.hash
+  return url.href
+}
+
 export interface PreviewControl extends PreviewStart {
+  /** Close the preview: it stops unless the agent's browser has it open. */
   stop: () => void
+  /** The user closed the preview and it runs on for the agent. */
+  isClosed: boolean
+  /** Open the preview at `url`, one of its pages. */
+  openPage: (url: string) => void
+  /** The page last opened with `openPage`, null for the preview's start page. */
+  pageUrl: string | null
+  /** How often a page was opened, so that opening the same one again loads it again. */
+  pageRound: number
   /** How often the user opened the preview here. */
   openCount: number
 }
@@ -50,24 +73,39 @@ export interface PreviewControl extends PreviewStart {
 /** Starting and stopping the thread's preview for the user. */
 export function usePreviewControl(threadId: string): PreviewControl {
   const [openCount, setOpenCount] = useState(0)
+  const [isClosed, setIsClosed] = useState(false)
+  const [pageUrl, setPageUrl] = useState<string | null>(null)
+  const [pageRound, setPageRound] = useState(0)
   const selectPreview = useCallback(async () => {
     threadWorkspaceResource(threadId).set(await selectThreadPreview(threadId))
   }, [threadId])
   const stopPreview = useCallback(async () => {
-    threadWorkspaceResource(threadId).set(await stopThreadPreview(threadId))
+    const answer = await stopThreadPreview(threadId)
+    setIsClosed(answer.preview !== null && answer.preview.state !== "stopped")
+    setPageUrl(null)
+    threadWorkspaceResource(threadId).set(answer)
   }, [threadId])
   const { run: runSelection, pending: isStarting, error: startError, setError: setStartError } = useAsyncAction(selectPreview, "Could not start the preview")
   const { run: runStop, error: stopError } = useAsyncAction(stopPreview, "Could not stop the preview")
   const start = useCallback(() => {
+    setIsClosed(false)
     setOpenCount((count) => count + 1)
     void runSelection()
   }, [runSelection])
+  const openPage = useCallback((url: string) => {
+    setPageUrl(url)
+    setPageRound((round) => round + 1)
+    start()
+  }, [start])
   const stop = useCallback(() => {
     setStartError("")
     void runStop()
   }, [runStop, setStartError])
   const error = startError || stopError
-  return useMemo(() => ({ start, stop, isStarting, error, openCount }), [start, stop, isStarting, error, openCount])
+  return useMemo(
+    () => ({ start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, pageRound }),
+    [start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, pageRound],
+  )
 }
 
 /** The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that failed), null when there is none. */

@@ -27,6 +27,8 @@ function preview(overrides: Partial<WorkspacePreview> = {}): WorkspacePreview {
 // The shared workspace resource caches per thread across tests, so each test reads a thread of its own
 let threadCount = 0
 let threadId = ""
+/** The page the agent's browser shows. */
+let agentPage = "about:blank"
 
 function answer(state: ThreadWorkspaceState) {
   api.readThreadWorkspace.mockResolvedValue(state)
@@ -35,8 +37,8 @@ function answer(state: ThreadWorkspaceState) {
 }
 
 function ThreadPreviewHarness({ id }: { id: string }) {
-  const { panel, button } = useThreadPreview(id)
-  return <>{button}{panel}</>
+  const { panel, button, pageButton } = useThreadPreview(id)
+  return <>{button}{pageButton(agentPage)}{panel}</>
 }
 
 function tabValue(isActive: boolean): TabContextValue {
@@ -67,6 +69,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
   threadCount += 1
   threadId = `thread-${threadCount}`
+  agentPage = "about:blank"
 })
 
 afterEach(() => {
@@ -76,6 +79,39 @@ afterEach(() => {
 })
 
 describe("useThreadPreview", () => {
+  it.each(["http://127.0.0.1:8150", "http://localhost:8150"])("opens the page the agent has open at %s, again on each click", async (origin) => {
+    agentPage = `${origin}/app/notes?id=3#end`
+    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+    renderThreadTab()
+    const open = await screen.findByRole("button", { name: "Open this page" })
+    fireEvent.click(open)
+    const frame = await screen.findByTitle("Workspace preview")
+    expect(frame).toHaveAttribute("src", "http://preview.test/app/notes?id=3#end")
+    await waitFor(() => expect(open).toBeEnabled())
+    fireEvent.click(open)
+    expect(screen.getByTitle("Workspace preview")).not.toBe(frame)
+  })
+
+  it("offers no page of another site", async () => {
+    agentPage = "https://example.com/app"
+    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+    renderThreadTab()
+    await screen.findByTitle("Workspace preview")
+    expect(screen.queryByRole("button", { name: "Open this page" })).not.toBeInTheDocument()
+  })
+
+  it("closes for the user while the preview runs on for the agent, and opens again", async () => {
+    const running = { workspace: OPEN_WORKSPACE, preview: preview() }
+    answer(running)
+    api.stopThreadPreview.mockResolvedValue(running)
+    renderThreadTab()
+    await screen.findByTitle("Workspace preview")
+    fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))
+    await waitFor(() => expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole("button", { name: "Open preview" }))
+    expect(await screen.findByTitle("Workspace preview")).toBeInTheDocument()
+  })
+
   it.each([
     ["a thread without a workspace", { workspace: null, preview: null }],
     ["a repo without a preview", { workspace: OPEN_WORKSPACE, preview: null }],

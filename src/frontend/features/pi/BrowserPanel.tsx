@@ -11,7 +11,7 @@
 //   `data-terminal` makes the shortcuts of the capture phase, which run before any listener here, leave it alone
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject, type WheelEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject, type WheelEvent } from "react"
 import { Globe } from "lucide-react"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { PinnedPanel } from "@/features/editor/FilePanel"
@@ -27,9 +27,10 @@ const MIN_PAGE_WIDTH = 960
 const VIEWPORT_STEP = 8
 const VIEWPORT_DEBOUNCE_MS = 250
 const MOUSE_BUTTONS: Record<number, MouseButton> = { 0: "left", 1: "middle", 2: "right" }
-const BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink disabled:opacity-40"
+export const PANEL_BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink disabled:opacity-40"
 
-type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void }
+/** `pageButton`: what the user can do with the page the agent is on, given its address. */
+type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void; pageButton?: (agentPage: string) => ReactNode }
 
 /** The size of the element `ref` points at, kept current. */
 function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, DeviceSize] {
@@ -73,7 +74,8 @@ function agentActivity(status: BrowserStatus): string | null {
   return `Agent last acted ${new Date(status.lastAgentActionAt).toLocaleTimeString()}`
 }
 
-function StatusBar({ browser }: { browser: BrowserView }) {
+function StatusBar({ browser, pageButton }: Pick<BrowserProps, "browser" | "pageButton">) {
+  const page = browser.pages.find((open) => open.isActive)
   const { connection, status, setControl } = browser
   const isOpen = connection.state === "open"
   const tone: StatusTone = connection.state === "refused" ? "error" : !isOpen ? "idle" : status?.isAgentActing ? "active" : "ready"
@@ -88,7 +90,8 @@ function StatusBar({ browser }: { browser: BrowserView }) {
           {connectionLabel ?? (status ? controlLabel(status) : null)}
           {activity && <span className="text-ink-subtle"> · {activity}</span>}
         </span>
-        <button type="button" className={BUTTON_CLASS} disabled={!canControl} onClick={() => setControl(!status?.isHeldByYou)}>
+        {page && pageButton?.(page.url)}
+        <button type="button" className={PANEL_BUTTON_CLASS} disabled={!canControl} onClick={() => setControl(!status?.isHeldByYou)}>
           {status?.isHeldByYou ? "Release control" : "Take control"}
         </button>
       </div>
@@ -182,7 +185,7 @@ function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize
 }
 
 /** The thread's browser: status and control on top, the live page below, fitted to the panel. */
-export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
+export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProps) {
   const [stageRef, stageSize] = useElementSize<HTMLDivElement>()
   const isShown = stageSize.width > 0 && stageSize.height > 0
   useEffect(() => onShownChange(isShown), [isShown, onShownChange])
@@ -194,14 +197,14 @@ export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
   }, [isShown, stageSize, setViewport])
   return (
     <section aria-label="Browser" className="flex min-h-0 flex-1 flex-col">
-      <StatusBar browser={browser} />
+      <StatusBar browser={browser} pageButton={pageButton} />
       <OpenPages pages={browser.pages} />
       <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         <BrowserCanvas browser={browser} stageSize={stageSize} />
         {browser.status?.isRunning === false && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface text-xs text-ink-faint">
             <span role="status">The browser is closed</span>
-            <button type="button" className={BUTTON_CLASS} onClick={browser.start}>Start browser</button>
+            <button type="button" className={PANEL_BUTTON_CLASS} onClick={browser.start}>Start browser</button>
           </div>
         )}
       </div>

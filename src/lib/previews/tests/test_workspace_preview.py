@@ -611,6 +611,19 @@ def test_the_agent_waits_for_a_ready_preview_that_no_longer_answers(tmp_path, mo
         os.killpg(pid, signal.SIGCONT)
 
 
+def test_stopping_leaves_a_preview_an_agents_browser_has_open_running(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER, review_gate=GATE))
+    select("ws1", tmp_path, worktree)
+    _wait_for("ws1", "ready")
+    port = int(_state("ws1").review_url.split(":")[2].split("/")[0])
+    with socket.create_connection(("127.0.0.1", port)):
+        assert workspace_preview.stop("ws1").state == "ready"
+    deadline = time.monotonic() + 5
+    while workspace_preview.stop("ws1").state != "stopped":
+        assert time.monotonic() < deadline
+        time.sleep(0.1)
+
+
 def test_an_idle_preview_an_agents_browser_has_open_keeps_running(tmp_path):
     worktree = _workspace(tmp_path, "ws1", _section(SERVER, review_gate=GATE))
     select("ws1", tmp_path, worktree)
