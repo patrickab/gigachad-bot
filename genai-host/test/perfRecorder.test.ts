@@ -165,6 +165,27 @@ test("a blocked event loop is recorded", () => {
   expect(stall!.ms).toBeGreaterThanOrEqual(200);
 });
 
+test("a block shows up in the lag of the next loop sample, and one as long as a stall in both records", () => {
+  runScript(`
+    startRecording("genai-host", "dev");
+    watchEventLoop("genai-host", 300);
+    await Bun.sleep(60);
+    Bun.sleepSync(120);
+    await Bun.sleep(400);
+    Bun.sleepSync(400);
+    await Bun.sleep(60);
+  `);
+
+  const records = writtenRecords();
+  const samples = records.filter(({ area }) => area === "sample.loop");
+  const stalls = records.filter(({ area }) => area === "loop.stall");
+  expect(stalls).toHaveLength(1);
+  expect(records.indexOf(stalls[0]!)).toBeGreaterThan(records.indexOf(samples[0]!));
+  expect(samples[0]).toMatchObject({ name: "genai-host", detail: { interval_ms: expect.any(Number) } });
+  expect(samples[0]!.detail!.max_lag_ms).toBeGreaterThanOrEqual(60);
+  expect(samples.at(-1)!.detail!.max_lag_ms).toBeGreaterThanOrEqual(300);
+});
+
 test("a stall of the shortest recorded length is recorded when it starts right after a tick", () => {
   runScript(`
     startRecording("genai-host", "dev");

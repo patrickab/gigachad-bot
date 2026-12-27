@@ -1,5 +1,7 @@
 // Operation group of the live events (capability `liveProgress`, contract `LiveEvent`): what a running session does right
 // now, and the output so far of the tool calls it runs. Reads Pi's events, stores nothing.
+// - About every 10 s a `sample.agents` record (`perf`) names each session whose Pi process runs, with the kind of its
+//   activity, `idle` without one
 // - Activity: one value per change of kind, so a streamed text gives one event, not one per delta
 // - A compaction of an idle session (`/compact`) is an activity too, which ends with it
 // - Tool output: Pi's `partialResult` replaces the one before (its bash tool sends the output's end). It goes out cut to
@@ -8,6 +10,7 @@
 //   call (`parentToolCallId`) has no such message, its output goes with its end
 // - A turn's end and the process's exit end every value
 import type { SessionActivity, SessionId } from "harness-bridge";
+import { recordSamples } from "perf";
 
 import type { PiRecord } from "../piProcess";
 import { OPERATIONS } from "../wire/operations";
@@ -35,6 +38,9 @@ const liveProgress: OperationGroup = {
     });
     sessions.onTurnEnded((id) => progressBySession.get(id)?.end());
     sessions.onSessionDeleted((id) => progressBySession.delete(id));
+    recordSamples("sample.agents", "pi-service", () => ({
+      agents: [...progressBySession.values()].flatMap((progress) => progress.agentSample()),
+    }));
   },
 };
 
@@ -88,6 +94,12 @@ class SessionProgress {
       case "compaction_end":
         return this.live.activeTurnKey === null ? this.end() : this.show({ kind: "waiting" });
     }
+  }
+
+  /** The session's entry in an agents sample; none once its Pi process is gone. */
+  agentSample(): { id: SessionId; state: ActivityKind["kind"] | "idle" }[] {
+    if (!this.live.isAlive) return [];
+    return [{ id: this.live.id, state: this.activity?.kind ?? "idle" }];
   }
 
   end(): void {

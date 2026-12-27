@@ -12,7 +12,7 @@
 
 import asyncio
 import atexit
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -31,6 +31,7 @@ from typing import Literal, NamedTuple, NotRequired, TypedDict, get_args
 Instance = Literal["production", "dev", "preview"]
 Outcome = Literal["ok", "not_modified", "refused", "error", "cancelled"]
 Detail = Mapping[str, str | int | float | bool]
+type DetailValue = str | int | float | bool | Sequence[DetailValue] | Mapping[str, DetailValue]
 
 INSTANCE_VARIABLE = "GIGACHAD_PERF_INSTANCE"
 DIRECTORY_VARIABLE = "GIGACHAD_PERF_DIR"
@@ -57,7 +58,7 @@ class PerfRecord(TypedDict):
     count: NotRequired[int]
     outcome: Outcome
     trace: NotRequired[str]
-    detail: NotRequired[dict[str, str | int | float | bool]]
+    detail: NotRequired[dict[str, DetailValue]]
 
 
 class _Event(NamedTuple):
@@ -71,7 +72,7 @@ class _Event(NamedTuple):
     count: int
     outcome: Outcome
     trace: str | None
-    detail: Detail | None
+    detail: Mapping[str, DetailValue] | None
     is_agent: bool = False
 
 
@@ -273,6 +274,11 @@ def stop_recording() -> None:
     stopped.stop()
 
 
+def is_recording() -> bool:
+    """Whether records are kept: a caller whose record takes work to make asks first."""
+    return _recorder is not None
+
+
 def record(
     area: str,
     name: str,
@@ -283,7 +289,7 @@ def record(
     outcome: Outcome = "ok",
     trace: str | None = None,
     at: datetime | None = None,
-    detail: Detail | None = None,
+    detail: Mapping[str, DetailValue] | None = None,
     is_agent: bool = False,
 ) -> None:
     """Record one event that ended *at*, by default now.
@@ -293,7 +299,7 @@ def record(
     trace : str | None
         str -> this trace, left out when it is not a valid one
         None -> the current trace
-    detail : Detail | None
+    detail : Mapping[str, DetailValue] | None
         Read at the next flush: do not change it after the call.
     is_agent : bool
         An agent's browser caused the event: its instance is `agent` in place of `dev` or `production`.
