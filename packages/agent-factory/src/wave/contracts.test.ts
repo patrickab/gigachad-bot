@@ -54,6 +54,13 @@ test("decisions an earlier release stored without keys are read without their re
   expect(decisionsOfFact("- FIRST\n    further line\n  Why: a\n- SECOND\n  Why: b")).toEqual(["FIRST\nfurther line", "SECOND"]);
 });
 
+test.each([
+  ["beside one without a bracket", "- [seam] A first\n  Why: a\n- SECOND\n  Why: b", ["[seam] A first", "SECOND"]],
+  ["sharing the bracket", "- [seam] A first\n  Why: a\n- [seam] B\n  Why: b", ["[seam] A first", "[seam] B"]],
+])("a decision stored without a key keeps its leading bracket: %s", (_case, text, decisions) => {
+  expect(decisionsOfFact(text)).toEqual(decisions);
+});
+
 describe("reading a contract", () => {
   const cases = [
     { name: "api", kind: "facts", paths: ["run/contract/api/answer", "run/contract/api/errors/codes"] },

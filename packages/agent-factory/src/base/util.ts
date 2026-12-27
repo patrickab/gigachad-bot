@@ -1,7 +1,7 @@
 /**
  * Small helpers every factory module shares: the error clients see, error text, record check, the end of a command's
  * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
- * forms (cents, durations, titles), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
+ * forms (cents, durations, titles, shell words), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
  * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
  * memory-store's. Imports only `node:`, memory-store and harness-bridge/schema, so every module may import it.
  */
@@ -178,6 +178,13 @@ export function byId<T>(items: readonly T[], idOf: (item: T) => string, id: unkn
 
 export function nonEmpty(value: unknown): string | undefined {
   return typeof value !== "string" || value.trim() === "" ? undefined : value;
+}
+
+const SHELL_SAFE_WORD = /^[\w@%+=:,./-]+$/;
+
+/** `word` as one word of a shell command, quoted where the shell would read it otherwise. */
+export function shellWord(word: string): string {
+  return SHELL_SAFE_WORD.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
 }
 
 /** Every absolute path in free text as `<path>` (one rule for the agent view and a wave's stage details). */

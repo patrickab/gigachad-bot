@@ -11,6 +11,7 @@
 import type { CommitMessage } from "./commitmsg.ts";
 import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
+import { shellWord } from "../base/util.ts";
 
 /** `factoryTurn`: resting, but the next step is the factory's (a watcher does not count it as rest). */
 const STATES: Record<State, { rests: boolean; factoryTurn?: true; final?: true }> = {
@@ -348,9 +349,6 @@ const FEEDBACK_TAIL_LINES = 20;
 const FEEDBACK_TAIL_CHARS = 1500;
 
 const pathList = (paths: readonly string[]): string => paths.map((path) => `- ${path}`).join("\n");
-
-const SHELL_SAFE_WORD = /^[\w@%+=:,./-]+$/;
-const shellWord = (word: string): string => (SHELL_SAFE_WORD.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
 /** A failed gate: its command, exit and the last lines of its output; the rerun, which books cores, shows the rest. */
 export function commandFeedback(round: number, argv: string[], result: Pick<CommandResult, "exitCode" | "output">): string {

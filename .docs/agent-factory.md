@@ -474,7 +474,7 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | a wave is blocked, interrupted, or has tasks that can never start | why |
 | a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
-| a wave merged | the commit range and what the review left open |
+| a wave merged | the orchestrator's summary for the user (whole without a click, never folded, starts no turn), the commit range and what the review left open |
 | a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 

@@ -61,7 +61,7 @@ flowchart TB
 | Goals, the specifications of a plan | the repository's brainstorm, `<root>/<repo>/brainstorm/` |
 | Contracts, the interfaces that tasks and waves agree on | the plan's store, `<root>/<repo>/<plan>/run/contract/` |
 | Task requests | the wave's log, `wave.jsonl` in the wave's home below the plan's store |
-| Handoff notes, the end of a coder's report: what later tasks should know, and whether it leaves something open (`Open points: none`: once the orchestrator called its plan complete, such a handoff wakes it no more) | the coder's thread in the Pi engine, which `sessions/thread.json` in the wave's home names |
+| Handoff notes, the end of a coder's report: what changed and was achieved, what later tasks should know, and whether it leaves something open (`Open points: none`: once the orchestrator called its plan complete, such a handoff wakes it no more) | the coder's thread in the Pi engine, which `sessions/thread.json` in the wave's home names |
 
 **A wave is its finished tasks together.** Coders execute them in parallel. The result is reviewed and tested as a whole, fixed until it passes, then merged. How many fixes the factory tries by itself, and who decides then: [planning](.docs/planning.md#a-wave-from-start-to-merge).
 
