@@ -7,6 +7,7 @@ Counts the output tokens in a coder's or documenter's session against two limits
 Consumes:
 - Session entries in Pi's shape: assistant messages with `usage.output`, `factory-round` entries and the limit messages told earlier
 - `outputReportTokens` and `outputStopTokens` of the task's settings
+- The task agents' wording of what a handoff holds (`agents/prompts.ts`), which the stop message repeats
 
 Provides:
 - Which limit message is due, and its text
@@ -34,6 +35,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/prompts.ts`](../agents/prompts.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -50,28 +52,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OUTPUT_LIMIT_REASON`](#interface-OUTPUT_LIMIT_REASON) | constant | ×4 | ×4 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:21` |
-| [`OUTPUT_STOP_REFUSAL`](#interface-OUTPUT_STOP_REFUSAL) | constant | ×2 | ×2 | Why a tool call after the stop is refused. | `packages/agent-factory/src/task/output-limits.ts:23` |
-| [`SessionEntry`](#interface-SessionEntry) | type | ×2 | ×6 |  | `packages/agent-factory/src/task/output-limits.ts:34` |
-| [`boundaryDrafts`](#interface-boundaryDrafts) | function | ×2 | ×2 | The messages due at a step boundary of a running agent. `goesOn`: another model request follows anyway. A report is… | `packages/agent-factory/src/task/output-limits.ts:122-129` |
-| [`isOutputStopped`](#interface-isOutputStopped) | function | ×2 | ×5 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:94-96` |
-| [`stepEntry`](#interface-stepEntry) | function | ×2 | ×3 | An assistant message of one step of a thread's run, as the spans count it. | `packages/agent-factory/src/task/output-limits.ts:73-76` |
-| [`ORCHESTRATOR_NOTICE_TYPE`](#interface-ORCHESTRATOR_NOTICE_TYPE) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/output-limits.ts:30` |
-| [`dueOrchestratorNotice`](#interface-dueOrchestratorNotice) | function | ×1 | ×1 | The notice an orchestrator is told before its next model request, null when none is due. | `packages/agent-factory/src/task/output-limits.ts:83-87` |
-| [`ORCHESTRATOR_NOTICE_TOKENS`](#interface-ORCHESTRATOR_NOTICE_TOKENS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:29` |
-| [`OUTPUT_REPORT_TYPE`](#interface-OUTPUT_REPORT_TYPE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:24` |
-| [`OUTPUT_STOP_TYPE`](#interface-OUTPUT_STOP_TYPE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:25` |
-| [`OutputSpan`](#interface-OutputSpan) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:35` |
-| [`OutputTelling`](#interface-OutputTelling) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:36` |
-| [`StepCall`](#interface-StepCall) | type | ×0 | ×0 | A tool call of a step: its bare name, with its arguments where the caller knows them. | `packages/agent-factory/src/task/output-limits.ts:70` |
-| [`callsTool`](#interface-callsTool) | constant | ×0 | ×0 | Whether the entry is an assistant message calling one of `tools`. | `packages/agent-factory/src/task/output-limits.ts:54` |
-| [`dueTelling`](#interface-dueTelling) | function | ×0 | ×0 | The telling due now under the task's settings, null when none; a limit absent or 0 never fires. | `packages/agent-factory/src/task/output-limits.ts:99-107` |
-| [`outputSpan`](#interface-outputSpan) | function | ×0 | ×0 | The output tokens after the last entry `opensSpan` holds for, and whether a `toldType` message came after it. | `packages/agent-factory/src/task/output-limits.ts:59-67` |
-| [`tellingDraft`](#interface-tellingDraft) | function | ×0 | ×0 | The message that tells the agent, a user-role `custom_message` draft. | `packages/agent-factory/src/task/output-limits.ts:110-116` |
+| [`OUTPUT_LIMIT_REASON`](#interface-OUTPUT_LIMIT_REASON) | constant | ×4 | ×4 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:23` |
+| [`OUTPUT_STOP_REFUSAL`](#interface-OUTPUT_STOP_REFUSAL) | constant | ×2 | ×2 | Why a tool call after the stop is refused. | `packages/agent-factory/src/task/output-limits.ts:25` |
+| [`SessionEntry`](#interface-SessionEntry) | type | ×2 | ×6 |  | `packages/agent-factory/src/task/output-limits.ts:36` |
+| [`boundaryDrafts`](#interface-boundaryDrafts) | function | ×2 | ×2 | The messages due at a step boundary of a running agent. `goesOn`: another model request follows anyway. A report is… | `packages/agent-factory/src/task/output-limits.ts:124-131` |
+| [`isOutputStopped`](#interface-isOutputStopped) | function | ×2 | ×5 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:96-98` |
+| [`stepEntry`](#interface-stepEntry) | function | ×2 | ×3 | An assistant message of one step of a thread's run, as the spans count it. | `packages/agent-factory/src/task/output-limits.ts:75-78` |
+| [`ORCHESTRATOR_NOTICE_TYPE`](#interface-ORCHESTRATOR_NOTICE_TYPE) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/output-limits.ts:32` |
+| [`dueOrchestratorNotice`](#interface-dueOrchestratorNotice) | function | ×1 | ×1 | The notice an orchestrator is told before its next model request, null when none is due. | `packages/agent-factory/src/task/output-limits.ts:85-89` |
+| [`ORCHESTRATOR_NOTICE_TOKENS`](#interface-ORCHESTRATOR_NOTICE_TOKENS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:31` |
+| [`OUTPUT_REPORT_TYPE`](#interface-OUTPUT_REPORT_TYPE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:26` |
+| [`OUTPUT_STOP_TYPE`](#interface-OUTPUT_STOP_TYPE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:27` |
+| [`OutputSpan`](#interface-OutputSpan) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:37` |
+| [`OutputTelling`](#interface-OutputTelling) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/output-limits.ts:38` |
+| [`StepCall`](#interface-StepCall) | type | ×0 | ×0 | A tool call of a step: its bare name, with its arguments where the caller knows them. | `packages/agent-factory/src/task/output-limits.ts:72` |
+| [`callsTool`](#interface-callsTool) | constant | ×0 | ×0 | Whether the entry is an assistant message calling one of `tools`. | `packages/agent-factory/src/task/output-limits.ts:56` |
+| [`dueTelling`](#interface-dueTelling) | function | ×0 | ×0 | The telling due now under the task's settings, null when none; a limit absent or 0 never fires. | `packages/agent-factory/src/task/output-limits.ts:101-109` |
+| [`outputSpan`](#interface-outputSpan) | function | ×0 | ×0 | The output tokens after the last entry `opensSpan` holds for, and whether a `toldType` message came after it. | `packages/agent-factory/src/task/output-limits.ts:61-69` |
+| [`tellingDraft`](#interface-tellingDraft) | function | ×0 | ×0 | The message that tells the agent, a user-role `custom_message` draft. | `packages/agent-factory/src/task/output-limits.ts:112-118` |
 
 <a id="interface-OUTPUT_LIMIT_REASON"></a>
 
-**`OUTPUT_LIMIT_REASON`** · `packages/agent-factory/src/task/output-limits.ts:21` · constant · ×4 files · ×4 uses
+**`OUTPUT_LIMIT_REASON`** · `packages/agent-factory/src/task/output-limits.ts:23` · constant · ×4 files · ×4 uses
 
 ```ts
 export const OUTPUT_LIMIT_REASON
@@ -81,7 +83,7 @@ The reason a task rests `blocked` with after its stop.
 
 <a id="interface-OUTPUT_STOP_REFUSAL"></a>
 
-**`OUTPUT_STOP_REFUSAL`** · `packages/agent-factory/src/task/output-limits.ts:23` · constant · ×2 files · ×2 uses
+**`OUTPUT_STOP_REFUSAL`** · `packages/agent-factory/src/task/output-limits.ts:25` · constant · ×2 files · ×2 uses
 
 ```ts
 export const OUTPUT_STOP_REFUSAL
@@ -91,7 +93,7 @@ Why a tool call after the stop is refused.
 
 <a id="interface-SessionEntry"></a>
 
-**`SessionEntry`** · `packages/agent-factory/src/task/output-limits.ts:34` · type · ×2 files · ×6 uses
+**`SessionEntry`** · `packages/agent-factory/src/task/output-limits.ts:36` · type · ×2 files · ×6 uses
 
 ```ts
 export type SessionEntry
@@ -99,7 +101,7 @@ export type SessionEntry
 
 <a id="interface-boundaryDrafts"></a>
 
-**`boundaryDrafts`** · `packages/agent-factory/src/task/output-limits.ts:122-129` · function · ×2 files · ×2 uses
+**`boundaryDrafts`** · `packages/agent-factory/src/task/output-limits.ts:124-131` · function · ×2 files · ×2 uses
 
 ```ts
 export async function boundaryDrafts<SyncDraft>(entries: readonly SessionEntry[], settings: Settings, goesOn: boolean, sync: () => Promise<SyncDraft | undefined>)
@@ -110,7 +112,7 @@ asked only of an agent that goes on; the stop always gets its one handoff turn.
 
 <a id="interface-isOutputStopped"></a>
 
-**`isOutputStopped`** · `packages/agent-factory/src/task/output-limits.ts:94-96` · function · ×2 files · ×5 uses
+**`isOutputStopped`** · `packages/agent-factory/src/task/output-limits.ts:96-98` · function · ×2 files · ×5 uses
 
 ```ts
 export function isOutputStopped(entries: Iterable<SessionEntry>): boolean
@@ -120,7 +122,7 @@ Whether the stop was told in the current round: the agent's tool calls are refus
 
 <a id="interface-stepEntry"></a>
 
-**`stepEntry`** · `packages/agent-factory/src/task/output-limits.ts:73-76` · function · ×2 files · ×3 uses
+**`stepEntry`** · `packages/agent-factory/src/task/output-limits.ts:75-78` · function · ×2 files · ×3 uses
 
 ```ts
 export function stepEntry(calls: readonly StepCall[], outputTokenCount: number): SessionEntry
@@ -130,7 +132,7 @@ An assistant message of one step of a thread's run, as the spans count it.
 
 <a id="interface-ORCHESTRATOR_NOTICE_TYPE"></a>
 
-**`ORCHESTRATOR_NOTICE_TYPE`** · `packages/agent-factory/src/task/output-limits.ts:30` · constant · ×1 files · ×1 uses
+**`ORCHESTRATOR_NOTICE_TYPE`** · `packages/agent-factory/src/task/output-limits.ts:32` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ORCHESTRATOR_NOTICE_TYPE
@@ -138,7 +140,7 @@ export const ORCHESTRATOR_NOTICE_TYPE
 
 <a id="interface-dueOrchestratorNotice"></a>
 
-**`dueOrchestratorNotice`** · `packages/agent-factory/src/task/output-limits.ts:83-87` · function · ×1 files · ×1 uses
+**`dueOrchestratorNotice`** · `packages/agent-factory/src/task/output-limits.ts:85-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function dueOrchestratorNotice(entries: Iterable<SessionEntry>): string | null
@@ -148,7 +150,7 @@ The notice an orchestrator is told before its next model request, null when none
 
 <a id="interface-ORCHESTRATOR_NOTICE_TOKENS"></a>
 
-**`ORCHESTRATOR_NOTICE_TOKENS`** · `packages/agent-factory/src/task/output-limits.ts:29` · constant · ×0 files · ×0 uses
+**`ORCHESTRATOR_NOTICE_TOKENS`** · `packages/agent-factory/src/task/output-limits.ts:31` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ORCHESTRATOR_NOTICE_TOKENS
@@ -156,7 +158,7 @@ export const ORCHESTRATOR_NOTICE_TOKENS
 
 <a id="interface-OUTPUT_REPORT_TYPE"></a>
 
-**`OUTPUT_REPORT_TYPE`** · `packages/agent-factory/src/task/output-limits.ts:24` · constant · ×0 files · ×0 uses
+**`OUTPUT_REPORT_TYPE`** · `packages/agent-factory/src/task/output-limits.ts:26` · constant · ×0 files · ×0 uses
 
 ```ts
 export const OUTPUT_REPORT_TYPE
@@ -164,7 +166,7 @@ export const OUTPUT_REPORT_TYPE
 
 <a id="interface-OUTPUT_STOP_TYPE"></a>
 
-**`OUTPUT_STOP_TYPE`** · `packages/agent-factory/src/task/output-limits.ts:25` · constant · ×0 files · ×0 uses
+**`OUTPUT_STOP_TYPE`** · `packages/agent-factory/src/task/output-limits.ts:27` · constant · ×0 files · ×0 uses
 
 ```ts
 export const OUTPUT_STOP_TYPE
@@ -172,7 +174,7 @@ export const OUTPUT_STOP_TYPE
 
 <a id="interface-OutputSpan"></a>
 
-**`OutputSpan`** · `packages/agent-factory/src/task/output-limits.ts:35` · type · ×0 files · ×0 uses
+**`OutputSpan`** · `packages/agent-factory/src/task/output-limits.ts:37` · type · ×0 files · ×0 uses
 
 ```ts
 export type OutputSpan
@@ -180,7 +182,7 @@ export type OutputSpan
 
 <a id="interface-OutputTelling"></a>
 
-**`OutputTelling`** · `packages/agent-factory/src/task/output-limits.ts:36` · type · ×0 files · ×0 uses
+**`OutputTelling`** · `packages/agent-factory/src/task/output-limits.ts:38` · type · ×0 files · ×0 uses
 
 ```ts
 export type OutputTelling
@@ -188,7 +190,7 @@ export type OutputTelling
 
 <a id="interface-StepCall"></a>
 
-**`StepCall`** · `packages/agent-factory/src/task/output-limits.ts:70` · type · ×0 files · ×0 uses
+**`StepCall`** · `packages/agent-factory/src/task/output-limits.ts:72` · type · ×0 files · ×0 uses
 
 ```ts
 export type StepCall
@@ -198,7 +200,7 @@ A tool call of a step: its bare name, with its arguments where the caller knows 
 
 <a id="interface-callsTool"></a>
 
-**`callsTool`** · `packages/agent-factory/src/task/output-limits.ts:54` · constant · ×0 files · ×0 uses
+**`callsTool`** · `packages/agent-factory/src/task/output-limits.ts:56` · constant · ×0 files · ×0 uses
 
 ```ts
 export const callsTool
@@ -208,7 +210,7 @@ Whether the entry is an assistant message calling one of `tools`.
 
 <a id="interface-dueTelling"></a>
 
-**`dueTelling`** · `packages/agent-factory/src/task/output-limits.ts:99-107` · function · ×0 files · ×0 uses
+**`dueTelling`** · `packages/agent-factory/src/task/output-limits.ts:101-109` · function · ×0 files · ×0 uses
 
 ```ts
 export function dueTelling(entries: readonly SessionEntry[], settings: Settings): OutputTelling | null
@@ -218,7 +220,7 @@ The telling due now under the task's settings, null when none; a limit absent or
 
 <a id="interface-outputSpan"></a>
 
-**`outputSpan`** · `packages/agent-factory/src/task/output-limits.ts:59-67` · function · ×0 files · ×0 uses
+**`outputSpan`** · `packages/agent-factory/src/task/output-limits.ts:61-69` · function · ×0 files · ×0 uses
 
 ```ts
 export function outputSpan(entries: Iterable<SessionEntry>, opensSpan: (entry: SessionEntry) => boolean, toldType: string): OutputSpan
@@ -228,7 +230,7 @@ The output tokens after the last entry `opensSpan` holds for, and whether a `tol
 
 <a id="interface-tellingDraft"></a>
 
-**`tellingDraft`** · `packages/agent-factory/src/task/output-limits.ts:110-116` · function · ×0 files · ×0 uses
+**`tellingDraft`** · `packages/agent-factory/src/task/output-limits.ts:112-118` · function · ×0 files · ×0 uses
 
 ```ts
 export function tellingDraft(telling: OutputTelling, settings: Settings)

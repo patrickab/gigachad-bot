@@ -11,7 +11,7 @@ Provides:
 - The map parts of the orchestrator's or the coder's view, with sums for always and on demand
 
 Facts:
-- Only two views exist: the architect shares the orchestrator's; documenter, reviewer and scout share the coder's
+- Only two views exist: documenter, reviewer and scout share the coder's; the architect's index lists files, which neither view shows
 - Token counts are characters divided by four, not a tokenizer's
 - An unreadable map answers no parts and a note instead of failing
 

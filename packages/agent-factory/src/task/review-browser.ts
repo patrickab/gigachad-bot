@@ -1,6 +1,9 @@
 /**
- * The reviewer's browser on the running preview: the values a review with a ready preview gets, the one
- * agent-browser command a `browser` tool call runs. `pool/app-claims.ts` closes the browser.
+ * The reviewer's browser on the running preview: the values a review with a ready preview gets, the
+ * agent-browser commands a `browser` tool call runs. `pool/app-claims.ts` closes the browser.
+ * - A call takes one command or a list: all are checked before the first runs, then each is its own agent-browser run,
+ *   in order, until one fails or the call is aborted
+ * - Each screenshot comes back as an image of the answer, its path in the text
  * - A call reaches only the preview: every run carries the review's `--session` and Chrome's own network restriction to
  *   the preview host (`onlyHostArgs`); `open` takes only a URL of the preview's origin or a path resolved against it
  * - Not agent-browser's `--allowed-domains`: its page JavaScript drops the fragment of a worker's URL (Turbopack's worker
@@ -19,13 +22,14 @@
  * - A command that failed on an element answers with the page as it is now (`withPageAfterFailure`)
  * - The tool (`src/actions/agent-tools.ts`) reads the values at each call; the factory sets them per review
  */
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/failed-browser-command";
+import type { ToolImage } from "harness-bridge/tools";
 import { join } from "node:path";
 import type { Exec } from "../base/run.ts";
 import { browserScope } from "../base/spawn.ts";
 import { AGENT_BROWSER } from "../pool/app-claims.ts";
-import { FactoryError } from "../base/util.ts";
+import { errorText, FactoryError } from "../base/util.ts";
 import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
 /** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
@@ -78,6 +82,25 @@ export interface BrowserCall {
   args?: string[];
 }
 
+/** A tool call's input: one command, or `commands`. */
+export type BrowserInput = Partial<BrowserCall> & { commands?: BrowserCall[] };
+
+export interface BrowserResult {
+  text: string;
+  isError: boolean;
+  images?: ToolImage[];
+}
+
+/** A checked command, in agent-browser's own form. */
+interface PlannedCommand {
+  name: BrowserCommand;
+  /** The command as the caller wrote it, to tell the results of a list apart. */
+  label: string;
+  agentBrowserArgs: string[];
+  /** Set for a screenshot, whose path is picked when it runs. */
+  screenshotDirectory?: string;
+}
+
 /** Reads one agent value of the current review. */
 export type ReviewValue = (name: AgentValueName) => string | undefined;
 
@@ -123,12 +146,16 @@ function nextScreenshotPath(directory: string): string {
   return join(directory, `screenshot-${taken + 1}.jpg`);
 }
 
-/** Runs one reviewer browser call on the preview; refused before agent-browser runs when it would leave it. */
-export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, exec: Exec, cwd: string): Promise<{ text: string; isError: boolean }> {
-  const previewUrlText = value(AGENT_VALUE.reviewPreviewUrl);
-  if (!previewUrlText) throw refused("no app is claimed and no preview runs: claim an app with the `app` tool first; where `app` lists none, record the check as not checked");
-  const previewUrl = new URL(previewUrlText);
-  const session = requiredReviewValue(value, AGENT_VALUE.reviewBrowserSession);
+function requestedCalls({ command, args, commands }: BrowserInput): BrowserCall[] {
+  if ((command === undefined) === (commands === undefined)) throw refused("pass exactly one of `command` and `commands`");
+  if (command !== undefined) return [{ command, args }];
+  if (args !== undefined) throw refused("with `commands`, each entry holds its own `args`");
+  if (!Array.isArray(commands) || commands.length === 0) throw refused("`commands` must be a non-empty list");
+  return commands;
+}
+
+/** The call as agent-browser runs it; refused when it would leave the preview. */
+function plannedCommand(call: BrowserCall, previewUrl: URL, value: ReviewValue): PlannedCommand {
   const { command } = call;
   if (!Object.hasOwn(BROWSER_COMMAND_OPTIONS, command)) throw refused(`"${command}" is not allowed; allowed: ${BROWSER_COMMANDS.join(", ")}`);
   const args = call.args ?? [];
@@ -138,28 +165,77 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     throw refused(`${command} takes no option "${option}"${allowed.length ? `; its options: ${allowed.join(", ")}` : ""}; a value starting with "-" is refused too`);
   }
 
-  let agentBrowserCommand: string[] = [command, ...args];
-  let screenshotPath: string | undefined;
+  let agentBrowserArgs: string[] = [command, ...args];
+  let screenshotDirectory: string | undefined;
   if (command === "open") {
     if (args.length > 1) throw refused("open takes at most one URL or path");
-    agentBrowserCommand = [command, previewUrlOf(args[0], previewUrl)];
+    agentBrowserArgs = [command, previewUrlOf(args[0], previewUrl)];
   } else if (command === "snapshot") {
-    agentBrowserCommand = [command, "-c", ...args];
+    agentBrowserArgs = [command, "-c", ...args];
   } else if (command === "drag") {
     if (args.length !== 2) throw refused("drag takes a source and a target");
   } else if (command === "viewport") {
     if (args.length !== 2 || !args.every(isPixelCount)) throw refused("viewport takes a width and a height in whole CSS pixels");
-    agentBrowserCommand = ["set", "viewport", ...args];
+    agentBrowserArgs = ["set", "viewport", ...args];
   } else if (command === "keyboard") {
     if (args.length !== 1) throw refused("keyboard takes the text to type as one argument");
-    agentBrowserCommand = ["keyboard", "type", ...args];
+    agentBrowserArgs = ["keyboard", "type", ...args];
   } else if (command === "screenshot") {
     if (args.some((arg) => arg !== "--full")) throw refused("screenshot takes only --full; the tool picks the path");
-    screenshotPath = nextScreenshotPath(requiredReviewValue(value, AGENT_VALUE.reviewScreenshots));
-    agentBrowserCommand = [command, ...args, screenshotPath];
+    screenshotDirectory = requiredReviewValue(value, AGENT_VALUE.reviewScreenshots);
   }
+  return { name: command, label: [command, ...args].join(" "), agentBrowserArgs, screenshotDirectory };
+}
 
-  const run = (...browserCommand: string[]) => exec(browserScope([
+/** Every call checked before any runs; in a list, a refusal names its command. */
+function plannedCommands(calls: BrowserCall[], previewUrl: URL, value: ReviewValue): PlannedCommand[] {
+  return calls.map((call, index) => {
+    try {
+      return plannedCommand(call, previewUrl, value);
+    } catch (error) {
+      if (calls.length === 1 || !(error instanceof FactoryError)) throw error;
+      throw refused(`command ${index + 1} of ${calls.length} (${call.command}): ${error.message}; no command ran`);
+    }
+  });
+}
+
+type RunAgentBrowser = (...args: string[]) => ReturnType<Exec>;
+
+/** One command's run: its answer and, for a screenshot taken, the image. */
+async function runPlanned(planned: PlannedCommand, run: RunAgentBrowser, signal?: AbortSignal): Promise<{ text: string; isError: boolean; image?: ToolImage }> {
+  const { name, agentBrowserArgs, screenshotDirectory } = planned;
+  const screenshotPath = screenshotDirectory && nextScreenshotPath(screenshotDirectory);
+  const result = await run("--max-output", String(MAX_OUTPUT_CHARS), ...agentBrowserArgs, ...(screenshotPath ? [screenshotPath] : []));
+  const isError = result.exitCode !== 0;
+  const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
+  if (!isError && screenshotPath) {
+    try {
+      const image = { data: readFileSync(screenshotPath, "base64"), mimeType: "image/jpeg" };
+      return { text: `Screenshot: ${screenshotPath}`, isError, image };
+    } catch (error) {
+      // Thrown, it would lose what the earlier commands of a list answered
+      return { text: `agent-browser ${name} left no readable file: ${errorText(error)}`, isError: true };
+    }
+  }
+  if (!isError) return { text: output || "done", isError };
+  const readPage = async () => {
+    if (signal?.aborted) return "";
+    // Without --max-output, which would cut off the page's end; the helper caps it
+    const page = await run(...FAILURE_SNAPSHOT_ARGS);
+    return page.exitCode === 0 ? page.output : "";
+  };
+  return { text: await withPageAfterFailure(name, output || `agent-browser ${name} failed`, readPage), isError };
+}
+
+/** Runs a reviewer's browser call on the preview; refused before agent-browser runs when it would leave it. */
+export async function runReviewBrowser(input: BrowserInput, value: ReviewValue, exec: Exec, cwd: string, signal?: AbortSignal): Promise<BrowserResult> {
+  const previewUrlText = value(AGENT_VALUE.reviewPreviewUrl);
+  if (!previewUrlText) throw refused("no app is claimed and no preview runs: claim an app with the `app` tool first; where `app` lists none, record the check as not checked");
+  const previewUrl = new URL(previewUrlText);
+  const session = requiredReviewValue(value, AGENT_VALUE.reviewBrowserSession);
+  const commands = plannedCommands(requestedCalls(input), previewUrl, value);
+
+  const run: RunAgentBrowser = (...browserCommand) => exec(browserScope([
     AGENT_BROWSER,
     "--session", session,
     ...onlyHostArgs(previewUrl.hostname),
@@ -167,15 +243,25 @@ export async function runReviewBrowser(call: BrowserCall, value: ReviewValue, ex
     "--screenshot-format", "jpeg",
     ...browserCommand,
   ]), { cwd, env: NO_ATTACHED_BROWSER_ENV, timeoutMs: COMMAND_TIMEOUT_MS });
-  const result = await run("--max-output", String(MAX_OUTPUT_CHARS), ...agentBrowserCommand);
-  const isError = result.exitCode !== 0;
-  const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
-  const text = screenshotPath !== undefined && !isError ? `Screenshot: ${screenshotPath}` : output;
-  if (!isError) return { text: text || "done", isError };
-  const readPage = async () => {
-    // Without --max-output, which would cut off the page's end; the helper caps it
-    const page = await run(...FAILURE_SNAPSHOT_ARGS);
-    return page.exitCode === 0 ? page.output : "";
-  };
-  return { text: await withPageAfterFailure(command, text || `agent-browser ${command} failed`, readPage), isError };
+
+  const isList = commands.length > 1;
+  const sections: string[] = [];
+  const images: ToolImage[] = [];
+  const answer = (isError: boolean): BrowserResult => ({ text: sections.join("\n\n"), isError, images });
+  for (const [index, planned] of commands.entries()) {
+    if (signal?.aborted) {
+      sections.push(`Aborted: ${commands.length - index} of ${commands.length} commands did not run`);
+      return answer(true);
+    }
+    const { text, isError, image } = await runPlanned(planned, run, signal);
+    sections.push(isList ? `$ ${planned.label}\n${text}` : text);
+    if (image) images.push(image);
+    if (!isError) continue;
+    if (isList) {
+      const isLast = index === commands.length - 1;
+      sections.push(`Failed: command ${index + 1} of ${commands.length} (${planned.label})${isLast ? "" : "; the later commands did not run"}`);
+    }
+    return answer(true);
+  }
+  return answer(false);
 }

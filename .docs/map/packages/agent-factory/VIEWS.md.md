@@ -26,6 +26,8 @@ Facts:
 - Blocked-task notices with the same cause are held for a time window while another task of the repository is at work, and arrive as one notice
 - An agent of unknown usage still counts as an agent but adds nothing to the cost sums; it and an ended wave without a readable record are listed separately as unknown
 - Failed calls that only probed (a missing file, a command exiting 1 without output) are counted apart from failures
+- It names how a view that shows ended plans closed reads the brainstorm: slim first, then the details by id
+- A merged wave's notice holds the orchestrator's summary for the user verbatim, the exception to hiding paths and ids; without a summary it is one line
 
 ## Directory
 

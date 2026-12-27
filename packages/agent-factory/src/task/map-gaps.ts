@@ -1,11 +1,14 @@
 /**
- * The map gaps of a change (contract map-turn-check): changed code files without a header comment, and overviews the
- * change made stale, from one `readDirectories` of repo-map at a commit (a snapshot of the coder's worktree).
+ * The map gaps of a change: changed code files without a header comment, overviews the change made stale and stale
+ * notes, at a commit (a snapshot of the coder's worktree).
+ * - A coder's round asks `mapGaps` for the headerless files only (`pipeline.ts`); stale overviews and notes return no
+ *   task and refuse no task's merge, they are for the wave's map update
+ * - `confirmCarriedNotes` runs after each coder turn (`ops.ts`)
  * - A path that is no file of the module tree (deleted, a test file, ignored) is never headerless
  * - A stale overview counts only for reasons on a path of the change or a directory holding one
  * - A directory with no overview or absent at the commit is no gap
- * - Stale notes (`staleNotes`, contract map-notes): the one rule a task's merge is refused by, also asked at the merge
- *   (`merge.ts`); only files of the module tree that have content count, repo-map's `noteStates` decides each state
+ * - Stale notes (`staleNotes`): only files of the module tree that have content count, repo-map's `noteStates` decides
+ *   each state
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +19,6 @@ const CODE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "
 
 export type StaleOverview = { directory: DirectoryPath; reasons: StaleReason[] };
 export type MapGaps = { headerless: string[]; staleOverviews: StaleOverview[]; staleNotes: string[] };
-export const NO_MAP_GAPS: MapGaps = { headerless: [], staleOverviews: [], staleNotes: [] };
 
 const isCodeFile = (path: string): boolean => CODE_EXTENSIONS.has(path.split(".").at(-1) ?? "");
 
@@ -54,6 +56,14 @@ export async function confirmCarriedNotes(repositoryDir: string, paths: readonly
   if (carried.length === 0) return [];
   const confirmed = await confirmNotes({ repositoryDir, paths: carried, author, ...storeOptions });
   return confirmed.map((entry) => entry.path);
+}
+
+/** `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale. */
+export async function overviewsUpFrom(repositoryDir: string, directories: string[], options: StoreOptions & { commit: string }): Promise<DirectoryPath[]> {
+  if (directories.length === 0) return [];
+  const read = await readDirectories(repositoryDir, options);
+  const upFrom = new Set([...directories, ...directoriesAbove(directories)]);
+  return read.directories.filter(({ path, overview }) => overview && upFrom.has(path)).map(({ path }) => path);
 }
 
 /** The gaps the change of `paths` leaves in the map of `repositoryDir` at `options.commit`. */

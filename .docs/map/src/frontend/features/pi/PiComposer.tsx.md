@@ -16,6 +16,7 @@ Provides:
 - Insertion of quoted text, chips, files or stored attachments from outside, each applied once by its id
 - The insertions that put a message back into a composer: one that failed elsewhere, or one taken off the queue to be changed
 - Conversion of an image attachment into the image block the agent expects
+- The start of the `send` performance record for a prompt sent while no run is under way
 
 Invariants:
 - A submit that settles `false` counts as refused, and the draft returns to the box
@@ -28,6 +29,7 @@ State:
 - The refusal shown and the counts of attached video names, per mounted composer
 
 Facts:
+- A prompt sent into a running turn starts no `send` record: its first output waits for the step the model is in
 - The `@` file list is loaded once per file scope when the composer mounts and stays empty when that read fails
 - Uploads go under the draft key with its slashes replaced: a launcher's key holds the repository's path, and the backend refuses slashes in an upload's conversation
 - Escape during a run is caught before the input sees it

@@ -197,7 +197,7 @@ export function AppShell() {
     else openNewTab({ ...showingItem(item), openedFrom: front?.id })
   }, [openNewTab])
 
-  // A factory preview opens its scenario's chat, canvas, document or architecture through `?open=`, once at startup.
+  // A link into the app names its chat or workspace item in `?open=`, opened once at startup.
   const openFromLink = useEffectEvent(() => {
     const target = parseOpenParam(window.location.search)
     if (!target) return
@@ -205,8 +205,11 @@ export function AppShell() {
     if (target.kind === "chat") handleOpenChat(target.historyFile)
     else tabManagerRef.current?.showItem(target.item)
   })
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the linked item is a one-shot startup action that must follow the commit, once the tab manager's handle exists
-  useEffect(() => openFromLink(), [])
+  // A tick later: until then the tab manager's handle still holds the placeholder tab, not the tabs restored after a reload
+  useEffect(() => {
+    const timer = setTimeout(() => openFromLink())
+    return () => clearTimeout(timer)
+  }, [])
 
   // Another host's composer switched here: its draft goes on in the same project, or in a new chat where this host lacks it
   const openHandoff = useEffectEvent(async () => {

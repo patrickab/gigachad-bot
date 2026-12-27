@@ -18,6 +18,7 @@ Facts:
 - A plot (a .plot.json file or a Plotly figure in a .json file) renders as its figure, a .plot.json without one as an error, every other text as Markdown
 - A failed read shows its error above the last content read of the same path, if there is any
 - Another path shows the loading placeholder until its own content is read
+- It ends `open_file` and `app_load` once its content is read, and cancels `open_file` when nothing could be read
 
 ## Directory
 

@@ -12,6 +12,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 ## Imported by
 
+- [`factory/preview_sample_plan.ts`](../../../../factory/preview_sample_plan.ts.md)
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
@@ -71,17 +72,17 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×45 | ×54 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
-| [`waveLockPath`](#interface-waveLockPath) | function | ×6 | ×12 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
+| [`factoryHome`](#interface-factoryHome) | function | ×46 | ×55 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:19-22` |
+| [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×13 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:35-37` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:25-27` |
+| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
+| [`registerRepo`](#interface-registerRepo) | function | ×4 | ×4 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:54-56` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×4 | ×7 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:59-64` |
-| [`repoDirName`](#interface-repoDirName) | function | ×4 | ×4 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:40-42` |
-| [`registerRepo`](#interface-registerRepo) | function | ×3 | ×3 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:54-56` |
 | [`wavesDir`](#interface-wavesDir) | function | ×3 | ×16 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/home.ts:30-32` |
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×45 files · ×54 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:19-22` · function · ×46 files · ×55 uses
 
 ```ts
 export function factoryHome(): string
@@ -92,7 +93,7 @@ its own whose `factory` links to the user's, and below that long path a socket e
 
 <a id="interface-waveLockPath"></a>
 
-**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:35-37` · function · ×6 files · ×12 uses
+**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:35-37` · function · ×7 files · ×13 uses
 
 ```ts
 export function waveLockPath(id: string): string
@@ -110,19 +111,9 @@ export function releasesDir(): string
 
 The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run.
 
-<a id="interface-registeredRepos"></a>
-
-**`registeredRepos`** · `packages/agent-factory/src/base/home.ts:59-64` · function · ×4 files · ×7 uses
-
-```ts
-export async function registeredRepos(): Promise<string[]>
-```
-
-The registered repositories, sorted.
-
 <a id="interface-repoDirName"></a>
 
-**`repoDirName`** · `packages/agent-factory/src/base/home.ts:40-42` · function · ×4 files · ×4 uses
+**`repoDirName`** · `packages/agent-factory/src/base/home.ts:40-42` · function · ×5 files · ×5 uses
 
 ```ts
 export function repoDirName(repo: string): string
@@ -132,13 +123,23 @@ Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per rep
 
 <a id="interface-registerRepo"></a>
 
-**`registerRepo`** · `packages/agent-factory/src/base/home.ts:54-56` · function · ×3 files · ×3 uses
+**`registerRepo`** · `packages/agent-factory/src/base/home.ts:54-56` · function · ×4 files · ×4 uses
 
 ```ts
 export async function registerRepo(repo: string): Promise<void>
 ```
 
 Registers `repo` (a primary checkout): its registration file, empty.
+
+<a id="interface-registeredRepos"></a>
+
+**`registeredRepos`** · `packages/agent-factory/src/base/home.ts:59-64` · function · ×4 files · ×7 uses
+
+```ts
+export async function registeredRepos(): Promise<string[]>
+```
+
+The registered repositories, sorted.
 
 <a id="interface-wavesDir"></a>
 

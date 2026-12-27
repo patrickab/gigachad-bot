@@ -13,10 +13,10 @@
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
-  type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type Insights, type InsightSummary,
+  type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
-  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView, type WorkGraph, type WorkNode,
+  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraphNode, BrainstormPoint } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList, FactoryWaveListParts } from "./factory"
@@ -129,13 +129,14 @@ const WAVE: Spec<WaveView> = {
     reviews: {
       array: {
         fields: {
-          round: "number", commit: { optional: "string" }, at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
+          round: "number", commit: { optional: "string" }, scope: { optional: "string" }, at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
           findings: { array: { fields: { ...FINDING_FIELDS, severity: "string", unchanged: { optional: "boolean" } } } },
           uiChecks: {
             optional: {
               array: { fields: { check: "string", result: "string", screenshot: { optional: "string" }, detail: { optional: "string" } } },
             },
           },
+          report: { optional: "string" },
           usage: USAGE, wallMs: "number",
         },
       },
@@ -603,6 +604,32 @@ const INSIGHT_SUMMARY: Spec<InsightSummary> = {
   },
 }
 
+const WAKE_UPS = { array: { fields: { reason: "string", count: "number", acted: "number", cost: NULLABLE_NUMBER } } } as const
+const SCOPED_REVIEWS = { array: { fields: { scope: "string", count: "number", cost: NULLABLE_NUMBER, ms: "number" } } } as const
+const WAVE_MEASURES: Spec<WaveMeasures> = {
+  fields: {
+    ...WAVE_FIELDS, plan: "string", release: { nullable: "string" }, releases: STRINGS, coderModels: STRINGS,
+    startedAt: { nullable: "string" }, mergedAt: { nullable: "string" }, startToMergeMs: NULLABLE_NUMBER, queuedMs: "number",
+    mergeHoldMs: "number", workMs: NULLABLE_NUMBER, cost: NULLABLE_NUMBER, orchestratorCost: NULLABLE_NUMBER, reviewCost: NULLABLE_NUMBER,
+    wakeUps: { nullable: WAKE_UPS }, reviews: SCOPED_REVIEWS,
+  },
+}
+const NULLABLE_FIVE_NUMBERS = { nullable: FIVE_NUMBERS } as const
+const COMPARED_GROUP: Spec<ComparedGroup> = {
+  fields: {
+    coderModels: { nullable: STRINGS }, waves: "number",
+    startToMergeMs: NULLABLE_FIVE_NUMBERS, workMs: NULLABLE_FIVE_NUMBERS, queuedMs: NULLABLE_FIVE_NUMBERS, mergeHoldMs: NULLABLE_FIVE_NUMBERS,
+    cost: NULLABLE_FIVE_NUMBERS, orchestratorCost: NULLABLE_FIVE_NUMBERS, reviewCost: NULLABLE_FIVE_NUMBERS,
+    wakeUps: { nullable: { fields: { waves: "number", byReason: WAKE_UPS } } }, reviews: SCOPED_REVIEWS,
+  },
+}
+const WAVE_COMPARISON: Spec<WaveComparison> = {
+  fields: {
+    split: { fields: { at: "string", release: { nullable: "string" } } },
+    before: { array: COMPARED_GROUP }, after: { array: COMPARED_GROUP }, leftOut: STRINGS,
+  },
+}
+
 // `version` is required here: the insights type declares it, unlike the older answers' optional one.
 const INSIGHTS: Spec<Insights> = {
   fields: {
@@ -715,6 +742,8 @@ const INSIGHTS: Spec<Insights> = {
     machine: { fields: { from: "string", to: "string", machines: { array: MACHINE_INSIGHT } } },
     taskTimes: { array: TASK_TIME },
     summary: { optional: { nullable: INSIGHT_SUMMARY } },
+    measures: { optional: { array: WAVE_MEASURES } },
+    comparison: { optional: { nullable: WAVE_COMPARISON } },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
   },
 }

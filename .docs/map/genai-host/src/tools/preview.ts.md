@@ -2,20 +2,21 @@
 
 The agent tool that opens a file of the thread's working directory in the user's file panel.
 
-The agent uses it to show an image, PDF, page or text file it made. It publishes only the path to the thread; the frontend's tab then follows the file on disk, so later edits show without another call.
+The agent uses it to show an image, PDF, page or text file it made. It publishes only the title and path to the thread; the frontend's tab then follows the file on disk, so later edits show without another call.
 
 Consumes:
 - The session's workspace and the publishing of UI-only parts to its thread
 
 Provides:
 - A UI-only part with title and absolute path, which the frontend turns into a tab
+- The check that a path is a regular file inside the working directory, exported for other tools
 
 Invariants:
 - Only regular files inside the working directory are shown, checked after symlinks are resolved
 
 Facts:
-- A session the engine knows but the backend has no thread for still gets a success answer: its part is dropped by the host. A session the engine does not know, as a terminal Pi's, is refused for lack of a working directory
 - The file's content is not sent and no size limit applies here
+- It shows files only, not a running app or a URL
 
 ## Directory
 

@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - A scout changes nothing but the map
-- A scout writes the overview only of directories its caller listed; file notes it may write anywhere
+- A scout writes the overview only of directories its caller listed; file notes it may write anywhere, unless its concern limits the pages it writes
 
 Facts:
 - Its `bash` is Pi's built-in one, which `src/agents/thread-agent.ts` puts behind the read-only guard; it is not a server tool

@@ -11,10 +11,12 @@ Consumes:
 Provides:
 - The rendered pane gets the text Neovim and the disk last agreed on, a way to read the file again without waiting for its change event, and actions to move or command Neovim
 - A jump from source to the rendered spot brings the pane back when the view hides it
+- Ends `open_file` once the text is loaded and Neovim is not in view (Neovim ends it itself), and cancels it on a failed load
 
 Invariants:
 - Files of one project share a single chat keyed by the project folder; without a project the chat belongs to the file
 - Outside changes to an open file are merged by the backend into unsaved edits, whoever wrote them
+- An owner whose pane draws after the text (a built PDF) sets `isPaneDrawnLater` and ends `open_file` itself
 
 Facts:
 - The first path starts Neovim, a later one switches its buffer: the component must not be remounted per file

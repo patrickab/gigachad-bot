@@ -1,7 +1,8 @@
 /**
  * `bun scout-runner.ts <scout dir>`: one scout's detached runner (`scouts.ts` spawns it).
  * - Waits while `SCOUT_LIMIT` scouts of its caller run, then runs the scout in a reading folder at the snapshot of its caller's
- *   folder (`scoutSnapshotRef`, deleted on the way out; `withRoleSlot`, `runRoleChild`): read-only tools, a read-only `git` and the map tools (`context-map.ts`)
+ *   folder, or at the commit its request named (`scoutSnapshotRef`, deleted on the way out; `withRoleSlot`, `runRoleChild`):
+ *   read-only tools, a read-only `git` and the map tools (`context-map.ts`)
  * - The scout runs as its declaration's role: the role table picks its tools and the parts of its brief
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
  * - The brief is the first message itself; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
@@ -22,7 +23,7 @@ import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import { readScout, recordScoutState, runningScouts, SCOUT_LIMIT, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration } from "./scouts.ts";
+import { isAtNamedCommit, readScout, recordScoutState, runningScouts, SCOUT_LIMIT, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
@@ -47,8 +48,9 @@ const mapEntryName = (path: string) => path || "(the root)";
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }> {
   const questions = declaration.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
   const overviews = declaration.writes.length === 0 ? "no overview" : `only the overviews of: ${declaration.writes.map(mapEntryName).join(", ")}`;
-  const writable = `You write the note of every file you read, wherever it lies, and ${overviews}.`;
-  const paths = `${writable} Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
+  const paths = (await isAtNamedCommit(root, declaration.id))
+    ? `You write the notes your concern asks for and ${overviews}. Your folder holds commit ${declaration.commit}; your map tools read and write the map at it.`
+    : `You write the note of every file you read, wherever it lies, and ${overviews}. Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
   const map = await taskMap(root, declaration.writes, declaration.commit);
   const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[declaration.length] };
   return { ...composedPrompt(await compose(declaration.role, { root, ...inputs })), delivered: map.delivered };

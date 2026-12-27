@@ -82,14 +82,14 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×26 | ×27 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
-| [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×22 | ×37 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
+| [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×22 | ×38 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×16 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:108-110` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×13 | ×12 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×10 | ×10 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×9 | ×9 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:33-36` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:77-79` |
-| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×7 | ×7 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
+| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×8 | ×8 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×6 | ×7 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:165-167` |
 | [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×52 |  | `src/frontend/contexts/TabContext.tsx:73-87` |
@@ -139,7 +139,7 @@ export function useTabActive(): boolean
 
 Whether the enclosing tab is frontmost; true outside a tab.
 
-**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-37` · interface · ×22 files · ×37 uses
+**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-37` · interface · ×22 files · ×38 uses
 
 ```tsx
 export interface WorkspaceItem
@@ -193,10 +193,10 @@ export function useNeovimSetting(): NeovimSetting
 
 Neovim editor setting, unavailable outside a `SettingsProvider`.
 
-**`threadItem`** · `src/frontend/contexts/TabContext.tsx:64-66` · function · ×7 files · ×7 uses
+**`threadItem`** · `src/frontend/contexts/TabContext.tsx:64-66` · function · ×8 files · ×8 uses
 
 ```tsx
-export function threadItem(summary: ThreadSummary, projectSlug: string | null): WorkspaceItem
+export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
 ```
 
 The Pi tab item that shows the existing thread `summary`, in its folder.

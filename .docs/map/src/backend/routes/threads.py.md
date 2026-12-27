@@ -2,7 +2,7 @@
 
 The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
 
-A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. This file is the browser's main way to it, beside the workbench and workspace routes: it checks who owns a thread, adds what the backend stores about threads (role, model and agent record, workspace, secrets, imports) and relays the engine's events to open pages.
+A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. This file is the browser's main way to it, beside the workbench and workspace routes: it checks who owns a thread, adds what the backend stores about threads (role, model and agent record, workspace, secrets, imports) and relays the engine's events to open pages. It also answers read-only transcripts of sessions that are not the user's threads, among them those of factory agents.
 
 Consumes:
 - The engine client for genai-host; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
@@ -10,6 +10,7 @@ Consumes:
 - Postgres notifications for registered, adopted, hidden and archived threads, secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
 - Factory workspaces, when the resolved settings of a new thread ask for a worktree
 - Pi and OMP session files on disk, for legacy sessions and read-only imports
+- The factory's record of an agent session, which names the engine threads whose Pi session files hold its conversation
 
 Provides:
 - One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
@@ -17,9 +18,12 @@ Provides:
 - The transcript in pages with long tool outputs shortened, and a whole tool output on request
 - A relay between the browser panel and genai-host's browser stream of a thread
 - The role (null for `coding` or no record) and the agent of the thread's record in the summaries of the thread routes
+- A factory agent's whole conversation under its factory session id: its threads' items, oldest thread first
 
 Invariants:
 - Every HTTP route needs host access, and a thread id in the path passes the ownership check; each socket subscribe checks ownership itself
+- The legacy routes reach an engine thread's file through the factory record of the asked session; they check no thread owner
+- Between two reads of a factory agent the joined list grows only at its end, apart from tool results filling their call, so the own file's `harness` entries are left out beside threads
 - A created thread, fork or side question is registered to its user before the answer
 - A model change reaches the stored record only after the engine accepted the switch
 - No default model is resolved or hard-coded here: genai-host's resolve route decides
@@ -43,6 +47,7 @@ Facts:
 - A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status
 - A rewind forgets that the agent was told it reads the main checkout, so it is told again
 - A route that answers a summary must pass it through `user_threads.with_records`, else its `role` and `agent` are not the record's
+- A factory session whose threads have no file answers 404 with its own sentence; with only some missing the answer is `complete: false`
 
 ## Directory
 

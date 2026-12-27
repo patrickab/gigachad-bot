@@ -1,6 +1,7 @@
 // Draws a factory card (contract `cards`), the collapsible event of the agent factory about a task, wave or plan, as parsed by
 // ./factoryCard.
 // - A card's `cost` is in cents, a specification's in dollars
+// - A merged wave's summary (a text) shows whole whether the card is open or not; a plan's (sections) only in the open card
 // - The specification list aligns by CSS subgrid through every wrapper: an element added between list and cells breaks it
 "use client"
 
@@ -10,6 +11,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
 import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
+import { WaveSummary } from "./FactoryNoticeRows"
 
 interface FactoryCardProps {
   card: Card
@@ -210,7 +212,7 @@ function SpecificationList({ specifications }: { specifications: FactoryCardSpec
   )
 }
 
-function SummarySection({ section }: { section: FactoryCardSection }) {
+function PlanSummarySection({ section }: { section: FactoryCardSection }) {
   return (
     <div>
       <p className="text-ink-faint">{section.title}</p>
@@ -226,6 +228,7 @@ function SummarySection({ section }: { section: FactoryCardSection }) {
  * warning ink, quiet muted), tag, state, progress, cost and time at the right; opened, its rows, its findings grouped by
  * severity and collapsed to counts, open points as a counts line under the title row, a contract's changes above its rows, its text as markdown. An attention card starts open. Nothing is derived here.
  * - A plan card: its landing commit under the title row; opened, its specifications, minors and summary sections.
+ * - A merged wave's card: its summary under the title row, open or closed.
  * - A card with `tasks`: its own tasks with their commits, above the rows.
  */
 export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: FactoryCardProps) {
@@ -237,7 +240,8 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
   const text = card.text?.trim()
   const tasks = card.tasks ?? []
   const specifications = card.specifications ?? []
-  const summarySections = card.summary ?? []
+  const waveSummary = typeof card.summary === "string" ? card.summary.trim() : ""
+  const summarySections = Array.isArray(card.summary) ? card.summary : []
   const hasPlanBody = tasks.length > 0 || specifications.length > 0 || card.minors !== undefined || summarySections.length > 0
   const hasBody = hasPlanBody || changes.length > 0 || rows.length > 0 || groups.length > 0 || Boolean(text)
   const summary = (
@@ -248,7 +252,13 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
   )
   const points = cardPoints(card)
   const pointsCounts = points && <p aria-label="open points" className="pl-5 text-xs text-ink-faint">{pointsLine(points)}</p>
-  const headLines = (card.landing || pointsCounts) && <>{card.landing && <LandingLine landing={card.landing} />}{pointsCounts}</>
+  const headLines = (card.landing || pointsCounts || waveSummary) && (
+    <>
+      {card.landing && <LandingLine landing={card.landing} />}
+      {pointsCounts}
+      {waveSummary && <WaveSummary text={waveSummary} />}
+    </>
+  )
   const ink = card.tone === "attention" ? "text-warning" : undefined
   if (!hasBody) return <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} />
   return (
@@ -257,7 +267,7 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
         {tasks.length > 0 && <TaskList tasks={tasks} />}
         {specifications.length > 0 && <SpecificationList specifications={specifications} />}
         {card.minors && <p aria-label="minors" className="text-ink-faint">minors: {card.minors.fixed} fixed · {card.minors.open} open</p>}
-        {summarySections.map((section, index) => <SummarySection key={index} section={section} />)}
+        {summarySections.map((section, index) => <PlanSummarySection key={index} section={section} />)}
         {changes.length > 0 && (
           <ul aria-label="changes" className="flex flex-col gap-1">
             {changes.map((change, index) => <ChangeItem key={index} change={change} />)}

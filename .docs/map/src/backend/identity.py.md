@@ -2,31 +2,28 @@
 
 Works out who sends a request and whether they may act on the host machine.
 
-The app has no login of its own: Tailscale, the private network in front of it, vouches for the user through request headers. This file turns them into a database user and refuses host features, such as terminals and agents, to logins without the host capability and to requests a page of another site sent.
+The app has no login of its own: Tailscale, the private network in front of it, vouches for the user through request headers. This file turns them into a database user, refuses logins that are not approved, and refuses host features to logins without the host capability.
 
 Consumes:
 - `Tailscale-User-Login` and `Tailscale-App-Capabilities`, injected by Tailscale Serve
 - `GIGACHAD_DEV_USER`, the login of local requests in development only
-- The `Host` header, which decides whether a request counts as local
-- The `Sec-Fetch-Site` check and the loopback name test in `src/backend/websocket_origin.py`
+- The allowed logins of `config`
+- The `Host` header and the cross-site and loopback tests of `src/backend/websocket_origin.py`
 
 Provides:
-- The request's identity as a route dependency; no login answers 401
+- The request's identity as a route dependency; no login answers 401, a login with neither host access nor approval 403
 - A dependency answering 403 to logins without host access and to requests without `Origin` that another site sent
 - The one rule for a request's login, which the preview gate uses too
 
 Invariants:
-- The headers are trustworthy only because Serve strips client-sent copies, the backend listens on loopback only, and the app refuses unknown `Host` names before this file reads them
-- Host access requires the capability `gigachad.local/cap/host` granted in the tailnet policy; the development login always has it
-- The development login is given only to a request without a Tailscale login whose `Host` names localhost: another known host is not enough
+- The headers are trustworthy only because Serve strips client-sent copies, the backend listens on loopback only, and the app refuses unknown `Host` names
+- Host access requires the capability `gigachad.local/cap/host`; the development login always has it
+- The development login is given only to a request without a Tailscale login whose `Host` names localhost
 
 Facts:
-- An unknown `Host` and an untrusted `Origin` are refused by the app's middlewares, not by `host_access_only`
-- Nothing strips a `Tailscale-User-Login` that a local program sends straight to the loopback port, and this file accepts that login under any host name
-- The `Host` parameter is kept out of the API schema, else the generated frontend client changes
-- The device id is optional and only labels writes so a device can ignore its own changes; it never grants access
-- A malformed capabilities header counts as not granted
-- Most host sockets do not use the dependency: they check login and origin in their handler, so they can close with a code
+- A `Tailscale-User-Login` sent straight to the loopback port by a local program is accepted
+- The `Host` parameter is kept out of the API schema
+- The device id is optional and only labels writes; it never grants access
 
 ## Directory
 

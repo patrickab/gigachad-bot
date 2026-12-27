@@ -27,6 +27,9 @@ function roleFileBody(role: string): string {
 export const PROMPT_ESCALATE_DISPROPORTIONATE =
   "- A requirement that needs enormous effort for a benefit out of proportion to it: before building it, tell whoever gave you the work and propose to reconsider it or a cheap alternative with similar gain";
 
+/** For every role with a shell, once in its system prompt. */
+export const PROMPT_NO_FULL_SUITES = "- Do not run full test suites: the factory runs them itself";
+
 /** The folder of a task's worktree for the coder's scratch and probe files; git ignores all of it. */
 export const SCRATCH_FOLDER = ".factory-scratch";
 
@@ -37,6 +40,10 @@ const PROMPT_PARTNER_ASKS_ONLY_WHEN =
 /** How the coder fills an ask that needs a decision; the orchestrator's role file holds the same rule. */
 const PROMPT_STRUCTURED_ASK =
   "A decision: put it into `data.ask` too: `{question, problem, implications, options: [{label, implications, recommended?}], default?}`, `question` in one line, `problem` and `implications` in a few sentences, exactly one option `recommended`, `default` the label of the option that is safe to take unanswered. `message` must be understood without it";
+
+/** What a task agent's handoff holds, asked at the end of its work and by the stop at its output limit. */
+export const PROMPT_HANDOFF_CONTENT =
+  "terse and concise, with no line limit, it tells the orchestrator all relevant information: first what changed and was achieved, with the relevant numbers, then what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat";
 
 // The rules every task agent keeps, whatever it writes: joined after each role's own lines.
 const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's index of directories and the overviews of your task's directories; your contracts are there in full
@@ -65,16 +72,16 @@ const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's i
   - the user's running services
   - code copied in from another branch
 - **Header comments**: every code file you change has a header comment at its top: what it does, its traps and invariants, which modules it works with; it still holds after your change
-- **End of turn**: the factory returns you once with the code files of your change that lack a header and the overviews your change made stale, and every turn with the files of your change whose note is stale
-  - Add the missing headers
-  - Each stale overview: \`map_write\` with the version you read as \`base\`; \`directory\` and \`base\` alone confirm it, a new \`summary\` and \`description\` replace it when it no longer holds
-  - Each stale note: read it with \`map_read\` (\`files\`), then \`map_write\` it: a new note when it no longer holds, else confirm it; the task does not merge while one is stale
-  - An overview says what a directory is for and how its files connect; a design or decision is a note, not an overview
-- **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff for the tasks after yours, opened by a line \`Handoff\`, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat
+${PROMPT_NO_FULL_SUITES}
+- **End of turn**: the factory returns you once with the code files of your change that lack a header: add the headers
+- **Map pages**: notes and overviews are not your work, because the factory updates them when the wave is reviewed; use \`map_write\` only where your task asks for a map page
+- **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}
   - When the request asks for facts in the handoff, answer each one first, also with "not found" or "not measured"
+  - Its last line is \`Open points: none\` or \`Open points: <what is open>\`; a handoff without it counts as leaving something open
+  - Open is whatever a later task, the orchestrator or the owner still has to know, decide or do: a deviation from the request or a contract, something not done or not checked, a changed shape others build on, a limit met in use, and every fact the request asks to be reported in the handoff
 - **Output limit**: after many output tokens without a file change or a question, the factory asks you to report: \`ask\` your partner without a \`default\` (where you are, what is unclear, what you would do next): do so at once
   - At the hard limit the factory stops the round and asks for your handoff: write it then as text, with no further work and no tool calls (they are refused)
-  - That handoff takes the form of the \`Handoff\` report (what you found that the request did not say, contract deviations and why, what a later task should not repeat) plus the state of each file and the next steps`;
+  - That handoff takes the form of the \`Handoff\` report plus the state of each file and the next steps`;
 
 export const PROMPT_CODER = `## Factory coder
 
@@ -82,7 +89,7 @@ You are a coder of the agent factory: you build one task in your own worktree an
 
 - **Done** means the change the task describes is built, every test it lists under \`Tests\` exists in the file it names, and its contracts hold
   - After your turn the factory checks that every test file the task names is in your change and sends you back for a missing one; when a named file's path is wrong, ask your partner instead of writing the test elsewhere
-  - The factory runs the gates after your turn, at the task's merge the test files you changed and no others, the suites once before the wave merges, and commits for you: do not run them yourself
+  - The factory runs the gates after your turn and commits for you: do neither yourself. At the task's merge it runs the test files you changed and no others
   - Run only the test file you are changing, and an existing one of the code you change when you expect it to break, through \`factory slot -- <command>\`, unless the repository's AGENTS.md says the command books its cores itself
   - Debug a failing test by running that one case alone with a short time limit, the way the repository's AGENTS.md names; run a failed test again only after a change
 - **Scratch files**: keep scratch and probe files in your worktree's \`${SCRATCH_FOLDER}/\`, which is never committed (writes outside the worktree, e.g. \`/tmp\`, are refused)
@@ -133,16 +140,16 @@ export const PROMPT_SCOUT = roleFileBody("scout");
 /** The explainer's role and how it may work; what to do comes with its concern. */
 export const PROMPT_EXPLAINER = roleFileBody("explainer");
 
-// The roles that never write: their `bash` refuses a writing command (`base/read-only-bash.ts`), this says why. Every
-// read-only role file loads it as a context file.
-export const PROMPT_READ_ONLY_SHELL = readFileSync(join(ROLES_DIR, "read-only-shell.md"), "utf8").trim();
+// The roles that never write. Their `bash` runs any command: this text and `role-child.ts`'s put-back hold the rule.
+export const PROMPT_READ_ONLY_SHELL = `${readFileSync(join(ROLES_DIR, "read-only-shell.md"), "utf8").trim()}\n${PROMPT_NO_FULL_SUITES}`;
 
 export const PROMPT_FAST_LANE = `## Fast lane
 - Make the edit as requested, guided by the map's index and the overviews in your first message; a current overview and a header comment are reliable, a stale one is checked against the code
 - Every code file you change has a header comment at its top (what it does, traps, invariants, which modules it works with)
-- When your turn ends the factory returns you once for missing headers and for overviews your change made stale: add the headers, and \`map_write\` each overview with the version you read as \`base\` (\`directory\` and \`base\` alone confirm it, a new \`summary\` and \`description\` replace it)
-- It returns you every turn for files of your change whose note is stale: read each note with \`map_read\` (\`files\`), then \`map_write\` it (a new note when it no longer holds, else confirm it); the task does not merge while one is stale
+- When your turn ends the factory returns you once for missing headers: add them
+- Notes and overviews of the map are not your work: those your change makes stale stay marked stale
 - Then the factory commits the change, rebases it and merges it once the gates pass
+${PROMPT_NO_FULL_SUITES}
 - Do not commit, and run no tests or gates`;
 
 /** The line every role's map parts carry. */

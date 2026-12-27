@@ -22,6 +22,8 @@ Facts:
 - The workspace view is recorded three times: in workspaces.get, workspaces.list and waves.list
 - workspaces.list has its own entry here although its version is the one of workspaces.get
 - map.agentView has no entry: it is not a versioned answer
+- `brainstorm.get slim` is no action but the shape of `brainstorm.get` with `slim`, under the version of `brainstorm.get`
+- Records by id list the sample's ids as path parts, e.g. `settledPlans.plan-1.key`
 
 ## Directory
 

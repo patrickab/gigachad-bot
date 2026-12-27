@@ -15,6 +15,7 @@ Provides:
 - Pinned tabs that stay mounted while another shows, and whether a given one shows
 - Launchers: a pinned panel's tab that stays in the header whether or not the panel is open
 - The user-facing messages for files that cannot be loaded
+- The start of the `open_file` performance record for a newly opened file, cancelled when the file is closed or the panel holding it is collapsed
 
 Invariants:
 - The panel's slot, toggle, panels and hooks need the provider above them
@@ -26,6 +27,7 @@ State:
 
 Facts:
 - Hidden or collapsed content goes on loading unless it asks whether it shows
+- Collapsing while the panel holds a file cancels any running `open_file`, also one started for a file outside the panel
 - The file view is loaded with the first opened file to keep Neovim, notebooks and viewers out of the start page's bundle
 - A new object per opened line, so reopening the shown file at the same line moves the cursor again
 

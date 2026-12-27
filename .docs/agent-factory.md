@@ -104,14 +104,14 @@ fails and its summary goes back to the coder.
 | List in `factory.yaml` | When | Here |
 |---|---|---|
 | `gates` | after every coder turn of a wave's task; at the merge of a task outside a wave; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
-| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
+| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) only the test files it changed and the comparisons its paths can break (below) |
 | `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
   T[coder turn] --> G[gates<br/>lint, types]
   G -- fail --> T
-  G -- pass --> Q[merge into the wave's central branch<br/>its own tests]
+  G -- pass --> Q[merge into the wave's central branch<br/>its own tests, generated files, manifests]
   Q -- fail --> T
   Q --> A{all tasks done,<br/>upstreams merged?}
   A -- yes --> RV[review<br/>with the target merged in]
@@ -137,6 +137,14 @@ flowchart LR
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
+  - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it:
+
+    | Check | Paths |
+    |---|---|
+    | API types against the backend's schema | the app's Python sources, the generated types, the frontend's `package.json` and lockfile |
+    | Copies of the factory's answers | TypeScript sources of `packages/`, `bun.lock`, the copies and their script |
+    | `tests/test_package_manifests.py` | the app's Python sources, the root's and each Python package's `pyproject.toml` |
+
   - `--reuse`: a step is skipped when it passed in the last 7 days on the same inputs: the files whose change reaches it,
     submodule files, the machine's programs and the installed Python packages. A run narrowed to some tests never counts
     as a pass of the whole step, nor does one whose tests skipped for a missing database or missing C4 packages.
@@ -274,6 +282,9 @@ Deeper behavior from here on.
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
+  - a made-up plan in a claimed app (`factory/preview_sample_plan.py`, `add_sample_plan`): a running, a blocked and a merged wave
+    of the sample repository, through the same folders and stand-in as the owner's plans; `factory/preview.sh plans` replaces it by them
+    - The board shows it at once; a thread's Factory panel once `brainstorm.open` ran for the thread, then under Global
   - the owner's plans in a preview (`src/lib/previews/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
@@ -301,6 +312,11 @@ Deeper behavior from here on.
       (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
+    - A claimed app of `main` holds a mounted git repository with one uncommitted change and a committed `factory.yaml`,
+      sample documents (Markdown, LaTeX, PDF, image, notebook), three agent chats and the sample factory plan below
+      - All of it comes from `factory/preview_seed.py` (an `on_claim` step), the files from `factory/preview_samples/`
+    - A claim and a refresh answer direct links to the app's sample content: an `on_claim` step writes them to
+      `{data_dir}/links.json` as `[{name, path}]`, each path appended to the app's URL
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes. While
       CPU (load above the machine's cores) or memory is scarce, they end after 5 minutes. Next to an app in use, another starts only while memory and CPU allow. The memory limits
       are the machine file's `app...Mb` entries
@@ -433,7 +449,7 @@ What a task's merge does with the queue:
 - `merge_batch` above 1 lets merges with the same gates share one run. Only the whole stack is tested, so a merge can land
   that needs a later one of its batch.
 - A process that dies frees its place: a crashed one cannot block the queue.
-- Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
+- Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: conflict rounds have a limit in a row, a `map` round comes once per task.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 
 ## Review
@@ -448,6 +464,11 @@ What a task's merge does with the queue:
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
+  - After an approved final review the next one judges only the wave's own change since the approved commit, and the UI check
+    runs only when that change is user-visible. Without such a change (only the target or upstream waves moved) the
+    approval holds for the new commit and no reviewer runs.
+  - It judges the whole change again after a rejection, once a contract changed (the orchestrator's own `decisions` aside),
+    or when a conflict since the approval left no markers, e.g. on a file one side deleted.
 - **Folders**, each kind with a cap per machine:
   - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
@@ -479,7 +500,7 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | a wave is blocked, interrupted, or has tasks that can never start | why |
 | a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
-| a wave merged | the commit range and what the review left open |
+| a wave merged | the orchestrator's summary for the user (whole without a click, never folded, starts no turn), the commit range and what the review left open |
 | a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 

@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Reports whether its stage has a size; the caller streams only while it has one and the file panel shows the tab
-- Requests a page viewport that follows the panel's aspect ratio, debounced, at least desktop width and rounded to a step
+- Requests a page viewport that follows the panel's aspect ratio, debounced, at least 960 px wide and rounded to a step
 - The id of its pinned tab, by which the caller asks the file panel whether the tab is shown
 
 Invariants:
@@ -23,10 +23,10 @@ State:
 - The measured stage size, kept by a ResizeObserver
 
 Facts:
+- Key and mouse events are sent without modifier flags, and every key event is default-prevented, so the host's paste event does not fire on the canvas
+- There are no touch handlers, no address bar and no way to navigate or switch pages from the panel
 - A size alone does not mean the tab can be seen: a hidden pinned tab or app tab is display none and measures 0x0, but a collapsed file panel keeps its content's width
 - Keys are taken by native listeners on the canvas that stop the event: React's root can be the document, where a synthetic stopPropagation comes too late for the tab shortcuts
-- The desktop app's zoom keys listen in the window's capture phase without checking `data-terminal`, so they still zoom the app while control is held
-- The list of open pages is for display only; pages cannot be switched from here
 
 ## Directory
 

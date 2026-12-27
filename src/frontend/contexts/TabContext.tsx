@@ -61,7 +61,7 @@ export function newPiItem(directory: string, projectSlug: string | null): Worksp
 }
 
 /** The Pi tab item that shows the existing thread `summary`, in its folder. */
-export function threadItem(summary: ThreadSummary, projectSlug: string | null): WorkspaceItem {
+export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem {
   return piItem(summary.cwd, summary.threadId, projectSlug)
 }
 

@@ -14,6 +14,8 @@
 - A claim returns once every process answers and, with `version`, the app itself serves the switched commit: the
   version file is written after the checkout, so a watcher that serves it has seen the checkout too. An app that never
   serves it is started cold once
+- A claim and a refresh answer the links to sample content that an `on_claim` step left in `links.json` of the data
+  directory: a list of `{name, path}`, each path appended to the app's URL. No file, no links
 - A failed switch keeps the claim: the claimant fixes its code and refreshes, or releases. What it left undone (packages,
   fresh data, `on_claim`) is on record and made up by the next switch
 - A holder's name is good for one claim. `release` marks it released for good (`_released_mark`), which ends a claim or
@@ -54,7 +56,7 @@ import sys
 import time
 import urllib.error
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from lib.foundation.git import GitError, main_checkout, snapshot_tree
 from lib.foundation.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
@@ -148,8 +150,20 @@ class SlotState(PreviewState):
     used_at: float
 
 
+class SeededLink(BaseModel):
+    """An entry of `links.json`: `path` is appended to the app's URL."""
+
+    name: str
+    path: str
+
+
+class AppLink(BaseModel):
+    name: str
+    url: str
+
+
 class Claimed(BaseModel):
-    """A slot serving its claimant's code: `url` is what the claimant opens."""
+    """A slot serving its claimant's code: `url` is what the claimant opens, `links` lead to its sample content."""
 
     slot: str
     app: str
@@ -157,6 +171,7 @@ class Claimed(BaseModel):
     commit: str
     restarted: list[str]
     seconds: float
+    links: list[AppLink]
 
 
 def apps(worktree: Path) -> dict[str, str]:
@@ -407,10 +422,23 @@ def _serve_locked(state: SlotState, commit: str, config: PreviewConfig, started_
             raise PreviewError(f"The app runs but does not serve the current code{_logs(state)}")
     state.used_at = time.time()
     write_state(state)
+    url = state.review_url or state.url
     return Claimed(
-        slot=state.task_id, app=state.app, url=state.review_url or state.url, commit=commit, restarted=restarted,
-        seconds=round(time.monotonic() - started_at, 2),
+        slot=state.task_id, app=state.app, url=url, commit=commit, restarted=restarted,
+        seconds=round(time.monotonic() - started_at, 2), links=_links(state, url),
     )
+
+
+def _links(state: SlotState, url: str) -> list[AppLink]:
+    """The links the app's setup left in its data directory, joined to *url*."""
+    file = Path(state.data_dir) / "links.json"
+    if not file.exists():
+        return []
+    try:
+        seeded = TypeAdapter(list[SeededLink]).validate_json(file.read_bytes())
+    except ValidationError as exc:
+        raise PreviewError(f"{file} is not a list of links with `name` and `path`: {exc}") from exc
+    return [AppLink(name=link.name, url=url + link.path) for link in seeded]
 
 
 def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig) -> tuple[list[str], bool]:

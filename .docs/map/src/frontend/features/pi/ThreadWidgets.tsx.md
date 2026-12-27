@@ -2,11 +2,12 @@
 
 Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.
 
-An agent can show a small HTML page it wrote or a file of its working directory. Each appears as a row in the conversation that opens a tab beside it, and a newer widget version updates the open tab. A script error in an open widget is reported to the backend for the agent.
+An agent can show a small HTML page it wrote or a file of its working directory. Each appears as a row in the conversation that opens a tab beside it, and a newer widget version updates the open tab. Plots and written notes get rows of their own here too.
 
 Consumes:
-- UI-only thread parts for widgets, shown files and widget errors, read from the thread's live state
+- UI-only thread parts for widgets, shown files, plots, written notes and widget errors, read from the thread's live state
 - The sandboxed frame for untrusted HTML, and the backend's sandboxed page for a widget in its own browser tab
+- The editor's file view, to draw a shown file and float it in a window of its own
 
 Provides:
 - A wrapper around a thread's view that holds the opened panel tabs

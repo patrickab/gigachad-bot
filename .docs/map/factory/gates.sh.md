@@ -75,7 +75,7 @@ Facts:
 - A plain `bun test` in a package has bun's 5 s limit and can fail on a loaded machine where this script passes
 - Without FACTORY_TEST_JOBS a suite runs on every core of the machine but one, at most 10
 - The packages suite records times only when every package runs in full
-- --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
+- --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run, and for the paths that can break them the comparisons of the API types and of the factory's answer copies (parts of openapi) and tests/test_package_manifests.py
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
 - Except in a named run, failed pytest tests and failed vitest and bun test files run once more, alone; a pass then passes the step and prints a `flaky:` line with their names
 - Without Docker or the postgres image the database tests skip and the step still passes, with `skipped:` lines below it; a container that does not come up is 75

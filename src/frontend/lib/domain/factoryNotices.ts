@@ -3,7 +3,8 @@
 //   `factory: <title>  id <id>  <state>  <n/m done>  <$cost>`, then at most one indented line of facts (`why:`, `failing:`), then a
 //   text sent verbatim (a question, message or report), then at most one indented line of `next:` and `details:`
 // - Only a line's place makes it one of these: a verbatim text may hold the same words, and none of its lines may get lost
-// - Provides `factoryNoticesOf` (null for any other injection) and `factoryNoticesLabel`, the one line they show closed
+// - Provides `factoryNoticesOf` (null for any other injection), `factoryNoticesLabel`, the one line they show closed, and
+//   `hasWaveSummary`: the body of a merged wave's notice is its summary for the user, which every view shows without a click
 // - `next` and `details` name the agent's commands, so they are left out: people cannot run them from a transcript
 // - A line it does not know stays in the body: a changed format shows too much, never too little
 
@@ -28,9 +29,11 @@ const PREFIX = "factory: "
 const NOTICE_BREAK = /\n\n(?=factory: )/
 /** What the agent should do with it, at the title's end. */
 const AGENT_ORDER = /: (?:answer it with [\w.]+|route it)$/
+const MERGED_WAVE_TITLE = /^wave \S+ was merged$/
 /** The titles that only inform. Any other needs attention, so a title the factory adds later is shown too early, never hidden. */
 const QUIET_TITLES = [
-  /^wave \S+ was (?:merged|cancelled)$/,
+  MERGED_WAVE_TITLE,
+  /^wave \S+ was cancelled$/,
   /^(?:wave|task) \S+ was interrupted; retried once$/,
   /^wave \S+ retried by the factory: /,
   /^the reviewer of wave \S+ (?:notes(?: \(reviewing task \S+\))?|started (?:a|\d+) fix tasks?)$/,
@@ -123,6 +126,11 @@ function noticeOf(text: string): FactoryNotice {
 export function factoryNoticesOf({ source, text }: Pick<InjectedContextItem, "source" | "text">): FactoryNotice[] | null {
   if (source.kind !== "toolServer" || source.server !== "factory" || !text.startsWith(PREFIX)) return null
   return noticeTexts(text).map(noticeOf)
+}
+
+/** Whether the notice's body is a merged wave's summary, written for the user. */
+export function hasWaveSummary(notice: FactoryNotice): boolean {
+  return MERGED_WAVE_TITLE.test(notice.title) && notice.body !== ""
 }
 
 /** The one line of `notices` closed: a single one's title, else their number and the newest that needs attention, or the newest. */

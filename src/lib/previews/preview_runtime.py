@@ -387,7 +387,8 @@ def placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str, 
 def process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[str, str]:
     """All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as sandboxed.
 
-    `STAND_IN_FOLDER` comes first on PATH: only a preview fed with the owner's plans has it (`lib.previews.preview_plans`).
+    `STAND_IN_FOLDER` comes first on PATH: it exists in a claimed app (`factory/preview_sample_plan.py`) and in a preview
+    fed with the owner's plans (`lib.previews.preview_plans`).
     """
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
     if "PI_CODING_AGENT_DIR" in environment:

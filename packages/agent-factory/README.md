@@ -61,7 +61,7 @@ flowchart TB
 | Goals, the specifications of a plan | the repository's brainstorm, `<root>/<repo>/brainstorm/` |
 | Contracts, the interfaces that tasks and waves agree on | the plan's store, `<root>/<repo>/<plan>/run/contract/` |
 | Task requests | the wave's log, `wave.jsonl` in the wave's home below the plan's store |
-| Handoff notes, the end of a coder's report: what later tasks should know | the coder's thread in the Pi engine, which `sessions/thread.json` in the wave's home names |
+| Handoff notes, the end of a coder's report: what changed and was achieved, what later tasks should know, and whether it leaves something open (`Open points: none`: once the orchestrator called its plan complete, such a handoff wakes it no more) | the coder's thread in the Pi engine, which `sessions/thread.json` in the wave's home names |
 
 **A wave is its finished tasks together.** Coders execute them in parallel. The result is reviewed and tested as a whole, fixed until it passes, then merged. How many fixes the factory tries by itself, and who decides then: [planning](.docs/planning.md#a-wave-from-start-to-merge).
 
@@ -88,16 +88,16 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | Term | Meaning |
 |---|---|
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
-| **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` and `map` rounds have their own limit); `outputStopTokens` blocks it |
+| **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` rounds have their own limit); a changed code file without a header comment returns it once per task (the `map` round, not counted), stale notes and overviews never do; `outputStopTokens` blocks it |
 | **gates** | The `factory.yaml` commands a landing must pass |
-| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
+| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; after an approval its review judges only what changed since; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
 | **link** | Goal A needs the result of goal B: A's wave is the dependent, B's the upstream. Goals of one brainstorm, of the same or another plan; an optional reason is for people and decides nothing ([Links](.docs/planning.md#links)) |
 | **pool message** | A message, question or answer between coders, orchestrators, supervisors and the planner; it binds nobody ([Messages](.docs/planning.md#messages)) |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
-| **map** | The repository's directory overviews and per-file notes, written by scouts, coders and documenters, read with `map_read` |
+| **map** | The repository's directory overviews and per-file notes, read with `map_read`. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
 | **scout** | A read-only agent answering a concern from the map and code |
 | **explainer** | A scout of role `explainer` (`scouts.start {role}`): on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its concern is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
 | **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](.docs/planning.md#the-planner)) |
@@ -265,7 +265,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
 | `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
-| `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events; `machine/` the machine facts (below) |
+| `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
@@ -277,11 +277,13 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `samples/<UTC day>.jsonl`: samples of the machine: time stalled for a core or memory, available memory, agents and heavy commands running
 - A figure that could not be measured is null, never 0
 
-**Statistics**: `insights {wave?, from?, to?}` answers from them:
+**Statistics**: `insights {wave?, from?, to?, split?}` answers from them:
 - `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
   - A gate step that ran only a change's own tests is a command of its own, `FACTORY_OWN_TESTS=1 <command>`, here and in the plan report
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
+- `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
+- `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
 
 `defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 

@@ -103,34 +103,30 @@ describe("role tools", () => {
 
   test("orchestration_done stores the decisions with their reasons in the wave's own contract", async () => {
     await withOrchestratedWave(async (orchestrator, root, id) => {
-      const invalid = [{ summary: "s", decisions: [] }, { summary: "s", decisions: [{ decision: "d", reason: "" }] }];
+      const invalid = [{ summary: "s", decisions: [] }, { summary: "s", decisions: [{ key: "d", decision: "d", reason: "" }] }];
       for (const params of invalid) await expect(orchestrator.close(params)).rejects.toThrow("orchestration_done");
       expect(contractPaths(root, "wave-team-w-1")).toEqual([]);
       const decisions = [
-        { decision: "parser owns tokens", reason: "one home per enum" },
-        { decision: "no cache", reason: "files change often" },
+        { key: "parser", decision: "parser owns tokens", reason: "one home per enum" },
+        { key: "cache", decision: "no cache", reason: "files change often" },
       ];
       await orchestrator.close({ summary: "s", decisions });
       const stored = readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"]!;
       expect(stored).toHaveLength(1);
       for (const text of ["parser owns tokens", "one home per enum", "no cache", "files change often"]) expect(stored[0]).toContain(text);
       expect(await waveContracts(id)).toContain("wave-team-w-1");
-      await orchestrator.close({ summary: "s", decisions: [decisions[0]] });
-      const replaced = readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"]!;
-      expect(replaced).toHaveLength(1);
-      expect(replaced[0]).toContain("parser owns tokens");
-      expect(replaced[0]).not.toContain("no cache");
     });
   });
 
   test("orchestration_done's closing holds every entry's text, its owner_notes only the owner entries with their sections; a bad audience is refused", async () => {
     await withOrchestratedWave(async (orchestrator) => {
-      const decisions = [{ decision: "d", reason: "r" }];
+      const decisions = [{ key: "d", decision: "d", reason: "r" }];
       const owner = (text: string) => ({ text, audience: "owner" });
       const internal = (text: string) => ({ text, audience: "internal" });
       await expect(orchestrator.close({ summary: "s", decisions, limits: [{ text: "l", audience: "user" }] })).rejects.toThrow("audience");
       const params = {
         summary: "s",
+        plan_complete: true,
         decisions,
         deviations: [internal("dev-internal"), owner("dev-owner")],
         owner_changes: [owner("change-owner")],
@@ -140,6 +136,7 @@ describe("role tools", () => {
       };
       expect(await orchestrator.close(params)).toEqual({
         summary: "s",
+        plan_complete: true,
         deviations: ["dev-internal", "dev-owner"],
         owner_changes: ["change-owner"],
         breaking: ["field x removed"],
@@ -161,8 +158,8 @@ describe("role tools", () => {
       writeThread("reviewer-session", { role: "orchestrator", values: { FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_PLAN: plan.plan } });
       await orchestrator.run("feedback", { kind: "context", what: "read much" }, repo);
       const decisions = [
-        { decision: "parser owns tokens", reason: "one home per enum" },
-        { decision: "no cache", reason: "files change often" },
+        { key: "parser", decision: "parser owns tokens", reason: "one home per enum" },
+        { key: "cache", decision: "no cache", reason: "files change often" },
       ];
       await orchestrator.close({ summary: "s", decisions });
       const brainstorm = await openBrainstorm(repo);

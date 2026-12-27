@@ -8,15 +8,19 @@ Consumes:
 - Absolute paths inside the folders the backend may read
 - The Neovim setting and the tab's working directory, against which the panel's label is shortened
 - The shared decision of what a text file's content is, for the preview
+- The page's performance records, for the running `open_file` interaction
 
 Provides:
 - Text files opened later under the same mount become buffers of the running Neovim session
 - The preview follows the file on disk and refuses every write
+- The preview's optional `onShown`, called once content shows or the file could not be read
+- Ends or cancels `open_file` for read-only text; with Neovim on the terminal ends it
 - A `center` top bar slot in the panel's header, where a notebook opened here puts its controls
 
 Invariants:
 - A notebook opens only inside a tab, else it throws
 - The notebook view has a top bar slot scope of its own around the panel, so its controls never reach the tab's top bar
+- `onShown` of the preview must be stable or harmless to repeat: it sits in an effect's dependencies
 
 Facts:
 - The file panel and the agent thread view, which shows the preview, both load this file on demand: a static import from either would put the Neovim and notebook text code it pulls in into the start page

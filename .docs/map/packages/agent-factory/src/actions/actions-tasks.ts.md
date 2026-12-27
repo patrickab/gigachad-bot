@@ -12,17 +12,18 @@ Consumes:
 Provides:
 - Every task operation the command line and agents use
 - The task listing, whole or with `rows` cut to the fields a list shows (the same tasks in the same order)
+- Reads of a task in pieces that fit one tool answer: one part (brief, messages, checks, files) or one page of its patch
 - One blocking wait over tasks, waves, proofs and workspaces that names those needing attention
 
 Invariants:
-- Retry, cancel, message and update take a task by id, or by its wave and key
+- Get, diff, retry, cancel, message and update take a task by id, or by its wave and key
 - A start does its work in the current release, a retry in that of the wave's live runner, else the current one
 - Each field of a listed row equals the same field of the full listed task
 
 Facts:
 - A refused landing of a watched workspace shows in the wait's text and card tone but not in its `attention` list: an entry there would end a wait whose tasks still run
 - A retry's message is always said from the caller's own release, not by the release that runs the retry
-- A pending task of a wave has no task record yet: cancelling one drops it from the wave, a message to one waits in its coder's pool, and both answer a different shape than for a started task
+- A pending task of a wave has no task record yet: cancelling one drops it from the wave, a message to one waits in its coder's pool, and of its parts only the brief can be read
 - A message counts as a decision only when it answers a question or a block
 - A message goes out in the name of the orchestrator, of the supervisor when a session calls, else of the owner
 - Waiting on a workspace first resumes its interrupted landing or review

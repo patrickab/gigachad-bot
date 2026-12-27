@@ -63,6 +63,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
+- [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](wave-review.ts.md)
 - [`packages/agent-factory/src/wave/wave-runner.ts`](wave-runner.ts.md)
@@ -74,7 +75,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`centralWithSources`](#interface-centralWithSources) | function | ×2 | ×3 | The wave's central branch with its sources, as a sync or a look at its own change takes it. | `packages/agent-factory/src/wave/wave-queue.ts:206-208` |
+| [`centralWithSources`](#interface-centralWithSources) | function | ×3 | ×4 | The wave's central branch with its sources, as a sync or a look at its own change takes it. | `packages/agent-factory/src/wave/wave-queue.ts:206-208` |
 | [`isOnStackCommit`](#interface-isOnStackCommit) | function | ×2 | ×2 | Whether the wave's branch was cut from a stack commit of an earlier release: a commit off its target, or one git… | `packages/agent-factory/src/wave/wave-queue.ts:166-169` |
 | [`resolveAfter`](#interface-resolveAfter) | function | ×2 | ×2 | The ids of the waves `after` names among `waves` (the repository's) on `wave.target` and of the wave's own plan… | `packages/agent-factory/src/wave/wave-queue.ts:239-269` |
 | [`cutCentralBranch`](#interface-cutCentralBranch) | function | ×1 | ×1 | Moves the wave's central branch to the target's tip and resolves with that commit. Throws when the branch holds commits… | `packages/agent-factory/src/wave/wave-queue.ts:123-133` |
@@ -89,7 +90,7 @@ Facts:
 
 <a id="interface-centralWithSources"></a>
 
-**`centralWithSources`** · `packages/agent-factory/src/wave/wave-queue.ts:206-208` · function · ×2 files · ×3 uses
+**`centralWithSources`** · `packages/agent-factory/src/wave/wave-queue.ts:206-208` · function · ×3 files · ×4 uses
 
 ```ts
 export async function centralWithSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralBranch>
