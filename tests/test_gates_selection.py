@@ -177,7 +177,7 @@ def test_a_test_file_and_a_node_id_of_a_package_are_run_as_named(repository_copy
 
 
 def test_a_wave_task_runs_the_package_test_it_changed(repository_copy, python_packages) -> None:
-    run = run_own_tests(repository_copy, ["src/lib/sample_base/leaf.py", PACKAGE_TEST])
+    run = run_own_tests(repository_copy, [PACKAGE_TEST])
 
     assert run.returncode == 0, run.stdout + run.stderr
     assert "== python: passed" in run.stdout
@@ -270,21 +270,65 @@ def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_cop
 @pytest.mark.parametrize(
     ("changed", "steps"),
     [
-        (["src/lib/host_files/git_diff.py", "tests/support/stores.py"], set()),
-        (["src/lib/host_files/git_diff.py", "tests/test_gates_selection.py", "tests/test_deleted.py"], {"python"}),
+        (["src/frontend/lib/domain/edgeRouting.ts", "tests/support/stores.py"], set()),
+        (["src/frontend/lib/domain/edgeRouting.ts", "tests/test_gates_selection.py", "tests/test_deleted.py"], {"python"}),
         (["packages/agent-factory/src/task/gates.test.ts"], {"packages"}),
         (["packages/agent-factory/src/scenarios/scenarios-wave.test.ts"], set()),
     ],
 )
-def test_a_wave_task_runs_only_the_test_files_it_changed(repository_copy, tmp_path, changed, steps) -> None:
-    changed_list = tmp_path / "changed"
-    changed_list.write_text("".join(f"{path}\n" for path in changed))
-    run = gates_result(repository_copy, "--affected", "--reuse", "--dry-run", FACTORY_OWN_TESTS="1", FACTORY_CHANGED=str(changed_list))
+def test_a_wave_task_runs_only_the_test_files_it_changed(repository_copy, changed, steps) -> None:
+    run = run_own_tests(repository_copy, changed, "--reuse", "--dry-run")
     assert run.returncode == 0, run.stdout + run.stderr
     selected = dict(STEP_OUTPUT.findall(run.stdout))
     assert set(selected) == steps
     if "python" in steps:
         assert pytest_files(selected["python"]) == {"tests/test_gates_selection.py"}
+
+
+API_TYPES_CHECK = "openapi:generate -- --check"
+MANIFESTS_CHECK = "tests/test_package_manifests.py"
+
+
+@pytest.mark.parametrize(
+    ("changed", "checks"),
+    [
+        (["src/backend/routes/files.py"], [API_TYPES_CHECK, MANIFESTS_CHECK]),
+        (["src/lib/host_files/git_diff.py"], [API_TYPES_CHECK, MANIFESTS_CHECK]),
+        (["src/lib/host_files/pyproject.toml"], [MANIFESTS_CHECK]),
+        (["pyproject.toml"], [MANIFESTS_CHECK]),
+        (["packages/agent-factory/src/answers.ts"], [ANSWERS_COPY_CHECK]),
+        (["packages/harness-bridge/src/contract.ts"], [ANSWERS_COPY_CHECK]),
+        (["src/frontend/lib/factory-answers/actions.json"], [ANSWERS_COPY_CHECK]),
+        (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK]),
+        (["src/frontend/components/ui/BoardColumn.tsx"], []),
+        (["packages/agent-factory/src/task/gates.test.ts"], []),
+        (["src/lib/foundation/tests/test_text_merge.py"], []),
+        ([".docs/agent-factory.md"], []),
+        (["src/config.py", "packages/agent-factory/src/answers.ts"], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
+    ],
+    ids=" ".join,
+)
+def test_a_wave_task_checks_the_generated_files_and_manifests_its_paths_can_break(repository_copy, changed, checks) -> None:
+    run = run_own_tests(repository_copy, changed, "--dry-run")
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert [check for check in (API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK) if check in run.stdout] == checks
+
+
+def test_a_wave_tasks_pass_of_one_comparison_does_not_count_for_the_whole_step(repository_copy) -> None:
+    changed = ["src/frontend/lib/factory-answers/actions.json"]
+    (repository_copy / "scripts/sync-factory-answers.sh").write_text("exit 0\n")
+    try:
+        first_run = run_own_tests(repository_copy, changed, "--reuse")
+        same_run = run_own_tests(repository_copy, changed, "--reuse", "--dry-run")
+        whole_step = run_gates(repository_copy, "--dry-run", "--reuse", "openapi")
+    finally:
+        undo_changes(repository_copy)
+
+    assert "== openapi: passed" in first_run.stdout
+    assert "passed on these files before" in same_run.stdout
+    assert API_TYPES_CHECK in whole_step
+    assert ANSWERS_COPY_CHECK in whole_step
 
 
 def test_affected_builds_the_desktop_app_for_a_changed_platform_module(steps_of_changes_in_three_parts) -> None:
