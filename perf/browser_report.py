@@ -35,6 +35,7 @@ from perf.report import (
     format_table,
     measure_groups,
     no_records_text,
+    range_text,
     rank_by_p95,
     select_records,
     shown_of,
@@ -113,7 +114,7 @@ def browser_report(start: date, end: date, selection: Selection, against_commit:
         return no_records_text(start, end, f"the browser, {selection}")
 
     header = [
-        f"What the user felt {start} to {end} (UTC), {selection}",
+        f"What the user felt {range_text(start, end)}, {selection}",
         baseline_line(interaction_baseline),
         broken_lines_line(start, end),
     ]

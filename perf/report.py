@@ -1,10 +1,13 @@
 """Answer where the app's time goes: `uv run python -m perf.report`, the worst bottlenecks in about 40 lines.
 
-- Consumes the records of `perf/store.py`, and the machine samples of the agent factory's sampler
-  (`packages/agent-factory/src/base/machine-sampler.ts`), one about every 10 s while the factory runs
-- Provides the report as text, and to `perf/follow.py` and `perf/browser_report.py` its selection, number formats and table
-- `--browser` and the table of the longest waits come from `perf/browser_report.py`, which imports this module: it is imported
-  only where it is used
+- Consumes the records of `perf/store.py`. The load comes from those of area `sample.machine` and from the samples of the
+  agent factory's sampler (`packages/agent-factory/src/base/machine-sampler.ts`), the only ones of older days
+- Provides the report as text, and to `perf/follow.py`, `perf/browser_report.py` and `perf/moment_report.py` its selection,
+  formats and table
+- `--browser` and the table of the longest waits come from `perf/browser_report.py`, `--at`, `--slowest` and the machine's
+  state of a trace from `perf/moment_report.py`. Both import this module: they are imported only where they are used
+- Days are UTC days, as the files are cut there; clock times are printed and read in Europe/Berlin
+- Samples (`sample.*`) tell a state and are no events: they are left out unless their area is asked for
 - Without `--instance` previews and agents' browsers are left out: they are not what the user waited for
 - Records with a `count` above 1 hold sums: they count that often and take no part in percentiles
 - Bytes are compared per event: their sum grows with how often something happened
@@ -19,6 +22,7 @@ import os
 from pathlib import Path
 import socket
 from typing import get_args
+from zoneinfo import ZoneInfo
 
 import polars as pl
 
@@ -29,7 +33,11 @@ DEFAULT_DAYS = 7
 # Detail days are kept for 90 days by default: an older commit has no records left to compare with.
 COMMIT_LOOKBACK_DAYS = 90
 
+READER_ZONE = ZoneInfo("Europe/Berlin")
+
 INTERACTION_AREA = "browser.interaction"
+SAMPLE_AREA = "sample"
+MACHINE_SAMPLE_AREA = "sample.machine"
 # Who recorded something: the instances of the app, and `agent` for the browsers that agents drive.
 INSTANCES = (*get_args(Instance), "agent")
 INSTANCES_LEFT_OUT = ("preview", "agent")
@@ -40,7 +48,7 @@ TRACE_ROWS = 35
 
 LOADED_STALLED_SHARE = 0.3
 # A sample tells of the 10 s before it, so an event belongs to the next sample; some more, as the sampler is not punctual.
-SAMPLE_REACH = "15s"
+SAMPLE_REACH = timedelta(seconds=15)
 SLOW_UNDER_LOAD_FACTOR = 1.5
 MIN_EVENTS_FOR_PERCENTILES = 5
 
@@ -64,6 +72,9 @@ class Selection:
             condition &= (pl.col("area") == self.area) | pl.col("area").str.starts_with(f"{self.area}.")
         if self.name is not None:
             condition &= pl.col("name").str.contains(self.name, literal=True)
+        is_sample_asked = (self.area or "").split(".")[0] == SAMPLE_AREA
+        if not is_sample_asked:
+            condition &= ~pl.col("area").str.starts_with(f"{SAMPLE_AREA}.")
         if self.instance is not None or not self.is_every_instance:
             condition &= is_of_instance(self.instance)
         return condition
@@ -87,9 +98,18 @@ class Baseline:
 
 def main(arguments: Sequence[str] | None = None) -> None:
     options = _parse_arguments(arguments)
-    selection = Selection(options.area, options.name, options.instance, is_every_instance=options.trace is not None)
+    is_every_instance = options.trace is not None or options.moment is not None
+    selection = Selection(options.area, options.name, options.instance, is_every_instance)
     if options.trace is not None:
         print(trace_report(options.start, options.end, selection, options.trace))
+    elif options.moment is not None:
+        from perf.moment_report import moment_report
+
+        print(moment_report(options.moment, selection))
+    elif options.slowest:
+        from perf.moment_report import slowest_report
+
+        print(slowest_report(options.start, options.end, selection))
     elif options.browser:
         from perf.browser_report import browser_report
 
@@ -107,7 +127,7 @@ def bottleneck_report(start: date, end: date, selection: Selection, against_comm
         return no_records_text(start, end, str(selection))
 
     header = [
-        f"Performance {start} to {end} (UTC), {selection}: {figures['events'].sum():,} events",
+        f"Performance {range_text(start, end)}, {selection}: {figures['events'].sum():,} events",
         baseline_line(baseline),
         *_machine_lines(samples),
         broken_lines_line(start, end),
@@ -145,9 +165,12 @@ def trace_report(start: date, end: date, selection: Selection, trace: str) -> st
     # The longer of two that start together comes first: it is the one that contains the other.
     shown_records = longest_records.with_columns(since_start).sort("started_at", "ms", descending=[False, True], nulls_last=True)
 
+    from perf.moment_report import machine_line
+
     omission = ", the longest" if len(shown_records) < len(records) else ""
     header = [
-        f"Trace {trace}, from {first_start:%Y-%m-%d %H:%M:%S} UTC: {shown_of(shown_records, records)} records{omission}",
+        f"Trace {trace}, from {clock_text(first_start)} (Europe/Berlin): {shown_of(shown_records, records)} records{omission}",
+        machine_line("when its longest record ended", longest_records["at"][0]),
         *_machine_lines(read_machine_samples(start, end)),
         broken_lines_line(start, end),
     ]
@@ -169,19 +192,40 @@ def trace_report(start: date, end: date, selection: Selection, trace: str) -> st
 
 
 def read_machine_samples(start: date, end: date) -> pl.DataFrame:
-    """Read when this machine was loaded: `at`, `is_loaded`, oldest first; empty where the sampler did not run."""
+    """Read when this machine was loaded: `at`, `is_loaded`, oldest first; empty where no sampler ran.
+
+    Reaches `SAMPLE_REACH` into the day after `end`: there lies the sample of the last events.
+    """
+    day_after = end + timedelta(days=1)
+    range_start, range_end = _start_of_day(start), _start_of_day(day_after) + SAMPLE_REACH
+    stalled_shares = pl.concat([_recorded_stalled_shares(start, day_after), _factory_stalled_shares(start, day_after)])
+    is_loaded = (pl.col("cpu_stalled_share") >= LOADED_STALLED_SHARE).alias("is_loaded")
+    samples = stalled_shares.drop_nulls().filter(pl.col("at").is_between(range_start, range_end))
+    return samples.select("at", is_loaded).sort("at")
+
+
+def _recorded_stalled_shares(start: date, end: date) -> pl.DataFrame:
+    samples = store.scan_records(start, end).filter(pl.col("area") == MACHINE_SAMPLE_AREA)
+    stalled_share = pl.col("detail").str.json_path_match("$.cpu_stalled_share").cast(pl.Float64, strict=False)
+    return samples.select("at", stalled_share.alias("cpu_stalled_share")).collect()
+
+
+def _factory_stalled_shares(start: date, end: date) -> pl.DataFrame:
     agent_dir = Path(os.environ.get("PI_CODING_AGENT_DIR") or Path.home() / ".pi" / "agent")
     samples_dir = agent_dir / "factory" / "run-facts" / "machine" / "samples"
     paths = [path for path in samples_dir.glob("*.jsonl") if start.isoformat() <= path.stem <= end.isoformat()]
     if not paths:
-        return pl.DataFrame(schema=SAMPLE_SCHEMA)
+        return pl.DataFrame(schema={"at": SAMPLE_SCHEMA["at"], "cpu_stalled_share": pl.Float64})
 
     fields = pl.Schema({"at": pl.String, "machine": pl.String, "cpuStalledShare": pl.Float64})
     samples = pl.concat(pl.read_ndjson(path, schema=fields, ignore_errors=True) for path in paths)
-    own_samples = samples.filter(pl.col("machine") == socket.gethostname()).drop_nulls()
+    own_samples = samples.filter(pl.col("machine") == socket.gethostname())
     sampled_at = pl.col("at").str.to_datetime(time_unit="ms", time_zone="UTC", strict=False)
-    is_loaded = (pl.col("cpuStalledShare") >= LOADED_STALLED_SHARE).alias("is_loaded")
-    return own_samples.select(sampled_at, is_loaded).drop_nulls().sort("at")
+    return own_samples.select(sampled_at, pl.col("cpuStalledShare").alias("cpu_stalled_share"))
+
+
+def _start_of_day(day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
 
 def measure_groups(records: pl.LazyFrame, samples: pl.DataFrame) -> pl.DataFrame:
@@ -236,7 +280,20 @@ def instance_text(instance: str | None) -> str:
 
 
 def no_records_text(start: date, end: date, subject: str) -> str:
-    return f"No performance records of {subject} from {start} to {end} (UTC) in {data_dir()}."
+    return f"No performance records of {subject} from {range_text(start, end)} in {data_dir()}."
+
+
+def range_text(start: date, end: date) -> str:
+    """Name the UTC days from `start` to `end`, both included, and when they begin and end for the reader."""
+    begins_at, ends_at = (
+        _start_of_day(day).astimezone(READER_ZONE) for day in (start, end + timedelta(days=1))
+    )
+    return f"{start} to {end} (UTC days: {begins_at:%Y-%m-%d %H:%M} to {ends_at:%Y-%m-%d %H:%M} Europe/Berlin)"
+
+
+def clock_text(at: datetime) -> str:
+    """Format a time for the reader; CET or CEST tells apart the hour that comes twice in autumn."""
+    return f"{at.astimezone(READER_ZONE):%Y-%m-%d %H:%M:%S %Z}"
 
 
 def format_ms(ms: float | None) -> str:
@@ -283,14 +340,14 @@ def format_table(columns: Sequence[str], rows: Sequence[Sequence[str]], left_ali
 
 
 def add_range_arguments(parser: argparse.ArgumentParser, default_days: int) -> None:
-    today = datetime.now(UTC).date()
     parser.add_argument("--from", dest="start", type=date.fromisoformat, help=f"first UTC day, default {default_days} days up to --to")
-    parser.add_argument("--to", dest="end", type=date.fromisoformat, default=today, help="last UTC day, default today")
+    parser.add_argument("--to", dest="end", type=date.fromisoformat, help="last UTC day, default today")
     parser.add_argument("--instance", choices=INSTANCES, help=f"default all but {' and '.join(INSTANCES_LEFT_OUT)}")
 
 
 def complete_range(parser: argparse.ArgumentParser, options: argparse.Namespace, default_days: int) -> None:
-    """Fill in the first day where none was given, and refuse a range that ends before it starts."""
+    """Fill in the days that were not given, and refuse a range that ends before it starts."""
+    options.end = options.end or datetime.now(UTC).date()
     options.start = options.start or options.end - timedelta(days=default_days - 1)
     if options.start > options.end:
         parser.error(f"--from {options.start} lies after --to {options.end}")
@@ -304,12 +361,35 @@ def _parse_arguments(arguments: Sequence[str] | None) -> argparse.Namespace:
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--trace", help="show the records of one action, of all processes and instances, in order")
     choice.add_argument("--against-commit", metavar="COMMIT", help="compare with this commit's records, not with the period before")
+    choice.add_argument(
+        "--at",
+        dest="moment",
+        type=reader_time,
+        metavar='"YYYY-MM-DD HH:MM[:SS]"',
+        help="what ran at this time in Europe/Berlin, of all instances: machine, processes, agents, slowest events",
+    )
+    choice.add_argument("--slowest", action="store_true", help="the slowest single events, each with the machine's state at its end")
     parser.add_argument("--browser", action="store_true", help="what the user felt: split waits, traffic, smoothness, memory")
     options = parser.parse_args(arguments)
     if options.browser and (options.area is not None or options.trace is not None):
         parser.error("--browser has its own areas: give it neither --area nor --trace")
+    if options.browser and (options.moment is not None or options.slowest):
+        parser.error("--browser is a report of its own: give it neither --at nor --slowest")
+    if options.moment is not None and (options.start is not None or options.end is not None):
+        parser.error("--at names the time: give it neither --from nor --to")
     complete_range(parser, options, DEFAULT_DAYS)
     return options
+
+
+def reader_time(text: str) -> datetime:
+    """Read a clock time of Europe/Berlin, in the hour that comes twice in autumn its first; the seconds may be missing."""
+    clock_format = "%H:%M:%S" if text.count(":") == 2 else "%H:%M"
+    asked_time = datetime.strptime(text, f"%Y-%m-%d {clock_format}").replace(tzinfo=READER_ZONE)
+    moment = asked_time.astimezone(UTC)
+    is_skipped_in_spring = moment.astimezone(READER_ZONE).time() != asked_time.time()
+    if is_skipped_in_spring:
+        raise argparse.ArgumentTypeError(f"{text} does not exist in Europe/Berlin: the clock was put forward")
+    return moment
 
 
 def _earlier_period(start: date, end: date, selection: Selection) -> Baseline:
