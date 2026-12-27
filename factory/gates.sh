@@ -136,8 +136,8 @@
 # - openapi compares the frontend's generated files with their sources and fails when a committed one differs:
 #   - the API types (src/frontend/lib/client/generated/openapi.ts) with the backend's schema, without database or network.
 #     A backend change reaches it through the every-step rule
-#   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
-#     (scripts/sync-factory-answers.sh --check)
+#   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory and the agent
+#     definitions in agents/, whose descriptions the actions' help holds (scripts/sync-factory-answers.sh --check)
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 #   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
 #     Such a pass never counts for the whole step (`step_scope`)
@@ -284,7 +284,8 @@ add_checks_of_generated_files_and_manifests() {
         pyproject.toml|src/lib/*/pyproject.toml) own_tests+=("$MANIFESTS_TEST") ;;
         src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json) compares_api_types=1 ;;
         packages/*.test.ts) ;;
-        packages/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*) compares_factory_answers=1 ;;
+        agents/*|packages/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
+            compares_factory_answers=1 ;;
     esac
 }
 
@@ -433,8 +434,8 @@ set_reached_steps() {
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
-        # The agent definitions, which the factory's package reads.
-        agents/*) reached_steps="packages" ;;
+        # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
+        agents/*) reached_steps="packages openapi" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;

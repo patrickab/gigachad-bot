@@ -227,7 +227,7 @@ def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(sele
 def test_a_changed_agent_definition_runs_the_tests_of_the_factory_package(selected_steps) -> None:
     steps = selected_steps("agents/scout.md", "--changed")
 
-    assert set(steps) == {"packages"}
+    assert set(steps) == {"packages", "openapi"}
     assert set(re.findall(r"^-- (packages/\S+)$", steps["packages"], re.M)) == {"packages/agent-factory"}
     assert "bun test" in steps["packages"]
 
@@ -308,6 +308,7 @@ MANIFESTS_CHECK = "tests/test_package_manifests.py"
         (["packages/agent-factory/src/answers.ts"], [ANSWERS_COPY_CHECK]),
         (["packages/harness-bridge/src/contract.ts"], [ANSWERS_COPY_CHECK]),
         (["src/frontend/lib/factory-answers/actions.json"], [ANSWERS_COPY_CHECK]),
+        (["agents/scout.md"], [ANSWERS_COPY_CHECK]),
         (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK]),
         (["src/frontend/components/ui/BoardColumn.tsx"], []),
         (["packages/agent-factory/src/task/gates.test.ts"], []),
