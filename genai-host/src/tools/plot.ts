@@ -32,6 +32,10 @@ const MAX_REPAIRS = 2;
 /** Figures of drafts kept over all sessions; an older one has to be drawn again. */
 const MAX_DRAFT_BYTES = 64 * 1024 * 1024;
 
+/** `_WIDTH` and `_ROW_HEIGHT` of `lib.assistant.plot_image`, which draws as large as the chat. */
+const DRAWING_WIDTH = 760;
+const ROW_HEIGHT = 456;
+
 /** Left out for chats, which have no working directory. */
 const PROJECT_DATA_HINT = ` For the project's own data, write the figure with fig.write_json("<name>.plot.json") in your working directory and pass \`file\`.`;
 
@@ -61,7 +65,9 @@ numpy, plotly, polars. No pandas: plotly.express takes a polars DataFrame, never
 - Never hardcode the page background, because the host provides theme-aware background and typography.
 
 # Script and output
-- Assign the final figure to fig.
+- Assign the final figure to fig. No fig.show() and no print: only the figure is read.
+- The chat draws the plot about ${DRAWING_WIDTH} px wide and ${ROW_HEIGHT} px high per row of subplots. Width and height set in the script are ignored.
+- The image of a draft with a slider also shows two other positions of it.
 - Add concise imperative comments where appropriate for improving understandability for the user.
 
 # Draft first
@@ -101,15 +107,24 @@ function figureTitle(figure: Figure): string {
 
 const MARKER_ANGLE_NOTE = "Check the arrows: Plotly's marker.angle is 0 for up and turns clockwise. For a vector (u, v) it is np.degrees(np.arctan2(u, v)), not arctan2(v, u), and without angleref=\"previous\", which adds the direction from the point before. Compare a few arrows in the plot with the field.";
 
-/** What a figure is likely to get wrong without an error, for the answer to its draft. */
-function noteOn(figure: Figure): string {
-  const isRotated = (figure.data as Json[]).some((trace) => {
+/** What is likely wrong with a drawn figure although nothing failed, for the answer to its draft. */
+function noteOn(figure: Figure, image: DraftImage): string {
+  const unreadable = "notes" in image && image.notes.length > 0
+    ? `Problems in the drawing, to be solved before it is shown: ${image.notes.join(" ")}`
+    : "";
+  return [unreadable, hasRotatedMarkers(figure) ? MARKER_ANGLE_NOTE : ""].filter(Boolean).join("\n");
+}
+
+function hasRotatedMarkers(figure: Figure): boolean {
+  return (figure.data as Json[]).some((trace) => {
     const marker = isRecord(trace) ? trace.marker : undefined;
     // One angle for all is a shape, an angle per point a direction
     return isRecord(marker) && typeof marker.angle === "object" && marker.angle !== null;
   });
-  return isRotated ? MARKER_ANGLE_NOTE : "";
 }
+
+/** A draft's plot as a PNG and what is hard to read in it, or why there is none. */
+type DraftImage = { data: string; notes: string[] } | { fault: string };
 
 interface Draft {
   title: string;
@@ -156,16 +171,16 @@ export const plotTools: ToolFactory = (deps) => {
   }
 
   /** The figure as a PNG, or why there is none. An error of the figure itself (422) is thrown: the user would see no plot either. */
-  async function drawImage(figure: Figure, signal: AbortSignal): Promise<{ data: string } | { fault: string }> {
+  async function drawImage(figure: Figure, signal: AbortSignal): Promise<DraftImage> {
     try {
-      return await deps.requestBackend<{ data: string }>("POST", "/plots/image", { body: { figure }, signal });
+      return await deps.requestBackend<{ data: string; notes: string[] }>("POST", "/plots/image", { body: { figure }, signal });
     } catch (error) {
       if (!(error instanceof BackendError) || error.status === HTTP_UNPROCESSABLE) throw error;
       return { fault: error.message };
     }
   }
 
-  function draftAnswer(number: number, image: { data: string } | { fault: string }): ToolResult {
+  function draftAnswer(number: number, image: DraftImage): ToolResult {
     if ("data" in image) {
       const text = `This is draft ${number}. Show it with \`draft: ${number}\`, adjust it with \`draft: ${number}\` and \`edits\`, or start over with a new \`script\`.`;
       return { text, images: [{ data: image.data, mimeType: "image/png" }] };
@@ -247,7 +262,8 @@ export const plotTools: ToolFactory = (deps) => {
       } else if (file !== null && script === null) {
         const found = await workspaceFile(deps, session, file);
         if (!("path" in found)) return found;
-        if ((await stat(found.path)).size > MAX_FIGURE_BYTES) return tooLarge();
+        const { size } = await stat(found.path);
+        if (size > MAX_FIGURE_BYTES) return tooLarge(size);
         source = await readFile(found.path, "utf8");
       } else {
         return refusal("Pass either `script` or `file`.");
@@ -267,8 +283,8 @@ export const plotTools: ToolFactory = (deps) => {
       }
       const bytes = Buffer.byteLength(JSON.stringify(figure));
       const drafted = { title: title || editedTitle || figureTitle(figure), script };
-      if (bytes > MAX_FIGURE_BYTES) return script === null ? tooLarge() : failedDraft(session, { ...drafted, script }, TOO_LARGE);
-      let image: { data: string } | { fault: string };
+      if (bytes > MAX_FIGURE_BYTES) return script === null ? tooLarge(bytes) : failedDraft(session, { ...drafted, script }, tooLargeText(bytes));
+      let image: DraftImage;
       try {
         image = await drawImage(figure, signal);
       } catch (error) {
@@ -278,7 +294,7 @@ export const plotTools: ToolFactory = (deps) => {
       failures.delete(session);
       const drawn = rememberDraft(session, { ...drafted, figure, bytes });
       const answer = draftAnswer(drawn, image);
-      const note = noteOn(figure);
+      const note = noteOn(figure, image);
       if (role === CHAT_ROLE) return { ...answer, structured: { draft: drawn, ...drafted, note } };
       return note ? { ...answer, text: `${answer.text}\n${note}` } : answer;
     },
@@ -286,10 +302,14 @@ export const plotTools: ToolFactory = (deps) => {
   return [tool];
 };
 
-const TOO_LARGE = `The figure is larger than ${MAX_FIGURE_BYTES / 1024 / 1024} MB. Draw fewer points.`;
+const inMegabytes = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1).replace(/\.0$/, "");
 
-function tooLarge(): ToolResult {
-  return refusal(TOO_LARGE);
+function tooLargeText(bytes: number): string {
+  return `The figure has ${inMegabytes(bytes)} MB, at most ${inMegabytes(MAX_FIGURE_BYTES)} MB can be shown. Draw fewer points or slider steps.`;
+}
+
+function tooLarge(bytes: number): ToolResult {
+  return refusal(tooLargeText(bytes));
 }
 
 function missingDraft(asked: unknown, numbers: number[]): string {

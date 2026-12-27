@@ -138,7 +138,7 @@ function world() {
     skillLibrary: join(folder, "skills"),
     installed: library,
     globalPlaceFile: null,
-    pinnedModel: undefined,
+    previewPin: null,
   });
   const records = new Map<string, ThreadConfig>();
   bridge.serveTools(toolServer, { records: backendThreadRecords(createBackendRequest("token", fakeBackend(records))) });

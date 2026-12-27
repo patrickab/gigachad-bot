@@ -5,13 +5,14 @@
 import { useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { Cpu, Settings2 } from "lucide-react"
 import type { ReactNode } from "react"
-import { displayName, modelGroups, PI_LITELLM_ID } from "@/lib/models"
+import { displayName, modelGroups, PI_LITELLM_ID, selectorIdOf } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse } from "@/lib/domain/types"
 import { errorMessage } from "@/lib/utils"
 import { rememberLastModel } from "@/lib/settings/userSettings"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { LazyModelSettingsPanel } from "@/features/settings/LazySettings"
+import { usePreviewModels } from "@/hooks/usePreviewModels"
 import { ModelSettingsError, useModelSettings } from "@/features/settings/useModelSettings"
 
 /** An agent thread's harness and the harnesses it may switch to. */
@@ -51,10 +52,11 @@ function rowName(model: string): string {
   return model.startsWith(`${PI_LITELLM_ID}/`) ? name.slice(name.indexOf("/") + 1) : name
 }
 
-export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps) {
+export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps) {
   // The name collapses where a conversation's top bar would cover it, without a bar it stays
   const compact = useTopBarFit()?.left ?? false
   const settings = useModelSettings(onProvidersChange, onDefaultsChange)
+  const preview = usePreviewModels()
 
   if (models === null) return loadError
     ? <span className="mx-2 text-xs text-ink-muted">Models unavailable</span>
@@ -62,6 +64,10 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
 
   const pickGroups = modelGroups(pickModels ? pickModels(models) : models)
   const choices = modelGroups(models).flatMap((group) => group.models)
+  // A proprietary harness's own model (`settingsView`) never reaches a preview's pin
+  const isPinned = (model: string) => model !== "" && !settingsView
+  const running = isPinned(storedModel) ? preview.runs(storedModel) : storedModel
+  const selectedModel = running === storedModel ? storedModel : selectorIdOf(models, running)
   const reorderProviders = (labels: string[]) => void onTabOrderChange?.(labels).catch((reason) => settings.setError(errorMessage(reason, "Could not save provider order")))
   const fullLabel = selectedModel ? displayName(selectedModel) : "Select model"
 
@@ -85,7 +91,8 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel, on
     onSelect={(model) => {
       // A catalog pick becomes the user's most recently used model; a proprietary harness's own model ids are no selectors
       if (choices.includes(model)) rememberLastModel(model)
-      onSelect(model)
+      if (isPinned(model)) preview.pick(model, () => onSelect(model))
+      else onSelect(model)
     }}
     onReorderCategories={reorderProviders}
     switcher={harnessChoice && harnessChoice.harnesses.length > 1 ? { label: "Harness", options: harnessChoice.harnesses, value: harnessChoice.harness, onChange: harnessChoice.onHarness } : undefined}

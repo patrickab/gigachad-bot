@@ -2010,6 +2010,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
 │   │   │   ├── usePaletteKey.ts                  ?
 │   │   │   ├── usePolling.ts                     React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
+│   │   │   ├── usePreviewModels.ts               The models of a preview (contract preview-model-pin): its calls run on one cheap model until somebody picks another in…
 │   │   │   ├── useRequiredContext.ts             React hook that reads a context and throws a clear message when its provider is missing
 │   │   │   ├── useResetOnChange.ts               React hooks that reset a component's state during render when a value changes or a dialog opens
 │   │   │   ├── useResource.ts                    React hooks that subscribe components to shared backend data and trigger its first load

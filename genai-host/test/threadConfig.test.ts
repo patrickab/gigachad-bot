@@ -134,7 +134,7 @@ function world(options: { boundGrantRole?: string } = {}) {
     latestGrant: () => options.boundGrantRole && { role: options.boundGrantRole, tools: ["terminal"] },
     notice: (_session: string, notice: { text: string }) => void notices.push(notice.text),
   } as unknown as RunningToolServer;
-  const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, pinnedModel: undefined });
+  const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, previewPin: null });
   bridge.serveTools(toolServer, { records: threadRecords });
 
   async function post(path: string, body: unknown): Promise<Response> {

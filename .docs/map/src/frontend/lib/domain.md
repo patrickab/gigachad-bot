@@ -133,7 +133,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×9 | ×16 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:28` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×8 | ×10 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:62` |
-| [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×8 | ×22 |  | `src/frontend/lib/domain/types.ts:178` |
+| [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×8 | ×23 |  | `src/frontend/lib/domain/types.ts:178` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:264` |
 | [`PlotFigure`](domain/types.ts.md#interface-PlotFigure) | interface | ×8 | ×12 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:56-60` |
 | [`Usage`](domain/types.ts.md#interface-Usage) | type | ×8 | ×20 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
@@ -187,8 +187,9 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:110` |
 | [`FactoryWaveDetail`](domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:213-218` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×4 | ×9 | A wave as one line of a listing, part `waveRows` of `waves.list`. | `src/frontend/lib/domain/factory.ts:203` |
-| [`ModelDefaults`](domain/types.ts.md#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:183` |
+| [`ModelDefaults`](domain/types.ts.md#interface-ModelDefaults) | type | ×4 | ×11 |  | `src/frontend/lib/domain/types.ts:183` |
 | [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:303` |
+| [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×4 | ×8 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:322` |
 | [`RootFile`](domain/files.ts.md#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:8` |
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×14 |  | `src/frontend/lib/domain/edgeRouting.ts:19-24` |
 | [`TASK_STATE_LABELS`](domain/factory.ts.md#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:89-100` |
@@ -282,7 +283,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`NestedCallState`](domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:506` |
 | [`NestedCanvasAttachment`](domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:44-48` |
 | [`NoticeLevel`](domain/threads.ts.md#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
-| [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:322` |
 | [`PREVIEW_UI_PART_TOOL`](domain/threads.ts.md#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:390` |
 | [`Pair`](domain/pairs.ts.md#interface-Pair) | interface | ×2 | ×5 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:4-11` |
 | [`ProjectData`](domain/projects.ts.md#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:22` |
@@ -576,7 +576,7 @@ export type Harness
 
 An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it cannot start threads now.
 
-**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:178` · type · ×8 files · ×22 uses
+**`ModelsResponse`** · `src/frontend/lib/domain/types.ts:178` · type · ×8 files · ×23 uses
 
 ```ts
 export type ModelsResponse
@@ -978,7 +978,7 @@ export type FactoryWaveRow
 
 A wave as one line of a listing, part `waveRows` of `waves.list`.
 
-**`ModelDefaults`** · `src/frontend/lib/domain/types.ts:183` · type · ×4 files · ×10 uses
+**`ModelDefaults`** · `src/frontend/lib/domain/types.ts:183` · type · ×4 files · ×11 uses
 
 ```ts
 export type ModelDefaults
@@ -991,6 +991,14 @@ export type OpenSecretRequest
 ```
 
 A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's).
+
+**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:322` · constant · ×4 files · ×8 uses
+
+```ts
+export const PI_HARNESS
+```
+
+The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists.
 
 **`RootFile`** · `src/frontend/lib/domain/files.ts:8` · type · ×4 files · ×8 uses
 
@@ -1672,14 +1680,6 @@ export type NestedCanvasAttachment
 ```ts
 export type NoticeLevel
 ```
-
-**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:322` · constant · ×2 files · ×4 uses
-
-```ts
-export const PI_HARNESS
-```
-
-The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists.
 
 **`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:390` · constant · ×2 files · ×3 uses
 

@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
 import * as piEngine from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
+import { createPreviewPin } from "../gateway/previewModel.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
 
 /** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
@@ -299,13 +300,14 @@ function startPinnedBridge(pinnedModel: string | undefined, thinkingLevels: read
   const models = [{ id: "m", thinkingLevels: ["medium"] }, { id: PINNED_MODEL, thinkingLevels }];
   const engine = fakeEngine(calls, new FakeEventStream(), {
     harnesses: async () => [{ id: "pi-bare", models }],
+    getSession: async () => ({ id: "session-1", model: "m" }) as Awaited<ReturnType<Engine["getSession"]>>,
     setModel: async (...args) => void calls.push({ method: "setModel", args }),
   });
   const roleOf = (level: string) =>
     CODING_ROLE.replace("name: coding", `name: ${level}`).replace("  model: m\n", `  model: m\n  thinking: ${level}\n`);
   const levels = ["low", "medium", "max"];
   const rolesDirectory = rolesFolder(Object.fromEntries(levels.map((level) => [`${level}.role.md`, roleOf(level)])));
-  const address = serve(createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, pinnedModel }));
+  const address = serve(createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, previewPin: pinnedModel ? createPreviewPin(pinnedModel) : null }));
 
   /** The model and thinking level the engine gets for `method` with `args`. */
   return async function reachedWith(method: string, args: unknown[]) {

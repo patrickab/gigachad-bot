@@ -9,7 +9,15 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), ...api }))
 vi.mock("@/features/threads/sessionCheckouts", () => ({ usePiRepositories: () => [{ path: "/git/app" }], piSessionRepository: () => undefined }))
-vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ harnesses: [] }) }))
+const catalog = vi.hoisted(() => ({ harnesses: [] as unknown[] }))
+vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => catalog }))
+const preview = vi.hoisted(() => ({ picked: [] as string[], isPreview: false }))
+vi.mock("@/hooks/usePreviewModels", () => ({
+  usePreviewModels: () => ({
+    runs: (model: string) => preview.isPreview && !preview.picked.includes(model) ? "mistral/deepseek" : model,
+    pick: (model: string, select: () => void) => { preview.picked.push(model); select() },
+  }),
+}))
 vi.mock("@/features/threads/threadSessions", () => ({ useSessionRows: () => ({ rows: [] }) }))
 
 const TASK: ScheduledTask = {
@@ -22,6 +30,9 @@ const onOpenItem = vi.fn()
 
 beforeEach(() => {
   vi.resetAllMocks()
+  catalog.harnesses = []
+  preview.picked = []
+  preview.isPreview = false
   api.fetchScheduledTasks.mockResolvedValue([TASK])
   api.fetchTaskRuns.mockResolvedValue([TASK.lastRun])
   render(<ScheduleWindow onClose={onClose} onOpenItem={onOpenItem} />)
@@ -102,4 +113,19 @@ it("resumes a single run paused before its time, and offers no switch once it is
   expect(screen.getByText("Paused")).toBeTruthy()
   expect(screen.getByText("Expired")).toBeTruthy()
   expect(screen.queryByRole("switch", { name: "Past enabled" })).toBeNull()
+})
+
+it("registers a model picked in a preview and shows what runs", async () => {
+  const offer = (id: string) => ({ id, label: id, thinkingLevels: ["off"], defaultThinking: "off" })
+  catalog.harnesses = [{ id: "pi-bare", label: "Pi", available: true, models: [offer("anthropic/claude-opus-5"), offer("mistral/deepseek")] }]
+  preview.isPreview = true
+  api.fetchScheduledTasks.mockResolvedValue([{ ...TASK, model: { harness: "pi-bare", model: "anthropic/claude-opus-5", thinking: null } }])
+  cleanup()
+  render(<ScheduleWindow onClose={onClose} onOpenItem={onOpenItem} />)
+  fireEvent.click(await screen.findByLabelText("Open Report"))
+  await waitFor(() => expect(screen.getByLabelText("Model").textContent).toContain("mistral/deepseek"))
+  fireEvent.click(screen.getByLabelText("Model"))
+  fireEvent.click(screen.getByRole("option", { name: "anthropic/claude-opus-5" }))
+  expect(preview.picked).toEqual(["anthropic/claude-opus-5"])
+  expect(screen.getByLabelText("Model").textContent).toContain("anthropic/claude-opus-5")
 })

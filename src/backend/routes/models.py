@@ -19,7 +19,7 @@ from lib.foundation.upstream import UpstreamRequestFailed, UpstreamUnavailable
 from lib.machine_sync import claude_accounts
 from lib.machine_sync.claude_accounts import AccountRefused, AccountUnknown, ClaudeAccounts, ProfileUnavailable
 from lib.machine_sync.login_sync import LoginsUnreadable
-from lib.model_access import ollama_models, pi_models, reasoning_levels
+from lib.model_access import genai_host, ollama_models, pi_models, reasoning_levels
 from lib.model_access.model_provider_store import ModelProviderStore, providers_for_ui
 from lib.model_access.prompt_store import PromptNameConflict, PromptStore
 from lib.model_access.provider_usage import UsageUnavailable, forget_report, provider_usage, redeem_reset
@@ -214,6 +214,22 @@ class PromptDeleted(BaseModel):
 @router.get("/models", response_model=ModelsResponse, response_model_exclude_unset=True)
 async def get_models(store: Models) -> dict:
     return await _models_payload(store)
+
+
+@router.get("/preview-models", response_model=genai_host.PreviewModels | None)
+async def get_preview_models() -> genai_host.PreviewModels | None:
+    """What a preview's model calls run on whatever model they name, null outside a preview."""
+    return await genai_host.preview_models()
+
+
+class PickedModel(BaseModel):
+    model: str
+
+
+@router.post("/preview-models", response_model=genai_host.PreviewModels)
+async def pick_preview_model(body: PickedModel) -> genai_host.PreviewModels:
+    """Let the preview run the selector the user just picked in a model menu. Requests, chats and roles naming it do not count."""
+    return await genai_host.pick_preview_model(pi_models.gateway_model_id(body.model))
 
 
 # The libs never set `unavailable`; it stays out of the answer like `source` above.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import os
+from pathlib import Path
 from typing import Any
 
 import yaml
@@ -13,6 +14,7 @@ from lib.model_access import pi_models
 from lib.storage.data_store import DataStore, StorageNotFoundError, create_text, overwrite_text, read_text
 from lib.storage.storage_namespace import MODEL
 
+FACTORY_CONFIG = Path(__file__).resolve().parents[3] / "factory.yaml"
 MODEL_PROVIDERS_FILE = "model-providers.yaml"
 MODEL_DEFAULTS_FILE = "model-defaults.yaml"
 MODEL_TAB_ORDER_FILE = "model-tab-order.yaml"
@@ -42,10 +44,20 @@ PROVIDER_ID_KEY = "provider_id"
 
 
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set."""
+    """The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set, and in a preview the factory's models."""
+    providers = _with_preview_models(providers)
     if os.environ.get("OPENAI_API_KEY") and "OpenAI" not in providers:
         return {**providers, "OpenAI": OPENAI_PROVIDER}
     return providers
+
+
+def _with_preview_models(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """*providers*, in a preview with the models of `factory.yaml` in the Pi row: its copied data may name none to pick."""
+    if not os.environ.get("GIGACHAD_PREVIEW_MODEL"):
+        return providers
+    tiers = yaml.safe_load(FACTORY_CONFIG.read_text(encoding="utf-8"))["settings"]["models"]
+    row = providers.get(pi_models.PROVIDER_LABEL, {"provider_id": pi_models.LITELLM_ID, "models": [], "source": pi_models.SOURCE})
+    return {**providers, pi_models.PROVIDER_LABEL: {**row, "models": list(dict.fromkeys([*row["models"], *tiers.values()]))}}
 
 
 def _migrated_providers(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]] | None:

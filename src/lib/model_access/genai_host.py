@@ -158,6 +158,13 @@ class RunningTerminalAnswer(ContractModel):
     terminal: RunningTerminal | None
 
 
+class PreviewModels(ContractModel):
+    """What a preview's model calls run on, as gateway ids: `model`, and the `picked` ones where they are asked for."""
+
+    model: str
+    picked: list[str]
+
+
 def base_url() -> str:
     """Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`)."""
     return upstream_url("GIGACHAD_GENAI_HOST_URL", DEFAULT_URL)
@@ -448,6 +455,21 @@ async def running_terminal(thread_id: str) -> RunningTerminal | None:
     """Where the thread's running `terminal` processes can be attached to, None when none runs."""
     answer = await _request("GET", "/tools/running-terminal", RunningTerminalAnswer, params={"session": thread_id})
     return answer.terminal
+
+
+async def preview_models() -> PreviewModels | None:
+    """The models of this preview, None outside one."""
+    try:
+        return await _request("GET", "/preview/models", PreviewModels)
+    except GenaiHostRejected as exc:
+        if exc.status == httpx.codes.NOT_FOUND:
+            return None
+        raise
+
+
+async def pick_preview_model(model: str) -> PreviewModels:
+    """Let this preview's calls for the gateway id *model* run on it. Only for a pick of the user in a model menu."""
+    return await _request("POST", "/preview/models", PreviewModels, json={"model": model})
 
 
 async def memory_tree(path: str | None) -> list[TopicNode]:

@@ -1,11 +1,10 @@
 /**
  * Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage`,
- * `POST /usage/reset`
- * (contract completion-gateway-http).
+ * `POST /usage/reset` (contract completion-gateway-http), and in a preview `GET` and `POST /preview/models`.
  *
  * - Consumes: a `CompletionBridge` (contract completion-bridge), which runs the completions, reads catalogue and
- *   quota and redeems a banked limit reset; the preview model pin (`previewModel.ts`, contract preview-model-pin): while set, every chat completion runs
- *   on it whatever model the request names
+ *   quota and redeems a banked limit reset; the preview model pin (`previewModel.ts`, contract preview-model-pin):
+ *   while set, a chat completion runs on it unless the model the request names was picked through `POST /preview/models`
  * - Provides: `handleGateway(request, url)` for `server.ts` (undefined for other routes), `createGateway` for tests
  *
  * Invariants:
@@ -21,7 +20,8 @@ import {
   type StreamFailure,
 } from "completion-bridge";
 import { completionBridge } from "./completionBridge.ts";
-import { PREVIEW_MODEL } from "./previewModel.ts";
+import { asRecord } from "../json.ts";
+import { PREVIEW_PIN, type PreviewPin } from "./previewModel.ts";
 
 export type GatewayHandler = (request: Request, url: URL) => Promise<Response | undefined>;
 
@@ -73,20 +73,30 @@ function sseStream(chunks: AsyncIterable<CompletionChunk | StreamFailure>, onCan
   });
 }
 
-/** The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion. */
-export function createGateway(bridge: CompletionBridge, pinnedModel?: string): GatewayHandler {
+/** The gateway routes over `bridge`; `pin` decides the model of every chat completion. */
+export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): GatewayHandler {
   async function models(): Promise<Response> {
     return Response.json({ object: "list", data: await bridge.models() });
   }
 
   async function chatCompletions(request: Request): Promise<Response> {
     const body = await readCompletionRequest(request);
-    const completionRequest = pinnedModel === undefined ? body : { ...body, model: pinnedModel };
+    const completionRequest = pin === undefined ? body : { ...body, model: await pin.runs(body.model) };
     const bodyCancelled = new AbortController();
     const signal = AbortSignal.any([request.signal, bodyCancelled.signal]);
     const result = await bridge.complete(completionRequest, signal);
     if (result.type === "completion") return Response.json(result.completion);
     return new Response(sseStream(result.chunks, () => bodyCancelled.abort()), { headers: SSE_HEADERS });
+  }
+
+  /**
+   * Take the pick of a person in a model menu: nothing else may call this. Not checked against `bridge`: agent menus
+   * offer models only the engine runs, and a call for a model nobody runs fails with its own error.
+   */
+  async function pickModel(request: Request, previewPin: PreviewPin): Promise<Response> {
+    const { model } = asRecord(await readCompletionRequest(request));
+    if (typeof model !== "string" || !model) throw new CompletionError(400, "model is required");
+    return Response.json(await previewPin.pick(model));
   }
 
   async function usage(url: URL): Promise<Response> {
@@ -109,6 +119,10 @@ export function createGateway(bridge: CompletionBridge, pinnedModel?: string): G
         return chatCompletions(request).catch(completionErrorResponse);
       case "GET /usage":
         return usage(url).catch(usageErrorResponse);
+      case "GET /preview/models":
+        return pin && pin.models().then((models) => Response.json(models)).catch(completionErrorResponse);
+      case "POST /preview/models":
+        return pin && pickModel(request, pin).catch(completionErrorResponse);
       case "POST /usage/reset":
         return redeemReset(request).catch(usageErrorResponse);
       default:
@@ -118,4 +132,4 @@ export function createGateway(bridge: CompletionBridge, pinnedModel?: string): G
 }
 
 /** The gateway routes of this genai-host. */
-export const handleGateway: GatewayHandler = createGateway(completionBridge, PREVIEW_MODEL);
+export const handleGateway: GatewayHandler = createGateway(completionBridge, PREVIEW_PIN);

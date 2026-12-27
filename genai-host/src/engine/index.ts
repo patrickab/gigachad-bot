@@ -47,9 +47,9 @@
  *
  * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
  * every `createSession`, every `setModel` naming a model or a thinking level and every model
- * the turn-start refresh applies reach the engine with the pinned model, whatever the place or caller asks; the harness stays as it
- * would be. An idle thread on another model, made before the pin, moves to it before a call that starts its process. A thinking level the pinned model lacks becomes its nearest one (`threadSetup.ts`,
- * `runnableThinking`).
+ * the turn-start refresh applies reach the engine with the pinned model, unless the model the place or caller asks for was picked
+ * in the preview; the harness stays as it would be. An idle thread on a model neither pinned nor picked moves to the pinned one
+ * before a call that starts its process. A thinking level the model lacks becomes its nearest one (`threadSetup.ts`, `runnableThinking`).
  *
  * Own threads (contract own-threads): while `GIGACHAD_OWN_THREADS_FILE` is set, every engine call, through
  * `POST /engine/call` and `connection` alike, passes `ownThreads.ts`'s guard first: a change to a thread this genai-host did
@@ -86,7 +86,7 @@ import { measure } from "perf";
 import addresses from "../../../deploy/addresses.json";
 import { gatewayTokenPath, loadToken } from "../auth.ts";
 import { isRecord } from "../json.ts";
-import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
+import { PREVIEW_PIN, type PreviewPin } from "../gateway/previewModel.ts";
 import { createThreadAgents, requestedAgent } from "./agents.ts";
 import { createFactoryGrants, type FactoryGrants, type ThreadGrant } from "./factoryGrants.ts";
 import { createOwnThreadsGuard } from "./ownThreads.ts";
@@ -230,7 +230,7 @@ async function connectOwnEngine(directory: string, perfInstance?: string): Promi
 /**
  * A bridge over `connect`, called lazily on first use and again after it failed;
  * roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
- * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
+ * `previewPin` decides the model of every thread start and model change, with a thinking level it has (default: this genai-host's, null: none);
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
  * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
  * `engineDirectory` holds an engine of this genai-host's own (unset or empty: the machine's shared one), which the default `connect` reaches;
@@ -242,7 +242,7 @@ export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
   rolesDirectory?: string;
   globalPlaceFile?: string | null;
-  pinnedModel?: string;
+  previewPin?: PreviewPin | null;
   factoryGrants?: FactoryGrants;
   configVersions?: ConfigVersions;
   ownThreadsFile?: string;
@@ -261,7 +261,7 @@ export function createEngineBridge({
   connect = engineDirectory ? () => connectOwnEngine(engineDirectory, perfInstance) : connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
-  pinnedModel = PREVIEW_MODEL,
+  previewPin: givenPin = PREVIEW_PIN,
   factoryGrants = createFactoryGrants(),
   configVersions = configVersionStore(),
   ownThreadsFile = process.env.GIGACHAD_OWN_THREADS_FILE,
@@ -271,6 +271,7 @@ export function createEngineBridge({
   installed,
   connectorLayer,
 }: EngineBridgeOptions = {}): EngineBridge {
+  const previewPin = givenPin ?? undefined;
   const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
   const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
   let connection: Promise<Engine> | undefined;
@@ -313,21 +314,24 @@ export function createEngineBridge({
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
-  /** `input` on the pinned model, with a thinking level that model has; unchanged without a pin. */
-  async function withPinnedModel(input: Record<string, unknown>): Promise<Record<string, unknown>> {
-    if (pinnedModel === undefined) return input;
+  /** `input` on the model the pin lets `requested` run on, with a thinking level that model has; unchanged without a pin. */
+  async function withPinnedModel(input: Record<string, unknown>, requested = input.model): Promise<Record<string, unknown>> {
+    if (previewPin === undefined) return input;
+    const model = await previewPin.runs(requested);
     const { thinking: requestedThinking, ...unchanged } = input;
-    const thinking = await runnableThinking(await engine(), pinnedModel, requestedThinking as ThinkingLevel | undefined);
-    return { ...unchanged, model: pinnedModel, ...(thinking === undefined ? {} : { thinking }) };
+    const thinking = await runnableThinking(await engine(), model, requestedThinking as ThinkingLevel | undefined);
+    return { ...unchanged, model, ...(thinking === undefined ? {} : { thinking }) };
   }
 
-  /** A `setModel` naming a model or a level asks for the pinned model and a level it has; other calls pass unchanged. */
+  /** A `setModel` naming a model or a level asks for the model the pin allows and a level it has; other calls pass unchanged. */
   async function pinnedArguments(method: string, args: unknown[]): Promise<unknown[]> {
     const change = args[1];
     const isModelOrThinkingChange =
       method === "setModel" && isRecord(change) && (change.model !== undefined || change.thinking !== undefined);
-    if (!isModelOrThinkingChange) return args;
-    return [args[0], await withPinnedModel(change), ...args.slice(2)];
+    if (previewPin === undefined || !isModelOrThinkingChange) return args;
+    // A change of the level alone stays on the thread's model
+    const requested = change.model ?? (await (await engine()).getSession(args[0] as SessionId)).model;
+    return [args[0], await withPinnedModel(change, requested), ...args.slice(2)];
   }
 
   /** Refresh the setup of the thread a process-starting call names; any other call, and a frozen thread, passes at once. */
@@ -339,16 +343,16 @@ export function createEngineBridge({
   }
 
   /**
-   * Move the idle thread a call is about to run a model on to the pinned one: it may be older than the pin. A failure fails the
+   * Move the idle thread a call is about to run a model on to the pinned one, unless its model was picked: it may be older than the pin. A failure fails the
    * call. `commands` runs no model and leaves the thread as it is. A running thread keeps its model, also for a message queued
    * behind that turn: only a turn started before the pin can be on another one.
    */
   async function pinnedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
     const session = args[0];
-    if (pinnedModel === undefined || method === "commands" || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
+    if (previewPin === undefined || method === "commands" || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
     const { model, status, thinking } = await connected.getSession(session as SessionId);
-    if (model === pinnedModel || status === "running") return;
-    const change = await withPinnedModel(thinking === null ? {} : { thinking });
+    if (status === "running" || model === (await previewPin.runs(model))) return;
+    const change = await withPinnedModel(thinking === null ? {} : { thinking }, model);
     await connected.setModel(session as SessionId, change as Parameters<Engine["setModel"]>[1]);
   }
 
@@ -583,7 +587,7 @@ export function createEngineBridge({
         places: placeOptions,
         agents,
         factoryGrants,
-        pinnedModel,
+        previewPin,
       });
     },
 

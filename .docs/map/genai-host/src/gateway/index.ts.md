@@ -30,6 +30,7 @@ Facts:
 
 - [`genai-host/src/gateway/completionBridge.ts`](completionBridge.ts.md)
 - [`genai-host/src/gateway/previewModel.ts`](previewModel.ts.md)
+- [`genai-host/src/json.ts`](../json.ts.md)
 
 ## Imported by
 
@@ -39,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:121` |
+| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:135` |
 | [`GatewayHandler`](#interface-GatewayHandler) | type | ×0 | ×0 |  | `genai-host/src/gateway/index.ts:26` |
-| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion. | `genai-host/src/gateway/index.ts:77-118` |
+| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`; `pin` decides the model of every chat completion. | `genai-host/src/gateway/index.ts:77-132` |
 
 <a id="interface-handleGateway"></a>
 
-**`handleGateway`** · `genai-host/src/gateway/index.ts:121` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `genai-host/src/gateway/index.ts:135` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler
@@ -63,10 +64,10 @@ export type GatewayHandler
 
 <a id="interface-createGateway"></a>
 
-**`createGateway`** · `genai-host/src/gateway/index.ts:77-118` · function · ×0 files · ×0 uses
+**`createGateway`** · `genai-host/src/gateway/index.ts:77-132` · function · ×0 files · ×0 uses
 
 ```ts
-export function createGateway(bridge: CompletionBridge, pinnedModel?: string): GatewayHandler
+export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): GatewayHandler
 ```
 
-The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion.
+The gateway routes over `bridge`; `pin` decides the model of every chat completion.

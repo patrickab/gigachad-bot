@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type HarnessId, type McpServer, type SessionId } from "harness-bridge";
 import type { RunningToolServer, ToolGrant } from "harness-bridge/tools";
+import { createPreviewPin } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryCli } from "./factoryGrants.ts";
 import { createEngineBridge } from "./index.ts";
 import { placeSetup, resolveThreadPlace, type ThreadConfig } from "./roleDefinition.ts";
@@ -150,7 +151,7 @@ function world(options: WorldOptions = {}) {
   };
   const places = { rolesDirectory, globalPlaceFile: null };
   const configVersions = configVersionStore();
-  const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants, configVersions, pinnedModel: options.pin?.model });
+  const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants, configVersions, previewPin: options.pin ? createPreviewPin(options.pin.model) : null });
   bridge.serveTools(toolServer, { records });
 
   async function resolvedPlace() {

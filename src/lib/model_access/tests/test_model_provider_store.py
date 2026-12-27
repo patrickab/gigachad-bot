@@ -3,6 +3,7 @@ import yaml
 
 from lib.model_access.model_provider_store import (
     DEFAULT_MODEL_DEFAULTS,
+    FACTORY_CONFIG,
     MODEL_DEFAULTS_FILE,
     MODEL_PROVIDERS_FILE,
     MODEL_TAB_ORDER_FILE,
@@ -139,3 +140,16 @@ def test_legacy_tab_order_entry_is_renamed_once(data_store):
     assert catalog.load_tab_order() == ["Pi", "OpenAI"]
     content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_TAB_ORDER_FILE}")
     assert content.decode() == "- Pi\n- OpenAI\n"
+
+
+def test_a_preview_offers_the_factorys_models_beside_the_stored_ones(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    stored = {"Pi": {"provider_id": "litellm_proxy", "models": ["mine/own"], "source": "pi"}}
+    assert providers_for_ui(stored) == stored
+
+    tiers = yaml.safe_load(FACTORY_CONFIG.read_text())["settings"]["models"]
+    monkeypatch.setenv("GIGACHAD_PREVIEW_MODEL", tiers["cheap"])
+    offered = list(dict.fromkeys(tiers.values()))
+    assert providers_for_ui({}) == {"Pi": {**stored["Pi"], "models": offered}}
+    assert providers_for_ui(stored)["Pi"]["models"] == ["mine/own", *offered]
+    assert stored["Pi"]["models"] == ["mine/own"]

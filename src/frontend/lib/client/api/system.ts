@@ -1,4 +1,4 @@
-// Backend config, user settings, provider usage, Claude accounts, OCR stream, dictation and redeploy routes.
+// Backend config, a preview's models, user settings, provider usage, Claude accounts, OCR stream, dictation and redeploy routes.
 // - Typed by the backend's schema through `apiClient`; the OCR stream (SSE) stays on the core's untyped path
 import type { SSEStreamResult } from "../http/sse"
 import type { components } from "../generated/openapi"
@@ -33,6 +33,18 @@ export async function switchClaudeAccount(account: string): Promise<void> {
 /** Forget a subscription Pi does not use now. */
 export async function removeClaudeAccount(account: string): Promise<void> {
   await dataOf(apiClient.POST("/api/claude-accounts/remove", { body: { account } }))
+}
+
+export type PreviewModels = components["schemas"]["PreviewModels"]
+
+/** What this preview's model calls run on, as gateway ids; null outside a preview. */
+export async function fetchPreviewModels(signal?: AbortSignal): Promise<PreviewModels | null> {
+  return dataOf(apiClient.GET("/api/preview-models", { signal }))
+}
+
+/** Let this preview run `model`, a stored selector. Only for a pick in a model menu. */
+export async function pickPreviewModel(model: string): Promise<PreviewModels> {
+  return dataOf(apiClient.POST("/api/preview-models", { body: { model } }))
 }
 
 export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendConfig> {
