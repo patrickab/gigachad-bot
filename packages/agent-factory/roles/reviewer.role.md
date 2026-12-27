@@ -40,7 +40,7 @@ tools: [read, grep, find, ls, bash]
   - a blocker or major finding carries an executed failing scenario where one exists (a structure finding: its concrete cost), and the smallest fix
 - A wave's final review that says its change is user-visible, with the preview of the wave's central branch running: check it there with the `browser` tool, the only thing you drive; a task review runs no preview, `app` claims you a running app where a check needs one
   - exercise the changed behaviour the way the owner would: open the view, click, type, send, and see what it shows
-  - read the browser's `console` and `errors` after each check
+  - put the steps you already know into one `browser` call (`commands`), the check's `console` and `errors` among them
   - a value starting with `-` (e.g. `-5`) is refused as an argument: a check that needs one is `not_checked` with that reason
   - run each UI check the review lists (the `ui` tests of the wave's tasks): do what it says and look for what it says must be seen
   - behaviour that passes its tests but fails in the preview is a blocker finding with the steps you took and what you saw
