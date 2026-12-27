@@ -1,11 +1,5 @@
-// Reading a Pi session file: its header, its entries and the active branch, as Pi 1.11 writes them (contract pi-facts).
-// - Pure: takes the file's content, never a path; callers read the file
-// - A line that is no JSON entry (one cut off mid-write) is skipped, as Pi skips it; a file without a valid header
-//   line rejects `invalid_input`, where Pi exits
-// - The active branch is the walk from the leaf (the last entry line) to the root by `parentId`, root first; entries
-//   on other branches are never part of it
-// - Declares by hand the Pi fields the engine reads; everything else of an entry passes unread
-// Works with `transcriptItems.ts`, which maps the branch to turns and items, and the catalogue.
+// Reads the content of a Pi session file: its header, its entries and the active branch. The types name only the
+// fields the engine reads.
 import { EngineError, type Json } from "harness-bridge";
 import { isPlainObject, parsedJson } from "../values";
 
@@ -15,7 +9,7 @@ export type PiSessionHeader = {
   id: string;
   timestamp: string;
   cwd: string;
-  /** The engine's own field, absent for a writable session: its Pi processes see `cwd` read-only. */
+  /** The engine's own field, which Pi does not know: the session's Pi processes see `cwd` read-only. */
   readOnly?: true;
   parentSession?: string;
 };
@@ -37,7 +31,6 @@ export type PiUsage = {
 
 export type PiStopReason = "stop" | "length" | "toolUse" | "error" | "aborted";
 
-/** Every message carries `timestamp` in ms. */
 export type PiUserMessage = { role: "user"; content: string | (PiTextBlock | PiImageBlock)[]; timestamp: number };
 export type PiAssistantMessage = {
   role: "assistant";
@@ -47,37 +40,34 @@ export type PiAssistantMessage = {
   errorMessage?: string;
   provider: string;
   model: string;
-  /** When the model was asked. */
+  /** When the model was asked, in ms. */
   timestamp: number;
 };
-/**
- * Pi's record of a call a tool made while it ran (a codemode script's call): `id` is `<callerId>/<n>`; `arguments`
- * is absent when Pi kept only their size (`argumentsBytes`); `error` is cut to 500 characters.
- */
+/** Pi's record of a call a tool made while it ran. */
 export type PiNestedCallRecord = {
+  /** `<id of the calling call>/<n>`. */
   id: string;
   name: string;
   status: "ok" | "error" | "unfinished";
+  /** Absent when Pi kept only their size, `argumentsBytes`. */
   arguments?: Json;
   argumentsBytes?: number;
   durationMs?: number;
   error?: string;
 };
-/**
- * `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool
- * used (a script's nested calls and `models.*`), counted once as Pi counts it. `details`: the tool's own data beside its
- * output; the `edit` tool's `patch` is a unified patch, any tool's `card` is for people to see. `durationMs`:
- * how long the tool ran; absent when it did not run.
- */
 export type PiToolResultMessage = {
   role: "toolResult";
   toolCallId: string;
   toolName: string;
   content: (PiTextBlock | PiImageBlock)[];
   isError: boolean;
+  /** The tool's own data beside its output: `patch` is a unified patch, `card` is for people to see. */
   details?: Json;
+  /** Absent when the tool did not run. */
   durationMs?: number;
+  /** The calls the tool made, of all depths in start order. */
   nestedCalls?: { calls: PiNestedCallRecord[]; complete: boolean };
+  /** What the tool used in all, its nested calls included. */
   usage?: PiUsage;
   timestamp: number;
 };
@@ -121,7 +111,7 @@ export type PiEntry = PiMessageEntry | PiCustomMessageEntry | PiCustomEntry | Pi
 
 export type PiSessionFile = { header: PiSessionHeader; entries: PiEntry[] };
 
-/** The header and the entries of a session file, in file order. */
+/** The header and the entries in file order, without broken lines; `invalid_input` for a file without a header. */
 export function parseSessionFile(content: string | Uint8Array): PiSessionFile {
   const lines = linesOf(content);
   const header = parsedJson(lines[0] ?? "");
@@ -129,18 +119,19 @@ export function parseSessionFile(content: string | Uint8Array): PiSessionFile {
   return { header, entries: entriesOf(lines) };
 }
 
-/** The entries on the lines of a part of a session file, in file order. */
+/** The entries of a part of a session file, in file order. */
 export function parseEntries(content: string | Uint8Array): PiEntry[] {
   return entriesOf(linesOf(content));
 }
 
-/** The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. */
-export function activeBranch(entries: readonly PiEntry[]): PiEntry[] {
+/** The entries from the root to the leaf, which is the last of `entries`. */
+export function activeBranch<Entry extends { id: string; parentId: string | null }>(entries: readonly Entry[]): Entry[] {
   const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
-  const branch: PiEntry[] = [];
+  const branch: Entry[] = [];
   const visitedIds = new Set<string>();
   for (let entry = entries.at(-1); entry !== undefined; entry = entriesById.get(entry.parentId ?? "")) {
-    if (visitedIds.has(entry.id)) break;
+    const isCyclic = visitedIds.has(entry.id);
+    if (isCyclic) break;
     visitedIds.add(entry.id);
     branch.push(entry);
   }

@@ -36,7 +36,6 @@ import {
 } from "../sessionFile";
 import {
   Conversation,
-  messageAt,
   readConversation,
   TURN_HANDLED_WITHOUT_RUN,
   TURN_INTERRUPTED_TYPE,
@@ -494,7 +493,7 @@ export class LiveSession {
       return this.conversation.addEntry(entry);
     }
     if (message.role === "system" || message.role === "bashExecution") return [];
-    return this.conversation.addMessage(message, messageAt(message), null);
+    return this.conversation.addMessage(message, null);
   }
 
   private takeMessageDelta(event: PiAssistantMessageEvent): void {
@@ -521,7 +520,7 @@ export class LiveSession {
       const block = message.content[contentIndex];
       if (block?.type === "toolCall") message.content[contentIndex] = { ...block, arguments: parseStreamingJson(json) };
     }
-    const preview = this.conversation.previewMessage(message, messageAt(message));
+    const preview = this.conversation.previewMessage(message);
     return preview.filter((item) => !isEmptyTextItem(item));
   }
 

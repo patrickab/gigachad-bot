@@ -19,7 +19,6 @@ import {
   TURN_HANDLED_TYPE,
   TURN_HANDLED_WITHOUT_RUN,
   TURN_MARKER_TYPE,
-  messageAt,
   readConversation,
 } from "../../src/pi/transcriptItems";
 
@@ -262,16 +261,13 @@ function feedLive(session: SessionId, branch: readonly PiEntry[]) {
       // On the wire the steer mark's `entry_appended` comes before the steered message.
       const mark = steerMarks.find((candidate) => candidate.type === "custom" && (candidate.data as Fields).timestamp === entry.message.timestamp);
       if (mark !== undefined) live.addEntry(mark);
-      const at = messageAt(entry.message);
       for (const version of growingVersions(entry.message)) {
-        for (const item of live.previewMessage(version, at)) announced.set(item.id, item);
+        for (const item of live.previewMessage(version)) announced.set(item.id, item);
       }
-      for (const item of live.addMessage(entry.message, at, null)) announced.set(item.id, item);
+      for (const item of live.addMessage(entry.message, null)) announced.set(item.id, item);
     }
     if (entry.type === "custom_message") {
-      // The service gives a custom message the time of its stored entry.
-      const message = { role: "custom" as const, customType: entry.customType, content: entry.content, display: entry.display, details: entry.details, timestamp: 0 };
-      for (const item of live.addMessage(message, entry.timestamp, null)) announced.set(item.id, item);
+      for (const item of live.addEntry(entry)) announced.set(item.id, item);
     }
   }
   return { live, announced };
