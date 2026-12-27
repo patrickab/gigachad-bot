@@ -239,11 +239,12 @@ def test_a_commit_that_came_late_on_a_day_is_named_for_the_jump_of_the_next() ->
     assert jumps() == {DAY: ["bbbbbbbbbbbb"]}
 
 
-def test_a_jump_without_a_new_commit_blames_none() -> None:
-    write_records(DAY_BEFORE, "route", [100] * 50)
-    write_records(DAY, "route", [300] * 50)
+@pytest.mark.parametrize("figure", ["p95", "bytes-per-event"])
+def test_a_jump_without_a_new_commit_blames_none(figure) -> None:
+    write_records(DAY_BEFORE, "route", [100] * 50, bytes=1_000)
+    write_records(DAY, "route", [300] * 50, bytes=2_000)
 
-    assert jumps() == {DAY: []}
+    assert jumps(figure=figure) == {DAY: []}
 
 
 def test_a_sum_of_a_week_that_is_cut_off_is_no_jump() -> None:

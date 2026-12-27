@@ -123,7 +123,8 @@ def _periods_of(summaries: pl.DataFrame, figure: str, *, by_week: bool, end: dat
 
 def _figure_of(summaries: pl.DataFrame, figure: str) -> float | None:
     if figure == "bytes-per-event":
-        return _sum_of(summaries, "bytes") / _sum_of(summaries, "count") or None
+        event_count = _sum_of(summaries, "count")
+        return _sum_of(summaries, "bytes") / event_count or None if event_count else None
     if figure in SUMS:
         # A summary holds 0 where no record had a value.
         return _sum_of(summaries, "total_ms" if figure == "total" else figure) or None
