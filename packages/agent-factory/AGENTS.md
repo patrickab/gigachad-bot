@@ -117,6 +117,7 @@ Where a model, tier or thinking level is chosen or whether a stage runs is decid
 - Reviewer and scout models: `src/wave/review-each.ts`, `src/agents/scouts.ts` `scoutAgent`
 - Committer (commit-message writer of a workspace's land): the `scout` role's tier, no setting of its own: `src/task/commit-writer.ts`; a workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`
 - Scout tier: the supervisor's `mini` or `small`, refused for a factory agent's scout: `src/agents/scouts.ts` `scoutTier`
+- Types of `spawn_subagent` (scout, explainer) with their tools, parameters and report: `src/agents/subagents.ts`; a new type is a new definition there, plus its role row and role file
 - Whether the architect runs: `src/plan/architect.ts` `architectPending`, `startArchitect`; `src/plan/architect-runner.ts` its one turn
 - Thinking level of an approved specification's wave: `src/plan/plan-approval.ts` `startApprovedPlan`
 - Which wave stage runs: `src/wave/wave-runner.ts` `step`; orchestrator ruling: `src/wave/wave-record.ts` `awaitsWaveRuling`
