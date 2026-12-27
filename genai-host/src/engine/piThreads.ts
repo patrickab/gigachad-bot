@@ -61,6 +61,7 @@ import {
   type SearchMatch,
   type SessionId,
   type SessionSummary,
+  type SessionVisibility,
   type ThinkingLevel,
   type TranscriptItem,
   type TurnId,
@@ -134,8 +135,8 @@ export class PiThreadsEngine implements Engine {
     const pageSize = pageSizeOf(opts.limit);
     const after = opts.cursor === undefined ? undefined : decodeListCursor(opts.cursor);
     const directory = await this.directory();
-    const { workspace, archived, pinned } = opts;
-    const piSessions = await allSessions((cursor) => this.pi.list({ workspace, archived, pinned, cursor }));
+    const { workspace, archived, pinned, visibility } = opts;
+    const piSessions = await allSessions((cursor) => this.pi.list({ workspace, archived, pinned, visibility, cursor }));
     const frozenThreads = [...directory.frozenThreads.values()].filter((thread) => isListed(thread, opts));
     const threadsById = new Map(piSessions.map((session) => threadSummary(directory, session)).map((thread) => [thread.id, thread]));
     for (const thread of frozenThreads) threadsById.set(thread.id, thread);
@@ -163,6 +164,10 @@ export class PiThreadsEngine implements Engine {
 
   pin(id: SessionId, pinned: boolean): Promise<void> {
     return this.onPi(id, (session) => this.pi.pin(session, pinned));
+  }
+
+  setVisibility(id: SessionId, visibility: SessionVisibility): Promise<void> {
+    return this.onPi(id, (session) => this.pi.setVisibility(session, visibility));
   }
 
   /** A moved thread loses its stored title, which would hide the name Pi records. */
@@ -256,8 +261,8 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.rewind(session, checkpoint, opts));
   }
 
-  fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
-    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.fork(session, checkpoint)));
+  fork(id: SessionId, checkpoint?: CheckpointId, opts?: { visibility?: SessionVisibility }): Promise<SessionSummary> {
+    return this.onPi(id, async (session, directory) => threadSummary(directory, await this.pi.fork(session, checkpoint, opts)));
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
@@ -424,9 +429,9 @@ async function loadDirectory(store: ThreadsStore, movedTitles: Map<string, strin
   };
 }
 
-/** A frozen thread runs no turn, whatever its stored status said when it was frozen, and was never moved read-only. */
+/** A frozen thread runs no turn, whatever its stored status said when it was frozen, and was never moved read-only nor hidden. */
 function frozenSummary(thread: SessionSummary): SessionSummary {
-  return { ...thread, status: thread.status === "running" ? "idle" : thread.status, isReadOnly: false };
+  return { ...thread, status: thread.status === "running" ? "idle" : thread.status, isReadOnly: false, visibility: "listed" };
 }
 
 async function allSessions(listPage: (cursor?: Cursor) => Promise<Page<SessionSummary>>): Promise<SessionSummary[]> {
@@ -559,7 +564,8 @@ function isListed(thread: SessionSummary, opts: ListOptions): boolean {
   const isInWorkspace = opts.workspace === undefined || thread.workspace === opts.workspace;
   const isArchiveMatch = opts.archived === undefined || thread.archived === opts.archived;
   const isPinMatch = opts.pinned === undefined || thread.pinned === opts.pinned;
-  return isInWorkspace && isArchiveMatch && isPinMatch;
+  const isVisibilityMatch = opts.visibility === undefined || thread.visibility === opts.visibility;
+  return isInWorkspace && isArchiveMatch && isPinMatch && isVisibilityMatch;
 }
 
 type SortKey = { updatedAt: string; id: string };

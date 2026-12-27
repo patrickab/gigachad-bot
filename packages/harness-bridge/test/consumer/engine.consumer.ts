@@ -405,6 +405,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
   const matches = await engine.search("query", { workspace, limit: 5 });
   await engine.archive(session.id, true);
   await engine.pin(session.id, false);
+  await engine.setVisibility(session.id, "hidden");
 
   const turn = await engine.send(session.id, {
     message: [
@@ -443,6 +444,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     await engine.fork(session.id, first.id);
   }
   await engine.fork(session.id);
+  await engine.fork(session.id, undefined, { visibility: "hidden" });
 
   const newCapabilities: Capability[] = ["modelSwitch", "commands", "dialogs", "delete", "toolHooks"];
   const supportsNewOperations = newCapabilities.every((capability) => harness.capabilities.has(capability));

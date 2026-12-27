@@ -2,6 +2,20 @@
 
 # 2026-12-27
 
+## feat(harness-bridge): sessions can be hidden from the user's own
+
+*Interactive session*
+
+- Nothing changes for you yet: this is the groundwork for keeping helper agents out of your session list in one reliable way
+
+<details><summary>What changed</summary>
+
+- harness-bridge sessions have a visibility, `listed` or `hidden`, set when they are created or forked and changeable later
+- Session lists can be filtered by it, also through genai-host
+- An engine that is too old for it refuses the request instead of showing the session
+
+</details>
+
 ## feat(perf): record what the user feels in the browser
 
 *Brainstorm plan perf-next*

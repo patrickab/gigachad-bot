@@ -15,6 +15,7 @@ import type {
   RunHooks,
   SessionId,
   SessionSummary,
+  SessionVisibility,
   ThinkingLevel,
   TurnUsage,
 } from "../contract";
@@ -66,6 +67,8 @@ export type RoleRunInput = {
   model?: ModelId;
   thinking?: ThinkingLevel;
   title?: string;
+  /** Of the session it creates, as at `createSession`: `hidden` keeps it out of the user's own sessions. */
+  visibility?: SessionVisibility;
   /** The consumer's running tool servers; each server a role's `serverTools` names must be among them. */
   toolServers?: readonly ToolServer[];
   /** Run hooks registered with the session at `createSession` (`beforeTool` can only be given there). */

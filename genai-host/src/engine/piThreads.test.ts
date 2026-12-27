@@ -125,6 +125,7 @@ function summary(id: string, fields: Partial<SessionSummary> = {}): SessionSumma
     status: "idle",
     archived: false,
     pinned: false,
+    visibility: "listed",
     ...fields,
   };
 }
@@ -165,7 +166,9 @@ async function populatedStore(directory = storeDirectory()): Promise<ThreadsStor
   await store.writeFrozenThread({ summary: claudeWork, transcript: CLAUDE_TRANSCRIPT, images: new Map([[CLAUDE_IMAGE, new Uint8Array([7, 8])]]) });
   const piUnstarted = summary("pi-unstarted", { title: "Unstarted", updatedAt: "2026-01-01T00:00:00.000Z" });
   await store.writeFrozenThread({ summary: piUnstarted, transcript: [], images: new Map() });
-  await store.writeFrozenIndex({ harnesses: [{ id: "claude-bare" as HarnessId, label: "Claude" }], threads: [claudeWork, piUnstarted] });
+  // As an index written before `visibility` existed.
+  const threads = [claudeWork, piUnstarted].map(({ visibility: _, ...stored }) => stored as SessionSummary);
+  await store.writeFrozenIndex({ harnesses: [{ id: "claude-bare" as HarnessId, label: "Claude" }], threads });
   return store;
 }
 
@@ -304,6 +307,22 @@ test("without a limit every thread comes in one page, newest first, from one lis
   expect(page.items.map((thread) => String(thread.id))).toEqual([...newerThanMoved, "old-planning", ...sameAgeOrOlder, "claude-work", "pi-unstarted"]);
   expect(page.nextCursor).toBeNull();
   expect(pi.calls.filter((call) => call.method === "list")).toHaveLength(1);
+});
+
+test("visibility reaches Pi under the Pi session's id, and a frozen thread is listed as visible only", async () => {
+  const pi = fakePi();
+  const engine = new PiThreadsEngine({ pi: pi.engine, store: await populatedStore() });
+
+  await engine.setVisibility(id("old-planning"), "hidden");
+  await engine.fork(id("old-planning"), undefined, { visibility: "hidden" }).catch(() => undefined);
+  const hidden = await engine.list({ visibility: "hidden" });
+  const listed = await engine.list({ visibility: "listed" });
+
+  expect(pi.calls).toContainEqual({ method: "setVisibility", args: ["pi-planning", "hidden"] });
+  expect(pi.calls).toContainEqual({ method: "fork", args: ["pi-planning", undefined, { visibility: "hidden" }] });
+  expect(pi.calls.filter((call) => call.method === "list").map((call) => (call.args[0] as { visibility?: string }).visibility)).toEqual(["hidden", "listed"]);
+  expect(hidden.items.map((thread) => thread.id)).not.toContain(id("claude-work"));
+  expect(listed.items.map((thread) => thread.id)).toContain(id("claude-work"));
 });
 
 test("a renamed moved thread shows its new name, also after a restart; a refused name keeps the old one", async () => {

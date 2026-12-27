@@ -87,7 +87,7 @@ import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { isLaunchedSystemPrompt, sessionLaunchPaths } from "../launch";
-import { readMarks } from "../marks";
+import { markNewSession, readMarks } from "../marks";
 import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
 import { readConversation, transcriptPage, type Conversation } from "../transcriptItems";
@@ -184,6 +184,7 @@ export class Sessions {
       if (input.toolGate !== undefined) await writeToolGate(this.api.stateDir, id, input.toolGate);
       if (input.hasStepHook === true) await writeStepHook(this.api.stateDir, id);
       await mkdir(dirname(file), { recursive: true });
+      await markNewSession(this.api.stateDir, id, input.visibility);
       await writeFile(file, newSessionFileContent(id, createdAt, input), { flag: "wx" });
     });
     return this.sessionFileAdded(file);
@@ -197,8 +198,8 @@ export class Sessions {
   }
 
   async getSession(id: SessionId): Promise<SessionSummary> {
-    const [entry, marksOf] = await Promise.all([this.catalogue.get(id), readMarks(this.api.stateDir)]);
-    return this.summaryOf(entry, marksOf);
+    const entry = await this.catalogue.get(id);
+    return this.summaryOf(entry, await readMarks(this.api.stateDir));
   }
 
   /** Tells the catalogue that the service removed the session file `file`. */
@@ -207,7 +208,9 @@ export class Sessions {
   }
 
   async list(options: ListOptions = {}): Promise<Page<SessionSummary>> {
-    const [entries, marksOf] = await Promise.all([this.catalogue.list(), readMarks(this.api.stateDir)]);
+    const entries = await this.catalogue.list();
+    // After the look: a hidden session is marked before its file exists, so every one the look found is marked by now.
+    const marksOf = await readMarks(this.api.stateDir);
     const summaries = entries.map((entry) => this.summaryOf(entry, marksOf));
     const matching = summaries.filter((summary) => isListed(summary, options));
     const newestFirst = matching.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
@@ -675,7 +678,8 @@ function isListed(summary: SessionSummary, options: ListOptions): boolean {
   const isInWorkspace = options.workspace === undefined || summary.workspace === options.workspace;
   const isArchiveMatch = options.archived === undefined || summary.archived === options.archived;
   const isPinMatch = options.pinned === undefined || summary.pinned === options.pinned;
-  return isInWorkspace && isArchiveMatch && isPinMatch;
+  const isVisibilityMatch = options.visibility === undefined || summary.visibility === options.visibility;
+  return isInWorkspace && isArchiveMatch && isPinMatch && isVisibilityMatch;
 }
 
 /** Rejects `invalid_input` unless `workspace` is the absolute path of a directory. */

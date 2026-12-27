@@ -46,6 +46,8 @@ export type Capability =
   | "search"
   | "archive"
   | "pin"
+  /** Sessions can be hidden: `visibility` of `createSession`, `fork` and `list`, and `setVisibility`. */
+  | "visibility"
   | "rename"
   | "checkpoints"
   /** `rewind` and `removeTurn` restore the workspace files too (`restoreFiles`); without it they rewind the conversation only. */
@@ -255,6 +257,12 @@ export type AgentDefinition = {
   toolLimit?: { only: string[] } | { except: string[] };
 };
 
+/**
+ * Whether a consumer shows the session among the user's own: `hidden` is for one a program runs for itself, e.g. a
+ * subagent. It says neither why nor for whom, and guards nothing: every operation works on a hidden session by its id.
+ */
+export type SessionVisibility = "listed" | "hidden";
+
 export type SessionSummary = {
   id: SessionId;
   harness: HarnessId;
@@ -273,6 +281,11 @@ export type SessionSummary = {
   status: "idle" | "running" | "failed";
   archived: boolean;
   pinned: boolean;
+  /**
+   * `listed` unless the session was created, forked or set `hidden`. A summary of an older service, also one in an event
+   * it stored, lacks it and means `listed`: compare with `hidden`.
+   */
+  visibility: SessionVisibility;
   /** Set for a subagent or a fork. */
   parent?: SessionId;
   /**
@@ -704,6 +717,8 @@ export interface Engine {
     thinking?: ThinkingLevel;
     workspace: string;
     title?: string;
+    /** Default `listed`. A `hidden` session is so from its first event on; `hidden` needs the capability `visibility`. */
+    visibility?: SessionVisibility;
     /** Registered on this connection; fixes whether the session's tool calls are gated (`beforeTool`) for its lifetime. */
     hooks?: RunHooks;
   }): Promise<SessionSummary>;
@@ -719,6 +734,8 @@ export interface Engine {
     workspace?: string;
     archived?: boolean;
     pinned?: boolean;
+    /** Absent lists the hidden sessions too. Capability `visibility`. */
+    visibility?: SessionVisibility;
     cursor?: Cursor;
     limit?: number;
   }): Promise<Page<SessionSummary>>;
@@ -726,6 +743,8 @@ export interface Engine {
   search(query: string, opts?: { workspace?: string; sessions?: SessionId[]; limit?: number }): Promise<SearchMatch[]>;
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
+  /** Announced by a `session.updated`; `updatedAt` stays. Capability `visibility`. */
+  setVisibility(id: SessionId, visibility: SessionVisibility): Promise<void>;
   /** The name becomes the session's `title`, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */
   rename(id: SessionId, title: string): Promise<void>;
   /**
@@ -801,7 +820,8 @@ export interface Engine {
    * `unsupported` / `fileRestore` and changes nothing.
    */
   rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void>;
-  fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary>;
+  /** The fork is `listed` unless `visibility` says otherwise, also that of a hidden session; `hidden` needs the capability `visibility`. */
+  fork(id: SessionId, checkpoint?: CheckpointId, opts?: { visibility?: SessionVisibility }): Promise<SessionSummary>;
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary>;
   commands(id: SessionId): Promise<HarnessCommand[]>;
   /** Answers the turn the command starts, `null` when it runs without one. */

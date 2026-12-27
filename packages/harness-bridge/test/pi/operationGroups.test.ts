@@ -66,6 +66,7 @@ const PI_BARE_CAPABILITIES: Capability[] = [
   "structuredOutput",
   "toolHooks",
   "toolLimit",
+  "visibility",
 ];
 
 const root = await mkdtemp(join(tmpdir(), "pi-operation-groups-"));

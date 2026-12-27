@@ -59,6 +59,7 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
       workspace: run.workspace,
       ...(thinking === undefined ? {} : { thinking }),
       ...(run.title === undefined ? {} : { title: run.title }),
+      ...(run.visibility === undefined ? {} : { visibility: run.visibility }),
       ...(run.hooks === undefined ? {} : { hooks: run.hooks }),
     });
     await Promise.all(grants.map((grant) => grant.bind(session.id)));

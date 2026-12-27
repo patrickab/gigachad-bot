@@ -856,7 +856,18 @@ const engine = await connectPi({
 - The engine's own Pi extensions are copied to `<stateDir>/extensions/` when the service starts, and every session loads those copies: changing the source files under a running service (a deploy) never mixes versions. They reach sessions with the next service start
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
-- `archive` / `pin` marks live in `<stateDir>/marks.json`, never in a session file: `list` shows them, also for a session open in a terminal Pi
+- `archive` / `pin` marks and a session's visibility live in `<stateDir>/marks.json`, never in a session file: `list` shows them, also for a session open in a terminal Pi
+
+### Hidden sessions
+
+A program that runs agents for itself, e.g. subagents, creates them with `visibility: "hidden"` (`createSession`, `fork`, `runRole`), so a consumer that shows the user's sessions can leave them out: `list({ visibility: "listed" })`, or every summary whose `visibility` is `hidden` (one written by an older service has none and is listed).
+
+- Hidden from its creation on: no event and no overlapping `list` shows the new session as listed
+- `setVisibility(id, "listed")` turns it into a session like any other
+- `list()` without `visibility` answers both kinds
+- `search` finds both kinds, and hidden hits count towards its `limit`: a consumer narrows it with `sessions`, the ids it lists
+- No access control: whoever knows the id reads, sends to and deletes a hidden session. Which user owns a session is the consumer's to record, and so is why it is hidden
+- A running service too old to know visibility rejects these calls `outdated` instead of showing the session
 
 ### Read-only sessions
 
@@ -891,6 +902,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `toolHooks` | `toolHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `beforeTool`: the session's Pi processes load `src/pi/toolHookExtension.ts` for its whole life (also after `setAgent` and restarts); a call waits unrun while no connection holds the hook, and any failure leaves the tool unrun |
 | `stepHooks` | `stepHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `afterStep` (see "Step hook") |
 | `archive`, `pin` | `marks.ts` (storage in `src/pi/marks.ts`) | `archive`, `pin`, and the marks in `list` |
+| `visibility` | `visibility.ts` (storage in `src/pi/marks.ts`) | `setVisibility`, and hidden sessions in `createSession`, `fork` and `list` (see "Hidden sessions") |
 | `search` | `search.ts` | `search` over the conversations of every session file |
 | `checkpoints` | `checkpoints.ts` | `checkpoints`, `rewind`, `removeTurn`: the conversation only (see "Limits") |
 | `fork` | `fork.ts` | `fork` |

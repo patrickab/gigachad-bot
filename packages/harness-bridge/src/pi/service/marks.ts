@@ -6,21 +6,30 @@
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MARK_METHODS`.
 import type { SessionId } from "harness-bridge";
 
-import { markSession } from "../marks";
+import { markSession, type SessionMarks } from "../marks";
 import { MARK_METHODS, OPERATIONS } from "../wire/operations";
+import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
+import type { Sessions } from "./sessions";
 
 const marks: OperationGroup = {
   ...OPERATIONS.marks,
   register: ({ service, sessions }) => {
-    const markAndAnnounce = async (id: SessionId, change: { archived: boolean } | { pinned: boolean }) => {
-      const entry = await sessions.sessionOnDisk(id);
-      await markSession(service.stateDir, id, change);
-      await sessions.announce(entry);
-    };
-    service.registerMethod(MARK_METHODS.archive, ({ id, archived }) => markAndAnnounce(id, { archived }));
-    service.registerMethod(MARK_METHODS.pin, ({ id, pinned }) => markAndAnnounce(id, { pinned }));
+    service.registerMethod(MARK_METHODS.archive, ({ id, archived }) => markAndAnnounce(service, sessions, id, { archived }));
+    service.registerMethod(MARK_METHODS.pin, ({ id, pinned }) => markAndAnnounce(service, sessions, id, { pinned }));
   },
 };
 
 export default marks;
+
+/** Sets `change` on the session `id` and announces it as marked; also `setVisibility` of `visibility.ts`. */
+export async function markAndAnnounce(
+  service: ServiceApi,
+  sessions: Sessions,
+  id: SessionId,
+  change: Partial<SessionMarks>,
+): Promise<void> {
+  const entry = await sessions.sessionOnDisk(id);
+  await markSession(service.stateDir, id, change);
+  await sessions.announce(entry);
+}

@@ -395,7 +395,7 @@ class CoderThread {
     const { items } = this;
     return {
       id: CODER_THREAD, harness: "pi-bare" as HarnessId, model: agents.coder.model as ModelId, thinking: null, workspace: "/", isReadOnly: false, title: "Measured coder",
-      createdAt: items[0].at, updatedAt: items.at(-1)!.at, status: "running", archived: false, pinned: false,
+      createdAt: items[0].at, updatedAt: items.at(-1)!.at, status: "running", archived: false, pinned: false, visibility: "listed",
     };
   }
 }

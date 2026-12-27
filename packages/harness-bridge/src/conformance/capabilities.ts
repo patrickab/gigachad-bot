@@ -50,6 +50,17 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   search: [({ engine }) => engine.search("capability check")],
   archive: [({ engine, session }) => engine.archive(session, true)],
   pin: [({ engine, session }) => engine.pin(session, true)],
+  visibility: [
+    ({ engine, session }) => engine.setVisibility(session, "hidden"),
+    ({ engine, subject, workspace }) =>
+      engine.createSession({
+        agent: EMPTY_AGENT,
+        harness: subject.harness,
+        model: subject.model,
+        workspace,
+        visibility: "hidden",
+      }),
+  ],
   rename: [({ engine, session }) => engine.rename(session, "Capability check")],
   checkpoints: [
     ({ engine, session }) => engine.checkpoints(session),

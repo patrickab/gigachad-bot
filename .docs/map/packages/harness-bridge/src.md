@@ -62,11 +62,11 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`CORE_METHODS`](src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:42-48` |
 | [`ClientFrame`](src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-74` |
 | [`LineSplitter`](src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:129-138` |
-| [`MODEL_REQUEST_METHODS`](src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:266-268` |
+| [`MODEL_REQUEST_METHODS`](src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:279-281` |
 | [`PROTOCOL_VERSION`](src/pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new… | `packages/harness-bridge/src/pi/wire/protocol.ts:40` |
-| [`SESSION_METHODS`](src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What the sessions themselves answer, in no operation group. | `packages/harness-bridge/src/pi/wire/operations.ts:81-89` |
+| [`SESSION_METHODS`](src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What the sessions themselves answer, in no operation group. | `packages/harness-bridge/src/pi/wire/operations.ts:83-91` |
 | [`ServiceInfo`](src/pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:50-60` |
-| [`SessionPageInput`](src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | A page of a session's list, by the offset cursor the service pages by. | `packages/harness-bridge/src/pi/wire/operations.ts:57` |
+| [`SessionPageInput`](src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | A page of a session's list, by the offset cursor the service pages by. | `packages/harness-bridge/src/pi/wire/operations.ts:58` |
 | [`decodeFrameOrNull`](src/pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:88-95` |
 | [`defaultStateDir`](src/pi/wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 | The state dir a Pi service uses for `agentDir` when the consumer names none. | `packages/harness-bridge/src/pi/wire/paths.ts:30-32` |
 | [`encodeFrame`](src/pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:83-85` |
@@ -103,7 +103,7 @@ export class LineSplitter
 Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives.
 - Only the new chunk is searched: searching the held part again would cost the square of a line's length
 
-**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:266-268` · constant · ×1 files · ×1 uses
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:279-281` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MODEL_REQUEST_METHODS
@@ -118,7 +118,7 @@ export const PROTOCOL_VERSION
 Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
 method needs no raise.
 
-**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:81-89` · constant · ×1 files · ×2 uses
+**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:83-91` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SESSION_METHODS
@@ -132,7 +132,7 @@ What the sessions themselves answer, in no operation group.
 export type ServiceInfo
 ```
 
-**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:57` · type · ×1 files · ×2 uses
+**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:58` · type · ×1 files · ×2 uses
 
 ```ts
 export type SessionPageInput

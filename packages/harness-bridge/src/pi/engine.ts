@@ -44,6 +44,7 @@ import {
   type SearchMatch,
   type SessionId,
   type SessionSummary,
+  type SessionVisibility,
   type ThinkingLevel,
   type TranscriptItem,
   type TurnId,
@@ -76,6 +77,7 @@ import {
   SET_AGENT_METHODS,
   STEP_HOOK_METHODS,
   TOOL_LIMIT_METHODS,
+  VISIBILITY_METHODS,
   TURN_CONTROL_METHODS,
   type CreateSessionInput,
   type ListOptions,
@@ -117,7 +119,10 @@ export class PiEngine implements Engine {
   createSession(input: CreateSessionInput & { hooks?: RunHooks }): Promise<SessionSummary> {
     const { hooks, ...session } = input;
     return this.runHooks.createHookedSession(hooks, (hookSetup) => {
-      const method = createSessionMethod(session.agent, hookSetup.hasStepHook);
+      const method =
+        session.visibility === "hidden"
+          ? VISIBILITY_METHODS.createHiddenSession
+          : createSessionMethod(session.agent, hookSetup.hasStepHook);
       return this.connection.call(method, { ...session, ...hookSetup });
     });
   }
@@ -131,7 +136,8 @@ export class PiEngine implements Engine {
   }
 
   list(opts: ListOptions = {}): Promise<Page<SessionSummary>> {
-    return this.connection.call(SESSION_METHODS.list, opts);
+    const method = opts.visibility === undefined ? SESSION_METHODS.list : VISIBILITY_METHODS.listByVisibility;
+    return this.connection.call(method, opts);
   }
 
   search(query: string, opts: { workspace?: string; sessions?: SessionId[]; limit?: number } = {}): Promise<SearchMatch[]> {
@@ -144,6 +150,10 @@ export class PiEngine implements Engine {
 
   pin(id: SessionId, pinned: boolean): Promise<void> {
     return this.connection.call(MARK_METHODS.pin, { id, pinned });
+  }
+
+  setVisibility(id: SessionId, visibility: SessionVisibility): Promise<void> {
+    return this.connection.call(VISIBILITY_METHODS.setVisibility, { id, visibility });
   }
 
   rename(id: SessionId, title: string): Promise<void> {
@@ -207,8 +217,9 @@ export class PiEngine implements Engine {
     return this.connection.call(CHECKPOINT_METHODS.rewind, { id, checkpoint, ...opts });
   }
 
-  fork(id: SessionId, checkpoint?: CheckpointId): Promise<SessionSummary> {
-    return this.connection.call(FORK_METHODS.fork, { id, checkpoint });
+  fork(id: SessionId, checkpoint?: CheckpointId, opts: { visibility?: SessionVisibility } = {}): Promise<SessionSummary> {
+    const method = opts.visibility === "hidden" ? VISIBILITY_METHODS.forkHidden : FORK_METHODS.fork;
+    return this.connection.call(method, { id, checkpoint, ...opts });
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {

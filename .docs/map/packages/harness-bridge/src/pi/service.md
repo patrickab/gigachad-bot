@@ -67,6 +67,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`toolHooks.ts`](service/toolHooks.ts.md)               | Holds an agent's tool calls until a client allows or denies them. |
 | [`toolLimit.ts`](service/toolLimit.ts.md)               | Operation group of a definition's tool limits, `AgentDefinition.toolLimit` (capability `toolLimit`) and… |
 | [`turnControl.ts`](service/turnControl.ts.md)           | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
+| [`visibility.ts`](service/visibility.ts.md)             | Operation group of a session's visibility (capability `visibility`): the calls that bring one into the service. |
 | [`writerLock.ts`](service/writerLock.ts.md)             | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
 
 ## Entry points
@@ -88,10 +89,10 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:53-56` |
+| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:54-57` |
 | [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
 
-**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:53-56` · type · ×1 files · ×3 uses
+**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:54-57` · type · ×1 files · ×3 uses
 
 ```ts
 export type OperationGroup
