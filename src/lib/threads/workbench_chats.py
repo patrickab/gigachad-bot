@@ -23,6 +23,7 @@ from pydantic import BaseModel
 
 import config
 from lib.content import extract_queue
+from lib.content.attachment_materialize import cached_markdown, extraction_lock
 from lib.content.attachments import sync_pdf
 from lib.content.workbench import UnsupportedPath, kind_directory, require_kind
 from lib.content.workbench_links import Link, SessionLinks
@@ -31,7 +32,7 @@ from lib.host_files import latex, latex_templates
 from lib.host_files.file_roots import FileRoots
 from lib.storage.asset_store import AssetStore
 from lib.storage.data_store import DataStore, InvalidStorageKey, validate_key
-from lib.storage.storage_namespace import MINERU, library_markdown, pdf_stem
+from lib.storage.storage_namespace import library_markdown, pdf_stem
 from lib.threads import engine, user_threads
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ThreadImports
@@ -269,15 +270,26 @@ def _pdf_text(pdf: Path, assets: AssetStore) -> PdfText:
     """The PDF's MinerU markdown on disk (`<Documents>/Mineru/<stem>.md`), written when missing or stale. Pending
     while it is extracted, queued here when needed, and failed when that extraction failed recently."""
     content = pdf.read_bytes()
-    markdown = sync_pdf(assets, pdf.name, content)
-    if markdown is None:
+    is_extracted = sync_pdf(assets, pdf.name, content) is not None
+    text = _write_text_copy(assets, pdf.name) if is_extracted else None
+    if text is None:
         failure = extract_queue.current_failure(pdf.name, hashlib.sha256(content).hexdigest())
         return PdfText(state="pending" if failure is None else "failed")
-    stem = pdf_stem(pdf.name)
-    text = config.DOCUMENTS / MINERU / f"{stem}.md"
-    if not text.is_file() or text.read_text(encoding="utf-8") != markdown:
-        text = assets.mirror(assets.read(library_markdown(stem)), config.DOCUMENTS)
     return PdfText(state="ready", path=str(text))
+
+
+def _write_text_copy(assets: AssetStore, name: str) -> Path | None:
+    """Bring `<Documents>/Mineru/<stem>.md` up to the cached markdown of the library PDF *name*, None when there is none."""
+    key = library_markdown(pdf_stem(name))
+    copy = config.DOCUMENTS / key
+    # Replacing the PDF drops its markdown and the copy under this lock: an unlocked write could bring old text back.
+    with extraction_lock(name):
+        markdown = cached_markdown(assets, name)
+        if markdown is None:
+            return None
+        if not copy.is_file() or copy.read_text(encoding="utf-8") != markdown:
+            assets.mirror(assets.read(key), config.DOCUMENTS)
+    return copy
 
 
 async def _in_existing_folder(thread: engine.ThreadSummary, folder: Path) -> engine.ThreadSummary:

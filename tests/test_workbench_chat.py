@@ -25,7 +25,7 @@ from backend.routes.deps import (
     get_thread_owners,
 )
 import config
-from lib.content import extract_queue, workbench_links
+from lib.content import attachment_materialize, extract_queue, workbench_links
 from lib.content.workbench_links import SessionLinks
 from lib.foundation.git import run_git
 from lib.host_files import latex_templates
@@ -170,6 +170,7 @@ def vault(tmp_path):
 def documents(tmp_path, monkeypatch):
     documents = tmp_path / "Documents"
     monkeypatch.setattr(config, "DOCUMENTS", documents)
+    monkeypatch.setattr(attachment_materialize, "DOCUMENTS", documents)
     return documents
 
 
@@ -524,6 +525,48 @@ def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending_or_failed(cli
     assert ready["pdf_text"] == {"state": "ready", "path": str(text)}
     assert text.read_text(encoding="utf-8") == "# Paper\n"
     assert ready["kind"] == "pdf" and ready["thread"]["role"] == "workbench-pdf"
+
+
+class ReplacedWhileRead(MirroringAssets):
+    """Replaces the PDF `paper.pdf` on another thread right after the *at_read*-th read of its cached text.
+
+    The read returns once the replacement is done, or after a short wait when the replacement has to wait for a lock.
+    """
+
+    def __init__(self, at_read: int) -> None:
+        super().__init__()
+        self.assets["PDFs/paper.pdf"] = StoredAsset("PDFs/paper.pdf", b"%PDF-1", "pdf", "application/pdf")
+        self.assets["Mineru/paper.md"] = StoredAsset("Mineru/paper.md", b"# Old\n", "mineru_markdown", "text/markdown")
+        self._reads_left = at_read
+        self.replacement = threading.Thread(
+            target=attachment_materialize.replace_library_pdf, args=(self, "paper.pdf", b"%PDF-2")
+        )
+
+    def read(self, key):
+        asset = super().read(key)
+        if key == "Mineru/paper.md":
+            self._reads_left -= 1
+            if self._reads_left == 0:
+                self.replacement.start()
+                self.replacement.join(timeout=0.5)
+        return asset
+
+
+@pytest.mark.parametrize("at_read", [1, 2], ids=["after-the-sync", "before-the-copy"])
+def test_a_pdf_replaced_while_its_chat_opens_leaves_no_old_text(
+    root, vault, docs, documents, owners, imports, fake, at_read, monkeypatch
+):
+    monkeypatch.setattr(extract_queue, "enqueue", lambda pdf: None)
+    assets = ReplacedWhileRead(at_read)
+    client = route_client(workbench_route.router, overrides=_overrides(root, vault, docs, assets, owners, imports))
+    pdf = vault / "paper.pdf"
+    pdf.write_bytes(b"%PDF-1")
+
+    opened = client.post("/api/workbench/chat", json={"path": str(pdf)})
+    assets.replacement.join()
+
+    assert opened.status_code == 200
+    assert not (documents / "Mineru" / "paper.md").exists()
 
 
 def test_a_thread_told_the_new_path_stops_owing_it(client, root, docs):
