@@ -504,16 +504,13 @@ async function stopStrandedTasks(fold: WaveFold, states: TaskStates, env: Runner
     const task = byKey.get(key);
     return task === undefined || waveTaskState(task, states) === "cancelled";
   };
-  // The session applies `/factory cancel` after the command returns: a task already noted is on its way out.
-  const { events } = await readWave(fold.id);
-  const isNoted = (taskId: string) => events.some((event) => event.kind === "note" && event.by === "stranded" && event.taskId === taskId);
   const records = await tasksWithIds(stranded.map((key) => byKey.get(key)?.id as string));
   let cancelledAny = false;
   for (const key of stranded) {
     const taskId = byKey.get(key)?.id as string;
     const record = records.get(taskId);
     // A task whose record is gone counts as cancelled already.
-    if (record === undefined || isNoted(taskId)) continue;
+    if (record === undefined) continue;
     await cancelTask(record, env);
     const cancelledBelow = stackOf(fold, key, states).filter(isCancelled);
     await noteToSupervisor(fold.id, `Task ${key} was cancelled: it was stacked on the reviewed change of the cancelled task ${cancelledBelow.join(", ")}, whose commits never merge.`, taskId, "stranded");

@@ -1,6 +1,7 @@
 /**
  * `waves.retry`: a blocked or interrupted wave run again (`retryWave`), with its interrupted tasks and those blocked on
  * a lost engine (`isEngineBlock`).
+ * - A task whose cancel is asked for and not yet recorded is not run again: the next look of the wave's runner completes it
  * - Those tasks' runners start before the wave leaves `blocked`: a look of its runner would block it again
  * - The plan's steps (`RetryPlanSteps`) come from the caller: plan/ lies above wave (`WAVE_RETRY_STEPS` in `plan-store.ts`).
  *   A plan's wave syncs its central branch first; a conflict blocks the wave and ends the retry
@@ -14,7 +15,7 @@
  */
 import type { WaveDeclaration, WaveStage, WaveView } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
-import { readTask } from "../task/tasks.ts";
+import { isCancelRequested, readTask } from "../task/tasks.ts";
 import { isEngineBlock } from "../task/thread-task.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
@@ -76,7 +77,7 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
   // internals; a refusal is named in the answer and keeps no other from its retry.
   const outcomes = await Promise.all(
     [...views.values()]
-      .filter((task) => task.interrupted || isEngineBlock(task))
+      .filter((task) => (task.interrupted || isEngineBlock(task)) && !isCancelRequested(task.id))
       .map(async (task) => {
         try {
           await retryRestingTask(await readTask(task.id), env, view.stage === "blocked");

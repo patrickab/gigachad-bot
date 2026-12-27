@@ -16,8 +16,9 @@ import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
 import { stackCommit } from "../task/launch.ts";
-import { writeTask } from "../task/tasks.ts";
+import { requestCancel, writeTask } from "../task/tasks.ts";
 import { runCommand } from "../base/run.ts";
+import * as locks from "../base/lock.ts";
 import * as spawns from "../base/spawn.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -81,6 +82,20 @@ describe("the wave runner", () => {
     await runWave(WAVE());
     const notices = pendingNotices([], [await lookWave(WAVE())], {}, "supervisor-session");
     expect(notices.map((notice) => notice.key)).toEqual([expect.stringContaining(`wave:${WAVE()}:cancelled:`)]);
+  });
+
+  test("a cancel whose caller died is completed by the look, no task runner starting, and the wave goes on to its review", async () => {
+    await waveRepo();
+    setState("b", "blocked");
+    await requestCancel(taskId(2));
+    spyOn(locks, "startRunner").mockImplementation(async ({ lock }) => {
+      await locks.unlockFile(lock);
+      throw new Error("no runner starts");
+    });
+    const review = skipReview();
+    await runWave(WAVE());
+    expect((await getWave()).tasks.map((task) => task.state)).toEqual(["done", "cancelled"]);
+    expect(review).toHaveBeenCalledTimes(1);
   });
 
 });

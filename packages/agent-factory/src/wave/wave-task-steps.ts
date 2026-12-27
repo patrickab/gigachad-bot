@@ -4,8 +4,10 @@
  * - What somebody says to a coder goes into its message pool (`coder-delivery.ts`), for a wave's pending task too
  *   (`queueMessage`): it gets it at its start. The orchestrator of the wave is told what others said
  * - Each step throws the task's `refusal` (`task-views.ts`) for its action before it acts
- * - `cancelTask` stops a live runner first: two Pi processes never share a session; a wave's pending task is dropped
- *   in its wave's log instead, and what waited for it waits for what it waited for (`cancelPendingWaveTask`)
+ * - `cancelTask` stores its request (`requestCancel`), stops a live runner and records the state itself, without a pi-slot or
+ *   the engine. A request whose caller died is completed by the task's runner as it ends and by each look of the wave's
+ *   runner (`completeRequestedCancels`); a retry of the task ends it
+ * - A wave's pending task is dropped in its wave's log instead, and what waited for it waits for what it waited for (`cancelPendingWaveTask`)
  * - A done task of a merged wave has landed whatever its branch holds (`hasLandedWithWave`): removing it drops no work
  * - A task outside a wave never targets an open wave's central branch (invariant 13, `startLoneTask`)
  * - `messageTask` is the checked step. Without a speaker it hands over the factory's own word past the pool, through
@@ -13,7 +15,7 @@
  * - The coder of a dropped or removed task has ended: what still waits for it goes back (`returnMessagesOfEnded`)
  */
 import type { StoredSettings, WaveStage, WaveView } from "../answers.ts";
-import { deleteTask, messageTask as deliverMessage, launchTask, requireRunnerStarted, sendCommand, stopRunners, type LaunchInput, type RunnerEnv } from "../task/launch.ts";
+import { deleteTask, messageTask as deliverMessage, launchTask, requireRunnerStarted, stopRunners, type LaunchInput, type RunnerEnv } from "../task/launch.ts";
 import { unlockFile } from "../base/lock.ts";
 import { checkedOutBranch } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -25,15 +27,21 @@ import { postAddress } from "../agents/messages.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal } from "../task/task-views.ts";
+import { cancelWithoutRunner } from "../task/thread-task.ts";
 import type { TaskActionName, TaskView } from "../answers.ts";
-import { lockTask, taskByIdOrPrefix, taskLockPath, taskStart, type TaskRecord } from "../task/tasks.ts";
-import { byId, FactoryError, nonEmpty, short } from "../base/util.ts";
+import { endCancelRequest, isCancelRequested, isHeldByPi, lockTask, readTask, requestCancel, taskByIdOrPrefix, taskLockPath, taskStart, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
+import { byId, errorText, FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
 import { returnMessagesOfEnded, sayToCoder, sayToTask, type Speaker } from "./coder-delivery.ts";
 import { coderSeat, waveCoderSeat } from "./coder-seat.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
 import { appendWaveEvents, findWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { afterWithout } from "./wave-tasks.ts";
 import { lookWave, taskView, taskWave, waveTaskViews } from "./wave-views.ts";
+
+/** How long a cancel tries for the task's lock while another action or a look of the wave's runner holds it. */
+const CANCEL_LOCK_WAIT_MS = 10_000;
+
+const CANCEL_LOCK_POLL_MS = 100;
 
 /** A wave's task that has not started: its id, its key and its wave. */
 export type PendingWaveTask = { id: string; key: string; wave: string };
@@ -145,24 +153,72 @@ export async function withTaskLock<T>(record: TaskRecord, check: (view: TaskView
 }
 
 /**
- * Cancels a task (`tasks.cancel` after its state check): the runner holds the task lock until it exits, so stop it,
- * then take the lock and send `/factory cancel`.
+ * Cancels a task (`tasks.cancel` after its state check) and pokes its wave; resolves once the final state is recorded:
+ * `cancelled`, or `done` for a task that got there first. After a throw the request stands and is completed later.
  */
 export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
+  await requestCancel(record.id);
   await cancelScouts({ kind: "task", id: record.id });
+  const deadline = Date.now() + CANCEL_LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      await withoutRunner(record, () => recordCancel(record));
+      break;
+    } catch (error) {
+      const isWorthWaiting = isBusy(error) && Date.now() < deadline && !(await isHeldByPi(record.id));
+      if (isWorthWaiting) {
+        await Bun.sleep(CANCEL_LOCK_POLL_MS);
+        continue;
+      }
+      if (!isBusy(error)) throw error;
+      throw new FactoryError("busy", `${errorText(error)}. The cancel is remembered: ${await whoCompletesCancel(record)}`);
+    }
+  }
+  // A runner started for a merged or cancelled wave would do nothing.
+  if (await isInOpenWave(record)) await pokeWaveOf(record, env);
+}
+
+/** Who completes the cancel of a task another process still holds. */
+async function whoCompletesCancel(record: TaskRecord): Promise<string> {
+  if (await isInOpenWave(record)) return "the wave's runner completes it once the task is free";
+  return "a runner of the task completes it as it ends, else cancel it again once the task is free";
+}
+
+/** Runs `act` holding the task lock once the task's runner, which holds it until it exits, is stopped. */
+async function withoutRunner(record: TaskRecord, act: () => Promise<void>): Promise<void> {
   await stopRunners(record);
-  const sent = await withTaskLock(
-    record,
-    async () => undefined,
-    async (view) => {
-      // A runner stopped before the task was recorded leaves nothing to cancel in the session.
-      if (view.state === null) return undefined;
-      const statesBefore = (await readFactoryStates(record.sessionDir, record.sessionId)).count;
-      await sendCommand(record, "/factory cancel", env);
-      return { interrupted: view.interrupted, statesBefore };
-    },
-  );
-  if (sent?.interrupted) await requireRunnerStarted(record, sent.statesBefore);
+  await lockTask(record.id);
+  try {
+    await act();
+  } finally {
+    await unlockFile(taskLockPath(record.id));
+  }
+}
+
+/** Records the cancel and only then ends its request; the caller holds the task lock and no runner lives. */
+async function recordCancel(record: TaskRecord): Promise<void> {
+  await cancelWithoutRunner(record);
+  await endCancelRequest(record.id);
+}
+
+/** Completes the cancel asked for the task `id`, if one is; the caller holds the task lock and no other runner lives. */
+export async function completeRequestedCancel(id: string): Promise<void> {
+  if (isCancelRequested(id)) await recordCancel(await readTask(id));
+}
+
+/** Completes the cancels asked for the tasks `ids`; a failed one is told to `log`, and its request stands for the next call. */
+export async function completeRequestedCancels(ids: readonly string[], log: (text: string) => void): Promise<void> {
+  const requested = await tasksWithIds(ids.filter(isCancelRequested));
+  for (const [id, record] of requested) {
+    // A retry may have ended the request while an earlier task was stopped: its runner must not be.
+    if (!isCancelRequested(id)) continue;
+    try {
+      // Asked again under the lock, for the same reason.
+      await withoutRunner(record, () => completeRequestedCancel(id));
+    } catch (error) {
+      log(`completing the cancel of task ${short(id)}: ${errorText(error)}`);
+    }
+  }
 }
 
 /**
@@ -190,9 +246,15 @@ export async function pokeWaveOf(record: TaskRecord, env?: RunnerEnv): Promise<v
   if (record.wave) await pokeWave(record.wave, env).catch(() => undefined);
 }
 
+/** Whether the task belongs to a wave neither merged nor cancelled; false when its wave cannot be read. */
+async function isInOpenWave(record: TaskRecord): Promise<boolean> {
+  const wave = await taskWave(record).catch(() => null);
+  return wave !== null && wave !== "removed" && !wave.isFinal;
+}
+
 /**
  * `tasks.retry` but the poke of its wave: the checks (blocked, cancelled or interrupted, continuable),
- * `/factory retry` to its session and the wait until its runner started. Throws the refusal, or that the runner did not
+ * the end of an earlier cancel's request, `/factory retry` to its session and the wait until its runner started. Throws the refusal, or that the runner did not
  * start, as a `FactoryError`. `waves.retry` retries its interrupted tasks through it and pokes the wave once.
  */
 export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv, isWaveResuming = false): Promise<void> {
@@ -200,6 +262,7 @@ export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv, isWa
   // never started: it gets its start command again.
   const statesBefore = await withTaskLock(record, (view) => requireAction(record, view, "tasks.retry", isWaveResuming), async (view) => {
     const { count } = await readFactoryStates(record.sessionDir, record.sessionId);
+    await endCancelRequest(record.id);
     await sendToRestingTask(record, view.state === null ? await taskStart(record) : "/factory retry", env);
     return count;
   });
