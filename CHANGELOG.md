@@ -2,6 +2,13 @@
 
 # 2026-12-27
 
+## feat(skills): analyze-factory finds where the agent factory wastes cost
+
+*Interactive session*
+
+- Agents can use the new skill `analyze-factory` to find where the agent factory spends tokens, money and time, e.g. for "why did the cost per merged task rise?"
+- It covers cost per role and model, context and cache, tool use, rework, orchestration, planning and waiting time, each with dated baselines and known traps
+
 ## feat(diff): choose the start of a diff and keep a queued /compact
 
 *Interactive session*
