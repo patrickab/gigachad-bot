@@ -216,31 +216,27 @@ export_zk_root() {
     export ZK_ROOT="${ZK_ROOT:-$HOME/zettelkasten}"
 }
 
-# Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN for the Pi engine, whose Pi children inherit them to reach
-# genai-host's completion gateway like genai-host's own children: the gateway-only token from genai-host's token file, created
-# there the way genai-host creates it when missing. As a unit (GIGACHAD_ENV_FILE set) the URL is production's always-on
-# genai-host, otherwise development's; GENAI_HOST_PORT overrides the port of either. The token never enters argv or a log; a
-# replaced one needs an engine restart.
+# Exports PI_GATEWAY_URL and PI_GATEWAY_TOKEN, with which the Pi engine's children reach genai-host's completion gateway,
+# creating the gateway token file when missing. The URL is production's when GIGACHAD_ENV_FILE is set (a unit), else
+# development's; GENAI_HOST_PORT overrides its port.
 export_pi_gateway_environment() {
-    local profile=development state_dir token_file host port token
+    local profile=development token_file draft host port token
     if [[ -n ${GIGACHAD_ENV_FILE+x} ]]; then
         profile=production
     fi
     host="$(address "$profile" genaiHost host)" || return
     port="${GENAI_HOST_PORT:-$(address "$profile" genaiHost port)}" || return
-    state_dir="$(state_dir)"
-    token_file="${PI_GATEWAY_TOKEN_FILE:-$state_dir/pi-gateway.token}"
-    if [[ ! -s "$token_file" ]]; then
-        mkdir -p "$state_dir"
-        # Exclusive and 0600 from the first byte, like genai-host's loadToken: whichever starts first creates it, the other reads it.
-        (umask 077 && set -o noclobber && printf '%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" >"$token_file") 2>/dev/null || true
+    token_file="${PI_GATEWAY_TOKEN_FILE:-$(state_dir)/pi-gateway.token}"
+    if [[ ! -e "$token_file" ]]; then
+        (umask 077 && mkdir -p "$(dirname -- "$token_file")") || return
+        # Linked into place once complete: no reader sees a partial file, and the first of two writers wins
+        draft="$(mktemp "$token_file.XXXXXX")" || return
+        if python3 -c 'import secrets; print(secrets.token_hex(32))' >"$draft"; then
+            ln "$draft" "$token_file" 2>/dev/null || true
+        fi
+        rm -f "$draft"
     fi
-    # genai-host may have created the file without writing it yet: give it a moment, like its loadToken
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-        [[ -s "$token_file" ]] && break
-        sleep 0.1
-    done
-    token="$(<"$token_file")"
+    token="$(<"$token_file")" || return
     if [[ -z $token ]]; then
         printf 'The gateway token file %s is empty: delete it to create a new token\n' "$token_file" >&2
         return 1

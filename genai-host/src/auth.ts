@@ -1,56 +1,55 @@
 /**
- * Bearer tokens and Origin check (M5): loopback is no boundary.
- *
- * Two tokens (C1): the full token opens every route, the gateway token only the completion gateway (`/v1/*`). Sandboxed
- * children and containers only ever get the gateway token.
+ * Access check of genai-host's HTTP routes, as loopback is no boundary: browser requests are refused, the full token
+ * opens every route and the gateway token, the only one for sandboxed processes, just `/v1/*`.
  */
-import { createHash, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
 
-/** An empty `XDG_STATE_HOME` counts as unset, as in `state_dir()` of `src/config.py`: both sides must find the same token files. */
+// `||`: an empty XDG_STATE_HOME counts as unset for the backend too, which reads the same token files
 export const stateDir = `${process.env.XDG_STATE_HOME || `${homedir()}/.local/state`}/gigachad-bot`;
 export const tokenPath = process.env.GENAI_HOST_TOKEN_FILE ?? `${stateDir}/genai-host.token`;
 export const gatewayTokenPath = process.env.PI_GATEWAY_TOKEN_FILE ?? `${stateDir}/pi-gateway.token`;
 
 export type Tokens = { full: string; gateway: string };
 
-/** How long a reader waits for a concurrent first start to fill the token file it created. */
-const TOKEN_WAIT_ATTEMPTS = 20;
-const TOKEN_WAIT_MS = 50;
-
-/**
- * Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts
- * agree on one token and no other user can read it in between.
- */
-export async function loadToken(path = tokenPath): Promise<string> {
+async function createTokenFile(path: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex");
+  // Linked into place once complete: no reader sees a partial file, and the first of two writers wins
+  const draftPath = `${path}.${randomUUID()}`;
   try {
-    await writeFile(path, `${token}\n`, { mode: 0o600, flag: "wx" });
-    return token;
+    await writeFile(draftPath, `${token}\n`, { mode: 0o600, flag: "wx" });
+    await link(draftPath, path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  } finally {
+    await rm(draftPath, { force: true });
   }
-  for (let attempt = 0; attempt < TOKEN_WAIT_ATTEMPTS; attempt++) {
-    const existing = (await readFile(path, "utf8")).trim();
-    if (existing) return existing;
-    await Bun.sleep(TOKEN_WAIT_MS);
-  }
-  throw new Error(`token file ${path} is empty, delete it to create a new token`);
+}
+
+/** The token in the file at `path`, which is created with a new one when missing. */
+export async function loadToken(path = tokenPath): Promise<string> {
+  const content = await readFile(path, "utf8").catch(async (error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+    await createTokenFile(path);
+    return readFile(path, "utf8");
+  });
+  const token = content.trim();
+  if (!token) throw new Error(`token file ${path} is empty, delete it to create a new token`);
+  return token;
 }
 
 function digest(value: string): Buffer {
   return createHash("sha256").update(value).digest();
 }
 
-/** True when `presented` is the bearer header for `token` (constant-time compare). */
-function bearerMatches(presented: Buffer, token: string): boolean {
-  return timingSafeEqual(presented, digest(`Bearer ${token}`));
+function bearerMatches(headerDigest: Buffer, token: string): boolean {
+  return timingSafeEqual(headerDigest, digest(`Bearer ${token}`));
 }
 
-/** Reject browser-originated requests and requests without a token valid for `pathname` (the gateway token: `/v1/*` only). */
+/** The refusal to answer `request` with, or undefined when it may pass. */
 export function authorize(request: Request, pathname: string, tokens: Tokens): Response | undefined {
   if (request.headers.get("origin")) return new Response("forbidden", { status: 403 });
   const presented = digest(request.headers.get("authorization") ?? "");
