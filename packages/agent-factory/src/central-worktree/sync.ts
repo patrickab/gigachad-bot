@@ -30,7 +30,7 @@ import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
-import { errorText, FactoryError, isBusy, outputTail } from "../base/util.ts";
+import { errorText, FactoryError, isBusy, outputTail, shellWord } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
 import { type Task } from "../task/state.ts";
 import type { CentralBranch, CentralSync, SyncConflict } from "./central.ts";
@@ -584,11 +584,6 @@ export async function syncMessage({ cwd, from, to, files, conflicts, isDiffInclu
   sections.push(`Commits on them:\n${await commitSubjects(runCommand, cwd, from, to, files)}`);
   sections.push(isDiffIncluded ? await cappedDiffs(cwd, from, to, files) : `Their diff:\ngit diff ${from} ${to} -- ${files.map(shellWord).join(" ")}`);
   return sections.join("\n\n");
-}
-
-/** `path` as one word of a shell command, quoted where the shell would read it otherwise. */
-function shellWord(path: string): string {
-  return /^[\w./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
 }
 
 function bulletList(lines: readonly string[]): string {

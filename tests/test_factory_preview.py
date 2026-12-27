@@ -838,6 +838,26 @@ def test_the_fed_factory_home_links_each_copied_wave_to_its_home_in_the_previews
     assert _files(tmp_path / "owner") == before
 
 
+@pytest.mark.skipif(shutil.which("bun") is None, reason="needs bun")
+def test_feeding_an_app_with_the_sample_plan_leaves_only_the_owners_plans(tmp_path, owner, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "factory"))
+    from preview_sample_plan import add_sample_plan
+
+    folders = preview_plans.FedFolders(tmp_path / "data", tmp_path / "data" / "memory_store")
+    sample_repository = folders.data_dir / "sample-repository"
+    git(tmp_path, "init", "-q", "-b", "main", str(sample_repository))
+    git(sample_repository, "commit", "-q", "--allow-empty", "-m", "base")
+    add_sample_plan(sample_repository, folders.data_dir, folders.stores)
+    assert (folders.stores / "sample-repository" / "brainstorm").exists()
+
+    preview_plans.write_fed_data(owner, folders)
+
+    assert [log.relative_to(folders.stores) for log in folders.stores.rglob("wave.jsonl")] == [WAVE_LOG]
+    assert not any(folders.stores.glob("sample-repository/*"))
+    assert [entry.name for entry in (folders.read_agent_dir / "factory" / "waves").iterdir()] == [WAVE_ID]
+    assert "owner's real plans" in _call_stand_in(folders, "waves.cancel", "{}").stderr
+
+
 def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_fed(tmp_path, owner, monkeypatch):
     commands = tmp_path / "commands"
     commands.mkdir()

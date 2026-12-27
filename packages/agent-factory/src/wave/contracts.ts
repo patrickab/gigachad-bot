@@ -66,11 +66,16 @@ export function decisionsFactText(entries: readonly KeyedDecision[]): string {
   return entries.map(({ key, decision, reason }) => `${DECISION_MARK}[${key}] ${indented(decision)}${REASON_MARK}${indented(reason)}`).join("\n");
 }
 
-/** The entries of a `decisions` fact; `key` null for one an earlier release wrote. */
+/**
+ * The entries of a `decisions` fact; `key` null for one an earlier release wrote. Such a decision may itself start
+ * with a bracket, so keys are read only where every entry of the fact has its own.
+ */
 function storedDecisions(text: string): (WaveDecision & { key: string | null })[] {
   const entries = `\n${text}`.split(`\n${DECISION_MARK}`).slice(1);
+  const keys = entries.flatMap((entry) => KEY_MARK.exec(entry)?.[1] ?? []);
+  const isKeyedFact = new Set(keys).size === entries.length;
   return entries.map((entry) => {
-    const keyMark = KEY_MARK.exec(entry);
+    const keyMark = isKeyedFact ? KEY_MARK.exec(entry) : null;
     const parts = entry.slice(keyMark?.[0].length ?? 0).split(REASON_MARK);
     const [decision = "", reason = ""] = parts.map((part) => part.replaceAll(FURTHER_LINE, "\n"));
     return { key: keyMark?.[1] ?? null, decision, reason };

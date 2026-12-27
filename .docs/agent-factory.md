@@ -278,6 +278,9 @@ Deeper behavior from here on.
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
+  - a made-up plan in a claimed app (`factory/preview_sample_plan.py`, `add_sample_plan`): a running, a blocked and a merged wave
+    of the sample repository, through the same folders and stand-in as the owner's plans; `factory/preview.sh plans` replaces it by them
+    - The board shows it at once; a thread's Factory panel once `brainstorm.open` ran for the thread, then under Global
   - the owner's plans in a preview (`src/lib/previews/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
@@ -303,6 +306,11 @@ Deeper behavior from here on.
       (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
+    - A claimed app of `main` holds a mounted git repository with one uncommitted change and a committed `factory.yaml`,
+      sample documents (Markdown, LaTeX, PDF, image, notebook), three agent chats and the sample factory plan below
+      - All of it comes from `factory/preview_seed.py` (an `on_claim` step), the files from `factory/preview_samples/`
+    - A claim and a refresh answer direct links to the app's sample content: an `on_claim` step writes them to
+      `{data_dir}/links.json` as `[{name, path}]`, each path appended to the app's URL
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes. While
       CPU (load above the machine's cores) or memory is scarce, they end after 5 minutes. Next to an app in use, another starts only while memory and CPU allow. The memory limits
       are the machine file's `app...Mb` entries
@@ -469,7 +477,7 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | a wave is blocked, interrupted, or has tasks that can never start | why |
 | a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
-| a wave merged | the commit range and what the review left open |
+| a wave merged | the orchestrator's summary for the user (whole without a click, never folded, starts no turn), the commit range and what the review left open |
 | a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
 | a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
 
