@@ -63,7 +63,7 @@ const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} th
  * One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
  *
  * - The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
- * - The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff follows its
+ * - The timeline is read on at each news of the task's session; the diff follows its
  *   growth while the Changes or Handoff pane is shown or review comments are pending
  * - The session is read only while the Session pane is shown
  * - A command or message answers the task as the core has it then, the list is read again after it
@@ -77,14 +77,16 @@ export function TaskView({ repo, taskId, onBack }: {
   const { error: tasksError, refresh } = useFactoryTasks(repo)
   const task = useFactoryTask(taskId)
   useTabWorkingDirectory(task?.repo)
-  const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
+  const sessionId = task?.sessionId ?? ""
+  const isRunning = task?.running ?? false
+  const timeline = useTaskTimeline(taskId, sessionId, isRunning)
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
-  const handoff = task?.running ? null : lastMessage
+  const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
   const showsSession = pane === "session"
-  const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false, showsSession)
+  const session = useTaskSession(sessionId, isRunning, showsSession)
   // A failed read is repeated only while the session shows: elsewhere its error would stay
   const sessionError = showsSession ? session.error : ""
   const showsDiff = pane === "changes" || pane === "handoff"

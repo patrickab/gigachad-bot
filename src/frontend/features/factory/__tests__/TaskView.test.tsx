@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { FactoryPreview, FactoryTask, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
+import { NOTICE_REST_MS } from "@/lib/client"
+import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
+import { sendNotice, stubNoticeSocket } from "./factoryNotices"
 import { factoryTask } from "./factoryTask"
 
 const core = vi.hoisted(() => ({
@@ -66,7 +69,6 @@ vi.mock("@/features/pi/ThreadAsk", () => ({
 }))
 
 import { TaskView } from "@/features/factory/TaskView"
-import { TIMELINE_POLL_MS } from "@/features/factory/useTaskTimeline"
 import { shownState } from "@/features/factory/states"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
@@ -107,9 +109,16 @@ function renderView() {
   return result
 }
 
+/** News of the task's session, once the reads before it have rested; needs a faked `Date`. */
+function notifySession() {
+  vi.advanceTimersByTime(NOTICE_REST_MS)
+  act(() => sendNotice([`session:${store.task!.sessionId}`]))
+}
+
 const buttons = () => screen.queryAllByRole("button").map((button) => button.textContent).filter((label) => ["Retry", "Cancel"].includes(label ?? ""))
 
 beforeEach(() => {
+  stubNoticeSocket()
   store.task = undefined
   store.listedRepos = []
   store.refresh.mockClear()
@@ -242,7 +251,8 @@ describe("TaskView", () => {
     expect(screen.getByTestId("agent-panel").dataset.canMessage).toBe("false")
   })
 
-  it("reads the timeline on from its cursor when the task moves, and the diff again when the timeline grew", async () => {
+  it("reads the timeline on from its cursor on news of the session, and the diff again when the timeline grew", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
     store.task = task("blocked")
     core.timeline.mockResolvedValueOnce({ entries: [ROUND], next: 100 })
     core.diff.mockResolvedValue(DIFF("a.ts"))
@@ -252,23 +262,21 @@ describe("TaskView", () => {
     expect(core.timeline).toHaveBeenCalledTimes(1)
     const diffReads = core.diff.mock.calls.length
 
-    // The list answered the same task again: nothing is read
-    store.task = { ...store.task! }
+    // The list answered the task moved: its session's own notice reads the timeline, not the row
+    store.task = { ...store.task!, usage: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0, cost: 0.1 } }
     rendered.rerender(view())
     expect(core.timeline).toHaveBeenCalledTimes(1)
 
-    // The task's usage moved without a new entry: the timeline is read, the diff stays
+    // News without a new entry: the timeline is read, the diff stays
     core.timeline.mockResolvedValueOnce({ entries: [], next: 100 })
-    store.task = { ...store.task, usage: { input: 1, output: 2, cacheRead: 0, cacheWrite: 0, cost: 0.1 } }
-    rendered.rerender(view())
+    notifySession()
     await waitFor(() => expect(core.timeline).toHaveBeenLastCalledWith("t1", 100))
     expect(core.diff).toHaveBeenCalledTimes(diffReads)
 
     // A gate ran: the timeline grows and the diff follows
     core.timeline.mockResolvedValueOnce({ entries: [GATE], next: 200 })
     core.diff.mockResolvedValue(DIFF("a.ts") + DIFF("b.ts"))
-    store.task = { ...store.task, state: "blocked", at: "2025-01-01T00:09:00Z" }
-    rendered.rerender(view())
+    notifySession()
     await waitFor(() => expect(screen.getByTestId("agent-panel").textContent).toBe("2 entries"))
     await waitFor(() => expect(screen.getByLabelText("Diff for b.ts")).toBeTruthy())
     expect(core.diff).toHaveBeenCalledTimes(diffReads + 1)
@@ -405,30 +413,31 @@ describe("TaskView review", () => {
   })
 
   it("reads the diff only while Changes is open or comments are pending, and sends a comment after it was left", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
     store.task = task("blocked")
-    const shown = render(view())
-    const growTimeline = async (at: string, entryCount: number) => {
+    render(view())
+    await act(async () => {})
+    const growTimeline = async (entryCount: number) => {
       core.timeline.mockResolvedValueOnce({ entries: [GATE], next: entryCount })
-      store.task = { ...store.task!, at }
-      shown.rerender(view())
+      notifySession()
       await waitFor(() => expect(screen.getByTestId("agent-panel").textContent).toBe(`${entryCount} entries`))
     }
     const openPane = (name: string) => fireEvent.click(screen.getByRole("tab", { name }))
 
-    await growTimeline("2025-01-01T00:02:00Z", 1)
+    await growTimeline(1)
     expect(core.diff).not.toHaveBeenCalled()
 
     openPane("Changes")
     await comment("new", "Still here")
     expect(core.diff).toHaveBeenCalledTimes(1)
-    await growTimeline("2025-01-01T00:03:00Z", 2)
+    await growTimeline(2)
     await waitFor(() => expect(core.diff).toHaveBeenCalledTimes(2))
 
     openPane("Session")
     openPane("Changes")
     openPane("Session")
     expect(core.diff).toHaveBeenCalledTimes(2)
-    await growTimeline("2025-01-01T00:04:00Z", 3)
+    await growTimeline(3)
     await waitFor(() => expect(core.diff).toHaveBeenCalledTimes(3))
 
     fireEvent.click(sendReview()!)
@@ -464,14 +473,14 @@ describe("TaskView review", () => {
 })
 
 describe("TaskView panes", () => {
-  it("polls a running task's session only while its pane is shown and reads it when the pane opens", async () => {
+  it("reads a running task's session only while its pane is shown and reads it when the pane opens", async () => {
     vi.useFakeTimers()
     store.task = task("running", { sessionId: "s1" })
     renderView()
     await act(async () => {})
     api.fetchLegacySessionItems.mockClear()
 
-    await act(async () => { await vi.advanceTimersByTimeAsync(3 * TIMELINE_POLL_MS) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(2 * RUNNING_FALLBACK_MS) })
     expect(api.fetchLegacySessionItems).not.toHaveBeenCalled()
 
     await act(async () => { fireEvent.click(screen.getByRole("tab", { name: "Session" })) })
