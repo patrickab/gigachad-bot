@@ -1,17 +1,4 @@
-/**
- * The search palette (region `#palette`): an overlay that ranks the shown repository's nodes as the user types and
- * selects the chosen one.
- *
- * - Opens on Ctrl+K (also from a text field) or the app's `search` event, only while a repository is shown; closes on
- *   Esc, a click outside the card, a choice or a repository change. Choosing is `app.select(id, "search")`
- * - While open it owns Esc and calls `preventDefault`, so client.ts does not also clear the selection; it never handles
- *   Ctrl with =, +, - or 0
- * - The search index (contract explorer-api) is loaded at the first opening per repository and again at the first
- *   opening after a `graph` event (at once when open). Until it arrives, or when it failed, the graph's paths and
- *   summaries are ranked and the status line says so. `loadGeneration` drops an answer for a left graph
- * - Ranking and row HTML live in palette-lib.ts; every string reaches the DOM escaped there
- * - While closed the region is hidden and inert
- */
+/** The search palette: an overlay on Ctrl+K that ranks the shown repository's nodes as the user types and selects the chosen one. */
 import type { MapGraph, SearchEntry, SearchIndex } from "../types.ts";
 import type { ExplorerApp, ExplorerEvent } from "./app.ts";
 import { fetchDocument, staticDocument } from "./data.ts";
@@ -35,13 +22,13 @@ let isOpen = false;
 let focusBeforeOpening: Element | null = null;
 let results: SearchResult[] = [];
 let activeIndex = 0;
-/** The search index of the current graph; null until its load starts. */
+/** Of the current graph; null until its load starts. */
 let indexLoad: IndexLoad | null = null;
-/** Bumped on every graph or repository change; an index load of an older generation is dropped. */
+/** Bumped on every graph or repository change, so that a late index of an older graph is dropped. */
 let loadGeneration = 0;
-/** The graph's paths and summaries, ranked until the index arrived; built when first needed. */
+/** Ranked until the search index has arrived, or when it failed. */
 let graphEntries: PreparedEntry[] | null = null;
-/** The last pointer position over the list: a row is activated by moving the pointer, not by scrolling under it. */
+/** Tells a moved pointer from rows scrolling under a resting one, which must not activate them. */
 let lastPointerPosition = "";
 
 export function mountPalette(paletteRegion: HTMLElement, explorerApp: ExplorerApp): void {
@@ -101,8 +88,6 @@ function handleEvent(event: ExplorerEvent): void {
   }
 }
 
-// --- Keys ------------------------------------------------------------------------------
-
 function handleGlobalKey(event: KeyboardEvent): void {
   const isOpenShortcut = event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "k";
   if (isOpenShortcut && app.state.repository !== null) {
@@ -111,6 +96,7 @@ function handleGlobalKey(event: KeyboardEvent): void {
     return;
   }
   if (isOpen && event.key === "Escape") {
+    // Else Esc would also clear the selection
     event.preventDefault();
     setOpen(false);
   }
@@ -128,8 +114,6 @@ function handleInputKey(event: KeyboardEvent): void {
     if (results.length > 0) choose(activeIndex);
   }
 }
-
-// --- Open, close, choose --------------------------------------------------------------------
 
 function open(): void {
   if (app.state.repository === null) return;
@@ -160,15 +144,13 @@ function choose(rowIndex: number): void {
   app.select(result.id, "search");
 }
 
-// --- Index ------------------------------------------------------------------------------------
-
 function forgetIndex(): void {
   loadGeneration += 1;
   indexLoad = null;
   graphEntries = null;
 }
 
-/** Start loading the current repository's search index unless it is loaded or loading. */
+/** Does nothing when the index is loaded or loading. */
 function loadIndex(): void {
   const repository = app.state.repository;
   if (indexLoad !== null || repository === null) return;
@@ -193,7 +175,6 @@ function finishIndexLoad(generation: number, load: IndexLoad): void {
   if (isOpen) showResults();
 }
 
-/** The index's entries once loaded, else the graph's paths and summaries. */
 function searchedEntries(): PreparedEntry[] {
   if (indexLoad?.status === "loaded") return indexLoad.entries;
   graphEntries ??= prepareSearch(graphSearchEntries(app.state.graph));
@@ -203,8 +184,6 @@ function searchedEntries(): PreparedEntry[] {
 function graphSearchEntries(graph: MapGraph | null): SearchEntry[] {
   return (graph?.nodes ?? []).map((node) => ({ id: node.id, summary: node.summary, text: "" }));
 }
-
-// --- Rendering ------------------------------------------------------------------------------------
 
 function showResults(): void {
   const query = input.value;
@@ -227,7 +206,6 @@ function showResults(): void {
   setActive(0, false);
 }
 
-/** The index's state below the list: loading, failed with its message, or nothing once loaded. */
 function showStatus(): void {
   const isFailed = indexLoad?.status === "failed";
   statusLine.classList.toggle("failed", isFailed);

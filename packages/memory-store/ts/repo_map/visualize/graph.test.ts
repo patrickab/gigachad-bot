@@ -1,7 +1,3 @@
-/**
- * Tests of the viewer's document builder: ids, states, summaries, edges, sort order, the read of a real repository and
- * the read by name; the search index of a snapshot and the node id to view request rule.
- */
 import { afterEach, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { readMapViews, readRepository, resolveStore, type FileInterface, type FileNote, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
@@ -20,7 +16,6 @@ function overview(text: string, stale: Overview["stale"] = []): Overview {
   return { text, parts, version: "v1", author: { role: "coder", id: "c-1" }, time: "2024-01-01T00:00:00.000Z", stale };
 }
 
-/** Files at the root, in a folder and in a nested folder; directories without, with a current and with a stale overview. */
 const snapshot: RepositorySnapshot = {
   files: [
     { ...fileView("README.md"), summary: "Readme.", status: { state: "current" } },

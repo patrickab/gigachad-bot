@@ -1,4 +1,3 @@
-/** Tests of the canvas's pure logic: signature, parents, sizes, layout, folding, aggregated edges, import neighbourhoods and label selection. */
 import { expect, test } from "bun:test";
 import type { MapEdge, MapGraph, MapNode } from "../types.ts";
 import {
@@ -57,9 +56,6 @@ test("nodeRadius grows with a file's size and a directory's file count, within b
   expect(nodeRadius(directoryNode("src"), 1_000_000)).toBe(16);
 });
 
-// --- Layout, folding and aggregated edges -------------------------------------------------------
-
-/** A tree with nested directories, files of several sizes and imports across and within directories. */
 function treeGraph(): MapGraph {
   const directories = ["", "src", "src/lib", "src/ui", "docs"].map((path) => directoryNode(path));
   const filePaths = ["README.md", "src/main.ts", "src/lib/a.ts", "src/lib/b.ts", "src/lib/c.ts", "src/ui/view.ts", "src/ui/panel.ts", "docs/guide.md"];
@@ -154,9 +150,7 @@ test("aggregated edges count the imports between representatives and hold no sel
   expect(total).toBe(crossingImports.length);
 });
 
-// --- Import neighbourhood ------------------------------------------------------------------------------
-
-/** The neighbourhood of `originId` as "id: direction hops", by id; the origin's own nodes are left out. */
+/** As "id: direction hops", by id; the origin's own nodes are left out. */
 function reachedById(layout: CanvasLayout, originId: string, maxHops: number, edges: readonly IndexEdge[] = layout.imports): Record<string, string> {
   const adjacency = importAdjacency(layout.nodes.length, edges);
   const { reached } = neighbourhood(layout, adjacency, layout.indexById.get(originId)!, maxHops);
@@ -192,8 +186,6 @@ test("neighbourhood edges lead from the origin along shortest paths, nearest fir
   expect(described.slice(0, 2).sort()).toEqual(["src/main.ts → src/lib/a.ts imports 1", "src/main.ts → src/ui/view.ts imports 1"]);
   expect(described.slice(2).sort()).toEqual(["src/lib/a.ts → src/lib/b.ts imports 2", "src/ui/view.ts → src/lib/b.ts imports 2"]);
 });
-
-// --- Labels -------------------------------------------------------------------------------------------
 
 function box(key: string, left: number, top: number, priority: number, width = 40, height = 12): LabelBox {
   return { key, left, top, width, height, priority };

@@ -1,17 +1,4 @@
-/**
- * The page's frame around the regions: the top bar's buttons, the left sidebar's collapse and the right page panel's
- * close, reopen and drag resize.
- *
- * - Layout preferences persist in localStorage: the sidebar's collapsed state, the page panel's width in px and whether
- *   it is closed. The canvas takes the remaining space and follows its region's size by itself
- * - The page panel opens again on every selection of a node (app `selection` event), never on a repository change,
- *   so a closed panel stays closed across a reload
- * - The splitter captures the pointer while dragging and `#main.dragging` turns the canvas's pointer events off, so
- *   the canvas never sees a move or the release of a drag
- * - Back and forward only step the browser's session history; the app follows it (popstate/hashchange)
- * - Region ids come from page.ts (`#sidebar`, `#canvas`, `#wiki`); the shell sizes them and never builds their content.
- *   No key is handled here (contract explorer-page-embedding)
- */
+/** The page's frame: the top bar's buttons and the two side panels, which close, resize and keep their layout across visits. */
 import type { ExplorerApp } from "./app.ts";
 import { $ } from "./dom.ts";
 
@@ -46,7 +33,6 @@ function initSidebarCollapse(): void {
   toggleButton.addEventListener("click", () => setCollapsed(!mainElement.classList.contains("sidebar-collapsed")));
 }
 
-/** The page panel closes, reopens and resizes by dragging its left edge; all of it persists. */
 function initWikiPanel(app: ExplorerApp): void {
   const mainElement = $("#main");
   const frame = $("#wiki-frame");
@@ -74,6 +60,7 @@ function initWikiPanel(app: ExplorerApp): void {
   $("#close-wiki").addEventListener("click", () => setClosed(true));
   splitter.addEventListener("dblclick", () => setClosed(true));
   app.subscribe((event) => {
+    // Not on a repository change, so that a closed panel stays closed across a reload
     if (event.kind === "selection" && app.state.selectedId !== null) setClosed(false);
   });
 

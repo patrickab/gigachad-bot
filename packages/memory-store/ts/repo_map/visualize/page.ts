@@ -1,22 +1,9 @@
 /**
- * The viewer's HTML: one template for the served page and the static copy, plus the content security policy both carry.
- *
- * - The two pages differ in one thing: the static copy's page loads `./graph.js` (which sets `window.REPO_MAP_STATIC`)
- *   before the client
- * - Every `.js` file of vendor/ is loaded (in the order given, assets.ts passes file-name order) before the client, so
- *   vendoring or removing a library changes no template
- * - Both views live in this one page: `body[data-view]` (set by client.ts) shows the start list `#start` or the graph
- *   view `#main`; elements of class `graph-only` show in the graph view only
- * - The regions `#sidebar`, `#canvas`, `#wiki` and `#palette` are empty here: each panel module of client/ builds its
- *   own content (contract explorer-client); the shell may move and restyle them, never rename them
- * - Layout (client/shell.ts): `#main` is a row of the sidebar card, the canvas and the wiki frame; the frame holds the
- *   `#splitter` drag handle, the close button and `#wiki`, so `#wiki` itself stays the panel's alone
- * - Every URL is relative to the page and names a file of the fixed layout the server and the static copy share
- * - Only classic scripts: a browser refuses module scripts from file://
- * - The policy names no remote origin; `file:` stands beside 'self' because Firefox may not match 'self' for a file:// page
- * - Adapted from OpenWiki's src/visualize/page.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
+ * The viewer's HTML page, for the served viewer and the static copy, with the content security policy both carry.
+ * Adapted from OpenWiki's src/visualize/page.ts (MIT; licence text in vendor/LICENSE.openwiki.txt).
  */
 
+// `file:` stands beside 'self' because Firefox may not match 'self' for a file:// page
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self' file:",
@@ -28,11 +15,11 @@ export const CONTENT_SECURITY_POLICY = [
   "form-action 'none'",
 ].join("; ");
 
+// Relative URLs, so the page works from disk and behind a path prefix
 const VENDOR_DIRECTORY_URL = "./vendor/";
 const STATIC_GRAPH_SCRIPT = "./graph.js";
 const CLIENT_SCRIPT = "./client.js";
 
-/** Inline SVG icons: stroked with currentColor, so they follow the theme; inline markup needs no CSP source. */
 const svg = (body: string): string =>
   `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
@@ -47,11 +34,12 @@ const ICONS = {
   mark: svg(`<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="9" cy="18" r="2.2"/><path d="M8 7l8 1M7 8l1.5 8M16.5 9.8L10.6 16.6"/>`),
 };
 
+/** A classic script: a browser refuses module scripts from file://. */
 function scriptTag(url: string): string {
   return `<script src="${url}"></script>`;
 }
 
-/** The page; `vendorScriptNames` are the file names of vendor/'s scripts, loaded in that order. */
+/** The page; it loads the scripts `vendorScriptNames` of vendor/ in the given order, before the client. */
 export function renderPage(vendorScriptNames: readonly string[], isStaticCopy: boolean): string {
   const vendorScriptUrls = vendorScriptNames.map((name) => VENDOR_DIRECTORY_URL + name);
   const scriptUrls = [...vendorScriptUrls, ...(isStaticCopy ? [STATIC_GRAPH_SCRIPT] : []), CLIENT_SCRIPT];
@@ -77,6 +65,7 @@ export function renderPage(vendorScriptNames: readonly string[], isStaticCopy: b
     <div class="title">repo-map<small id="repository-name"></small></div>
   </div>
   <div class="spacer"></div>
+  <div class="parse-errors-pill graph-only" id="parse-errors" hidden></div>
   <div class="live-pill graph-only" id="live"><span class="live-dot"></span><span id="live-text"></span></div>
   <button class="icon-btn graph-only" id="toggle-wiki" type="button" aria-controls="wiki-frame">${ICONS.rightPanel}</button>
   <button class="icon-btn" id="theme" type="button" title="Toggle theme" aria-label="Toggle theme">${ICONS.theme}</button>
@@ -92,6 +81,7 @@ export function renderPage(vendorScriptNames: readonly string[], isStaticCopy: b
   </aside>
 </div>
 <div class="palette" id="palette" hidden></div>
+<div class="load-error graph-only" id="load-error" hidden></div>
 <div class="toast" id="toast">Map updated</div>
 ${scriptUrls.map(scriptTag).join("\n")}
 </body>
