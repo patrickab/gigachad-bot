@@ -7,7 +7,6 @@
 ## Testing
 
 - `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi|c4]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
-- Before you call work done: `factory/gates.sh --changed --fix lint types` (repairs what ruff and eslint can, in the changed files), then only the tests of what you changed. Leave `factory/gates.sh --affected` to the merge, which runs it by itself; the full run comes after it (`.docs/agent-factory.md`, "Checks").
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
 - A change of what `packages/agent-factory` publishes (answer types, sample answers, actions) needs `scripts/sync-factory-answers.sh`: the `openapi` step fails while a copy in `src/frontend/lib/factory-answers/` lags behind.
 - Python tests lie in `tests/` and in `src/lib/<name>/tests/` (where which: "Packages").
