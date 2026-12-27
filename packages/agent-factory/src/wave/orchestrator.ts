@@ -84,6 +84,7 @@ import { addUsage, errorText, FactoryError, ifMissing, short } from "../base/uti
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { isMapUpdateScout } from "./wave-map-update.ts";
 import { handedOverMessageIds } from "./older-messages.ts";
 import { toldMessageIds, untoldAnswerCount } from "./wave-questions.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
@@ -193,9 +194,9 @@ async function scoutStarter(scout: PlanScout): Promise<string> {
   return `wave ${tag}`;
 }
 
-/** The scouts' section: every scout of the plan's store with its state, starter, concern, questions, writes and report. */
+/** The scouts' section: every scout of the plan's store but the waves' map updates, with its state, starter, concern, questions, writes and report. */
 export async function scoutsSection(store: string): Promise<string[]> {
-  const scouts = await planScouts(store);
+  const scouts = (await planScouts(store)).filter((scout) => !isMapUpdateScout(scout));
   const usage = `Read the report of a finished scout that covers your concern; for a running one call scout with exactly its concern and you get its report.`;
   const entries = await Promise.all(
     scouts.map(async (scout) => {
