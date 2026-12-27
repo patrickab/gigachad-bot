@@ -23,6 +23,8 @@ Facts:
 - Agents, commands and optional objects in the samples carry known figures on purpose: a path sampled only as null is committed as null, and a value there later counts as retyped
 - Only the first wave of the insights sample has wake-ups, machine facts and kept task times; the second shows how a wave kept before them reads, with one launch by an earlier release so that the sample's comparison has a wave on both sides
 - The tree sample leaves workspace rows out on purpose, since the shape of the `now` rows is taken from wave rows
+- A wave that stands still is in the wave list's `waves` alone, not in its tree or plan
+- The insights sample's standstill figure is written in by hand, since neither of its waves stood still and its key paths would be missing from the shape
 - A single workspace answer carries no version field; its version is taken from the version table
 - The slim and the details sample come from the brainstorm sample with its building plan marked done: the whole sample itself has no ended plan
 - That launch lies before the sample's machine window on purpose: its unmeasured usage would commit machine figures as null
