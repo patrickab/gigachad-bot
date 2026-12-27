@@ -46,21 +46,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DesktopMode`](#interface-DesktopMode) | type | ×1 | ×1 |  | `src/desktop/src/mode.rs:36-40` |
-| [`DesktopSettings`](#interface-DesktopSettings) | class | ×1 | ×2 | The stored settings, also the shape of the page global. | `src/desktop/src/mode.rs:45-48` |
+| [`DesktopMode`](#interface-DesktopMode) | type | ×1 | ×1 |  | `src/desktop/src/mode.rs:29-33` |
+| [`DesktopSettings`](#interface-DesktopSettings) | class | ×1 | ×2 | The stored settings, also the shape of the page global. | `src/desktop/src/mode.rs:38-41` |
 | [`MAIN_WINDOW_LABEL`](#interface-MAIN_WINDOW_LABEL) | constant | ×1 | ×1 |  | `src/desktop/src/mode.rs:24` |
-| [`main_window_builder`](#interface-main_window_builder) | function | ×1 | ×1 | The main window from tauri.conf.json, with the page global and, if given, another first page. | `src/desktop/src/mode.rs:158-180` |
-| [`open_main_window`](#interface-open_main_window) | function | ×1 | ×1 | Open the main window in the stored mode. | `src/desktop/src/mode.rs:75-84` |
-| [`read_settings`](#interface-read_settings) | function | ×1 | ×1 |  | `src/desktop/src/mode.rs:126-130` |
-| [`settings_path`](#interface-settings_path) | function | ×1 | ×1 |  | `src/desktop/src/mode.rs:122-124` |
-| [`write_settings`](#interface-write_settings) | function | ×1 | ×1 |  | `src/desktop/src/mode.rs:148-155` |
-| [`desktop_settings_set`](#interface-desktop_settings_set) | function | ×0 | ×0 | Store the changed settings and restart the app in the resulting mode; a refused change stores nothing. | `src/desktop/src/mode.rs:52-61` |
-| [`normalize_server_origin`](#interface-normalize_server_origin) | function | ×0 | ×0 | Normalize an http(s) address to its origin (scheme, host, port); anything else is refused with a message. | `src/desktop/src/mode.rs:87-96` |
-| [`restart`](#interface-restart) | function | ×0 | ×0 | Start the app again, so that it reads the stored settings. | `src/desktop/src/mode.rs:64-72` |
+| [`main_window_builder`](#interface-main_window_builder) | function | ×1 | ×1 | The main window from tauri.conf.json, with the page global and, if given, another first page. | `src/desktop/src/mode.rs:151-172` |
+| [`open_main_window`](#interface-open_main_window) | function | ×1 | ×1 | Open the main window in the stored mode. | `src/desktop/src/mode.rs:68-77` |
+| [`read_settings`](#interface-read_settings) | function | ×1 | ×1 |  | `src/desktop/src/mode.rs:119-123` |
+| [`settings_path`](#interface-settings_path) | function | ×1 | ×1 |  | `src/desktop/src/mode.rs:115-117` |
+| [`write_settings`](#interface-write_settings) | function | ×1 | ×1 |  | `src/desktop/src/mode.rs:141-148` |
+| [`desktop_settings_set`](#interface-desktop_settings_set) | function | ×0 | ×0 | Store the changed settings and restart the app in the resulting mode; a refused change stores nothing. | `src/desktop/src/mode.rs:45-54` |
+| [`normalize_server_origin`](#interface-normalize_server_origin) | function | ×0 | ×0 | Normalize an http(s) address to its origin (scheme, host, port); anything else is refused with a message. | `src/desktop/src/mode.rs:80-89` |
+| [`restart`](#interface-restart) | function | ×0 | ×0 | Start the app again, so that it reads the stored settings. | `src/desktop/src/mode.rs:57-65` |
 
 <a id="interface-DesktopMode"></a>
 
-**`DesktopMode`** · `src/desktop/src/mode.rs:36-40` · type · ×1 files · ×1 uses
+**`DesktopMode`** · `src/desktop/src/mode.rs:29-33` · type · ×1 files · ×1 uses
 
 ```rust
 pub enum DesktopMode
@@ -68,7 +68,7 @@ pub enum DesktopMode
 
 <a id="interface-DesktopSettings"></a>
 
-**`DesktopSettings`** · `src/desktop/src/mode.rs:45-48` · class · ×1 files · ×2 uses
+**`DesktopSettings`** · `src/desktop/src/mode.rs:38-41` · class · ×1 files · ×2 uses
 
 ```rust
 pub struct DesktopSettings
@@ -86,7 +86,7 @@ pub(crate) const MAIN_WINDOW_LABEL: &str
 
 <a id="interface-main_window_builder"></a>
 
-**`main_window_builder`** · `src/desktop/src/mode.rs:158-180` · function · ×1 files · ×1 uses
+**`main_window_builder`** · `src/desktop/src/mode.rs:151-172` · function · ×1 files · ×1 uses
 
 ```rust
 pub(crate) fn main_window_builder<'a>(
@@ -100,7 +100,7 @@ The main window from tauri.conf.json, with the page global and, if given, anothe
 
 <a id="interface-open_main_window"></a>
 
-**`open_main_window`** · `src/desktop/src/mode.rs:75-84` · function · ×1 files · ×1 uses
+**`open_main_window`** · `src/desktop/src/mode.rs:68-77` · function · ×1 files · ×1 uses
 
 ```rust
 pub fn open_main_window(app: &AppHandle) -> tauri::Result<()>
@@ -110,7 +110,7 @@ Open the main window in the stored mode.
 
 <a id="interface-read_settings"></a>
 
-**`read_settings`** · `src/desktop/src/mode.rs:126-130` · function · ×1 files · ×1 uses
+**`read_settings`** · `src/desktop/src/mode.rs:119-123` · function · ×1 files · ×1 uses
 
 ```rust
 pub(crate) fn read_settings(path: &Path) -> DesktopSettings
@@ -118,7 +118,7 @@ pub(crate) fn read_settings(path: &Path) -> DesktopSettings
 
 <a id="interface-settings_path"></a>
 
-**`settings_path`** · `src/desktop/src/mode.rs:122-124` · function · ×1 files · ×1 uses
+**`settings_path`** · `src/desktop/src/mode.rs:115-117` · function · ×1 files · ×1 uses
 
 ```rust
 pub(crate) fn settings_path(app: &AppHandle) -> tauri::Result<PathBuf>
@@ -126,7 +126,7 @@ pub(crate) fn settings_path(app: &AppHandle) -> tauri::Result<PathBuf>
 
 <a id="interface-write_settings"></a>
 
-**`write_settings`** · `src/desktop/src/mode.rs:148-155` · function · ×1 files · ×1 uses
+**`write_settings`** · `src/desktop/src/mode.rs:141-148` · function · ×1 files · ×1 uses
 
 ```rust
 pub(crate) fn write_settings(path: &Path, settings: &DesktopSettings) -> Result<(), String>
@@ -134,7 +134,7 @@ pub(crate) fn write_settings(path: &Path, settings: &DesktopSettings) -> Result<
 
 <a id="interface-desktop_settings_set"></a>
 
-**`desktop_settings_set`** · `src/desktop/src/mode.rs:52-61` · function · ×0 files · ×0 uses
+**`desktop_settings_set`** · `src/desktop/src/mode.rs:45-54` · function · ×0 files · ×0 uses
 
 ```rust
 pub fn desktop_settings_set(
@@ -148,7 +148,7 @@ Store the changed settings and restart the app in the resulting mode; a refused 
 
 <a id="interface-normalize_server_origin"></a>
 
-**`normalize_server_origin`** · `src/desktop/src/mode.rs:87-96` · function · ×0 files · ×0 uses
+**`normalize_server_origin`** · `src/desktop/src/mode.rs:80-89` · function · ×0 files · ×0 uses
 
 ```rust
 pub fn normalize_server_origin(input: &str) -> Result<String, String>
@@ -158,7 +158,7 @@ Normalize an http(s) address to its origin (scheme, host, port); anything else i
 
 <a id="interface-restart"></a>
 
-**`restart`** · `src/desktop/src/mode.rs:64-72` · function · ×0 files · ×0 uses
+**`restart`** · `src/desktop/src/mode.rs:57-65` · function · ×0 files · ×0 uses
 
 ```rust
 pub fn restart(app: &AppHandle) -> Result<(), String>

@@ -2,6 +2,18 @@
 
 # 2026-12-27
 
+## revert(desktop): drop the forced sRGB color profile on Windows
+
+*Interactive session*
+
+- The Windows app no longer forces the sRGB color profile: it did not fix the colors that look different there
+
+<details><summary>What changed</summary>
+
+- WebView2 starts with its usual arguments again
+
+</details>
+
 ## feat(factory): a wave that stands still says so, and its idle time is measured
 
 *Brainstorm plan factory-halts*

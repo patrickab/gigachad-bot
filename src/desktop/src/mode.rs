@@ -23,13 +23,6 @@ use crate::dev_mode::open_dev_window;
 const SETTINGS_FILE_NAME: &str = "desktop-settings.json";
 pub(crate) const MAIN_WINDOW_LABEL: &str = "main";
 const ORIGIN_EXAMPLE: &str = "https://host.tailnet.ts.net";
-/// Arguments of the Windows webview, other systems ignore them.
-///
-/// - `force-color-profile`: without it WebView2 converts the page's colors to the monitor's profile, and version 154 tints
-///   them yellow on some monitors (MicrosoftEdge/WebView2Feedback#5734). The Linux webview converts nothing
-/// - The others are wry's defaults, which setting any argument replaces: compare them when wry is updated
-const WEBVIEW2_ARGUMENTS: &str = "--force-color-profile=srgb \
-    --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -171,7 +164,6 @@ pub(crate) fn main_window_builder<'a>(
     if let Some(url) = first_page {
         window_config.url = WebviewUrl::External(url);
     }
-    window_config.additional_browser_args = Some(WEBVIEW2_ARGUMENTS.to_string());
     let mut page_global = serde_json::to_value(settings).expect("settings serialize to JSON");
     page_global["os"] = std::env::consts::OS.into();
     let page_global_script = format!("window.__GIGACHAD_DESKTOP__ = Object.freeze({page_global});");
