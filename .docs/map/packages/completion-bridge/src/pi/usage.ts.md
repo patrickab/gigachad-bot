@@ -42,16 +42,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FetchJson`](#interface-FetchJson) | type | ×1 | ×1 |  | `packages/completion-bridge/src/pi/usage.ts:35` |
-| [`PostJson`](#interface-PostJson) | type | ×1 | ×1 |  | `packages/completion-bridge/src/pi/usage.ts:36` |
-| [`createUsage`](#interface-createUsage) | function | ×1 | ×1 | The quota read with one cache; failures are cached too, so a 429ing endpoint is not hammered. | `packages/completion-bridge/src/pi/usage.ts:200-230` |
-| [`mapAnthropicResets`](#interface-mapAnthropicResets) | function | ×0 | ×0 | The grants of Anthropic's usage payload that can be redeemed now. | `packages/completion-bridge/src/pi/usage.ts:85-96` |
-| [`mapAnthropicUsage`](#interface-mapAnthropicUsage) | function | ×0 | ×0 | Map Anthropic's usage payload: `limits[]` session -> 5h, weekly -> 7d (model-scoped keeps its model label). | `packages/completion-bridge/src/pi/usage.ts:55-72` |
-| [`mapMistralUsage`](#interface-mapMistralUsage) | function | ×0 | ×0 | Map Mistral's budget payload: the Vibe Code budget's own windows keep their names (month, week, 5h; the top-level… | `packages/completion-bridge/src/pi/usage.ts:107-124` |
+| [`FetchJson`](#interface-FetchJson) | type | ×1 | ×1 |  | `packages/completion-bridge/src/pi/usage.ts:37` |
+| [`PostJson`](#interface-PostJson) | type | ×1 | ×1 |  | `packages/completion-bridge/src/pi/usage.ts:38` |
+| [`createUsage`](#interface-createUsage) | function | ×1 | ×1 | The quota read with one cache; failures are cached too, so a 429ing endpoint is not hammered. | `packages/completion-bridge/src/pi/usage.ts:202-240` |
+| [`mapAnthropicResets`](#interface-mapAnthropicResets) | function | ×0 | ×0 | The grants of Anthropic's usage payload that can be redeemed now. | `packages/completion-bridge/src/pi/usage.ts:87-98` |
+| [`mapAnthropicUsage`](#interface-mapAnthropicUsage) | function | ×0 | ×0 | Map Anthropic's usage payload: `limits[]` session -> 5h, weekly -> 7d (model-scoped keeps its model label). | `packages/completion-bridge/src/pi/usage.ts:57-74` |
+| [`mapMistralUsage`](#interface-mapMistralUsage) | function | ×0 | ×0 | Map Mistral's budget payload: the Vibe Code budget's own windows keep their names (month, week, 5h; the top-level… | `packages/completion-bridge/src/pi/usage.ts:109-126` |
 
 <a id="interface-FetchJson"></a>
 
-**`FetchJson`** · `packages/completion-bridge/src/pi/usage.ts:35` · type · ×1 files · ×1 uses
+**`FetchJson`** · `packages/completion-bridge/src/pi/usage.ts:37` · type · ×1 files · ×1 uses
 
 ```ts
 export type FetchJson
@@ -59,7 +59,7 @@ export type FetchJson
 
 <a id="interface-PostJson"></a>
 
-**`PostJson`** · `packages/completion-bridge/src/pi/usage.ts:36` · type · ×1 files · ×1 uses
+**`PostJson`** · `packages/completion-bridge/src/pi/usage.ts:38` · type · ×1 files · ×1 uses
 
 ```ts
 export type PostJson
@@ -67,7 +67,7 @@ export type PostJson
 
 <a id="interface-createUsage"></a>
 
-**`createUsage`** · `packages/completion-bridge/src/pi/usage.ts:200-230` · function · ×1 files · ×1 uses
+**`createUsage`** · `packages/completion-bridge/src/pi/usage.ts:202-240` · function · ×1 files · ×1 uses
 
 ```ts
 export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson = getJson, postJson: PostJson = postedJson)
@@ -77,7 +77,7 @@ The quota read with one cache; failures are cached too, so a 429ing endpoint is 
 
 <a id="interface-mapAnthropicResets"></a>
 
-**`mapAnthropicResets`** · `packages/completion-bridge/src/pi/usage.ts:85-96` · function · ×0 files · ×0 uses
+**`mapAnthropicResets`** · `packages/completion-bridge/src/pi/usage.ts:87-98` · function · ×0 files · ×0 uses
 
 ```ts
 export function mapAnthropicResets(payload: unknown, now = Date.now()): UsageReset[]
@@ -87,7 +87,7 @@ The grants of Anthropic's usage payload that can be redeemed now.
 
 <a id="interface-mapAnthropicUsage"></a>
 
-**`mapAnthropicUsage`** · `packages/completion-bridge/src/pi/usage.ts:55-72` · function · ×0 files · ×0 uses
+**`mapAnthropicUsage`** · `packages/completion-bridge/src/pi/usage.ts:57-74` · function · ×0 files · ×0 uses
 
 ```ts
 export function mapAnthropicUsage(payload: unknown): UsageLimit[]
@@ -97,7 +97,7 @@ Map Anthropic's usage payload: `limits[]` session -> 5h, weekly -> 7d (model-sco
 
 <a id="interface-mapMistralUsage"></a>
 
-**`mapMistralUsage`** · `packages/completion-bridge/src/pi/usage.ts:107-124` · function · ×0 files · ×0 uses
+**`mapMistralUsage`** · `packages/completion-bridge/src/pi/usage.ts:109-126` · function · ×0 files · ×0 uses
 
 ```ts
 export function mapMistralUsage(payload: unknown): UsageLimit[]

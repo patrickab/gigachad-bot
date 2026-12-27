@@ -47,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePolling`](#interface-usePolling) | function | ×15 | ×16 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
+| [`usePolling`](#interface-usePolling) | function | ×15 | ×17 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`usePageVisible`](#interface-usePageVisible) | function | ×8 | ×8 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×15 files · ×16 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×15 files · ×17 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void

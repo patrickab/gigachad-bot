@@ -127,7 +127,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0048_thread_spares.sql                Threads prepared ahead of use, so that a new one starts at once. Written only by `lib/threads/spare_threads.py` and…
 │       ├── 0049_thread_spare_start.sql           What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now.
 │       ├── 0050_scheduled_tasks_biweekly.sql     A weekly cron schedule that skips every other week (`lib/threads/scheduled_tasks.py`), which cron itself cannot say.
-│       └── 0051_workspace_reviews.sql            Every review of a workspace with what its agent made of the findings (contract workspace-reviews): the factory keeps…
+│       ├── 0051_workspace_reviews.sql            Every review of a workspace with what its agent made of the findings (contract workspace-reviews): the factory keeps…
+│       ├── 0052_claude_api_keys.sql              API keys of the owner's Claude accounts, whose credits pay once every subscription is used up, and what they paid for.…
+│       ├── 0053_claude_limit_finding.sql         ?
+│       └── 0054_claude_switching_host.sql        Whether this host may switch the Claude accounts, as its last look found: if not, a refused call asks the other hosts.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
@@ -596,10 +599,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── contract.ts                       Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
 │   │   │   ├── index.ts                          Main entry of completion-bridge: the engine-neutral contract and the router between the adapters.
 │   │   │   └── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
+│   │   │       ├── apiCreditsExtension.ts        Pi extension of gigachad's agents (chat threads and factory agents): a call refused for its limit goes on, on another…
 │   │   │       ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
 │   │   │       ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
 │   │   │       ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
 │   │   │       ├── pi-usage-meters.d.ts          Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters.
+│   │   │       ├── relief.ts                     What a call does whose allowance is used up: another Claude account, an API key's credits, or Mistral's API budget.
 │   │   │       ├── request.ts                    Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects.
 │   │   │       ├── response.ts                   Translates the answers of Pi's model library into OpenAI-style completions and stream chunks.
 │   │   │       ├── runtime.ts                    Loads Pi's model runtime for the adapter and reloads it when Pi's model files change on disk.
@@ -1809,6 +1814,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── BranchContext.tsx             Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
 │   │   │   │   ├── ChatBranchPreview.tsx         Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch.
 │   │   │   │   ├── ClaudeAccounts.tsx            The Claude subscriptions of the usage section: a list of which one Pi uses (and so is billed), switching to another,…
+│   │   │   │   ├── ClaudeApiKeyDialog.tsx        The API key of one Claude account: entering, replacing and removing it. The stored key itself never comes back.
 │   │   │   │   ├── FileMountPicker.tsx           Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
 │   │   │   │   ├── ProviderUsage.tsx             Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed.
@@ -2359,6 +2365,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── machine_sync/                         Keeps the user's machines in step (logins, settings, usage) and chooses a machine for a job.
 │       │   ├── __init__.py                       ?
 │       │   ├── claude_accounts.py                Switches, adds and removes the owner's Claude subscriptions, of which Pi uses one at a time.
+│       │   ├── claude_api_keys.py                API keys of the owner's Claude accounts: their credits pay for calls once every subscription is used up.
 │       │   ├── login_sync.py                     Pi's logins, the same on every host of the network: the newest login of a provider wins.
 │       │   ├── machines.py                       Knows the user's machines and reserves one of them for a heavy task.
 │       │   ├── pyproject.toml                    ?

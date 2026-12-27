@@ -136,13 +136,14 @@ export async function until(check: () => boolean | Promise<boolean>, timeoutMs =
   }
 }
 
-/** Stands in for genai-host's `GET /usage`: answers `answer`, or fails with it; other requests go through. The caller restores it. */
-export function playQuota(answer: object | Error) {
+/** Stands in for genai-host's `GET /usage`: answers `answer`, or fails with it, and `GET /usage/credit` with `isCreditAvailable`; other requests go through. The caller restores it. */
+export function playQuota(answer: object | Error, isCreditAvailable = false) {
   const tokenPath = join(mkdtempSync(join(tmpdir(), "quota-")), "genai-host.token");
   writeFileSync(tokenPath, "token");
   process.env.GENAI_HOST_TOKEN_FILE = tokenPath;
   const realFetch = globalThis.fetch;
   const play = async (...[input, init]: Parameters<typeof fetch>): Promise<Response> => {
+    if (String(input).includes("/usage/credit?")) return Response.json({ isAvailable: isCreditAvailable });
     if (!String(input).endsWith("/usage")) return realFetch(input, init);
     if (answer instanceof Error) throw answer;
     return Response.json(answer);

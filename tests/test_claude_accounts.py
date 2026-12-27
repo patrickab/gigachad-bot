@@ -1,4 +1,7 @@
-"""The Claude accounts over the real routes: switching swaps the logins, a failed switch changes nothing, the hosts agree."""
+"""The Claude accounts over the real routes: switching swaps the logins, a failed switch changes nothing, the hosts agree.
+
+API keys pay only when no account has room, and are never shown.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import json
 import math
 import random
+import threading
 from typing import TYPE_CHECKING
 
 import anyio
@@ -15,13 +19,17 @@ import pytest
 
 from backend.identity import HOST_CAPABILITY
 from backend.server import app
-from lib.machine_sync import claude_accounts, login_sync
+from lib.machine_sync import claude_accounts, claude_api_keys, login_sync
+from lib.machine_sync.claude_api_keys import credit_cycle, credits_of, held, key_to_spend, record_spend
+from lib.machine_sync.claude_api_keys import newer_than as keys_newer_than
+from lib.machine_sync.claude_api_keys import take_over as take_over_keys
 from lib.machine_sync.login_sync import holdings, newer_than, take_over
 from lib.model_access import genai_host, provider_usage
 from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from psycopg_pool import ConnectionPool
@@ -508,8 +516,11 @@ class Quota:
         self.ends: dict[str, datetime] = {}
         self.label: str | None = None
         self.cached: dict | None = None
+        self.is_refused = False
 
     def fetch(self, refresh: bool) -> dict:
+        if self.is_refused:
+            return {"reports": [{"provider": "anthropic", "error": {"message": "rate limited", "status": 429}}]}
         if refresh or self.cached is None:
             end = self.ends.get(self.setup.read()["anthropic"].removeprefix("access-"))
             limit = {"window": "7d", "usedPercent": 100 if end else 40, "resetsAt": end.isoformat() if end else None}
@@ -632,3 +643,466 @@ def test_a_switch_that_failed_is_tried_again_at_the_next_look_and_then_ever_late
     setup.ended = set()
     assert _look(watch, quota) == "access-b+"
     assert not watch._failed_switches
+
+
+_RealAsyncClient = httpx.AsyncClient
+KEY = "sk-ant-api03-" + "x" * 40 + "WXYZ"
+OTHER_KEY = "sk-ant-api03-" + "y" * 40 + "1234"
+FUTURE = timedelta(days=3)
+NO_RELIEF = {"account": None, "key": None, "key_saved_at": None, "until": None}
+
+
+@pytest.fixture
+def key_setup(genai_host_setup: Setup, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch) -> Setup:
+    """Without any key at first."""
+    for module in ("models", "machines", "tool_server"):
+        monkeypatch.setattr(f"backend.routes.{module}.get_postgres_pool", lambda: postgres_pool)
+    with postgres_pool.connection() as connection:
+        connection.execute("DELETE FROM claude_api_keys")
+        connection.execute("DELETE FROM claude_api_spend")
+        connection.execute("DELETE FROM claude_limit_look")
+        connection.execute("INSERT INTO claude_limit_look DEFAULT VALUES")
+    monkeypatch.setattr(claude_accounts, "_LOOKS_APART", timedelta(0))
+    monkeypatch.setattr("backend.routes.tool_server.is_production", lambda: True)
+    _set_other_host(monkeypatch, None)
+    return genai_host_setup
+
+
+def _set_other_host(monkeypatch: pytest.MonkeyPatch, answer: Callable[[httpx.Request], httpx.Response] | None) -> None:
+    """The network's one other host answers so; None: there is none."""
+
+    async def addresses() -> list[str]:
+        return [] if answer is None else ["other.host"]
+
+    monkeypatch.setattr(claude_api_keys.machines, "other_host_addresses", addresses)
+    if answer is not None:
+        monkeypatch.setattr(httpx, "AsyncClient", lambda **_: _RealAsyncClient(transport=httpx.MockTransport(answer)))
+
+
+def _save(setup: Setup, account: str, key: object = KEY, **changes: object):
+    body = {"account": account, "key": key, "monthly_usd": 200, "renewal_day": 27} | changes
+    return setup.client.post("/api/claude-api-keys", json=body, headers=OWNER)
+
+
+def _internal(setup: Setup, path: str, body: object = None):
+    headers = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
+    return setup.client.post(f"/api/internal/tools/{path}", json=body, headers=headers)
+
+
+def _relief(setup: Setup, pool: ConnectionPool, watch: claude_accounts.LimitWatch, is_first: bool = True) -> dict:
+    """What a refused call is told, while *watch* looks the way the job does. *is_first*: no look came before."""
+    if is_first:
+        with pool.connection() as connection:
+            connection.execute(
+                "UPDATE claude_limit_look SET looked_at = '-infinity', answered_at = '-infinity', used_up_until = NULL"
+            )
+    answer = _while_looking(pool, watch, lambda: _internal(setup, "claude-relief"))
+    assert answer.status_code == 200, answer.text
+    assert answer.headers["Cache-Control"] == "no-store"
+    return answer.json()
+
+
+def _while_looking(pool: ConnectionPool, watch: claude_accounts.LimitWatch, ask: Callable[[], httpx.Response]) -> httpx.Response:
+    """The answer to *ask* while *watch* looks the way the job does."""
+    done = threading.Event()
+
+    def look_once() -> None:
+        while not done.is_set():
+            if claude_accounts._is_look_due(pool):
+                claude_accounts.look_and_answer(pool, watch)
+            done.wait(0.02)
+
+    async def look_in_a_worker() -> None:
+        await anyio.to_thread.run_sync(look_once)
+
+    job = threading.Thread(target=anyio.run, args=(look_in_a_worker,))
+    job.start()
+    try:
+        return ask()
+    finally:
+        done.set()
+        job.join()
+
+
+def test_a_key_is_shown_by_its_ending_only_and_can_be_replaced_and_removed(key_setup: Setup) -> None:
+    assert _save(key_setup, "a").status_code == 204
+    assert _save(key_setup, "a", OTHER_KEY).status_code == 204
+    answer = key_setup.client.get("/api/claude-api-keys", headers=OWNER)
+    assert OTHER_KEY not in answer.text
+    [credit] = answer.json()
+    assert (credit["account"], credit["key_ending"], credit["is_exhausted"]) == ("a", "1234", False)
+
+    def remove() -> int:
+        return key_setup.client.post("/api/claude-api-keys/remove", json={"account": "a"}, headers=OWNER).status_code
+
+    assert remove() == 204
+    assert key_setup.client.get("/api/claude-api-keys", headers=OWNER).json() == []
+    assert remove() == 404
+
+
+@pytest.mark.parametrize("changes", [{"renewal_day": 32}, {"monthly_usd": "much"}, {"key": [KEY]}, {"key": KEY + " secret"}])
+def test_a_refused_key_is_not_quoted(key_setup: Setup, changes: dict) -> None:
+    answer = _save(key_setup, "a", **({"key": KEY} | changes))
+    assert answer.status_code == 422
+    assert "sk-ant-api03" not in answer.text
+
+
+def test_only_host_access_reaches_the_keys(key_setup: Setup) -> None:
+    stranger = {"Tailscale-User-Login": "guest@example.com"}
+    assert key_setup.client.get("/api/claude-api-keys", headers=stranger).status_code == 403
+    assert key_setup.client.post("/api/internal/tools/claude-relief", headers=OWNER).status_code == 401
+
+
+def test_credits_pay_only_once_every_account_is_used_up(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    _save(key_setup, "a")
+    _save(key_setup, "b", OTHER_KEY)
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    nothing = NO_RELIEF
+    end = datetime.now(UTC) + FUTURE
+
+    # A refusal of a login that has room, e.g. too many calls at once
+    assert _relief(key_setup, postgres_pool, watch) == nothing
+
+    quota.ends = {"a": end}
+    assert _relief(key_setup, postgres_pool, watch) == nothing
+    assert key_setup.read()["anthropic"] == "access-b"
+
+    quota.ends["b"] = end
+    lent = _relief(key_setup, postgres_pool, watch)
+    assert (lent["account"], lent["key"]) == ("b", OTHER_KEY)
+    assert datetime.fromisoformat(lent["until"]) <= datetime.now(UTC) + timedelta(minutes=2)
+
+    # Refused for lack of credit, so the other account's key
+    spent = {"key_saved_at": lent["key_saved_at"]}
+    assert _internal(key_setup, "claude-spend", {"account": "b", "usd": 0, "is_refused": True} | spent).status_code == 204
+    assert _relief(key_setup, postgres_pool, watch)["key"] == KEY
+    assert _internal(key_setup, "claude-spend", {"account": "a", "usd": 200} | spent).status_code == 204
+    assert _relief(key_setup, postgres_pool, watch) == nothing
+
+    quota.ends = {}
+    assert _relief(key_setup, postgres_pool, watch) == nothing
+
+
+def test_a_host_that_may_not_switch_lends_no_key_while_a_parked_account_may_have_room(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    _save(key_setup, "a")
+    waiting = claude_accounts.LimitWatch(postgres_pool, login_sync.RenewalTurn())
+    now = datetime.now(UTC)
+    quota.ends = {"a": now + FUTURE}
+    assert _relief(key_setup, postgres_pool, waiting) == NO_RELIEF
+
+    def hear(used_up_until: datetime | None, found_at: datetime) -> None:
+        finding = claude_api_keys.Finding(found_at=found_at, used_up_until=used_up_until)
+        take_over_keys(postgres_pool, claude_api_keys.Exchange(keys=[], spend=[], finding=finding))
+
+    hear(now + FUTURE, now)
+    assert _relief(key_setup, postgres_pool, waiting)["key"] == KEY
+    hear(None, now + timedelta(seconds=1))
+    hear(now + FUTURE, now)  # an older one changes nothing
+    assert _relief(key_setup, postgres_pool, waiting) == NO_RELIEF
+
+    # What the switching host finds is what the others hear
+    acting = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    quota.ends["b"] = now + timedelta(days=1)
+    assert _relief(key_setup, postgres_pool, acting)["key"] == KEY
+    finding = keys_newer_than(postgres_pool, {}).finding
+    assert finding is not None
+    assert finding.used_up_until == now + timedelta(days=1)
+
+
+def test_a_call_refused_on_a_host_that_may_not_switch_has_the_other_one_look_at_once(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    _save(key_setup, "a")
+    waiting = claude_accounts.LimitWatch(postgres_pool, login_sync.RenewalTurn())
+    assert _relief(key_setup, postgres_pool, waiting) == NO_RELIEF
+    now = datetime.now(UTC)
+    quota.ends = {"a": now + FUTURE}
+    asked = []
+
+    def switches(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+
+        def deliver() -> None:
+            key_setup.write(**{"anthropic": _login("b"), "anthropic@a": _login("a")})
+
+        threading.Timer(0.6, deliver).start()
+        return httpx.Response(200, json={"found_at": now.isoformat(), "used_up_until": None})
+
+    _set_other_host(monkeypatch, switches)
+    # The call is repeated once only: the other account's login has to be here by then
+    assert _relief(key_setup, postgres_pool, waiting) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-b"
+    assert asked == ["/api/machines/claude-limit"]
+
+    def finds_all_used_up(_request: httpx.Request) -> httpx.Response:
+        found_at = datetime.now(UTC).isoformat()
+        return httpx.Response(200, json={"found_at": found_at, "used_up_until": (now + FUTURE).isoformat()})
+
+    quota.ends["b"] = now + FUTURE
+    _set_other_host(monkeypatch, finds_all_used_up)
+    assert _relief(key_setup, postgres_pool, waiting)["key"] == KEY
+
+
+def test_only_the_host_that_may_switch_looks_for_another_one(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    quota.ends = {"a": datetime.now(UTC) + FUTURE}
+
+    def ask(watch: claude_accounts.LimitWatch) -> dict | None:
+        return _while_looking(postgres_pool, watch, lambda: key_setup.client.post("/api/machines/claude-limit", headers=OWNER)).json()
+
+    acting = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    found = ask(acting)
+    assert found is not None
+    assert found["used_up_until"] is None
+    assert key_setup.read()["anthropic"] == "access-b"
+
+    waiting = claude_accounts.LimitWatch(postgres_pool, login_sync.RenewalTurn())
+    _relief(key_setup, postgres_pool, waiting)
+    assert ask(waiting) is None
+
+
+def test_more_refused_calls_than_threads_leave_room_for_the_look(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    key_setup.write(anthropic=_login("a"))
+    _save(key_setup, "a")
+    quota.ends = {"a": datetime.now(UTC) + FUTURE}
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    reliefs: list[claude_accounts.Relief] = []
+
+    async def refused() -> None:
+        reliefs.append(await claude_accounts.relieve(postgres_pool))
+
+    async def one_worker() -> None:
+        async with anyio.create_task_group() as tasks:
+            for _ in range(60):
+                tasks.start_soon(refused)
+            await anyio.sleep(0.3)
+            await anyio.to_thread.run_sync(claude_accounts.look_and_answer, postgres_pool, watch)
+
+    anyio.run(one_worker)
+    assert len(reliefs) == 60
+    assert all(relief.key is not None for relief in reliefs)
+
+
+def test_waiting_agents_hear_of_credit_only_while_all_is_used_up_and_a_key_has_some(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    def is_available() -> bool:
+        headers = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
+        return key_setup.client.get("/api/internal/tools/claude-relief", headers=headers).json()["is_available"]
+
+    key_setup.write(anthropic=_login("a"))
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    quota.ends = {"a": datetime.now(UTC) + FUTURE}
+    _relief(key_setup, postgres_pool, watch)
+    assert not is_available()
+    _save(key_setup, "a")
+    assert is_available()
+    record_spend(postgres_pool, "a", 200)
+    assert not is_available()
+
+
+def test_an_exchange_leaves_out_old_spending_and_writes_nothing_unchanged(key_setup: Setup, postgres_pool: ConnectionPool) -> None:
+    _save(key_setup, "a")
+    record_spend(postgres_pool, "a", 3)
+    with postgres_pool.connection() as connection:
+        connection.execute("INSERT INTO claude_api_spend SELECT account, host, day - 100, 5 FROM claude_api_spend")
+
+    def versions() -> list[tuple]:
+        with postgres_pool.connection() as connection:
+            return connection.execute("SELECT day, xmin::text, usd FROM claude_api_spend ORDER BY day").fetchall()
+
+    before = versions()
+    exchanged = keys_newer_than(postgres_pool, {})
+    assert [spent.usd for spent in exchanged.spend] == [3]
+    take_over_keys(postgres_pool, exchanged)
+    assert versions() == before
+
+
+def test_a_look_from_before_the_limit_answers_no_refused_call(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    _save(key_setup, "b")
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    assert _relief(key_setup, postgres_pool, watch) == NO_RELIEF
+
+    # Both used up: the call may be repeated once only, so the switch to b must not be the answer
+    quota.ends = {name: datetime.now(UTC) + FUTURE for name in "ab"}
+    assert _relief(key_setup, postgres_pool, watch, is_first=False)["key"] == KEY
+    assert key_setup.read()["anthropic"] == "access-b"
+
+
+def test_all_used_up_stays_known_while_anthropic_does_not_tell_the_quota(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    key_setup.write(anthropic=_login("a"))
+    _save(key_setup, "a")
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    quota.is_refused = True
+    assert _relief(key_setup, postgres_pool, watch) == NO_RELIEF
+
+    quota.is_refused = False
+    quota.ends = {"a": datetime.now(UTC) + FUTURE}
+    assert _relief(key_setup, postgres_pool, watch)["key"] == KEY
+    quota.is_refused = True
+    assert _relief(key_setup, postgres_pool, watch)["key"] == KEY
+
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})  # may have room
+    assert _relief(key_setup, postgres_pool, watch) == NO_RELIEF
+
+
+def test_a_key_is_lent_though_the_account_in_use_cannot_be_named(
+    key_setup: Setup, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unnamed(*_: object) -> str:
+        raise login_sync.ProfileUnavailable
+
+    _save(key_setup, "a")
+    monkeypatch.setattr(claude_accounts, "_name_in", unnamed)
+    with postgres_pool.connection() as connection:
+        connection.execute("UPDATE claude_limit_look SET answered_at = now(), used_up_until = now() + interval '1 day'")
+    assert _internal(key_setup, "claude-relief").json()["key"] == KEY
+
+
+def test_a_refused_key_does_not_use_up_the_one_that_replaced_it(key_setup: Setup, postgres_pool: ConnectionPool) -> None:
+    _save(key_setup, "a")
+    old = key_to_spend(postgres_pool)
+    assert old is not None
+    _save(key_setup, "a", OTHER_KEY)
+    refused = {"account": "a", "key_saved_at": old.saved_at.isoformat(), "usd": 0, "is_refused": True}
+    assert _internal(key_setup, "claude-spend", refused).status_code == 204
+    new = key_to_spend(postgres_pool)
+    assert new is not None
+    assert new.key.get_secret_value() == OTHER_KEY
+
+
+def test_without_a_watch_a_call_gets_no_key(
+    key_setup: Setup, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key_setup.write(anthropic=_login("a"))
+    _save(key_setup, "a")
+    monkeypatch.setattr(claude_accounts, "_RELIEF_WAIT_SECONDS", 0)
+    assert _internal(key_setup, "claude-relief").json()["key"] is None
+
+
+def test_spending_counts_until_the_credit_renews(key_setup: Setup, postgres_pool: ConnectionPool) -> None:
+    _save(key_setup, "a", renewal_day=datetime.now(UTC).day)
+    record_spend(postgres_pool, "a", 150)
+    record_spend(postgres_pool, "a", 60)
+    [credit] = credits_of(postgres_pool)
+    assert (credit.spent_usd, credit.is_exhausted) == (210, True)
+    assert key_to_spend(postgres_pool) is None
+
+    [renewed] = credits_of(postgres_pool, credit.renews_at)
+    assert (renewed.spent_usd, renewed.is_exhausted) == (0, False)
+
+
+@pytest.mark.parametrize(
+    ("day", "now", "start", "end"),
+    [
+        (27, "2026-12-27", "2026-12-27", "2027-01-27"),
+        (27, "2027-01-26", "2026-12-27", "2027-01-27"),
+        (31, "2027-02-10", "2027-01-31", "2027-02-28"),
+        (31, "2027-02-28", "2027-02-28", "2027-03-31"),
+    ],
+)
+def test_the_credit_month(day: int, now: str, start: str, end: str) -> None:
+    dates = credit_cycle(day, datetime.fromisoformat(now).replace(tzinfo=UTC))
+    assert [date.date().isoformat() for date in dates] == [start, end]
+
+
+def _ask_for_keys(setup: Setup, held_there: dict) -> httpx.Response:
+    return setup.client.post("/api/machines/claude-api-keys", json=held_there, headers=OWNER)
+
+
+def test_hosts_agree_on_keys_removals_and_spending(key_setup: Setup, postgres_pool: ConnectionPool) -> None:
+    _save(key_setup, "a")
+    record_spend(postgres_pool, "a", 5)
+    there = keys_newer_than(postgres_pool, {})
+    there.spend[0] = there.spend[0].model_copy(update={"host": claude_api_keys.UUID(int=1), "usd": 7})
+    for _ in range(2):  # taking the same over twice counts once
+        take_over_keys(postgres_pool, there)
+    assert credits_of(postgres_pool)[0].spent_usd == 12
+
+    before = held(postgres_pool)
+    claude_api_keys.remove_key(postgres_pool, "a")
+    take_over_keys(postgres_pool, there)
+    assert credits_of(postgres_pool) == []  # the older key does not come back
+    [removal] = keys_newer_than(postgres_pool, before).keys
+    assert removal.api_key is None
+
+
+def test_a_key_travels_only_to_a_host_that_asks_and_lacks_it(
+    key_setup: Setup, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _save(key_setup, "a")
+    assert _ask_for_keys(key_setup, {}).json()["keys"][0]["api_key"] == KEY
+    sent: list[bytes] = []
+
+    def other_host(request: httpx.Request) -> httpx.Response:
+        sent.append(request.content)
+        return httpx.Response(200, json={"keys": [], "spend": []})
+
+    async def once(look: Callable, *_: object, **__: object) -> None:
+        await look()
+
+    _set_other_host(monkeypatch, other_host)
+    monkeypatch.setattr(claude_api_keys.background, "repeat", once)
+    anyio.run(claude_api_keys.sync_forever, postgres_pool)
+    [body] = sent
+    assert b"sk-ant" not in body
+    assert _ask_for_keys(key_setup, json.loads(body)).json()["keys"] == []
+
+    # That it was refused is news about the same key
+    claude_api_keys.mark_exhausted(postgres_pool, "a", held(postgres_pool)["a"].changed_at)
+    [told] = _ask_for_keys(key_setup, json.loads(body)).json()["keys"]
+    assert told["exhausted_at"] is not None
+
+
+def test_a_malformed_question_is_not_quoted(key_setup: Setup) -> None:
+    answer = _ask_for_keys(key_setup, {"a": {"api_key": KEY}})
+    assert answer.status_code == 422
+    assert KEY not in answer.text
+
+
+def test_without_a_limit_watch_a_refused_call_waits_for_nothing(key_setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def wait_in_vain(_pool: ConnectionPool) -> None:
+        raise AssertionError
+
+    monkeypatch.setattr("backend.routes.tool_server.is_production", lambda: False)
+    monkeypatch.setattr(claude_accounts, "relieve", wait_in_vain)
+    assert _internal(key_setup, "claude-relief").json() == NO_RELIEF
+
+
+def test_a_broken_machines_file_keeps_no_key_from_a_single_account(
+    key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken() -> list[str]:
+        raise claude_api_keys.machines.MachinesFileInvalid("line 1")
+
+    key_setup.write(anthropic=_login("a"))
+    _save(key_setup, "a")
+    quota.ends = {"a": datetime.now(UTC) + FUTURE}
+    waiting = claude_accounts.LimitWatch(postgres_pool, login_sync.RenewalTurn())
+    _relief(key_setup, postgres_pool, waiting)  # notes that this host may not switch
+    monkeypatch.setattr(claude_api_keys.machines, "other_host_addresses", broken)
+    assert _relief(key_setup, postgres_pool, waiting)["key"] == KEY
+
+
+def test_a_refused_key_is_tried_again_in_the_next_calendar_month(key_setup: Setup, postgres_pool: ConnectionPool) -> None:
+    _save(key_setup, "a")
+    with postgres_pool.connection() as connection:
+        connection.execute("UPDATE claude_api_keys SET exhausted_at = '2027-01-28T00:00Z'")
+    assert credits_of(postgres_pool, datetime(2027, 1, 31, tzinfo=UTC))[0].is_exhausted
+    assert not credits_of(postgres_pool, datetime(2027, 2, 1, tzinfo=UTC))[0].is_exhausted

@@ -37,6 +37,7 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/engine/threadSetup.ts`](../engine/threadSetup.ts.md)
+- [`genai-host/src/gateway/completionBridge.ts`](../gateway/completionBridge.ts.md)
 - [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
@@ -54,8 +55,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`BackendError`](#interface-BackendError) | class | ×10 | ×16 | A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text… | `genai-host/src/tools/backend.ts:28-36` |
 | [`threadPath`](#interface-threadPath) | function | ×6 | ×14 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:81-83` |
-| [`BackendRequest`](#interface-BackendRequest) | type | ×4 | ×6 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
-| [`createBackendRequest`](#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:55-69` |
+| [`BackendRequest`](#interface-BackendRequest) | type | ×5 | ×7 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
+| [`createBackendRequest`](#interface-createBackendRequest) | function | ×3 | ×3 |  | `genai-host/src/tools/backend.ts:55-69` |
 | [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:93-113` |
 | [`isConnectionRefused`](#interface-isConnectionRefused) | function | ×1 | ×1 | Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request. | `genai-host/src/tools/backend.ts:39-41` |
 | [`withoutSecretRoutes`](#interface-withoutSecretRoutes) | function | ×1 | ×1 | `request` refusing the routes that answer secret values: a tool gets those through `ToolDeps.secrets` only, which… | `genai-host/src/tools/backend.ts:72-78` |
@@ -83,7 +84,7 @@ The path of a thread's `route`, e.g. `workspace/review`.
 
 <a id="interface-BackendRequest"></a>
 
-**`BackendRequest`** · `genai-host/src/tools/backend.ts:49-53` · type · ×4 files · ×6 uses
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:49-53` · type · ×5 files · ×7 uses
 
 ```ts
 export type BackendRequest
@@ -96,7 +97,7 @@ Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an 
 
 <a id="interface-createBackendRequest"></a>
 
-**`createBackendRequest`** · `genai-host/src/tools/backend.ts:55-69` · function · ×2 files · ×2 uses
+**`createBackendRequest`** · `genai-host/src/tools/backend.ts:55-69` · function · ×3 files · ×3 uses
 
 ```ts
 export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest

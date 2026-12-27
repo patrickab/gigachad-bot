@@ -13,6 +13,7 @@ Periodic background work of the backend: how a job repeats, and how all jobs sta
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/factory_client/plan_starts.py`](../factory_client/plan_starts.py.md)
 - [`src/lib/machine_sync/claude_accounts.py`](../machine_sync/claude_accounts.py.md)
+- [`src/lib/machine_sync/claude_api_keys.py`](../machine_sync/claude_api_keys.py.md)
 - [`src/lib/machine_sync/login_sync.py`](../machine_sync/login_sync.py.md)
 - [`src/lib/machine_sync/settings_sync.py`](../machine_sync/settings_sync.py.md)
 - [`src/lib/machine_sync/usage_sync.py`](../machine_sync/usage_sync.py.md)

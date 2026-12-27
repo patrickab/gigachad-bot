@@ -82,7 +82,7 @@ from lib.foundation.perf import start_recording, stop_recording
 from lib.foundation.process_owner import reap_orphans, stop_owned
 from lib.host_files.file_roots_repository import all_mounted_folders
 from lib.host_programs import jupyter_service, plugin_service
-from lib.machine_sync import claude_accounts, login_sync, settings_sync, usage_sync
+from lib.machine_sync import claude_accounts, claude_api_keys, login_sync, settings_sync, usage_sync
 from lib.model_access import ollama_models, usage_report
 from lib.previews import preview_cleanup
 from lib.storage.data_store import StorageConflictError
@@ -170,6 +170,7 @@ def start_background_jobs() -> BackgroundJobs:
             jobs.start("settings-sync", settings_sync.sync_forever(pool))
             renewal_turn = login_sync.RenewalTurn()
             jobs.start("login-sync", login_sync.sync_forever(pool, renewal_turn))
+            jobs.start("claude-api-key-sync", claude_api_keys.sync_forever(pool))
             jobs.start("claude-limit-watch", claude_accounts.leave_used_up_forever(pool, renewal_turn))
     return jobs
 

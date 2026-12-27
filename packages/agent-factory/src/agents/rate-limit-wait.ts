@@ -3,7 +3,7 @@
  * children (`role-child.ts`) and a task's coder (`task/thread-task.ts`). `rateLimitError` (`base/pi-events.ts`)
  * recognises the limit.
  * - A used-up subscription limit that applies to the agent's model: the wait lasts until it resets, or until the quota has
- *   room again before that (the backend switched to another account), and uses up no retry
+ *   room again before that (the backend switched to another account) or paid credit takes over, and uses up no retry
  * - Else (nothing used up, no reset ahead, quota unreadable): a growing wait, `RATE_LIMIT_RETRIES` times
  * - No wait is shorter than the first growing one: a limit hit again right after its reset never loops without a pause
  * - The quota is genai-host's `GET /usage` (body: `UsageBody` of completion-bridge), its one reader. It caches for a
@@ -85,7 +85,7 @@ export async function waitUnlessCancelled(until: Date, cancelled: () => boolean)
   return !cancelled();
 }
 
-/** Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`. */
+/** Sleeps through `wait`, or until `model` has quota again or can go on by paid credit before the reset; answers false once `cancelled()`. */
 export async function waitForQuota(wait: RateLimitWait, model: string, cancelled: () => boolean): Promise<boolean> {
   if (!wait.isForReset) return waitUnlessCancelled(wait.until, cancelled);
   for (;;) {
@@ -93,7 +93,7 @@ export async function waitForQuota(wait: RateLimitWait, model: string, cancelled
     const nextLook = new Date(Date.now() + firstWaitMs() * (1.5 + Math.random()));
     if (nextLook >= wait.until) return waitUnlessCancelled(wait.until, cancelled);
     if (!(await waitUnlessCancelled(nextLook, cancelled))) return false;
-    if (await hasQuota(model)) return true;
+    if ((await hasQuota(model)) || (await hasCredit(model))) return true;
   }
 }
 
@@ -103,6 +103,16 @@ async function hasQuota(model: string): Promise<boolean> {
     const reports = await readUsageReports();
     const isReported = reports.some(({ provider, limits }) => model.startsWith(`${provider}/`) && limits !== undefined);
     return isReported && usedUpLimitReset(reports, model) === null;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether calls of `model` go on by paid credit now; false when genai-host does not say. */
+async function hasCredit(model: string): Promise<boolean> {
+  const provider = encodeURIComponent(model.split("/", 1)[0]!);
+  try {
+    return (await askGenaiHost<{ isAvailable?: boolean }>(`/usage/credit?provider=${provider}`)).isAvailable === true;
   } catch {
     return false;
   }
@@ -158,8 +168,11 @@ function nameParts(name: string): { words: string[]; version: string } {
   };
 }
 
-/** The quota reports of the first genai-host that answers; `GIGACHAD_GENAI_HOST_URL` names another one. */
-async function readUsageReports(): Promise<UsageReport[]> {
+/** The quota reports of the first genai-host that answers. */
+const readUsageReports = async (): Promise<UsageReport[]> => (await askGenaiHost<{ reports: UsageReport[] }>("/usage")).reports;
+
+/** The answer to `GET path` of the first genai-host that answers; `GIGACHAD_GENAI_HOST_URL` names another one. */
+async function askGenaiHost<Answer>(path: string): Promise<Answer> {
   const stateDir = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
   const tokenPath = process.env.GENAI_HOST_TOKEN_FILE || join(stateDir, "gigachad-bot", "genai-host.token");
   const headers = { authorization: `Bearer ${(await readFile(tokenPath, "utf8")).trim()}` };
@@ -168,10 +181,9 @@ async function readUsageReports(): Promise<UsageReport[]> {
   for (const url of configuredUrl ? [configuredUrl] : GENAI_HOST_URLS) {
     try {
       // Each address gets its own time: one that hangs must not use up the next one's.
-      const response = await fetch(`${url}/usage`, { headers, signal: AbortSignal.timeout(QUOTA_TIMEOUT_MS) });
-      if (!response.ok) throw new Error(`${url}/usage answered ${response.status}`);
-      const { reports } = (await response.json()) as { reports: UsageReport[] };
-      return reports;
+      const response = await fetch(`${url}${path}`, { headers, signal: AbortSignal.timeout(QUOTA_TIMEOUT_MS) });
+      if (!response.ok) throw new Error(`${url}${path} answered ${response.status}`);
+      return (await response.json()) as Answer;
     } catch (error) {
       failure = error;
     }

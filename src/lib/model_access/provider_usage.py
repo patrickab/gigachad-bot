@@ -72,17 +72,20 @@ def _fetch(refresh: bool) -> object:
 
 
 def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
-    """When *provider*'s login can be used again, None while it can or its quota is unknown.
+    """When *provider*'s login can be used again, None while it can.
 
-    Only limits of the whole account count, not those of a single model. Raises `UsageUnavailable`.
+    Only limits of the whole account count, not those of a single model. Raises `UsageUnavailable`, also when the provider
+    refused to tell its quota.
     """
     payload = _fetch(refresh)
     reports = payload.get("reports") if isinstance(payload, dict) else None
+    own_reports = [report for report in reports or [] if report.get("provider") == provider]
+    if any(not isinstance(report.get("limits"), list) for report in own_reports):
+        raise UsageUnavailable(f"{provider} did not tell its quota")
     limits = [
         limit
-        for report in reports or []
-        if report.get("provider") == provider
-        for limit in report.get("limits") or []
+        for report in own_reports
+        for limit in report["limits"]
         if limit["usedPercent"] >= _USED_UP_PERCENT and not limit.get("label")
     ]
     now = datetime.now(UTC)

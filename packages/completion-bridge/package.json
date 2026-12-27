@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./pi": "./src/pi/index.ts",
+    "./api-credits-extension": "./src/pi/apiCreditsExtension.ts",
     "./conformance": "./src/conformance/index.ts"
   },
   "scripts": {

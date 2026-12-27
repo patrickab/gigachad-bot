@@ -82,3 +82,6 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0049_thread_spare_start.sql`](schema/0049_thread_spare_start.sql.md)                               | What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now. |
 | [`0050_scheduled_tasks_biweekly.sql`](schema/0050_scheduled_tasks_biweekly.sql.md)                   | A weekly cron schedule that skips every other week (`lib/threads/scheduled_tasks.py`), which cron itself cannot say. |
 | [`0051_workspace_reviews.sql`](schema/0051_workspace_reviews.sql.md)                                 | Every review of a workspace with what its agent made of the findings (contract workspace-reviews): the factory keeps… |
+| [`0052_claude_api_keys.sql`](schema/0052_claude_api_keys.sql.md)                                     | API keys of the owner's Claude accounts, whose credits pay once every subscription is used up, and what they paid for.… |
+| [`0053_claude_limit_finding.sql`](schema/0053_claude_limit_finding.sql.md)                           | ? |
+| [`0054_claude_switching_host.sql`](schema/0054_claude_switching_host.sql.md)                         | Whether this host may switch the Claude accounts, as its last look found: if not, a refused call asks the other hosts. |

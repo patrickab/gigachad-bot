@@ -29,6 +29,8 @@ const ANTHROPIC_HEADERS = { "anthropic-beta": "oauth-2025-04-20", "user-agent": 
 const REDEEM_TIMEOUT_MS = 25_000;
 const MISTRAL_BUDGET_URL = "https://api.mistral.ai/v1/billing/budget";
 const CACHE_MS = 60_000;
+/** Refused calls come in bursts: one reading answers them all. */
+const REFUSED_CACHE_MS = 5000;
 
 const USAGE_WINDOWS: readonly UsageWindow[] = ["5h", "7d", "week", "month", "api"];
 
@@ -199,6 +201,7 @@ async function mistralReport(models: Models, fetchJson: FetchJson): Promise<Usag
 /** The quota read with one cache; failures are cached too, so a 429ing endpoint is not hammered. */
 export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson = getJson, postJson: PostJson = postedJson) {
   let cached: { at: number; body: Promise<UsageBody> } | undefined;
+  let mistral: { at: number; report: Promise<UsageReport | undefined> } | undefined;
 
   async function load(): Promise<UsageBody> {
     try {
@@ -215,6 +218,13 @@ export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson 
     async read(refresh: boolean): Promise<UsageBody> {
       if (refresh || !cached || Date.now() - cached.at > CACHE_MS) cached = { at: Date.now(), body: load() };
       return cached.body;
+    },
+    /** Mistral's report for a refused call: fresher than `read`, and without asking Anthropic, whose usage endpoint is easily overrun. */
+    async readMistral(): Promise<UsageReport | undefined> {
+      if (!mistral || Date.now() - mistral.at > REFUSED_CACHE_MS) {
+        mistral = { at: Date.now(), report: models().then((runtime) => mistralReport(runtime, fetchJson)) };
+      }
+      return mistral.report;
     },
     async redeem(redemption: ResetRedemption): Promise<ResetResult> {
       try {

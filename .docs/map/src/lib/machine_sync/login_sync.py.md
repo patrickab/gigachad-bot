@@ -28,23 +28,23 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProfileUnavailable`](#interface-ProfileUnavailable) | class | ×3 | ×6 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:138-139` |
-| [`LoginsUnreadable`](#interface-LoginsUnreadable) | class | ×2 | ×2 | `auth.json` holds no JSON object right now. | `src/lib/machine_sync/login_sync.py:134-135` |
-| [`CLAUDE`](#interface-CLAUDE) | constant | ×1 | ×14 |  | `src/lib/machine_sync/login_sync.py:62` |
+| [`LoginsUnreadable`](#interface-LoginsUnreadable) | class | ×3 | ×5 | `auth.json` holds no JSON object right now. | `src/lib/machine_sync/login_sync.py:134-135` |
+| [`ProfileUnavailable`](#interface-ProfileUnavailable) | class | ×3 | ×8 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:138-139` |
+| [`CLAUDE`](#interface-CLAUDE) | constant | ×1 | ×17 |  | `src/lib/machine_sync/login_sync.py:62` |
+| [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×1 | ×1 |  | `src/lib/machine_sync/login_sync.py:69` |
 | [`OAuthLogin`](#interface-OAuthLogin) | class | ×1 | ×5 |  | `src/lib/machine_sync/login_sync.py:93-97` |
-| [`PARKED_PREFIX`](#interface-PARKED_PREFIX) | constant | ×1 | ×9 |  | `src/lib/machine_sync/login_sync.py:63` |
+| [`PARKED_PREFIX`](#interface-PARKED_PREFIX) | constant | ×1 | ×12 |  | `src/lib/machine_sync/login_sync.py:63` |
 | [`RenewalTurn`](#interface-RenewalTurn) | class | ×1 | ×2 | Whether this host is the one of the network that may renew logins now; `sync_forever` keeps it current. | `src/lib/machine_sync/login_sync.py:619-630` |
 | [`account_name`](#interface-account_name) | function | ×1 | ×2 | Whose Claude login this is: the email, with the organization where that is not the personal one. | `src/lib/machine_sync/login_sync.py:146-164` |
 | [`date_changes`](#interface-date_changes) | function | ×1 | ×1 | Date what this host changed right away, within `unchanging_logins`. | `src/lib/machine_sync/login_sync.py:284-286` |
 | [`edited_logins`](#interface-edited_logins) | function | ×1 | ×4 | Every login in `auth.json` to change in place, written back when the block ends without an error. | `src/lib/machine_sync/login_sync.py:228-235` |
 | [`mark_chosen`](#interface-mark_chosen) | function | ×1 | ×1 | Date the login of *account*, which Pi uses now, as the owner's choice; False when Pi has none any more. | `src/lib/machine_sync/login_sync.py:289-300` |
-| [`read_logins`](#interface-read_logins) | function | ×1 | ×3 | Every login in `auth.json`; empty without the file. | `src/lib/machine_sync/login_sync.py:171-181` |
+| [`read_logins`](#interface-read_logins) | function | ×1 | ×7 | Every login in `auth.json`; empty without the file. | `src/lib/machine_sync/login_sync.py:171-181` |
 | [`recorded_account`](#interface-recorded_account) | function | ×1 | ×1 | Whose login Pi's is, also once it ended; asks Anthropic when that was never recorded. | `src/lib/machine_sync/login_sync.py:276-281` |
 | [`shared_login`](#interface-shared_login) | function | ×1 | ×4 | The login when it can be shared, None when it belongs to this machine alone. | `src/lib/machine_sync/login_sync.py:184-189` |
 | [`unchanging_logins`](#interface-unchanging_logins) | function | ×1 | ×4 | Neither ask nor answer the other hosts during the block, so they get only what it ends with. | `src/lib/machine_sync/login_sync.py:239-243` |
 | [`HeldLogin`](#interface-HeldLogin) | class | ×0 | ×0 | What a host holds of one provider: the digest of its login, None once removed, and when that changed. | `src/lib/machine_sync/login_sync.py:108-117` |
 | [`KeyLogin`](#interface-KeyLogin) | class | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:100-102` |
-| [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:69` |
 | [`Login`](#interface-Login) | constant | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:105` |
 | [`NewerLogin`](#interface-NewerLogin) | class | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:120-126` |
 | [`PROVIDERS`](#interface-PROVIDERS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:60` |
@@ -56,19 +56,9 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 | [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the logins in step with the other hosts, and *turn* current. Production only: they are its peers. | `src/lib/machine_sync/login_sync.py:692-695` |
 | [`take_over`](#interface-take_over) | function | ×0 | ×0 | Store another host's logins where they are newer than this host's. | `src/lib/machine_sync/login_sync.py:435-448` |
 
-<a id="interface-ProfileUnavailable"></a>
-
-**`ProfileUnavailable`** · `src/lib/machine_sync/login_sync.py:138-139` · class · ×3 files · ×6 uses
-
-```python
-class ProfileUnavailable(Exception)
-```
-
-Anthropic did not say whose login this is.
-
 <a id="interface-LoginsUnreadable"></a>
 
-**`LoginsUnreadable`** · `src/lib/machine_sync/login_sync.py:134-135` · class · ×2 files · ×2 uses
+**`LoginsUnreadable`** · `src/lib/machine_sync/login_sync.py:134-135` · class · ×3 files · ×5 uses
 
 ```python
 class LoginsUnreadable(Exception)
@@ -76,12 +66,30 @@ class LoginsUnreadable(Exception)
 
 `auth.json` holds no JSON object right now.
 
+<a id="interface-ProfileUnavailable"></a>
+
+**`ProfileUnavailable`** · `src/lib/machine_sync/login_sync.py:138-139` · class · ×3 files · ×8 uses
+
+```python
+class ProfileUnavailable(Exception)
+```
+
+Anthropic did not say whose login this is.
+
 <a id="interface-CLAUDE"></a>
 
-**`CLAUDE`** · `src/lib/machine_sync/login_sync.py:62` · constant · ×1 files · ×14 uses
+**`CLAUDE`** · `src/lib/machine_sync/login_sync.py:62` · constant · ×1 files · ×17 uses
 
 ```python
 CLAUDE
+```
+
+<a id="interface-LOOK_SECONDS"></a>
+
+**`LOOK_SECONDS`** · `src/lib/machine_sync/login_sync.py:69` · constant · ×1 files · ×1 uses
+
+```python
+LOOK_SECONDS
 ```
 
 <a id="interface-OAuthLogin"></a>
@@ -94,7 +102,7 @@ class OAuthLogin(_Login)
 
 <a id="interface-PARKED_PREFIX"></a>
 
-**`PARKED_PREFIX`** · `src/lib/machine_sync/login_sync.py:63` · constant · ×1 files · ×9 uses
+**`PARKED_PREFIX`** · `src/lib/machine_sync/login_sync.py:63` · constant · ×1 files · ×12 uses
 
 ```python
 PARKED_PREFIX
@@ -154,7 +162,7 @@ Within `unchanging_logins`.
 
 <a id="interface-read_logins"></a>
 
-**`read_logins`** · `src/lib/machine_sync/login_sync.py:171-181` · function · ×1 files · ×3 uses
+**`read_logins`** · `src/lib/machine_sync/login_sync.py:171-181` · function · ×1 files · ×7 uses
 
 ```python
 def read_logins() -> dict[str, Any]
@@ -208,14 +216,6 @@ What a host holds of one provider: the digest of its login, None once removed, a
 
 ```python
 class KeyLogin(_Login)
-```
-
-<a id="interface-LOOK_SECONDS"></a>
-
-**`LOOK_SECONDS`** · `src/lib/machine_sync/login_sync.py:69` · constant · ×0 files · ×0 uses
-
-```python
-LOOK_SECONDS
 ```
 
 <a id="interface-Login"></a>

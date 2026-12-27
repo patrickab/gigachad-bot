@@ -8,9 +8,9 @@
 
 import { createResource, HUNG_REQUEST_MS, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchChatTools, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPreviewModels, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchChatTools, fetchClaudeAccounts, fetchClaudeApiKeys, fetchHosts, fetchModels, fetchPiCatalog, fetchPreviewModels, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
-  type ClaudeAccounts, type ShownFolders,
+  type ApiCredit, type ClaudeAccounts, type ShownFolders,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
 import { ApiError, currentConnectionPool, leaveConnectionPool } from "../http/request"
@@ -112,6 +112,9 @@ export const providerUsageResource: Resource<ProviderUsageState> = createResourc
 
 /** The Claude subscriptions Pi can use; a switch on another host shows with the next read. */
 export const claudeAccountsResource: Resource<ClaudeAccounts> = createResource((signal) => fetchClaudeAccounts(signal))
+
+/** The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. */
+export const claudeApiKeysResource: Resource<ApiCredit[]> = createResource((signal) => fetchClaudeApiKeys(signal))
 
 /** Read usage past the server's cache into `providerUsageResource`. */
 export async function refreshProviderUsage(): Promise<void> {

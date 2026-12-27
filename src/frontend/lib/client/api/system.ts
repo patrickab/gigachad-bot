@@ -35,6 +35,22 @@ export async function removeClaudeAccount(account: string): Promise<void> {
   await dataOf(apiClient.POST("/api/claude-accounts/remove", { body: { account } }))
 }
 
+export type ApiCredit = components["schemas"]["ApiCredit"]
+
+/** The Claude accounts with an API key and an estimate of what is left of their credits, never the keys. */
+export async function fetchClaudeApiKeys(signal?: AbortSignal): Promise<ApiCredit[]> {
+  return dataOf(apiClient.GET("/api/claude-api-keys", { signal }))
+}
+
+/** Store or replace the API key of `account`; its credit of `monthlyUsd` renews on `renewalDay` of each month. */
+export async function saveClaudeApiKey(account: string, key: string, monthlyUsd: number, renewalDay: number): Promise<void> {
+  await dataOf(apiClient.POST("/api/claude-api-keys", { body: { account, key, monthly_usd: monthlyUsd, renewal_day: renewalDay } }))
+}
+
+export async function removeClaudeApiKey(account: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/claude-api-keys/remove", { body: { account } }))
+}
+
 export type PreviewModels = components["schemas"]["PreviewModels"]
 
 /** What this preview's model calls run on, as gateway ids; null outside a preview. */

@@ -1,6 +1,6 @@
 /**
  * Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage`,
- * `POST /usage/reset` (contract completion-gateway-http), and in a preview `GET` and `POST /preview/models`.
+ * `GET /usage/credit`, `POST /usage/reset` (contract completion-gateway-http), `POST /v1/relief` and `POST /v1/spend` for agents' Pi processes, and in a preview `GET` and `POST /preview/models`.
  *
  * - Consumes: a `CompletionBridge` (contract completion-bridge), which runs the completions, reads catalogue and
  *   quota and redeems a banked limit reset; the preview model pin (`previewModel.ts`, contract preview-model-pin):
@@ -103,6 +103,11 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
     return Response.json(await bridge.usage({ refresh: url.searchParams.get("refresh") === "1" }));
   }
 
+  /** Whether calls to `?provider=` go on by paid credit now. */
+  async function credit(url: URL): Promise<Response> {
+    return Response.json({ isAvailable: await bridge.hasCredit(url.searchParams.get("provider") ?? "") });
+  }
+
   async function redeemReset(request: Request): Promise<Response> {
     const body = (await request.json().catch(() => null)) as { grant_id?: unknown; request_id?: unknown } | null;
     if (typeof body?.grant_id !== "string" || typeof body.request_id !== "string") {
@@ -111,14 +116,36 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
     return Response.json({ result: await bridge.redeemUsageReset({ grantId: body.grant_id, requestId: body.request_id }) });
   }
 
+  /** The answer may hold an API key: never log it. */
+  async function relief(request: Request): Promise<Response> {
+    const { provider } = asRecord(await readCompletionRequest(request));
+    if (typeof provider !== "string") throw new CompletionError(400, "provider is required");
+    return Response.json((await bridge.relieve(provider)) ?? {}, { headers: { "cache-control": "no-store" } });
+  }
+
+  async function spend(request: Request): Promise<Response> {
+    const { account, keySavedAt, usd, isRefused } = asRecord(await readCompletionRequest(request));
+    if (typeof account !== "string" || typeof keySavedAt !== "string" || typeof usd !== "number" || typeof isRefused !== "boolean") {
+      throw new CompletionError(400, "account, keySavedAt, usd and isRefused are required");
+    }
+    await bridge.spent({ account, keySavedAt, usd, isRefused });
+    return new Response(null, { status: 204 });
+  }
+
   return async (request, url) => {
     switch (`${request.method} ${url.pathname}`) {
       case "GET /v1/models":
         return models().catch(completionErrorResponse);
       case "POST /v1/chat/completions":
         return chatCompletions(request).catch(completionErrorResponse);
+      case "POST /v1/relief":
+        return relief(request).catch(completionErrorResponse);
+      case "POST /v1/spend":
+        return spend(request).catch(completionErrorResponse);
       case "GET /usage":
         return usage(url).catch(usageErrorResponse);
+      case "GET /usage/credit":
+        return credit(url).catch(usageErrorResponse);
       case "GET /preview/models":
         return pin && pin.models().then((models) => Response.json(models)).catch(completionErrorResponse);
       case "POST /preview/models":

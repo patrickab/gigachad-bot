@@ -33,12 +33,13 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 import uuid
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException
-from pydantic import ConfigDict, Field, JsonValue
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Response
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts, get_sandbox_runner
 from backend.routes.scheduled_tasks import REFUSALS as TASK_REFUSALS
+from config import is_production
 from lib.assistant import plot_image, plots
 from lib.assistant.agent_sandbox_adapter import SandboxRunner
 from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
@@ -48,7 +49,7 @@ from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissin
 from lib.foundation.git import main_checkout, repository_top
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
-from lib.machine_sync import claude_accounts
+from lib.machine_sync import claude_accounts, claude_api_keys
 from lib.machine_sync.claude_accounts import AccountRefused, ProfileUnavailable
 from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
@@ -609,3 +610,40 @@ def post_claude_account(body: Annotated[object, Body()] = None) -> None:
     refusals = ((AccountRefused, 409, None), (LoginsUnreadable, 503, None), (ProfileUnavailable, 502, None))
     with http_errors(*refusals):
         claude_accounts.add_login(get_postgres_pool(), login)
+
+
+@router.post("/claude-relief")
+async def post_claude_relief(response: Response) -> claude_accounts.Relief:
+    """How a call goes on that reached the limit of Pi's Claude login. May hold an API key."""
+    response.headers["Cache-Control"] = "no-store"
+    if not is_production():  # no limit watch runs here (`start_background_jobs`), so waiting for its answer is in vain
+        return claude_accounts.Relief()
+    return await claude_accounts.relieve(get_postgres_pool())
+
+
+class ClaudeCredit(BaseModel):
+    is_available: bool
+
+
+@router.get("/claude-relief")
+def get_claude_credit() -> ClaudeCredit:
+    """Whether a call that reached the limit would get an API key now."""
+    return ClaudeCredit(is_available=claude_accounts.can_lend(get_postgres_pool()))
+
+
+class ClaudeSpend(BaseModel):
+    account: str
+    key_saved_at: AwareDatetime
+    usd: float = Field(ge=0)
+    is_refused: bool = False
+    """Anthropic refused the key: no credit left, or not a valid key."""
+
+
+@router.post("/claude-spend", status_code=204)
+def post_claude_spend(body: ClaudeSpend) -> None:
+    """Record what a call on an API key cost."""
+    pool = get_postgres_pool()
+    if body.usd:
+        claude_api_keys.record_spend(pool, body.account, body.usd)
+    if body.is_refused:
+        claude_api_keys.mark_exhausted(pool, body.account, body.key_saved_at)

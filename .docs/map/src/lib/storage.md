@@ -53,7 +53,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×17 | ×31 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×16 | ×53 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
-| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×55 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
+| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×63 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×14 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
 | [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×12 | ×37 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
@@ -154,7 +154,7 @@ class InvalidStorageKey(ValueError)
 
 A caller supplied an absolute or traversal-containing storage key.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×15 files · ×55 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×15 files · ×63 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

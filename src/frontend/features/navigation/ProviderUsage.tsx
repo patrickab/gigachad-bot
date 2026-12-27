@@ -11,10 +11,10 @@ import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings
 import { usePolling } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
+import { claudeApiKeysResource, providerUsageResource, refreshProviderUsage, type ApiCredit } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { ClaudeAccounts, ClaudeResets, type ResetOutcome } from "./ClaudeAccounts"
+import { ClaudeAccounts, ClaudeResets, minutesUntil, type ResetOutcome } from "./ClaudeAccounts"
 import { formatReset } from "./formatReset"
 import { useSidebar } from "./SidebarContext"
 
@@ -64,13 +64,33 @@ function AccountRow({ report, actions, nested, children }: { report: ProviderUsa
   </div>
 }
 
+/** The API credits of all accounts as one limit; Anthropic tells nobody the balance, so it counts gigachad's own calls. */
+function creditWindow(credits: readonly ApiCredit[]): ProviderUsageReport["windows"][number] {
+  const monthly = credits.reduce((sum, credit) => sum + credit.monthly_usd, 0)
+  const spent = credits.reduce((sum, credit) => sum + (credit.is_exhausted ? credit.monthly_usd : credit.spent_usd), 0)
+  const renewals = credits.map((credit) => minutesUntil(credit.renews_at))
+  return { id: "api", percent: Math.min(100, (100 * spent) / monthly), resets_in_minutes: Math.min(...renewals) }
+}
+
+/** What each account's credits come to, in dollars. */
+function CreditLines({ credits }: { credits: readonly ApiCredit[] }) {
+  return <ul className="mb-1 px-2 text-[10px] text-ink-faint">
+    {credits.map((credit) => <li key={credit.account} className="truncate" title={credit.account}>
+      {credit.is_exhausted ? "API credits used up or key refused" : `API: about $${credit.spent_usd.toFixed(2)} of $${credit.monthly_usd} spent`}
+      {credits.length > 1 && ` · ${credit.account}`}
+    </li>)}
+  </ul>
+}
+
 /** Anthropic's row for the owner: an account icon opens the Claude accounts below it. */
 function ClaudeRow({ report }: { report: ProviderUsageReport }) {
   const [choosing, setChoosing] = useState(false)
   // Held here: the reset just spent may leave the report, and its row with it.
   const [outcome, setOutcome] = useState<ResetOutcome>()
+  const credits = useResource(null, claudeApiKeysResource, false) ?? []
+  usePolling(() => claudeApiKeysResource.load(), { intervalMs: REFRESH_INTERVAL_MS })
   return <AccountRow
-    report={report}
+    report={credits.length ? { ...report, windows: [...report.windows, creditWindow(credits)] } : report}
     actions={<>
       <button
         aria-label="Claude accounts" aria-expanded={choosing} onClick={() => setChoosing((value) => !value)}
@@ -84,6 +104,7 @@ function ClaudeRow({ report }: { report: ProviderUsageReport }) {
     </>}
     nested={choosing && <ClaudeAccounts />}
   >
+    {credits.length > 0 && <CreditLines credits={credits} />}
     {report.resets && <ClaudeResets resets={report.resets} onOutcome={setOutcome} />}
     {outcome?.failed && <ErrorText className="mb-1 px-2 text-[10px]">{outcome.text}</ErrorText>}
     {outcome && !outcome.failed && <p role="status" className="mb-1 px-2 text-[10px] text-ink-faint">{outcome.text}</p>}

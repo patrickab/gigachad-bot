@@ -269,7 +269,8 @@ uses_config = true
 # The user's machines and what is kept the same on all of them.
 [tool.importlinter.contracts.packages.machine_sync]
 interface = [
-  "lib.machine_sync.claude_accounts", "lib.machine_sync.login_sync", "lib.machine_sync.machines", "lib.machine_sync.settings_sync",
+  "lib.machine_sync.claude_accounts",
+  "lib.machine_sync.claude_api_keys", "lib.machine_sync.login_sync", "lib.machine_sync.machines", "lib.machine_sync.settings_sync",
   "lib.machine_sync.usage_sync",
 ]
 may_import = ["foundation", "storage", "model_access"]

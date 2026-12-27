@@ -90,6 +90,14 @@ describe("rateLimitWait", () => {
     expect(await sleep).toBe(true);
   });
 
+  test("a wait for a reset ends once paid credit takes over", async () => {
+    process.env.FACTORY_RATE_LIMIT_WAIT_MS = "10";
+    fetched = playQuota(quota(usedUp("7d", 50)), true);
+    const wait = (await rateLimitWait(MODEL, 0))!;
+    expect(await waitForQuota(wait, MODEL, () => false)).toBe(true);
+    expect(fetched.mock.calls.map(([input]) => String(input)).at(-1)).toEndWith("/usage/credit?provider=anthropic");
+  });
+
   test("a cancel ends the wait", async () => {
     let isCancelled = false;
     const wait = waitUnlessCancelled(new Date(Date.now() + HOUR_MS), () => isCancelled);

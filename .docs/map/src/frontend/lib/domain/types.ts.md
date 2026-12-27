@@ -112,7 +112,7 @@ Facts:
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×11 |  | `src/frontend/lib/domain/types.ts:178` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:182` |
 | [`PiView`](#interface-PiView) | type | ×3 | ×4 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:195-197` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×6 |  | `src/frontend/lib/domain/types.ts:186` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×7 |  | `src/frontend/lib/domain/types.ts:186` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:188` |
 | [`BackendConfig`](#interface-BackendConfig) | type | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:184` |
 | [`ReasoningLevels`](#interface-ReasoningLevels) | type | ×1 | ×1 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:176` |
@@ -229,7 +229,7 @@ session is imported as a thread.
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:186` · type · ×3 files · ×6 uses
+**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:186` · type · ×3 files · ×7 uses
 
 ```ts
 export type ProviderUsageReport

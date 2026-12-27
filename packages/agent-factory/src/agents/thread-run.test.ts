@@ -13,6 +13,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { SessionId, SessionVisibility } from "harness-bridge";
 import { lockHeld } from "../base/lock.ts";
@@ -56,6 +57,7 @@ const PRINT_SCOUT_ID = 'printf %s "$FACTORY_SCOUT_ID"';
 const WRITE_FROM_SHELL = "printf stray > shell.txt";
 const SPEND_MARKER = "spend-output";
 const THREAD_SHELL_EXTENSION = join(ownFactoryRoot, "src", "pi", "thread-shell.ts");
+const API_CREDITS_EXTENSION = fileURLToPath(import.meta.resolve("completion-bridge/api-credits-extension"));
 
 /** The run of the scout `name` in a slot of `repo` and the session it left. */
 async function runScout(name: string, repo: string, prompt: string) {
@@ -212,6 +214,12 @@ function roleTools(role: AgentRole): string[] {
 
 /** The configured extensions, less the factory's own and the one a thread has no switch for. */
 const configuredExtensions = (): string[] => factoryExtensions().filter((source) => source !== "builtin:tool-search");
+
+/** As a launch names them: the files, the factory's own last, then Pi's built-ins. */
+function withApiCredits(extensions: readonly string[]): string[] {
+  const isBuiltin = (source: string) => source.startsWith("builtin:");
+  return [...extensions.filter((source) => !isBuiltin(source)), API_CREDITS_EXTENSION, ...extensions.filter(isBuiltin)];
+}
 
 const threadRecordOf = (thread: string) => JSON.parse(readFileSync(threadRecordPath(thread), "utf8")) as ThreadRecord;
 
@@ -431,7 +439,7 @@ test(
   async () => {
     const { launch, prompt, systemPromptFile, extensions, tools, startedRoot, resumed } = (await threadRuns()).reader;
 
-    expect(launch.extensions).toEqual([THREAD_SHELL_EXTENSION, ...extensions]);
+    expect(launch.extensions).toEqual([THREAD_SHELL_EXTENSION, ...withApiCredits(extensions)]);
     expect(launch.pruneSettings).toBe(PRUNE_SETTINGS);
     expect(launch.tools).toEqual(tools);
     expect(launch.threadNames).toContain("bash");
@@ -486,7 +494,7 @@ test(
   async () => {
     const { launch, request, systemPrompt, extensions, tools, factoryRoot, factoryHome } = (await threadRuns()).coder;
 
-    expect(launch.extensions).toEqual(extensions);
+    expect(launch.extensions).toEqual(withApiCredits(extensions));
     expect(launch.tools).toEqual(tools);
     expect(launch.systemPrompt).toBe(systemPrompt);
     expect(launch.systemPrompt).not.toContain(GLOBAL_NOTE);

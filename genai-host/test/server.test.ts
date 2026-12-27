@@ -89,6 +89,7 @@ describe("access", () => {
   const ROUTES_BEHIND_THE_FULL_TOKEN = [
     ["GET", "/health"],
     ["GET", "/usage"],
+    ["GET", "/usage/credit"],
     ["POST", CALL_PATH],
     ["POST", "/logins/renew"],
     ["GET", "/logins"],

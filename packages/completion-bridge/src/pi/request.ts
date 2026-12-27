@@ -17,7 +17,7 @@ import {
   type Tool,
   type Usage,
 } from "@earendil-works/pi-ai";
-import { CompletionError, type CompletionMessage, type CompletionRequest } from "../contract";
+import { CompletionError, type CompletionMessage, type CompletionRequest, type Relief } from "../contract";
 
 async function imagePart(url: string, signal: AbortSignal): Promise<ImageContent> {
   const data = /^data:([^;,]+);base64,(.*)$/s.exec(url);
@@ -153,8 +153,13 @@ export function vibeQuotaPayload(payload: unknown, model: Model<Api>): unknown {
   return { ...payload, metadata: { ...metadata, call_source: "vibe_code" } };
 }
 
-/** Stream options: tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking. */
-export function streamOptions(request: CompletionRequest, model: Model<Api>, signal: AbortSignal): ModelsSimpleStreamOptions {
+/** Stream options: with `relief` the call runs on its API key or API budget; tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking. */
+export function streamOptions(
+  request: CompletionRequest,
+  model: Model<Api>,
+  signal: AbortSignal,
+  relief: Relief = {},
+): ModelsSimpleStreamOptions {
   const effort = request.reasoning_effort;
   const clamped = effort && effort !== "none" && model.reasoning ? clampThinkingLevel(model, effort) : undefined;
   const reasoning = clamped && clamped !== "off" ? (clamped as ThinkingLevel) : undefined;
@@ -166,6 +171,7 @@ export function streamOptions(request: CompletionRequest, model: Model<Api>, sig
     maxTokens: request.max_completion_tokens ?? request.max_tokens,
     // Anthropic rejects temperature together with thinking.
     temperature: reasoning ? undefined : request.temperature,
-    onPayload: vibeQuotaPayload,
+    onPayload: relief.isApiBudget ? undefined : vibeQuotaPayload,
+    ...(relief.key ? { apiKey: relief.key } : {}),
   };
 }

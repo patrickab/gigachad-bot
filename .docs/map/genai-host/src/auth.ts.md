@@ -33,6 +33,7 @@ Facts:
 
 - [`genai-host/src/engine/index.ts`](engine/index.ts.md)
 - [`genai-host/src/engine/threadsStore.ts`](engine/threadsStore.ts.md)
+- [`genai-host/src/gateway/completionBridge.ts`](gateway/completionBridge.ts.md)
 - [`genai-host/src/server.ts`](server.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
 
@@ -40,12 +41,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`loadToken`](#interface-loadToken) | function | ×3 | ×4 | Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts agree… | `genai-host/src/auth.ts:27-42` |
 | [`gatewayTokenPath`](#interface-gatewayTokenPath) | constant | ×2 | ×2 |  | `genai-host/src/auth.ts:15` |
-| [`loadToken`](#interface-loadToken) | function | ×2 | ×3 | Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts agree… | `genai-host/src/auth.ts:27-42` |
 | [`stateDir`](#interface-stateDir) | constant | ×2 | ×2 | An empty `XDG_STATE_HOME` counts as unset, as in `state_dir()` of `src/config.py`: both sides must find the same token… | `genai-host/src/auth.ts:13` |
 | [`Tokens`](#interface-Tokens) | type | ×1 | ×1 |  | `genai-host/src/auth.ts:17` |
 | [`authorize`](#interface-authorize) | function | ×1 | ×1 | Reject browser-originated requests and requests without a token valid for `pathname` (the gateway token: `/v1/*` only). | `genai-host/src/auth.ts:54-61` |
 | [`tokenPath`](#interface-tokenPath) | constant | ×0 | ×0 |  | `genai-host/src/auth.ts:14` |
+
+<a id="interface-loadToken"></a>
+
+**`loadToken`** · `genai-host/src/auth.ts:27-42` · function · ×3 files · ×4 uses
+
+```ts
+export async function loadToken(path = tokenPath): Promise<string>
+```
+
+Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts
+agree on one token and no other user can read it in between.
 
 <a id="interface-gatewayTokenPath"></a>
 
@@ -54,17 +66,6 @@ Facts:
 ```ts
 export const gatewayTokenPath
 ```
-
-<a id="interface-loadToken"></a>
-
-**`loadToken`** · `genai-host/src/auth.ts:27-42` · function · ×2 files · ×3 uses
-
-```ts
-export async function loadToken(path = tokenPath): Promise<string>
-```
-
-Read the shared token, creating it on first start: exclusively and 0600 from the first byte, so two first starts
-agree on one token and no other user can read it in between.
 
 <a id="interface-stateDir"></a>
 

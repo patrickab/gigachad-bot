@@ -10,10 +10,12 @@ It is separate from harness-bridge, which runs agent threads: neither package im
 |---|---|---|
 | `completion-bridge` | The contract (`Completer`, `CompletionBridge`, the wire types, `CompletionError`) | Nothing of Pi |
 | `completion-bridge/pi` | `createPiBridge`: completions, model catalogue and provider quota over the Pi SDK. `renewLogin`: renews a login of Pi before Pi itself would. Signing in is not here: `harness-bridge/pi` provides it (`providerLogins`, `claudeAccountLogin`) | Pi SDK, `pi-usage-meters` |
+| `completion-bridge/api-credits-extension` | Pi extension for agents' own Pi processes: a call refused for its limit goes on as genai-host's `/v1/relief` says, and its cost goes to `/v1/spend` | Pi SDK (types only) |
 | `completion-bridge/conformance` | `runConformance`, the `bun:test` suite every adapter passes | The root entry, `bun:test` |
 
 - `Completer` is what every adapter implements: `complete` and `close`
-- `CompletionBridge` adds `models`, `serves`, `usage` and `redeemUsageReset`: what genai-host holds
+- `CompletionBridge` adds `models`, `serves`, `usage`, `redeemUsageReset`, `relieve` (how a call refused for its limit goes on), `hasCredit` (whether paid credit takes over now) and `spent` (what a call on an API key cost): what genai-host holds
+- `createPiBridge({ claudeCredits })`: the host's Claude accounts and API keys, asked after a 429 of Anthropic. Without it such a call fails; Mistral's API budget needs no host
 
 ## Using a bridge
 
