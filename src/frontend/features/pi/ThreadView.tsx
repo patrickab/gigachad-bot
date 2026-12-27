@@ -52,7 +52,7 @@ import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
-import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
+import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
@@ -412,14 +412,7 @@ export function ThreadView({
     if (!lead) sentLead.current = null
   }, [lead])
 
-  // `/compact` sent with Alt+Enter while a turn runs waits for it to end: compacting now would abort it
-  const pendingCompact = useRef<{ instructions?: string } | null>(null)
-  useEffect(() => {
-    if (isRunning || !pendingCompact.current) return
-    const { instructions } = pendingCompact.current
-    pendingCompact.current = null
-    actions.command("compact", instructions ?? "").catch(showError)
-  }, [isRunning, actions, showError])
+  const [compactionFailure, forgetCompactionFailure] = useFailedCompaction(threadId)
 
   // A handler may return a promise: its rejection is shown, a handler returning nothing is unaffected.
   // A failed edit gives its text back to the composer unless the user has typed a draft meanwhile
@@ -487,6 +480,7 @@ export function ThreadView({
 
   const submit = async ({ action, images, mode, textWithoutComments }: PiSubmit): Promise<PiSubmitResult> => {
     setNotice(null)
+    forgetCompactionFailure()
     markActivity()
     // A message into a running turn is no `send` of the performance records, and must not end the wait for an earlier one
     const isSend = action.kind === "prompt" && !isRunning
@@ -494,7 +488,7 @@ export function ThreadView({
     try {
       if (action.kind === "bash") return await runShell(action.command, !action.excludeFromContext)
       if (action.kind === "compact") {
-        if (mode === "followUp" && isRunning) pendingCompact.current = { instructions: action.instructions }
+        if (mode === "followUp" && isRunning) compactAfterTurn(threadId, action.instructions ?? "")
         else await actions.command("compact", action.instructions ?? "")
         return true
       }
@@ -565,7 +559,8 @@ export function ThreadView({
   const waitingNotice: Notice | null = followUps.waiting
     ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: () => editTakenBack(followUps.takeBack()), disabled: followUps.isSending } }
     : null
-  const viewNotices = [connectionNotice, readNotice, waitingNotice, notice].filter((shown): shown is Notice => shown !== null)
+  const compactionNotice: Notice | null = compactionFailure === undefined ? null : { id: "compaction", text: describeError(compactionFailure), tone: "error" }
+  const viewNotices = [connectionNotice, readNotice, waitingNotice, compactionNotice, notice].filter((shown): shown is Notice => shown !== null)
   const runNoticeCommand = (name: string, args: string) => void actions.command(name, args).catch(showError)
   const notices = [...viewNotices, ...liveNotices.map((live) => composerNotice(live, runNoticeCommand))]
   const secretCards = secrets.requests.map((request) => (

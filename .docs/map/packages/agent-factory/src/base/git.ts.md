@@ -122,7 +122,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×48 | ×201 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
+| [`git`](#interface-git) | function | ×48 | ×202 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`isAncestor`](#interface-isAncestor) | function | ×18 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×20 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×12 |  | `packages/agent-factory/src/base/git.ts:60-62` |
@@ -140,6 +140,7 @@ Facts:
 | [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×3 | ×4 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:413-416` |
 | [`assertCheckoutReady`](#interface-assertCheckoutReady) | function | ×3 | ×4 | Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress. | `packages/agent-factory/src/base/git.ts:384-390` |
 | [`conflictMarkerFiles`](#interface-conflictMarkerFiles) | function | ×3 | ×4 | The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a… | `packages/agent-factory/src/base/git.ts:459-470` |
+| [`isCommitPresent`](#interface-isCommitPresent) | function | ×3 | ×5 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`stackBase`](#interface-stackBase) | function | ×3 | ×3 | The stack commit the task's own change sits on (`stackInHistory`): it holds predecessors' changes that are not the… | `packages/agent-factory/src/base/git.ts:335-340` |
 | [`stackInHistory`](#interface-stackInHistory) | function | ×3 | ×4 | The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the… | `packages/agent-factory/src/base/git.ts:319-329` |
 | [`worktreePath`](#interface-worktreePath) | function | ×3 | ×3 | Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. | `packages/agent-factory/src/base/git.ts:560-562` |
@@ -147,7 +148,6 @@ Facts:
 | [`commitSubjects`](#interface-commitSubjects) | function | ×2 | ×2 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/base/git.ts:288-293` |
 | [`factoryPackageDir`](#interface-factoryPackageDir) | function | ×2 | ×4 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:71-86` |
 | [`heldTargetCommit`](#interface-heldTargetCommit) | function | ×2 | ×2 | The latest commit of the target branch that `head` holds. | `packages/agent-factory/src/base/git.ts:311-313` |
-| [`isCommitPresent`](#interface-isCommitPresent) | function | ×2 | ×4 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`rebaseInProgress`](#interface-rebaseInProgress) | function | ×2 | ×4 | The conflicting (unmerged) files of a rebase in progress in `root`, or null when no rebase is in progress. | `packages/agent-factory/src/base/git.ts:393-397` |
 | [`targetMergeBase`](#interface-targetMergeBase) | function | ×2 | ×2 | What `head` and its target are merged from, a commit or a tree: their merge base, with the changes of a stack commit in… | `packages/agent-factory/src/base/git.ts:347-353` |
 | [`targetMoved`](#interface-targetMoved) | function | ×2 | ×3 | Whether the target branch holds commits the task branch does not build on yet. | `packages/agent-factory/src/base/git.ts:371-373` |
@@ -175,7 +175,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×48 files · ×201 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×48 files · ×202 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -360,6 +360,16 @@ export async function conflictMarkerFiles(exec: Exec, root: string, base: string
 The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a
 marker line and the file at `head` opens a conflict (`<<<<<<<`). A lone `=======` (a setext heading) is no conflict.
 
+<a id="interface-isCommitPresent"></a>
+
+**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:303-305` · function · ×3 files · ×5 uses
+
+```ts
+export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
+```
+
+Whether the repository still has `commit`, a hash or a ref.
+
 <a id="interface-stackBase"></a>
 
 **`stackBase`** · `packages/agent-factory/src/base/git.ts:335-340` · function · ×3 files · ×3 uses
@@ -432,16 +442,6 @@ export function heldTargetCommit(exec: Exec, root: string, { mainBranch }: Pick<
 ```
 
 The latest commit of the target branch that `head` holds.
-
-<a id="interface-isCommitPresent"></a>
-
-**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:303-305` · function · ×2 files · ×4 uses
-
-```ts
-export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
-```
-
-Whether the repository still has `commit`, a hash or a ref.
 
 <a id="interface-rebaseInProgress"></a>
 

@@ -62,6 +62,7 @@ Facts:
 | [`pinThread`](#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:179-181` |
 | [`postSideQuestion`](#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:275-278` |
 | [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:337-340` |
+| [`runThreadCommand`](#interface-runThreadCommand) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:206-208` |
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:112-116` |
 | [`NewThread`](#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:26` |
 | [`RemoveTurnOptions`](#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:220-225` |
@@ -91,7 +92,6 @@ Facts:
 | [`putThreadModel`](#interface-putThreadModel) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:175-177` |
 | [`removeThreadTurn`](#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a non-dry… | `src/frontend/lib/client/api/threads.ts:231-236` |
 | [`renameThread`](#interface-renameThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:183-185` |
-| [`runThreadCommand`](#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:206-208` |
 | [`runThreadShell`](#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:166-169` |
 | [`searchThreads`](#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:77-79` |
 | [`steerThreadMessage`](#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:250-253` |
@@ -228,6 +228,14 @@ export async function reportWidgetError(threadId: string, widget: string, messag
 ```
 
 Hand a script error of a shown widget to the thread's agent, with the next message.
+
+<a id="interface-runThreadCommand"></a>
+
+**`runThreadCommand`** · `src/frontend/lib/client/api/threads.ts:206-208` · function · ×2 files · ×2 uses
+
+```ts
+export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void>
+```
 
 <a id="interface-LegacySessionItems"></a>
 
@@ -500,14 +508,6 @@ non-dry run the caller re-reads the items. 409 while a turn runs.
 
 ```ts
 export function renameThread(threadId: ThreadId, title: string): Promise<void>
-```
-
-<a id="interface-runThreadCommand"></a>
-
-**`runThreadCommand`** · `src/frontend/lib/client/api/threads.ts:206-208` · function · ×1 files · ×1 uses
-
-```ts
-export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void>
 ```
 
 <a id="interface-runThreadShell"></a>

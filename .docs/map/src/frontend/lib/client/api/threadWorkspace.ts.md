@@ -48,7 +48,7 @@ Facts:
 **`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:49-51` · function · ×2 files · ×2 uses
 
 ```ts
-export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<BranchChanges>
+export function readThreadWorkspaceDiff(threadId: ThreadId, since: DiffStart = "target"): Promise<BranchChanges>
 ```
 
 The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.

@@ -130,6 +130,8 @@ class WorkspaceBase(BaseModel):
     path: str | None
     state: WorkspaceState
     behind: int
+    # None for a workspace an older factory release opened.
+    start_commit: str | None = None
     last_land: WorkspaceLanding | None
     review: WorkspaceReview | None
     full_run: WorkspaceFullRun | None = None
@@ -329,6 +331,7 @@ def _workspace(view: dict[str, Any]) -> Workspace:
             path=view["path"],
             state=view["state"],
             behind=view["behind"],
+            start_commit=view.get("startCommit"),
             conflict=_recorded_conflict(view["conflict"]),
             last_land=None if last_land is None else WorkspaceLanding(
                 ok=last_land["ok"],

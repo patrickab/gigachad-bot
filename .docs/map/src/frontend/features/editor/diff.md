@@ -72,9 +72,9 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
-| [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` |
-| [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` |
-| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-20` |
+| [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` |
+| [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` |
+| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` |
 | [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`LazyBranchDiff`](diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:12-15` |
 | [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surfaces in the start page's… | `src/frontend/features/editor/diff/LazyDiffViewer.ts:7-10` |
@@ -93,7 +93,7 @@ export interface BranchDiffFile
 
 One file of a branch's diff, shaped like a changed file of a root diff.
 
-**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` · function · ×3 files · ×3 uses
+**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` · function · ×3 files · ×3 uses
 
 ```ts
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
@@ -103,9 +103,9 @@ The files of the diff `read` answers, undefined until the first answer.
 
 - Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
 - The files read last stay held while disabled and until the new ones arrive
-- `read` has to keep its identity: a new one is another diff, read at once
+- `read` has to keep its identity: a new one is another diff, read at once, and the files of the former one are dropped
 
-**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` · function · ×3 files · ×3 uses
+**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` · function · ×3 files · ×3 uses
 
 ```ts
 export function useBranchReview(key: string, files: BranchDiffFile[] | undefined, target: ReviewTarget)
@@ -113,13 +113,14 @@ export function useBranchReview(key: string, files: BranchDiffFile[] | undefined
 
 The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-20` · function · ×1 files · ×1 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BranchDiff({ files, root, review, renderAsk, onClose, isShown }: {
+export function BranchDiff({ files, root, review, renderAsk, onClose, isShown, start }: {
   files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode; onClose?: () => void
   /** As in `DiffSurface`. */
   isShown?: boolean
+  start?: DiffStartChoice
 })
 ```
 

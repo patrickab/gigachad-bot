@@ -12,9 +12,12 @@
 //   which happens once no session runs) and one that failed while a service was unreachable
 //   - The latter may have arrived all the same: it is repeated only once the thread's items show that it did not
 // - Any other failure is final: the text waits for the next turn end or for `takeBack`
+// - `compactAfterTurn` holds a `/compact` the same way: it runs once no turn is in progress, with or without a view. A
+//   failure waits for the next view of the thread (`useFailedCompaction`)
 // - `takeBack` returns the unsent messages, text and images, and forgets them (an interrupt puts them into the composer)
-import { useMemo, useSyncExternalStore } from "react"
-import { ApiError, fetchThreadItems, sendToThread, liveThread, type LiveThreadState, type OutgoingImage, type SendMode, type TakenBackMessage } from "@/lib/client"
+import { useCallback, useMemo, useSyncExternalStore } from "react"
+import { ApiError, fetchThreadItems, runThreadCommand, sendToThread, liveThread, type LiveThreadState, type OutgoingImage, type SendMode, type TakenBackMessage } from "@/lib/client"
+import { isTurnInProgress } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { describeError } from "@/lib/utils"
 
@@ -201,6 +204,44 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
       return held.map(({ text, images }) => ({ text, images }))
     },
   }
+}
+
+/** What drops the compaction a thread waits for, by thread. */
+const pendingCompactions = new Map<string, () => void>()
+const failedCompactions = createStore<ReadonlyMap<string, unknown>>(new Map())
+
+function setFailedCompaction(threadId: string, reason?: unknown) {
+  const failed = new Map(failedCompactions.get())
+  if (reason === undefined) failed.delete(threadId)
+  else failed.set(threadId, reason)
+  failedCompactions.set(failed)
+}
+
+/** Compact the thread once its turn ended: at once it would abort the turn. A later call replaces one still waiting. */
+export function compactAfterTurn(threadId: string, instructions: string): void {
+  pendingCompactions.get(threadId)?.()
+  const live = liveThread(threadId)
+  const release = live.attach()
+  const compactOnceIdle = () => {
+    const { isLoaded, thread } = live.store.get()
+    if (!isLoaded || isTurnInProgress(thread.transcript.status)) return
+    drop()
+    runThreadCommand(threadId, "compact", instructions).catch((reason: unknown) => setFailedCompaction(threadId, reason))
+  }
+  const unsubscribe = live.store.subscribe(compactOnceIdle)
+  const drop = () => {
+    pendingCompactions.delete(threadId)
+    unsubscribe()
+    release()
+  }
+  pendingCompactions.set(threadId, drop)
+  compactOnceIdle()
+}
+
+/** Why the thread's held compaction failed, undefined when none did, and what forgets it once shown. */
+export function useFailedCompaction(threadId: string): [reason: unknown, forget: () => void] {
+  const failed = useSyncExternalStore(failedCompactions.subscribe, failedCompactions.get, failedCompactions.get)
+  return [failed.get(threadId), useCallback(() => setFailedCompaction(threadId), [threadId])]
 }
 
 /** The thread's held follow-ups, shared by every view of the thread. */

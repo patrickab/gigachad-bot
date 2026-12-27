@@ -33,12 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×11 | ×12 |  | `src/frontend/lib/store.ts:8-22` |
+| [`createStore`](#interface-createStore) | function | ×11 | ×13 |  | `src/frontend/lib/store.ts:8-22` |
 | [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×11 files · ×12 uses
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×11 files · ×13 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

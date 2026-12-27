@@ -3,7 +3,7 @@
 // cleared, and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
 // none for a thread in an app tab behind another one, which is read at once when its tab comes to the front.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useReviewNotes, type ReviewNote } from "@/features/editor/diff/review"
@@ -20,7 +20,7 @@ vi.mock("@/features/editor/FilePanel", () => ({
   usePanelTabShown: () => false,
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
-vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root }: { root: string }) => <p>diff of {root}</p> }))
+vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root, start }: { root: string; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => fakes.running }))
 vi.mock("../ThreadWorkspaceControls", () => ({
   ThreadWorkspaceControls: ({ onDiff }: { onDiff: () => void }) => <button type="button" onClick={onDiff}>Diff</button>,
@@ -98,6 +98,17 @@ describe("useThreadWorkspace", () => {
   it("shows the branch's diff in the tab once the diff view has loaded", async () => {
     await openDiffTab(OPEN)
     expect(await screen.findByText("diff of ws/session")).toBeInTheDocument()
+  })
+
+  it("offers the session start only where the workspace recorded it", async () => {
+    await openDiffTab(OPEN)
+    await screen.findByText("diff of ws/session")
+    expect(screen.queryByRole("button", { name: "Session start" })).toBeNull()
+    cleanup()
+
+    const threadId = await openDiffTab({ ...OPEN, start_commit: "abc" })
+    fireEvent.click(await screen.findByRole("button", { name: "Session start" }))
+    await waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenLastCalledWith(threadId, "session"))
   })
 
   it("reads the diff again on each Diff click and on Reload", async () => {

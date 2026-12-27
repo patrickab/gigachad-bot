@@ -9,16 +9,21 @@ import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { taskMainBranch } from "./session-inbox.ts";
 import { rebuild } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
-import { diffFileCounts, git, snapshotTree, taskBase, treeDiff } from "../base/git.ts";
+import { diffFileCounts, git, isCommitPresent, snapshotTree, taskBase, treeDiff } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError, plural, short } from "../base/util.ts";
+
+/** Where a task's diff starts: its target branch, or the commit the task started on. */
+export const DIFF_STARTS = ["target", "start"] as const;
+export type DiffStart = (typeof DIFF_STARTS)[number];
 
 /**
  * `tasks.diff`: the task's patch, its paths and its files' counts.
  * - Done and merged: its merge commit against that one's parent; its branch and target may be gone
- * - Else, also when a merged task runs again, against `taskBase`, where its reviewer's diff starts: its worktree with uncommitted work, without one its branch
+ * - Else, also when a merged task runs again, against `taskBase`, where its reviewer's diff starts (`since` start: against the
+ *   commit the task started on, which also shows what was merged in from its target meanwhile): its worktree with uncommitted work, without one its branch
  */
-export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; paths: string[]; files: Awaited<ReturnType<typeof diffFileCounts>> }> {
+export async function taskDiff(record: TaskRecord, since: DiffStart = "target"): Promise<{ base: string; diff: string; paths: string[]; files: Awaited<ReturnType<typeof diffFileCounts>> }> {
   const entries = await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }));
   const snapshot = rebuild(entries);
   const task = snapshot?.task;
@@ -26,7 +31,8 @@ export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff
   const merged = snapshot?.state === "done" ? snapshot.mergedCommit : null;
   if (merged !== null) return diffBetween(record.repo, await git(runCommand, record.repo, ["rev-parse", `${merged}^`]), `${merged}^{tree}`);
   if (!(await localBranchExists(record.repo, record.branch))) throw new FactoryError("refused", `the branch ${record.branch} of task ${short(record.id)} does not exist`);
-  const base = await taskBase(runCommand, record.repo, task, `refs/heads/${record.branch}`);
+  if (since === "start" && !(await isCommitPresent(runCommand, record.repo, task.baseSha))) throw new FactoryError("refused", `the commit task ${short(record.id)} started on is gone from ${record.repo}`);
+  const base = since === "start" ? task.baseSha : await taskBase(runCommand, record.repo, task, `refs/heads/${record.branch}`);
   const worktree = await worktreeOfBranch(record.repo, record.branch);
   // Git lists a deleted worktree until it is pruned
   const tree = worktree === undefined || !existsSync(worktree) ? await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}^{tree}`]) : await snapshotTree(runCommand, worktree);

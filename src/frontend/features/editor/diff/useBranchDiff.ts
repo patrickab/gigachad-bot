@@ -17,11 +17,17 @@ const NO_FILES: BranchDiffFile[] = []
  *
  * - Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
  * - The files read last stay held while disabled and until the new ones arrive
- * - `read` has to keep its identity: a new one is another diff, read at once
+ * - `read` has to keep its identity: a new one is another diff, read at once, and the files of the former one are dropped
  */
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string } {
   const [files, setFiles] = useState<BranchDiffFile[]>()
   const [error, setError] = useState("")
+  const [currentRead, setCurrentRead] = useState(() => read)
+  if (currentRead !== read) {
+    setCurrentRead(() => read)
+    setFiles(undefined)
+    setError("")
+  }
   // Stays while disabled, so that neither cancels a pending read nor repeats one once enabled again
   const [readRevision, setReadRevision] = useState<string | number>()
   if (isEnabled && readRevision !== revision) setReadRevision(revision)

@@ -53,6 +53,7 @@ from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.factory_client import factory_cli, factory_images, factory_revert
 from lib.factory_client.factory_changes import FactoryChanges, Topics
 from lib.factory_client.factory_task_code import (
+    DiffStart,
     FactoryTaskRef,
     TaskCodeUnavailable,
     TaskDiff,
@@ -272,19 +273,21 @@ async def factory_task_ref(task_id: str) -> FactoryTaskRef:
     return FactoryTaskRef(id=task["id"], repo=task["repo"], branch=task["branch"], target=target, merged=merged)
 
 
-async def _factory_base(task: FactoryTaskRef) -> str | None:
+async def _factory_base(task: FactoryTaskRef, since: DiffStart) -> str | None:
     """The commit the core diffs the task against, None from a factory release that does not name it yet."""
-    core_diff = await factory_result(factory_cli.factory_call("tasks.diff", {"id": task.id}))
+    # The default is left out: a factory release that does not know the parameter refuses it
+    start = {"since": "start"} if since == "session" else {}
+    core_diff = await factory_result(factory_cli.factory_call("tasks.diff", {"id": task.id} | start))
     return core_diff.get("base")
 
 
 @router.get("/tasks/{task_id}/diff")
-async def get_task_diff(task_id: TaskId) -> TaskDiff:
-    """The task's own code: a merged task's commit, else its branch or worktree against the core's base."""
+async def get_task_diff(task_id: TaskId, since: DiffStart = "target") -> TaskDiff:
+    """The task's own code: a merged task's commit, else its branch or worktree against the core's base for *since*."""
     task = await factory_task_ref(task_id)
     with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
         await asyncio.to_thread(require_diffable, task)
-        base = None if task.merged else await _factory_base(task)
+        base = None if task.merged else await _factory_base(task, since)
         return await asyncio.to_thread(task_diff, task, base)
 
 
