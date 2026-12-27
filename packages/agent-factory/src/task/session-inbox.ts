@@ -6,7 +6,7 @@
  * - A withdrawn line is blanked in place: the offsets of the lines around it hold
  */
 import { open, readFile } from "node:fs/promises";
-import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
+import { lastSessionEntry, sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { rebuild } from "./state.ts";
 import type { StateData } from "../answers.ts";
 import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
@@ -24,7 +24,8 @@ export async function taskMainBranch(sessionDir: string, sessionId: string): Pro
 
 /** The data of the last `factory-state` entry of the session file, `undefined` before the first. */
 export async function lastFactoryState(sessionDir: string, sessionId: string): Promise<StateData | undefined> {
-  return (await readFactoryStates(sessionDir, sessionId)).last;
+  const last = await lastSessionEntry(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-state");
+  return last?.data as StateData | undefined;
 }
 
 /** The sidecar of an inbox that holds how many of its bytes have been sent to Pi (`<inbox>.read`). */
