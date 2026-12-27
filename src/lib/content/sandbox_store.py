@@ -1,17 +1,12 @@
-"""Persist chat-scoped sandbox metadata.
-
-Store only JSON records here. Keep referenced bytes in `AssetStore`.
-"""
+"""The JSON records older chats have of runs of the retired workspace agent: read for the files they name, deleted with their chat."""
 
 from __future__ import annotations
 
 from contextlib import suppress
-from dataclasses import asdict, dataclass, replace
 import re
-import time
 from typing import Any
 
-from agent_sandbox import SandboxManifest, manifest_from_dict, manifest_to_dict
+from agent_sandbox import SandboxManifest, manifest_from_dict
 
 from lib.storage.data_store import DataStore, StorageNotFoundError
 from lib.storage.json_docs import JsonDocs
@@ -19,33 +14,11 @@ from lib.storage.storage_namespace import (
     DEFAULT_SANDBOX_SCOPE,
     SANDBOX,
     parse_sandbox_key,
-    sandbox_active,
-    sandbox_manifest,
     sandbox_manifest_prefix,
     sandbox_prefix,
-    sandbox_run,
     sandbox_run_prefix,
     sandbox_scope,
 )
-
-
-@dataclass(frozen=True)
-class ActivePointer:
-    manifest_id: str
-    updated_at: float
-    last_completed_run_id: str | None = None
-    result: dict[str, Any] | None = None
-
-
-@dataclass(frozen=True)
-class RunRecord:
-    tool_call_id: str
-    status: str  # "completed" | "failed" | "cancelled"
-    started_at: float
-    finished_at: float | None = None
-    manifest_id: str | None = None
-    result: dict[str, Any] | None = None
-
 
 _ASSET_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -87,50 +60,6 @@ class SandboxStore:
     def __init__(self, data_store: DataStore, *, scope: str = DEFAULT_SANDBOX_SCOPE) -> None:
         self._docs = JsonDocs(data_store)
         self._scope = sandbox_scope(scope)
-
-    def read_active(self, chat_id: str) -> ActivePointer | None:
-        data = self._docs.read(sandbox_active(chat_id, self._scope))
-        return ActivePointer(**data) if isinstance(data, dict) else None
-
-    def checkpoint(
-        self,
-        chat_id: str,
-        *,
-        manifest: SandboxManifest | None,
-        runs: dict[str, RunRecord],
-        latest_run_id: str | None,
-    ) -> None:
-        """Write the newest run's manifest and active pointer, and every run record in one transaction."""
-        writes: list[tuple[str, dict[str, Any]]] = []
-        records = [record for run_id, record in runs.items() if run_id != latest_run_id]
-        latest = runs.get(latest_run_id or "")
-        if latest is not None and manifest is not None:
-            manifest_asset_shas(manifest)
-            manifest_id = manifest.manifest_id
-            manifest_key = sandbox_manifest(chat_id, manifest_id, self._scope)
-            if not self._docs.exists(manifest_key):
-                writes.append((manifest_key, manifest_to_dict(manifest)))
-            result = latest.result or {}
-            active = ActivePointer(
-                manifest_id=manifest_id, updated_at=time.time(), last_completed_run_id=latest.tool_call_id, result=result
-            )
-            writes.append((sandbox_active(chat_id, self._scope), asdict(active)))
-            records.insert(0, replace(latest, manifest_id=manifest_id, result=result))
-        writes.extend((sandbox_run(chat_id, record.tool_call_id, self._scope), asdict(record)) for record in records)
-        self._docs.apply(writes)
-
-    def read_run(self, chat_id: str, tool_call_id: str) -> RunRecord | None:
-        data = self._docs.read(sandbox_run(chat_id, tool_call_id, self._scope))
-        return RunRecord(**data) if isinstance(data, dict) else None
-
-    def read_manifest(self, chat_id: str, manifest_id: str) -> SandboxManifest:
-        data = self._docs.read(sandbox_manifest(chat_id, manifest_id, self._scope))
-        if not isinstance(data, dict):
-            raise StorageNotFoundError(sandbox_manifest(chat_id, manifest_id, self._scope))
-        manifest = _decode_manifest(data)
-        if manifest.manifest_id != manifest_id:
-            raise ValueError("native sandbox manifest ID does not match its storage path")
-        return manifest
 
     def _records_shas(self, kinds: dict[str, str]) -> set[str]:
         """Asset hashes the manifests and run records at *kinds* (key -> kind) reference, read in one query."""

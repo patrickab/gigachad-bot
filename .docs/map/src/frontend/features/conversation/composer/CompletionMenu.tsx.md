@@ -29,6 +29,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/chat/useChatSkills.ts`](../../chat/useChatSkills.ts.md)
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](ChatInput.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](../../pi/composerInput.ts.md)
@@ -38,7 +39,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CompleteDraft`](#interface-CompleteDraft) | type | ×3 | ×3 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
+| [`CompleteDraft`](#interface-CompleteDraft) | type | ×4 | ×5 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
 | [`DraftPicker`](#interface-DraftPicker) | interface | ×2 | ×2 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:116-121` |
 | [`CompletionMenu`](#interface-CompletionMenu) | function | ×1 | ×2 | List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` or `note` keep it open… | `src/frontend/features/conversation/composer/CompletionMenu.tsx:164-205` |
 | [`ComposerCompletion`](#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:21-26` |
@@ -49,7 +50,7 @@ Facts:
 
 <a id="interface-CompleteDraft"></a>
 
-**`CompleteDraft`** · `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` · type · ×3 files · ×3 uses
+**`CompleteDraft`** · `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` · type · ×4 files · ×5 uses
 
 ```tsx
 export type CompleteDraft

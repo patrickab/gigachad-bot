@@ -14,18 +14,17 @@ Facts:
 
 ## Imported by
 
-- [`src/lib/assistant/sandbox_service.py`](../assistant/sandbox_service.py.md)
 - [`src/lib/threads/workbench_chats.py`](../threads/workbench_chats.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KeyedLocks`](#interface-KeyedLocks) | class | ×2 | ×4 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/foundation/async_utils.py:9-19` |
+| [`KeyedLocks`](#interface-KeyedLocks) | class | ×1 | ×2 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/foundation/async_utils.py:9-19` |
 
 <a id="interface-KeyedLocks"></a>
 
-**`KeyedLocks`** · `src/lib/foundation/async_utils.py:9-19` · class · ×2 files · ×4 uses
+**`KeyedLocks`** · `src/lib/foundation/async_utils.py:9-19` · class · ×1 files · ×2 uses
 
 ```python
 class KeyedLocks[K]

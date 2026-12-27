@@ -1,11 +1,11 @@
-"""Adapt native sandbox calls to Gigachad's asynchronous runner seam."""
+"""Run throwaway Python scripts in the native sandbox (`agent-sandbox`) from asyncio."""
 
 from __future__ import annotations
 
 import asyncio
 from typing import Protocol
 
-from agent_sandbox import AgentSandboxError, Sandbox, SandboxInvocation, SandboxRun
+from agent_sandbox import AgentSandboxError, Sandbox
 
 
 class SandboxScriptError(RuntimeError):
@@ -13,8 +13,6 @@ class SandboxScriptError(RuntimeError):
 
 
 class SandboxRunner(Protocol):
-    async def run(self, invocation: SandboxInvocation) -> SandboxRun: ...
-
     async def run_script(self, script: str, *, profile: str, interpreter: str, timeout: float) -> str: ...
 
 
@@ -23,9 +21,6 @@ class AgentSandboxRunnerAdapter:
 
     def __init__(self, sandbox: Sandbox | None = None) -> None:
         self._sandbox = sandbox or Sandbox()
-
-    async def run(self, invocation: SandboxInvocation) -> SandboxRun:
-        return await asyncio.to_thread(self._sandbox.run, invocation)
 
     async def run_script(self, script: str, *, profile: str, interpreter: str, timeout: float) -> str:
         """Execute one script through the shared native sandbox."""

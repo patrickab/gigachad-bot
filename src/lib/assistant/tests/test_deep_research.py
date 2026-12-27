@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.assistant import research
+from lib.assistant.legacy import deep_research
 from tests.support.processes import heavy_jobs_libraries_fixture, still_running  # noqa: F401
 
 RUN_ENV = ("VLLM_OPENAI_API_BASE", "VLLM_OPENAI_API_KEY", "OPENAI_API_KEY", "TIKTOKEN_CACHE_DIR")
@@ -59,7 +59,7 @@ def gpt_researcher(heavy_jobs_libraries: Path) -> Path:
 
 
 async def _run(reasoning_effort: str | None = None) -> tuple[str, list[str], float]:
-    return await research.run_deep_research(
+    return await deep_research.run_deep_research(
         "query",
         fast_model="litellm_proxy/anthropic/claude-haiku-5-5",
         smart_model="",
@@ -91,7 +91,7 @@ async def test_models_and_effort_go_to_the_gateway_for_the_run_only(gpt_research
         "VLLM_OPENAI_API_BASE": "http://127.0.0.1:8399/v1",
         "VLLM_OPENAI_API_KEY": "gateway-token",
         "OPENAI_API_KEY": None,
-        "TIKTOKEN_CACHE_DIR": research.TIKTOKEN_CACHE,
+        "TIKTOKEN_CACHE_DIR": deep_research.TIKTOKEN_CACHE,
     }
     assert all(name not in os.environ for name in RUN_ENV)
 

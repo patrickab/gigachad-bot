@@ -713,22 +713,6 @@
         "lineCount": 8
       }
     ],
-    "src/lib/assistant/sandbox_plot.py": [
-      {
-        "rule": "invalid-argument-type",
-        "startColumn": 102,
-        "endColumn": 116,
-        "lineCount": 1
-      }
-    ],
-    "src/lib/assistant/sandbox_service.py": [
-      {
-        "rule": "missing-union-attribute",
-        "startColumn": 33,
-        "endColumn": 89,
-        "lineCount": 1
-      }
-    ],
     "src/lib/content/share_links.py": [
       {
         "rule": "invalid-explicit-return",

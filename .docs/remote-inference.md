@@ -2,7 +2,6 @@
 
 - Point the backend at remote LLM/OCR services through environment variables.
 - Use private SSH tunnels for remote inference without application changes.
-- Keep Brave web-search calls server-side.
 - Follow [deployment](deployment.md) for production identity and service setup.
 
 ## Configuration
@@ -11,7 +10,7 @@
 | --- | --- | --- |
 | `MINERU_SERVER_URL` | unset | OCR endpoint. Unset parses locally, one MinerU process per PDF. |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama inference endpoint |
-| `BRAVE_API_KEY` | unset | Backend-only web-search credential in `~/.secrets` |
+| `BRAVE_API_KEY` | unset | One of the web search's providers in genai-host, a credential in `~/.secrets` |
 | `GIGACHAD_CORS_ORIGINS` | `*` in development | Exact allowed browser origins. Production rejects `*` and empty lists. |
 | `GIGACHAD_BASE_DIR` | `~/Nextcloud/linux` | PDF/MinerU mirror root, expanded to `REMOTE_ROOT` by `src/config.py`. PostgreSQL remains authoritative for histories, uploads, and prompts. |
 

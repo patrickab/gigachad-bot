@@ -36,24 +36,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOLS`](#interface-TOOLS) | constant | ×2 | ×4 | The one place tool labels, icons and defaults live: composer, tool card and mode label all read this table, in this… | `src/frontend/features/chat/tools.ts:21-29` |
-| [`toolDisplay`](#interface-toolDisplay) | function | ×2 | ×2 | Icon and card label of a saved call's tool. Unknown saved names keep the raw name and a neutral icon. | `src/frontend/features/chat/tools.ts:42-44` |
+| [`TOOLS`](#interface-TOOLS) | constant | ×2 | ×5 | The one place tool labels, icons and defaults live: composer, tool card and mode label all read this table, in this… | `src/frontend/features/chat/tools.ts:22-26` |
+| [`toolDisplay`](#interface-toolDisplay) | function | ×2 | ×2 | Icon and card label of a saved call's tool. Unknown saved names keep the raw name and a neutral icon. | `src/frontend/features/chat/tools.ts:48-50` |
 
 <a id="interface-TOOLS"></a>
 
-**`TOOLS`** · `src/frontend/features/chat/tools.ts:21-29` · constant · ×2 files · ×4 uses
+**`TOOLS`** · `src/frontend/features/chat/tools.ts:22-26` · constant · ×2 files · ×5 uses
 
 ```ts
 export const TOOLS: readonly ToolMeta[]
 ```
 
 The one place tool labels, icons and defaults live: composer, tool card and mode label all
- read this table, in this order. The workspace agent stays opt-in because it executes code
- and persists state.
+ read this table, in this order.
 
 <a id="interface-toolDisplay"></a>
 
-**`toolDisplay`** · `src/frontend/features/chat/tools.ts:42-44` · function · ×2 files · ×2 uses
+**`toolDisplay`** · `src/frontend/features/chat/tools.ts:48-50` · function · ×2 files · ×2 uses
 
 ```ts
 export function toolDisplay(name: string): ToolDisplay

@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/features/chat/ChatPair.tsx`](ChatPair.tsx.md)
 - [`src/frontend/features/chat/ToolsMenu.tsx`](ToolsMenu.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](attachments.ts.md)
+- [`src/frontend/features/chat/useChatSkills.ts`](useChatSkills.ts.md)
 - [`src/frontend/features/conversation/ComposerDock.tsx`](../conversation/ComposerDock.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../conversation/TurnQuestion.tsx.md)
@@ -69,15 +70,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:43-48` |
-| [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:33-37` |
-| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:145-381` |
-| [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:74-105` |
-| [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 | What the chat does with its attachments: composer chips and the previews of message attachments. | `src/frontend/features/chat/ChatContainer.tsx:66-72` |
+| [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:44-49` |
+| [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:34-38` |
+| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:146-385` |
+| [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:75-106` |
+| [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 | What the chat does with its attachments: composer chips and the previews of message attachments. | `src/frontend/features/chat/ChatContainer.tsx:67-73` |
 
 <a id="interface-ChatReveal"></a>
 
-**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:43-48` · interface · ×4 files · ×4 uses
+**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:44-49` · interface · ×4 files · ×4 uses
 
 ```tsx
 export interface ChatReveal
@@ -88,7 +89,7 @@ With a `hit` it scrolls to the match and paints the query's matches until a reve
 
 <a id="interface-ChatRevealHit"></a>
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:33-37` · interface · ×3 files · ×3 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:34-38` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface ChatRevealHit
@@ -98,7 +99,7 @@ A search hit in a pair: the `ordinal`-th match of `query` in its question or ans
 
 <a id="interface-ChatContainer"></a>
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:145-381` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:146-385` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -127,7 +128,7 @@ export function ChatContainer({
 
 <a id="interface-ChatContainerProps"></a>
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:74-105` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:75-106` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps
@@ -135,7 +136,7 @@ export interface ChatContainerProps
 
 <a id="interface-AttachmentActions"></a>
 
-**`AttachmentActions`** · `src/frontend/features/chat/ChatContainer.tsx:66-72` · interface · ×0 files · ×0 uses
+**`AttachmentActions`** · `src/frontend/features/chat/ChatContainer.tsx:67-73` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface AttachmentActions

@@ -1,8 +1,6 @@
-"""Which stored images a chat request's `img_paths` reach, for the model and for the sandbox agent."""
+"""Which stored images a chat request's `img_paths` reach, for the model."""
 
-from agent_sandbox import PromptImage
-
-from lib.assistant.image_paths import resolve_chat_image_paths, resolve_sandbox_prompt_images
+from lib.assistant.image_paths import resolve_chat_image_paths
 from tests.support.database import clean_database_fixture, database_url_fixture, make_asset_store, postgres_pool_fixture  # noqa: F401
 from tests.support.stores import MemoryAssetStore
 
@@ -11,16 +9,6 @@ def _assets_with_upload(mime: str | None = None) -> MemoryAssetStore:
     assets = MemoryAssetStore()
     assets.write("upload", "attachment/chat/chat-123/diagram.png", b"image-bytes", mime=mime)
     return assets
-
-
-def test_resolve_sandbox_images_forwards_only_owned_image_uploads() -> None:
-    assets = _assets_with_upload("image/png")
-
-    resolved = resolve_sandbox_prompt_images("chat-123", None, ["diagram.png", "../host-path.png"], assets)
-
-    assert isinstance(resolved[0], PromptImage)
-    assert [(image.filename, image.content) for image in resolved] == [("diagram.png", b"image-bytes")]
-    assert assets.read_keys == ["attachment/chat/chat-123/diagram.png"]
 
 
 def test_the_model_gets_only_the_users_own_uploads_of_the_chat(postgres_pool, clean_database) -> None:
@@ -88,11 +76,3 @@ def test_an_old_slug_that_fits_two_uploads_names_neither() -> None:
     assets.write("upload", "attachment/project/other/chat/branch/img-01.png", b"after a move")
 
     assert _model_images(assets, "attachment/project/old-slug/chat/branch/img-01.png") == []
-
-
-def test_the_sandbox_gets_images_of_one_name_under_distinct_filenames() -> None:
-    assets = _assets_of_parent_and_branch()
-
-    resolved = resolve_sandbox_prompt_images("parent", None, [PARENT_IMAGE, BRANCH_IMAGE, "img-01.png"], assets)
-
-    assert [(image.filename, image.content) for image in resolved] == [("img-01.png", b"parent"), ("img-01 (2).png", b"branch")]
