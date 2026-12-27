@@ -42,6 +42,7 @@ Facts:
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 
 ## Imported by
 
@@ -52,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskReview`](#interface-useTaskReview) | function | ×2 | ×2 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:27-54` |
+| [`useTaskReview`](#interface-useTaskReview) | function | ×2 | ×2 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:28-59` |
 
 <a id="interface-useTaskReview"></a>
 
-**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:27-54` · function · ×2 files · ×2 uses
+**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:28-59` · function · ×2 files · ×2 uses
 
 ```ts
 export function useTaskReview(taskId: string, task: FactoryTask | undefined, revision: number, isDiffPaneShown: boolean, refresh: () => Promise<void>)

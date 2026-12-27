@@ -129,7 +129,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useOlderTasks`](factory/useFactoryTasks.ts.md#interface-useOlderTasks) | function | ×1 | ×1 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:73-82` |
 | [`useOpenedTask`](factory/useFactoryTasks.ts.md#interface-useOpenedTask) | function | ×1 | ×1 | The opened task `id`: `task` is its row in the last read list at once, `detail` the rest (branch, session, last… | `src/frontend/features/factory/useFactoryTasks.ts:167-171` |
 | [`useSessionWaves`](factory/panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, as the factory selected and computed it. | `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` |
-| [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:27-54` |
+| [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:28-59` |
 | [`useTaskSession`](factory/useTaskSession.ts.md#interface-useTaskSession) | function | ×1 | ×1 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:81-93` |
 | [`useTaskTimeline`](factory/useTaskTimeline.ts.md#interface-useTaskTimeline) | function | ×1 | ×1 | The timeline of task `taskId`, in append order. | `src/frontend/features/factory/useTaskTimeline.ts:91-112` |
 | [`useWaveDetail`](factory/useFactoryTasks.ts.md#interface-useWaveDetail) | function | ×1 | ×1 | What the row `wave` of the opened wave `id` lacks (reviews, gates, merge, goal, branch, tasks); the row is undefined… | `src/frontend/features/factory/useFactoryTasks.ts:174-176` |
@@ -369,7 +369,7 @@ The factory's part of session `sessionId`, as the factory selected and computed 
 - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
 - A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
 
-**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:27-54` · function · ×1 files · ×1 uses
+**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:28-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTaskReview(taskId: string, task: FactoryTask | undefined, revision: number, isDiffPaneShown: boolean, refresh: () => Promise<void>)

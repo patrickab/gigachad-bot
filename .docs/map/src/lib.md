@@ -107,6 +107,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:40-48` |
 | [`AttachResult`](lib/content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:38-48` |
 | [`CanvasBatch`](lib/content/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/content/canvas_store.py:86-96` |
+| [`DiffStart`](lib/factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
 | [`DocumentNameConflict`](lib/content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:57-58` |
 | [`DocumentNotFound`](lib/content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:53-54` |
 | [`FactoryTaskRef`](lib/factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_client/factory_task_code.py:35-42` |
@@ -134,7 +135,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:53-54` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:96-131` |
 | [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:45-46` |
-| [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:67-75` |
+| [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:69-77` |
 | [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
 | [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_ui_parts.py:72-182` |
@@ -153,7 +154,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×2 | ×3 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
 | [`resolve_user`](lib/storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/content/attachments.py:79-85` |
-| [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:192-208` |
+| [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:196-212` |
 | [`under`](lib/content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:69-71` |
 | [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
 | [`Access`](lib/content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:34` |
@@ -270,7 +271,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:39-57` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:35` |
 | [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×2 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:93-104` |
-| [`WorkspaceTargets`](lib/factory_client/factory_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/factory_client/factory_workspaces.py:144-148` |
+| [`WorkspaceTargets`](lib/factory_client/factory_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/factory_client/factory_workspaces.py:146-150` |
 | [`_is_chat_key`](lib/content/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
 | [`_tree_meta`](lib/content/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/content/chat_store.py:708-728` |
 | [`action`](../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:20` |
@@ -323,7 +324,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`render_theme_css`](lib/host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/host_files/os_theme.py:16-28` |
 | [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×1 | ×1 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`request_runner`](lib/machine_sync/machines.py.md#interface-request_runner) | function | ×1 | ×1 | Reserve a place on the best machine for *request*. Raises `NoRunner`. | `src/lib/machine_sync/machines.py:265-299` |
-| [`require_diffable`](lib/factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:120-129` |
+| [`require_diffable`](lib/factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:122-131` |
 | [`require_kind`](lib/content/workbench.py.md#interface-require_kind) | function | ×1 | ×1 | `kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit. | `src/lib/content/workbench.py:40-45` |
 | [`require_project`](lib/content/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/content/architecture_service.py:43-48` |
 | [`reset_cancel`](lib/foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:72-73` |
@@ -342,7 +343,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`suffix_of`](lib/content/workbench.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:58-63` |
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
-| [`task_folder`](lib/factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:88-95` |
+| [`task_folder`](lib/factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:90-97` |
 | [`text_over`](lib/foundation/text_merge.py.md#interface-text_over) | function | ×1 | ×1 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
 | [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
@@ -652,6 +653,8 @@ class AttachResult(BaseModel)
 class CanvasBatch
 ```
 
+**`DiffStart`** · `src/lib/factory_client/factory_task_code.py` · unknown · ×2 files · ×3 uses
+
 **`DocumentNameConflict`** · `src/lib/content/document_service.py:57-58` · class · ×2 files · ×2 uses
 
 ```python
@@ -863,7 +866,7 @@ class TaskCodeUnavailable(LookupError)
 
 The task's code or its base cannot be found any more (or yet).
 
-**`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:67-75` · class · ×2 files · ×2 uses
+**`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:69-77` · class · ×2 files · ×2 uses
 
 ```python
 class TaskDiff(BaseModel)
@@ -1011,7 +1014,7 @@ Sync a PDF into the shared library and queue its extraction, returning the parse
 
 *on_markdown* receives the markdown once it is cached, see `materialize`.
 
-**`task_diff`** · `src/lib/factory_client/factory_task_code.py:192-208` · function · ×2 files · ×2 uses
+**`task_diff`** · `src/lib/factory_client/factory_task_code.py:196-212` · function · ×2 files · ×2 uses
 
 ```python
 def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff
@@ -1926,7 +1929,7 @@ class WorkspacePreview(BaseModel)
 
 A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`).
 
-**`WorkspaceTargets`** · `src/lib/factory_client/factory_workspaces.py:144-148` · class · ×1 files · ×1 uses
+**`WorkspaceTargets`** · `src/lib/factory_client/factory_workspaces.py:146-150` · class · ×1 files · ×1 uses
 
 ```python
 class WorkspaceTargets(BaseModel)
@@ -2381,7 +2384,7 @@ async def request_runner(request: RunnerRequest) -> Runner
 
 Reserve a place on the best machine for *request*. Raises `NoRunner`.
 
-**`require_diffable`** · `src/lib/factory_client/factory_task_code.py:120-129` · function · ×1 files · ×1 uses
+**`require_diffable`** · `src/lib/factory_client/factory_task_code.py:122-131` · function · ×1 files · ×1 uses
 
 ```python
 def require_diffable(task: FactoryTaskRef) -> None
@@ -2544,7 +2547,7 @@ def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-tally)
 
-**`task_folder`** · `src/lib/factory_client/factory_task_code.py:88-95` · function · ×1 files · ×1 uses
+**`task_folder`** · `src/lib/factory_client/factory_task_code.py:90-97` · function · ×1 files · ×1 uses
 
 ```python
 def task_folder(task: FactoryTaskRef) -> Path

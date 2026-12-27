@@ -7,6 +7,7 @@ import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { callFactory, getFactoryTaskDiff } from "@/lib/client"
 import type { FactoryTask } from "@/lib/domain/factory"
+import type { DiffStart } from "@/lib/domain/files"
 import { FINISHED_STATES, shownState } from "./states"
 
 const NO_FILES: BranchDiffFile[] = []
@@ -27,7 +28,11 @@ const reviewKey = (taskId: string) => `factory-task:${taskId}`
 export function useTaskReview(taskId: string, task: FactoryTask | undefined, revision: number, isDiffPaneShown: boolean, refresh: () => Promise<void>) {
   const [hasPendingComments, setHasPendingComments] = useState(false)
   const started = task && task.state !== null
-  const readDiff = useCallback(() => getFactoryTaskDiff(taskId), [taskId])
+  const [start, setStart] = useState<DiffStart>("target")
+  // A merged task at rest shows its merge commit, which has one start
+  const hasStartChoice = Boolean(started) && !(task?.merged && task.state === "done")
+  const since = hasStartChoice ? start : "target"
+  const readDiff = useCallback(() => getFactoryTaskDiff(taskId, since), [taskId, since])
   const { files: readFiles, error } = useBranchDiff(readDiff, revision, Boolean(started) && (isDiffPaneShown || hasPendingComments))
   const files = readFiles ?? (started === false ? NO_FILES : undefined)
   const canMessage = task?.actions.includes("tasks.message") ?? false
@@ -50,5 +55,5 @@ export function useTaskReview(taskId: string, task: FactoryTask | undefined, rev
     if (finished !== undefined) wasFinished.current = finished
   }, [finished, notes, actions])
 
-  return { diff: { files, error }, review }
+  return { diff: { files, error, start: hasStartChoice ? { value: start, onChange: setStart } : undefined }, review }
 }

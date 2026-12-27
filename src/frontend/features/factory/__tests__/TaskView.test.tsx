@@ -24,7 +24,7 @@ const api = vi.hoisted(() => ({
     if (["tasks.retry", "tasks.cancel"].includes(action)) return core.command(action, id)
     throw new Error(`unexpected ${action}`)
   }),
-  getFactoryTaskDiff: vi.fn(async (id: string) => {
+  getFactoryTaskDiff: vi.fn(async (id: string, _since: string) => {
     const diff = await core.diff(id)
     return { base: "abc", diff, files: [...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(([, path]) => ({ path, added: 1, removed: 1 })) }
   }),
@@ -161,6 +161,20 @@ describe("TaskView", () => {
     expect(screen.getByRole("heading", { name: "Fix the header" })).toBeTruthy()
     expect(screen.getByLabelText("Task state").textContent).toBe("Working · round 2 · factory/fix-header")
     await waitFor(() => expect(screen.getByText("No changes")).toBeTruthy())
+  })
+
+  it("compares with the target branch, or with the session start on request; a merged task offers no choice", async () => {
+    store.task = task("running")
+    const { unmount } = renderView()
+    await waitFor(() => expect(api.getFactoryTaskDiff).toHaveBeenLastCalledWith("t1", "target"))
+    fireEvent.click(screen.getByRole("button", { name: "Session start" }))
+    await waitFor(() => expect(api.getFactoryTaskDiff).toHaveBeenLastCalledWith("t1", "session"))
+    unmount()
+
+    store.task = { ...task("done"), merged: "abc" }
+    renderView()
+    await waitFor(() => expect(api.getFactoryTaskDiff).toHaveBeenLastCalledWith("t1", "target"))
+    expect(screen.queryByRole("button", { name: "Session start" })).toBeNull()
   })
 
   it("labels the Changes tree with the task's branch, not its worktree", async () => {
@@ -503,5 +517,19 @@ describe("TaskView panes", () => {
     const handoff = screen.getByLabelText("Coder handoff").textContent
     expect(handoff).toContain("All fixed")
     expect(handoff).not.toContain("feat: add the button")
+  })
+
+  it("says in the handoff when its files are those since the session start", async () => {
+    store.task = task("blocked")
+    core.lastMessage = "Done"
+    core.diff.mockResolvedValue(DIFF("a.ts"))
+    render(view())
+    fireEvent.click(await screen.findByRole("tab", { name: "Handoff" }))
+    await waitFor(() => expect(screen.getByLabelText("Changed files").textContent).toContain("1 file changed+"))
+
+    fireEvent.click(screen.getByRole("tab", { name: "Changes" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Session start" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Handoff" }))
+    await waitFor(() => expect(screen.getByLabelText("Changed files").textContent).toContain("1 file changed since the session start"))
   })
 })

@@ -39,7 +39,7 @@ from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import changes_thread, get_pool, owned_thread
 from backend.routes.factory import factory_result
-from lib.factory_client.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
+from lib.factory_client.factory_task_code import DiffStart, FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
 from lib.foundation.git import GitError
 from lib.previews import workspace_preview
 from lib.previews.preview_runtime import PreviewError
@@ -136,12 +136,16 @@ async def _after_preview_change(
 
 
 @router.get("/{thread_id}/workspace/diff")
-async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff:
+async def get_workspace_diff(thread_id: OwnedThread, pool: Pool, since: DiffStart = "target") -> TaskDiff:
+    """The workspace's code, uncommitted work included, against its target or the commit it started on."""
     workspace = await factory_result(thread_workspaces.workspace_of(pool, thread_id))
     if workspace is None:
         raise HTTPException(409, NO_WORKSPACE)
+    if since == "session" and workspace.start_commit is None:
+        raise HTTPException(409, "The commit this workspace started on was not recorded")
+    base = workspace.start_commit if since == "session" else None
     code = FactoryTaskRef(
         id=workspace.id, repo=workspace.repo, branch=workspace.branch, target=workspace.target, merged=None,
     )
     with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
-        return await asyncio.to_thread(task_diff, code)
+        return await asyncio.to_thread(task_diff, code, base)

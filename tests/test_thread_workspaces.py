@@ -1516,6 +1516,36 @@ def test_the_diff_answers_the_workspace_code_against_its_branch_point(client, fo
     assert counts == {"a.txt": (1, 1), "feature.txt": (1, 0)}
 
 
+def test_the_diff_since_the_session_start_also_shows_what_the_target_brought_in(client, folders, factory):
+    repo, worktree = folders
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "commit", "-qm", "base", "--allow-empty")
+    start = git(repo, "rev-parse", "HEAD").strip()
+    worktree.rmdir()
+    git(repo, "worktree", "add", "-q", "-b", "ws/work", str(worktree))
+    (repo / "others.txt").write_text("theirs\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "others")
+    git(worktree, "merge", "-q", "master")
+    (worktree / "own.txt").write_text("mine\n")
+    thread_id = _start(client, folders)
+
+    def files_since(since: str) -> list[str]:
+        response = client.get(f"/api/threads/{thread_id}/workspace/diff", params={"since": since})
+        assert response.status_code == 200, response.text
+        return [file["path"] for file in response.json()["files"]]
+
+    assert client.get(f"/api/threads/{thread_id}/workspace/diff", params={"since": "session"}).status_code == 409
+    factory.view["startCommit"] = start
+    assert files_since("target") == ["own.txt"]
+    assert files_since("session") == ["others.txt", "own.txt"]
+
+    factory.view["startCommit"] = "1" * 40
+    gone = client.get(f"/api/threads/{thread_id}/workspace/diff", params={"since": "session"})
+    assert gone.status_code == 409
+    assert gone.json()["detail"] == "The commit 11111111 this work started on is gone"
+
+
 @pytest.fixture
 def write_record(folders, factory, scratch_pi_agent_dir) -> "Callable[..., None]":
     """Puts the workspace on a real repository and in a record file, replaced on each call as the factory does.

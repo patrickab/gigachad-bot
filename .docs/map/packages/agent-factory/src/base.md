@@ -96,11 +96,11 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×375 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×376 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×85 | ×204 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×57 | ×293 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
-| [`short`](base/util.ts.md#interface-short) | function | ×47 | ×198 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`git`](base/git.ts.md#interface-git) | function | ×45 | ×195 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×57 | ×295 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`short`](base/util.ts.md#interface-short) | function | ×47 | ×199 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`git`](base/git.ts.md#interface-git) | function | ×45 | ×196 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×40 | ×46 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×38 | ×104 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×30 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -198,6 +198,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:47-60` |
 | [`decisionAsk`](base/decision-ask.ts.md#interface-decisionAsk) | function | ×3 | ×3 | The structured ask in `params`, or null for a free-text ask; throws naming the first broken rule. | `packages/agent-factory/src/base/decision-ask.ts:33-50` |
 | [`hookTimeoutMs`](base/config.ts.md#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:95-97` |
+| [`isCommitPresent`](base/git.ts.md#interface-isCommitPresent) | function | ×3 | ×5 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`linkDependencies`](base/dependency-checkouts.ts.md#interface-linkDependencies) | function | ×3 | ×3 | Makes `&lt;dir>/.deps/` hold exactly a link per dependency to its shared read-only checkout of `plan` (the plan name),… | `packages/agent-factory/src/base/dependency-checkouts.ts:30-39` |
 | [`messageMarksDir`](base/home.ts.md#interface-messageMarksDir) | function | ×3 | ×3 | Holds a marker file per session a message arrived for, rewritten at each and watched by the session's notifiers. | `packages/agent-factory/src/base/home.ts:42-44` |
 | [`quantile`](base/util.ts.md#interface-quantile) | function | ×3 | ×6 | The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. | `packages/agent-factory/src/base/util.ts:90-96` |
@@ -239,7 +240,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`hasOlderWaveRunner`](base/release-roots.ts.md#interface-hasOlderWaveRunner) | function | ×2 | ×3 | Whether the wave's live runner is of a release without the message pools; false without a live one. Goes with… | `packages/agent-factory/src/base/release-roots.ts:98-101` |
 | [`heldTargetCommit`](base/git.ts.md#interface-heldTargetCommit) | function | ×2 | ×2 | The latest commit of the target branch that `head` holds. | `packages/agent-factory/src/base/git.ts:311-313` |
 | [`initDraft`](base/draft.ts.md#interface-initDraft) | function | ×2 | ×2 | `source` is the script the gates come from, empty when the template is left as it is. | `packages/agent-factory/src/base/draft.ts:12-19` |
-| [`isCommitPresent`](base/git.ts.md#interface-isCommitPresent) | function | ×2 | ×4 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`jobsOf`](base/job.ts.md#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record does not read is skipped. | `packages/agent-factory/src/base/job.ts:76-79` |
 | [`lastSlotDir`](base/session-move.ts.md#interface-lastSlotDir) | constant | ×2 | ×3 | The slot folder the session ran in last, null before its first run. | `packages/agent-factory/src/base/session-move.ts:17` |
 | [`linkedCommit`](base/release-roots.ts.md#interface-linkedCommit) | function | ×2 | ×6 | The commit the link `name` (`current`, `previous`) points at, null without one. | `packages/agent-factory/src/base/release-roots.ts:36-38` |
@@ -358,7 +358,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×109 files · ×375 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×109 files · ×376 uses
 
 ```ts
 export class FactoryError extends Error
@@ -372,7 +372,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×57 files · ×293 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×57 files · ×295 uses
 
 ```ts
 export const runCommand: Exec
@@ -380,7 +380,7 @@ export const runCommand: Exec
 
 Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`.
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×198 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×199 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -388,7 +388,7 @@ export function short(id: string | null | undefined): string
 
 An id as the views show it: its first 8 characters.
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×45 files · ×195 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×45 files · ×196 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -1084,6 +1084,14 @@ export function hookTimeoutMs(): number
 
 The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests.
 
+**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:303-305` · function · ×3 files · ×5 uses
+
+```ts
+export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
+```
+
+Whether the repository still has `commit`, a hash or a ref.
+
 **`linkDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:30-39` · function · ×3 files · ×3 uses
 
 ```ts
@@ -1410,14 +1418,6 @@ export function initDraft(root: string): { text: string; source: string }
 ```
 
 `source` is the script the gates come from, empty when the template is left as it is.
-
-**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:303-305` · function · ×2 files · ×4 uses
-
-```ts
-export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
-```
-
-Whether the repository still has `commit`, a hash or a ref.
 
 **`jobsOf`** · `packages/agent-factory/src/base/job.ts:76-79` · function · ×2 files · ×2 uses
 

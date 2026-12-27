@@ -24,6 +24,7 @@ Facts:
 - [`src/frontend/features/editor/diff/branchPatch.ts`](../editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/factory/usage.ts`](usage.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
 
 ## Imported by
 
@@ -33,20 +34,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskHandoff`](#interface-TaskHandoff) | function | ×1 | ×1 | The coder's last message rendered as markdown, with the files it changed below: a file opens the diff. `onShowChanges`… | `src/frontend/features/factory/TaskHandoff.tsx:16-51` |
+| [`TaskHandoff`](#interface-TaskHandoff) | function | ×1 | ×1 | The coder's last message rendered as markdown, with the files it changed below: a file opens the diff. `onShowChanges`… | `src/frontend/features/factory/TaskHandoff.tsx:18-54` |
 
 <a id="interface-TaskHandoff"></a>
 
-**`TaskHandoff`** · `src/frontend/features/factory/TaskHandoff.tsx:16-51` · function · ×1 files · ×1 uses
+**`TaskHandoff`** · `src/frontend/features/factory/TaskHandoff.tsx:18-54` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TaskHandoff({ task, text, files, onShowChanges }: {
+export function TaskHandoff({ task, text, files, start, onShowChanges }: {
   task: FactoryTask
   text: string
   files: readonly BranchDiffFile[]
+  start: DiffStart
   onShowChanges: () => void
 })
 ```
 
 The coder's last message rendered as markdown, with the files it changed below: a file opens the diff.
-`onShowChanges` switches the surface to the diff.
+`onShowChanges` switches the surface to the diff. `start` is what `files` are compared with: since the session start they
+also hold what was merged in from the target.

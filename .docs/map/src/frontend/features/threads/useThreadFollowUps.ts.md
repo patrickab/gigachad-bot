@@ -39,6 +39,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -51,14 +52,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:207-214` |
+| [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:248-255` |
+| [`compactAfterTurn`](#interface-compactAfterTurn) | function | ×1 | ×1 | Compact the thread once its turn ended: at once it would abort the turn. A later call replaces one still waiting. | `src/frontend/features/threads/useThreadFollowUps.ts:221-239` |
+| [`useFailedCompaction`](#interface-useFailedCompaction) | function | ×1 | ×1 | Why the thread's held compaction failed, undefined when none did, and what forgets it once shown. | `src/frontend/features/threads/useThreadFollowUps.ts:242-245` |
 
 <a id="interface-useThreadFollowUps"></a>
 
-**`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:207-214` · function · ×2 files · ×2 uses
+**`useThreadFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:248-255` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadFollowUps(threadId: string): HeldFollowUps
 ```
 
 The thread's held follow-ups, shared by every view of the thread.
+
+<a id="interface-compactAfterTurn"></a>
+
+**`compactAfterTurn`** · `src/frontend/features/threads/useThreadFollowUps.ts:221-239` · function · ×1 files · ×1 uses
+
+```ts
+export function compactAfterTurn(threadId: string, instructions: string): void
+```
+
+Compact the thread once its turn ended: at once it would abort the turn. A later call replaces one still waiting.
+
+<a id="interface-useFailedCompaction"></a>
+
+**`useFailedCompaction`** · `src/frontend/features/threads/useThreadFollowUps.ts:242-245` · function · ×1 files · ×1 uses
+
+```ts
+export function useFailedCompaction(threadId: string): [reason: unknown, forget: () => void]
+```
+
+Why the thread's held compaction failed, undefined when none did, and what forgets it once shown.

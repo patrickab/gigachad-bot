@@ -372,6 +372,10 @@ describe("task actions", () => {
     ]);
     const { files } = (await callAction("tasks.diff", { id: record.id })) as { files: object[] };
     expect(files).toEqual([{ path: "follow-up.txt", added: 1, removed: 0 }]);
+    const start = { ...TASK_ENTRY, data: { ...TASK_ENTRY.data, branch: record.branch, baseSha: git(repo, "rev-parse", `${merged}^`) } };
+    writeSession(record, [{ type: "session", version: 3, id: record.sessionId, cwd: repo }, start, stateEntry("running")]);
+    const sinceStart = (await callAction("tasks.diff", { id: record.id, since: "start" })) as { files: { path: string }[] };
+    expect(sinceStart.files.map(({ path }) => path)).toEqual(["a.txt", "follow-up.txt"]);
   }, 30_000);
 
   test("tasks.get: a long file list comes in pages that hold every file; a page of messages needs its round", async () => {

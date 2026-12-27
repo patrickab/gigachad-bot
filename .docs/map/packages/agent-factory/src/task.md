@@ -152,7 +152,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`agreedCommitMessage`](task/commitmsg.ts.md#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:114-125` |
 | [`approvedFrom`](task/state.ts.md#interface-approvedFrom) | function | ×2 | ×2 | `approved` is never the reviewer's own claim: it follows from the severities. Only a blocker or major finding rejects. | `packages/agent-factory/src/task/state.ts:344-346` |
 | [`checkTaskBody`](task/task-shape.ts.md#interface-checkTaskBody) | function | ×2 | ×2 | The body of `raw` checked and normalised; `where` starts every error (e.g. "tasks[0]"). | `packages/agent-factory/src/task/task-shape.ts:77-94` |
-| [`droppedWork`](task/task-steps.ts.md#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:60-69` |
+| [`droppedWork`](task/task-steps.ts.md#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:66-75` |
 | [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:128-139` |
 | [`gateStepPassed`](task/gates.ts.md#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:235-237` |
 | [`indexedTasks`](task/tasks.ts.md#interface-indexedTasks) | function | ×2 | ×3 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:201-211` |
@@ -191,6 +191,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`CommitAsk`](task/ops.ts.md#interface-CommitAsk) | type | ×1 | ×1 | The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. | `packages/agent-factory/src/task/ops.ts:116` |
 | [`ContractRef`](task/task-shape.ts.md#interface-ContractRef) | type | ×1 | ×2 | What the task builds against: a contract of the plan, or one fact of it. | `packages/agent-factory/src/task/task-shape.ts:19` |
 | [`ContractStamp`](task/tasks.ts.md#interface-ContractStamp) | type | ×1 | ×4 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:61` |
+| [`DIFF_STARTS`](task/task-steps.ts.md#interface-DIFF_STARTS) | constant | ×1 | ×1 | Where a task's diff starts: its target branch, or the commit the task started on. | `packages/agent-factory/src/task/task-steps.ts:17` |
 | [`DONE_REFUSAL`](task/launch.ts.md#interface-DONE_REFUSAL) | constant | ×1 | ×1 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:339` |
 | [`ENGINE_REASON_PREFIX`](task/thread-task.ts.md#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:128` |
 | [`EntryData`](task/state.ts.md#interface-EntryData) | interface | ×1 | ×1 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:146-162` |
@@ -290,7 +291,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`runTaskVerb`](task/ops.ts.md#interface-runTaskVerb) | function | ×1 | ×1 | A `/factory` task verb (`args` without `/factory`): start, init, retry, cancel, reviewed. | `packages/agent-factory/src/task/ops.ts:382-394` |
 | [`runnerStartFailure`](task/launch.ts.md#interface-runnerStartFailure) | function | ×1 | ×2 | A runner of `what` that did not start from the factory root `root`: `reason`, else the error its latest start logged at… | `packages/agent-factory/src/task/launch.ts:283-286` |
 | [`scratch`](task/core-test-kit.ts.md#interface-scratch) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:42` |
-| [`sendToRestingTask`](task/task-steps.ts.md#interface-sendToRestingTask) | function | ×1 | ×1 | A command for a task at rest goes through a new runner; the last one must have ended first. | `packages/agent-factory/src/task/task-steps.ts:46-49` |
+| [`sendToRestingTask`](task/task-steps.ts.md#interface-sendToRestingTask) | function | ×1 | ×1 | A command for a task at rest goes through a new runner; the last one must have ended first. | `packages/agent-factory/src/task/task-steps.ts:52-55` |
 | [`setMachine`](task/core-test-kit.ts.md#interface-setMachine) | function | ×1 | ×1 | Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots… | `packages/agent-factory/src/task/core-test-kit.ts:52-55` |
 | [`settleRun`](task/ops.ts.md#interface-settleRun) | function | ×1 | ×2 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:368-379` |
 | [`stackCommit`](task/launch.ts.md#interface-stackCommit) | function | ×1 | ×1 | One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each by a… | `packages/agent-factory/src/task/launch.ts:125-134` |
@@ -305,7 +306,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`takesUp`](task/coder-messages.ts.md#interface-takesUp) | function | ×1 | ×1 | Whether `message` waiting for the coder of a task AT REST starts a run now. | `packages/agent-factory/src/task/coder-messages.ts:19-26` |
 | [`taskByIdOrPrefix`](task/tasks.ts.md#interface-taskByIdOrPrefix) | function | ×1 | ×1 | The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. | `packages/agent-factory/src/task/tasks.ts:219-223` |
 | [`taskChangedPath`](task/tasks.ts.md#interface-taskChangedPath) | function | ×1 | ×2 | Rewritten empty after every entry of the task's log that tells its news (`signalTaskChanged`). | `packages/agent-factory/src/task/tasks.ts:120-122` |
-| [`taskDiff`](task/task-steps.ts.md#interface-taskDiff) | function | ×1 | ×3 | `tasks.diff`: the task's patch, its paths and its files' counts. | `packages/agent-factory/src/task/task-steps.ts:21-34` |
+| [`taskDiff`](task/task-steps.ts.md#interface-taskDiff) | function | ×1 | ×3 | `tasks.diff`: the task's patch, its paths and its files' counts. | `packages/agent-factory/src/task/task-steps.ts:26-40` |
 | [`taskFiles`](task/ops.ts.md#interface-taskFiles) | function | ×1 | ×1 | The rules of the current run, read once per run from the task's base. | `packages/agent-factory/src/task/ops.ts:174-178` |
 | [`taskLogPath`](task/tasks.ts.md#interface-taskLogPath) | function | ×1 | ×1 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:106-108` |
 | [`taskSpan`](task/task-views.ts.md#interface-taskSpan) | function | ×1 | ×1 | From its launch to its last state entry while it rests (done, cancelled or blocked, not interrupted), else open. | `packages/agent-factory/src/task/task-views.ts:299-302` |
@@ -744,7 +745,7 @@ export function checkTaskBody(raw: Record<string, unknown>, where: string): Task
 
 The body of `raw` checked and normalised; `where` starts every error (e.g. "tasks[0]").
 
-**`droppedWork`** · `packages/agent-factory/src/task/task-steps.ts:60-69` · function · ×2 files · ×3 uses
+**`droppedWork`** · `packages/agent-factory/src/task/task-steps.ts:66-75` · function · ×2 files · ×3 uses
 
 ```ts
 export async function droppedWork(record: TaskRecord, force: boolean, landed = false): Promise<string | null>
@@ -1046,6 +1047,14 @@ export type ContractStamp
 ```
 
 A contract as a task saw it: the hash of the whole and of each fact (by its path in the store).
+
+**`DIFF_STARTS`** · `packages/agent-factory/src/task/task-steps.ts:17` · constant · ×1 files · ×1 uses
+
+```ts
+export const DIFF_STARTS
+```
+
+Where a task's diff starts: its target branch, or the commit the task started on.
 
 **`DONE_REFUSAL`** · `packages/agent-factory/src/task/launch.ts:339` · constant · ×1 files · ×1 uses
 
@@ -1847,7 +1856,7 @@ A runner of `what` that did not start from the factory root `root`: `reason`, el
 export let scratch: string
 ```
 
-**`sendToRestingTask`** · `packages/agent-factory/src/task/task-steps.ts:46-49` · function · ×1 files · ×1 uses
+**`sendToRestingTask`** · `packages/agent-factory/src/task/task-steps.ts:52-55` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sendToRestingTask(record: TaskRecord, message: string, env: RunnerEnv | undefined): Promise<void>
@@ -1972,15 +1981,16 @@ export function taskChangedPath(id: string): string
 
 Rewritten empty after every entry of the task's log that tells its news (`signalTaskChanged`).
 
-**`taskDiff`** · `packages/agent-factory/src/task/task-steps.ts:21-34` · function · ×1 files · ×3 uses
+**`taskDiff`** · `packages/agent-factory/src/task/task-steps.ts:26-40` · function · ×1 files · ×3 uses
 
 ```ts
-export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; paths: string[]; files: Awaited<ReturnType<typeof diffFileCounts>> }>
+export async function taskDiff(record: TaskRecord, since: DiffStart = "target"): Promise<{ base: string; diff: string; paths: string[]; files: Awaited<ReturnType<typeof diffFileCounts>> }>
 ```
 
 `tasks.diff`: the task's patch, its paths and its files' counts.
 - Done and merged: its merge commit against that one's parent; its branch and target may be gone
-- Else, also when a merged task runs again, against `taskBase`, where its reviewer's diff starts: its worktree with uncommitted work, without one its branch
+- Else, also when a merged task runs again, against `taskBase`, where its reviewer's diff starts (`since` start: against the
+  commit the task started on, which also shows what was merged in from its target meanwhile): its worktree with uncommitted work, without one its branch
 
 **`taskFiles`** · `packages/agent-factory/src/task/ops.ts:174-178` · function · ×1 files · ×1 uses
 

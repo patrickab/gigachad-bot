@@ -8,15 +8,18 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { type FactoryTask, formatCost } from "@/lib/domain/factory"
 import { formatUsage } from "./usage"
 import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
+import type { DiffStart } from "@/lib/domain/files"
 
 /**
  * The coder's last message rendered as markdown, with the files it changed below: a file opens the diff.
- * `onShowChanges` switches the surface to the diff.
+ * `onShowChanges` switches the surface to the diff. `start` is what `files` are compared with: since the session start they
+ * also hold what was merged in from the target.
  */
-export function TaskHandoff({ task, text, files, onShowChanges }: {
+export function TaskHandoff({ task, text, files, start, onShowChanges }: {
   task: FactoryTask
   text: string
   files: readonly BranchDiffFile[]
+  start: DiffStart
   onShowChanges: () => void
 }) {
   const added = files.reduce((sum, file) => sum + (file.added ?? 0), 0)
@@ -28,7 +31,7 @@ export function TaskHandoff({ task, text, files, onShowChanges }: {
         {files.length > 0 && (
           <section aria-label="Changed files" className="flex flex-col gap-1 text-xs">
             <div className="flex items-baseline gap-2 pb-1 text-ink-subtle">
-              <span>{files.length} {files.length === 1 ? "file" : "files"} changed</span>
+              <span>{files.length} {files.length === 1 ? "file" : "files"} changed{start === "session" && " since the session start"}</span>
               <span className="tabular-nums text-ink-faint">+{added} −{removed}</span>
               <button type="button" onClick={onShowChanges} className="ml-auto text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">View diff</button>
             </div>

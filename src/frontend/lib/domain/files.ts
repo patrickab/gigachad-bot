@@ -7,6 +7,9 @@ type Schemas = components["schemas"]
 
 export type RootFile = Schemas["RootFile"]
 
+/** What a branch's diff starts from: its target branch, or the commit its task or workspace started on. */
+export type DiffStart = "target" | "session"
+
 /** A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. */
 export type FileTreeNode = Schemas["FileTreeNode"]
 

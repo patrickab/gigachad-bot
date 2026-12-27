@@ -3973,7 +3973,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Workspace Diff */
+        /**
+         * Get Workspace Diff
+         * @description The workspace's code, uncommitted work included, against its target or the commit it started on.
+         */
         get: operations["get_workspace_diff_api_threads__thread_id__workspace_diff_get"];
         put?: never;
         post?: never;
@@ -4469,7 +4472,7 @@ export interface paths {
         };
         /**
          * Get Task Diff
-         * @description The task's own code: a merged task's commit, else its branch or worktree against the core's base.
+         * @description The task's own code: a merged task's commit, else its branch or worktree against the core's base for *since*.
          */
         get: operations["get_task_diff_api_factory_tasks__task_id__diff_get"];
         put?: never;
@@ -8100,6 +8103,8 @@ export interface components {
             state: "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
             /** Behind */
             behind: number;
+            /** Start Commit */
+            start_commit?: string | null;
             last_land: components["schemas"]["WorkspaceLanding"] | null;
             review: components["schemas"]["WorkspaceReview"] | null;
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
@@ -16893,7 +16898,9 @@ export interface operations {
     };
     get_workspace_diff_api_threads__thread_id__workspace_diff_get: {
         parameters: {
-            query?: never;
+            query?: {
+                since?: "target" | "session";
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
@@ -17795,7 +17802,9 @@ export interface operations {
     };
     get_task_diff_api_factory_tasks__task_id__diff_get: {
         parameters: {
-            query?: never;
+            query?: {
+                since?: "target" | "session";
+            };
             header?: {
                 "Tailscale-User-Login"?: string | null;
                 "Tailscale-App-Capabilities"?: string | null;
