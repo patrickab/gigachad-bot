@@ -1,6 +1,6 @@
-// Deletes a session: its file, its setup and marks, and what the service keeps of it, while the workspace and its forks
-// stay. A session open in a Pi outside the service is refused `conflict` / `open_elsewhere` and stays as it is; else a
-// running turn ends `interrupted` first, and `session.deleted` is the session's last event.
+// Deletes a session (its file, setup, marks and what the service keeps of it, not its workspace or forks), or only
+// answers whether that would be refused. A session open in a Pi outside the service is refused `conflict` /
+// `open_elsewhere` and stays as it is; else a running turn ends `interrupted` first, then `session.deleted` comes last.
 import type { SessionId } from "harness-bridge";
 
 import { forgetMarks } from "../marks";
@@ -13,6 +13,9 @@ import type { SessionOnDisk } from "./writerLock";
 const sessionDeletion: OperationGroup = {
   ...OPERATIONS.sessionDeletion,
   register: ({ service, sessions, turnControl }) => {
+    service.registerMethod(SESSION_DELETION_METHODS.requireDeletable, ({ id }) =>
+      refuseWhenOpenElsewhere(service, sessions, id),
+    );
     service.registerMethod(SESSION_DELETION_METHODS.deleteSession, async ({ id }) => {
       await refuseWhenOpenElsewhere(service, sessions, id);
       await turnControl.interrupt(id);

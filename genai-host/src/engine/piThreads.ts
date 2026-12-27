@@ -294,6 +294,10 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.deleteSession(session));
   }
 
+  requireDeletable(id: SessionId): Promise<void> {
+    return this.onPi(id, (session) => this.pi.requireDeletable(session));
+  }
+
   pendingMessages(id: SessionId): Promise<PendingMessage[]> {
     return this.readable(id, (session) => this.pi.pendingMessages(session), async () => []);
   }

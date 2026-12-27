@@ -2,7 +2,8 @@
 // session with a running turn ends its Pi process and leaves nothing of it in its session file or the state dir, the
 // workspace keeps what the turn wrote, a later session works and a restarted service does not list it; a session an
 // orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file, its running turn and its
-// queued messages; a terminal Pi that only runs in the same folder stops no deletion.
+// queued messages; a terminal Pi that only runs in the same folder stops no deletion. `requireDeletable` answers that
+// refusal without touching a running turn.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -194,6 +195,38 @@ test.each([
     const { items } = await engine.transcript(session);
     const outsideWriteWarnings = items.filter((item) => item.type === "notice" && item.level === "warning");
     expect(outsideWriteWarnings).toHaveLength(isWrittenOutside ? 1 : 0);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test.each([
+  { answer: "rejects open_elsewhere", isHeldByTerminalPi: true },
+  { answer: "resolves", isHeldByTerminalPi: false },
+])(
+  "requireDeletable $answer during a turn, which runs on to its end",
+  async ({ isHeldByTerminalPi }) => {
+    const workspace = await newWorkspace();
+    const session = await newSession(workspace);
+    const file = await sessionFileOf(session);
+    const release = join(workspace, "release");
+    const prompt = streamedText(["first ", "last"], { heldBy: release });
+    const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
+    await waitFor(() => exists(`${release}.asked`));
+    const expectAnswer = async () => {
+      const answer = engine.requireDeletable(session);
+      if (!isHeldByTerminalPi) return expect(await answer).toBeUndefined();
+      await expect(answer).rejects.toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+    };
+
+    if (isHeldByTerminalPi) {
+      await whileTerminalPiRuns({ piArguments: ["--session", file], workspace, stateDir }, expectAnswer);
+    } else {
+      await expectAnswer();
+    }
+    await writeFile(release, "");
+
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    expect((await engine.getSession(session)).id).toBe(session);
   },
   TEST_TIMEOUT_MS,
 );

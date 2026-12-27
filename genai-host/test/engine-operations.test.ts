@@ -27,6 +27,7 @@ const OPERATIONS: { method: string; args: unknown[]; answer: unknown }[] = [
   { method: "pendingDialogs", args: ["session-1"], answer: [{ requestId: "dialog-1", kind: "confirm" }] },
   { method: "answerDialog", args: ["dialog-1", { confirmed: true }], answer: null },
   { method: "deleteSession", args: ["session-1"], answer: null },
+  { method: "requireDeletable", args: ["session-1"], answer: null },
   { method: "pendingMessages", args: ["session-1"], answer: [{ id: "m-1", delivery: "queue", text: "next", at: "2025-01-01T00:00:00Z" }] },
   { method: "removeTurn", args: ["session-1", "turn-2", { dryRun: true, restoreFiles: false }], answer: ["turn-2", "turn-3"] },
   {

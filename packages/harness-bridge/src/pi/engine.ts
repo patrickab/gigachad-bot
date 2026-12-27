@@ -246,6 +246,10 @@ export class PiEngine implements Engine {
     return this.connection.call(SESSION_DELETION_METHODS.deleteSession, { id });
   }
 
+  requireDeletable(id: SessionId): Promise<void> {
+    return this.connection.call(SESSION_DELETION_METHODS.requireDeletable, { id });
+  }
+
   pendingMessages(id: SessionId): Promise<PendingMessage[]> {
     return this.connection.call(TURN_CONTROL_METHODS.pendingMessages, { id });
   }
