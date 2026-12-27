@@ -8,17 +8,20 @@ import { runCompletion } from "./completions";
 import { findServedModel, listedModels } from "./models";
 import { reloadingPiRuntime } from "./runtime";
 export { renewLogin } from "./runtime";
-import { createUsage, type FetchJson } from "./usage";
+import { createUsage, type FetchJson, type PostJson } from "./usage";
 
-/** The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint). */
-export function createPiBridge(options: { models?: () => Promise<Models>; fetchJson?: FetchJson } = {}): CompletionBridge {
+/** The bridge over Pi's runtime; the options are test seams (pi-ai's faux provider, a fake quota endpoint). */
+export function createPiBridge(
+  options: { models?: () => Promise<Models>; fetchJson?: FetchJson; postJson?: PostJson } = {},
+): CompletionBridge {
   const models = options.models ?? reloadingPiRuntime();
-  const usage = createUsage(models, options.fetchJson);
+  const usage = createUsage(models, options.fetchJson, options.postJson);
   return {
     complete: async (request, signal) => runCompletion(await models(), request, signal),
     models: async () => listedModels(await models()),
     serves: async (model) => (await findServedModel(await models(), model)) !== undefined,
-    usage: async ({ refresh = false } = {}) => usage(refresh),
+    usage: async ({ refresh = false } = {}) => usage.read(refresh),
+    redeemUsageReset: (redemption) => usage.redeem(redemption),
     close() {}, // Pi's runtime runs in this process and holds nothing to end.
   };
 }

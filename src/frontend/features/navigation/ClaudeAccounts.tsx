@@ -1,24 +1,97 @@
-// The Claude subscriptions in the usage section: which one Pi uses, switching to another, adding and removing one.
-// - The list comes from `claudeAccountsResource`, read again on every opening: another host may have switched
+// The Claude subscriptions of the usage section: a list of which one Pi uses (and so is billed), switching to another,
+// adding and removing one, and the banked limit resets of the one in use.
+// - The list comes from `claudeAccountsResource`, read again on every opening of the list: another host may have switched
 // - Adding one is the shared sign-in (`features/sign-in`), which can be done after its dialog was closed
 "use client"
 
 import { useState } from "react"
-import { Check, Plus, X } from "lucide-react"
+import { Check, Plus, X, Zap } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { SignInDialog } from "@/features/sign-in/SignInDialog"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { claudeAccountsResource, refresh, refreshProviderUsage, removeClaudeAccount, switchClaudeAccount } from "@/lib/client"
-import { cn, describeError } from "@/lib/utils"
+import { claudeAccountsResource, refresh, refreshProviderUsage, removeClaudeAccount, resetProviderUsage, switchClaudeAccount, type UsageReset } from "@/lib/client"
+import { formatReset } from "./formatReset"
+import { describeError } from "@/lib/utils"
 
-const ROW_CLASS = "flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left"
+const ROW_CLASS = "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left focus-visible:-outline-offset-1"
+
+const RESET_NAMES: Record<UsageReset["kind"], string> = { "5h": "5-hour", weekly: "weekly", model: "model", full: "full" }
+
+const RESET_OUTCOMES: Record<string, string> = {
+  reset: "Limits reset",
+  already_used: "This reset was already used",
+  not_limited: "Nothing to reset right now",
+  cooldown: "Cooling down, try again later",
+  ineligible: "This account cannot use the reset",
+  unavailable: "Not confirmed, try again",
+}
+
+/** What a redemption came to, or why it failed: shown by the parent, which outlives the grant and the expanded row. */
+export type ResetOutcome = { text: string; failed?: boolean }
+
+/**
+ * Where the request id of a claim Anthropic has not settled is kept, by account and grant: a retry must repeat it, else it
+ * can spend a second reset. Session storage keeps it over a reload.
+ */
+const claimKey = (account: string, grant: string) => `claude-reset-claim:${account}:${grant}`
+
+const minutesUntil = (time: string) => Math.max(0, Math.round((Date.parse(time) - Date.now()) / 60_000))
+
+/** One banked reset: redeeming asks first, since it cannot be taken back. */
+function ResetRow({ reset, account, onOutcome }: { reset: UsageReset; account: string; onOutcome: (outcome?: ResetOutcome) => void }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const name = `${RESET_NAMES[reset.kind]} reset`
+  const minutes = reset.ends_at ? minutesUntil(reset.ends_at) : null
+
+  const redeem = async () => {
+    const claim = claimKey(account, reset.id)
+    const id = sessionStorage.getItem(claim) ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    sessionStorage.setItem(claim, id)
+    setBusy(true)
+    onOutcome(undefined)
+    try {
+      const result = await resetProviderUsage(account, reset.id, id)
+      if (result !== "unavailable") sessionStorage.removeItem(claim)
+      onOutcome({ text: RESET_OUTCOMES[result] ?? result })
+      setAsking(false)
+    } catch (cause) {
+      onOutcome({ text: describeError(cause), failed: true })
+    }
+    // Also after a failure: the reset may have been spent all the same.
+    await refreshProviderUsage()
+    setBusy(false)
+  }
+
+  return <div>
+    {asking
+      ? <InlineConfirm question={`Spend a ${name} of ${account}?`} busy={busy} onYes={() => void redeem()} onNo={() => setAsking(false)} />
+      : <button
+        onClick={() => { onOutcome(undefined); setAsking(true) }}
+        className="flex items-center gap-1 rounded text-ink-muted hover:text-ink"
+      >
+        <Zap className="h-3 w-3 shrink-0" />Use {name}
+        <span className="text-ink-faint">· {reset.count} left{minutes != null && `, ends in ${formatReset(minutes)}`}</span>
+      </button>}
+  </div>
+}
+
+export function ClaudeResets({ resets, onOutcome }: { resets: UsageReset[]; onOutcome: (outcome?: ResetOutcome) => void }) {
+  const { value: accounts, error } = useResourceOnMount(claudeAccountsResource)
+  const account = accounts?.active
+  return <div className="mb-1 px-2 text-[10px]">
+    {account && resets.map((reset) => <ResetRow key={reset.id} reset={reset} account={account} onOutcome={onOutcome} />)}
+    <ErrorText className="text-[10px]">{error}</ErrorText>
+  </div>
+}
 
 /** Read the accounts anew, and the usage of the one Pi uses past its cache. */
 async function refreshAccounts() {
   await Promise.all([refresh(claudeAccountsResource), refreshProviderUsage()])
 }
 
+/** The accounts below Anthropic's row, a level deeper than its limits. */
 export function ClaudeAccounts() {
   const { value: accounts, error: readError } = useResourceOnMount(claudeAccountsResource)
   const [busy, setBusy] = useState<string | null>(null)
@@ -40,24 +113,25 @@ export function ClaudeAccounts() {
     }
   }
 
-  return <div role="group" aria-label="Claude accounts" className="mb-1 px-1 text-[11px] text-ink-subtle">
-    {accounts?.active && <div aria-current="true" className={cn(ROW_CLASS, "text-ink")}>
-      <Check className="h-3 w-3 shrink-0" /><span className="truncate">{accounts.active}</span>
+  return <div role="group" aria-label="Claude accounts" className="mb-1 pl-5 pr-1 text-[11px] text-ink-subtle">
+    {accounts?.active && <div aria-current="true" className={`${ROW_CLASS} text-ink`}>
+      <span className="min-w-0 flex-1 truncate" title={accounts.active}>{accounts.active}</span><Check aria-hidden className="h-3 w-3 shrink-0" />
     </div>}
     {accounts?.others.map((account) => removing === account
       ? <div key={account} className="px-1"><InlineConfirm question={`Remove ${account}?`} busy={busy !== null} onYes={() => void change(account, removeClaudeAccount)} onNo={() => setRemoving(null)} /></div>
       : <div key={account} className="group/account flex items-center">
-        <button aria-label={`Use ${account}`} disabled={busy !== null} onClick={() => void change(account, switchClaudeAccount)} className={cn(ROW_CLASS, "hover:bg-hover hover:text-ink disabled:opacity-50", busy === account && "animate-pulse motion-reduce:animate-none")}>
-          <span className="w-3 shrink-0" /><span className="truncate">{account}</span>
+        <button aria-label={`Use ${account}`} disabled={busy !== null} onClick={() => void change(account, switchClaudeAccount)} className={`${ROW_CLASS} hover:bg-hover hover:text-ink disabled:opacity-50`}>
+          <span className="min-w-0 flex-1 truncate" title={account}>{account}</span>
+          {busy === account && <span role="status" className="shrink-0 animate-pulse text-[10px] text-ink-faint motion-reduce:animate-none">switching…</span>}
         </button>
         <button aria-label={`Remove ${account}`} disabled={busy !== null} onClick={() => setRemoving(account)} className="shrink-0 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/account:opacity-100 pointer-coarse:opacity-100">
           <X className="h-3 w-3" />
         </button>
       </div>)}
-    <button disabled={busy !== null} onClick={() => setAdding(true)} className={cn(ROW_CLASS, "w-full text-ink-faint hover:bg-hover hover:text-ink")}>
+    <button disabled={busy !== null} onClick={() => setAdding(true)} className={`${ROW_CLASS} w-full text-ink-faint hover:bg-hover hover:text-ink`}>
       <Plus className="h-3 w-3 shrink-0" />Add account
     </button>
-    <ErrorText className="px-1 text-[11px]">{error ?? readError}</ErrorText>
+    <ErrorText className="px-2 text-[11px]">{error ?? readError}</ErrorText>
     {adding && <SignInDialog login="claude:account" onClose={() => setAdding(false)} onDone={() => {
       setAdding(false)
       void refreshAccounts()

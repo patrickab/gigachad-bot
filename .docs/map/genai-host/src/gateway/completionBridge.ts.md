@@ -25,10 +25,6 @@ Facts:
 
 - [`genai-host/src/gateway/`](../gateway.md)
 
-## Imports
-
-- [`deploy/addresses.json`](../../../deploy/addresses.json.md)
-
 ## Imported by
 
 - [`genai-host/src/gateway/cheapModel.ts`](cheapModel.ts.md)
@@ -40,14 +36,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
+| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own). | `genai-host/src/gateway/completionBridge.ts:14` |
 
 <a id="interface-completionBridge"></a>
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×4 files · ×4 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:14` · constant · ×4 files · ×4 uses
 
 ```ts
 export const completionBridge: CompletionBridge
 ```
 
-Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi.
+Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own).

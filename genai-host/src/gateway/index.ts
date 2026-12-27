@@ -1,9 +1,10 @@
 /**
- * Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage`
+ * Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage`,
+ * `POST /usage/reset`
  * (contract completion-gateway-http).
  *
- * - Consumes: a `CompletionBridge` (contract completion-bridge), which runs the completions and reads catalogue and
- *   quota; the preview model pin (`previewModel.ts`, contract preview-model-pin): while set, every chat completion runs
+ * - Consumes: a `CompletionBridge` (contract completion-bridge), which runs the completions, reads catalogue and
+ *   quota and redeems a banked limit reset; the preview model pin (`previewModel.ts`, contract preview-model-pin): while set, every chat completion runs
  *   on it whatever model the request names
  * - Provides: `handleGateway(request, url)` for `server.ts` (undefined for other routes), `createGateway` for tests
  *
@@ -92,6 +93,14 @@ export function createGateway(bridge: CompletionBridge, pinnedModel?: string): G
     return Response.json(await bridge.usage({ refresh: url.searchParams.get("refresh") === "1" }));
   }
 
+  async function redeemReset(request: Request): Promise<Response> {
+    const body = (await request.json().catch(() => null)) as { grant_id?: unknown; request_id?: unknown } | null;
+    if (typeof body?.grant_id !== "string" || typeof body.request_id !== "string") {
+      throw new CompletionError(400, "grant_id and request_id are required");
+    }
+    return Response.json({ result: await bridge.redeemUsageReset({ grantId: body.grant_id, requestId: body.request_id }) });
+  }
+
   return async (request, url) => {
     switch (`${request.method} ${url.pathname}`) {
       case "GET /v1/models":
@@ -100,6 +109,8 @@ export function createGateway(bridge: CompletionBridge, pinnedModel?: string): G
         return chatCompletions(request).catch(completionErrorResponse);
       case "GET /usage":
         return usage(url).catch(usageErrorResponse);
+      case "POST /usage/reset":
+        return redeemReset(request).catch(usageErrorResponse);
       default:
         return undefined;
     }

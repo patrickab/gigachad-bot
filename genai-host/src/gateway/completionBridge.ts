@@ -1,26 +1,14 @@
 /**
  * This genai-host's one `CompletionBridge`: the only place that chooses completion-bridge's adapters.
  *
- * - Consumes: `completion-bridge` and its `/pi` and `/omp` entries (contract completion-bridge), the addresses of
- *   OMP's broker and gateway in `deploy/addresses.json`
+ * - Consumes: `completion-bridge/pi` (contract completion-bridge)
  * - Provides: `completionBridge`, shared by the routes (`index.ts`), the preview model pin (`previewModel.ts`) and
  *   `server.ts`, which closes it at shutdown
  *
- * Loading this module starts nothing: Pi's runtime and OMP's services start with the first call that needs them.
+ * Loading this module starts nothing: Pi's runtime starts with the first call that needs it.
  */
-import { type CompletionBridge, routeCompletions } from "completion-bridge";
-import { createOmpBridge } from "completion-bridge/omp";
+import type { CompletionBridge } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
-import addresses from "../../../deploy/addresses.json";
 
-const { ompBroker, ompGateway } = addresses.shared;
-const ompAddresses = {
-  broker: `${ompBroker.host}:${ompBroker.port}`,
-  gateway: `${ompGateway.host}:${ompGateway.port}`,
-};
-
-/** Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. */
-export const completionBridge: CompletionBridge = routeCompletions({
-  pi: createPiBridge(),
-  omp: createOmpBridge({ addresses: ompAddresses }),
-});
+/** Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own). */
+export const completionBridge: CompletionBridge = createPiBridge();

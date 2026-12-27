@@ -40,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CompletionError`](#interface-CompletionError) | class | ×6 | ×12 | An upstream or request failure with a known HTTP status; any other error is an internal failure. | `packages/completion-bridge/src/contract.ts:152-161` |
+| [`CompletionError`](#interface-CompletionError) | class | ×6 | ×18 | An upstream or request failure with a known HTTP status; any other error is an internal failure. | `packages/completion-bridge/src/contract.ts:160-169` |
 | [`Completer`](#interface-Completer) | interface | ×3 | ×3 | Runs completions. Every adapter is one. | `packages/completion-bridge/src/contract.ts:121-131` |
 | [`CompletionChunk`](#interface-CompletionChunk) | type | ×3 | ×13 |  | `packages/completion-bridge/src/contract.ts:92-109` |
 | [`CompletionRequest`](#interface-CompletionRequest) | type | ×3 | ×6 |  | `packages/completion-bridge/src/contract.ts:47-58` |
 | [`StreamFailure`](#interface-StreamFailure) | type | ×3 | ×5 | A failure after the first chunk; always the last value of a stream. | `packages/completion-bridge/src/contract.ts:112` |
 | [`Completion`](#interface-Completion) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:70-87` |
-| [`CompletionBridge`](#interface-CompletionBridge) | interface | ×2 | ×3 | Completions plus the catalogue and the quota: what genai-host holds. | `packages/completion-bridge/src/contract.ts:139-149` |
+| [`CompletionBridge`](#interface-CompletionBridge) | interface | ×2 | ×3 | Completions plus the catalogue and the quota: what genai-host holds. | `packages/completion-bridge/src/contract.ts:145-157` |
 | [`CompletionMessage`](#interface-CompletionMessage) | type | ×2 | ×6 |  | `packages/completion-bridge/src/contract.ts:34-40` |
 | [`CompletionResult`](#interface-CompletionResult) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:114-118` |
 | [`TokenUsage`](#interface-TokenUsage) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:60-66` |
@@ -54,18 +54,22 @@ Facts:
 | [`CompletionModel`](#interface-CompletionModel) | type | ×1 | ×1 | One row of `GET /v1/models`. | `packages/completion-bridge/src/contract.ts:9-23` |
 | [`CompletionTool`](#interface-CompletionTool) | type | ×1 | ×1 |  | `packages/completion-bridge/src/contract.ts:42-45` |
 | [`FinishReason`](#interface-FinishReason) | type | ×1 | ×2 |  | `packages/completion-bridge/src/contract.ts:68` |
+| [`RESET_RESULTS`](#interface-RESET_RESULTS) | constant | ×1 | ×1 |  | `packages/completion-bridge/src/contract.ts:141` |
+| [`ResetRedemption`](#interface-ResetRedemption) | type | ×1 | ×2 | `requestId` makes a repeated request redeem once. | `packages/completion-bridge/src/contract.ts:140` |
+| [`ResetResult`](#interface-ResetResult) | type | ×1 | ×2 |  | `packages/completion-bridge/src/contract.ts:142` |
 | [`ThinkingBlock`](#interface-ThinkingBlock) | type | ×1 | ×2 | LiteLLM's Anthropic convention: signed thinking carried across turns. | `packages/completion-bridge/src/contract.ts:30-32` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×1 | ×1 | Pi's thinking ladder: the same values as pi-ai's `ModelThinkingLevel`. | `packages/completion-bridge/src/contract.ts:6` |
-| [`UsageBody`](#interface-UsageBody) | type | ×1 | ×3 |  | `packages/completion-bridge/src/contract.ts:136` |
+| [`UsageBody`](#interface-UsageBody) | type | ×1 | ×3 |  | `packages/completion-bridge/src/contract.ts:138` |
 | [`UsageLimit`](#interface-UsageLimit) | type | ×1 | ×4 |  | `packages/completion-bridge/src/contract.ts:134` |
-| [`UsageReport`](#interface-UsageReport) | type | ×1 | ×3 |  | `packages/completion-bridge/src/contract.ts:135` |
+| [`UsageReport`](#interface-UsageReport) | type | ×1 | ×3 |  | `packages/completion-bridge/src/contract.ts:137` |
+| [`UsageReset`](#interface-UsageReset) | type | ×1 | ×2 | Banked rate-limit resets of a subscription that can be redeemed now. `model`: a model's own weekly limit. | `packages/completion-bridge/src/contract.ts:136` |
 | [`UsageWindow`](#interface-UsageWindow) | type | ×1 | ×3 |  | `packages/completion-bridge/src/contract.ts:133` |
 | [`ContentPart`](#interface-ContentPart) | type | ×0 | ×0 |  | `packages/completion-bridge/src/contract.ts:25` |
 | [`ToolCallDelta`](#interface-ToolCallDelta) | type | ×0 | ×0 | Deltas of one tool call share an `index`; their `arguments` concatenate to JSON. | `packages/completion-bridge/src/contract.ts:90` |
 
 <a id="interface-CompletionError"></a>
 
-**`CompletionError`** · `packages/completion-bridge/src/contract.ts:152-161` · class · ×6 files · ×12 uses
+**`CompletionError`** · `packages/completion-bridge/src/contract.ts:160-169` · class · ×6 files · ×18 uses
 
 ```ts
 export class CompletionError extends Error
@@ -119,7 +123,7 @@ export type Completion
 
 <a id="interface-CompletionBridge"></a>
 
-**`CompletionBridge`** · `packages/completion-bridge/src/contract.ts:139-149` · interface · ×2 files · ×3 uses
+**`CompletionBridge`** · `packages/completion-bridge/src/contract.ts:145-157` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface CompletionBridge extends Completer
@@ -185,6 +189,32 @@ export type CompletionTool
 export type FinishReason
 ```
 
+<a id="interface-RESET_RESULTS"></a>
+
+**`RESET_RESULTS`** · `packages/completion-bridge/src/contract.ts:141` · constant · ×1 files · ×1 uses
+
+```ts
+export const RESET_RESULTS
+```
+
+<a id="interface-ResetRedemption"></a>
+
+**`ResetRedemption`** · `packages/completion-bridge/src/contract.ts:140` · type · ×1 files · ×2 uses
+
+```ts
+export type ResetRedemption
+```
+
+`requestId` makes a repeated request redeem once.
+
+<a id="interface-ResetResult"></a>
+
+**`ResetResult`** · `packages/completion-bridge/src/contract.ts:142` · type · ×1 files · ×2 uses
+
+```ts
+export type ResetResult
+```
+
 <a id="interface-ThinkingBlock"></a>
 
 **`ThinkingBlock`** · `packages/completion-bridge/src/contract.ts:30-32` · type · ×1 files · ×2 uses
@@ -207,7 +237,7 @@ Pi's thinking ladder: the same values as pi-ai's `ModelThinkingLevel`.
 
 <a id="interface-UsageBody"></a>
 
-**`UsageBody`** · `packages/completion-bridge/src/contract.ts:136` · type · ×1 files · ×3 uses
+**`UsageBody`** · `packages/completion-bridge/src/contract.ts:138` · type · ×1 files · ×3 uses
 
 ```ts
 export type UsageBody
@@ -223,11 +253,21 @@ export type UsageLimit
 
 <a id="interface-UsageReport"></a>
 
-**`UsageReport`** · `packages/completion-bridge/src/contract.ts:135` · type · ×1 files · ×3 uses
+**`UsageReport`** · `packages/completion-bridge/src/contract.ts:137` · type · ×1 files · ×3 uses
 
 ```ts
 export type UsageReport
 ```
+
+<a id="interface-UsageReset"></a>
+
+**`UsageReset`** · `packages/completion-bridge/src/contract.ts:136` · type · ×1 files · ×2 uses
+
+```ts
+export type UsageReset
+```
+
+Banked rate-limit resets of a subscription that can be redeemed now. `model`: a model's own weekly limit.
 
 <a id="interface-UsageWindow"></a>
 

@@ -8,7 +8,7 @@
 
 import asyncio
 from contextlib import AbstractContextManager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field
@@ -22,7 +22,7 @@ from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.model_access import ollama_models, pi_models, reasoning_levels
 from lib.model_access.model_provider_store import ModelProviderStore, providers_for_ui
 from lib.model_access.prompt_store import PromptNameConflict, PromptStore
-from lib.model_access.provider_usage import UsageUnavailable, forget_report, provider_usage
+from lib.model_access.provider_usage import UsageUnavailable, forget_report, provider_usage, redeem_reset
 from lib.storage.postgres_pool import get_postgres_pool
 
 from .deps import get_model_provider_store, get_prompt_store
@@ -120,12 +120,20 @@ class ProviderUsageWindow(BaseModel):
     resets_in_minutes: int | None
 
 
+class ProviderUsageReset(BaseModel):
+    id: str
+    kind: Literal["5h", "weekly", "model", "full"]
+    count: int
+    ends_at: str | None
+
+
 class ProviderUsageReport(BaseModel):
     provider: str
     account: str | None
     no_limits: bool
     unavailable: bool | None = None
     windows: list[ProviderUsageWindow]
+    resets: list[ProviderUsageReset] | None = None
 
 
 class ProviderUsage(BaseModel):
@@ -135,6 +143,16 @@ class ProviderUsage(BaseModel):
 
 class ClaudeAccountChoice(BaseModel):
     account: str = Field(min_length=1)
+
+
+class UsageResetRequest(BaseModel):
+    account: str = Field(min_length=1)
+    grant_id: str = Field(pattern=r"^[a-z0-9_-]{1,40}$")
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+
+
+class UsageResetResult(BaseModel):
+    result: str
 
 
 class ReasoningLevels(BaseModel):
@@ -230,6 +248,21 @@ def switch_claude_account(body: ClaudeAccountChoice) -> None:
     with _account_errors():
         claude_accounts.switch(get_postgres_pool(), body.account)
     forget_report("anthropic")
+
+
+@router.post("/provider-usage/reset", dependencies=[_ACCOUNTS_ACCESS])
+def reset_provider_usage(body: UsageResetRequest) -> UsageResetResult:
+    """Spend a banked rate-limit reset of the Claude account Pi uses, which must still be `account`."""
+    with (
+        _account_errors(),
+        http_errors((UsageUnavailable, 502, None)),
+        claude_accounts.while_active(get_postgres_pool(), body.account),
+    ):
+        try:
+            result = redeem_reset(body.grant_id, body.request_id)
+        finally:
+            forget_report("anthropic")  # a failed redemption may still have spent the reset
+    return UsageResetResult(result=result)
 
 
 @router.post("/claude-accounts/remove", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
