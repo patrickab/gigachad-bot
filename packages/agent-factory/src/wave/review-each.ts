@@ -282,7 +282,7 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
     gates: "",
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
-      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, which holds the tip of ${fold.target}. Each task passed its own tests; the full suite runs once you approve, so do not run it.`,
+      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, which holds the tip of ${fold.target}. Each task passed its own tests; the full suite runs once you approve.`,
       `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole own change, without what came in from ${fold.target} or the waves it comes after; it is the only diff you get.`,
       ...earlier,
       ...judged,
