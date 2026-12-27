@@ -29,7 +29,7 @@ import { join } from "node:path";
 import type { Exec } from "../base/run.ts";
 import { browserScope } from "../base/spawn.ts";
 import { AGENT_BROWSER } from "../pool/app-claims.ts";
-import { FactoryError } from "../base/util.ts";
+import { errorText, FactoryError } from "../base/util.ts";
 import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
 /** On every call, not only the first: agent-browser starts Chrome on whichever command comes first. */
@@ -209,8 +209,13 @@ async function runPlanned(planned: PlannedCommand, run: RunAgentBrowser, signal?
   const isError = result.exitCode !== 0;
   const output = result.output.trim().slice(-MAX_OUTPUT_CHARS);
   if (!isError && screenshotPath) {
-    const image = { data: readFileSync(screenshotPath, "base64"), mimeType: "image/jpeg" };
-    return { text: `Screenshot: ${screenshotPath}`, isError, image };
+    try {
+      const image = { data: readFileSync(screenshotPath, "base64"), mimeType: "image/jpeg" };
+      return { text: `Screenshot: ${screenshotPath}`, isError, image };
+    } catch (error) {
+      // Thrown, it would lose what the earlier commands of a list answered
+      return { text: `agent-browser ${name} left no readable file: ${errorText(error)}`, isError: true };
+    }
   }
   if (!isError) return { text: output || "done", isError };
   const readPage = async () => {

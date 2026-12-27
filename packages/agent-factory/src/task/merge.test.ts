@@ -85,7 +85,7 @@ const mergeQueue = (): Pool<string> => pool<string>({ dir: join(repo(), ".git", 
 
 /** A task's merge, its merge gates the change's gates and its round gates `config.gates`. */
 function input(root: string, task: Task, config: FactoryConfig, round = 1): MergeInput {
-  const lands = { kind: "committed-worktree" as const, message: commitMessageFallback(task.title), refusesStaleNotes: true };
+  const lands = { kind: "committed-worktree" as const, message: commitMessageFallback(task.title) };
   const gates = { kind: "change" as const, list: config.merge_gates, ownTests: false, roundGates: config.gates };
   return { recordAs: { kind: "merge", wave: null, plan: null, task: null, taskId: null }, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands, gates, intent: () => undefined };
 }
@@ -554,7 +554,7 @@ describe("mergeTask", () => {
     expect(existsSync(join(repo(), "feature.txt"))).toBe(false);
   });
 
-  test("a rebased change holding a file with a stale note ends stale_notes naming it, unless the input ignores them; the target does not move", async () => {
+  test("a rebased change holding a file with a stale note lands", async () => {
     writeFileSync(join(repo(), "noted.ts"), "/** Noted. */\nexport const n = 1;\n");
     gitIn(repo(), "add", "-A");
     gitIn(repo(), "commit", "--quiet", "-m", "noted");
@@ -564,17 +564,12 @@ describe("mergeTask", () => {
     const worktree = addWorktree("task-n");
     const task = await taskIn(worktree);
     gitIn(repo(), "commit", "--quiet", "--allow-empty", "-m", "moved");
-    const target = gitIn(repo(), "rev-parse", "main");
     writeFileSync(join(worktree, "noted.ts"), "/** Noted. */\nexport const n = 2;\n");
 
     const outcome = await mergeTask(input(worktree, task, noGates));
 
-    expect(outcome.result).toEqual({ kind: "stale_notes", files: ["noted.ts"] });
-    expect(gitIn(repo(), "rev-parse", "main")).toBe(target);
-
-    const workspaceLanding = { kind: "committed-worktree" as const, message: commitMessageFallback(task.title), refusesStaleNotes: false };
-    const ignoring = await mergeTask({ ...input(worktree, task, noGates), lands: workspaceLanding });
-    expect(ignoring.result.kind).toBe("merged");
+    expect(mergeData(outcome)).toMatchObject({ ok: true, commit: gitIn(repo(), "rev-parse", "main") });
+    expect(readFileSync(join(repo(), "noted.ts"), "utf8")).toContain("n = 2");
   });
 
   test("a rebase conflict is aborted and reported with its files, a failing merge gate stops before the merge", async () => {
@@ -1387,7 +1382,7 @@ describe("mergeTask: the module map rendered into a landing on the target", () =
 
   /** Lands `landingBranch`'s one commit as it is, as a task's or a workspace's. */
   const oneCommitLanding: Pick<MergeInput, "lands"> = {
-    lands: { kind: "committed-worktree", message: { title: "feat: add app", body: "With a body." }, refusesStaleNotes: false },
+    lands: { kind: "committed-worktree", message: { title: "feat: add app", body: "With a body." } },
   };
 
   for (const [kind, isMerge, landing] of [
@@ -1504,7 +1499,7 @@ describe("mergeTask: the module map rendered into a landing on the target", () =
     gitIn(worktree, "commit", "--quiet", "-am", "fix: app");
     const tip = gitIn(worktree, "rev-parse", "HEAD");
 
-    const lands = { kind: "committed-worktree" as const, message: { title: "fix: app", body: "" }, refusesStaleNotes: false };
+    const lands = { kind: "committed-worktree" as const, message: { title: "fix: app", body: "" } };
     const outcome = await mergeTask({ ...input(worktree, task, noGates), lands, renderFailed: () => undefined });
 
     expect(mergeData(outcome).commit).toBe(tip);

@@ -8,7 +8,7 @@
  *   reactions to arrived messages that `openMessageHost` is given here. Both kit servers serve `factory_message`, which
  *   runs in this process and seats a session by the id its grant is bound to
  * - Each other tool call is one child (`agent-call.ts <tool> --session <session>`, the input as JSON on stdin,
- *   `{text, isError}` on stdout), killed when the call's signal aborts. It runs from the factory root of the session's
+ *   `{text, isError, images?}` on stdout), killed when the call's signal aborts. It runs from the factory root of the session's
  *   thread record, this process's own without one that is on disk; a bound supervisor's runs from the current release.
  *   The listed names and schemas are this process's. A call's end is announced here (`announceFactoryCallEnd`), where
  *   the notifiers of the bound supervisors run

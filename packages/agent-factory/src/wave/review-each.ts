@@ -18,10 +18,12 @@
  * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
  *   verdict, the whole change without one, and no later prompt names the failed one
  * - Every review records its `scope`: what diff the reviewer got (`ReviewScope`)
+ * - A final review after an approved one gets the wave's own change since then alone (`SinceApproval`, decided by
+ *   `wave-review.ts`), yet a finding's `unchanged` claim is checked against the wave's whole change
  * - Each run is in a reading folder at the reviewed commit (detached) with the wave's `.deps` links, released
  *   after the run
- * - A task review starts no preview and records no UI checks; the final review (the fit pass) of a wave whose change
- *   touches the reviewed commit's `review_preview.user_visible` runs in its own folder between the start and stop of
+ * - A task review starts no preview and records no UI checks; the final review (the fit pass) of a wave whose change,
+ *   after an approval its change since then, touches the reviewed commit's `review_preview.user_visible` runs in its own folder between the start and stop of
  *   the preview, which runs in a borrowed one (`review-preview.ts`), checks the `ui` tests of all the wave's
  *   tasks and records them (`uiChecks`)
  * - A due review records its round's `review_wait` span (contract run-facts): from the task's `reviewing` state entry
@@ -34,7 +36,7 @@ import { recordMapUse } from "../agents/map-use.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { readFile } from "node:fs/promises";
-import { contractsByStability, readContract, stampOf, type ContractFacts } from "./contracts.ts";
+import { CONTRACT_DIR, contractsByStability, readContract, stampOf, waveContractName, type ContractFacts } from "./contracts.ts";
 import { proofView } from "../central-worktree/central.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
@@ -51,7 +53,7 @@ import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import type { NewWaveEvent, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
+import type { NewWaveEvent, WaveFinalReview, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 import { waveReviewsDir, appendWaveEvents, readWave, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
@@ -82,10 +84,13 @@ async function proofFlakySection(fold: WaveFold): Promise<string[]> {
 
 /**
  * The wave's contracts as prompt lines (none without contracts) and the hash of their text (null: none).
+ * `hashWithoutDecisions` leaves out the wave's own fact `decisions`, which every closing of its orchestrator rewrites.
  */
-async function contractsSection(fold: WaveFold): Promise<{ lines: string[]; hash: string | null }> {
+type ContractsSection = { lines: string[]; hash: string | null; hashWithoutDecisions: string | null };
+
+export async function contractsSection(fold: WaveFold): Promise<ContractsSection> {
   const names = fold.contracts ?? [];
-  if (fold.plan === null || names.length === 0) return { lines: [], hash: null };
+  if (fold.plan === null || names.length === 0) return { lines: [], hash: null, hashWithoutDecisions: null };
   const all: ContractFacts = new Map();
   const blocks: string[] = [];
   for (const name of contractsByStability(names)) {
@@ -95,11 +100,16 @@ async function contractsSection(fold: WaveFold): Promise<{ lines: string[]; hash
       blocks.push(`### ${path}\n\n${text}\n`);
     }
   }
-  return { lines: ["", "## The wave's contracts (they win over the request)", "", blocks.join("\n")], hash: stampOf(all).hash };
+  const { hash } = stampOf(all);
+  const lasting: ContractFacts = new Map(all);
+  lasting.delete(`${CONTRACT_DIR}/${waveContractName(fold.tag)}/decisions`);
+  // The first closing adds the wave's own contract, often with its decisions alone: that is no contract more.
+  const hashWithoutDecisions = lasting.size === 0 ? null : stampOf(lasting).hash;
+  return { lines: ["", "## The wave's contracts (they win over the request)", "", blocks.join("\n")], hash, hashWithoutDecisions };
 }
 
 /** The reviews that ended with a verdict: a later review builds on these only. */
-function judgedReviews<Review extends { verdict: string }>(reviews: readonly Review[]): Review[] {
+export function judgedReviews<Review extends { verdict: string }>(reviews: readonly Review[]): Review[] {
   return reviews.filter((review) => review.verdict !== "failed");
 }
 
@@ -131,8 +141,8 @@ function fitHistory(fold: WaveFold): EarlierVerdict[] {
 /** A run of one of the wave reviewer's sessions with its verdict: only a blocker or major finding rejects. */
 export type WaveReviewerRun = ReviewerRun & { verdict: "approved" | "rejected" | "failed" };
 
-/** A final review's preview: the commit's declaration and this review's browser session and screenshot directory. */
-type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "waveId" | "session" | "screenshots">;
+/** A final review's preview: the commit's declaration, the paths that make it due, this review's browser session and screenshot directory. */
+type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "changed" | "waveId" | "session" | "screenshots">;
 
 /**
  * Runs the reviewer in the session of `taskId` (the task under review, its change from `base` on; null: the wave's fit
@@ -162,7 +172,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
     return { ...run, preview: previewState };
   };
   const run = await withRoleSlot(slotRequest, (slot, folder) =>
-    preview === undefined ? reviewIn(slot, folder, null) : withWavePreview({ ...preview, ...reviewed, changed }, deps, (previewState) => reviewIn(slot, folder, previewState)),
+    preview === undefined ? reviewIn(slot, folder, null) : withWavePreview({ ...preview, ...reviewed }, deps, (previewState) => reviewIn(slot, folder, previewState)),
   );
   if (run === null || run.status === "aborted") return null;
   return { ...run, verdict: run.status !== "ok" ? "failed" : approvedFrom(run.status, run.findings) ? "approved" : "rejected" };
@@ -252,14 +262,49 @@ function waveUiChecks(tasks: WaveFold["tasks"]): string[] {
 /** A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). */
 export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiCheck[] | undefined };
 
+/** The wave's last final review, which approved `commit`, and the wave's own change since that commit. */
+export type SinceApproval = { approval: WaveFinalReview & { commit: string }; diff: TaskDiff };
+
+/** What a final review judges: `diff` is the wave's whole own change at `commit`; `since`: only what an approval left open. */
+export type FinalReviewInput = { commit: string; round: number; diff: TaskDiff; contracts: ContractsSection; since: SinceApproval | null };
+
+/** Whether the task's change reached the wave's central branch only after `approval`: its own review or pass came later. */
+function isDoneSince(fold: WaveFold, key: string, approval: WaveFinalReview): boolean {
+  return [...fold.taskReviews, ...fold.taskPasses].some((pass) => pass.key === key && pass.at > approval.at);
+}
+
+/** The final reviewer's instructions on what `read_diff` holds and what to judge. */
+function fitScopeLines(fold: WaveFold, since: SinceApproval | null, isEveryTaskReviewed: boolean): { diff: string; judged: string[] } {
+  const broughtIn = `what came in from ${fold.target} or the waves it comes after`;
+  if (since !== null) {
+    const { round, commit } = since.approval;
+    return {
+      diff: `Wave review round ${round} approved the wave at commit ${commit}: everything before that commit is judged. read_diff shows only the wave's own change since then, without ${broughtIn}; you may read any file, and the rest of the change through git (\`git diff $FACTORY_BASE HEAD\`).`,
+      judged: ["Judge what read_diff shows in full, against your standing rules and the text of the tasks done since the approval, and whether it still fits the rest of the wave. The tasks marked `approved` are covered by that approval; a task marked `not reviewed` had no review: this is the only one its change gets before it lands."],
+    };
+  }
+  const diff = `read_diff shows the wave's whole own change, without ${broughtIn}; it is the only diff you get.`;
+  if (isEveryTaskReviewed) {
+    return { diff, judged: ["Every task had a review of its own. Judge now only what lies between the tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered."] };
+  }
+  return {
+    diff,
+    judged: [
+      "The tasks marked `not reviewed` had no review: this is the only one their change gets before it lands. Judge it in full, against the task's text below and your standing rules.",
+      "Judge also what lies between all tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered.",
+    ],
+  };
+}
+
 /**
  * The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
- * on how all tasks fit together, the wave's whole change at `commit`
- * (`diff`, without what its target and the waves it comes after brought) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
- * its change is user-visible. Null when cut short.
+ * on how all tasks fit together, the wave's whole change at `commit` (without what its target and the waves it comes
+ * after brought) behind `read_diff`, or its change `since` an approval; with the preview of the wave's central branch and
+ * the wave's UI checks when that change is user-visible. Null when cut short.
  */
-export async function reviewFit(fold: WaveFold, input: { commit: string; round: number; diff: TaskDiff }, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
-  const contracts = await contractsSection(fold);
+export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
+  const { contracts, since } = input;
+  const shownDiff = since?.diff ?? input.diff;
   const text = (lines: string[]): string => lines.join("\n").trim();
   // A cancelled task's request is not part of the wave any more: nobody may demand it.
   const { states } = await waveTaskViews(fold);
@@ -268,24 +313,25 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
   const isEveryTaskReviewed = done.every((task) => task.review);
   const history = earlierVerdictLines(fitHistory(fold));
   const earlier = history.length === 0 ? [] : ["The last verdicts on the tasks that had a review of their own and the earlier wave review rounds follow.", ...history];
-  const judged = isEveryTaskReviewed
-    ? ["Every task had a review of its own. Judge now only what lies between the tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered."]
-    : [
-        "The tasks marked `not reviewed` had no review: this is the only one their change gets before it lands. Judge it in full, against the task's text below and your standing rules.",
-        "Judge also what lies between all tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered.",
-      ];
-  const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, folder, input.diff.paths, {
+  const scope = fitScopeLines(fold, since, isEveryTaskReviewed);
+  const taskSection = (task: WaveFold["tasks"][number]): string => {
+    const heading = `### ${task.key}: ${task.title}`;
+    const isApproved = since !== null && !isDoneSince(fold, task.key, since.approval);
+    if (isApproved) return `${heading} (approved)`;
+    return task.review ? `${heading} (reviewed)` : `${heading} (not reviewed)\n\n${taskMarkdown(task)}`;
+  };
+  const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, folder, shownDiff.paths, {
     contracts: text(contracts.lines),
     goal: fold.goal,
     request: fold.request,
-    tasks: done.map((task) => (task.review ? `### ${task.key}: ${task.title} (reviewed)` : `### ${task.key}: ${task.title} (not reviewed)\n\n${taskMarkdown(task)}`)).join("\n\n"),
+    tasks: done.map(taskSection).join("\n\n"),
     gates: "",
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
       `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, which holds the tip of ${fold.target}. Each task passed its own tests; the full suite runs once you approve.`,
-      `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole own change, without what came in from ${fold.target} or the waves it comes after; it is the only diff you get.`,
+      `Its review folder is ${folder}: read its files there by absolute path. ${scope.diff}`,
       ...earlier,
-      ...judged,
+      ...scope.judged,
       ...previewInstruction(preview, uiChecks),
       `Only blocker and major findings count; the factory turns them into one fix: task of the wave. Finish with ${VERDICT_ENDING}.`,
     ]),
@@ -293,8 +339,8 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
   deps.log(`fit pass, wave review round ${input.round}`);
   const reviewName = `wave-round-${input.round}`;
   const { config } = await loadTaskFiles(deps.exec, fold.repo, input.commit);
-  const preview = { declaration: config.review_preview, waveId: fold.id, session: `review-${fold.id}-${input.round}`, screenshots: join(waveReviewsDir(fold.id), "screenshots", reviewName) };
-  const run = await runWaveReviewer(fold, prompt, { diff: input.diff, changed: input.diff.paths, diffName: reviewName, commit: input.commit, base: input.diff.base }, null, deps, preview);
+  const preview = { declaration: config.review_preview, changed: shownDiff.paths, waveId: fold.id, session: `review-${fold.id}-${input.round}`, screenshots: join(waveReviewsDir(fold.id), "screenshots", reviewName) };
+  const run = await runWaveReviewer(fold, prompt, { diff: shownDiff, changed: input.diff.paths, diffName: reviewName, commit: input.commit, base: input.diff.base }, null, deps, preview);
   if (run === null) return null;
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }

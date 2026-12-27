@@ -172,6 +172,17 @@ describe("runReviewBrowser", () => {
     for (const path of paths) expect(text).toContain(`Screenshot: ${path}`);
   });
 
+  test("an unreadable screenshot fails its own command and keeps the earlier results", async () => {
+    const { exec } = fakeAgentBrowser();
+    // Exits 0 without writing the file
+    const losingExec = async (argv: string[], options: CommandOptions) => (argv.at(-1)!.endsWith(".jpg") && argv.includes("--full") ? commandResult(0, "ok") : exec(argv, options));
+    const commands: BrowserCall[] = [{ command: "screenshot" }, { command: "screenshot", args: ["--full"] }];
+    const { text, isError, images } = await runReviewBrowser({ commands }, reviewValues(PREVIEW_URL), losingExec, process.cwd());
+    expect(isError).toBe(true);
+    expect(images).toHaveLength(1);
+    expect(text).toContain("Failed: command 2 of 2");
+  });
+
   test("an abort during a command starts no further one", async () => {
     const abort = new AbortController();
     const { runs, exec } = fakeAgentBrowser();

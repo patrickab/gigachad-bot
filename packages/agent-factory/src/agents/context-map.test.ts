@@ -136,7 +136,7 @@ test("agentMapView: the parts each role's launch holds always, one on-demand par
   const coder = await agentMapView(repo, "coder");
   const taskLaunch = await taskMap(repo, ["src/pi/"]);
   const coderAlways = coder.parts.filter((part) => part.kind === "always").map((part) => part.text);
-  expect(coderAlways).toEqual([taskLaunch.inputs.mapIndex!, taskLaunch.inputs.writerInstructions!]);
+  expect(coderAlways).toEqual([taskLaunch.inputs.mapIndex!]);
   expect(coder.parts.filter((part) => part.kind === "on-demand").map((part) => part.path)).toEqual(directories);
   expect(textOf(coder, "on-demand", "src/pi")).toBe(taskLaunch.inputs.mapViews!);
 

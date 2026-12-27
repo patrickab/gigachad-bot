@@ -16,7 +16,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { commitSettings, git, noted, prompts, until } from "../base/base-test-kit.ts";
-import { dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
+import { contractsSection, dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import * as launches from "../task/launch.ts";
 import * as reviewers from "../task/reviewer.ts";
@@ -357,7 +357,7 @@ describe("the UI check is the final review's", () => {
     const withUiTests = { ...fold, tasks: fold.tasks.map((task) => ({ ...task, tests: [{ kind: "ui" as const, file: `src/${task.key}.tsx`, proves: `${task.key} shows` }] })) } as WaveFold;
     const reviewedCommit = git(repo, "rev-parse", BRANCH);
     const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
-    const run = await reviewFit(withUiTests, { commit: reviewedCommit, round: 1, diff }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+    const run = await reviewFit(withUiTests, { commit: reviewedCommit, round: 1, diff, contracts: await contractsSection(withUiTests), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
     const prompt = noted<Call>("reviewed").find((call) => call.key === "wave")?.prompt ?? "";
     return { run, prompt };
   }
@@ -384,6 +384,39 @@ describe("the UI check is the final review's", () => {
   });
 });
 
+describe("the final review after an approved one", () => {
+  const cases: [string, string, string[]][] = [
+    ["a user-visible fix: the preview runs", "fix.txt", ["start", "stop"]],
+    ["only the approved change user-visible: no preview", "b.txt", []],
+  ];
+  for (const [name, userVisible, previewSteps] of cases) {
+    test(`${name}; covered tasks appear by title, the one done since in full`, async () => {
+      standInReviewer();
+      const repo = await waveRepo(previewConfig(userVisible, "exit 3"));
+      fakeAgentBrowser();
+      const { exec } = reviewEachDeps;
+      const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
+      const approved = git(repo, "rev-parse", BRANCH);
+      await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: approved, contracts: null, sessionId: WAVE(), agent, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
+      waveCommit(repo, "fix.txt", "fix\n", "fix: a");
+      const tree = git(repo, "rev-parse", `${BRANCH}^{tree}`);
+      const { fold } = await readWave(WAVE());
+      const [approval] = fold.reviews;
+      // Task b passed only after the approval.
+      const passedLater = { key: "b", taskId: taskId(2), round: 2, tree, base: approved, at: new Date(Date.parse(approval!.at) + 1).toISOString() };
+      const later: WaveFold = { ...fold, taskPasses: [passedLater], tasks: fold.tasks.map(({ review: _review, ...task }) => task) };
+      const since = { approval: { ...approval!, commit: approved }, diff: await treeDiff(exec, repo, approved, tree) };
+      const input = { commit: git(repo, "rev-parse", BRANCH), round: 2, diff: await treeDiff(exec, repo, fold.base, tree), contracts: await contractsSection(later), since };
+      await reviewFit(later, input, { ...reviewEachDeps, env: process.env, log: () => undefined });
+
+      const { prompt, diff } = noted<Call>("reviewed").at(-1)!;
+      expect([prompt.includes(approved), prompt.includes("do a"), prompt.includes("do b")]).toEqual([true, false, true]);
+      expect(JSON.parse(diff!).paths).toEqual(["fix.txt"]);
+      expect(previewLines().map((line) => line.split(" ")[0])).toEqual(previewSteps);
+    });
+  }
+});
+
 test("the final review is told the last verdict on a task and of no review that failed", async () => {
   const repo = await waveRepo();
   const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
@@ -394,7 +427,7 @@ test("the final review is told the last verdict on a task and of no review that 
   await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: reviewedCommit, sessionId: WAVE(), agent, verdict: "failed", status: "failed", findings: [], usage: NO_USAGE, wallMs: 1 });
   const { fold } = await readWave(WAVE());
   const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
-  await reviewFit(fold, { commit: reviewedCommit, round: 2, diff }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+  await reviewFit(fold, { commit: reviewedCommit, round: 2, diff, contracts: await contractsSection(fold), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
   const { prompt } = noted<Call>("reviewed").find((call) => call.key === "wave")!;
   expect([prompt.includes("Task a, round 1: rejected"), prompt.includes(": failed")]).toEqual([true, false]);
 });

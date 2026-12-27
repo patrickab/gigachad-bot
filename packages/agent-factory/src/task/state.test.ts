@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Finding } from "../answers.ts";
-import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, rebuild, RETRY_PROMPT, roundsUsed, spentUntil, type Task } from "./state.ts";
+import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, roundsUsed, spentUntil, type Task } from "./state.ts";
 
 const task: Task = {
   title: "Add notes",
@@ -41,7 +41,7 @@ describe("rebuild", () => {
       custom("factory-merge", { ok: true, commit: "def", error: null, depsSynced: false }),
       custom("factory-state", { state: "done", round: 1, reason: "merged" }),
     ]);
-    expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, handledMessages: [], spent: expect.any(Object) });
+    expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, handledMessages: [], spent: expect.any(Object) });
   });
 
   test("message and retry open a run with a fresh round budget", () => {
@@ -64,17 +64,18 @@ describe("rebuild", () => {
     }
   });
 
-  test.each([
-    { triggers: ["map"], used: 1, mapRounds: 1 },
-    { triggers: ["gates", "map"], used: 2, mapRounds: 1 },
-    { triggers: ["map", "gates", "map", "review"], used: 3, mapRounds: 0 },
-    { triggers: ["map", "map"], used: 1, mapRounds: 2 },
-    { triggers: ["map", "conflict", "map"], used: 1, mapRounds: 2 },
-    { triggers: ["map", "message"], used: 1, mapRounds: 0 },
-  ])("after the start round, $triggers use $used rounds of the budget and leave $mapRounds map rounds in a row", ({ triggers, used, mapRounds }) => {
-    const rounds = ["start", ...triggers].map((trigger, index) => custom("factory-round", { round: index + 1, trigger }));
-    const snapshot = rebuild([custom("factory-task", task), custom("factory-state", { state: "running", round: 1, reason: "start" }), ...rounds])!;
-    expect([roundsUsed(snapshot), snapshot.mapRounds]).toEqual([used, mapRounds]);
+  // Older releases asked for notes too, so their logs hold several map rounds, up to a `max_rounds: map` block.
+  test("a log with map rounds of an older release folds, its map rounds uncharged", () => {
+    const rounds = ["start", "map", "conflict", "map", "gates"].map((trigger, index) => custom("factory-round", { round: index + 1, trigger }));
+    const blocked = custom("factory-state", { state: "blocked", round: 5, reason: "max_rounds: map" });
+    const snapshot = rebuild([custom("factory-task", task), ...rounds, blocked])!;
+    expect(snapshot).toMatchObject({ state: "blocked", reason: "max_rounds: map", mapReturned: true });
+    expect(roundsUsed(snapshot)).toBe(2);
+  });
+
+  test("the missing headers feedback names each file", () => {
+    const feedback = missingHeadersFeedback(2, ["src/a.ts", "src/b.ts"]);
+    expect([feedback.includes("src/a.ts"), feedback.includes("src/b.ts"), feedback.includes("map_write")]).toEqual([true, true, false]);
   });
 
   test("the minor findings of every review are kept with their round, oldest first", () => {

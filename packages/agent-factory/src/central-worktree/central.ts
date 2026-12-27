@@ -209,6 +209,7 @@ export {
   commitConflicts,
   markedFiles,
   ownChangeBase,
+  ownChangeBaseSince,
   syncCentral,
   syncDependents,
   syncMessage,

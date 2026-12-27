@@ -65,7 +65,7 @@ const GOAL_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of
 const ROLE_PROMPT: ContextPart = { input: "rolePrompt" };
 const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading: "## The repository's instructions for file notes" };
 
-const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, WRITER_INSTRUCTIONS, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
+const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
 const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES];
 
 // `bash` is behind the read-only guard of these roles (`base/read-only-bash.ts`)

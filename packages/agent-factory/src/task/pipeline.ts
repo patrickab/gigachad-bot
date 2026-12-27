@@ -2,8 +2,8 @@
  * The pipeline of one round, as control flow over injected steps (`PipelineSteps`). No Pi, no git, no spawn of its own.
  * - A passed round ends in `reviewing` in a wave, else in `merging`, and does not merge: the caller merges once it
  *   knows the run was not aborted
- * - A rebase conflict becomes a `conflict` round, a merge gate failing on the rebased branch a `gates` round, a stale
- *   note in the rebased change a `map` round
+ * - A rebase conflict becomes a `conflict` round, a merge gate failing on the rebased branch a `gates` round
+ * - A `map` round asks for missing header comments, once per task; stale notes and overviews never return a task
  * - A hook or gate that exits `INFRA_EXIT` (75, EX_TEMPFAIL) says the environment is broken, not the change: the task
  *   ends `blocked` without feedback to the coder
  * - A fast-lane task (every task outside a wave) runs no gates in its rounds: its merge runs `gates` and `task_gates`
@@ -15,10 +15,10 @@ import { COMMIT_MESSAGE_PROMPT, commitAnswerMessage, isConventionalTitle } from 
 import { protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateTree } from "./gates.ts";
 import type { TaskDiff } from "../base/git.ts";
-import { NO_MAP_GAPS, type MapGaps } from "./map-gaps.ts";
+import type { MapGaps } from "./map-gaps.ts";
 import type { MergeOutcome } from "./merge.ts";
 import type { State } from "../answers.ts";
-import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, mapGapsFeedback, MAX_MAP_ROUNDS, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type Snapshot, type Trigger } from "./state.ts";
+import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, missingHeadersFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type Snapshot, type Trigger } from "./state.ts";
 import type { GateData, ReviewData } from "../answers.ts";
 import { errorText, oneLine } from "../base/util.ts";
 
@@ -92,9 +92,9 @@ export function messageRoundDrafts(round: number): Draft[] {
 
 /**
  * A problem found in the snapshot's round: the next coder round, its feedback and `running` (a round in progress is
- * `running` already), or the feedback and `blocked`: `max_rounds: <trigger>` when the run used up its `maxRounds`
- * (`map`: after `MAX_MAP_ROUNDS` map rounds in a row), `conflict: ...` after `CONFLICT_TASKS` conflict rounds in a row.
- * Conflict and map rounds are not charged against `maxRounds`.
+ * `running` already), or the feedback and `blocked`: `max_rounds: <trigger>` when the run used up its `maxRounds`,
+ * or `conflict: ...` after `CONFLICT_TASKS` conflict rounds in a row. Conflict and map rounds are not charged against
+ * `maxRounds`; a map round needs no limit of its own, as `runRound` opens one per task.
  */
 function nextRound(snapshot: Snapshot, trigger: Trigger, text: string): RoundResult {
   const { round } = snapshot;
@@ -103,9 +103,7 @@ function nextRound(snapshot: Snapshot, trigger: Trigger, text: string): RoundRes
   // DECISION GATE: Whether a task gets another round: factory, from rounds used against the task's `maxRounds`
   if (trigger === "conflict") {
     if (snapshot.conflictRounds >= CONFLICT_TASKS) return block(`conflict: its ${CONFLICT_TASKS} conflict rounds are used up`);
-  } else if (trigger === "map") {
-    if (snapshot.mapRounds >= MAX_MAP_ROUNDS) return block("max_rounds: map");
-  } else if (roundsUsed(snapshot) >= snapshot.task.settings.maxRounds) return block(`max_rounds: ${trigger}`);
+  } else if (trigger !== "map" && roundsUsed(snapshot) >= snapshot.task.settings.maxRounds) return block(`max_rounds: ${trigger}`);
   const running = snapshot.state === "running" ? [] : [stateDraft("running", round + 1, trigger)];
   return { entries: [customDraft("factory-round", { round: round + 1, trigger }), feedback, ...running], continue: true };
 }
@@ -128,9 +126,6 @@ export async function runMerge(snapshot: Snapshot, config: FactoryConfig, steps:
       if (verdict === "infra") return [...drafts, stateDraft("blocked", round, `infra: ${lastLine(failing.output)}`)];
       return problem("gates", `After the rebase onto ${snapshot.task.mainBranch}: ${commandFeedback(round, failing.argv, failing)}`);
     }
-    case "stale_notes":
-      if (steps.cancelled()) return [...drafts, stateDraft("cancelled", round, "cancelled")];
-      return problem("map", mapGapsFeedback(round, { ...NO_MAP_GAPS, staleNotes: result.files }));
     case "conflict_markers":
       if (steps.cancelled()) return [...drafts, stateDraft("cancelled", round, "cancelled")];
       return problem("conflict", conflictMarkersFeedback(round, result.files));
@@ -149,7 +144,7 @@ export async function runMerge(snapshot: Snapshot, config: FactoryConfig, steps:
   }
 }
 
-/** Everything after a coder turn: hooks, gates, protected paths, named test files, map gaps, then `reviewing` in a wave, else `merging`. */
+/** Everything after a coder turn: hooks, gates, protected paths, named test files, missing headers, then `reviewing` in a wave, else `merging`. */
 export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promise<RoundResult> {
   const { round, task } = snapshot;
   const drafts: Draft[] = [];
@@ -200,13 +195,10 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
       const missing = (await steps.testFiles()).filter((file) => !diff.paths.includes(file));
       if (missing.length > 0) return problem("tests", missingTestsFeedback(round, missing));
       steps.status(`round ${round}: map`);
-      // A map that cannot be read gives no gaps: only the merge's stale-note check may fail a task.
-      const gaps = await steps.mapGaps(diff.paths).catch((): MapGaps => NO_MAP_GAPS);
-      // Headers and overviews are asked once per task: a refused write or a file that cannot take a header must not
-      // burn its rounds. Stale notes every round: the merge refuses them anyway.
-      const asked = snapshot.mapReturned ? { ...NO_MAP_GAPS, staleNotes: gaps.staleNotes } : gaps;
-      const hasGaps = asked.headerless.length > 0 || asked.staleOverviews.length > 0 || asked.staleNotes.length > 0;
-      if (hasGaps) return problem("map", mapGapsFeedback(round, asked));
+      // A map that cannot be read names no file: it never fails a task.
+      const headerless = await steps.mapGaps(diff.paths).then((gaps) => gaps.headerless, () => []);
+      // Asked once per task: a file that cannot take a header must not burn its rounds.
+      if (!snapshot.mapReturned && headerless.length > 0) return problem("map", missingHeadersFeedback(round, headerless));
     }
 
     const byWave = await steps.inWave();
