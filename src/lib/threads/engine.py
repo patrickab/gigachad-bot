@@ -899,7 +899,7 @@ async def rename_thread(thread_id: ThreadId, title: str) -> None:
 
 
 async def require_deletable(thread_id: ThreadId) -> None:
-    """Raise as `delete_thread` would now refuse, changing nothing (contract session-deletion-check)."""
+    """Raise as `delete_thread` would now refuse, changing nothing."""
     await _call("requireDeletable", thread_id)
 
 

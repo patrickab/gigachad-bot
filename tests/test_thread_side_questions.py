@@ -246,6 +246,30 @@ def test_a_refused_workspace_release_deletes_neither_the_thread_nor_its_side_que
     assert set(owners.owned()) == {PARENT, SIDE_QUESTION}
 
 
+def test_a_held_side_question_refuses_the_deletion_before_anything_changes(
+    fake, client, postgres_pool, user, monkeypatch
+):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+    owners.register_side_question("held-side-question", PARENT)
+    released = []
+
+    async def release(pool, thread_id: str) -> None:
+        released.append(thread_id)
+
+    async def check(thread_id: str) -> None:
+        if thread_id == "held-side-question":
+            raise engine.EngineRejected(409, "open in a terminal", "conflict")
+
+    monkeypatch.setattr(thread_workspaces, "release_opened", release)
+    monkeypatch.setattr(engine, "require_deletable", check)
+
+    response = client.delete(f"/api/threads/{PARENT}")
+
+    assert (response.status_code, released, fake.deleted) == (409, [], set())
+    assert set(owners.owned()) == {PARENT, SIDE_QUESTION, "held-side-question"}
+
+
 def test_only_an_ordinary_thread_is_listed(postgres_pool, user):
     owners = ThreadOwners(postgres_pool, user)
     owners.register_side_question(SIDE_QUESTION, PARENT)
