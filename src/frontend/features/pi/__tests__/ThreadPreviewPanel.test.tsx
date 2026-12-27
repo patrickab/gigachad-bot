@@ -130,6 +130,32 @@ describe("useThreadPreview", () => {
     expect(await screen.findByTitle("Workspace preview")).toBeInTheDocument()
   })
 
+  const FRESH_WORKSPACE = { workspace: { ...OPEN_WORKSPACE, id: "workspace-2" }, preview: preview({ url: "http://preview.test/fresh" }) }
+
+  it("forgets the opened page when the thread goes on in a fresh workspace", async () => {
+    agentPage = "http://127.0.0.1:8150/app/notes"
+    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+    renderThreadTab()
+    const openPage = await screen.findByRole("button", { name: "Open this page" })
+    fireEvent.click(openPage)
+    await waitFor(() => expect(openPage).toBeEnabled())
+    expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
+    act(() => threadWorkspaceResource(threadId).set(FRESH_WORKSPACE))
+    expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/fresh")
+  })
+
+  it("shows a fresh workspace's preview although the earlier one was closed", async () => {
+    const running = { workspace: OPEN_WORKSPACE, preview: preview() }
+    answer(running)
+    api.stopThreadPreview.mockResolvedValue(running)
+    renderThreadTab()
+    await screen.findByTitle("Workspace preview")
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Close Preview" })) })
+    expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
+    act(() => threadWorkspaceResource(threadId).set(FRESH_WORKSPACE))
+    expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/fresh")
+  })
+
   it("offers no page of another site", async () => {
     agentPage = "https://example.com/app"
     answer({ workspace: OPEN_WORKSPACE, preview: preview() })

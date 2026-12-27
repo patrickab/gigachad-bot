@@ -83,6 +83,14 @@ export function usePreviewControl(threadId: string): PreviewControl {
   const [pageUrl, setPageUrl] = useState<string | null>(null)
   const [pageRound, setPageRound] = useState(0)
   const { state } = useThreadWorkspaceState(threadId)
+  // What the user closed or opened belongs to one workspace's preview; after a landing the thread goes on in a fresh one
+  const workspaceId = state?.workspace?.id
+  const [controlledId, setControlledId] = useState(workspaceId)
+  if (workspaceId !== undefined && workspaceId !== controlledId) {
+    setControlledId(workspaceId)
+    setIsClosed(false)
+    setPageUrl(null)
+  }
   // Once it stopped, a later start by the agent shows it again
   if (isClosed && state?.preview?.state === "stopped") setIsClosed(false)
   const selectPreview = useCallback(async () => {
