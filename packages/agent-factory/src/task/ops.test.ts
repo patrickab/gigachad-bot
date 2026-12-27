@@ -15,9 +15,10 @@ import { CommandRunner, timedOut } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
 import { createTaskSession } from "../pi/task-session.ts";
-import { taskChangedPath, writeTask } from "./tasks.ts";
+import { taskChangedPath, writeTask, type TaskRecord } from "./tasks.ts";
 import { assignAgentValues, until, restoreEnv } from "../base/base-test-kit.ts";
 import { TASK_AGENTS } from "./core-test-kit.ts";
+import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { Settings, State } from "../answers.ts";
 import { type Task } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
@@ -542,6 +543,27 @@ describe("cancelTask", () => {
     expect(await cancelTask(busy.deps, busy.deps.session.snapshot!)).toEqual({ ok: true });
     expect(busy.flags.aborts).toBe(1);
     expect(busy.states()).toEqual(["running/test"]);
+  });
+
+  test("ends the task's scouts", async () => {
+    const savedHome = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${counter}`);
+    try {
+      const caller = { kind: "task", id: crypto.randomUUID() } as const;
+      const id = crypto.randomUUID();
+      const scout = scoutDir(caller, id);
+      await writeScoutDeclaration(scout, { id, caller, repo, cwd: repo, concern: "how a works", params: { questions: [], writes: ["src"], length: "normal" }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "a/b", thinking: null }, createdAt: new Date().toISOString() });
+      const pi = fake(dir);
+      pi.holdTask("blocked");
+      pi.deps.taskRecord = async () => ({ id: caller.id }) as TaskRecord;
+
+      expect(await cancelTask(pi.deps, pi.deps.session.snapshot!)).toEqual({ ok: true });
+
+      expect((await readScout(scout)).fold.state).toBe("cancelled");
+    } finally {
+      if (savedHome === undefined) delete process.env.PI_CODING_AGENT_DIR;
+      else process.env.PI_CODING_AGENT_DIR = savedHome;
+    }
   });
 });
 

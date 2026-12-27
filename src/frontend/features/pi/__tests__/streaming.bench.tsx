@@ -16,11 +16,10 @@ import { createRoot } from "react-dom/client"
 import { expect, test, vi } from "vitest"
 import { browserClientPlatform } from "@/lib/clientSetup"
 import { configureClient, liveThread } from "@/lib/client"
-import type { Harness, TranscriptItem, UiPart } from "@/lib/domain/threads"
-import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import type { TranscriptItem, UiPart } from "@/lib/domain/threads"
+import { TabContext } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
-import { assistantItem, backend, type EventBody, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
+import { assistantItem, backend, type EventBody, installFakeThreadBackend, PI_HARNESS, PI_MODEL_PROPS, PI_TAB, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
 
 // Before the imports: React looks for the page as it loads
 await vi.hoisted(async () => {
@@ -81,14 +80,14 @@ interface ItemMix {
 
 const EARLIER_TURN_COUNT = 193
 /** With the newest turn, the prompts and the folds 4575 engine items in 194 turns. */
-const EARLIER_ITEMS: ItemMix = { calls: 1184, reasoning: 915, answers: 314, scripts: 40, factoryNotices: 186, otherNotices: 84, prunes: 81 }
+const EARLIER_ITEMS: ItemMix = { calls: 1107, reasoning: 915, answers: 314, scripts: 40, factoryNotices: 186, otherNotices: 84, prunes: 81 }
 const LARGEST_TURNS = [296, 289, 214, 165, 149, 94, 87, 76, 69, 67, 64, 62]
 const TURNS_BETWEEN_LARGEST = 16
 const OTHER_TURN_SIZES = [4, 8, 11, 14, 43]
 /** First and last turn of each fold. */
 const FOLDED_TURNS = [[0, 11], [12, 39], [40, 65], [66, 74], [75, 100], [101, 133], [134, 167], [168, 178]]
-/** Scripts that made only one call; the others made two. */
-const SINGLE_CALL_SCRIPTS = 3
+/** Scripts that made only two calls; the others made four. */
+const SHORT_SCRIPTS = 3
 
 const NEWEST_TURN: ItemMix = { calls: 10, reasoning: 7, answers: 2 }
 const LARGE_NEWEST_TURN: ItemMix = { calls: 102, reasoning: 71, answers: 24 }
@@ -139,7 +138,7 @@ function itemsOf(mix: ItemMix, callPrefix: string): ItemBody[] {
     listOf(mix.reasoning, () => [{ type: "reasoning", text: textOf(500) }]),
     listOf(mix.calls, (index) => callUnit(callIdOf(index))),
     listOf(mix.answers, () => [{ type: "assistant", text: textOf(1400) }]),
-    listOf(mix.scripts, (index) => scriptUnit(`script-${index}`, index < SINGLE_CALL_SCRIPTS ? 1 : 2)),
+    listOf(mix.scripts, (index) => scriptUnit(`script-${index}`, index < SHORT_SCRIPTS ? 2 : 4)),
     listOf(mix.factoryNotices, (index) => [factoryNotice(index)]),
     listOf(mix.otherNotices, () => [{ type: "native", harness: "pi", kind: "custom/note", data: { content: textOf(1000), display: true } } as ItemBody]),
     listOf(mix.prunes, (index) => pruneUnit(index, mix, callIdOf)),
@@ -212,9 +211,13 @@ type BatchKind = "delta" | "tool update"
 interface Batch {
   kind: BatchKind
   events: EventBody[]
-  /** The answer as it shows after a delta. */
-  answer: string
+  /** Fails unless the committed frame holds what the events changed, so that no batch is timed that did nothing. */
+  expectApplied: () => void
 }
+
+/** The item of tool call `callId` in thread `threadId`. */
+const toolCallOf = (threadId: string, callId: string) =>
+  liveThread(threadId).store.get().thread.transcript.items.find((item) => item.kind === "toolCall" && item.callId === callId)
 
 /** One cycle: an answer grows, then a call is added, prints and ends. The next cycle's answer is a new item. */
 const DELTAS_PER_CYCLE = 27
@@ -222,47 +225,45 @@ const TOOL_STEPS = 3
 const BATCHES_PER_CYCLE = DELTAS_PER_CYCLE + TOOL_STEPS
 const DELTA_CHARS = 40
 
-function streamedBatch(index: number, turn: string): Batch {
+function streamedBatch(index: number, threadId: string, turn: string): Batch {
   const cycle = Math.floor(index / BATCHES_PER_CYCLE)
   const step = index % BATCHES_PER_CYCLE
   const at = new Date().toISOString()
   if (step < DELTAS_PER_CYCLE) {
     const answer = `Answer ${cycle}: ${textOf((step + 1) * DELTA_CHARS)}`
-    return { kind: "delta", events: [{ type: step === 0 ? "item.added" : "item.updated", item: assistantItem(`live-answer-${cycle}`, turn, answer) }], answer }
+    return {
+      kind: "delta",
+      events: [{ type: step === 0 ? "item.added" : "item.updated", item: assistantItem(`live-answer-${cycle}`, turn, answer) }],
+      expectApplied: () => expect(markdown.lastRendered).toBe(answer),
+    }
   }
   const callId = `live-call-${cycle}`
   const [call, result] = callUnit(callId)
-  const toolSteps: EventBody[][] = [
-    [
-      { type: "item.added", item: { ...call, id: callId, turn, at } as TranscriptItem },
-      { type: "activity", activity: { kind: "tools", since: at, callIds: [callId], startedAt: { [callId]: at } } },
-    ],
-    [{ type: "tool.output", callId, output: textOf(400) } as EventBody],
-    [
-      { type: "item.added", item: { ...result, id: `${callId}:result`, turn, at } as TranscriptItem },
-      { type: "activity", activity: { kind: "waiting", since: at } },
-    ],
+  const liveOutput = textOf(400)
+  const toolSteps = [
+    {
+      events: [
+        { type: "item.added", item: { ...call, id: callId, turn, at } as TranscriptItem },
+        { type: "activity", activity: { kind: "tools", since: at, callIds: [callId], startedAt: { [callId]: at } } },
+      ] satisfies EventBody[],
+      shown: { startedAt: at },
+    },
+    { events: [{ type: "tool.output", callId, output: liveOutput } as EventBody], shown: { liveOutput } },
+    {
+      events: [
+        { type: "item.added", item: { ...result, id: `${callId}:result`, turn, at } as TranscriptItem },
+        { type: "activity", activity: { kind: "waiting", since: at } },
+      ] satisfies EventBody[],
+      shown: { result: { content: textOf(900) } },
+    },
   ]
-  return { kind: "tool update", events: toolSteps[step - DELTAS_PER_CYCLE], answer: "" }
+  const { events, shown } = toolSteps[step - DELTAS_PER_CYCLE]
+  return { kind: "tool update", events, expectApplied: () => expect(toolCallOf(threadId, callId)).toMatchObject(shown) }
 }
 
 // ---- The tab
 
 const noop = () => {}
-
-const HARNESS: Harness = {
-  id: "pi-bare", label: "Pi", capabilities: [], available: true,
-  models: [{ id: "anthropic/claude", label: "Claude", contextWindow: 200000, thinkingLevels: ["off", "medium", "high"] }],
-}
-const MODEL_PROPS = {
-  models: { ollama: [], providers: [], defaults: { small_model: "", vision_model: "" }, tab_order: [], unavailable: [] },
-  onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const,
-}
-const TAB: TabContextValue = {
-  tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
-  isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
 
 /** The flush `liveThread` wants run at the next display frame. */
 let heldFrame: (() => void) | null = null
@@ -283,7 +284,7 @@ function setUpPage() {
       return () => { heldFrame = null }
     },
   })
-  backend.harnesses = [HARNESS]
+  backend.harnesses = [PI_HARNESS]
   Element.prototype.scrollIntoView = noop
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
   const stored = new Map<string, string>()
@@ -308,8 +309,8 @@ async function mountTab(threadId: string, { items, uiParts }: BenchmarkTranscrip
   const slots = { thinking: slotOf(), model: slotOf(), usage: slotOf(), brainstorm: null, panels: null }
   const root = createRoot(page)
   flushSync(() => root.render(
-    <TabContext.Provider value={TAB}>
-      <PiTab onFolder={noop} onOpenThread={noop} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={MODEL_PROPS} slots={slots} />
+    <TabContext.Provider value={PI_TAB}>
+      <PiTab onFolder={noop} onOpenThread={noop} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={PI_MODEL_PROPS} slots={slots} />
     </TabContext.Provider>,
   ))
   socket()
@@ -355,10 +356,10 @@ async function measureStream(threadId: string, transcript: BenchmarkTranscript):
   const newestTurn = transcript.items.at(-1)!.turn
   const timings: BatchTiming[] = []
   for (let index = 0; index < WARM_UP_BATCHES + MEASURED_BATCHES; index++) {
-    const { kind, events, answer } = streamedBatch(index, newestTurn)
+    const { kind, events, expectApplied } = streamedBatch(index, threadId, newestTurn)
     for (const event of events) thread.emit(threadId, event)
     const totalMs = commitHeldFrame()
-    if (kind === "delta") expect(markdown.lastRendered).toBe(answer)
+    expectApplied()
     if (index >= WARM_UP_BATCHES) timings.push({ kind, totalMs, reducerMs: reducer.durationMs })
     await nextTask()
   }

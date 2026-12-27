@@ -117,6 +117,80 @@ describe("brainstormGraph", () => {
     expect(graph.roots).not.toContain("idea-3");
     expect(graph.roots).not.toContain("idea-4");
   });
+
+  test("joins plans, specifications, waves and agents with every node, parent and cost sum in its order", () => {
+    const record = (id: string, from: string[], fields: Record<string, unknown> = {}) => ({ id, title: id, from, ...fields });
+    const logs = logsOf({
+      idea: items(record("idea-1", []), record("idea-2", ["idea-3"]), record("idea-3", ["idea-2"])),
+      question: items(record("question-1", ["idea-1"])),
+      decision: items(record("decision-1", ["question-1", "idea-1"])),
+      plan: items(record("plan-1", ["idea-1"], { plan_name: "p", approved: "yes" }), record("plan-2", [], { plan_name: "p" }), record("plan-3", [], { plan_name: "q" }), record("plan-4", ["idea-2"], { plan_name: "r" })),
+      specification: items(record("specification-1", ["decision-1", "idea-1"], { plan_name: "p" }), record("specification-2", ["idea-2"], { plan_name: "p" }), record("specification-3", ["idea-1", "decision-1", "idea-9"], { plan_name: "q" })),
+    });
+    const planWave = (id: string, planName: string, stage: WaveStage, specifications: string[], taskIds: string[]): GraphWaveInput => ({
+      id, tag: id, title: "feat", planName, stage, specifications, span: null, tasks: taskIds.map((taskId) => ({ id: taskId, title: taskId, state: "done", span: null })),
+    });
+    const taskCosts = [0.2, 0.3, 1.1, 0.6, 1.7, 2.3];
+    const graph = brainstormGraph({
+      logs,
+      plans: [plan("building"), { planName: "q", status: "landed" }, { planName: "r", status: "building" }],
+      waves: [
+        planWave("w1", "p", "building", ["specification-1", "specification-2"], ["t1", "t2"]),
+        planWave("w2", "q", "merged", ["specification-3"], ["t3"]),
+        planWave("w3", "p", "merged", [], ["t4"]),
+        planWave("w4", "p", "merged", ["specification-2"], ["t5"]),
+      ],
+      tasks: [{ id: "t6", title: "t6", state: "running", span: null, from: ["idea-1", "decision-1"] }],
+      agents: [
+        agentIn("architect:p", 0.1, { planName: "p" }, "architect"),
+        agentIn("architect:r", 0.35, { planName: "r" }, "architect"),
+        agentIn("orchestrator:w1", 0.7, { parentId: "w1" }, "orchestrator"),
+        ...taskCosts.map((cost, index) => agentIn(`coder:t${index + 1}`, cost, { parentId: `t${index + 1}` })),
+      ],
+    });
+
+    /** A recorded node; `usage`: how many agents its tokens sum, and its cost exactly as those were added up. */
+    const node = (kind: GraphNode["kind"], id: string, status: GraphNode["status"], from: string[], usage: [agentCount: number, cost: number] | null, rest: Partial<GraphNode> = {}): GraphNode => {
+      const [agentCount, cost] = usage ?? [0, null];
+      const tokens = usage === null ? null : { input: 10 * agentCount, output: 5 * agentCount, cacheWrite: 2 * agentCount, cacheRead: 3 * agentCount };
+      return { kind, id, title: id, state: null, status, cost, tokens, from, missing: [], needsOwner: false, ...rest };
+    };
+    const agentNode = (role: AgentRow["type"], place: string, status: GraphNode["status"], from: string[], cost: number, title = `${role}:${place}`) => {
+      const handle = `${role}:${place}`;
+      const agent: GraphNode["agent"] = { role, tier: "big", model: "a/b", thinking: "high", cacheShare: 0.75, handle, sessionIds: [`s-${handle}`] };
+      return node("agent", handle, status, from, [1, cost], { title, state: "done", agent, span: { start: "", end: "" } });
+    };
+    expect(graph.nodes).toEqual([
+      node("idea", "idea-1", "building", [], [8, 6.999999999999999], { needsOwnerCount: 0 }),
+      node("idea", "idea-2", "building", ["idea-3"], [5, 3]),
+      node("idea", "idea-3", "building", ["idea-2"], [5, 3]),
+      node("question", "question-1", "answered", ["idea-1"], null),
+      node("decision", "decision-1", "building", ["question-1", "idea-1"], [6, 4.699999999999999]),
+      node("plan", "plan-1", "building", ["idea-1"], [6, 3.5999999999999996], { title: "p" }),
+      node("plan", "plan-2", "building", [], [6, 3.5999999999999996], { title: "p", needsOwner: true, needsOwnerCount: 1 }),
+      node("plan", "plan-3", "landed", [], [1, 1.1], { title: "q", needsOwner: true, needsOwnerCount: 1 }),
+      node("plan", "plan-4", "building", ["idea-2"], [1, 0.35], { title: "r", needsOwner: true }),
+      node("specification", "specification-1", "building", ["plan-1", "plan-2", "decision-1", "idea-1"], [4, 1.2999999999999998]),
+      node("specification", "specification-2", "building", ["plan-1", "plan-2", "idea-2"], [5, 3]),
+      node("specification", "specification-3", "landed", ["plan-3", "idea-1", "decision-1"], [1, 1.1], { missing: ["idea-9"] }),
+      node("wave", "w1", "building", ["plan-1", "plan-2", "specification-1", "specification-2"], [4, 1.2999999999999998], { title: "w1: feat", state: "building", span: null }),
+      node("task", "t1", "building", ["w1"], [1, 0.2], { state: "done", span: null }),
+      node("task", "t2", "building", ["w1"], [1, 0.3], { state: "done", span: null }),
+      node("wave", "w2", "landed", ["plan-3", "specification-3"], [1, 1.1], { title: "w2: feat", state: "merged", span: null }),
+      node("task", "t3", "landed", ["w2"], [1, 1.1], { state: "done", span: null }),
+      node("wave", "w3", "building", ["plan-1", "plan-2"], [1, 0.6], { title: "w3: feat", state: "merged", span: null }),
+      node("task", "t4", "building", ["w3"], [1, 0.6], { state: "done", span: null }),
+      node("wave", "w4", "building", ["plan-1", "plan-2", "specification-2"], [2, 1.8], { title: "w4: feat", state: "merged", span: null }),
+      node("task", "t5", "building", ["w4"], [1, 1.7], { state: "done", span: null }),
+      node("task", "t6", "building", ["idea-1", "decision-1"], [1, 2.3], { state: "running", span: null }),
+      agentNode("architect", "p", "building", ["w1", "w4"], 0.1),
+      agentNode("architect", "r", "building", ["plan-4"], 0.35),
+      agentNode("orchestrator", "w1", "building", ["w1"], 0.7, ""),
+      ...taskCosts.map((cost, index) => agentNode("coder", `t${index + 1}`, index === 2 ? "landed" : "building", [`t${index + 1}`], cost)),
+    ]);
+    expect(graph.roots).toEqual(["idea-1", "plan-2", "plan-3"]);
+  });
+
   describe("status and needsOwner", () => {
     const idea = (extra: Record<string, unknown> = {}) => items({ id: "idea-1", title: "i", ...extra });
     const statusOf = (input: Partial<BrainstormGraphInput> & { logs: Logs }) => nodeOf(brainstormGraph({ plans: [], waves: [], tasks: [], agents: [], ...input }), "idea-1").status;

@@ -13,6 +13,7 @@
  *   left in the main checkout blocks the task instead of ending it done
  * - The start adds the role part and first message to the session's launch: in its context record and as a
  *   `launch_parts` run fact (the runner recorded the `launch` before the agent started)
+ * - `/factory cancel` ends the task's scouts itself (`cancelTask`): no `tasks.cancel` does it for a task Pi holds
  * - What a message to the task does is `routeMessage`'s alone: both hosts apply its answer, neither tests the state for it
  * - Both coder paths run on these: the factory Pi extension (`pi/task-session.ts`) and an engine thread steered by the task
  *   runner (`thread-task.ts`); a run's end is `endRound`, then `settleRun`
@@ -29,6 +30,7 @@ import { deliveredUses } from "../agents/context-map.ts";
 import { factParts } from "../agents/context-launcher.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { recordMapUse } from "../agents/map-use.ts";
+import { cancelScouts } from "../agents/scouts.ts";
 import {
   abortLeftoverRebase,
   git,
@@ -641,20 +643,22 @@ export async function retryTask(deps: OpsDeps, current: Snapshot): Promise<OpRes
   });
 }
 
-/** Kills the running command group. A merge or a round in flight ends itself `cancelled`, an idle task is cancelled here. */
+/** Kills the running command group and the task's scouts. A merge or a round in flight ends itself `cancelled`, an idle task is cancelled here. */
 export async function cancelTask(deps: OpsDeps, current: Snapshot): Promise<OpResult> {
   const { state } = current;
   if (isFinal(state)) return { ok: false, error: "the task is not active" };
   return guarded(async () => {
     const { runner } = deps.session;
     runner.cancel();
-    if (state === "merging") return { ok: true };
-    if (!deps.isIdle()) {
-      deps.abort();
-      return { ok: true };
+    if (state !== "merging") {
+      if (deps.isIdle()) {
+        endState(deps, current, "cancelled", "cancelled");
+        runner.reset();
+      } else deps.abort();
     }
-    endState(deps, current, "cancelled", "cancelled");
-    runner.reset();
+    // Last: a run that settles during an await must find the cancel already applied.
+    const record = await deps.taskRecord();
+    if (record !== undefined) await cancelScouts({ kind: "task", id: record.id });
     return { ok: true };
   });
 }

@@ -3,9 +3,12 @@
 // - `POST /remove-turn` drops the items of the turn and every later one (by first appearance in `items`), unless a dry run
 // - `GET /context-breakdown` answers 409 for a thread without `contextBreakdown`, as for a harness that lacks it
 // - `GET /threads/defaults` answers `THREAD_DEFAULTS`; a thread posted without a model starts on it, as the backend's resolver would
+// - `PI_HARNESS`, `PI_MODEL_PROPS` and `PI_TAB` are what a mounted `PiTab` needs from the app around it
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
 import { dropRestingThreads } from "@/lib/client"
+import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
+import type { TabContextValue } from "@/contexts/TabContext"
 import type {
   ContextBreakdown, EngineEvent, Harness, ThreadDefaults, ThreadServerFrame, ThreadSummary, ThreadUsage, TranscriptItem, TurnId,
 } from "@/lib/domain/threads"
@@ -69,6 +72,24 @@ export interface FakeRequest {
 
 /** What the fake resolver gives a new thread in any cwd. */
 export const THREAD_DEFAULTS: ThreadDefaults = { harness: "pi-bare", model: "anthropic/claude-haiku-4-5", thinking: "low", modelPlace: "role" }
+
+export const PI_HARNESS: Harness = {
+  id: "pi-bare", label: "Pi", capabilities: [], available: true,
+  models: [{ id: "anthropic/claude", label: "Claude", contextWindow: 200000, thinkingLevels: ["off", "medium", "high"] }],
+}
+
+export const PI_MODEL_PROPS = {
+  models: { ollama: [], providers: [], defaults: { small_model: "", vision_model: "" }, tab_order: [], unavailable: [] },
+  onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const,
+}
+
+const noop = () => {}
+
+export const PI_TAB: TabContextValue = {
+  tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
+  isActive: true,
+  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
+}
 
 type NewThreadBody = { cwd: string; model?: ThreadSummary["model"] | null }
 
