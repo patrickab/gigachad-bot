@@ -18,10 +18,11 @@ import { baseName, dirName, isInside, PATH_COLLATOR, relativeIn } from "@/lib/pa
 import { errorMessage } from "@/lib/utils"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
+import { startInteraction } from "@/lib/perf"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { documentHref } from "../routes"
-import { EmptyNote, LinkRow, SectionHeading } from "../ui"
+import { EmptyNote, LinkRow, SectionHeading, useShownSurface } from "../ui"
 
 /** A listed workbench document: the path `/m/document` opens and the name shown. */
 export interface WorkbenchEntry {
@@ -61,6 +62,7 @@ export function WorkbenchList() {
   const projects = useResourceOnMount(projectsResource)
   const files = useLoaded("all", listAllRootFiles)
   useEffect(() => watchDocumentLists(), [])
+  useShownSurface("workbench", { isReady: !!projects.value && !!files.value })
   if (projects.error) return <ErrorText className="px-4 py-3">{projects.error}</ErrorText>
   if (!projects.value || (!files.value && !files.error)) return <LoadingPlaceholder />
   const active = projects.value.filter((project) => !project.archived)
@@ -90,7 +92,7 @@ function ProjectDocuments({ project, texEntries }: { project: ProjectListItem; t
   return (
     <section aria-label={project.name}>
       <SectionHeading>{project.name}</SectionHeading>
-      {entries.map((entry) => <LinkRow key={entry.path} href={documentHref(entry.path)} icon={workbenchKindOf(entry.path) === "latex" ? Sigma : FileText} label={entry.name} />)}
+      {entries.map((entry) => <LinkRow key={entry.path} href={documentHref(entry.path)} onClick={() => startInteraction("open_file", { key: entry.path })} icon={workbenchKindOf(entry.path) === "latex" ? Sigma : FileText} label={entry.name} />)}
     </section>
   )
 }

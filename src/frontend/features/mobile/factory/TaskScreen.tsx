@@ -18,13 +18,14 @@ import { useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTas
 import { sessionPlaceholder, useTaskSession } from "@/features/factory/useTaskSession"
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
 import { callFactory } from "@/lib/client"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { DiffView } from "../review/DiffView"
 import { FACTORY_HREF } from "../routes"
 import { TranscriptItems } from "../thread/TranscriptList"
-import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow } from "../ui"
+import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow, useShownSurface } from "../ui"
 
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
@@ -58,6 +59,12 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const pane: TaskPane = chosen === null || (chosen === "handoff" && !handoff) ? (handoff ? "handoff" : "session") : chosen
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, pane === "changes", refresh)
   const canMessage = task?.actions.includes("tasks.message") ?? false
+  useShownSurface("task", { isReady: !!task })
+  const showPane = (next: TaskPane) => {
+    if (next === "changes" && pane !== "changes") startInteraction("open_diff")
+    else if (next !== "changes") cancelInteraction("open_diff")
+    setPane(next)
+  }
 
   const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
   const run = async (command: "retry" | "cancel") => {
@@ -82,7 +89,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
       actions={(canRetry || canCancel) && <button type="button" aria-label="Task actions" onClick={() => setMenuOpen(true)} className={ICON_BUTTON}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>}
     >
       <div className="flex h-full flex-col">
-        <Segments label="Task view" value={pane} onChange={setPane} options={[
+        <Segments label="Task view" value={pane} onChange={showPane} options={[
           { value: "session", label: "Session" },
           { value: "brief", label: "Brief" },
           ...(handoff ? [{ value: "handoff" as const, label: "Handoff" }] : []),

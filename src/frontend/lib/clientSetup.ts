@@ -6,8 +6,12 @@
 //   loopback page
 // - Importing `@/lib/platform` here installs its external-link handler in the app, whichever views are mounted
 // - `app/layout.tsx` mirrors the API base rules in an inline script that loads the theme stylesheet before hydration
+// - Requests are marked and stream messages counted for the performance records by `lib/perf`, once a page called
+//   `startPageRecording`
 // - Storage is `lib/storage`'s best-effort `localStorage`; signals are window events, added only while listened to
 import type { ClientPlatform } from "@/lib/client"
+import { requestHeaders } from "@/lib/perf/requestHeaders"
+import { countStreamMessage } from "@/lib/perf/streamMessages"
 import { platform } from "@/lib/platform"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
@@ -89,4 +93,6 @@ export const browserClientPlatform: ClientPlatform = {
   onForeground,
   isHidden: () => document.hidden,
   onStorageChange,
+  requestHeaders,
+  onStreamMessage: countStreamMessage,
 }

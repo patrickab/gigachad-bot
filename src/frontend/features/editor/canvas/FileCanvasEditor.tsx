@@ -26,6 +26,7 @@ import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadSta
 import { isRefusedOverStored, useRootFileDocument, type DocumentCodec } from "@/hooks/useRootFileDocument"
 import { useDebouncedSave } from "@/hooks/useDebouncedSave"
 import { writeRootFile } from "@/lib/client"
+import { cancelInteraction } from "@/lib/perf"
 
 const AUTOSAVE_DELAY_MS = 1000
 
@@ -63,6 +64,9 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
     path, codec: CANVAS_CODEC, write, blankWhenMissing: true,
   })
   useEffect(() => { reload() }, [reload])
+  useEffect(() => {
+    if (loadError) cancelInteraction("open_file")
+  }, [loadError])
   const shownName = useDisplayName()(slug, path) ?? baseName(path)
   useModeLabel(shownName, true, onModeLabel)
 

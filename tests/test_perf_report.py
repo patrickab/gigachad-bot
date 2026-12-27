@@ -90,12 +90,55 @@ def test_model_time_and_benchmarks_stand_apart_from_the_apps_own_time(capsys) ->
     assert [names_in(table) for table in tables] == [["route"], ["route"], ["opus"], ["variant"], ["message"]]
 
 
+def test_previews_and_agents_browsers_show_only_when_asked_for(capsys) -> None:
+    instances = ["production", "dev", "preview", "agent"]
+    for instance in instances:
+        write_records(DAY, f"of-{instance}", [10] * 5, instance=instance, trace="trace-of-click")
+
+    def shown_instances(*arguments: str) -> tuple[set[str], bool]:
+        report.main([*RANGE, *arguments])
+        text = capsys.readouterr().out
+        return {instance for instance in instances if f"of-{instance}" in text}, "without instances preview and agent" in text
+
+    assert shown_instances() == ({"production", "dev"}, True)
+    assert [shown_instances("--instance", instance) for instance in instances] == [({instance}, False) for instance in instances]
+    assert shown_instances("--trace", "trace-of-click") == (set(instances), False)
+
+
+def test_a_followed_figure_leaves_out_previews_and_agents_browsers(capsys) -> None:
+    write_records(DAY, "route", [10] * 5)
+    write_records(DAY, "route", [900] * 5, instance="agent")
+    asked = [*RANGE, "--area", "http.request", "--name", "route"]
+
+    follow.main(asked)
+    figure_of_user = capsys.readouterr().out
+    follow.main([*asked, "--instance", "agent"])
+    figure_of_agents = capsys.readouterr().out
+
+    assert "without instances preview and agent" in figure_of_user
+    assert "10 ms" in figure_of_user and "900 ms" in figure_of_agents
+
+
+def test_the_longest_waits_of_the_user_lead_and_the_browsers_other_records_stay_out(capsys) -> None:
+    write_records(DAY, "route", [10] * 5)
+    write_records(DAY, "open_session.first", [900] * 5, area="browser.interaction", detail={"request_ms": 90})
+    write_records(DAY, "session", [5000] * 5, area="browser.long_frame")
+
+    waits, *others = printed_tables(capsys)
+
+    assert [line.split() for line in waits] == [
+        ["open_session.first", "5", "900", "ms", "900", "ms", "-", "90%", "10%", "0%", "0%", "0%"]
+    ]
+    assert [names_in(table) for table in others] == [["route"], ["route"]]
+
+
 def test_a_full_report_stays_short(capsys, agent_dir) -> None:
     write_machine_samples(agent_dir, DAY, hour=10, stalled_share=0.9)
     for index in range(20):
         for area in ("http.request", "model.request", "bench.search"):
             write_records(DAY, f"name-{index}", [10] * 5, area=area)
         write_records(DAY, f"name-{index}", [None], area="ws.sent", bytes=7)
+        write_records(DAY, f"name-{index}", [10] * 5, area="browser.interaction")
 
     report.main(RANGE)
 

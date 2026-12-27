@@ -17,10 +17,17 @@ import os
 from pathlib import Path
 import subprocess
 
-from lib.previews.preview_plans import COPY_ACTIONS, FedFolders, StandInScope, bun_program, install_stand_in, remove_fed_data
+from lib.previews.preview_plans import (
+    COPY_ACTIONS,
+    FACTORY_CLI,
+    FedFolders,
+    StandInScope,
+    bun_program,
+    install_stand_in,
+    remove_fed_data,
+)
 
 PLAN_NAME = "more-conversions"
-FACTORY_CLI = Path(__file__).resolve().parents[1] / "packages" / "agent-factory" / "src" / "cli.ts"
 RECORDS_SCRIPT = Path(__file__).with_suffix(".ts")
 WHOLE_MACHINE = Path("/")
 

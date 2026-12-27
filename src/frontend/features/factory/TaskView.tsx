@@ -8,7 +8,7 @@
 // - `taskReview` reads the diff and sends its review comments as one message, only while the core accepts `tasks.message`
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ArrowLeft } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -19,6 +19,7 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { callFactory, postTaskQuestion } from "@/lib/client"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import type { SelectedPassage } from "@/components/content/passages/Passages"
 import type { FactoryTaskAction, FactoryTaskCommand, FactoryTaskDetail } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
@@ -89,6 +90,18 @@ export function TaskView({ repo, taskId, onBack }: {
   const session = useTaskSession(sessionId, isRunning, pane === "session")
   const showsDiff = pane === "changes" || pane === "handoff"
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, showsDiff, refresh)
+  useEffect(() => {
+    if (diff.error) cancelInteraction("open_diff")
+  }, [diff.error])
+  const showPane = (next: TaskPane) => {
+    if (next !== "changes") cancelInteraction("open_diff")
+    else if (pane !== "changes") startInteraction("open_diff")
+    setPane(next)
+  }
+  const leaveTask = () => {
+    cancelInteraction("open_diff")
+    onBack()
+  }
   const [panelOpen, setPanelOpen] = useState(true)
   const freePanelFront = useFreePanelFront()
   const [confirmingCancel, setConfirmingCancel] = useState(false)
@@ -109,7 +122,7 @@ export function TaskView({ repo, taskId, onBack }: {
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-12 shrink-0 items-center gap-3 border-b border-divider/20 px-4">
-          <button type="button" aria-label="Back to board" onClick={onBack} className={ICON_BUTTON_CLASS}>
+          <button type="button" aria-label="Back to board" onClick={leaveTask} className={ICON_BUTTON_CLASS}>
             <ArrowLeft className="h-4 w-4" />
           </button>
           <h2 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-ink">{task?.title ?? "Task"}</h2>
@@ -135,7 +148,7 @@ export function TaskView({ repo, taskId, onBack }: {
             className="shrink-0"
             options={panes}
             value={pane}
-            onChange={setPane}
+            onChange={showPane}
             tabs={{ label: "Task view", idPrefix: "task-tab", panelId: "task-pane" }}
           />
           {!panelOpen && <PanelToggleButton open={false} onClick={() => { freePanelFront(); setPanelOpen(true) }} openLabel="Open agent" closeLabel="Close agent" />}
@@ -153,7 +166,7 @@ export function TaskView({ repo, taskId, onBack }: {
               <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown outline content={taskBrief(task, lastMessage, timeline.entries)} /></article>
             </div>
           ) : pane === "handoff" && handoff ? (
-            <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />
+            <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => showPane("changes")} />
           ) : (
             // A question names the task's branch, so it waits for the detail
             <BranchDiff files={diff.files} root={detail?.branch ?? ""} review={review} renderAsk={detail && ((ask) => (

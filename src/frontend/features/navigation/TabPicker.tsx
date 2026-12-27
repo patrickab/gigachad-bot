@@ -7,7 +7,7 @@
 
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Plus, X } from "lucide-react"
-import { FloatingPicker, isRemoveRowKey, neighbourKey, useProjectFilter } from "@/components/ui/CommandPicker"
+import { FloatingPicker, isRemoveRowKey, neighbourKey, useProjectFilter, useReportPreview } from "@/components/ui/CommandPicker"
 import { SessionCard } from "@/components/ui/SessionCard"
 import { itemOf, piThreadOf, useTab, type Tab } from "@/contexts/TabContext"
 import { useDisplayName, useProject } from "@/contexts/ProjectContext"
@@ -92,6 +92,8 @@ function sortedByActivity(entries: TabEntry[], order: Map<string, number> | null
 /** Fills the preview window, the tab `tabId` is scaled into it exactly as it looks frontmost (`TabManager`). */
 function TabPeekSlot({ tabId, peek }: { tabId: string; peek: TabStripValue["peek"] }) {
   const slotRef = useRef<HTMLDivElement>(null)
+  // The tab is drawn already, so the slot shows its content as it mounts
+  useReportPreview(true)
   useLayoutEffect(() => {
     if (!slotRef.current) return
     peek({ id: tabId, slot: slotRef.current })
@@ -141,6 +143,7 @@ export function TabPicker() {
 
   return <FloatingPicker<TabEntry>
     label="Tabs"
+    kind="tabs"
     groups={[{ key: "tabs", items: shown }]}
     itemKey={(entry) => entry.tab.id}
     searchPlaceholder="Search tabs…"

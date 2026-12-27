@@ -4,10 +4,13 @@
   bytes are then the ones after compression, and refusals of the inner ones are recorded too
 - Provides the areas `http.request`, `ws.sent` and `loop.stall`, and the trace: a request's `X-Trace-Id`, or a new one, is
   the current trace while the request runs and stands in its answer. A socket has none, it is not one action
+- A request's `X-Page` header, set by the frontend, adds its cause, device, surface and size class to its record, and
+  records an agent browser's request as instance `agent`. One that is not well-formed is ignored
 - A name is a route template, never a path. An answer nothing routed, such as a UI file or a refusal, is `(no route)`
 - An unhandled exception is recorded as status 500: Starlette answers it outside this middleware, without the trace header
 - Socket bytes are the message's before the WebSocket compression, which the server does below ASGI
-- `compact_forever` runs `perf.compact` as a process of its own. All backends may run it: it locks itself
+- `compact_forever` runs `perf.compact` as a process of its own. All backends may run it: it locks itself. What it
+  prints, such as broken lines and late files left behind, goes to the backend's log
 - Works with `lib.foundation.perf`; `backend.server` adds the middleware and starts the jobs
 """
 
@@ -30,7 +33,16 @@ from lib.foundation.process_owner import owned_environment
 
 PROCESS_NAME = "backend"
 TRACE_HEADER = "x-trace-id"
+PAGE_HEADER = "x-page"
 NO_ROUTE = "(no route)"
+# `<cause>;<device>;<surface>;<size class, or - for none>`, then `;agent` in an agent's browser
+_PAGE = re.compile(
+    r"(?P<cause>user|background);"
+    r"(?P<device>phone|app|desktop);"
+    r"(?P<surface>start|session|chat|canvas|document|workbench|board|task|plans|diff|plugin|sessions|files|other);"
+    r"(?P<size>0|1-9|10-99|100-999|1000\+|-)"
+    r"(?P<agent>;agent)?"
+)
 # Frames are written with their type first. Only that place is read: a `type` further in belongs to the content.
 _MESSAGE_TYPE = re.compile(r'\{"type": ?"([A-Za-z][A-Za-z0-9_.-]{0,39})"')
 
@@ -61,8 +73,9 @@ class RequestRecordsMiddleware:
             await self.app(scope, receive, _recording_socket_send(scope, send))
 
     async def _serve_request(self, scope: Scope, receive: Receive, send: Send) -> None:
-        with action(Headers(scope=scope).get(TRACE_HEADER)) as request_action:
-            answer = _Answer(scope, request_action)
+        headers = Headers(scope=scope)
+        with action(headers.get(TRACE_HEADER)) as request_action:
+            answer = _Answer(scope, request_action, _PAGE.fullmatch(headers.get(PAGE_HEADER, "")))
 
             async def send_recorded(message: Message) -> None:
                 if message["type"] == "http.response.start":
@@ -85,9 +98,10 @@ class RequestRecordsMiddleware:
 class _Answer:
     """The answer to one request, recorded once: at its last byte, an event stream at its first."""
 
-    def __init__(self, scope: Scope, request_action: Action) -> None:
+    def __init__(self, scope: Scope, request_action: Action, page: re.Match[str] | None) -> None:
         self._scope = scope
         self._action = request_action
+        self._page = page
         self._started = perf_counter()
         self._status: int | None = None
         self._is_event_stream = False
@@ -117,7 +131,7 @@ class _Answer:
             return
         self._is_recorded = True
         elapsed_ms = (perf_counter() - self._started) * 1000
-        detail: dict[str, int | bool] = {}
+        detail: dict[str, str | int | bool] = _page_detail(self._page)
         if self._status is not None:
             detail["status"] = self._status
         if self._is_event_stream:
@@ -130,7 +144,17 @@ class _Answer:
             outcome=outcome,
             trace=self._action.trace,
             detail=detail,
+            is_agent=self._page is not None and self._page["agent"] is not None,
         )
+
+
+def _page_detail(page: re.Match[str] | None) -> dict[str, str | int | bool]:
+    if page is None:
+        return {}
+    detail: dict[str, str | int | bool] = {name: page[name] for name in ("cause", "device", "surface")}
+    if page["size"] != "-":
+        detail["size"] = page["size"]
+    return detail
 
 
 def _outcome(status: int) -> Outcome:
@@ -169,11 +193,14 @@ def _describe_socket_message(message: Message) -> tuple[str, int]:
 
 
 async def watch_event_loop() -> None:
-    """Record every stall of the event loop from `LOOP_STALL_MS` on, short by up to one tick, until cancelled."""
+    """Record every stall of the event loop from `LOOP_STALL_MS` on, until cancelled.
+
+    `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
+    """
     while True:
         started = perf_counter()
         await asyncio.sleep(LOOP_TICK_SECONDS)
-        stall_ms = (perf_counter() - started - LOOP_TICK_SECONDS) * 1000
+        stall_ms = (perf_counter() - started) * 1000
         if stall_ms >= LOOP_STALL_MS:
             record("loop.stall", PROCESS_NAME, ms=stall_ms)
 
@@ -185,7 +212,7 @@ async def compact_forever() -> None:
 
 async def _compact() -> None:
     process = await asyncio.create_subprocess_exec(
-        *COMPACT_COMMAND, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stdout=DEVNULL, stderr=PIPE
+        *COMPACT_COMMAND, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stderr=PIPE
     )
     try:
         _, errors = await process.communicate()

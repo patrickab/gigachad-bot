@@ -22,6 +22,7 @@ import {
 import { attachmentText, liveReferencePaths, readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/conversation/attachments"
 import type { Attachment, ChatRequest, Message, Usage } from "@/lib/domain/types"
 import { ChatContinuedElsewhere } from "@/lib/chatTurn"
+import { cancelInteraction } from "@/lib/perf"
 import { rememberLastModel } from "@/lib/settings/userSettings"
 import { describeError } from "@/lib/utils"
 
@@ -192,7 +193,10 @@ export function useChatTurns({
     setTurnError(null)
     rememberLastModel(baseParams.model)
     const turn = await track(() => prepareTurn(text, attachments))
-    if (!turn) return false
+    if (!turn) {
+      cancelInteraction("send")
+      return false
+    }
     const completion = await chat.send(turn.request, turn.answer, storeUnfinished)
     await finishTurn(completion)
     return completion !== null

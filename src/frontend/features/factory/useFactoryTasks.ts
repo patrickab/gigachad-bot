@@ -3,6 +3,7 @@
 // `useFactoryTasks`, `useOlderTasks`, `useOpenedTask`, `useWaveDetail`, `useOpenedDetail`, `useFactoryLaunches`, `startTask`,
 // `launchTask`, `retryLaunch` and `dismissLaunch`.
 // - A list holds rows only (contract board-list-rows): what a row lacks is read when its task or wave is opened, and again once the row moved
+//   or, after a failed read, a while later: a finished row never moves
 // - Trap: `tasks.list` leaves out older finished tasks unless asked with `all`, which costs the host a view of every task ever
 // - Trap: the wave rows of an older factory lack what the board shows; it is then asked for the whole waves
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
@@ -86,7 +87,12 @@ interface AnsweredDetail<T> {
   revision: string | null
   detail: T | undefined
   error: string | null
+  /** Set a while after a failed read, so that it is read again. */
+  isRetryDue?: boolean
 }
+
+/** How long a failed detail read waits to be tried again; each try starts a factory process on the host. */
+export const RETRY_FAILED_DETAIL_MS = 15_000
 
 /** How the details of one kind are read; keep it outside the component. */
 interface DetailSource<T> {
@@ -103,6 +109,7 @@ interface DetailSource<T> {
  * - One read per revision: a row that arrives during or after the first read (`revision` null until then) and shows what that
  *   read answered causes none
  * - A failed read keeps the last `detail` and sets `error`, the next good one clears it
+ * - A failed read is tried again after `RETRY_FAILED_DETAIL_MS` while mounted
  */
 export function useOpenedDetail<T>(id: string | null, revision: string | null, source: DetailSource<T>): { detail: T | undefined; error: string | null } {
   const [lastAnswer, setLastAnswer] = useState<AnsweredDetail<T> | null>(null)
@@ -110,7 +117,7 @@ export function useOpenedDetail<T>(id: string | null, revision: string | null, s
   const answered = lastAnswer?.id === id ? lastAnswer : null
   const isRowAnswered = answered !== null && (revision === null || revision === answered.revision)
   const isDetailOfRow = answered?.detail !== undefined && source.revisionOf(answered.detail) === revision
-  const isCurrent = isRowAnswered || isDetailOfRow
+  const isCurrent = !answered?.isRetryDue && (isRowAnswered || isDetailOfRow)
 
   // `lastAnswer`: a row that moved during a read is compared with its answer once that arrived
   useEffect(() => {
@@ -126,6 +133,12 @@ export function useOpenedDetail<T>(id: string | null, revision: string | null, s
       (cause: unknown) => settle((previous) => ({ detail: previous, error: errorMessage(cause, source.failureText) })),
     )
   }, [id, revision, source, isCurrent, lastAnswer])
+
+  useEffect(() => {
+    if (!lastAnswer?.error || lastAnswer.isRetryDue) return
+    const timer = setTimeout(() => setLastAnswer({ ...lastAnswer, isRetryDue: true }), RETRY_FAILED_DETAIL_MS)
+    return () => clearTimeout(timer)
+  }, [lastAnswer])
 
   return { detail: answered?.detail, error: answered?.error ?? null }
 }

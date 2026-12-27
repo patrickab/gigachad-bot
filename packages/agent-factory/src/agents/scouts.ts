@@ -61,7 +61,6 @@ export function scoutSnapshotRef(id: string): string {
   return `${SCOUT_SNAPSHOT_REFS}${id}`;
 }
 
-
 /** The message of the commit that snapshots a scout's caller's folder. */
 const folderSnapshotMessage = (id: string) => `chore: the folder of scout ${id}`;
 
@@ -70,6 +69,7 @@ export async function isAtNamedCommit(root: string, id: string): Promise<boolean
   const message = await git(runCommand, root, ["log", "-1", "--format=%s"]);
   return message !== folderSnapshotMessage(id);
 }
+
 export interface ScoutDeclaration {
   id: string;
   role: ScoutRole;

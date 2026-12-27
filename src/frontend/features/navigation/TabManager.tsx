@@ -1,6 +1,8 @@
 // The tab manager: open tabs (restored from sessionStorage), the active tab and the tab switcher's previews.
 // - A tab's content mounts once the tab is first in front or previewed and stays mounted until the tab closes. Until then a
 //   restored tab is only its `Tab` record, so whatever must hold for every tab works on `tabs`, never inside the content
+// - Every way the user opens or switches to something passes `recordOpening`, which starts its performance record: the tab
+//   manager ends `switch_tab`, the views end the rest. What the app changes itself (restored, deleted, moved) starts nothing
 // - Works with tabs.ts (the pure tab logic), useWorkspaceSwitch, and AppShell, which hands in chrome and content
 "use client"
 
@@ -13,7 +15,10 @@ import { piThreadOf, ChromeTabContext, TabActivityContext, TabContext, TabPeekCo
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
-import { announceFileClosed, onFileRemoval } from "@/lib/client"
+import { announceFileClosed, liveThread, onFileRemoval } from "@/lib/client"
+import { parseFactoryPath } from "@/features/factory/items"
+import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
+import { ITEM_KINDS } from "./itemKinds"
 import { TabStripContext, filesOfTabs, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, tabAfterClosing, tabLabel, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type TabPeek, type TabStripValue } from "./tabs"
 import { WORKSPACE_SWITCH_MS, useWorkspaceSwitch } from "./useWorkspaceSwitch"
 
@@ -103,15 +108,57 @@ function useOpenedTabs(activeId: string, peekedId: string | null): ReadonlySet<s
   return withShown
 }
 
+/** What opening something in a tab waits for: only the latest runs, the user left what an earlier one opened. */
+const CONTENT_INTERACTIONS: readonly InteractionName[] = ["open_session", "return_session", "open_chat", "open_file", "open_diff", "open_board"]
+
+/** Names what `tab` shows; a workbench keeps its name through a rename and another buffer of its LaTeX project. */
+function contentKey(tab: Tab): string {
+  const item = shownItem(tab)
+  if (!item) return `chat:${tab.historyFile ?? ""}`
+  return [item.kind, item.sessionKey ?? item.path, item.pi?.threadId ?? item.pi?.sessionId ?? ""].join(":")
+}
+
+function startSessionInteraction(threadId: string) {
+  const isLoaded = liveThread(threadId).store.get().isLoaded
+  startInteraction(isLoaded ? "return_session" : "open_session", { key: threadId })
+}
+
+/** Start the interaction of the chat, file, diff or board `tab` shows; other items have no view that would end one. */
+function startContentInteraction(tab: Tab) {
+  const item = shownItem(tab)
+  if (!item) {
+    if (tab.historyFile) startInteraction("open_chat", { key: tab.historyFile })
+    return
+  }
+  const isBoard = item.kind === "factory" && parseFactoryPath(item.path).taskId === null
+  if (ITEM_KINDS[item.kind].holdsFile) startInteraction("open_file", { key: item.path })
+  else if (item.kind === "diff") startInteraction("open_diff")
+  else if (isBoard) startInteraction("open_board")
+}
+
+/** Start recording what the user waits for when `next` comes to the front; `open` are the tabs until now, `activeId` the one in front. */
+function startOpening(next: Tab, open: readonly Tab[], activeId: string) {
+  const previous = open.find((tab) => tab.id === next.id)
+  const isSwitch = previous !== undefined && next.id !== activeId
+  const isNewContent = previous === undefined || contentKey(previous) !== contentKey(next)
+  if (!isSwitch && !isNewContent) return
+  CONTENT_INTERACTIONS.forEach(cancelInteraction)
+  if (isSwitch) startInteraction("switch_tab", { key: next.id })
+  const threadId = piThreadOf(next)
+  if (threadId) startSessionInteraction(threadId)
+  else if (isNewContent) startContentInteraction(next)
+}
+
 type UpdateTab = (id: string, patch: (tab: Tab) => Partial<Tab>) => void
+type ReplaceItem = (id: string, item: WorkspaceItem) => void
 type SetMode = (id: string, label: string, loading?: boolean) => void
 
 /** The actions bound to tab `id`. */
-function tabActions(id: string, updateTab: UpdateTab, setMode: SetMode): TabActions {
+function tabActions(id: string, updateTab: UpdateTab, replaceItem: ReplaceItem, setMode: SetMode): TabActions {
   return {
     setModeLabel: (label, loading) => setMode(id, label, loading),
     updateConfig: (config) => updateTab(id, (t) => ({ config: { ...t.config, ...config } })),
-    setWorkspaceItem: (workspaceItem) => updateTab(id, () => showingItem(workspaceItem)),
+    setWorkspaceItem: (workspaceItem) => replaceItem(id, workspaceItem),
     // From here on the tab is a chat of its own, no longer one laid over another tab
     hideItem: () => updateTab(id, (t) => ({ itemHidden: true, openedFrom: undefined, projectSlug: chatProjectOf(t) })),
     dropItem: () => updateTab(id, (t) => ({ workspaceItem: null, itemHidden: false, openedFrom: undefined, projectSlug: chatProjectOf(t) })),
@@ -121,10 +168,11 @@ function tabActions(id: string, updateTab: UpdateTab, setMode: SetMode): TabActi
 }
 
 /** Provides one tab's state and actions; memoized so the context only changes with the tab or its active flag. */
-function TabScope({ tab, isActive, updateTab, setMode, children }: {
+function TabScope({ tab, isActive, updateTab, replaceItem, setMode, children }: {
   tab: Tab
   isActive: boolean
   updateTab: UpdateTab
+  replaceItem: ReplaceItem
   setMode: SetMode
   children: React.ReactNode
 }) {
@@ -132,14 +180,20 @@ function TabScope({ tab, isActive, updateTab, setMode, children }: {
   // fresh closure per render re-fires them all, and two mode-label producers in one
   // tab (the chat label plus an open document's filename) then overwrite each other forever.
   // TabScope is keyed by tab id, so the actions are built once for the tab's lifetime.
-  const [actions] = useState(() => tabActions(tab.id, updateTab, setMode))
+  const [actions] = useState(() => tabActions(tab.id, updateTab, replaceItem, setMode))
   const value = useMemo<TabContextValue>(() => ({ tab, isActive, ...actions }), [tab, isActive, actions])
   return <TabContext.Provider value={value}>{children}</TabContext.Provider>
 }
 
 /** The tab in front as the app's chrome sees it: its actions change with the tab in front, they survive its chat changing. */
-function ActiveTabScope({ tab, updateTab, setMode, children }: { tab: Tab; updateTab: UpdateTab; setMode: SetMode; children: React.ReactNode }) {
-  const actions = useMemo(() => tabActions(tab.id, updateTab, setMode), [tab.id, updateTab, setMode])
+function ActiveTabScope({ tab, updateTab, replaceItem, setMode, children }: {
+  tab: Tab
+  updateTab: UpdateTab
+  replaceItem: ReplaceItem
+  setMode: SetMode
+  children: React.ReactNode
+}) {
+  const actions = useMemo(() => tabActions(tab.id, updateTab, replaceItem, setMode), [tab.id, updateTab, replaceItem, setMode])
   const value = useMemo<TabContextValue>(() => ({ tab, isActive: true, ...actions }), [tab, actions])
   return <ChromeTabContext.Provider value={value}>{children}</ChromeTabContext.Provider>
 }
@@ -171,8 +225,18 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     if (restored.current) window.sessionStorage.setItem(SAVED_TABS_KEY, JSON.stringify({ tabs, activeId: activeTab }))
   }, [tabs, activeTab])
 
+  const recordOpening = useCallback((next: Tab) => startOpening(next, shown.current.tabs, shown.current.activeTab), [])
+  useEffect(() => interactionPainted("switch_tab", "shown", { key: activeTab }), [activeTab])
+
+  const switchToTab = useCallback((id: string) => {
+    const next = shown.current.tabs.find((tab) => tab.id === id)
+    if (next) recordOpening(next)
+    setActiveTab(id)
+  }, [recordOpening, setActiveTab])
+
   const openInNewTab = (patch: Partial<Tab>) => {
     const opened = { ...nextTab(defaultConfig), ...patch }
+    recordOpening(opened)
     setTabs((prev) => [...prev, opened])
     setActiveTab(opened.id)
   }
@@ -181,10 +245,17 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch(t) } : t)))
   }, [])
 
+  const replaceItem = useCallback((id: string, item: WorkspaceItem) => {
+    const front = shown.current.tabs.find((tab) => tab.id === shown.current.activeTab)
+    if (front?.id === id) recordOpening({ ...front, ...showingItem(item) })
+    updateTab(id, () => showingItem(item))
+  }, [recordOpening, updateTab])
+
   useImperativeHandle(ref, () => ({
-    switchToTab: (tabId: string) => setActiveTab(tabId),
+    switchToTab,
     getTabs: () => tabs,
     openTab: (tab: Tab) => {
+      recordOpening(tab)
       // A tab opened here brings a new chat, in the tab's project
       setTabs((prev) => [...prev, { ...tab, chatProjectSlug: tab.projectSlug }])
       setActiveTab(tab.id)
@@ -194,6 +265,8 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
         openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug })
         return
       }
+      const front = tabs.find((tab) => tab.id === activeTab)
+      if (front?.id === tabId) recordOpening({ ...front, historyFile, itemHidden: true })
       updateTab(tabId, (tab) => ({
         projectSlug: parseHistoryFile(historyFile).slug,
         openedFrom: undefined,
@@ -209,6 +282,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       if (open) {
         // The tab may hold the item hidden behind its chat ("Close file"): show it again, with the tab's own item (its chat session, editor session key)
         const held = open.workspaceItem
+        recordOpening({ ...open, itemHidden: false })
         if (held && open.itemHidden) updateTab(open.id, () => ({ itemHidden: false, projectSlug: held.projectSlug }))
         returnClosedView(open.id)
         setActiveTab(open.id)
@@ -222,6 +296,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       // Another file of an open LaTeX project switches that tab's buffer instead of taking the current tab.
       const project = texProjectTab(tabs, item, activeTab)
       if (project) {
+        recordOpening(texBufferShown(project, item.path))
         updateTab(project.id, (tab) => texBufferShown(tab, item.path))
         returnClosedView(project.id)
         setActiveTab(project.id)
@@ -237,6 +312,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
         openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug, openedFrom: activeTab })
         return
       }
+      if (front) recordOpening({ ...front, ...showingItem(item) })
       updateTab(activeTab, (tab) => ({
         ...showingItem(item),
         // Reopening the same project's architecture keeps the system it shows.
@@ -267,7 +343,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     relocateDocument: (oldPath, newPath) => {
       setTabs((current) => current.map((tab) => renamedTab(tab, oldPath, newPath)))
     },
-  }), [tabs, activeTab, updateTab, setActiveTab, defaultConfig, busyTabs])
+  }), [tabs, activeTab, updateTab, setActiveTab, switchToTab, recordOpening, defaultConfig, busyTabs])
 
   useEffect(() => {
     onTabsChangeRef.current?.(tabs)
@@ -301,29 +377,31 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     tab.projectSlug = tabs.find((current) => current.id === activeTab)?.projectSlug ?? null
     tab.chatProjectSlug = tab.projectSlug
     setTabs((prev) => [...prev, tab])
-    if (activate) setActiveTab(tab.id)
+    if (activate) {
+      recordOpening(tab)
+      setActiveTab(tab.id)
+    }
     return tab.id
-  }, [defaultConfig, tabs, activeTab, setActiveTab])
+  }, [defaultConfig, tabs, activeTab, recordOpening, setActiveTab])
 
   // Closing the last tab leaves a fresh chat, the start page
   const closeTab = useCallback((id: string) => {
     onCloseTab?.(id)
     if (tabs.length <= 1) {
       const fresh = nextTab(defaultConfig)
+      recordOpening(fresh)
       setTabs([fresh])
       setActiveTab(fresh.id)
       return
     }
     setTabs((prev) => prev.filter((t) => t.id !== id))
-    if (id === activeTab) setActiveTab(tabAfterClosing(tabs, id))
-  }, [tabs, activeTab, setActiveTab, defaultConfig, onCloseTab])
+    if (id === activeTab) switchToTab(tabAfterClosing(tabs, id))
+  }, [tabs, activeTab, setActiveTab, switchToTab, recordOpening, defaultConfig, onCloseTab])
 
   const cycleTab = useCallback((delta: 1 | -1) => {
-    setActiveTab((current) => {
-      const idx = tabs.findIndex((t) => t.id === current)
-      return tabs[(idx + delta + tabs.length) % tabs.length].id
-    })
-  }, [tabs, setActiveTab])
+    const idx = tabs.findIndex((t) => t.id === activeTab)
+    switchToTab(tabs[(idx + delta + tabs.length) % tabs.length].id)
+  }, [tabs, activeTab, switchToTab])
 
   useEventListener("document", "keydown", (e) => {
     if (e.altKey && e.key === "t") {
@@ -362,7 +440,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     activeTabId: activeTab,
     labelOf: (tab) => tabLabel(tab, modes[tab.id]?.label, shownName),
     isLoading: (tab) => modes[tab.id]?.loading ?? false,
-    select: setActiveTab,
+    select: switchToTab,
     close: closeTab,
     add: addTab,
     peek: setPeek,
@@ -370,7 +448,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       const box = rootRef.current
       return box && box.offsetHeight > 0 ? box.offsetWidth / box.offsetHeight : undefined
     },
-  }), [tabs, activeTab, modes, shownName, closeTab, addTab, setActiveTab])
+  }), [tabs, activeTab, modes, shownName, closeTab, addTab, switchToTab])
 
   const stack = (
     <div ref={rootRef} data-tab-stack className="relative h-full min-w-0 flex-1" style={{ "--workspace-switch-duration": `${WORKSPACE_SWITCH_MS}ms` } as React.CSSProperties}>
@@ -385,7 +463,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
           style={{ display: isShown(tab.id) || tab.id === peekedTabId ? undefined : "none" }}
         >
           {(openedTabs.has(tab.id) || busyTabs.split(" ").includes(tab.id)) && (
-            <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeTab} updateTab={updateTab} setMode={setMode}>
+            <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeTab} updateTab={updateTab} replaceItem={replaceItem} setMode={setMode}>
               {children}
             </TabScope>
           )}
@@ -398,7 +476,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     <TabStripContext.Provider value={strip}>
       <TabActivityContext.Provider value={markActivity}>
         <TabPeekContext.Provider value={peekedTabId}>
-          {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} setMode={setMode}>{chrome(stack)}</ActiveTabScope> : stack}
+          {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} replaceItem={replaceItem} setMode={setMode}>{chrome(stack)}</ActiveTabScope> : stack}
         </TabPeekContext.Provider>
       </TabActivityContext.Provider>
     </TabStripContext.Provider>

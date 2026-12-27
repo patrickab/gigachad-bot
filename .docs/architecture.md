@@ -60,6 +60,7 @@ change log + SSE                    |-- /v1 completion gateway
 
 - Every backend read and write goes through `src/frontend/lib/client/`; the Neovim, shell and Jupyter connections take only their address from it: `http/` (requests, SSE), `api/` (one module per backend area), `streams/` (sockets and feeds), `state/` (shared values), `urls.ts`. It holds no UI; ESLint enforces the boundary.
 - A page calls `configureClient` (`lib/clientSetup.ts`) before its first request. It is also what lets the phone UI and the desktop app reuse the layer. Tauri-aware code lives only in `lib/platform/`, except the scripts in `app/layout.tsx` that run before hydration: they repeat rules of `lib/clientSetup.ts` and `lib/settings/userSettings.ts`, so change them together.
+- Performance records of the page (`lib/perf`): the app's page and the phone's frame turn them on, the share and presentation pages do not. Then every request carries `X-Trace-Id` and `X-Page`; views mark what the user waits for with `startInteraction` and `interactionPainted`. Records never hold user text, paths or ids.
 - User-wide values are resources (`state/resource.ts`, instances in `state/resources.ts`): one cached value, one request. A mutation sets its response or refreshes the resource, never a local copy.
 - Where fresh values come from:
   - Lists with change rows: `watchDocumentLists`, mounted once in `AppShell`. The phone has no `AppShell`: its lists subscribe themselves

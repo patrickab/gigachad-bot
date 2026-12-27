@@ -35,6 +35,7 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 
 export interface DocumentEditorProps {
   path: string
@@ -107,6 +108,13 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     },
   })
   const [view, setView] = useEditorView(path, content, loadedPath)
+
+  // Neovim's source view marks itself once it has drawn
+  const isTextShown = content !== null && loadedPath === path && (view === "preview" || !neovim.enabled)
+  useEffect(() => {
+    if (loadError) cancelInteraction("open_file")
+    else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
+  }, [loadError, isTextShown, path])
 
   const language = editorLanguage(path)
   const fileContent = useMemo(() => fileContentOf(path, content ?? ""), [content, path])

@@ -54,9 +54,21 @@ class Backend:
         self.checkout = checkout
         self._client = httpx.Client(base_url=url, timeout=REQUEST_TIMEOUT_SECONDS)
 
-    def request(self, method: str, path: str, *, body: Mapping[str, str] | None = None) -> httpx.Response:
-        """The answer; one that is no success raises with the backend's message."""
-        return _successful(self._client.request(method, path, json=body))
+    def request(
+        self, method: str, path: str, *, body: Mapping[str, object] | None = None, trace: str | None = None
+    ) -> httpx.Response:
+        """The answer; one that is no success raises with the backend's message. *trace* marks its performance records."""
+        headers = {"X-Trace-Id": trace} if trace else None
+        return _successful(self._client.request(method, path, json=body, headers=headers))
+
+    def environment_variable(self, name: str) -> str | None:
+        """The value the backend's process was started with."""
+        process = _listening_process(httpx.URL(self.url).port)
+        if process is None:
+            raise SystemExit(f"found no process of yours listening at {self.url}")
+        entries = (process / "environ").read_text().split("\0")
+        variables = dict(entry.split("=", 1) for entry in entries if "=" in entry)
+        return variables.get(name)
 
     def read_together(self, reads: Sequence[Read]) -> TimedAnswers:
         """Send *reads* at once, as a page does that opens a view."""
@@ -154,17 +166,27 @@ def main_checkout() -> Path:
     return Path(subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()).parent
 
 
-def _default_url(instance: Instance) -> str:
+def default_page_url(instance: Instance) -> str:
+    """Where the instance serves its page: production's backend does it itself."""
+    return _default_url(instance, "frontend" if instance == "dev" else "backend")
+
+
+def _default_url(instance: Instance, service: str = "backend") -> str:
     addresses = json.loads((REPOSITORY / "deploy" / "addresses.json").read_text(encoding="utf-8"))
-    address = addresses[ADDRESS_SECTIONS[instance]]["backend"]
+    address = addresses[ADDRESS_SECTIONS[instance]][service]
     return f"http://{address['host']}:{address['port']}"
 
 
 def _checkout_of_listener(port: int | None) -> Path | None:
-    """The working folder of the process that listens on *port* of this machine; None without one of this user."""
+    process = _listening_process(port)
+    return (process / "cwd").readlink() if process else None
+
+
+def _listening_process(port: int | None) -> Path | None:
+    """The `/proc` folder of the process that listens on *port* of this machine; None without one of this user."""
     sockets = subprocess.run(["ss", "-ltnpH", f"sport = :{port}"], check=True, capture_output=True, text=True).stdout
     process = re.search(r"pid=(\d+)", sockets)
-    return Path(f"/proc/{process[1]}/cwd").readlink() if process else None
+    return Path(f"/proc/{process[1]}") if process else None
 
 
 def _successful(response: httpx.Response) -> httpx.Response:

@@ -164,3 +164,14 @@ test("a blocked event loop is recorded", () => {
   expect(stall).toMatchObject({ area: "loop.stall", name: "genai-host" });
   expect(stall!.ms).toBeGreaterThanOrEqual(200);
 });
+
+test("a stall of the shortest recorded length is recorded when it starts right after a tick", () => {
+  runScript(`
+    startRecording("genai-host", "dev");
+    watchEventLoop("genai-host");
+    Bun.sleepSync(200);
+    await Bun.sleep(60);
+  `);
+
+  expect(writtenRecords()[0]).toMatchObject({ area: "loop.stall" });
+});

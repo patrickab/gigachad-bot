@@ -18,6 +18,8 @@
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
 //   running control), its live notices after the view's own (an action runs a harness command or opens a link), and the
 //   messages the agent has not read yet (`PendingMessages`). `editorText` stays null: no harness-neutral source
+// - `ThreadRecording` marks for the performance records when the thread's content is painted; it draws nothing, so reading the items
+//   there renders nothing per delta
 // - Data only through `features/threads`, except the command list (`fetchThreadCommands`), for which it has no hook yet
 "use client"
 
@@ -26,11 +28,12 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import type { OutgoingText } from "@/hooks/useOutgoing"
 import { Passages } from "@/components/content/passages/Passages"
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
+import { useMarkTabActivity, useTabActive, useTabShown } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
+import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
@@ -38,10 +41,11 @@ import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
   type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
-  type PiFileScope,
+  type PiFileScope, type ThreadItem,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, SKILL_CALL } from "@/lib/domain/threads"
 import { useStore } from "@/hooks/useStore"
+import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
@@ -230,6 +234,64 @@ const selectLiveNotices = (state: LiveThreadState) => state.notices
 const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
   isLoaded && transcript.items.length === 0 && transcript.streaming === null
 
+/** The first load brought the newest messages; a later reload keeps them on display. */
+const selectIsShown = ({ isLoaded, revision }: LiveThreadState) => isLoaded || revision > 0
+const selectIsWhole = ({ isLoaded, thread }: LiveThreadState) => isLoaded && thread.earlier === null
+const selectIsStreaming = (state: LiveThreadState) => state.thread.transcript.streaming !== null
+const selectMessageCount = ({ thread: { transcript } }: LiveThreadState) =>
+  transcript.items.filter(({ kind }) => kind === "user" || kind === "assistant").length
+const selectQuestion = ({ thread: { transcript } }: LiveThreadState) =>
+  transcript.items.findLast(({ kind }) => kind === "user")?.itemId ?? null
+const selectOwnMessage = (state: LiveThreadState) => state.thread.pending.at(-1)?.id ?? selectQuestion(state)
+
+function isModelOutput(item: ThreadItem): boolean {
+  if (item.kind === "assistant" || item.kind === "reasoning") return item.text.trim() !== ""
+  return item.kind === "toolCall"
+}
+
+/** Whether the model gave anything after the newest question. */
+function selectHasOutput({ thread: { transcript: { items, streaming } } }: LiveThreadState): boolean {
+  if (streaming && isModelOutput(streaming)) return true
+  const latest = items.findLast((item) => item.kind === "user" || isModelOutput(item))
+  return latest !== undefined && latest.kind !== "user"
+}
+
+/** Marks for the performance records what of the thread is painted, while its tab is in front. */
+function ThreadRecording({ threadId, sendWatch }: { threadId: string; sendWatch: SendWatch }) {
+  const isInFront = useTabActive()
+  const isShown = useThreadSelector(threadId, selectIsShown)
+  const isWhole = useThreadSelector(threadId, selectIsWhole)
+  const hasFailed = useThreadSelector(threadId, selectError) !== null
+  const messageCount = useThreadSelector(threadId, selectMessageCount)
+  useConversationRecording(sendWatch, {
+    surface: "session",
+    messageCount: isShown ? messageCount : undefined,
+    isStreaming: useThreadSelector(threadId, selectIsStreaming),
+    isTurnRunning: isTurnInProgress(useThreadSelector(threadId, selectStatus)),
+    ownMessage: useThreadSelector(threadId, selectOwnMessage),
+    question: useThreadSelector(threadId, selectQuestion),
+    hasOutput: useThreadSelector(threadId, selectHasOutput),
+  })
+
+  useEffect(() => {
+    if (!isInFront || !isShown) return
+    const target = { key: threadId, count: messageCount }
+    interactionPainted("return_session", "shown", target)
+    interactionPainted("open_session", "first", target)
+    if (isWhole) interactionPainted("open_session", "complete", target)
+  }, [isInFront, isShown, isWhole, threadId, messageCount])
+
+  useEffect(() => {
+    if (!isInFront || !hasFailed || isWhole) return
+    cancelInteraction("open_session")
+    if (isShown) return
+    // A thread just created: its first message waits for the load
+    cancelInteraction("new_session")
+    cancelInteraction("send")
+  }, [isInFront, hasFailed, isWhole, isShown])
+  return null
+}
+
 /** The transcript: the only part of the view that follows a streamed delta. While the thread runs in a tab that is not shown, it keeps the transcript it had. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
   const isLive = useThreadSelector(threadId, selectIsLive)
@@ -301,6 +363,12 @@ export function ThreadView({
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
   const actions = useThreadActions(threadId)
   const followUps = useThreadFollowUps(threadId)
+  const isInFront = useTabActive()
+  const sendWatch = useSendWatch()
+  const isMessageHeld = followUps.waiting !== null
+  useEffect(() => {
+    if (isMessageHeld) sendWatch.end()
+  }, [isMessageHeld, sendWatch])
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
   const { commands, isLoading: areCommandsLoading, requestCommands, awaitCommands } = useThreadCommands(threadId)
@@ -378,6 +446,7 @@ export function ThreadView({
   }
 
   const refuseImages = (what: string): false => {
+    sendWatch.end()
     setNotice({ id: "images", text: imageRefusal(what), tone: "warning" })
     return false
   }
@@ -398,6 +467,7 @@ export function ThreadView({
     const commandCall = isCommand ? commandCallOf(text, listed) : called
     const sent: PiSubmitResult = text === fullText ? true : "withoutComments"
     if (commandCall && !hasImages) {
+      if (commandCall.source === "extension") sendWatch.end()
       await actions.command(commandCall.name, commandCall.args)
       return sent
     }
@@ -418,6 +488,9 @@ export function ThreadView({
   const submit = async ({ action, images, mode, textWithoutComments }: PiSubmit): Promise<PiSubmitResult> => {
     setNotice(null)
     markActivity()
+    // A message into a running turn is no `send` of the performance records, and must not end the wait for an earlier one
+    const isSend = action.kind === "prompt" && !isRunning
+    if (isSend) sendWatch.start()
     try {
       if (action.kind === "bash") return await runShell(action.command, !action.excludeFromContext)
       if (action.kind === "compact") {
@@ -429,17 +502,24 @@ export function ThreadView({
       if (onSideQuestion && isBtwCommand(action.text)) {
         const question = textWithoutComments ?? action.text
         if (outgoing.length > 0 && parseSideQuestion(question) === null) return refuseImages("/btw without a question")
+        sendWatch.end()
         await onSideQuestion(question, outgoing)
         return question === action.text ? true : "withoutComments"
       }
       return await sendPrompt(action.text, outgoing, mode, textWithoutComments)
     } catch (reason) {
+      if (isSend) sendWatch.end()
       showError(reason)
       return false
     }
   }
 
   const submitFirst = useEffectEvent(async (first: PiSubmit) => {
+    if (isInFront) interactionPainted("new_session", "ready")
+    else {
+      cancelInteraction("new_session")
+      cancelInteraction("send")
+    }
     const submission = submit(first)
     // Before it settles: a view mounted again meanwhile must not send it twice
     onFirstSubmitted?.()
@@ -454,7 +534,9 @@ export function ThreadView({
   }, [firstSubmit, isLoaded])
 
   const submitOutgoing = useEffectEvent(async ({ text, claim, onSettled }: OutgoingText) => {
-    if (claim()) onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== false)
+    if (!claim()) return
+    if (!isRunning) startInteraction("send")
+    onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== false)
   })
   useEffect(() => {
     if (!outgoing || !isLoaded) return
@@ -465,6 +547,7 @@ export function ThreadView({
   /** Put `messages` into the composer as one insertion: it holds one at a time, a second would replace the first. */
   const editTakenBack = (messages: TakenBackMessage[]) => {
     if (messages.length === 0) return
+    sendWatch.end()
     const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
     setReturned(takenBackMessage(text, messages.flatMap(({ images }) => images)))
   }
@@ -501,6 +584,7 @@ export function ThreadView({
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
+        <ThreadRecording threadId={threadId} sendWatch={sendWatch} />
         <LiveThreadTranscript
           threadId={threadId}
           fileLinks={fileLinks}

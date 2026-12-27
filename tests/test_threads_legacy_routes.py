@@ -151,6 +151,16 @@ def test_a_recorded_agent_without_threads_answers_its_own_file(client, tmp_path)
     assert [item["kind"] for item in answer["items"]] == ["harness"]
 
 
+def test_a_recorded_session_missing_from_its_folder_is_found_under_the_roots(client, tmp_path):
+    agent = FactoryAgent(tmp_path, [])
+    moved_file = tmp_path / "moved" / f"2026_{agent.session_id}.jsonl"
+    write_session_file(moved_file, agent.session_id, [text_message("a1", "hello")])
+
+    answer = client.get(agent.items_url).json()
+
+    assert [item["itemId"] for item in answer["items"]] == ["a1"]
+
+
 def test_a_read_after_a_held_item_spans_the_threads(client, tmp_path):
     agent = FactoryAgent(tmp_path, ["one", "two"])
     agent.write_thread("one", [text_message("a1", "first")])

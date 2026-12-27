@@ -114,6 +114,21 @@ describe("DecidedForYou", () => {
     expect(api.listDecided).toHaveBeenCalledTimes(1)
   })
 
+  it.each<[string, boolean, number]>([
+    ["during", false, 1],
+    ["after", true, 2],
+  ])("on the thread socket's first open %s the read of showing reads %s → %i times", async (_when, isReadDone, readCount) => {
+    let finishRead = () => {}
+    api.listDecided.mockReturnValueOnce(new Promise((resolve) => { finishRead = () => resolve([]) }))
+    render(<Decided />)
+    await pass(0)
+    if (isReadDone) await act(async () => finishRead())
+    act(() => { socketOf("threads").onopen?.() })
+    await act(async () => finishRead())
+    await pass(IDLE_MS)
+    expect(api.listDecided).toHaveBeenCalledTimes(readCount)
+  })
+
   it.each<[string, SocketName, object, number]>([
     ["a decisions notice", "factory", DECISIONS_NOTICE, 1],
     ["decided_changed", "threads", DECIDED_CHANGED, 1],

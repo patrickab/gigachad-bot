@@ -1,16 +1,19 @@
 // The tab manager's rules for files: a file closed in its tab reopens there, a deleted one closes the tab showing it, and every
-// file no tab holds any more is announced once. And which tab the app's chrome sees and acts on.
-import { afterEach, describe, expect, it, vi } from "vitest"
+// file no tab holds any more is announced once. Which tab the app's chrome sees and acts on. And which performance records
+// opening something starts.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createRef, useContext } from "react"
 import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
 import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { PUT_AWAY, closeView, dockView, floatOwnView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
-import { announceFileRemoval, onFileClosed } from "@/lib/client"
+import { announceFileRemoval, liveThread, onFileClosed } from "@/lib/client"
+import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
+vi.mock("@/lib/perf", () => ({ startInteraction: vi.fn(), interactionPainted: vi.fn(), cancelInteraction: vi.fn() }))
 
 const doc: WorkspaceItem = { kind: "document", path: "/work/a.md", projectSlug: null }
 const NOTEBOOK = "/work/a.ipynb"
@@ -241,6 +244,100 @@ describe("a document opened from an agent's chat", () => {
     act(() => manager.current!.openTab(nextTab()))
     act(() => manager.current!.attachDocument(document))
     expect(manager.current!.getTabs()[0].workspaceItem).toEqual(tex)
+  })
+})
+
+describe("performance records", () => {
+  const thread = (threadId: string): WorkspaceItem => ({ kind: "pi", path: "repo", projectSlug: null, pi: { threadId, repo: "/repo" } })
+  const board: WorkspaceItem = { kind: "factory", path: "/repo", projectSlug: null }
+  const started = () => vi.mocked(startInteraction).mock.calls.map(([name, options]) => [name, options?.key])
+
+  function mount() {
+    const manager = createRef<TabManagerHandle>()
+    let front!: TabContextValue
+    function Probe() {
+      front = useTab()
+      return null
+    }
+    render(<TabManager ref={manager} chrome={(stack) => <><Probe />{stack}</>}>{null}</TabManager>)
+    vi.clearAllMocks()
+    return { manager, front: () => front }
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.clearAllMocks()
+    const { store } = liveThread("loaded")
+    store.set({ ...store.get(), isLoaded: true })
+  })
+
+  it.each<[string, (manager: TabManagerHandle) => void, [string, string | undefined]]>([
+    ["a loaded thread", (manager) => manager.showItem(thread("loaded")), ["return_session", "loaded"]],
+    ["an unloaded thread", (manager) => manager.showItem(thread("unloaded")), ["open_session", "unloaded"]],
+    ["a thread in a new tab", (manager) => manager.openTab(tabShowing(thread("unloaded"))), ["open_session", "unloaded"]],
+    ["a chat", (manager) => manager.showChat("p/a.json"), ["open_chat", "p/a.json"]],
+    ["a file", (manager) => manager.showItem(doc), ["open_file", doc.path]],
+    ["a task board", (manager) => manager.showItem(board), ["open_board", undefined]],
+  ])("start for %s that is picked", (_case, pick, expected) => {
+    const { manager } = mount()
+    act(() => pick(manager.current!))
+    expect(started()).toEqual([expected])
+  })
+
+  it("start for a session that replaces another inside the tab in front", () => {
+    const { manager, front } = mount()
+    act(() => manager.current!.showItem(thread("unloaded")))
+    vi.clearAllMocks()
+    act(() => front().setWorkspaceItem(thread("loaded")))
+    expect(started()).toEqual([["return_session", "loaded"]])
+  })
+
+  it("start open_diff for a folder diff opened in a tab, and cancel it when something else opens", () => {
+    const { manager } = mount()
+    act(() => manager.current!.showItem({ kind: "diff", path: "/repo", projectSlug: null }))
+    expect(started()).toEqual([["open_diff", undefined]])
+    vi.clearAllMocks()
+    act(() => manager.current!.showItem(doc))
+    expect(vi.mocked(cancelInteraction).mock.calls.map(([name]) => name)).toContain("open_diff")
+  })
+
+  it("start nothing when what is in front is picked again", () => {
+    const { manager } = mount()
+    act(() => manager.current!.showItem(doc))
+    vi.clearAllMocks()
+    act(() => manager.current!.showItem(doc))
+    expect(started()).toEqual([])
+  })
+
+  it("time a switch to a tab until it is shown, and the session it holds", () => {
+    const { manager } = mount()
+    const session = tabShowing(thread("loaded"))
+    act(() => manager.current!.openTab(session))
+    act(() => manager.current!.openTab(tabShowing(doc)))
+    vi.clearAllMocks()
+    act(() => manager.current!.showItem(thread("loaded")))
+    expect(started()).toEqual([["switch_tab", session.id], ["return_session", "loaded"]])
+    expect(vi.mocked(interactionPainted).mock.calls).toEqual([["switch_tab", "shown", { key: session.id }]])
+  })
+
+  it("start nothing for restored tabs", () => {
+    const saved = tabShowing(thread("unloaded"))
+    sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: [saved], activeId: saved.id }))
+    const manager = createRef<TabManagerHandle>()
+    render(<TabManager ref={manager}>{null}</TabManager>)
+    expect(manager.current!.getTabs().map(({ id }) => id)).toEqual([saved.id])
+    expect(started()).toEqual([])
+  })
+
+  it("start nothing when a deleted file takes its tab along", () => {
+    const { manager } = mount()
+    const session = tabShowing(thread("loaded"))
+    act(() => manager.current!.openTab(session))
+    act(() => manager.current!.openTab(tabShowing(doc)))
+    vi.clearAllMocks()
+    act(() => announceFileRemoval(doc.path))
+    expect(manager.current!.getTabs().at(-1)!.id).toBe(session.id)
+    expect(started()).toEqual([])
   })
 })
 

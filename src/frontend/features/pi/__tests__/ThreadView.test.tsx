@@ -1,16 +1,18 @@
 // Tests of the thread view over a faked `useThread`: transcript rows, sends and commands with images, turn actions, live state;
-// messages held for an outdated engine and taken back (the real held queue); and of the model and harness choices a thread offers.
+// messages held for an outdated engine and taken back (the real held queue); what it records of a wait (the real `@/lib/perf`); and of the model and harness choices a thread offers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useState } from "react"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import {
-  ApiError, fetchThreadCommands, keepLocalFile, uploadFile,
+  ApiError, fetchThreadCommands, keepLocalFile, sendPageRecords, uploadFile,
   type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
 } from "@/lib/client"
 import { addComment } from "@/components/content/passages/commentStore"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { PiInsertion } from "../PiComposer"
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { owedLeads } from "@/lib/workbenchLead"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
@@ -26,6 +28,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchThreadCommands: vi.fn(async () => []),
   sendToThread: vi.fn((_threadId: string, ...message: Parameters<typeof fake.send>) => fake.send(...message)),
   uploadFile: vi.fn(),
+  sendPageRecords: vi.fn(async () => {}),
 }))
 vi.mock("@/lib/client/state/liveThread", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/state/liveThread")>(),
@@ -44,6 +47,9 @@ vi.mock("@/features/threads/useThreadSecrets", () => ({
 
 const fake = vi.hoisted(() => ({
   items: [] as unknown[],
+  streaming: null as unknown,
+  earlier: null as { before: string } | null,
+  isLoaded: true,
   statusLines: {} as Record<string, string>,
   pending: [] as unknown[],
   notices: [] as unknown[],
@@ -54,11 +60,11 @@ const fake = vi.hoisted(() => ({
 }))
 vi.mock("@/features/threads/useThread", () => {
   const actions = { interrupt: fake.interrupt, setModel: async () => {}, command: fake.command }
-  const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: fake.status, dialog: null })
+  const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: fake.streaming as ThreadItem | null, status: fake.status, dialog: null })
   const state = () => ({
     summary: null,
-    thread: { transcript: transcript(), contextUsage: null, statusLines: fake.statusLines, pending: fake.pending },
-    isLoaded: true, revision: 0, connection: "open", error: null, notices: fake.notices,
+    thread: { transcript: transcript(), contextUsage: null, statusLines: fake.statusLines, pending: fake.pending, earlier: fake.earlier },
+    isLoaded: fake.isLoaded, revision: 0, connection: "open", error: null, notices: fake.notices,
   })
   return {
     useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: "open", error: null, actions }),
@@ -77,6 +83,9 @@ function sendText(text: string) {
 describe("ThreadView", () => {
   beforeEach(() => {
     fake.items = []
+    fake.streaming = null
+    fake.earlier = null
+    fake.isLoaded = true
     fake.statusLines = {}
     fake.pending = []
     fake.notices = []
@@ -445,6 +454,154 @@ describe("ThreadView", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Open" }))
       expect(open).toHaveBeenCalledWith("https://example.com/docs", "_blank", "noopener,noreferrer")
+    })
+  })
+
+  describe("the performance records", () => {
+    const question = { kind: "user", itemId: "u1", text: "Name a frog", images: [], contextLabels: [] }
+    const answer = { kind: "assistant", itemId: "a1", text: "A tree frog." }
+    const sentQuestion = { ...question, itemId: "u2", text: "another" }
+
+    /** The thread's view in a tab in front (or behind another), re-rendered on what the fake holds by `show`. */
+    function renderInTab(isActive = true) {
+      const inTab = (isInFront: boolean) => (
+        <TabContext.Provider value={{ tab: { id: "tab-1" }, isActive: isInFront } as TabContextValue}><ThreadView threadId="t1" cwd="/work" /></TabContext.Provider>
+      )
+      const { rerender } = render(inTab(isActive))
+      return { show: (change: Partial<typeof fake>, isInFront = isActive) => { Object.assign(fake, change); rerender(inTab(isInFront)) } }
+    }
+
+    const painted = () => act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 5)) }))
+
+    /** The interactions recorded since the last call: a page that gets hidden sends them, and drops what still runs. */
+    async function takeRecords() {
+      await painted()
+      vi.mocked(sendPageRecords).mockClear()
+      const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+      document.dispatchEvent(new Event("visibilitychange"))
+      hidden.mockRestore()
+      return vi.mocked(sendPageRecords).mock.calls.flatMap(([records]) => records).filter(({ area }) => area === "browser.interaction")
+    }
+    const takeSteps = async () => (await takeRecords()).map(({ name }) => name)
+
+    beforeEach(async () => {
+      startPageRecording()
+      cancelInteraction("app_load")
+      await takeRecords()
+    })
+
+    it("tell when the newest messages of an opened session show, and later when all of it does", async () => {
+      fake.isLoaded = false
+      const { show } = renderInTab()
+      startInteraction("open_session", { key: "t1" })
+      await painted()
+      show({ isLoaded: true, items: [question, answer], earlier: { before: "u1" } })
+      await painted()
+      show({ earlier: null, items: [{ ...question, itemId: "u0" }, question, answer] })
+
+      expect((await takeRecords()).map(({ name, detail }) => [name, detail?.surface, detail?.size])).toEqual([
+        ["open_session.first", "session", "1-9"], ["open_session.complete", "session", "1-9"],
+      ])
+    })
+
+    it("do not call a session complete whose older messages are missing", async () => {
+      fake.earlier = { before: "u1" }
+      startInteraction("open_session", { key: "t1" })
+      renderInTab()
+      expect(await takeSteps()).toEqual(["open_session.first"])
+    })
+
+    it("tell when a session returned to shows", async () => {
+      const { show } = renderInTab(false)
+      startInteraction("return_session", { key: "t1" })
+      await painted()
+      show({}, true)
+      expect(await takeSteps()).toEqual(["return_session.shown"])
+    })
+
+    it.each([
+      { output: "text", change: { streaming: answer } },
+      { output: "reasoning", change: { streaming: { kind: "reasoning", itemId: "r1", text: "Frogs" } } },
+      { output: "a tool call", change: { items: [question, answer, sentQuestion, { kind: "toolCall", itemId: "c1", callId: "c1", toolName: "read", args: {} }] } },
+    ])("tell when a sent message shows and when $output follows it", async ({ change }) => {
+      fake.items = [question, answer]
+      const { show } = renderInTab()
+      sendText("another")
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], "prompt"))
+      await painted()
+      show({ status: "running", items: [question, answer, sentQuestion] })
+      await painted()
+      // The model began, but gave nothing yet
+      show({ streaming: { kind: "assistant", itemId: "a2", text: "" } })
+      await painted()
+      show({ streaming: null, ...change })
+      await painted()
+      show({ status: "idle", streaming: null, items: [question, answer, sentQuestion, answer] })
+
+      expect(await takeSteps()).toEqual(["send.own_message", "send.first_output"])
+    })
+
+    it.each([
+      { end: "its turn ends without output", finish: (show: ReturnType<typeof renderInTab>["show"]) => show({ status: "idle" }) },
+      { end: "its tab left the front", finish: (show: ReturnType<typeof renderInTab>["show"]) => show({}, false) },
+    ])("drop the wait for an answer once $end", async ({ finish }) => {
+      const { show } = renderInTab()
+      sendText("another")
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], "prompt"))
+      show({ status: "running", items: [sentQuestion] })
+      await painted()
+      finish(show)
+      show({ status: "running", streaming: answer }, true)
+      expect(await takeSteps()).toEqual(["send.own_message"])
+    })
+
+    it.each([
+      { when: "while a turn runs", status: "running" as const, mode: "steer", steps: [] },
+      { when: "while the agent rests", status: "idle" as const, mode: "prompt", steps: ["send.own_message", "send.first_output"] },
+    ])("record a send for a message sent $when only if it starts a turn", async ({ status, mode, steps }) => {
+      Object.assign(fake, { status, items: [question] })
+      const { show } = renderInTab()
+      sendText("another")
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], mode))
+      await painted()
+      show({ status: "running", items: [question, sentQuestion] })
+      await painted()
+      show({ streaming: answer })
+      expect(await takeSteps()).toEqual(steps)
+    })
+
+    it("wait for the answer to a queued message across the end of the turn before it", async () => {
+      fake.items = [question]
+      const { show } = renderInTab()
+      sendText("another")
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], "prompt"))
+      // A turn that began meanwhile, before the message was read
+      show({ status: "running", streaming: answer })
+      show({ pending: [{ id: "p1", delivery: "queue", text: "another", at: "2025-01-01T00:00:00Z" }] })
+      await painted()
+      show({ status: "idle", streaming: null, items: [question, answer] })
+      await painted()
+      show({ status: "running", pending: [], items: [question, answer, sentQuestion] })
+      await painted()
+      show({ streaming: { ...answer, itemId: "a2" } })
+      expect(await takeSteps()).toEqual(["send.own_message", "send.first_output"])
+    })
+
+    it("drop a send that failed", async () => {
+      fake.send.mockRejectedValueOnce(new Error("No such thread"))
+      const { show } = renderInTab()
+      sendText("another")
+      await screen.findByText("No such thread")
+      show({ status: "running", items: [sentQuestion], streaming: answer })
+      expect(await takeSteps()).toEqual([])
+    })
+
+    it("hold nothing of a view that is not in front", async () => {
+      startInteraction("open_session", { key: "t1" })
+      startInteraction("send")
+      const { show } = renderInTab(false)
+      show({ status: "running", items: [question], streaming: answer })
+      expect(await takeSteps()).toEqual([])
     })
   })
 

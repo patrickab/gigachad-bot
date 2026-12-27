@@ -37,12 +37,15 @@ interface PlanGraphProps {
   detailsOpenerOf: (node: WorkNode) => (() => void) | null
   /** The ended plans whose waves and agents `work` and `graphNodes` lack; null when they hold all. */
   unloadedPlans?: UnloadedPlans | null
+  /** Called once the graph is there, after its code loaded. Keep it stable. */
+  onDrawn?: () => void
 }
 
 /** The plans of `shownPlanIds` with their waves and tasks. */
 export function PlanGraph({
-  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf, unloadedPlans = null,
+  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf, unloadedPlans = null, onDrawn,
 }: PlanGraphProps): ReactElement {
+  useEffect(() => onDrawn?.(), [onDrawn])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const detailsRef = useRef<HTMLDivElement>(null)
   const lastSelectedId = useRef<string | null>(null)

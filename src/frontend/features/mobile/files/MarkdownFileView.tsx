@@ -6,7 +6,7 @@
 // - Relative image links resolve against the document's folder
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { loadFileViewerText } from "@/lib/client"
 import { fileContentOf } from "@/lib/domain/fileContent"
 import type { PlotFigure } from "@/lib/domain/types"
@@ -19,6 +19,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { useFilePainted } from "../ui"
 
 type DocumentContent =
   | { kind: "markdown"; text: string }
@@ -49,6 +50,7 @@ function useFollowedDocument(path: string): { document: DocumentContent | null; 
 /** A document at full width: rendered markdown, or the figure of a plot document. */
 export function MarkdownFileView({ path }: { path: string }) {
   const { document, error } = useFollowedDocument(path)
+  useFilePainted(document !== null, document === null && error !== null)
   return (
     <>
       {error !== null && <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{errorMessage(error, "Could not load the document")}</p>}

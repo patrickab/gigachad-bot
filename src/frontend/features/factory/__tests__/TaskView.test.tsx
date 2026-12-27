@@ -5,7 +5,7 @@ import type { ListedTask } from "agent-factory/answers"
 import type { FactoryPreview, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { NOTICE_REST_MS } from "@/lib/client"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
-import { sendNotice, stubNoticeSocket } from "./factoryNotices"
+import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 import { factoryTask } from "./factoryTask"
 
 const core = vi.hoisted(() => ({

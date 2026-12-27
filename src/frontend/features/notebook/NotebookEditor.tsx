@@ -17,6 +17,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useThemeName } from "@/hooks/useThemeName"
 import { dirName } from "@/lib/paths"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { appMarkdownFactory, appPlotFactory } from "./outputRenderers"
 import type { NotebookTextStore } from "./notebookTextStore"
 import { NotebookToolbar } from "./NotebookToolbar"
@@ -87,6 +88,11 @@ export function NotebookEditor({ path, textStore }: { path: string; textStore: N
     fileRef.current.bindModel(next)
     setShared(next)
   }, [])
+  const hasModel = shared !== null
+  useEffect(() => {
+    if (file.error) cancelInteraction("open_file")
+    else if (hasModel) interactionPainted("open_file", "shown", { key: path })
+  }, [file.error, hasModel, path])
   useEffect(() => (shared ? textStore.bind(shared, () => fileRef.current.save(), (index) => runCellOf(notebookId, index)) : undefined), [shared, textStore, notebookId])
 
   const sessionRef = useRef<Session.ISessionConnection | undefined>(undefined)

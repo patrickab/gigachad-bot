@@ -1,12 +1,13 @@
 // The frame of every phone page under `/m` (contract mobile-ui): header with back link, title, actions and the data layer's
 // aggregate connection state, a body that scrolls itself, and the channel nav on a channel's root screen.
 // - Installs the data layer's platform at module load: every `/m` page renders this screen, so its module runs before
-//   any request of the page
+//   any request of the page. Turns performance recording on (`lib/perf`) right after
 // - The first screen of an app start loads the user's settings (`/api/settings`): no `SettingsProvider` runs under `/m`.
 //   A failed load leaves the ones cached in the browser. Every screen loads the backend config the same way while it is
 //   unread: the thread socket opens only once it grants host access
 // - Back returns to the phone screen before this one when there is one (`screenTrail`), so a file opened from a session leads
 //   back to it; a screen opened by its address goes to `back`
+// - A tap on the nav's Factory link from another screen starts `open_board`, which the factory home ends
 // - Touch targets stay at least 44 px (`h-11`/`min-w-11`); safe-area insets pad the header top and the bottom edge
 "use client"
 
@@ -16,6 +17,7 @@ import { useEffect, type MouseEvent, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Factory, FlaskConical, Folder, MessageSquare, Plus, type LucideIcon } from "lucide-react"
 import { configureClient, loadBackendConfigAtStart } from "@/lib/client"
 import { browserClientPlatform } from "@/lib/clientSetup"
+import { startInteraction, startPageRecording } from "@/lib/perf"
 import { loadUserSettingsAtStart } from "@/lib/settings/userSettings"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { cn } from "@/lib/utils"
@@ -23,6 +25,7 @@ import { CANVASES_HREF, FACTORY_HREF, FILES_HREF, NEW_HREF, SESSIONS_HREF, WORKB
 import { hasScreenBefore, noteScreen } from "./screenTrail"
 
 configureClient(browserClientPlatform)
+startPageRecording()
 
 interface MobileScreenProps {
   title: string
@@ -101,6 +104,7 @@ function ChannelLink({ channel: { label, href, icon: Icon, alsoAt } }: { channel
   return (
     <Link
       href={href}
+      onClick={() => { if (href === FACTORY_HREF && !isCurrent) startInteraction("open_board") }}
       aria-current={isCurrent ? "page" : undefined}
       className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px]", isCurrent ? "text-ink" : "text-ink-faint active:text-ink-subtle")}
     >

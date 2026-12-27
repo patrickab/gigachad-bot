@@ -3,12 +3,16 @@
 // prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model. Text typed
 // while a send is pending stays, behind the sent text if the send fails. Across a
 // dropped socket it shows the thread reconnecting, then every event once, though the backend delivers the last one again.
+// The last case records the opening and a send for the performance records.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { dropRestingThreads } from "@/lib/client"
+import { startPageRecording } from "@/lib/perf"
+import { takeRecords } from "@/lib/perf/records"
 import type { EngineEvent, Harness, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { ThreadConversation } from "../thread/ThreadConversation"
+import { startSessionOpening } from "../ui"
 
 /** An engine event without the fields the fake socket fills in. */
 type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
@@ -342,6 +346,29 @@ describe("the phone's thread session", () => {
     await waitFor(() => expect(writes).toEqual([
       { method: "PUT", route: "/model", body: { model: { harness: "pi-bare", model: "openai/gpt", thinking: null } } },
     ]))
+  })
+
+  it("records a session opened from the list as `first` and `complete`, a message sent in it as `own_message` and `first_output`", async () => {
+    startPageRecording()
+    const recorded: string[] = []
+    const expectRecorded = (...names: string[]) => waitFor(() => {
+      recorded.push(...takeRecords().map((record) => record.name!))
+      expect(recorded).toEqual(expect.arrayContaining(names))
+    })
+
+    startSessionOpening("recorded")
+    await openThread("recorded")
+    await expectRecorded("open_session.first", "open_session.complete")
+
+    typeAndSend("And now?")
+    await waitFor(() => expect(sends()).toHaveLength(1))
+    socket().emit("recorded", { type: "turn.started", turn: "t2" })
+    socket().emit("recorded", { type: "item.added", item: { id: "u2", turn: "t2", at, type: "user", content: [{ type: "text", text: "And now?" }] } })
+    await expectRecorded("send.own_message")
+    expect(recorded).not.toContain("send.first_output")
+
+    socket().emit("recorded", { type: "item.added", item: { id: "a2", turn: "t2", at, type: "assistant", text: "Now it is done." } })
+    await expectRecorded("send.first_output")
   })
 
   it("shows the thread reconnecting after a dropped socket, then every event once after the reopen", async () => {
