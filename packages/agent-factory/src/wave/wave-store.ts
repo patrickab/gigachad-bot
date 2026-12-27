@@ -329,9 +329,14 @@ async function linkedLog(id: string): Promise<WaveLog> {
  * one that cannot be read throws `UnreadableWave`: a caller that decides what is free or gone never misses it.
  */
 export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]> {
-  const { waves, unreadable } = await readChosenWaves(filter);
-  if (unreadable.length > 0) throw unreadable[0];
-  return waves;
+  return everyWave(await readChosenWaves(filter));
+}
+
+/** What `listWaves({ plan: store })` answers for each of `stores`, by store, from one listing of the wave links. */
+export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, WaveFile[]>> {
+  const linkedIds = await linkedWaveIds();
+  const wavesOf = async (store: string) => everyWave(await readWaves(await planWaveIds(store, linkedIds), { plan: store }));
+  return new Map(await Promise.all([...stores].map(async (store) => [store, await wavesOf(store)] as const)));
 }
 
 /**
@@ -344,8 +349,21 @@ export async function listReadableWaves(filter: WaveFilter = {}): Promise<{ wave
   return { waves, unreadable: unreadable.map((error) => error.unknown) };
 }
 
-async function readChosenWaves(filter: WaveFilter): Promise<{ waves: WaveFile[]; unreadable: UnreadableWave[] }> {
+type ReadWaves = { waves: WaveFile[]; unreadable: UnreadableWave[] };
+
+/** The waves of a read in which none was unreadable; else throws. */
+function everyWave({ waves, unreadable }: ReadWaves): WaveFile[] {
+  if (unreadable.length > 0) throw unreadable[0];
+  return waves;
+}
+
+async function readChosenWaves(filter: WaveFilter): Promise<ReadWaves> {
   const ids = (await chosenWaveIds(filter)).filter((id) => !filter.skipIds?.has(id));
+  return readWaves(ids, filter);
+}
+
+/** The waves of `ids` that `filter` wants, oldest first. */
+async function readWaves(ids: readonly string[], filter: WaveFilter): Promise<ReadWaves> {
   const { read, unreadable } = await readLinked(ids, readWave);
   const isWanted = ({ declaration }: WaveFile): boolean =>
     (filter.repo === undefined || declaration.repo === filter.repo) &&
@@ -359,7 +377,7 @@ async function readChosenWaves(filter: WaveFilter): Promise<{ waves: WaveFile[];
 
 async function chosenWaveIds(filter: WaveFilter): Promise<readonly string[]> {
   if (filter.ids !== undefined) return filter.ids;
-  if (filter.plan !== undefined) return planWaveIds(filter.plan);
+  if (filter.plan !== undefined) return planWaveIds(filter.plan, await linkedWaveIds());
   const scope = filter.scope ?? "recent";
   return scope === "all" ? linkedWaveIds() : indexedWaveIds(filter.repo, scope);
 }
@@ -404,13 +422,13 @@ export async function storeDependencies(store: string): Promise<WaveDependency[]
   return latest?.declaration.dependencies ?? [];
 }
 
-/** The ids of the waves whose home lies in the plan store `store` and that are still linked from `wavesDir()`: the links that lead to these homes. */
-async function planWaveIds(store: string): Promise<string[]> {
+/** The ids among `linkedIds` (`linkedWaveIds`) of the waves whose home lies in the plan store `store`: the links that lead to these homes. */
+async function planWaveIds(store: string, linkedIds: readonly string[]): Promise<string[]> {
   const homes = await waveHomesUnder(join(memoryStoreRoot(), store, "run", "waves"));
   const realHomes = new Set(await Promise.all(homes.map((home) => ifMissing(realpath(home), null))));
   // A home is named by the first 8 characters of its wave's id: only these links need resolving.
   const homeNames = new Set(homes.map((home) => basename(home)));
-  const candidates = (await linkedWaveIds()).filter((id) => homeNames.has(id.slice(0, 8)));
+  const candidates = linkedIds.filter((id) => homeNames.has(id.slice(0, 8)));
   const linkedHomes = await Promise.all(candidates.map((id) => ifMissing(realpath(waveDir(id)), null)));
   return candidates.filter((_id, index) => linkedHomes[index] !== null && realHomes.has(linkedHomes[index]!));
 }

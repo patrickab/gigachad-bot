@@ -36,7 +36,7 @@ import { judgeHeldPlan, rootUpstreams } from "../wave-graph/waiting.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
 import { awaitsWaveRuling, waveFinal, type WaveFile } from "../wave/wave-record.ts";
-import { listWaves } from "../wave/wave-store.ts";
+import { listWaves, listWavesByStore } from "../wave/wave-store.ts";
 import { isOpenTask, standstillOf } from "../wave/wave-tasks.ts";
 import { lookWave, waveTaskViews } from "../wave/wave-views.ts";
 import { architectJob, architectPending, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
@@ -61,8 +61,7 @@ const planParts = (plan: Item, specifications: readonly Item[]): PlanParts => ({
 
 /** The waves of every store the plan records of `look` name, whatever their age or stage, by store. */
 export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>> {
-  const stores = new Set(look.logs.plan.items.flatMap(storesOf));
-  return new Map(await Promise.all([...stores].map(async (store) => [store, await listWaves({ plan: store })] as const)));
+  return listWavesByStore(new Set(look.logs.plan.items.flatMap(storesOf)));
 }
 
 /** The stores the plan's specifications belong to; a repository that is gone counts by its recorded path. */

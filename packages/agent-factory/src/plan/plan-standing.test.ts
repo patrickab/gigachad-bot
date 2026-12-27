@@ -1,6 +1,7 @@
 /**
- * The standing of a plan (`plan-standing.ts`) for every plan state of contract work-graph, over plan stores and waves
- * written by hand in the wave fixture's home (`wave-test-kit.ts`): nothing starts.
+ * The standing of a plan (`plan-standing.ts`) for every plan state of contract work-graph, and the waves of the plan
+ * stores it is judged by, over plan stores and waves written by hand in the wave fixture's home (`wave-test-kit.ts`):
+ * nothing starts.
  */
 import { expect } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
@@ -8,8 +9,8 @@ import { basename, join } from "node:path";
 import type { WaveStage, WorkLink, WorkState } from "../answers.ts";
 import { lockFile } from "../base/lock.ts";
 import { git } from "../base/base-test-kit.ts";
-import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { appendWaveEvent, createWave, listWaves, removeWave, UnreadableWave } from "../wave/wave-store.ts";
+import { caseDir, commit, declaration, makeUnreadable, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm, type Brainstorm } from "./brainstorm.ts";
@@ -628,6 +629,40 @@ const CASES: Case[] = [
     },
   },
 ];
+
+test("planStoreWaves holds for each store what listWaves answers for it", async () => {
+  const world = await World.create();
+  const [first, second, empty] = [await world.startedPlan("first"), await world.startedPlan("second"), await world.startedPlan("empty")];
+  const later = await world.wave(first.store, "building", { tag: "first/later", createdAt: "2026-01-02T00:00:00.000Z" });
+  const earlier = await world.wave(first.store, "merged", { tag: "first/earlier", createdAt: "2026-01-01T00:00:00.000Z" });
+  const kept = await world.wave(second.store, "queued", { tag: "second/kept" });
+  await removeWave(await world.wave(second.store, "merged", { tag: "second/removed" }));
+
+  const wavesOfStore = await planStoreWaves(await lookBrainstorm(world.brainstorm));
+  const idsOfStore = [...wavesOfStore].map(([store, waves]) => [store, waves.map((wave) => wave.fold.id)]);
+  expect(idsOfStore).toEqual([[first.store, [earlier, later]], [second.store, [kept]], [empty.store, []]]);
+  for (const [store, waves] of wavesOfStore) expect(waves).toEqual(await listWaves({ plan: store }));
+});
+
+test("planStoreWaves throws on an unreadable wave of a store it is asked for, not on one of another store", async () => {
+  const world = await World.create();
+  const { store } = await world.startedPlan("p");
+  const readable = await world.wave(store, "building");
+  const other = await world.startedPlan("other");
+  const unreadable = await world.wave(other.store, "building");
+  makeUnreadable(unreadable);
+  const { plan } = world.brainstorm.logs;
+  const nameStores = async (stores: string[]) => plan.edit(other.id, { factory_plans: stores }, "factory", (await plan.get(other.id))!.seq);
+
+  await nameStores([]);
+  const wavesOfStore = await planStoreWaves(await lookBrainstorm(world.brainstorm));
+  expect([...wavesOfStore].map(([name, waves]) => [name, waves.map((wave) => wave.fold.id)])).toEqual([[store, [readable]]]);
+
+  await nameStores([other.store]);
+  await expect(planStoreWaves(await lookBrainstorm(world.brainstorm))).rejects.toThrow(UnreadableWave);
+  // The fixture's cleanup lists every wave, which an unreadable one refuses.
+  await removeWave(unreadable);
+});
 
 for (const { name, arrange, state, why, after = [], isStarted = false } of CASES) {
   test(`a plan is ${state}: ${name}`, async () => {
