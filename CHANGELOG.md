@@ -2,6 +2,19 @@
 
 # 2026-12-27
 
+## test(factory): stop waiting for a tool server that is already gone
+
+*Interactive session*
+
+- The factory release is no longer blocked by a test cleanup that waited for a server that had already stopped
+
+<details><summary>What changed</summary>
+
+- The shared test helper `stopToolServer` ignores a lock file whose process no longer runs
+- A regression test covers a lock left behind by a stopped tool server
+
+</details>
+
 ## feat(preview): open the agent's page in the user's own preview
 
 *Interactive session*

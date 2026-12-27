@@ -27,7 +27,7 @@ import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import type { AgentTable, FactoryTree, PlanState, State, TaskAgents, WaveView } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
-import { handLockFile, lockFile, lockHolderPid } from "../base/lock.ts";
+import { handLockFile, lockFile, lockHeld, lockHolderPid } from "../base/lock.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -91,14 +91,15 @@ export function useCoreFixture(): void {
 /**
  * Stops the tool server of the test's home, which outlives the runners that started it. The lock's holder is read at
  * each look: a starter hands the lock to its server, and a runner still at work starts the next one. While this process
- * holds it, the look waits: it must not signal itself.
+ * holds it, the look waits: it must not signal itself. A server killed, or ended while it still starts, leaves its lock
+ * behind: a holder that no longer runs counts as stopped.
  */
 export async function stopToolServer(): Promise<void> {
   const { lock } = toolServerPaths();
   await stopProcesses(async () => {
     let holder: number | null = null;
     await until(async () => (holder = await lockHolderPid(lock)) !== process.pid);
-    return holder === null ? [] : [holder];
+    return holder !== null && (await lockHeld(lock)) ? [holder] : [];
   }, "the tool server");
 }
 
