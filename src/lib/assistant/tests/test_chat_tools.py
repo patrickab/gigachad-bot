@@ -195,6 +195,15 @@ async def test_only_a_turn_that_showed_no_plot_gets_its_latest_draft(
         assert events[1][1]["id"] == events[2][1]["id"] != "p"
 
 
+@pytest.mark.parametrize("sees_images", [True, False])
+async def test_the_note_on_a_draft_reaches_the_model_only(server: ToolServer, *, sees_images: bool) -> None:
+    server.result = drafted(1)
+    server.result["structuredContent"]["note"] = "Check the arrows"
+    draft = await call(chat(sees_images=sees_images), "show_plot", script="fig")
+    assert draft.content.endswith("\nCheck the arrows")
+    assert "note" not in draft.detail
+
+
 async def test_only_showing_the_same_draft_again_counts(server: ToolServer) -> None:
     tools = chat()
     server.result = SHOWN

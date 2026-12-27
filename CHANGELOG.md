@@ -2,6 +2,27 @@
 
 # 2026-12-27
 
+## feat(plots): report-ready colors, clearer errors and tolerant edits
+
+*Interactive session*
+
+- Plots fail far less often: small slips in an edit are understood, and models learn what went wrong and when to start over
+- A plot that would crash in your browser is no longer passed off as finished
+- Plots are designed for light mode, ready for reports. In dark mode the app inverts their colors, so text stays readable on every box. Color scales are never changed
+- Copy and Download give you the plot in its original colors on white, also in dark mode, exactly as you left it: zoom, buttons and sliders included
+- Larger plots fit, up to 16 MB
+
+<details><summary>What changed</summary>
+
+- `genai-host/src/tools/edits.ts` holds the text edits shared by `show_plot` and `show_widget`: other indentation, closest lines in a refusal
+- A figure Plotly itself fails on is a failed draft (422); an image that cannot be drawn for another reason, e.g. an unreachable map server, is not (503)
+- Only `fig` counts as a script's result; slow scripts name their line; traces no animation frame changes are sent once
+- A note tells the model how Plotly measures marker angles when a draft has rotated markers
+- `plotTheme.ts` has one inversion for all colors on dark cards, which keeps the proportion of every contrast; color scales and what is drawn on them stay as written
+- An exported plot takes over every difference between what Plotly was given and what it holds now
+
+</details>
+
 ## perf(tests): replace fixed waits in the gates and the factory
 
 *Interactive session*

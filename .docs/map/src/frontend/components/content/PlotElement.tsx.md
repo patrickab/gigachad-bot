@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/hooks/useTwoFingerGesture.ts`](../../hooks/useTwoFingerGesture.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/lib/download.ts`](../../lib/download.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -62,12 +63,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:95-256` |
-| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:54-58` |
+| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:104-261` |
+| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:63-67` |
 
 <a id="interface-PlotElement"></a>
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:95-256` · constant · ×9 files · ×11 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:104-261` · constant · ×9 files · ×11 uses
 
 ```tsx
 export const PlotElement
@@ -79,7 +80,7 @@ Renders a figure a plot tool produced. Theme values remain defaults the model ca
 
 <a id="interface-hasFormula"></a>
 
-**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:54-58` · function · ×0 files · ×0 uses
+**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:63-67` · function · ×0 files · ×0 uses
 
 ```tsx
 export function hasFormula(figurePart: unknown): boolean

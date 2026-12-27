@@ -120,7 +120,7 @@ Facts:
 | [`post_claude_account`](#interface-post_claude_account) | function | ×0 | ×0 | Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses. | `src/backend/routes/tool_server.py:580-585` |
 | [`post_open_preview`](#interface-post_open_preview) | function | ×0 | ×0 | Start the thread's app preview when the address is its own, and answer once it is reachable. | `src/backend/routes/tool_server.py:307-315` |
 | [`post_plot`](#interface-post_plot) | function | ×0 | ×0 | The Plotly figure the script draws. | `src/backend/routes/tool_server.py:452-455` |
-| [`post_plot_image`](#interface-post_plot_image) | function | ×0 | ×0 | The figure as the image its agent checks it by. | `src/backend/routes/tool_server.py:468-472` |
+| [`post_plot_image`](#interface-post_plot_image) | function | ×0 | ×0 | The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here. | `src/backend/routes/tool_server.py:468-472` |
 | [`post_plugin_call`](#interface-post_plugin_call) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:437-444` |
 | [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of an allow-listed name, or of an answered request's handle of that thread. | `src/backend/routes/tool_server.py:357-370` |
 | [`post_runner`](#interface-post_runner) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:476-478` |
@@ -528,7 +528,7 @@ The Plotly figure the script draws.
 async def post_plot_image(body: PlotImageRequest) -> PlotImage
 ```
 
-The figure as the image its agent checks it by.
+The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here.
 
 <a id="interface-post_plugin_call"></a>
 

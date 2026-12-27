@@ -203,6 +203,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── chatTools.ts                      Lets chat completions call a small set of the app's agent tools without an agent thread.
 │   │   │   ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
 │   │   │   ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
+│   │   │   ├── edits.ts                          Exact text replacements by which an agent changes a text it wrote before (`plot.ts`, `widget.ts`) instead of sending it…
 │   │   │   ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
 │   │   │   ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
 │   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.

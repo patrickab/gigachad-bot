@@ -4448,7 +4448,7 @@ export interface paths {
         put?: never;
         /**
          * Post Plot Image
-         * @description The figure as the image its agent checks it by.
+         * @description The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here.
          */
         post: operations["post_plot_image_api_internal_tools_plots_image_post"];
         delete?: never;

@@ -41,7 +41,7 @@ from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts, get_sandb
 from backend.routes.scheduled_tasks import REFUSALS as TASK_REFUSALS
 from lib.assistant import plot_image, plots
 from lib.assistant.agent_sandbox_adapter import SandboxRunner
-from lib.assistant.plot_image import PlotImageFailed
+from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
 from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
 from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
@@ -466,8 +466,8 @@ class PlotImage(ContractModel):
 
 @router.post("/plots/image")
 async def post_plot_image(body: PlotImageRequest) -> PlotImage:
-    """The figure as the image its agent checks it by."""
-    with http_errors((PlotImageFailed, 422, None)):
+    """The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here."""
+    with http_errors((FigureNotDrawable, 422, None), (PlotImageFailed, 503, None)):
         image = await plot_image.render(body.figure, "png")
     return PlotImage(data=base64.b64encode(image).decode())
 
