@@ -107,7 +107,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×19 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`FileLinks`](components/content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×17 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:10` |
 | [`FileLinks`](components/content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
-| [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:95-256` |
+| [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:104-261` |
 | [`Disclosure`](components/ui/Disclosure.tsx.md#interface-Disclosure) | function | ×8 | ×28 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:52-91` |
 | [`InTopBar`](components/ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` |
 | [`InlineConfirm`](components/ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×8 | ×9 | One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:12-34` |
@@ -426,7 +426,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:95-256` · constant · ×9 files · ×11 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:104-261` · constant · ×9 files · ×11 uses
 
 ```tsx
 export const PlotElement

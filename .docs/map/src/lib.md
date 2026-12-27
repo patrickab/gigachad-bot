@@ -179,7 +179,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ChatFileNotFound`](lib/threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:50-51` |
 | [`ChatList`](lib/threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link and its linked threads the user owns and the engine still has, unarchived, in link order. | `src/lib/threads/workbench_chats.py:86-90` |
 | [`ChatThreadNotFound`](lib/threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:54-55` |
-| [`ChatTools`](lib/assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-210` |
+| [`ChatTools`](lib/assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-212` |
 | [`ChatUploads`](lib/content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/content/attachments.py:131-253` |
 | [`CheckoutReport`](lib/host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:55-60` |
 | [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:265-308` |
@@ -197,6 +197,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`FactoryChanges`](lib/factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:307-428` |
 | [`FactoryPluginMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
 | [`FedFolders`](lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/previews/preview_plans.py:78-108` |
+| [`FigureNotDrawable`](lib/assistant/plot_image.py.md#interface-FigureNotDrawable) | class | ×1 | ×1 | Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author. | `src/lib/assistant/plot_image.py:74-75` |
 | [`FileWatcher`](lib/host_files/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
 | [`GRAPH`](lib/storage/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:19` |
 | [`HostChoice`](lib/machine_sync/machines.py.md#interface-HostChoice) | class | ×1 | ×1 | A host the composer lists. `origin` is where its gigachad answers, None while it does not. | `src/lib/machine_sync/machines.py:183-189` |
@@ -230,7 +231,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`PROMPT_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:39` |
 | [`ParentDiverged`](lib/content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:39-40` |
 | [`PathNotAllowed`](lib/threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:46-47` |
-| [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:87-88` |
+| [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or left no figure; the message says why. | `src/lib/assistant/plots.py:111-112` |
 | [`PlotImageFailed`](lib/assistant/plot_image.py.md#interface-PlotImageFailed) | class | ×1 | ×1 | The figure could not be drawn as an image; the message says why. | `src/lib/assistant/plot_image.py:70-71` |
 | [`PluginHost`](lib/host_programs/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:326-454` |
 | [`PostgresKeyRelocator`](lib/content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/content/project_rename.py:343-402` |
@@ -350,7 +351,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
 | [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/previews/preview_runtime.py:436-445` |
 | [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
-| [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:213-227` |
+| [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:215-229` |
 | [`suffix_of`](lib/content/workbench.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:58-63` |
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
@@ -1211,7 +1212,7 @@ class ChatThreadNotFound(Exception)
 
 The thread asked for by id is not the user's, or the engine lost it.
 
-**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-210` · class · ×1 files · ×1 uses
+**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-212` · class · ×1 files · ×1 uses
 
 ```python
 class ChatTools
@@ -1347,6 +1348,14 @@ class FedFolders
 ```
 
 Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed.
+
+**`FigureNotDrawable`** · `src/lib/assistant/plot_image.py:74-75` · class · ×1 files · ×1 uses
+
+```python
+class FigureNotDrawable(PlotImageFailed)
+```
+
+Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author.
 
 **`FileWatcher`** · `src/lib/host_files/file_watch.py:131-213` · class · ×1 files · ×2 uses
 
@@ -1590,13 +1599,13 @@ class PathNotAllowed(Exception)
 
 The path lies outside the user's file roots.
 
-**`PlotFailed`** · `src/lib/assistant/plots.py:87-88` · class · ×1 files · ×1 uses
+**`PlotFailed`** · `src/lib/assistant/plots.py:111-112` · class · ×1 files · ×1 uses
 
 ```python
 class PlotFailed(Exception)
 ```
 
-The script failed or printed no figure; the message says why.
+The script failed or left no figure; the message says why.
 
 **`PlotImageFailed`** · `src/lib/assistant/plot_image.py:70-71` · class · ×1 files · ×1 uses
 
@@ -2599,7 +2608,7 @@ Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-stop_recording)
 
-**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:213-227` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:215-229` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(

@@ -95,7 +95,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×41 | ×70 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×17 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:10` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
-| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:95-256` |
+| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:104-261` |
 | [`AskProps`](content/passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
 | [`Passages`](content/passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:68-183` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
@@ -189,7 +189,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:95-256` · constant · ×9 files · ×11 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:104-261` · constant · ×9 files · ×11 uses
 
 ```tsx
 export const PlotElement

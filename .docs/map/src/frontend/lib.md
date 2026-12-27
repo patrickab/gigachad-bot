@@ -422,6 +422,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`renameDocument`](lib/client/state/documentChanges.ts.md#interface-renameDocument) | function | ×3 | ×3 | Rename `path` of project `scope` (a note when empty) and resolve with the renamed document. | `src/frontend/lib/client/state/documentChanges.ts:18-27` |
 | [`rewriteImages`](lib/client/urls.ts.md#interface-rewriteImages) | re-export | ×3 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`rewriteImages`](lib/client/urls.ts.md#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
+| [`saveBlob`](lib/download.ts.md#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
 | [`setStreaming`](lib/perf/index.ts.md#interface-setStreaming) | function | ×3 | ×6 | Note whether an answer streams in the view in front; its frames are counted meanwhile. | `src/frontend/lib/perf/index.ts:34-37` |
 | [`streamChatReply`](lib/chatTurn.ts.md#interface-streamChatReply) | function | ×3 | ×3 | Stream the reply to `request` into `answer`. Resolves to whether the backend completed it (`done`). | `src/frontend/lib/chatTurn.ts:119-188` |
 | [`trackPointer`](lib/pointer.ts.md#interface-trackPointer) | function | ×3 | ×3 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:46-62` |
@@ -653,7 +654,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`runThreadCommand`](lib/client/api/threads.ts.md#interface-runThreadCommand) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`sandboxAssetUrl`](lib/client/urls.ts.md#interface-sandboxAssetUrl) | re-export | ×2 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`sandboxAssetUrl`](lib/client/urls.ts.md#interface-sandboxAssetUrl) | function | ×2 | ×3 |  | `src/frontend/lib/client/urls.ts:72-74` |
-| [`saveBlob`](lib/download.ts.md#interface-saveBlob) | function | ×2 | ×2 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
 | [`saveChat`](lib/client/api/projects.ts.md#interface-saveChat) | function | ×2 | ×2 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
 | [`saveChat`](lib/client/api/projects.ts.md#interface-saveChat) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveOverBase`](lib/chatTurn.ts.md#interface-saveOverBase) | function | ×2 | ×2 | Save `messages`, which this client made from `base`. Resolves to what the file holds now, the next save's base. | `src/frontend/lib/chatTurn.ts:232-249` |
@@ -3333,6 +3333,14 @@ export function rewriteImages(content: string, pdfName: string): string
 
 Point MinerU's relative `images/<name>` markdown refs at the per-user library cache, keyed by the PDF's stem.
 
+**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×3 files · ×3 uses
+
+```ts
+export function saveBlob(blob: Blob, fileName: string)
+```
+
+Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.
+
 **`setStreaming`** · `src/frontend/lib/perf/index.ts:34-37` · function · ×3 files · ×6 uses
 
 ```ts
@@ -4898,14 +4906,6 @@ Defined in [`src/frontend/lib/client/urls.ts`](lib/client/urls.ts.md#interface-s
 ```ts
 export function sandboxAssetUrl(assetPath: string): string
 ```
-
-**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×2 files · ×2 uses
-
-```ts
-export function saveBlob(blob: Blob, fileName: string)
-```
-
-Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.
 
 **`saveChat`** · `src/frontend/lib/client/api/projects.ts:82-90` · function · ×2 files · ×2 uses
 

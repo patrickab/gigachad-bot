@@ -2,7 +2,9 @@
 // - Plotly and MathJax load on demand: MathJax only for a figure with a `$…$` text, before its first draw
 // - MathJax must be configured before its import, otherwise it typesets the text of the whole page
 // - Plotly redraws when `data`, `layout` or `config` changes identity, so all three stay stable per figure
-// - Works with `plotTheme.ts`, which computes the layout's theme and height
+// - Works with `plotTheme.ts`, which adapts the figure's colors, computes the layout's theme and height,
+//   and builds the figure for reports
+// - Copy and Download export that figure for reports: the colors as the script wrote them, on white
 "use client"
 
 import dynamic from "next/dynamic"
@@ -15,8 +17,15 @@ import { useThemeName } from "@/hooks/useThemeName"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
 import type { PlotFigure } from "@/lib/domain/types"
+import { saveBlob } from "@/lib/download"
 import { cn } from "@/lib/utils"
-import { chartHeightFor, readPlotTheme, subplotRowsFor, themedPlotLayout, withAppNeutrals, withoutModelSizing } from "./plotTheme"
+import { chartHeightFor, readPlotTheme, reportFigure, subplotRowsFor, themedPlotLayout, withAppColors, withoutModelSizing } from "./plotTheme"
+
+/** What Plotly keeps on the element it draws in. */
+interface DrawnPlot {
+  data?: unknown[]
+  layout?: Record<string, unknown>
+}
 
 // Plotly touches `window` and is sizable (a few hundred KB minified even with the
 // "dist-min" bundle), so it must load lazily, client-only, and only for chats that
@@ -130,31 +139,27 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
     change?.catch(() => {})
   }, [])
 
-  /** Run `run` on the drawn plot with the page's background, since the live plot is transparent. Rejects while nothing is drawn yet. */
-  const withPaper = useCallback(async (run: (plotly: typeof import("plotly.js-dist-min")["default"], graph: HTMLElement, size: { format: "png"; width: number; height: number }) => Promise<void>) => {
-    const graph = graphRef.current
+  /** The plot as the user sees it as a PNG for a report: light on white also in dark mode. Rejects while nothing is drawn yet. */
+  const reportImage = useCallback(async () => {
+    const graph = graphRef.current as (HTMLElement & DrawnPlot) | null
     if (!graph) throw new Error("The plot is not drawn yet")
     const { default: Plotly } = await import("plotly.js-dist-min")
-    const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()
-    await Plotly.relayout(graph, { paper_bgcolor: paper })
-    try {
-      await run(Plotly, graph, { format: "png", width: graph.clientWidth, height: graph.clientHeight })
-    } finally {
-      await Plotly.relayout(graph, { paper_bgcolor: "transparent" })
-    }
-  }, [])
+    const size = { width: graph.clientWidth, height: graph.clientHeight }
+    const report = reportFigure(figure, graph, readPlotTheme(themeName === "light"), size)
+    const href = await Plotly.toImage(report as Parameters<typeof Plotly.toImage>[0], { format: "png", ...size, scale: 2 })
+    return (await fetch(href)).blob()
+  }, [figure, themeName])
   const visual = useMemo<Visual>(() => ({
     name: name ?? titleOf(figure),
     extension: PLOT_EXTENSION,
     content: () => JSON.stringify(figure, null, 2),
-    copy: () => withPaper(async (Plotly, graph, size) => {
-      const png = await (await fetch(await Plotly.toImage(graph, { ...size, scale: 2 }))).blob()
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
-    }),
-  }), [figure, name, withPaper])
+    copy: async () => {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": await reportImage() })])
+    },
+  }), [figure, name, reportImage])
   const downloadPng = () => {
     // Nothing to download before the plot is drawn
-    withPaper(async (Plotly, graph, size) => { await Plotly.downloadImage(graph, { ...size, filename: visual.name }) }).catch(() => {})
+    reportImage().then((png) => saveBlob(png, `${visual.name}.png`)).catch(() => {})
   }
 
   // A scroll gesture zooms the plot, inline and fullscreen alike. Trackpad pinches arrive as trusted
@@ -199,17 +204,17 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
     [hostSize, subplotRows],
   )
 
-  const layout = useMemo(() => {
-    const modelLayout = withoutModelSizing(figure.layout)
-    if (typeof window === "undefined") return modelLayout
-    return themedPlotLayout(modelLayout, readPlotTheme(themeName === "light"), dimensions)
+  // Without the dimensions: a resize must not go through every color again
+  const { data, layout: ownLayout, frames } = useMemo(() => {
+    const written = { data: figure.data ?? NO_TRACES, layout: withoutModelSizing(figure.layout), frames: figure.frames }
+    return typeof window === "undefined" ? written : withAppColors(written, readPlotTheme(themeName === "light"))
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a custom theme changes the colors readPlotTheme reads from the document
-  }, [dimensions, figure.layout, themeName, paletteKey])
-  const { data, frames } = useMemo(() => {
-    const written = { data: figure.data ?? NO_TRACES, frames: figure.frames }
-    return typeof window === "undefined" ? written : withAppNeutrals(written, readPlotTheme(themeName === "light"))
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a custom theme changes the colors readPlotTheme reads from the document
-  }, [figure.data, figure.frames, themeName, paletteKey])
+  }, [figure.data, figure.layout, figure.frames, themeName, paletteKey])
+  const layout = useMemo(
+    () => typeof window === "undefined" ? ownLayout : themedPlotLayout(ownLayout ?? {}, readPlotTheme(themeName === "light"), dimensions),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
+    [dimensions, ownLayout, themeName, paletteKey],
+  )
 
   return (
     <div

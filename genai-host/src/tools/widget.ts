@@ -10,6 +10,7 @@ import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError, threadPath } from "./backend.ts";
 import type { ToolFactory } from "./deps.ts";
+import { applyEdits, EditRefused, EDITS_SCHEMA, readEdits } from "./edits.ts";
 
 const TOOL_NAME = "show_widget";
 const HTTP_NOT_FOUND = 404;
@@ -20,37 +21,8 @@ const MAX_TITLE_LENGTH = 80;
 /** One version of a page; `widget` is its id in the thread. */
 export type Widget = { widget: string; title: string; html: string };
 
-type Edit = { old: string; new: string };
-
-/** The message of either is the answer the agent repairs its call from. */
+/** Its message is the answer the agent repairs its call from, like that of `EditRefused`. */
 class WidgetRefused extends Error {}
-export class EditRefused extends Error {}
-
-export const EDITS_SCHEMA = {
-  type: "array",
-  description: "Exact replacements, applied in order; each `old` must occur exactly once",
-  items: { type: "object", properties: { old: { type: "string" }, new: { type: "string" } }, required: ["old", "new"] },
-};
-
-export function readEdits(value: unknown): Edit[] {
-  const isEdit = (edit: unknown): edit is Edit => isRecord(edit) && typeof edit.old === "string" && edit.old !== "" && typeof edit.new === "string";
-  if (!Array.isArray(value) || value.length === 0 || !value.every(isEdit)) {
-    throw new EditRefused("`edits` needs at least one {old, new} with a non-empty `old`.");
-  }
-  return value;
-}
-
-/** `text` with every edit applied in order; each `old` must occur exactly once. */
-export function applyEdits(text: string, edits: readonly Edit[]): string {
-  return edits.reduce((current, edit, index) => {
-    const parts = current.split(edit.old);
-    if (parts.length !== 2) {
-      const reason = parts.length === 1 ? "was not found" : `occurs ${parts.length - 1} times`;
-      throw new EditRefused(`Edit ${index + 1}: \`old\` ${reason}, it must match exactly once. Nothing was changed.`);
-    }
-    return parts.join(edit.new);
-  }, text);
-}
 
 function readTitle(value: unknown): string | undefined {
   if (value === undefined) return undefined;

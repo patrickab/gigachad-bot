@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from lib.assistant import plot_image
-from lib.assistant.plot_image import PlotImageFailed
+from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
 
 
 def test_layout_is_light_and_keeps_what_the_author_set() -> None:
@@ -66,3 +66,28 @@ async def test_a_browser_that_never_starts_is_gone_after_the_time_limit(monkeypa
         await plot_image.render({"data": []}, "png")
 
     assert not Path(f"/proc/{pid_file.read_text().strip()}").exists()
+
+
+@pytest.mark.parametrize(
+    ("message", "kind", "hint"),
+    [
+        ("Plotly fails on this figure: TypeError: null", FigureNotDrawable, "data[1].x mixes numbers and lists"),
+        ("Plotly fails on this figure: Error: Map error.", PlotImageFailed, "Map error"),
+        ("Plotly fails on this figure: Error: unexpected error while fetching topojson file", PlotImageFailed, "topojson"),
+        ("The image could not be drawn: no Chrome", PlotImageFailed, "no Chrome"),
+    ],
+)
+async def test_only_an_error_of_plotly_is_the_fault_of_the_figure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, message: str, kind: type[Exception], hint: str
+) -> None:
+    def fail(*_: object) -> bytes:
+        raise PlotImageFailed(message)
+
+    mathjax = tmp_path / "mathjax.js"
+    mathjax.touch()
+    monkeypatch.setattr(plot_image, "_MATHJAX", mathjax)
+    monkeypatch.setattr(plot_image, "_photograph", fail)
+    with pytest.raises(PlotImageFailed) as raised:
+        await plot_image.render({"data": [{"x": [1, None]}, {"x": [[1], 2, None]}]}, "png")
+    assert type(raised.value) is kind
+    assert hint in str(raised.value)

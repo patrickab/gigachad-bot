@@ -28,9 +28,9 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatTools`](#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-210` |
+| [`ChatTools`](#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-212` |
 | [`ToolOptions`](#interface-ToolOptions) | class | ×1 | ×2 | The per-request settings the browser owns. | `src/lib/assistant/chat_tools.py:71-75` |
-| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:213-227` |
+| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:215-229` |
 | [`CITATION_GUIDANCE`](#interface-CITATION_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_tools.py:38-43` |
 | [`ChatToolError`](#interface-ChatToolError) | class | ×0 | ×0 | The tool server refused the message itself, not a tool that failed. | `src/lib/assistant/chat_tools.py:78-79` |
 | [`TOOL_GUIDANCE`](#interface-TOOL_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_tools.py:33-37` |
@@ -40,7 +40,7 @@ Provides:
 
 <a id="interface-ChatTools"></a>
 
-**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-210` · class · ×1 files · ×1 uses
+**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-212` · class · ×1 files · ×1 uses
 
 ```python
 class ChatTools
@@ -60,7 +60,7 @@ The per-request settings the browser owns.
 
 <a id="interface-stream_chat_with_tools"></a>
 
-**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:213-227` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:215-229` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(
