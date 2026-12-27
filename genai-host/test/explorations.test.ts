@@ -83,7 +83,6 @@ test("reopen opens a finding the explainer closed as not real", async () => {
   expect(body).toMatchObject({ important: { refs: [reported] }, closedByExplainer: { refs: [] } });
 });
 
-/** A factory command line that records its arguments and answers `answer`. */
 async function useFakeFactory(answer: object): Promise<{ argumentsFile: string }> {
   const command = join(root, "factory");
   const argumentsFile = join(root, "arguments");
