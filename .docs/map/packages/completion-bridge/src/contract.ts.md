@@ -26,32 +26,29 @@ Facts:
 ## Imported by
 
 - [`packages/completion-bridge/src/index.ts`](index.ts.md)
-- [`packages/completion-bridge/src/omp/chunks.ts`](omp/chunks.ts.md)
-- [`packages/completion-bridge/src/omp/index.ts`](omp/index.ts.md)
 - [`packages/completion-bridge/src/pi/completions.ts`](pi/completions.ts.md)
 - [`packages/completion-bridge/src/pi/index.ts`](pi/index.ts.md)
 - [`packages/completion-bridge/src/pi/models.ts`](pi/models.ts.md)
 - [`packages/completion-bridge/src/pi/request.ts`](pi/request.ts.md)
 - [`packages/completion-bridge/src/pi/response.ts`](pi/response.ts.md)
 - [`packages/completion-bridge/src/pi/usage.ts`](pi/usage.ts.md)
-- [`packages/completion-bridge/src/route.ts`](route.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CompletionError`](#interface-CompletionError) | class | ×6 | ×18 | An upstream or request failure with a known HTTP status; any other error is an internal failure. | `packages/completion-bridge/src/contract.ts:160-169` |
-| [`Completer`](#interface-Completer) | interface | ×3 | ×3 | Runs completions. Every adapter is one. | `packages/completion-bridge/src/contract.ts:121-131` |
-| [`CompletionChunk`](#interface-CompletionChunk) | type | ×3 | ×13 |  | `packages/completion-bridge/src/contract.ts:92-109` |
+| [`CompletionError`](#interface-CompletionError) | class | ×5 | ×16 | An upstream or request failure with a known HTTP status; any other error is an internal failure. | `packages/completion-bridge/src/contract.ts:160-169` |
 | [`CompletionRequest`](#interface-CompletionRequest) | type | ×3 | ×6 |  | `packages/completion-bridge/src/contract.ts:47-58` |
-| [`StreamFailure`](#interface-StreamFailure) | type | ×3 | ×5 | A failure after the first chunk; always the last value of a stream. | `packages/completion-bridge/src/contract.ts:112` |
 | [`Completion`](#interface-Completion) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:70-87` |
-| [`CompletionBridge`](#interface-CompletionBridge) | interface | ×2 | ×3 | Completions plus the catalogue and the quota: what genai-host holds. | `packages/completion-bridge/src/contract.ts:145-157` |
+| [`CompletionChunk`](#interface-CompletionChunk) | type | ×2 | ×11 |  | `packages/completion-bridge/src/contract.ts:92-109` |
 | [`CompletionMessage`](#interface-CompletionMessage) | type | ×2 | ×6 |  | `packages/completion-bridge/src/contract.ts:34-40` |
-| [`CompletionResult`](#interface-CompletionResult) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:114-118` |
+| [`StreamFailure`](#interface-StreamFailure) | type | ×2 | ×3 | A failure after the first chunk; always the last value of a stream. | `packages/completion-bridge/src/contract.ts:112` |
 | [`TokenUsage`](#interface-TokenUsage) | type | ×2 | ×2 |  | `packages/completion-bridge/src/contract.ts:60-66` |
 | [`ToolCall`](#interface-ToolCall) | type | ×2 | ×4 |  | `packages/completion-bridge/src/contract.ts:27` |
+| [`Completer`](#interface-Completer) | interface | ×1 | ×1 | Runs completions. Every adapter is one. | `packages/completion-bridge/src/contract.ts:121-131` |
+| [`CompletionBridge`](#interface-CompletionBridge) | interface | ×1 | ×1 | Completions plus the catalogue and the quota: what genai-host holds. | `packages/completion-bridge/src/contract.ts:145-157` |
 | [`CompletionModel`](#interface-CompletionModel) | type | ×1 | ×1 | One row of `GET /v1/models`. | `packages/completion-bridge/src/contract.ts:9-23` |
+| [`CompletionResult`](#interface-CompletionResult) | type | ×1 | ×1 |  | `packages/completion-bridge/src/contract.ts:114-118` |
 | [`CompletionTool`](#interface-CompletionTool) | type | ×1 | ×1 |  | `packages/completion-bridge/src/contract.ts:42-45` |
 | [`FinishReason`](#interface-FinishReason) | type | ×1 | ×2 |  | `packages/completion-bridge/src/contract.ts:68` |
 | [`RESET_RESULTS`](#interface-RESET_RESULTS) | constant | ×1 | ×1 |  | `packages/completion-bridge/src/contract.ts:141` |
@@ -69,31 +66,13 @@ Facts:
 
 <a id="interface-CompletionError"></a>
 
-**`CompletionError`** · `packages/completion-bridge/src/contract.ts:160-169` · class · ×6 files · ×18 uses
+**`CompletionError`** · `packages/completion-bridge/src/contract.ts:160-169` · class · ×5 files · ×16 uses
 
 ```ts
 export class CompletionError extends Error
 ```
 
 An upstream or request failure with a known HTTP status; any other error is an internal failure.
-
-<a id="interface-Completer"></a>
-
-**`Completer`** · `packages/completion-bridge/src/contract.ts:121-131` · interface · ×3 files · ×3 uses
-
-```ts
-export interface Completer
-```
-
-Runs completions. Every adapter is one.
-
-<a id="interface-CompletionChunk"></a>
-
-**`CompletionChunk`** · `packages/completion-bridge/src/contract.ts:92-109` · type · ×3 files · ×13 uses
-
-```ts
-export type CompletionChunk
-```
 
 <a id="interface-CompletionRequest"></a>
 
@@ -103,16 +82,6 @@ export type CompletionChunk
 export type CompletionRequest
 ```
 
-<a id="interface-StreamFailure"></a>
-
-**`StreamFailure`** · `packages/completion-bridge/src/contract.ts:112` · type · ×3 files · ×5 uses
-
-```ts
-export type StreamFailure
-```
-
-A failure after the first chunk; always the last value of a stream.
-
 <a id="interface-Completion"></a>
 
 **`Completion`** · `packages/completion-bridge/src/contract.ts:70-87` · type · ×2 files · ×2 uses
@@ -121,15 +90,13 @@ A failure after the first chunk; always the last value of a stream.
 export type Completion
 ```
 
-<a id="interface-CompletionBridge"></a>
+<a id="interface-CompletionChunk"></a>
 
-**`CompletionBridge`** · `packages/completion-bridge/src/contract.ts:145-157` · interface · ×2 files · ×3 uses
+**`CompletionChunk`** · `packages/completion-bridge/src/contract.ts:92-109` · type · ×2 files · ×11 uses
 
 ```ts
-export interface CompletionBridge extends Completer
+export type CompletionChunk
 ```
-
-Completions plus the catalogue and the quota: what genai-host holds.
 
 <a id="interface-CompletionMessage"></a>
 
@@ -139,13 +106,15 @@ Completions plus the catalogue and the quota: what genai-host holds.
 export type CompletionMessage
 ```
 
-<a id="interface-CompletionResult"></a>
+<a id="interface-StreamFailure"></a>
 
-**`CompletionResult`** · `packages/completion-bridge/src/contract.ts:114-118` · type · ×2 files · ×2 uses
+**`StreamFailure`** · `packages/completion-bridge/src/contract.ts:112` · type · ×2 files · ×3 uses
 
 ```ts
-export type CompletionResult
+export type StreamFailure
 ```
+
+A failure after the first chunk; always the last value of a stream.
 
 <a id="interface-TokenUsage"></a>
 
@@ -163,6 +132,26 @@ export type TokenUsage
 export type ToolCall
 ```
 
+<a id="interface-Completer"></a>
+
+**`Completer`** · `packages/completion-bridge/src/contract.ts:121-131` · interface · ×1 files · ×1 uses
+
+```ts
+export interface Completer
+```
+
+Runs completions. Every adapter is one.
+
+<a id="interface-CompletionBridge"></a>
+
+**`CompletionBridge`** · `packages/completion-bridge/src/contract.ts:145-157` · interface · ×1 files · ×1 uses
+
+```ts
+export interface CompletionBridge extends Completer
+```
+
+Completions plus the catalogue and the quota: what genai-host holds.
+
 <a id="interface-CompletionModel"></a>
 
 **`CompletionModel`** · `packages/completion-bridge/src/contract.ts:9-23` · type · ×1 files · ×1 uses
@@ -172,6 +161,14 @@ export type CompletionModel
 ```
 
 One row of `GET /v1/models`.
+
+<a id="interface-CompletionResult"></a>
+
+**`CompletionResult`** · `packages/completion-bridge/src/contract.ts:114-118` · type · ×1 files · ×1 uses
+
+```ts
+export type CompletionResult
+```
 
 <a id="interface-CompletionTool"></a>
 

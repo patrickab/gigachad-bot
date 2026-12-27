@@ -267,7 +267,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 
 - Only `lib/model_access/genai_host.py` knows its URL and token, only `lib/threads/engine.py` speaks its engine routes. Engine errors are mapped by their code, never by status.
 - Two tokens: the full one opens every route, the gateway one only `/v1/*`. Sandboxes and containers only ever get the gateway token.
-- The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. genai-host creates the bridge with the Pi adapter and knows nothing else of it (the OMP adapter is not wired). It imports nothing of harness-bridge, which runs the threads.
+- The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. genai-host creates the bridge with the Pi adapter and knows nothing else of it. It imports nothing of harness-bridge, which runs the threads.
 - genai-host holds no runs: they continue across restarts of genai-host and the backend, and without any client.
 - Thread events resume from a cursor sent as the socket's first frame, never in the URL.
 - A transcript's images travel as ids and are fetched one by one. Only the send that attaches an image carries it as base64.

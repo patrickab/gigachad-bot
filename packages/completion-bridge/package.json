@@ -5,7 +5,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./pi": "./src/pi/index.ts",
-    "./omp": "./src/omp/index.ts",
     "./conformance": "./src/conformance/index.ts"
   },
   "scripts": {

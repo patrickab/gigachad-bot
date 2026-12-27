@@ -124,7 +124,6 @@ preview:
     GENAI_HOST_PORT: "{port.genai_host}"
     GENAI_HOST_TOKEN_FILE: "{data_dir}/genai-host.token"
     PI_GATEWAY_TOKEN_FILE: "{data_dir}/pi-gateway.token"
-    GENAI_HOST_OMP_GATEWAY: "0"
     GIGACHAD_TOOLS_PORT: "{port.tools}"
     GIGACHAD_TOOLS_STATE_DIR: "{data_dir}/tools"
     # Keeps a reviewer's checks off the host's real ~/.pi/memory_store.

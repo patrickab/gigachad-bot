@@ -25,11 +25,9 @@ genai-host, the service that runs the app's model calls, holds one bridge and ne
 | Name                                 | Description |
 | ------------------------------------ | --- |
 | [`conformance/`](src/conformance.md) | Shared test suite that every chat-completion adapter must pass, so that adapters stay interchangeable. |
-| [`omp/`](src/omp.md)                 | Adapter that sends Anthropic chat completions through the locally installed OMP command-line tool. |
 | [`pi/`](src/pi.md)                   | Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins. |
 | [`contract.ts`](src/contract.ts.md)  | Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type. |
 | [`index.ts`](src/index.ts.md)        | Main entry of completion-bridge: the engine-neutral contract and the router between the adapters. |
-| [`route.ts`](src/route.ts.md)        | Decides which engine runs each chat completion: Anthropic models on OMP when present, all others on Pi. |
 
 ## Entry points
 

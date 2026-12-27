@@ -592,20 +592,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── subject.ts                    Defines the fake-provider setup an adapter must supply to run the shared adapter test suite.
 │   │   │   ├── contract.ts                       Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
 │   │   │   ├── index.ts                          Main entry of completion-bridge: the engine-neutral contract and the router between the adapters.
-│   │   │   ├── omp/                              Adapter that sends Anthropic chat completions through the locally installed OMP command-line tool.
-│   │   │   │   ├── chunks.ts                     Turns the OMP gateway's streamed answer into plain chunk values.
-│   │   │   │   ├── index.ts                      Adapter that runs Anthropic chat completions through the OMP command-line tool's local gateway.
-│   │   │   │   └── services.ts                   Finds the installed OMP tool and starts and stops its two local services: credential broker and gateway.
-│   │   │   ├── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
-│   │   │   │   ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
-│   │   │   │   ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
-│   │   │   │   ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
-│   │   │   │   ├── pi-usage-meters.d.ts          Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters.
-│   │   │   │   ├── request.ts                    Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects.
-│   │   │   │   ├── response.ts                   Translates the answers of Pi's model library into OpenAI-style completions and stream chunks.
-│   │   │   │   ├── runtime.ts                    Loads Pi's model runtime for the adapter and reloads it when Pi's model files change on disk.
-│   │   │   │   └── usage.ts                      Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds.
-│   │   │   └── route.ts                          Decides which engine runs each chat completion: Anthropic models on OMP when present, all others on Pi.
+│   │   │   └── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
+│   │   │       ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
+│   │   │       ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
+│   │   │       ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
+│   │   │       ├── pi-usage-meters.d.ts          Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters.
+│   │   │       ├── request.ts                    Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects.
+│   │   │       ├── response.ts                   Translates the answers of Pi's model library into OpenAI-style completions and stream chunks.
+│   │   │       ├── runtime.ts                    Loads Pi's model runtime for the adapter and reloads it when Pi's model files change on disk.
+│   │   │       └── usage.ts                      Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the completion-bridge package and its tests.
 │   ├── harness-bridge/                           Package through which apps configure, run and follow coding agents without depending on one agent program.
 │   │   ├── .docs/                                Hand-written explanation of how agents message each other through harness-bridge's message pools.
@@ -2509,7 +2504,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](map/packages/agent-factory/src/workspace/workspace-review-runner.ts.md) — Detached process of one workspace review
 - [`packages/completion-bridge/src/conformance/index.ts`](map/packages/completion-bridge/src/conformance/index.ts.md) — Package entry `completion-bridge/conformance`: the suite an adapter's tests run
 - [`packages/completion-bridge/src/index.ts`](map/packages/completion-bridge/src/index.ts.md) — Package entry `completion-bridge`: contract and routing
-- [`packages/completion-bridge/src/omp/index.ts`](map/packages/completion-bridge/src/omp/index.ts.md) — Package entry `completion-bridge/omp`: creates the OMP adapter
 - [`packages/completion-bridge/src/pi/index.ts`](map/packages/completion-bridge/src/pi/index.ts.md) — Package entry `completion-bridge/pi`: creates the Pi bridge
 - [`packages/harness-bridge/src/conformance/index.ts`](map/packages/harness-bridge/src/conformance/index.ts.md) — `harness-bridge/conformance`: the test kit an engine adapter's own tests run
 - [`packages/harness-bridge/src/index.ts`](map/packages/harness-bridge/src/index.ts.md) — Main entry of the package: engine contract, agents, roles, places, skills, connectors, library and login kinds

@@ -2,6 +2,21 @@
 
 # 2026-12-27
 
+## feat(usage): one meter per limit; drop the unused OMP adapter
+
+*Interactive session*
+
+- The usage panel shows one line per limit, each with its own bar, and more compact spacing
+- Anthropic keeps a 5-hour bar (0%) while no session is running
+- The account icon appears on hover, and the account list opens right under the provider name
+- Reset times show on the limit's own line when you expand a provider
+
+<details><summary>What changed</summary>
+
+- The unused OMP completion adapter and its addresses are removed; completions run through Pi only
+
+</details>
+
 ## docs(perf): add reports of the performance round 2026-12-27 15:23
 
 *Interactive session*
