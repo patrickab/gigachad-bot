@@ -1,7 +1,7 @@
 /**
  * Starts a factory task without an interactive session, and sends its session more messages.
- * - `launchTask`: the task's branch, its start command, the detached runner with it, the `TaskRecord`, the wait until it
- *   wrote its first state. A failing or aborted step undoes the earlier ones, through git only
+ * - `launchTask`: the task's branch, its start command, the `TaskRecord`, the detached runner, the wait until it wrote its
+ *   first state. A failing or aborted step undoes the earlier ones, through git only
  * - `sendCommand` and `messageTask` reach the session through a new runner that takes over the task lock, or through
  *   the inbox of a live one. `messageTask` carries the factory's own words, and to runners of an older release every
  *   message (`wave/older-coders.ts`); what agents, supervisors and the owner say waits in the coder's pool
@@ -29,7 +29,7 @@ import { isFinal, parseStartPayload, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
-import { isHeldByPi, lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
+import { endTaskLaunch, isHeldByPi, lockTask, lockTaskForLaunch, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -245,12 +245,13 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
       ...(input.role === undefined ? {} : { role: input.role }),
       ...(input.from === undefined || input.from.length === 0 ? {} : { from: [...input.from] }),
     };
-    // The record only once its runner holds the task: a record without a state and without a runner reads interrupted.
-    await lockTask(id);
+    // Before the record, which without a state, a runner or a launch reads interrupted.
+    await lockTaskForLaunch(id);
     const command = startCommand(startPayload);
     await writeTaskStart(id, command);
-    await sendCommand(record, command, input.env);
+    // Before the runner, which reads it first.
     await writeTask(record);
+    await sendCommand(record, command, input.env).finally(() => endTaskLaunch(id));
     // A runner whose `pi` exits before it answers (missing, broken, no plugin) leaves a task without any state.
     await requireRunnerStarted(record, 0, input.signal);
     if (aborted()) throw new Error("the start was aborted");
