@@ -54,6 +54,8 @@ class FileCounts(BaseModel):
     removed: int
 
 
+# What a diff starts from: where the branch left its target, or the commit its task or workspace started on.
+type DiffStart = Literal["target", "session"]
 type FileStatus = Literal["modified", "added", "deleted"]
 
 
@@ -134,6 +136,8 @@ def _base_and_head(task: FactoryTaskRef, factory_base: str | None) -> tuple[str,
     if task.merged:
         return git_text(repo, "rev-parse", f"{task.merged}^").strip(), task.merged
     require_diffable(task)
+    if factory_base and not _has_ref(repo, f"{factory_base}^{{commit}}"):
+        raise TaskCodeUnavailable(f"The commit {factory_base[:SHORT_ID_LENGTH]} this work started on is gone")
     base = factory_base or git_text(repo, "merge-base", f"refs/heads/{task.branch}", _target_ref(task)).strip()
     return base, task_head(task)
 

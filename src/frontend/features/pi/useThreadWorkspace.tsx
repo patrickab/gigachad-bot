@@ -2,7 +2,7 @@
 // - `controls` (./ThreadWorkspaceControls) go into the composer's leading row after the repo label, `panel` into `ThreadView`'s
 //   `aside`; both read the thread's shared workspace state and show nothing without a workspace
 // - Diff opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
-//   included, against where its branch left the target); closing the tab, shutting the sidebar on its
+//   included, against where its branch left the target or, chosen, the commit it started on); closing the tab, shutting the sidebar on its
 //   changed files or the workspace ending drops it
 // - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
 "use client"
@@ -18,6 +18,7 @@ import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { readThreadWorkspaceDiff, sendToThread, type LiveThreadState } from "@/lib/client"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
+import type { DiffStart } from "@/lib/domain/files"
 import { ThreadWorkspaceControls } from "./ThreadWorkspaceControls"
 
 /** The file panel's pinned tab after the preview (3). */
@@ -42,7 +43,10 @@ function useSendToThread(threadId: string): (text: string) => Promise<void> {
 function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId: string; revision: number; onRefresh: () => void; onClose: () => void }) {
   const { state } = useThreadWorkspaceState(threadId)
   const send = useSendToThread(threadId)
-  const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
+  const [start, setStart] = useState<DiffStart>("target")
+  const hasStart = Boolean(state?.workspace?.start_commit)
+  const since = hasStart ? start : "target"
+  const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId, since), [threadId, since])
   const { files, error } = useBranchDiff(readDiff, revision, true)
   const review = useBranchReview(`workspace-diff:${threadId}`, files, { canSend: true, send })
   const isShown = usePanelTabShown(DIFF_TAB_ID)
@@ -67,7 +71,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
         </div>
         <ErrorText className="px-3 py-1">{error || review.sendError}</ErrorText>
         <div className="min-h-0 flex-1">
-          <LazyBranchDiff files={files} root={workspace.branch} review={review} onClose={onClose} isShown={isShown} />
+          <LazyBranchDiff files={files} start={hasStart ? { value: start, onChange: setStart } : undefined} root={workspace.branch} review={review} onClose={onClose} isShown={isShown} />
         </div>
       </div>
     </PinnedPanel>

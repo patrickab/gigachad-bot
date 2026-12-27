@@ -484,6 +484,19 @@ def test_the_task_diff_route_diffs_committed_and_uncommitted_changes(client, hos
     assert host.calls == [("tasks.get", {"id": TASK_ID}), ("tasks.diff", {"id": TASK_ID})]
 
 
+def test_the_task_diff_since_the_session_start_asks_the_core_for_that_base(client, host, tmp_path):
+    host.tasks[TASK_ID] = _view(state="running", running=True) | {"repo": str(_repo_with_merged_task(tmp_path)[0])}
+    _git(Path(host.tasks[TASK_ID]["repo"]), "branch", "task")
+    _git(Path(host.tasks[TASK_ID]["repo"]), "branch", "-M", "main")
+    host.diff_base = _git(Path(host.tasks[TASK_ID]["repo"]), "rev-parse", "HEAD^")
+
+    response = client.get(f"/api/factory/tasks/{TASK_ID}/diff", params={"since": "session"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["base"] == host.diff_base
+    assert host.calls[-1] == ("tasks.diff", {"id": TASK_ID, "since": "start"})
+
+
 def test_the_diff_of_a_task_that_has_not_started_is_refused(client, host, tmp_path):
     repo, _ = _repo_with_merged_task(tmp_path)
     host.tasks[TASK_ID] = _view(state=None) | {"repo": str(repo), "settings": None}

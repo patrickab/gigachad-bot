@@ -77,7 +77,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×9 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:117-123` |
-| [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:32-38` |
+| [`Notice`](#interface-Notice) | interface | ×2 | ×8 |  | `src/frontend/features/pi/PiComposer.tsx:32-38` |
 | [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:212-411` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:57-63` |
 | [`PiSubmitResult`](#interface-PiSubmitResult) | type | ×1 | ×3 | Whether a submit went out; `withoutComments`: it did as `textWithoutComments`, so the comments keep waiting. | `src/frontend/features/pi/PiComposer.tsx:66` |
@@ -105,7 +105,7 @@ Text or files put into the composer from outside (a quoted selection, a canvas s
 
 <a id="interface-Notice"></a>
 
-**`Notice`** · `src/frontend/features/pi/PiComposer.tsx:32-38` · interface · ×2 files · ×7 uses
+**`Notice`** · `src/frontend/features/pi/PiComposer.tsx:32-38` · interface · ×2 files · ×8 uses
 
 ```tsx
 export interface Notice

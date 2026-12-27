@@ -50,17 +50,18 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_client/factory_task_code.py:35-42` |
 | [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:45-46` |
-| [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:67-75` |
-| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:192-208` |
-| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_client/factory_task_code.py:211-221` |
-| [`require_diffable`](#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:120-129` |
-| [`task_folder`](#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:88-95` |
+| [`DiffStart`](#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
+| [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:69-77` |
+| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:196-212` |
+| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_client/factory_task_code.py:215-225` |
+| [`require_diffable`](#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:122-131` |
+| [`task_folder`](#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:90-97` |
 | [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_client/factory_task_code.py:49-54` |
 | [`LOCKFILE_NAMES`](#interface-LOCKFILE_NAMES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_task_code.py:29` |
 | [`MAX_PATCH_CHARS`](#interface-MAX_PATCH_CHARS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_task_code.py:28` |
-| [`OmittedFile`](#interface-OmittedFile) | class | ×0 | ×0 |  | `src/lib/factory_client/factory_task_code.py:60-64` |
+| [`OmittedFile`](#interface-OmittedFile) | class | ×0 | ×0 |  | `src/lib/factory_client/factory_task_code.py:62-66` |
 | [`SHORT_ID_LENGTH`](#interface-SHORT_ID_LENGTH) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_task_code.py:30` |
-| [`task_head`](#interface-task_head) | function | ×0 | ×0 | Commit or tree id of the task's code now. | `src/lib/factory_client/factory_task_code.py:98-108` |
+| [`task_head`](#interface-task_head) | function | ×0 | ×0 | Commit or tree id of the task's code now. | `src/lib/factory_client/factory_task_code.py:100-110` |
 
 <a id="interface-FactoryTaskRef"></a>
 
@@ -82,9 +83,13 @@ class TaskCodeUnavailable(LookupError)
 
 The task's code or its base cannot be found any more (or yet).
 
+<a id="interface-DiffStart"></a>
+
+**`DiffStart`** · `src/lib/factory_client/factory_task_code.py` · unknown · ×2 files · ×3 uses
+
 <a id="interface-TaskDiff"></a>
 
-**`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:67-75` · class · ×2 files · ×2 uses
+**`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:69-77` · class · ×2 files · ×2 uses
 
 ```python
 class TaskDiff(BaseModel)
@@ -94,7 +99,7 @@ class TaskDiff(BaseModel)
 
 <a id="interface-task_diff"></a>
 
-**`task_diff`** · `src/lib/factory_client/factory_task_code.py:192-208` · function · ×2 files · ×2 uses
+**`task_diff`** · `src/lib/factory_client/factory_task_code.py:196-212` · function · ×2 files · ×2 uses
 
 ```python
 def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff
@@ -108,7 +113,7 @@ factory_base : str | None
 
 <a id="interface-export_task_code"></a>
 
-**`export_task_code`** · `src/lib/factory_client/factory_task_code.py:211-221` · function · ×1 files · ×1 uses
+**`export_task_code`** · `src/lib/factory_client/factory_task_code.py:215-225` · function · ×1 files · ×1 uses
 
 ```python
 def export_task_code(task: FactoryTaskRef, destination: Path) -> None
@@ -118,7 +123,7 @@ Write the files of the task's head into *destination*, which must not exist yet.
 
 <a id="interface-require_diffable"></a>
 
-**`require_diffable`** · `src/lib/factory_client/factory_task_code.py:120-129` · function · ×1 files · ×1 uses
+**`require_diffable`** · `src/lib/factory_client/factory_task_code.py:122-131` · function · ×1 files · ×1 uses
 
 ```python
 def require_diffable(task: FactoryTaskRef) -> None
@@ -128,7 +133,7 @@ Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a bra
 
 <a id="interface-task_folder"></a>
 
-**`task_folder`** · `src/lib/factory_client/factory_task_code.py:88-95` · function · ×1 files · ×1 uses
+**`task_folder`** · `src/lib/factory_client/factory_task_code.py:90-97` · function · ×1 files · ×1 uses
 
 ```python
 def task_folder(task: FactoryTaskRef) -> Path
@@ -162,7 +167,7 @@ MAX_PATCH_CHARS
 
 <a id="interface-OmittedFile"></a>
 
-**`OmittedFile`** · `src/lib/factory_client/factory_task_code.py:60-64` · class · ×0 files · ×0 uses
+**`OmittedFile`** · `src/lib/factory_client/factory_task_code.py:62-66` · class · ×0 files · ×0 uses
 
 ```python
 class OmittedFile(BaseModel)
@@ -178,7 +183,7 @@ SHORT_ID_LENGTH
 
 <a id="interface-task_head"></a>
 
-**`task_head`** · `src/lib/factory_client/factory_task_code.py:98-108` · function · ×0 files · ×0 uses
+**`task_head`** · `src/lib/factory_client/factory_task_code.py:100-110` · function · ×0 files · ×0 uses
 
 ```python
 def task_head(task: FactoryTaskRef) -> str

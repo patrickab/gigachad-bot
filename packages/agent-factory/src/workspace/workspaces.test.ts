@@ -35,7 +35,7 @@ test("open gives a workspace in state open whose path is a worktree on a branch 
 
   const workspace = await open(repo, "thread-1");
 
-  expect(workspace).toMatchObject({ repo, owner: "thread-1", target: "main", state: "open", base: mainTip, behind: 0, conflict: null, lastLand: null, review: null, cost: 0 });
+  expect(workspace).toMatchObject({ repo, owner: "thread-1", target: "main", state: "open", base: mainTip, startCommit: mainTip, behind: 0, conflict: null, lastLand: null, review: null, cost: 0 });
   expect(git(workspace.path!, "rev-parse", "--abbrev-ref", "HEAD")).toBe(workspace.branch);
   expect(git(workspace.path!, "rev-parse", "HEAD")).toBe(mainTip);
   expect(await slotOwners()).toEqual([workspace.id]);
@@ -138,11 +138,13 @@ test("a released workspace is gone on with on its own branch; a second one forks
   writeFileSync(join(first.path!, "work.txt"), "work\n");
   await callAction("workspaces.commitMessage", { id: first.id, message: "fix: the form" });
   await callAction("workspaces.release", { id: first.id });
+  git(repo, "commit", "--quiet", "--allow-empty", "-m", "the target moved");
 
   const again = await callAction("workspaces.open", { repo, title: "again", from: first.id });
   const forked = await callAction("workspaces.open", { repo, title: "again", from: first.id });
 
-  expect(again).toMatchObject({ state: "open", branch: first.branch, commitMessage: "fix: the form" });
+  expect(again).toMatchObject({ state: "open", branch: first.branch, commitMessage: "fix: the form", startCommit: first.startCommit });
+  expect(forked.startCommit).toBe(first.startCommit);
   expect(forked.branch).not.toBe(first.branch);
   for (const { path } of [again, forked]) expect(git(path!, "show", "HEAD:work.txt")).toBe("work");
 });

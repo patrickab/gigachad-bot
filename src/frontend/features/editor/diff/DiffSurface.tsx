@@ -19,7 +19,7 @@ import { SidebarTakeoverContent, useSidebarTakeover } from "@/components/ui/Side
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
-import type { RootDiffFiles } from "@/lib/domain/files"
+import type { DiffStart, RootDiffFiles } from "@/lib/domain/files"
 import { cancelInteraction, interactionPainted, showSurface } from "@/lib/perf"
 import { cn, isModKey } from "@/lib/utils"
 import { selectedComment, type SelectedComment } from "./diffSelection"
@@ -40,6 +40,14 @@ export type DiffSurfaceFile = RootDiffFiles["files"][number] & { isTooLarge?: bo
 const NO_FILES: DiffSurfaceFile[] = []
 
 const noEdit = () => {}
+
+/** The choice of what a branch's changes are compared with; the end is always its current state. */
+export interface DiffStartChoice {
+  value: DiffStart
+  onChange: (start: DiffStart) => void
+}
+
+const DIFF_STARTS = [["target", "Target branch"], ["session", "Session start"]] as const
 
 /** The pending review comments, the open draft, what edits them, and the patches they are anchored in. */
 export interface DiffReview {
@@ -102,7 +110,7 @@ function Placeholder({ children }: { children: string }) {
  * - Selected code offers a question (`renderAsk`) and a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
  */
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -115,6 +123,8 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   onClose?: () => void
   /** False while its place in the tab hides it, e.g. behind another panel tab. */
   isShown?: boolean
+  /** Absent where there is one start only. */
+  start?: DiffStartChoice
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
   const shown = files ?? NO_FILES
@@ -181,6 +191,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
           <ListTree aria-hidden className="h-3 w-3" />Changed files
         </button>}
         <span className="min-w-0 flex-1 truncate">{editedPath ?? ""}</span>
+        {start && <ViewSwitch label="Compare with" value={start.value} onChange={start.onChange} options={DIFF_STARTS} className="flex shrink-0 gap-0.5" buttonClass={cn("rounded px-1.5 py-0.5", FOCUS_RING)} activeClass="text-ink" inactiveClass="hover:text-ink" />}
         {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass={cn("rounded px-1.5 py-0.5 capitalize", FOCUS_RING)} activeClass="text-ink" inactiveClass="hover:text-ink" />}
       </div>
       <ErrorText className="px-3 py-1">{editing?.error}</ErrorText>

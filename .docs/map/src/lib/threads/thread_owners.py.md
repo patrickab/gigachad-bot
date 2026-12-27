@@ -2,14 +2,21 @@
 
 Records which user owns which agent thread and which threads the user's lists show.
 
+The engine knows nothing of users, so this record decides who may reach a thread. Routes check ownership against it, and it announces new entries through Postgres to every backend worker.
+
 Consumes:
-- The `agent_threads` table and a host-wide record file of created thread ids
+- The `agent_threads` table and the tables of side questions, factory sessions, spares and adoptions
+- A file of created thread ids in the state directory that the host's backends share
 
 Provides:
-- Ownership checks, registration with a change notification, and the listed threads without side questions and factory sessions
+- Ownership checks in which an unknown and a foreign thread raise the same error
+- Registration and adoption, each announced to every worker; a spare's registration too
+- The listed threads: the owned ones without side questions, spares and the factory sessions of `thread_factory_sessions`
 
 Facts:
-- Registration also writes the created-thread record that keeps the adoption sweep off a thread
+- Registering a thread the app created also appends it to the created-thread record that keeps the adoption sweep off it; adoption records nothing there
+- Nothing here writes `thread_factory_sessions`, which holds factory sessions imported earlier: factory agents created hidden in the engine are not adopted at all
+- The engine's visibility plays no part in the lists here: side questions and spares are left out by their own tables, so the check stays one indexed query
 
 ## Directory
 

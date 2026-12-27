@@ -5,7 +5,7 @@
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm, post } from "../http/request"
 import type { FactoryActionName, FactoryPreview } from "@/lib/domain/factory"
-import type { BranchChanges } from "@/lib/domain/files"
+import type { BranchChanges, DiffStart } from "@/lib/domain/files"
 import type { ThreadSummary } from "@/lib/domain/threads"
 
 /** The lists read again on every factory change. Read by GET, so the browser gets an unchanged one from its cache (304). */
@@ -31,9 +31,9 @@ export function callFactory<T>(
 
 const taskPath = (id: string) => ({ path: { task_id: id } })
 
-/** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
-export function getFactoryTaskDiff(id: string): Promise<BranchChanges> {
-  return dataOf(apiClient.GET("/api/factory/tasks/{task_id}/diff", { params: taskPath(id) }))
+/** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against its target branch or the commit it started on. */
+export function getFactoryTaskDiff(id: string, since: DiffStart): Promise<BranchChanges> {
+  return dataOf(apiClient.GET("/api/factory/tasks/{task_id}/diff", { params: { ...taskPath(id), query: { since } } }))
 }
 
 /** A hidden thread that reads the task's folder, for a question about its changes; the caller deletes it. */

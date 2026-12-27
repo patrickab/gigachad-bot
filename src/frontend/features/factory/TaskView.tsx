@@ -54,8 +54,8 @@ function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTask
 }
 
 /** The passage named so that an agent that knows nothing of the task finds its changes. */
-function inTask(passage: SelectedPassage, { title, branch, merged }: FactoryTaskDetail): SelectedPassage {
-  const change = merged ? `commit ${merged}` : `branch ${branch}, uncommitted work included`
+function inTask(passage: SelectedPassage, { title, branch, merged, state }: FactoryTaskDetail): SelectedPassage {
+  const change = merged && state === "done" ? `commit ${merged}` : `branch ${branch}, uncommitted work included`
   return { ...passage, document: { ...passage.document, name: `${passage.document.name} in the changes of the task "${title}" (${change})` } }
 }
 
@@ -125,13 +125,15 @@ export function TaskView({ repo, taskId, onBack }: {
           <button type="button" aria-label="Back to board" onClick={leaveTask} className={ICON_BUTTON_CLASS}>
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-ink">{task?.title ?? "Task"}</h2>
-          {task && state && (
-            <span aria-label="Task state" className="flex min-w-0 shrink items-center gap-2 text-[11px] text-ink-subtle">
-              <StatusDot tone={statusTone(state)} />
-              <span className="truncate">{taskStatusLine(task)}{detail && ` · ${detail.branch}`}</span>
-            </span>
-          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-semibold tracking-tight text-ink">{task?.title ?? "Task"}</h2>
+            {task && state && (
+              <span aria-label="Task state" className="flex min-w-0 items-center gap-2 text-[11px] text-ink-subtle">
+                <StatusDot tone={statusTone(state)} />
+                <span className="truncate">{taskStatusLine(task)}{detail && ` · ${detail.branch}`}</span>
+              </span>
+            )}
+          </div>
           {review.notes.length > 0 && <button
             type="button"
             disabled={!review.canSend || review.sending}
@@ -166,10 +168,10 @@ export function TaskView({ repo, taskId, onBack }: {
               <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown outline content={taskBrief(task, lastMessage, timeline.entries)} /></article>
             </div>
           ) : pane === "handoff" && handoff ? (
-            <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => showPane("changes")} />
+            <TaskHandoff task={task} text={handoff} files={diff.files ?? []} start={diff.start?.value ?? "target"} onShowChanges={() => showPane("changes")} />
           ) : (
             // A question names the task's branch, so it waits for the detail
-            <BranchDiff files={diff.files} root={detail?.branch ?? ""} review={review} renderAsk={detail && ((ask) => (
+            <BranchDiff files={diff.files} start={diff.start} root={detail?.branch ?? ""} review={review} renderAsk={detail && ((ask) => (
               <ThreadAsk {...ask} passage={inTask(ask.passage, detail)} open={() => postTaskQuestion(task.id)} />
             ))} />
           )}

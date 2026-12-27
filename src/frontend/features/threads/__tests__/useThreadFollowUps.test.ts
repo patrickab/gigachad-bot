@@ -4,7 +4,7 @@ import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { OutgoingImage, TakenBackMessage } from "@/lib/client"
 import type { EngineEvent, ThreadSummary } from "@/lib/domain/threads"
-import { useThreadFollowUps } from "../useThreadFollowUps"
+import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "../useThreadFollowUps"
 
 /** An engine event without the fields the fake socket fills in. */
 type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
@@ -65,6 +65,10 @@ let unloadedText: string | null = null
 /** The bodies posted to `/send`, per thread. */
 const sent: { threadId: string; text: string; mode: string }[] = []
 
+/** The bodies posted to `/command`, per thread. */
+const commands: { threadId: string; name: string; args: string }[] = []
+let isCommandRefused = false
+
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
 }
@@ -96,6 +100,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       return jsonResponse([])
     case "/tool-status":
       return jsonResponse({ lines: [] })
+    case "/command": {
+      if (isCommandRefused) return refusal(409, "The workspace ended")
+      commands.push({ threadId, ...JSON.parse(String(init?.body)) })
+      return new Response(null, { status: 204 })
+    }
     case "/send": {
       const { text, mode } = JSON.parse(String(init?.body))
       if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
@@ -155,6 +164,8 @@ beforeAll(() => {
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
   sent.length = 0
+  commands.length = 0
+  isCommandRefused = false
   sendFailure = null
   userTexts = {}
   vi.useRealTimers()
@@ -321,5 +332,47 @@ describe("useThreadFollowUps", () => {
     endTurn("back", "t1")
     await settle()
     expect(textsSentTo("back")).toEqual([])
+  })
+})
+
+describe("compactAfterTurn", () => {
+  it("compacts once when the turn ends, although the view that asked is gone, and not again for the next view", async () => {
+    mountFollowUps("compact")
+    socket()
+    startTurn("compact", "t1")
+    await settle()
+    act(() => compactAfterTurn("compact", "replaced"))
+    act(() => compactAfterTurn("compact", "keep code"))
+    unmounts.splice(0).forEach((unmount) => unmount())
+    await settle()
+    expect(commands).toEqual([])
+
+    endTurn("compact", "t1")
+    await settle()
+    expect(commands).toEqual([{ threadId: "compact", name: "compact", args: "keep code" }])
+
+    mountFollowUps("compact")
+    startTurn("compact", "t2")
+    endTurn("compact", "t2")
+    await settle()
+    expect(commands).toHaveLength(1)
+  })
+
+  it("keeps a failure for the thread's next view until it is forgotten", async () => {
+    mountFollowUps("compact-fails")
+    socket()
+    startTurn("compact-fails", "t1")
+    await settle()
+    act(() => compactAfterTurn("compact-fails", ""))
+    unmounts.splice(0).forEach((unmount) => unmount())
+    isCommandRefused = true
+    endTurn("compact-fails", "t1")
+    await settle()
+
+    const { result, unmount } = renderHook(() => useFailedCompaction("compact-fails"))
+    unmounts.push(unmount)
+    expect(result.current[0]).toMatchObject({ message: "The workspace ended" })
+    act(() => result.current[1]())
+    expect(result.current[0]).toBeUndefined()
   })
 })

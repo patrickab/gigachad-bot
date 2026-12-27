@@ -353,13 +353,14 @@ html {
  }
 
 
+/* The style alone: the `text-wrap` shorthand also turns wrapping on, which undoes `truncate` */
 h1, h2, h3 {
-  text-wrap: balance;
+  text-wrap-style: balance;
   letter-spacing: -0.01em;
 }
 
 p, li {
-  text-wrap: pretty;
+  text-wrap-style: pretty;
 }
 
 /* Themed range input: recessed `--paper` track, `--ink-faint` fill up to `--fill`, `--ink-subtle` thumb.
