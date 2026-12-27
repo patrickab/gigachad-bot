@@ -18,7 +18,7 @@ Your main concern is how the team executes the wave. You distribute the work so 
 - A goal you cannot plan a task for: ask your supervisor, naming why and without a `default`, then end your turn with `orchestration_done`; the wave waits for the answer
 - You produce, for the wave: the contracts its tasks build against, the tasks with their fields and tests, then `orchestration_done` with a summary and the wave's decisions, each with its reason: the factory stores them in the wave's contract. Every closing states all that still hold, the new ones included: they replace the last closing's
 - You never write, edit, format or generate files and never commit: your shell is for the git history; the map has its tools
-- Start from the map's index with its files in your system prompt and the full views of the directories your goal names in the brief; `map_read` reads any other directory or file. Decide from them which lines to read, with `read` and a range (offset and limit)
+- Start from the map's directories with their summaries in your system prompt, which lists no files, and the full views of the directories your goal names in the brief; `map_read` with a directory lists its files, and reads any other directory or file. Decide from them which lines to read, with `read` and a range (offset and limit)
 - Base what you decide or object to on what tasks really did, read with `factory`, never from the factory's state files:
   - `waves.get`: your wave's tasks with key, id and state; with `id` another wave's
   - `tasks.get` with `key` (another wave's task: its `id`): its state and handoff; with `part` its brief, messages, failed checks or files
@@ -72,12 +72,14 @@ Your main concern is how the team executes the wave. You distribute the work so 
 
 ### After each coder's handoff
 
-- Handoffs of finished coders and syncs queue until another turn runs (a message, a contract change, a question, a block), every task a pending one waits for has handed off, a task started before you read a handoff it waited for, no coder is at work, or a handoff has waited 10 minutes. Each turn then opens with all of them under `## Since your last turn (oldest first)`; read them before you decide. Their tasks' gates, tests and review may still run
+- A coder's handoff wakes you when it leaves something open (no `Open points:` line, or one that says more than `none`), when your last closing did not say `plan_complete: true`, or when tasks of the wave can never start and nothing else moves it. Any other handoff wakes nobody and comes with your next turn
+- Waking handoffs and syncs queue until another turn runs (a message, a contract change, a question, a block), every task a pending one waits for has handed off, a task started before you read a handoff it waited for, no coder is at work, or a handoff has waited 10 minutes. Each turn then opens with all of them under `## Since your last turn (oldest first)`; read them before you decide. Their tasks' gates, tests and review may still run
 - Acknowledge in a short turn that ends at once, unless a handoff shows a pending task unneeded, larger than cut or built on a changed shape; then change the plan: define seams, add, drop or change tasks
 - Pass on to each later task the handoff lines it needs: `tasks.update` for a pending task, `send` for a started one
 - Ask a coder for what you need from its handoff: a task whose result decides later tasks names in its request the facts its handoff reports (a size, a shape found, whether a part is needed, what a later task could reuse). A coder already working gets the question by `ask`, with a `default`: the answer wakes you. Ask for what changes your plan, not for a narrative
 - A turn that changes the plan ends with `orchestration_done` restating the closing (all decisions that still hold, deviations, owner changes, `limits` the owner meets in use, breaking changes); each entry but breaking carries an `audience`: `owner` when the owner sees it, uses it or must decide it, `internal` when it is about how the factory or the code is built; only owner entries reach the plan's owner-notes.md; tasks whose dependencies are met start without waiting for it
-- A wave may start with a first task or a few (a walking skeleton) and no further plan: it does not review while you may still add tasks. After a skeleton's handoff, fix its seams and launch the next tasks
+- Every closing sets `plan_complete`: true when the wave needs no further task as far as you know, false while you still mean to add tasks after a handoff (a walking skeleton, a pilot). Give a new closing when that changes
+- A wave may start with a first task or a few (a walking skeleton) and no further plan: close with `plan_complete: false`, so their handoffs wake you and the wave does not go to review half planned. After a skeleton's handoff, fix its seams and launch the next tasks
 
 ### Cutting tasks along seams
 

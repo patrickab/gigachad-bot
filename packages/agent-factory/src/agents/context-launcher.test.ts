@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
-import { PROMPT_ARCHITECT, PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_ESCALATE_DISPROPORTIONATE, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, PROMPT_SCOUT, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { AGENT_ROLES, ROLES, type ContextRole, type RoleRow } from "./agent-roles.ts";
+import { PROMPT_ARCHITECT, PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_ESCALATE_DISPROPORTIONATE, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, PROMPT_SCOUT, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
 import { agentConfigPath } from "../base/settings.ts";
 
 let root: string;
@@ -86,6 +87,21 @@ test("the roles that write files get the rule against shell writes, a reader rol
   const writingFilesRule = "**Writing files**";
   for (const role of ["coder", "documenter"] as const) expect((await compose(role, { root })).system).toContain(writingFilesRule);
   expect((await compose("reviewer-fit", { root })).system).not.toContain(writingFilesRule);
+});
+
+test("every role with a shell is told once to run no full test suites, in both lanes; a role without one is not", async () => {
+  for (const role of AGENT_ROLES) {
+    const { tools, firstMessages, fastSystem }: RoleRow = ROLES[role];
+    const hasShell = tools.otherTools === "every-loaded" || tools.otherTools.includes("bash");
+    const lanes = fastSystem === undefined ? [undefined] : [undefined, "fast" as const];
+    for (const contextRole of Object.keys(firstMessages) as ContextRole[]) {
+      for (const lane of lanes) {
+        const { system } = await compose(contextRole, { root, lane });
+        const occurrences = system.split(PROMPT_NO_FULL_SUITES).length - 1;
+        expect({ contextRole, lane, occurrences }).toEqual({ contextRole, lane, occurrences: hasShell ? 1 : 0 });
+      }
+    }
+  }
 });
 
 test("the orchestrator, the architect and the coder get the escalation line, no other role does", () => {
