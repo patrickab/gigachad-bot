@@ -5,7 +5,7 @@
  */
 import { type Standstill, STANDSTILL_CAUSES, type StandstillCause, type State, TASK_ROLES, type TaskRole, type TaskView, type Tier, type WaveStage } from "../answers.ts";
 import { WAVE_TIERS } from "../base/settings.ts";
-import { isFactoryTurn, isFinal, isResting } from "../task/state.ts";
+import { isEngineBlock, isFinal } from "../task/state.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { checkTaskBody } from "../task/task-shape.ts";
 import { FactoryError, isRecord, oneLine } from "../base/util.ts";
@@ -147,22 +147,6 @@ export function afterWithout(fold: WaveFold, task: FoldedTask, cancelledKey: str
   return [...new Set(task.after.flatMap((name) => (name === cancelledKey ? inheritedFrom(name) : [name])))];
 }
 
-/**
- * The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started
- * task is active (every one rests). Empty otherwise. A `building` wave with such keys waits for the supervisor
- * (`waves.cancel`, or `waves.add`, which drops them): it needs attention and its runner rests.
- */
-export function stuckKeys(fold: WaveFold, states: TaskStates): string[] {
-  const unreachable = unreachableKeys(fold, states);
-  if (unreachable.length === 0 || startableKeys(fold, states).length > 0) return [];
-  const active = fold.tasks.some((task) => {
-    if (!task.started) return false;
-    const state = states.get(task.key) ?? null;
-    return state === null || !isResting(state) || isFactoryTurn(state);
-  });
-  return active ? [] : unreachable;
-}
-
 /** Why a building wave stands still, without the waves that wait for it. */
 export type StandstillJudgement = Omit<Standstill, "waiting">;
 
@@ -193,12 +177,14 @@ function goesOn(fold: WaveFold, task: FoldedTask, states: TaskStates, views: Rea
 /**
  * Whether the wave stands still, and why: it builds, nothing of it runs or can start, and nobody was asked.
  * `views`: its started tasks by key. `hasOpenQuestion`: its orchestrator's own question is open, with or without a default.
- * - A task stacked on a cancelled one is no standstill: the wave's runner cancels it
+ * - What the wave's runner moves on by itself is no standstill: a task stacked on a cancelled one, which it cancels, and
+ *   one blocked on a lost engine, for which it blocks the wave
  */
 export function standstillOf(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, hasOpenQuestion: boolean): StandstillJudgement | null {
   if (fold.stage !== "building" || hasOpenQuestion || readyForReview(fold, states)) return null;
+  const isRunnersTurn = strandedKeys(fold, states).length > 0 || [...views.values()].some(isEngineBlock);
   const rounds = new Map([...views].map(([key, view]) => [key, view.round]));
-  if (fold.tasks.some((task) => goesOn(fold, task, states, views, rounds)) || strandedKeys(fold, states).length > 0) return null;
+  if (isRunnersTurn || fold.tasks.some((task) => goesOn(fold, task, states, views, rounds))) return null;
   const conflict = openConflict(fold, states);
   const canStart = startableKeys(fold, states, rounds).some((key) => conflict === null || key === conflict.key);
   if (canStart) return null;

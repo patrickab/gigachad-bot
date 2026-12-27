@@ -23,7 +23,7 @@ import { ACTIONS } from "../core.ts";
 import { ROLES } from "../agents/agent-roles.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { isActingCall } from "./orchestrator-session.ts";
-import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
+import type { Standstill, State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave, wavePokePath } from "./wave-store.ts";
 import { failingTurn, fakePiPrompt, outsideReply, readFileToolCall, reply, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -214,6 +214,21 @@ test("relayChanges: a failed turn answers false and tells nothing: the next turn
   expect([relayed, await toldEvents(id)]).toEqual([false, []]);
   await relay(id);
   for (const text of UNTOLD_TEXTS) expect(lastPrompt()).toContain(text);
+}, 30_000);
+
+test("relayChanges: only a turn that settles is told of the wave's standstill, whatever woke it", async () => {
+  const { id } = await orchestrateableWave("goal", [{ kind: "stage", stage: "building", reason: null }]);
+  const { fold } = await readWave(id);
+  const standstill: Standstill = { cause: "task_blocked", tasks: ["api-task"], since: "SINCE", reason: "THE-REASON", next: "WHAT-HELPS", waiting: [{ id: crypto.randomUUID(), tag: "plan/w2" }] };
+  const relayStanding = () => relayChanges({ ...fold, plan: fold.plan as string }, [], { reason: "pool_message", because: "REASON" }, deps, standstill);
+  process.env.FAKE_PI_EXIT = "1";
+  await relayStanding();
+  delete process.env.FAKE_PI_EXIT;
+  expect(await toldEvents(id)).toEqual([]);
+
+  await relayStanding();
+  for (const text of ["THE-REASON", "WHAT-HELPS", "api-task", "plan/w2"]) expect(lastPrompt()).toContain(text);
+  expect(await toldEvents(id)).toMatchObject([{ standstill: "SINCE" }]);
 }, 30_000);
 
 test("a sync with a message makes a relay due and reaches one turn's prompt exactly once; a null message makes no turn", async () => {

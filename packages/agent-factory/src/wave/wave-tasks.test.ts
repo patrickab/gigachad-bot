@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { FactoryError } from "../core.ts";
 import type { State, TaskRole, TaskView } from "../answers.ts";
 import type { WaveEvent } from "./wave-record.ts";
-import { allCancelled, passedReview, stackOf, strandedKeys, checkFileOverlaps, readyForReview, standstillOf, startableKeys, stuckKeys, unreachableKeys, validateTaskSpecs, waveTaskState } from "./wave-tasks.ts";
+import { allCancelled, passedReview, stackOf, strandedKeys, checkFileOverlaps, readyForReview, standstillOf, startableKeys, unreachableKeys, validateTaskSpecs, waveTaskState } from "./wave-tasks.ts";
 import { folded, read, spec, states } from "./wave-test-kit.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
 import { task as taskFixture } from "../views/view-fixtures.ts";
@@ -40,20 +40,6 @@ describe("scheduling", () => {
   test("unreachableKeys: unstarted tasks behind a cancelled one, directly or not", async () => {
     expect(unreachableKeys(await fold(), states({ a: "done", b: "running" }))).toEqual([]);
     expect(unreachableKeys(await fold(), states({ a: "cancelled", b: "done" }))).toEqual(["c", "d"]);
-  });
-
-  test("stuckKeys: unreachable tasks once nothing can start and no started task is active", async () => {
-    // c and d wait behind the cancelled a; b still runs (or has no state yet): it may poke the wave, nothing is stuck yet.
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: "running" }))).toEqual([]);
-    expect(stuckKeys(await fold(), states({ a: "cancelled" }))).toEqual([]);
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: null }))).toEqual([]);
-    // Every started task rests: nothing will ever move the wave without the supervisor.
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: "done" }))).toEqual(["c", "d"]);
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: "blocked" }))).toEqual(["c", "d"]);
-    // A task that can still start is no stuck wave: the runner starts it.
-    const startable = await folded([spec("a"), spec("b", ["a"]), spec("c")], ["a"]);
-    expect(stuckKeys(startable, states({ a: "cancelled" }))).toEqual([]);
-    expect(stuckKeys(await fold(), states({ a: "done", b: "done" }))).toEqual([]);
   });
 
   describe("standstillOf", () => {
@@ -92,6 +78,10 @@ describe("scheduling", () => {
     const goingOn: [string, Case][] = [
       ["a task at work", { tasks: pair, views: { a: blocked, b: working } }],
       ["a blocked task whose runner lives", { tasks: [spec("a")], views: { a: { ...blocked, running: true } } }],
+      ["a task blocked on a lost engine", { tasks: pair, views: { a: resting("done"), b: resting("blocked", { reason: "engine: gone" }) } }],
+      ["a task at work beside tasks behind a cancelled one", { tasks: [...chain, spec("c")], views: { a: resting("cancelled"), c: working } }],
+      ["a task without a state yet beside tasks behind a cancelled one", { tasks: [...chain, spec("c")], views: { a: resting("cancelled"), c: { ...working, state: null } } }],
+      ["a startable task beside tasks behind a cancelled one", { tasks: [...chain, spec("c")], views: { a: resting("cancelled") } }],
       ["a startable task", { tasks: pair, views: { a: blocked } }],
       ["a coder's open question", { tasks: pair, views: { a: blocked, b: resting("waiting_answer") } }],
       ["the orchestrator's open question", { tasks: [spec("a")], views: { a: blocked }, hasOpenQuestion: true }],

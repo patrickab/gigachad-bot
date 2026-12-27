@@ -9,6 +9,8 @@
  *   its supervisor may ask back, the conflict's coder may ask) or what is untold needs a decision
  *   (`relayReason`; coders' handoffs: contracts coder-handoffs and handoff-open-points, branch syncs: contract sync-notices); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
+ * - A building wave that stands still (`standstillOf`) makes one relay turn due that is told why; once a turn was told, the
+ *   runner records the cause and rests: the next step is the supervisor's
  * - A turn that throws runs again; one that throws the same error twice in a row blocks the wave (`blockedOnRepeat`)
  * - Pool messages (contract pool-inboxes): each look without a running turn fetches them. A plain one makes no turn due and
  *   goes with the next, but a coder's gets a turn before the wave leaves `building` or rests. While the pools cannot be
@@ -33,26 +35,26 @@ import { parsePost } from "../agents/messages.ts";
 import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp, type WaveTexts } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
-import type { WaveUpstream } from "./wave-links.ts";
+import { wavesLinkedTo, type WaveUpstream } from "./wave-links.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
 import { syncSources } from "./wave-sync.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { cancelledConflictDetail, ProtectedConflictError, undoConflictBranch } from "./wave-fixes.ts";
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
-import type { Finding, WakeReason, WaveReason, WaveStage } from "../answers.ts";
+import type { Finding, Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
-import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
-import { awaitsRuling, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
+import { awaitsRuling, awaitsStandstillTurn, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
 import type { TaskView } from "../answers.ts";
 import { tasksWithIds } from "../task/tasks.ts";
-import { allCancelled, openConflict, readyForReview, stackOf, strandedKeys, stuckKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
+import { allCancelled, openConflict, readyForReview, stackOf, type StandstillJudgement, standstillOf, strandedKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
 import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
-import { ENGINE_REASON_PREFIX, isEngineBlock } from "../task/thread-task.ts";
+import { ENGINE_REASON_PREFIX, isEngineBlock } from "../task/state.ts";
 
 /** Reads the index of the waves around an orchestrated wave (`surroundingsText`, `views/plan-answer.ts`, handed down by the runner entry). */
 type SurroundingsOf = (fold: WaveFold & { plan: string }) => Promise<string | null>;
@@ -62,8 +64,7 @@ type TurnJob = () => Promise<boolean>;
 
 /**
  * One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves
- * it to `building`); tasks that can never start while nothing else runs make the runner rest (the stage's detail names
- * them, once); an orchestrating wave that awaits the supervisor's answer rests until it comes.
+ * it to `building`); a standstill its orchestrator, if any, was told of makes the runner rest; an orchestrating wave that awaits the supervisor's answer rests until it comes.
  * `upstreams`: the wave's (`waveUpstreams`), read for this look.
  */
 export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], surroundingsOf: SurroundingsOf): Promise<Next> {
@@ -112,12 +113,35 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   // The orchestrator's turn waits for the conflict's task.
   if (stage === "orchestrating") return openConflict(fold, states) === null ? "rest" : "wait";
   if (readyForReview(fold, states)) return reviewWhenUpstreamsMerged(fold, upstreams, states, move);
-  const stuck = stuckKeys(fold, states);
-  if (stuck.length === 0) return "wait";
-  const detail = `${stuck.length === 1 ? "task" : "tasks"} ${stuck.join(", ")} can never start (a task waited for was cancelled or removed) and no task runs: waves.add (which drops them) or waves.cancel`;
-  const isWritten = await sayWhileBuilding(id, detail);
-  log(id, `${detail}${isWritten ? " (recorded)" : ""}; resting`);
+  // Read again: a task added or a question answered since the look began moves the wave on.
+  const { fold: now, events } = await readWave(id);
+  const standstill = judgeStandstill(now, states, views, events);
+  if (standstill !== null && awaitsStandstillTurn(events, now.goal !== undefined, standstill)) return "wait";
+  await recordStandstill(id, standstill);
+  if (standstill === null) return "wait";
+  log(id, `it stands still, resting: ${standstill.reason}`);
   return "rest";
+}
+
+/** Why the wave stands still by its log's `events`, null when it does not. */
+function judgeStandstill(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, events: readonly WaveEvent[]): StandstillJudgement | null {
+  return standstillOf(fold, states, views, openOrchestratorQuestion(events) !== null);
+}
+
+/** Records on the building wave why it stands still, once per standstill; null: it goes on, so a cause recorded before no longer holds. */
+async function recordStandstill(id: string, standstill: StandstillJudgement | null): Promise<void> {
+  await appendWaveEvents(id, async ({ stage }) => {
+    if (stage !== "building") return null;
+    const { events } = await readWave(id);
+    const inForce = events.findLast((event) => event.kind === "stage");
+    const recordedCause = inForce?.standstill;
+    if (standstill === null) return recordedCause === undefined ? null : [{ kind: "stage", stage: "building", reason: null }];
+
+    const { cause, reason, next, since } = standstill;
+    const detail = `${reason}; ${next}`;
+    const isRecorded = inForce !== undefined && recordedCause === cause && inForce.detail === detail && inForce.at >= since;
+    return isRecorded ? null : [{ kind: "stage", stage: "building", reason: null, detail, standstill: cause }];
+  });
 }
 
 /** Which tasks rest blocked on a lost engine and why, null when none does. */
@@ -293,7 +317,7 @@ async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: Re
   if (now.stage !== fold.stage) return null;
   const deps = turnDeps(fold.id);
   const isPlannable = openConflict(now, states) === null;
-  return rulingTurn(now, views, events) ?? (isPlannable ? orchestratingTurn(now, events, surroundingsOf, deps) : null) ?? (await relayTurn(now, states, events, inbox, deps));
+  return rulingTurn(now, views, events) ?? (isPlannable ? orchestratingTurn(now, events, surroundingsOf, deps) : null) ?? (await relayTurn(now, states, views, events, inbox, deps));
 }
 
 /** The wave's first task blocked after its rounds that its orchestrator has not ruled on: one ruling turn. */
@@ -395,20 +419,10 @@ const HANDOFF_HOLD_MS = 10 * 60_000;
 
 /**
  * The untold `handoffs` that wake the orchestrator (contract handoff-open-points): those that leave something open, and
- * every one while its plan is not complete or the wave's runner would rest on tasks that can never start.
+ * every one while its plan is not complete.
  */
-function wakingHandoffs(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], { handoffs }: UntoldItems): UntoldItems["handoffs"] {
-  const isWaveSelfRunning = isPlanComplete(events) && stuckKeys(fold, states).length === 0;
-  return isWaveSelfRunning ? handoffs.filter(({ hasOpenPoints }) => hasOpenPoints) : handoffs;
-}
-
-/**
- * The untold syncs that wake the orchestrator (contract sync-notices): those with a predicted conflict, and every one
- * while the wave's runner would rest on tasks that can never start.
- */
-function wakingSyncs(fold: WaveFold, states: TaskStates, { syncMessages }: UntoldItems): UntoldItems["syncMessages"] {
-  const isWaveStuck = stuckKeys(fold, states).length > 0;
-  return isWaveStuck ? syncMessages : syncMessages.filter(({ hasConflict }) => hasConflict);
+function wakingHandoffs(events: readonly WaveEvent[], { handoffs }: UntoldItems): UntoldItems["handoffs"] {
+  return isPlanComplete(events) ? handoffs.filter(({ hasOpenPoints }) => hasOpenPoints) : handoffs;
 }
 
 /**
@@ -417,8 +431,8 @@ function wakingSyncs(fold: WaveFold, states: TaskStates, { syncMessages }: Untol
  * - An answer to a question without a pool message, a message in the log or another wave's contract change wakes it at
  *   once: coders at work may build on what it changes
  * - So does a slow test a coder repeats without a pass: the coder goes on spending time until someone steps in
- * - Handoffs and syncs that need no decision (`wakingHandoffs`, `wakingSyncs`) wake it neither now nor later: they go
- *   with the next turn
+ * - Handoffs that need no decision (`wakingHandoffs`) and syncs without a predicted conflict (contract sync-notices) wake
+ *   it neither now nor later: they go with the next turn, at a standstill the one told of it (`relayTurn`)
  * - The other handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
  *   review still run, so the brief can change before it starts), or no coder is at work, so nothing else would wake it
  * - A coder at work whose task waited for such a handoff releases it: a predecessor that passed its review without
@@ -431,8 +445,8 @@ export function relayReason(fold: WaveFold, states: TaskStates, events: readonly
   if (untold.isEmpty) return null;
   if (untold.contractChanges.length > 0) return { reason: "contract_changed", because: "a contract the wave lists changed" };
   if (untold.stuckTests.length > 0) return { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" };
-  const waking = wakingHandoffs(fold, states, events, untold);
-  if (waking.length === 0 && wakingSyncs(fold, states, untold).length === 0) return null;
+  const waking = wakingHandoffs(events, untold);
+  if (waking.length === 0 && !untold.syncMessages.some(({ hasConflict }) => hasConflict)) return null;
   const told = events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
   const handedOff = new Set([...told, ...untold.handoffs.map(({ key }) => key)]);
   const working = new Set(fold.tasks.filter((task) => !handedOff.has(task.key) && !["done", "cancelled"].includes(waveTaskState(task, states))).map((task) => task.key));
@@ -456,38 +470,50 @@ function loggedWordReason(events: readonly WaveEvent[], { messages }: UntoldItem
 const hasCoderMessage = (inbox: readonly PendingMessage[]): boolean => inbox.some(({ message }) => message.kind !== "returned" && parsePost(message.from)?.role === "coder");
 
 /** Whether the wave leaves `building` or its runner rests once no turn is due. */
-function isAboutToMoveOn(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[]): boolean {
-  return awaitsOrchestratorAnswer(fold, events) || readyForReview(fold, states) || stuckKeys(fold, states).length > 0;
+function isAboutToMoveOn(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], isStandingStill: boolean): boolean {
+  return awaitsOrchestratorAnswer(fold, events) || readyForReview(fold, states) || isStandingStill;
 }
 
 /** The reason to wake the orchestrator for what waits in its `inbox`, null without any. */
-function inboxReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], inbox: readonly PendingMessage[]): WakeUp | null {
+function inboxReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], inbox: readonly PendingMessage[], isStandingStill: boolean): WakeUp | null {
   if (inbox.some(({ message }) => wakesOrchestrator(message, events))) return { reason: "pool_message", because: "a message came for you" };
-  const isCoderMessageDue = hasCoderMessage(inbox) && isAboutToMoveOn(fold, states, events);
+  const isCoderMessageDue = hasCoderMessage(inbox) && isAboutToMoveOn(fold, states, events, isStandingStill);
   return isCoderMessageDue ? { reason: "coder_message", because: "a coder's message waits for you and no coder is at work" } : null;
 }
 
+const STANDSTILL_WAKE_UP: WakeUp = { reason: "standstill", because: "the wave stands still" };
+
 /**
  * The relay turn, on what the orchestrator was not told, of a wave that builds or whose orchestrating turn waits
- * (`dueOrchestratorTurn` asks here only then): once `inboxReason` or `relayReason` wakes it; only somebody's word does
- * while the orchestrating turn waits. Everything queued goes into the one turn. A relay that fails blocks the wave.
+ * (`dueOrchestratorTurn` asks here only then): once `inboxReason`, a standstill not told yet or `relayReason` wakes it; only
+ * somebody's word does while the orchestrating turn waits. Everything queued goes into the one turn, a standstill told
+ * before too. A relay that fails blocks the wave.
  */
-async function relayTurn(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], inbox: readonly PendingMessage[], deps: TurnDeps): Promise<TurnJob | null> {
+async function relayTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, events: readonly WaveEvent[], inbox: readonly PendingMessage[], deps: TurnDeps): Promise<TurnJob | null> {
   const { plan, stage } = fold;
   const isBuilding = stage === "building";
   if (plan === null) return null;
   const untold = await untoldItems(fold, events);
+  const standstill = judgeStandstill(fold, states, views, events);
+  const isStandstillUntold = standstill !== null && awaitsStandstillTurn(events, true, standstill);
   const logReason = isBuilding ? relayReason(fold, states, events, untold) : loggedWordReason(events, untold);
-  const wakeUp = inboxReason(fold, states, events, inbox) ?? logReason;
+  const wakeUp = inboxReason(fold, states, events, inbox, standstill !== null) ?? (isStandstillUntold ? STANDSTILL_WAKE_UP : logReason);
   if (wakeUp === null) return null;
   const tasks = fold.tasks.map((task) => ({ key: task.key, title: task.title, state: waveTaskState(task, states) }));
   return async () => {
     const failures: string[] = [];
-    const relayed = await relayChanges({ ...fold, plan }, tasks, wakeUp, { ...deps, turnFailed: (error) => failures.push(error) });
+    const told = standstill === null ? null : { ...standstill, waiting: await openWavesLinkedTo(fold) };
+    const relayed = await relayChanges({ ...fold, plan }, tasks, wakeUp, { ...deps, turnFailed: (error) => failures.push(error) }, told);
     const why = failures.length === 0 ? "" : `: ${oneLine(failures[0])}`;
     if (relayed === false) await moveStage(fold, stage, choice("blocked", "infra", `the orchestrator's turn passing on messages, contract changes and handoffs failed${why}; waves.retry runs it again`));
     return true;
   };
+}
+
+/** The open waves that have `fold` as an upstream, as a standstill names them. */
+async function openWavesLinkedTo(fold: WaveFold): Promise<Standstill["waiting"]> {
+  const linked = await wavesLinkedTo(fold, await listWaves({ scope: "open" }));
+  return linked.map(({ id, tag }) => ({ id, tag }));
 }
 
 export const findingLine = (finding: Finding) => `- ${finding.severity} ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`;

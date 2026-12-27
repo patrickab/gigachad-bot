@@ -21,8 +21,8 @@ import { callAction } from "../core.ts";
 import { STACK_SUBJECT, stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv } from "../base/base-test-kit.ts";
-import { TASK_ENTRY } from "../task/core-test-kit.ts";
-import { listTasks, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { runnerHolding, TASK_ENTRY } from "../task/core-test-kit.ts";
+import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveEvent, WaveFold } from "./wave-record.ts";
 import { lockWave, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, readWave, wavePath } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
@@ -197,8 +197,16 @@ export function setState(key: string, state: string, round = 1): void {
   appendFileSync(sessionPath(key), `${JSON.stringify({ type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state, round, reason: "r" } })}\n`);
 }
 
+/** Until the test's end a runner lives for each started task: without one a task at work reads interrupted, and the wave stands still. */
+export async function keepTaskRunners(): Promise<void> {
+  const { fold } = await readWave(WAVE());
+  for (const { id, sessionId } of fold.tasks.filter((task) => task.started)) {
+    await runnerHolding(taskLockPath(id), sessionId as string, { ...process.env, FAKE_RUNNER_END: join(caseDir, `runner-end-${id}`) });
+  }
+}
+
 export const getWave = async (): Promise<WaveView> => ((await callAction("waves.get", { id: WAVE() })) as { wave: WaveView }).wave;
-type Event = { at?: string; kind: string; stage?: string; reason?: string | null; detail?: string; dropped?: string[]; key?: string; taskId?: string };
+type Event = { at?: string; kind: string; stage?: string; reason?: string | null; detail?: string; dropped?: string[]; key?: string; taskId?: string; standstill?: string };
 export const timeline = async (): Promise<Event[]> => (await readWave(WAVE())).events as Event[];
 /** The dirs of the pi-slots a live process holds for the wave. */
 export const waveHeldSlots = async (): Promise<string[]> =>
