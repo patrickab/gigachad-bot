@@ -34,6 +34,7 @@ Separate search terms with spaces: a note must match all of them. Upper and lowe
 | `#raft\|/databases` | Tag or folder |
 
 - Each term is a JavaScript regular expression, so `elect(ion|ed)` works too
+- An expression that takes too long, for example with a repetition inside a repetition, is refused with a message
 - Notes that match in folder, name, tags or title come first. Those that only hold the characters in their text follow
 - A click on a tag finds exactly that tag
 - Agents search the same way

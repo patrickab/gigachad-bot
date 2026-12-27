@@ -155,7 +155,7 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 | Folder | Moved by | Default | Resolved by |
 | --- | --- | --- | --- |
 | Pi's agent folder, the factory's home `factory/` in it | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | `pi_agent_dir()` (`src/config.py`), `piAgentDir()` (harness-bridge), `pi_agent_dir` (`deploy/lib.sh`) |
-| Zettelkasten | `ZK_ROOT` (default set in `deploy/lib.sh`) | `~/zettelkasten` | genai-host (`src/zettelkasten/store.ts`), threads editing notes |
+| Zettelkasten | `ZK_ROOT` (default set in `deploy/lib.sh`) | `~/zettelkasten` | genai-host (`src/zettelkasten/noteFile.ts`), threads editing notes |
 | Memory store | `MEMORY_STORE_ROOT` | `~/.pi/memory_store` | `memory_store_root()` (`src/config.py`), memory-store itself |
 | State folder `gigachad-bot/` | `XDG_STATE_HOME` | `~/.local/state` | `state_dir()` (`src/config.py`), `stateDir` (`genai-host/src/auth.ts`), `state_dir` (`deploy/lib.sh`) |
 

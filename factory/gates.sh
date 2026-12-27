@@ -440,6 +440,8 @@ set_reached_steps() {
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
+        # The cases of note links, which a frontend test reads too.
+        genai-host/test/noteLinkCases.json) reached_steps="types frontend genai-host" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;

@@ -1,13 +1,11 @@
 // What a thread's model is asked when it writes a zettelkasten note, and how its answer is read.
-// - It is asked beside its conversation (`ToolDeps.askAside`), so it has the whole context, the user's communication
-//   directives among it, but no tools: the names of the other notes come with the request
-// - The answer is Markdown, not JSON: escaping would break formulas and code
-// - The request states the intent and leaves the form open on purpose. Do not turn it into a template
+// The request leaves the note's form open on purpose: do not turn it into a template.
 import type { NoteText } from "./store.ts";
 
 /** `others`: the names of the notes there are. */
 export type NoteRequest = { topic: string; focus: string; others: readonly string[] };
 
+/** The answer is asked for as Markdown, not JSON, whose escaping would break formulas and code. */
 export function writeRequest({ topic, focus, others }: NoteRequest): string {
   const parts = [
     `Write a note for the user's zettelkasten about: ${topic}`,
