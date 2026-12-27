@@ -13,6 +13,7 @@
  *   before the step from the worktree as it is then; a git failure computing them leaves both unset and the step runs
  * - A task gate step's whole output may hold the selection line (`factory-tests: …`, contract task-gate-env): its step
  *   keeps the last valid one as `selection`; it never changes the verdict, which stays the exit code's
+ * - With `onProgress` each step can report its tests while it runs (contract gate-progress, `gate-progress.ts`)
  * - Every run with a step records one gate fact (contract run-facts) for its caller's `recordAs`: the wait for
  *   the first step's cores, each step's time and exit, the tests counted in the steps' output tails, the flaky names
  */
@@ -22,11 +23,12 @@ import { join } from "node:path";
 import { git, removeUntracked, worktreeChangedPaths } from "../base/git.ts";
 import type { FactoryConfig } from "../base/config.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
-import type { CommandResult, Exec } from "../base/run.ts";
+import type { CommandOptions, CommandResult, Exec } from "../base/run.ts";
 import type { CoreBooking, GateStep, TestSelection } from "../answers.ts";
 import { INFRA_EXIT, KILLED_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { runBooked, type CoreRequest } from "../pool/core-budget.ts";
+import { withTestProgress, type StepProgress, type TestProgress } from "./gate-progress.ts";
 
 export type GateVerdict = "passed" | "flaky" | "failed" | "infra";
 
@@ -84,6 +86,8 @@ export interface GateTree {
   gatesQueue: readonly string[][];
   /** The worktree was clean before: untracked files after the steps are their output and are removed. */
   clean?: boolean;
+  /** Told when a step starts, ends or gets on with its tests. */
+  onProgress?: (progress: StepProgress) => void;
   stop: () => boolean;
 }
 
@@ -216,12 +220,25 @@ async function runSteps(list: readonly string[][], tree: GateTree, onStart: (at:
   const steps: GateStep[] = [];
   try {
     for (const argv of list) {
-      const { result, flaky } = await runStep(argv, tree, onStart);
+      let startedAt: string | null = null;
+      const report = (tests: TestProgress | null) => tree.onProgress?.({ finished: steps.length, startedAt, tests });
+      report(null);
+      const { result, flaky } = await runStep(argv, tree, {
+        onStart: (at) => {
+          onStart(at);
+          startedAt = at;
+          report(null);
+        },
+        onTests: report,
+      });
       const step = gateStep(argv, result, flaky);
       const selection = tree.base === undefined ? null : testSelection(result.output);
       if (selection !== null) step.selection = selection;
       steps.push(step);
-      if (passed(result)) continue;
+      if (passed(result)) {
+        tree.onProgress?.({ finished: steps.length, startedAt: null, tests: null });
+        continue;
+      }
       return { steps, verdict: failedVerdict(result), failing: { ...step, output: result.output } };
     }
   } finally {
@@ -263,8 +280,13 @@ function recordedName(argv: string[], env: Record<string, string>): string {
   return env[OWN_TESTS_ENV] === undefined ? command : `${OWN_TESTS_ENV}=${env[OWN_TESTS_ENV]} ${command}`;
 }
 
+interface StepEvents {
+  onStart: (at: string) => void;
+  onTests: (tests: TestProgress) => void;
+}
+
 /** One step, once more when it failed and may (`rerunnable`), did not rerun inside and `stop` allows. */
-async function runStep(argv: string[], tree: GateTree, onStart: (at: string) => void): Promise<{ result: CommandResult; flaky: string[] | null }> {
+async function runStep(argv: string[], tree: GateTree, { onStart, onTests }: StepEvents): Promise<{ result: CommandResult; flaky: string[] | null }> {
   const { wave, plan, task } = tree.recordAs;
   // Inside a booked command nothing is booked: there only the command's own start tells when the step began.
   const exec: Exec = (...call) => {
@@ -273,7 +295,9 @@ async function runStep(argv: string[], tree: GateTree, onStart: (at: string) => 
   };
   const onBooked = ({ gotAt }: CoreBooking) => onStart(gotAt);
   const options = { cwd: tree.root, exec, stop: tree.stop, onBooked, subject: { wave, plan, task, agent: null } };
-  const run = () => withChangeEnv(tree, (env) => runBooked(argv, coreRequest(argv, tree), { ...options, env, command: recordedName(argv, env) }));
+  const runWith = (watch: Pick<CommandOptions, "env" | "onOutput">) =>
+    withChangeEnv(tree, (env) => runBooked(argv, coreRequest(argv, tree), { ...options, ...watch, env: { ...env, ...watch.env }, command: recordedName(argv, env) }));
+  const run = () => (tree.onProgress === undefined ? runWith({}) : withTestProgress(onTests, runWith));
   const first = await run();
   const inner = innerReruns(first.output);
   if (passed(first)) return { result: first, flaky: inner.flaky.length > 0 ? inner.flaky : null };

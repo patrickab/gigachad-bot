@@ -8,7 +8,7 @@
 // - An unchanged answer notifies nobody, so the poll schedules its next read itself
 // - Timers only, no DOM: the React binding (`features/threads/threadWorkspace.ts`) watches while the thread is in view
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
-import { readThreadWorkspace, readUnmergedThreads } from "../api"
+import { readSubagentThreads, readThreadWorkspace, readUnmergedThreads } from "../api"
 import { createResource, HUNG_REQUEST_MS, resourceFamily } from "./resource"
 
 const FAST_POLL_MS = 2_000
@@ -26,6 +26,12 @@ export const unmergedThreadsResource = createResource<string[]>(
   { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
 )
 
+/** The ids of the threads whose subagents still work. */
+export const subagentThreadsResource = createResource<string[]>(
+  (signal) => readSubagentThreads(signal),
+  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+)
+
 /** How long an archive waits for a fresh answer before it goes by the last one. */
 const UNMERGED_CHECK_MS = 3_000
 
@@ -40,6 +46,7 @@ function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {
   if (!state) return SLOW_POLL_MS
   const { workspace } = state
   if (!workspace) return null
+  if (workspace.full_run?.state === "running" || workspace.review_rounds.some((round) => round.is_summarizing)) return FAST_POLL_MS
   if (workspace.state === "landed" || workspace.state === "released") return SLOW_POLL_MS
   const isActionUnderWay = workspace.state === "landing" || workspace.state === "reviewing" || workspace.follow_up !== null
   const isUnderWay = isActionUnderWay || state.preview?.state === "starting"

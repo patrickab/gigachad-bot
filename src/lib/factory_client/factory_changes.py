@@ -11,7 +11,8 @@ Views of the factory read again on such a notice instead of polling. A notice ca
   symlinks (wave folders), plus the brainstorm logs of the memory stores (`<store root>/*/brainstorm/run/`)
 - Not watched, so a later change must not widen it: the factory's `releases` (installed factory builds, tens of
   thousands of folders, no state), its `cache` (derived), its `run-facts` (measurements no view reads, written all the
-  time) and any symlink leading outside the factory folder and the memory store (the `*.cwd` links into worktrees:
+  time), its `gate-progress` (rewritten every second of a landing, polled with the workspace) and any symlink leading
+  outside the factory folder and the memory store (the `*.cwd` links into worktrees:
   millions of folders)
 - Reading the factory writes temporary files, locks and folds. They are no notice (`_is_silent`): every page answers a
   notice with reads, which would cause the next one. A runner's lock is one: only it tells that a runner died or ended
@@ -65,7 +66,7 @@ BATCH_MS = 50
 # A new watch that sees no event catches up after this long: `watch` tells only by its first answer that it stands.
 IDLE_ANSWER_MS = 200
 
-_SKIPPED_FACTORY_FOLDERS = ("releases", "cache", "run-facts")
+_SKIPPED_FACTORY_FOLDERS = ("releases", "cache", "run-facts", "gate-progress")
 # A memory store's brainstorm log folder is watched without what is below it.
 _BRAINSTORM_LOGS = os.path.join(os.sep + "brainstorm", "run")
 
@@ -102,7 +103,7 @@ _SHORT_WAVE_ID = re.compile(r"[0-9a-f-]{8}")
 # Known entries of the factory home that no view follows on their own.
 _UNFOLLOWED_HOME_ENTRIES = (
     "agent-threads", "agents", "agents.yaml", "app-claims", "architects", "cache", "core-budget", "deps",
-    "engine-sessions", "explainers", "gates-slots", "handoffs", "homes", "landings", "locks", "message-claims.jsonl",
+    "engine-sessions", "explainers", "gate-progress", "gates-slots", "handoffs", "homes", "landings", "locks", "message-claims.jsonl",
     "message-marks", "messages", "models.yaml", "notified.jsonl", "notified.state.json", "pi-slots", "planner",
     "preview-slots", "proofs", "reading-folders", "releases", "repos", "run-facts", "scouts", "sessions",
     "settings-migration.md", "supervisors", "target-syncs", "test-slots", "threads", "tool-failures.jsonl", "tool-server",

@@ -30,7 +30,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`sessions_with_subagents`](#interface-sessions_with_subagents) | function | ×1 | ×1 | The harness session ids a scout or explainer works for now; those of waves, tasks and plans are not theirs. | `src/lib/factory_client/factory_supervisors.py:31-34` |
 | [`supervisor_session_ids`](#interface-supervisor_session_ids) | function | ×1 | ×1 | The harness session ids that started a wave; empty without a factory. | `src/lib/factory_client/factory_supervisors.py:24-28` |
+
+<a id="interface-sessions_with_subagents"></a>
+
+**`sessions_with_subagents`** · `src/lib/factory_client/factory_supervisors.py:31-34` · function · ×1 files · ×1 uses
+
+```python
+def sessions_with_subagents() -> set[str]
+```
+
+The harness session ids a scout or explainer works for now; those of waves, tasks and plans are not theirs.
 
 <a id="interface-supervisor_session_ids"></a>
 

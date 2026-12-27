@@ -56,6 +56,7 @@ Facts:
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingAttach.tsx`](../../features/conversation/composer/DrawingAttach.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../../features/conversation/composer/DrawingCanvas.tsx.md)
+- [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../../features/conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/conversation/composer/useDraftAttachments.ts`](../../features/conversation/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/conversation/preview/AttachmentHoverCard.tsx`](../../features/conversation/preview/AttachmentHoverCard.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../../features/conversation/preview/AttachmentPreview.tsx.md)
@@ -100,7 +101,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
+| [`Attachment`](#interface-Attachment) | interface | ×26 | ×106 |  | `src/frontend/lib/domain/types.ts:19-38` |
 | [`Message`](#interface-Message) | type | ×15 | ×89 |  | `src/frontend/lib/domain/types.ts:153-160` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:173` |
 | [`PlotFigure`](#interface-PlotFigure) | interface | ×9 | ×14 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:49-53` |
@@ -125,7 +126,7 @@ Facts:
 
 <a id="interface-Attachment"></a>
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-38` · interface · ×25 files · ×97 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-38` · interface · ×26 files · ×106 uses
 
 ```ts
 export interface Attachment

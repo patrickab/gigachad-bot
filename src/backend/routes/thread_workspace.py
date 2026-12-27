@@ -1,7 +1,7 @@
 """`/api/threads/{thread_id}/workspace`: a thread's factory workspace and its live preview (contract thread-workspaces).
 
 - Every route needs host access and the thread's ownership (`owned_thread`: another user's or unknown answers 404)
-- In a preview (contract own-threads) a thread it did not create answers 409 on `review`, `land` and `rename`; the
+- In a preview (contract own-threads) a thread it did not create answers 409 on `review`, `land`, `retry` and `rename`; the
   `preview/...` routes answer its state like `GET` and change nothing
 - Answers the workspace (`lib.threads.thread_workspaces`) with its preview (`lib.previews.workspace_preview`); an ended workspace
   (landed, released) has no preview
@@ -9,14 +9,16 @@
   counts a running one as used (its panel is in view), `preview/stop` ends it (the user closes it) unless an agent's
   browser has it open: then it runs on and is answered as such. `select` answers 503 with the reason when the preview
   cannot be set up (no free ports or database, invalid `preview` section)
-- `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
+- `review`, `land`, `retry` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
   answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - `review` has the thread's agent start review, fixes and merge with its own brief (its tool `review_fix_merge`,
   `routes.tool_server`), 409 unless the workspace is open or while a reading turn runs; an idle
-  reading session is moved back into its worktree first; `review` and `land` answer 409 while a follow-up is pending on the workspace
+  reading session is moved back into its worktree first; `review`, `land` and
+  `retry` answer 409 while a follow-up is pending on the workspace
 - `land` merges without review and gates, at once or as soon as no session works in the worktree (contract
   central-worktree-rule), and has the landing watched: one that fails on a conflict goes to the agent (`follow_up` kind
   `fix`) and starts again by itself, so it counts as pending from the click until it is settled
+- `retry` tries a failed merge again: like `land`, but with the gates
 - A shown `follow_up` names in `waits_for` the sessions that work in the worktree now; only then the engine is asked for them
 - An open workspace says in `has_uncommitted_changes` whether its folder holds uncommitted files; every workspace, also
   an ended one, says in `has_unmerged_work` whether its target lacks any of its work; both read from git each time
@@ -94,6 +96,14 @@ async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceStat
 async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
         workspace = await factory_result(thread_workspaces.land(pool, thread_id))
+    return await _state_of(pool, workspace)
+
+
+@router.post("/{thread_id}/workspace/retry", dependencies=[changes_thread])
+async def post_retry(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+    """Try a failed merge again, with its gates, once no session works in the worktree."""
+    with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
+        workspace = await factory_result(thread_workspaces.land(pool, thread_id, skips_gates=False))
     return await _state_of(pool, workspace)
 
 

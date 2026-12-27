@@ -1,4 +1,4 @@
-// The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's rules,
+// The Changes view of a phone thread: the state of its workspace, its steps to the target, the actions the factory accepts now (the desktop's rules,
 // `features/threads/threadWorkspace`), its preview and its diff with review comments, which go to the thread's agent.
 "use client"
 
@@ -7,30 +7,31 @@ import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
-import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
-import { readThreadWorkspaceDiff, sendToThread, threadWorkspaceResource } from "@/lib/client"
-import type { ThreadWorkspace } from "@/lib/domain/threads"
+import { ACTION_LABELS, ACTION_REQUESTS, offeredActions, useThreadWorkspaceState, workspaceStatus } from "@/features/threads/threadWorkspace"
+import { WorkspaceSteps } from "@/features/threads/WorkspaceSteps"
+import { workspaceSteps } from "@/features/threads/mergeSteps"
+import { readThreadWorkspaceDiff, retryThreadWorkspace, sendToThread, threadWorkspaceResource } from "@/lib/client"
+import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { cancelInteraction } from "@/lib/perf"
 import { cn, describeError } from "@/lib/utils"
 import { DiffView } from "../review/DiffView"
 import { BottomSheet, EmptyNote, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
 
-function WorkspaceCard({ threadId, workspace, onRefresh, onPreview }: { threadId: string; workspace: ThreadWorkspace; onRefresh: () => void; onPreview: (() => void) | null }) {
-  const [pending, setPending] = useState<WorkspaceAction | null>(null)
+function WorkspaceCard({ threadId, workspace, isRunning, onRefresh, onPreview }: { threadId: string; workspace: ThreadWorkspace; isRunning: boolean; onRefresh: () => void; onPreview: (() => void) | null }) {
+  const [isPending, setPending] = useState(false)
   const [isConfirmingMerge, setConfirmingMerge] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const status = workspaceStatus(workspace)
-  const landing = workspace.last_land
-  const run = async (action: WorkspaceAction) => {
-    setPending(action)
+  const run = async (request: (threadId: string) => Promise<ThreadWorkspaceState>) => {
+    setPending(true)
     setError(null)
     setConfirmingMerge(false)
     try {
-      threadWorkspaceResource(threadId).set(await ACTION_REQUESTS[action](threadId))
+      threadWorkspaceResource(threadId).set(await request(threadId))
     } catch (reason) {
       setError(describeError(reason))
     } finally {
-      setPending(null)
+      setPending(false)
     }
   }
   return (
@@ -44,22 +45,21 @@ function WorkspaceCard({ threadId, workspace, onRefresh, onPreview }: { threadId
         {onPreview && <button type="button" aria-label="Open the app preview" onClick={onPreview} className={ICON_BUTTON}><Eye className="h-5 w-5" aria-hidden="true" /></button>}
         <button type="button" aria-label="Reload the changes" onClick={onRefresh} className={ICON_BUTTON}><RefreshCw className="h-4 w-4" aria-hidden="true" /></button>
       </div>
-      {workspace.conflict && <p className="px-1 pt-2 text-xs text-danger">Conflicts in {workspace.conflict.files.join(", ")}</p>}
-      {landing && !landing.ok && <p className="px-1 pt-2 text-xs text-danger">Last merge: {LANDING_FAILURES[landing.reason ?? ""] ?? landing.reason}</p>}
-      {(workspace.review?.findings ?? []).length > 0 && (
-        <ul className="flex list-disc flex-col gap-1 pl-5 pt-2 text-xs text-ink-muted">{workspace.review?.findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul>
-      )}
+      <div className="px-1 pt-3 empty:hidden">
+        {workspaceSteps(workspace, isRunning).length > 0 && <WorkspaceSteps threadId={threadId} workspace={workspace} isAgentWorking={isRunning}
+          onRetry={() => void run(retryThreadWorkspace)} isRetrying={isPending} />}
+      </div>
       <ErrorText className="px-1 pt-2">{error}</ErrorText>
       {offeredActions(workspace).length > 0 && (
         <div className="flex gap-2 pt-3">
           {offeredActions(workspace).map((action) => (
-            <button key={action} type="button" disabled={pending !== null} onClick={() => action === "merge" ? setConfirmingMerge(true) : void run(action)}
+            <button key={action} type="button" disabled={isPending} onClick={() => action === "merge" ? setConfirmingMerge(true) : void run(ACTION_REQUESTS[action])}
               className={cn(action === "review" ? PRIMARY_BUTTON : QUIET_BUTTON, "flex-1 px-3")}>{ACTION_LABELS[action]}</button>
           ))}
         </div>
       )}
       <BottomSheet title={`Merge into ${workspace.target}?`} isOpen={isConfirmingMerge} onClose={() => setConfirmingMerge(false)}
-        footer={<button type="button" onClick={() => void run("merge")} className={cn(PRIMARY_BUTTON, "w-full")}>Merge now</button>}>
+        footer={<button type="button" onClick={() => void run(ACTION_REQUESTS.merge)} className={cn(PRIMARY_BUTTON, "w-full")}>Merge now</button>}>
         <p className="px-3 pb-2 text-sm text-ink-muted">This skips the review and the checks.</p>
       </BottomSheet>
     </section>
@@ -77,7 +77,7 @@ function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threa
   })
   return (
     <>
-      <WorkspaceCard threadId={threadId} workspace={workspace} onPreview={onPreview} onRefresh={() => setReads((count) => count + 1)} />
+      <WorkspaceCard threadId={threadId} workspace={workspace} isRunning={isRunning} onPreview={onPreview} onRefresh={() => setReads((count) => count + 1)} />
       <ErrorText className="px-4 pb-2">{error}</ErrorText>
       <DiffView files={files} review={review} />
     </>
@@ -95,7 +95,7 @@ export function ThreadChanges({ threadId, isRunning, onPreview }: { threadId: st
   if (error) return <ErrorText className="px-4 py-3">{error}</ErrorText>
   if (!workspace) return <EmptyNote>{state ? "This session has no worktree of its own" : "Loading…"}</EmptyNote>
   if (isMerged) {
-    return <WorkspaceCard threadId={threadId} workspace={workspace} onPreview={null} onRefresh={() => threadWorkspaceResource(threadId).invalidate()} />
+    return <WorkspaceCard threadId={threadId} workspace={workspace} isRunning={isRunning} onPreview={null} onRefresh={() => threadWorkspaceResource(threadId).invalidate()} />
   }
   return <WorkspaceChanges threadId={threadId} workspace={workspace} onPreview={state.preview && onPreview} isRunning={isRunning} />
 }

@@ -57,6 +57,8 @@
 #   - FACTORY_TEST_REPORT, set by the `factory slot` around the process that runs the steps, names the file that gets
 #     the outcome per named test (`write_test_report`). It and PI_SESSION_ID, which tells this script's own `factory slot`
 #     whose run it is, pass the clean environment, but reach no step
+# - FACTORY_PROGRESS, set by the factory around a gate, names the file that always holds how many of the selected test files
+#   are done (`watch_progress`, factory/test_progress.py). Not written by a run of named tests
 # - Skipped tests: below a step, passed or failed, one `skipped:` line per reason with the number of tests and their names
 #   (`skipped_tests`). pytest and node tell the reason, bun and vitest only the names. A step `--reuse` skips repeats the lines
 #   of its recorded pass
@@ -219,6 +221,7 @@ if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
         ${FACTORY_OWN_TESTS:+FACTORY_OWN_TESTS="$FACTORY_OWN_TESTS" FACTORY_CHANGED="${FACTORY_CHANGED:-}"} \
         ${POSTGRES_TEST_DATABASE_URL:+POSTGRES_TEST_DATABASE_URL="$POSTGRES_TEST_DATABASE_URL"} \
         ${FACTORY_TEST_REPORT:+FACTORY_TEST_REPORT="$FACTORY_TEST_REPORT"} \
+        ${FACTORY_PROGRESS:+FACTORY_PROGRESS="$FACTORY_PROGRESS"} \
         ${PI_SESSION_ID:+PI_SESSION_ID="$PI_SESSION_ID"} \
         bash factory/gates.sh "$@"
 fi
@@ -254,9 +257,10 @@ end_run() {
 # The booked part of a run is not its end.
 [[ ${1:-} == --booked-steps ]] || trap end_run EXIT
 
-# For this process alone, no step or test sees them: where to report the named tests, and the session `factory slot` books for.
-test_report="${FACTORY_TEST_REPORT:-}" caller_session="${PI_SESSION_ID:-}"
-unset FACTORY_TEST_REPORT PI_SESSION_ID
+# For this process alone, no step or test sees them: where to report the named tests and the progress, and the session
+# `factory slot` books for.
+test_report="${FACTORY_TEST_REPORT:-}" progress_file="${FACTORY_PROGRESS:-}" caller_session="${PI_SESSION_ID:-}"
+unset FACTORY_TEST_REPORT FACTORY_PROGRESS PI_SESSION_ID
 
 changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0 booked_steps=0 again=0 test_timeout_seconds=""
 while [[ ${1:-} == --* ]]; do
@@ -1315,7 +1319,7 @@ step_frontend() {
     measure_suite frontend
     : "${junit_report:=$TMPDIR/frontend-tests.xml}"
     args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
-    output="$(mktemp)"
+    output="$(mktemp "$TMPDIR/tmp.tests-frontend.XXXXXX")"
     (cd src/frontend && run "${measured[@]}" node_modules/.bin/vitest "${args[@]}") >"$output" 2>&1 || status=$?
     cat "$output"
     print_junit_skips frontend "$junit_report"
@@ -1327,7 +1331,7 @@ step_frontend() {
     elif [[ $status -ne 0 ]]; then
         note_failure_not_rerun
     fi
-    rm -f "$output"
+    # `output` stays until the run ends: `watch_progress` may not have read its last lines yet.
     return "$status"
 }
 
@@ -1454,7 +1458,7 @@ test_package() {
         isolation=(--no-isolate)
     fi
     # A file, not a pipe: a process that a test leaves behind would keep a pipe open.
-    output="$(mktemp)"
+    output="$(mktemp "$TMPDIR/tmp.tests-${folder//\//-}.XXXXXX")"
     measure_suite "$folder" "$suite_workers"
     [[ -z $junit_report ]] || report_options=(--reporter=junit --reporter-outfile="$junit_report")
     run_in_folder "$target" run "${measured[@]}" "${bun_test[@]}" --parallel="$suite_workers" "${isolation[@]}" "${report_options[@]}" "${tests[@]}" >"$output" 2>&1 || status=1
@@ -1471,7 +1475,7 @@ test_package() {
     elif [[ $status -ne 0 ]]; then
         note_failure_not_rerun
     fi
-    rm -f "$output"
+    # `output` stays until the run ends: `watch_progress` may not have read its last lines yet.
     return "$status"
 }
 
@@ -2083,6 +2087,25 @@ watch_steps() {
     kill -USR1 $$
 }
 
+# How many test files of suite $1 this run executes.
+count_selected_files() {
+    { selected_test_files "$1" || true; } | wc -l
+}
+
+# Keeps $progress_file at the number of selected test files that are done.
+watch_progress() {
+    local python_total=0 other_total=0 folder
+    ! executes python || python_total="$(count_selected_files python)"
+    ! executes frontend || other_total="$(count_selected_files frontend)"
+    ! executes genai-host || other_total=$((other_total + $(count_selected_files genai-host)))
+    if executes packages; then
+        for folder in packages/*/; do
+            other_total=$((other_total + $(count_selected_files "${folder%/}")))
+        done
+    fi
+    exec "$python" factory/test_progress.py "$progress_file" "$TMPDIR" "$logs/python" "$python_total" "$other_total"
+}
+
 # Ends this run as a broken environment: a step that hangs would hold the booked cores for good, and every other run waits
 # for them. The owner of the run (`own_run`) and the core budget end what the steps started. Keeps the logs, and the output
 # so far of the test runners, which a step's log gets at their end.
@@ -2101,10 +2124,14 @@ end_hung_run() {
 # the frontend, which keeps every core busy, has ended. The desktop build comes last: it rewrites next-env.d.ts and
 # .next/types, which the types step reads.
 run_steps() {
-    local step late=() watcher
+    local step late=() watchers=()
     trap end_hung_run USR1
     watch_steps &
-    watcher=$!
+    watchers=($!)
+    if [[ -n $progress_file && $dry_run -eq 0 ]] && ! is_named_run; then
+        watch_progress >/dev/null 2>&1 &
+        watchers+=($!)
+    fi
     [[ -n $run_use || $dry_run -eq 1 ]] || is_named_run || run_use="$(booking_use)"
     for step in "${steps[@]}"; do
         if [[ $run_use == suite && $step =~ ^(python|packages)$ ]] && executes frontend; then
@@ -2124,8 +2151,8 @@ run_steps() {
         start_step desktop
         wait_for_step desktop
     fi
-    kill "$watcher"
-    wait "$watcher" 2>/dev/null || true
+    kill "${watchers[@]}" 2>/dev/null || true
+    wait "${watchers[@]}" 2>/dev/null || true
 }
 
 # Whether every named test got to a result of its own, passed or failed.
@@ -2210,11 +2237,12 @@ booking_use() {
     echo probe
 }
 
-# Every test file of suite $1: python, frontend or a package's folder.
+# Every test file of suite $1: python, frontend, genai-host or a package's folder.
 suite_test_files() {
     case "$1" in
         python) files_on_disk ':(glob)tests/**/test_*.py'; files_on_disk ':(glob)src/lib/*/tests/**/test_*.py' ;;
         frontend) files_on_disk 'src/frontend/*.test.*' ;;
+        genai-host) files_on_disk 'genai-host/*.test.ts' ;;
         packages/*) package_test_files "$1" | grep -v '^packages/agent-factory/src/scenarios/' ;;
     esac
 }
@@ -2234,6 +2262,11 @@ selected_test_files() {
                 return
             elif [[ $frontend_all -eq 0 ]]; then
                 changed_frontend_tests
+                return
+            fi ;;
+        genai-host)
+            if [[ ${#genai_host_files[@]} -gt 0 ]]; then
+                printf '%s\n' "${genai_host_files[@]}"
                 return
             fi ;;
         packages/*)
@@ -2261,7 +2294,7 @@ run_booked_steps() {
     local status=0 use
     use="$(booking_use)"
     is_named_run || run_use="$use"
-    declare -p run_use steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
+    declare -p progress_file run_use steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
         checks_python_types checks_python_imports compares_api_types compares_factory_answers narrowed_steps \
         named_test_arguments test_timeout_seconds python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.

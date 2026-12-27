@@ -71,6 +71,12 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
   return { open, show, close, rootRef, triggerRef, panelRef }
 }
 
+/** Where a panel at its trigger lies, and the height free there. */
+type PanelAnchor = CSSProperties & { "--panel-space": string }
+
+/** Between trigger and panel, and between panel and window edge. */
+const PANEL_GAP = 8
+
 /** Pill trigger toggling an animated panel above or below it, `children` fill the panel.
  *
  * Attributes
@@ -87,7 +93,7 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
  *     Keys pressed on the trigger or inside the panel.
  * portal : "trigger" | "docked" | undefined
  *     Set -> the panel renders in `document.body` (`fixed`, z-85), above the floating views and layers the top bar sits under.
- *     "trigger" -> placed at the trigger.
+ *     "trigger" -> placed at the trigger; `--panel-space` holds the height free there, for a `max-h` of a long panel.
  *     "docked" -> placed by `panelClassName` alone.
  * align : "start" | "end" | "center"
  *     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
@@ -115,7 +121,7 @@ export function PillPopover({
   // Rises from the trigger: up when shown above it, down when shown below it
   const hidden = { opacity: 0, y: placement === "below" ? -4 : 4, scale: 0.98 }
   // A portaled panel takes the trigger's place in the window, measured as it opens and on every resize
-  const [anchor, setAnchor] = useState<CSSProperties | null>(null)
+  const [anchor, setAnchor] = useState<PanelAnchor | null>(null)
   const placeAnchor = useCallback(() => {
     const box = triggerRef.current?.getBoundingClientRect()
     if (!box) return
@@ -123,7 +129,9 @@ export function PillPopover({
     const edge = align === "end" ? { right: window.innerWidth - box.right }
       : align === "center" ? { left: centredPanelLeft(box.left + box.width / 2, panelWidth, window.innerWidth) }
       : { left: box.left }
-    setAnchor(placement === "below" ? { ...edge, top: box.bottom + 8 } : { ...edge, bottom: window.innerHeight - box.top + 8 })
+    const space = (placement === "below" ? window.innerHeight - box.bottom : box.top) - 2 * PANEL_GAP
+    const place = placement === "below" ? { top: box.bottom + PANEL_GAP } : { bottom: window.innerHeight - box.top + PANEL_GAP }
+    setAnchor({ ...edge, ...place, "--panel-space": `${space}px` })
   }, [placement, align, triggerRef, panelRef])
   const atTrigger = portal === "trigger"
   useLayoutEffect(() => { if (atTrigger && open) placeAnchor() }, [atTrigger, open, placeAnchor])

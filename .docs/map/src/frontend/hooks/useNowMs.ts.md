@@ -30,16 +30,17 @@ Facts:
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/schedules/ScheduleWindow.tsx`](../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/threads/WorkspaceProgress.tsx`](../features/threads/WorkspaceProgress.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNowMs`](#interface-useNowMs) | function | ×16 | ×17 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](#interface-useNowMs) | function | ×17 | ×20 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 
 <a id="interface-useNowMs"></a>
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×16 files · ×17 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×17 files · ×20 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number

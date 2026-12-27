@@ -16,7 +16,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
-from lib.factory_client import factory_cli, factory_workspaces
+from lib.factory_client import factory_changes, factory_cli, factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
@@ -1382,11 +1382,11 @@ FIX_TASK = {"id": "task-9", "title": "Repair master"}
         ({"fullRun": None}, None),
         (
             {"fullRun": {"proof": "p1", "state": "running", "failing": None, "fixTask": None}},
-            {"state": "running", "failing": None, "fix_task": None},
+            {"state": "running", "failing": None, "fix_task": None, "proof": "p1"},
         ),
         (
             {"fullRun": {"proof": "p1", "state": "failed", "failing": "bash factory/gates.sh", "fixTask": FIX_TASK}},
-            {"state": "failed", "failing": "bash factory/gates.sh", "fix_task": FIX_TASK},
+            {"state": "failed", "failing": "bash factory/gates.sh", "fix_task": FIX_TASK, "proof": "p1"},
         ),
     ],
     ids=["older release", "no merge gates", "running", "failed"],
@@ -1399,6 +1399,51 @@ def test_the_full_run_of_a_landed_workspace_reaches_the_thread(client, folders, 
     workspace = client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]
 
     assert (workspace["state"], workspace["full_run"]) == ("landed", expected)
+
+
+GATE_PROGRESS = {
+    "gates": ["lint", "tests"],
+    "finished": 1,
+    "startedAt": "2026-11-19T10:00:00Z",
+    "usualMs": [None, 90000],
+    "tookMs": [6000],
+    "tests": {"done": 3, "total": 9, "unit": "test files"},
+    "status": None,
+}
+
+
+@pytest.mark.parametrize(
+    ("run_id", "factory_fields", "is_shown"),
+    [
+        (WORKSPACE_ID, {"state": "landing"}, True),
+        ("p1", {"state": "landed", "fullRun": {"proof": "p1", "state": "running", "failing": None, "fixTask": None}}, True),
+        (WORKSPACE_ID, {"state": "open"}, False),
+        ("another", {"state": "landing"}, False),
+    ],
+    ids=["merge", "full run", "left behind by a run that died", "not written yet"],
+)
+def test_the_progress_of_the_gates_reaches_the_thread_while_they_run(
+    client, folders, factory, tmp_path, monkeypatch, run_id, factory_fields, is_shown
+):
+    monkeypatch.setattr(factory_changes, "factory_home", lambda: tmp_path / "factory")
+    file = tmp_path / "factory/gate-progress" / f"{run_id}.json"
+    file.parent.mkdir(parents=True)
+    file.write_text(json.dumps(GATE_PROGRESS))
+    thread_id = _start(client, folders)
+    factory.view |= factory_fields
+
+    progress = client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["gate_progress"]
+
+    expected = {
+        "gates": ["lint", "tests"],
+        "finished": 1,
+        "started_at": "2026-11-19T10:00:00Z",
+        "usual_ms": [None, 90000],
+        "took_ms": [6000],
+        "tests": {"done": 3, "total": 9, "unit": "test files"},
+        "status": None,
+    }
+    assert progress == (expected if is_shown else None)
 
 
 def test_a_workspace_the_factory_no_longer_knows_counts_as_released(client, folders, factory, pool):

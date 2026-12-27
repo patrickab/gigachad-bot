@@ -21,6 +21,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles, runAfterCreate } from "../base/config.ts";
+import { trackGates, type GateTracker } from "../task/gate-progress.ts";
 import { gateStepPassed, runGates } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
 import { git, removeWorktree, worktreePath } from "../base/git.ts";
@@ -327,6 +328,7 @@ export async function runProof(id: string, stop: AbortSignal): Promise<EndedProo
   const path = proofWorktree(declaration);
   let steps: GateStep[] = [];
   let end: Omit<End, "at" | "steps"> = { state: "passed" };
+  let tracker: GateTracker | null = null;
   const fail = async (step: string, output: string) => {
     await writeFile(failingLogPath(id), output, "utf8");
     end = { state: "failing", step, tail: outputTail(output), log: failingLogPath(id) };
@@ -351,7 +353,8 @@ export async function runProof(id: string, stop: AbortSignal): Promise<EndedProo
     }
     if (hooked) {
       log(id, "gates");
-      const gateRun = await runGates(config.merge_gates, { recordAs: { kind: "proof", wave: null, plan: null, task: null }, root: path, exec: runner.run, cleanup: runner.cleanup, gatesQueue: config.gates, stop: () => stop.aborted });
+      tracker = await trackGates(id, config.merge_gates);
+      const gateRun = await runGates(config.merge_gates, { onProgress: tracker.from(0), recordAs: { kind: "proof", wave: null, plan: null, task: null }, root: path, exec: runner.run, cleanup: runner.cleanup, gatesQueue: config.gates, stop: () => stop.aborted });
       steps = gateRun.steps;
       if (gateRun.failing !== null) await fail(gateRun.failing.argv.join(" "), gateRun.failing.output);
       if (gateRun.verdict === "flaky") end = { state: "flaky" };
@@ -359,6 +362,7 @@ export async function runProof(id: string, stop: AbortSignal): Promise<EndedProo
   } catch (error) {
     await fail("the proof's worktree", errorText(error));
   } finally {
+    await (tracker as GateTracker | null)?.end();
     await removeWorktree(runner.cleanup, declaration.repo, path).catch((error: unknown) => log(id, `the worktree stays: ${errorText(error)}`));
   }
   if (stop.aborted) {

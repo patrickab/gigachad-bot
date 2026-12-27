@@ -14,7 +14,7 @@ import { isRenderedPath, repoStoreName } from "memory-store/repo-map";
 import { merge, MERGE_ATTEMPTS, type Candidate, type CheckSubject, type Landed, type Sharing } from "merge-queue";
 import { commitText, type CommitMessage } from "./commitmsg.ts";
 import type { FactoryConfig } from "../base/config.ts";
-import { runGates, type GateRecord, type GateRun } from "./gates.ts";
+import { runGates, type GateRecord, type GateRun, type GateTree } from "./gates.ts";
 import { recordRunFact, type MergeFact } from "../base/run-facts.ts";
 import { linkedDependencies } from "../base/dependency-checkouts.ts";
 import {
@@ -86,6 +86,8 @@ export interface MergeInput {
   refreshTarget?: () => Promise<void>;
   /** Called with what the merge does next. */
   status?: (text: string) => void;
+  /** Told how far the merge gates are; not while another merge runs them for its batch. */
+  onProgress?: GateTree["onProgress"];
   /** Removed in a commit of their own before the merge gates, those of them the branch added: a wave's acceptance tests. */
   acceptanceTests?: readonly string[];
   /** Ends a gate's wait for cores (a cancel, a stopping runner). */
@@ -242,6 +244,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       gatesQueue: config.gates,
       // Checked clean above: what lies untracked after the gates is their output, which a retry must not see.
       clean: asIs,
+      onProgress: input.onProgress,
       stop: input.stop ?? (() => false),
     });
 

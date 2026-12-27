@@ -204,7 +204,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`UPLOAD_RUNNING`](features/pi/PiTab.tsx.md#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:69` |
 | [`WaveScreen`](features/mobile/factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:65-111` |
 | [`WorkbenchList`](features/mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:61-84` |
-| [`appendComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` |
+| [`appendComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:57-60` |
 | [`canvasName`](features/mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:25-28` |
 | [`chatUnsaved`](features/chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:61` |
 | [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
@@ -212,12 +212,12 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`documentView`](features/editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
 | [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:42-47` |
 | [`factoryItem`](features/factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
-| [`forgetComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` |
-| [`imagesAmong`](features/pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:82-84` |
+| [`forgetComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the stored draft, chips, attachments and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:49-54` |
+| [`imagesAmong`](features/pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:82-84` |
 | [`isServerAddressMissing`](features/settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | Whether this is the app before its first server address: nothing may call the backend yet. | `src/frontend/features/settings/ServerAddress.tsx:55-57` |
 | [`liveReferencePaths`](features/conversation/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/conversation/attachments.ts:17-19` |
-| [`moveComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×1 | ×1 | Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` |
-| [`newChatDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` |
+| [`moveComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×1 | ×2 | Move the unsent text, chips, attachments and comments of `from` behind those of `to`, e.g. when a new chat gets its… | `src/frontend/features/conversation/composer/useComposerDraft.ts:63-71` |
+| [`newChatDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:39-41` |
 | [`nextTab`](features/navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×2 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
 | [`normalizeMessageAttachments`](features/chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:39-42` |
 | [`parseFactoryPath`](features/factory/items.ts.md#interface-parseFactoryPath) | function | ×1 | ×1 | Repo path and task a factory item's path names. | `src/frontend/features/factory/items.ts:12-15` |
@@ -226,7 +226,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`projectOfMovedFile`](features/navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note. A file on disk names none and stays in `currentSlug`. | `src/frontend/features/navigation/tabs.ts:43-46` |
 | [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:71-107` |
 | [`storeOldScratch`](features/editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Store the old scratch canvas as `Scratch &lt;date>` under the general canvases. | `src/frontend/features/editor/canvas/oldScratch.ts:20-29` |
-| [`tabDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` |
+| [`tabDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:44-46` |
 | [`tabShowingItem`](features/navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab already showing file, plugin or Pi thread `item`, the active one first: opening it again switches there instead… | `src/frontend/features/navigation/tabs.ts:96-103` |
 | [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
 | [`useCanvasDocument`](features/mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` |
@@ -1108,7 +1108,7 @@ export function WorkbenchList()
 
 Every active project's workbench documents and the LaTeX in its folder, grouped by project.
 
-**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` · function · ×1 files · ×1 uses
+**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:57-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function appendComposerDraft(draftKey: string, text: string): void
@@ -1174,15 +1174,15 @@ export function factoryItem(repo: string, taskId?: string): WorkspaceItem
 
 Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given.
 
-**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` · function · ×1 files · ×1 uses
+**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:49-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function forgetComposerDraft(draftKey: string): void
 ```
 
-Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed.
+Drop the stored draft, chips, attachments and comments of `draftKey`, e.g. a new chat's once its tab is closed.
 
-**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:82-84` · function · ×1 files · ×2 uses
+**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:82-84` · function · ×1 files · ×3 uses
 
 ```tsx
 export function imagesAmong(attachments: Attachment[]): Attachment[]
@@ -1204,15 +1204,15 @@ export function liveReferencePaths(attachments: Attachment[]): string[]
 
 Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its last known text.
 
-**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` · function · ×1 files · ×1 uses
+**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:63-71` · function · ×1 files · ×2 uses
 
 ```ts
-export function moveComposerDraft(from: string, to: string): void
+export function moveComposerDraft(from: string, to: string, fitting?: (attachments: Attachment[]) => Attachment[]): void
 ```
 
-Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file.
+Move the unsent text, chips, attachments and comments of `from` behind those of `to`, e.g. when a new chat gets its file. Attachments `fitting` leaves out are dropped: not every composer can send what another took.
 
-**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` · function · ×1 files · ×2 uses
+**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:39-41` · function · ×1 files · ×2 uses
 
 ```ts
 export function newChatDraftKey(tabId: string): string
@@ -1286,7 +1286,7 @@ Store the old scratch canvas as `Scratch <date>` under the general canvases.
   under the same name, keeps it for the next start
 - A text that is no canvas stays untouched
 
-**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` · function · ×1 files · ×1 uses
+**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:44-46` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string

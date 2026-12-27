@@ -73,21 +73,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_home`](#interface-factory_home) | function | ×4 | ×5 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:150-152` |
-| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:307-428` |
+| [`factory_home`](#interface-factory_home) | function | ×4 | ×6 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:151-153` |
+| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:308-429` |
 | [`Topics`](#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
-| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:64` |
-| [`IDLE_ANSWER_MS`](#interface-IDLE_ANSWER_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:66` |
-| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:62` |
-| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:60` |
-| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_client/factory_changes.py:124-147` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:58` |
-| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_client/factory_changes.py:274-276` |
-| [`scan_below`](#interface-scan_below) | function | ×0 | ×0 | The folders to watch at and below the real paths *starts*, and the memory store's own, which are few. | `src/lib/factory_client/factory_changes.py:264-271` |
+| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:65` |
+| [`IDLE_ANSWER_MS`](#interface-IDLE_ANSWER_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:67` |
+| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:63` |
+| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:61` |
+| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_client/factory_changes.py:125-148` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:59` |
+| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_client/factory_changes.py:275-277` |
+| [`scan_below`](#interface-scan_below) | function | ×0 | ×0 | The folders to watch at and below the real paths *starts*, and the memory store's own, which are few. | `src/lib/factory_client/factory_changes.py:265-272` |
 
 <a id="interface-factory_home"></a>
 
-**`factory_home`** · `src/lib/factory_client/factory_changes.py:150-152` · function · ×4 files · ×5 uses
+**`factory_home`** · `src/lib/factory_client/factory_changes.py:151-153` · function · ×4 files · ×6 uses
 
 ```python
 def factory_home() -> Path
@@ -97,7 +97,7 @@ The factory's state folder in Pi's agent folder, resolved on every call.
 
 <a id="interface-FactoryChanges"></a>
 
-**`FactoryChanges`** · `src/lib/factory_client/factory_changes.py:307-428` · class · ×1 files · ×3 uses
+**`FactoryChanges`** · `src/lib/factory_client/factory_changes.py:308-429` · class · ×1 files · ×3 uses
 
 ```python
 class FactoryChanges
@@ -111,7 +111,7 @@ The shared watch of the factory's state: `listen` registers a callback run once 
 
 <a id="interface-BATCH_MS"></a>
 
-**`BATCH_MS`** · `src/lib/factory_client/factory_changes.py:64` · constant · ×0 files · ×0 uses
+**`BATCH_MS`** · `src/lib/factory_client/factory_changes.py:65` · constant · ×0 files · ×0 uses
 
 ```python
 BATCH_MS
@@ -119,7 +119,7 @@ BATCH_MS
 
 <a id="interface-IDLE_ANSWER_MS"></a>
 
-**`IDLE_ANSWER_MS`** · `src/lib/factory_client/factory_changes.py:66` · constant · ×0 files · ×0 uses
+**`IDLE_ANSWER_MS`** · `src/lib/factory_client/factory_changes.py:67` · constant · ×0 files · ×0 uses
 
 ```python
 IDLE_ANSWER_MS
@@ -127,7 +127,7 @@ IDLE_ANSWER_MS
 
 <a id="interface-RETRY_SECONDS"></a>
 
-**`RETRY_SECONDS`** · `src/lib/factory_client/factory_changes.py:62` · constant · ×0 files · ×0 uses
+**`RETRY_SECONDS`** · `src/lib/factory_client/factory_changes.py:63` · constant · ×0 files · ×0 uses
 
 ```python
 RETRY_SECONDS
@@ -135,7 +135,7 @@ RETRY_SECONDS
 
 <a id="interface-WINDOW_SECONDS"></a>
 
-**`WINDOW_SECONDS`** · `src/lib/factory_client/factory_changes.py:60` · constant · ×0 files · ×0 uses
+**`WINDOW_SECONDS`** · `src/lib/factory_client/factory_changes.py:61` · constant · ×0 files · ×0 uses
 
 ```python
 WINDOW_SECONDS
@@ -143,7 +143,7 @@ WINDOW_SECONDS
 
 <a id="interface-WatchSet"></a>
 
-**`WatchSet`** · `src/lib/factory_client/factory_changes.py:124-147` · class · ×0 files · ×0 uses
+**`WatchSet`** · `src/lib/factory_client/factory_changes.py:125-148` · class · ×0 files · ×0 uses
 
 ```python
 class WatchSet
@@ -156,7 +156,7 @@ Real paths of the folders to watch.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_client/factory_changes.py:58` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_client/factory_changes.py:59` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -164,7 +164,7 @@ log
 
 <a id="interface-scan"></a>
 
-**`scan`** · `src/lib/factory_client/factory_changes.py:274-276` · function · ×0 files · ×0 uses
+**`scan`** · `src/lib/factory_client/factory_changes.py:275-277` · function · ×0 files · ×0 uses
 
 ```python
 def scan(factory_root: Path, store_root: Path) -> WatchSet
@@ -174,7 +174,7 @@ The folders to watch now, as real paths; a missing root contributes none.
 
 <a id="interface-scan_below"></a>
 
-**`scan_below`** · `src/lib/factory_client/factory_changes.py:264-271` · function · ×0 files · ×0 uses
+**`scan_below`** · `src/lib/factory_client/factory_changes.py:265-272` · function · ×0 files · ×0 uses
 
 ```python
 def scan_below(starts: Iterable[str], factory_root: Path, store_root: Path) -> WatchSet

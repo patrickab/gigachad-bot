@@ -3,13 +3,15 @@
 // The draft is driven through `composerDriver`, since the composer's editor is CodeMirror, not a textarea.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { createRef } from "react"
 import { File as FileIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { uploadFile } from "@/lib/client"
 import { composerEditor, draftCaret, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
-import { ChatInput, type ChatContext } from "../ChatInput"
+import { ChatInput, type ChatContext, type ChatInputHandle } from "../ChatInput"
 import type { CompleteDraft, ComposerCompletion } from "../CompletionMenu"
 import { stageChip } from "../composerChips"
+import { moveComposerDraft } from "../useComposerDraft"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -222,6 +224,45 @@ describe("ChatInput draft", () => {
 
     render(<ChatInput chatId="c4" draftKey="chat:a" onSend={onSend} />)
     expect(draftText(composerEditor())).toBe("")
+  })
+
+  it("keeps attached images of its conversation across a reload, and drops them once sent", async () => {
+    const onSend = vi.fn()
+    const image = new File(["png"], "shot.png", { type: "image/png" })
+    const attached = expect.objectContaining({ name: "shot.png", url: "/uploads/shot.png" })
+    const ref = createRef<ChatInputHandle>()
+    const first = render(<ChatInput ref={ref} chatId="c1" draftKey="files:a" onSend={onSend} />)
+    await act(async () => { ref.current?.addFiles([image]) })
+    first.unmount()
+
+    const other = render(<ChatInput ref={ref} chatId="c2" draftKey="files:b" onSend={onSend} />)
+    expect(ref.current?.attachments()).toEqual([])
+    other.unmount()
+
+    const second = render(<ChatInput ref={ref} chatId="c1" draftKey="files:a" onSend={onSend} />)
+    expect(ref.current?.attachments()).toEqual([attached])
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }))
+    expect(onSend).toHaveBeenCalledWith("", [attached])
+    second.unmount()
+
+    render(<ChatInput ref={ref} chatId="c1" draftKey="files:a" onSend={onSend} />)
+    expect(ref.current?.attachments()).toEqual([])
+  })
+
+  it("moves attached files along when the conversation gets another key", async () => {
+    const ref = createRef<ChatInputHandle>()
+    const composer = (draftKey: string) => <ChatInput ref={ref} chatId="c1" draftKey={draftKey} onSend={() => {}} />
+    const { rerender } = render(composer("files:new"))
+    await act(async () => { ref.current?.addFiles([new File(["png"], "shot.png", { type: "image/png" })]) })
+    act(() => moveComposerDraft("files:new", "files:saved"))
+    expect(ref.current?.attachments()).toEqual([])
+    rerender(composer("files:saved"))
+    expect(ref.current?.attachments()).toHaveLength(1)
+
+    act(() => moveComposerDraft("files:saved", "files:chat", () => []))
+    expect(ref.current?.attachments()).toEqual([])
+    rerender(composer("files:chat"))
+    expect(ref.current?.attachments()).toEqual([])
   })
 })
 

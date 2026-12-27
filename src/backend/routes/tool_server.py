@@ -87,6 +87,7 @@ from lib.threads.thread_workspaces import (
     WorkspaceEnded,
 )
 from lib.threads.workspace_follow_up_store import FollowUpPending
+from lib.threads.workspace_reviews import FindingOutcome, NoReviewToAnswer, ReviewFix
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 UNAUTHORIZED = "genai-host's bearer token is required"
@@ -251,6 +252,14 @@ class WorkspaceReviewBody(WorkspaceMergeBody):
     new_worktree: bool = False
 
 
+class FixedFinding(ContractModel):
+    """The outcome of the finding of this number, and how it was fixed or why it was rejected in a few words."""
+
+    finding: int
+    is_fixed: bool
+    note: str = Field(min_length=1)
+
+
 class StartedReview(ContractModel):
     """The review's number since the user last had a say, and how many the agent may start."""
 
@@ -267,6 +276,21 @@ async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> St
         )
         await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog)
     return StartedReview(number=number, limit=thread_workspaces.MAX_REVIEWS)
+
+
+class FixReportBody(ContractModel):
+    """What the agent made of its latest review's findings."""
+
+    summary: str = Field(min_length=1)
+    fixes: list[FixedFinding] = Field(min_length=1)
+
+
+@router.post("/threads/{thread_id}/workspace/fixes", status_code=204)
+async def post_workspace_fixes(thread_id: str, body: FixReportBody) -> None:
+    """Store which findings the agent fixed or rejected, for the user's view of the review."""
+    outcomes = [FindingOutcome(finding=fix.finding, is_fixed=fix.is_fixed, note=fix.note) for fix in body.fixes]
+    with http_errors(*WORKSPACE_REFUSALS, (NoReviewToAnswer, 409, None)):
+        await thread_workspaces.report_fixes(get_postgres_pool(), thread_id, ReviewFix(summary=body.summary, outcomes=outcomes))
 
 
 @router.post("/threads/{thread_id}/workspace/merge", status_code=204)

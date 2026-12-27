@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { type CompletionBridge, type CompletionChunk, CompletionError, type UsageBody } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
+import { handleCheapAnswer } from "../src/gateway/cheapModel.ts";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
 
 let faux: FauxProviderHandle;
@@ -219,4 +220,14 @@ describe("GET /usage", () => {
       expect(await failed.json()).toEqual({ error: { message: "no login", status } });
     }
   });
+});
+
+test("the cheap answer route refuses a request without text and leaves other paths alone", async () => {
+  const ask = (path: string, init?: RequestInit) => {
+    const url = new URL(path, "http://host");
+    return handleCheapAnswer(new Request(url, init), url);
+  };
+  expect(await ask("/v1/models")).toBeUndefined();
+  expect((await ask("/cheap/answers"))?.status).toBe(405);
+  expect((await ask("/cheap/answers", { method: "POST", body: JSON.stringify({ request: " " }) }))?.status).toBe(400);
 });

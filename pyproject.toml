@@ -303,6 +303,7 @@ interface = [
   "lib.threads.thread_imports", "lib.threads.thread_owners", "lib.threads.thread_secrets", "lib.threads.thread_sends",
   "lib.threads.thread_shell", "lib.threads.thread_tool_status", "lib.threads.thread_ui_parts", "lib.threads.thread_workspaces",
   "lib.threads.user_threads", "lib.threads.workspace_follow_up_store", "lib.threads.workspace_follow_ups",
+  "lib.threads.workspace_reviews",
   "lib.threads.workbench_chats",
 ]
 internal = ["lib.threads.factory_agents_migration", "lib.threads.workbench_prompts"]

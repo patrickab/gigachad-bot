@@ -66,6 +66,8 @@ export interface CommandOptions {
   maxStdoutChars?: number;
   /** What to spawn in place of the command, which it must exec (`machine-usage.ts`); called once, right before the spawn. */
   spawnAs?: (argv: string[]) => string[];
+  /** Called with each piece of stdout and stderr as it arrives. */
+  onOutput?: (chunk: string) => void;
 }
 
 export interface CommandResult {
@@ -166,12 +168,14 @@ function spawnCommand(argv: string[], options: CommandOptions, kills?: Set<() =>
     };
     kills?.add(kill);
     child.stdout.on("data", (chunk: string) => {
+      options.onOutput?.(chunk);
       const room = keep - stdout.length;
       if (room > 0) stdout += chunk.slice(0, room);
       if (chunk.length > room) stdoutTruncated = true;
       output = (output + chunk).slice(-OUTPUT_KEEP_CHARS);
     });
     child.stderr.on("data", (chunk: string) => {
+      options.onOutput?.(chunk);
       output = (output + chunk).slice(-OUTPUT_KEEP_CHARS);
     });
     child.on("error", (error) => {

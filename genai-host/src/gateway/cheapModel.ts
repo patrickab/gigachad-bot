@@ -3,7 +3,8 @@
  *
  * - Consumes: `settings.models.cheap` of this checkout's `factory.yaml`, else `models.cheap` of the agent factory's
  *   `defaults.yaml`, both read at every call; the completion bridge
- * - Provides: `askCheapModel`; `cheapModel`, the model it asks
+ * - Provides: `askCheapModel`; `cheapModel`, the model it asks; `handleCheapAnswer`, the backend's route to it:
+ *   `POST /cheap/answers {request}` -> `{text}`, behind the full token by `server.ts`
  *
  * Invariants:
  * - A pinned preview model (`previewModel.ts`) wins over both files
@@ -33,6 +34,15 @@ export async function askCheapModel(request: string): Promise<string> {
   const text = result.type === "completion" ? result.completion.choices[0]?.message.content : undefined;
   if (!text) throw new Error(`${model} gave no answer`);
   return text;
+}
+
+/** The answer to a `/cheap/answers` request, `undefined` for any other path. */
+export async function handleCheapAnswer(request: Request, url: URL): Promise<Response | undefined> {
+  if (url.pathname !== "/cheap/answers") return undefined;
+  if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+  const question = asRecord(await request.json().catch(() => undefined)).request;
+  if (typeof question !== "string" || question.trim() === "") return Response.json({ error: "request is missing" }, { status: 400 });
+  return Response.json({ text: await askCheapModel(question) });
 }
 
 const yamlAt = async (path: string): Promise<Record<string, unknown>> => asRecord(Bun.YAML.parse((await readIfPresent(path)) ?? ""));

@@ -17,10 +17,18 @@ import pytest
 from xdist.scheduler import LoadFileScheduling
 
 import conftest
+from factory.test_progress import finished_files, pytest_share
 from tests.shell import REPOSITORY, environment_with, fake_command
 from tests.support.processes import still_running
 
-SCRIPT_FILES = ["factory/gates.sh", "factory/suite_times.py", "deploy/lib.sh", "deploy/addresses.json", "compose.yaml"]
+SCRIPT_FILES = [
+    "factory/gates.sh",
+    "factory/suite_times.py",
+    "factory/test_progress.py",
+    "deploy/lib.sh",
+    "deploy/addresses.json",
+    "compose.yaml",
+]
 CLEAN_UP_SECONDS = 30
 TRAILER_MARK = "gate-reruns: "
 UNUSED_PLUGINS_OFF = "-p no:langsmith_plugin -p no:anyio -p no:asyncio"
@@ -506,3 +514,32 @@ def test_the_spread_of_the_python_tests_still_takes_effect() -> None:
     overridden = [name for name, value in vars(conftest.SpreadingFileScheduling).items() if callable(value)]
     assert sorted(overridden) == ["_assign_work_unit", "_split_scope"]
     assert [name for name in overridden if not hasattr(LoadFileScheduling, name)] == []
+
+
+def test_the_factory_reads_how_many_test_files_are_done_while_they_run(repository, home, tmp_path) -> None:
+    """The second file waits until the progress names the first, so the run ends only when it is reported in time."""
+    progress = tmp_path / "progress"
+    wait_for_the_first = f"""
+import {{ test }} from "bun:test";
+import {{ existsSync, readFileSync }} from "node:fs";
+test("waits", async () => {{
+  while (!existsSync("{progress}") || !readFileSync("{progress}", "utf8").startsWith("1/2 ")) await Bun.sleep(50);
+}}, 20_000);
+"""
+    (repository / "genai-host/a.test.ts").write_text('import { test } from "bun:test";\ntest("passes", () => {});\n')
+    (repository / "genai-host/b.test.ts").write_text(wait_for_the_first)
+
+    exit_code, output = gates_run(repository, home, "genai-host", FACTORY_PROGRESS=str(progress), FACTORY_TEST_JOBS="2")
+
+    assert exit_code == 0, "\n".join(output)
+    assert progress.read_text().endswith("/2 test files\n")
+
+
+def test_the_progress_counts_the_finished_files_of_each_runner() -> None:
+    vitest = " \x1b[32m✓\x1b[39m lib/a.test.ts (3 tests) 5ms\n \u276f lib/b.test.tsx (1 test | 1 failed) 9ms\n   \u00d7 fails 3ms\n"
+    bun = "src/a.test.ts:\n(pass) names b.test.ts: here\n"
+
+    assert finished_files(vitest) == {"lib/a.test.ts", "lib/b.test.tsx"}
+    assert finished_files(bun) == {"src/a.test.ts"}
+    assert pytest_share("..... [ 42%]\n.. [100%]\n-- rerunning\n. [ 50%]") == 1
+    assert pytest_share("") == 0

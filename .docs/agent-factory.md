@@ -330,7 +330,7 @@ Deeper behavior from here on.
       already after 5 minutes while fewer than 20 preview ports are free
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_client/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
-    (without `releases`, `cache` and `run-facts`, following symlinks only into the factory folder and the memory store) and the memory
+    (without `releases`, `cache`, `run-facts` and `gate-progress`, following symlinks only into the factory folder and the memory store) and the memory
     stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, and once per started watch for what changed
     before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice.
     - A notice names what changed in `topics` (`session:<id>`, `task:<id>`, `wave:<first 8 characters>`, `workspace`,
@@ -711,7 +711,7 @@ thread-workspaces).
     own that only resolves it (`tell_conflicts`); told again only for
     a further file or when it comes back after being resolved
 - **Review and merge on request** (`src/lib/threads/workspace_follow_ups.py`): the user says so in the chat, and the agent calls its
-  tools `review_fix_merge` and `merge_now` (`genai-host/src/tools/workspace.ts`), or clicks the popover's buttons. The backend
+  tools `review_fix_merge` and `merge_now` (`genai-host/src/tools/workspace.ts`). The phone also has a button for each. The backend
   carries on with no browser open and after a restart
   - Only role `coding` has the tools: factory agents and threads without a workspace do not
   - **Review, fix & merge**: the agent hands over a brief of what the user wanted; the button only asks it to. The findings
@@ -719,6 +719,7 @@ thread-workspaces).
     - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
       stops and the user decides; the backend refuses a fourth until the user wrote or clicked again. A message before that leaves the count alone
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
+    - Before it goes on it reports each finding as fixed or rejected (`report_fixes`), which the popover links to the finding
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent

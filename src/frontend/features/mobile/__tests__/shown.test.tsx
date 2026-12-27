@@ -109,7 +109,7 @@ it("keeps the view over a reload and closes it without leaving the thread", () =
 })
 
 it("starts the app preview when it is opened, not before", async () => {
-  const workspace = { id: "w", title: "Work", repo: "/git/repo", branch: "work", target: "master", path: "/w", state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null }
+  const workspace = { id: "w", title: "Work", repo: "/git/repo", branch: "work", target: "master", path: "/w", state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null }
   const answer = (state: string) => ({ workspace, preview: { state, url: "http://preview.test/app", agent_url: null, error: null, app: false } }) as unknown as ThreadWorkspaceState
   api.readThreadWorkspace.mockResolvedValue(answer("stopped"))
   api.selectThreadPreview.mockResolvedValue(answer("ready"))

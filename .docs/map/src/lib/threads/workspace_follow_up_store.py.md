@@ -19,7 +19,7 @@ What the backend still has to do for a thread's workspace, as stored, and the lo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FollowUpPending`](#interface-FollowUpPending) | class | ×3 | ×5 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
+| [`FollowUpPending`](#interface-FollowUpPending) | class | ×3 | ×6 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
 | [`WorktreeRequest`](#interface-WorktreeRequest) | class | ×3 | ×9 | The change a reading agent asked a worktree for; `attempt` counts the failed tries to wake it there. | `src/lib/threads/workspace_follow_up_store.py:104-109` |
 | [`PendingFollowUp`](#interface-PendingFollowUp) | class | ×2 | ×22 | A follow-up as stored: how far it got and the engine turn of the asking thread it waits for. | `src/lib/threads/workspace_follow_up_store.py:70-101` |
 | [`RestingWorkspace`](#interface-RestingWorkspace) | class | ×2 | ×6 | An open workspace without a follow-up; `thread_ids` are all threads working in its folder, `opener` among them. | `src/lib/threads/workspace_follow_up_store.py:113-120` |
@@ -59,7 +59,7 @@ What the backend still has to do for a thread's workspace, as stored, and the lo
 
 <a id="interface-FollowUpPending"></a>
 
-**`FollowUpPending`** · `src/lib/threads/workspace_follow_up_store.py:63-67` · class · ×3 files · ×5 uses
+**`FollowUpPending`** · `src/lib/threads/workspace_follow_up_store.py:63-67` · class · ×3 files · ×6 uses
 
 ```python
 class FollowUpPending(Exception)

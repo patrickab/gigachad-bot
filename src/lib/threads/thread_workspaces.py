@@ -17,7 +17,8 @@
   stores it and has the locks, `lib.threads.workspace_follow_ups` decides and runs the steps
   - `start_review` stores one to hand the review's result to the agent. Once a review approved, the merge follows by
     itself (`merge_after_review`), with the gates
-  - `merge_now` (the agent's tool) and `land` (a click) merge without review and gates
+  - `merge_now` (the agent's tool) and `land` (a click) merge without review, and without gates unless a failed merge is tried again
+    (`skips_gates=False`)
   - No landing starts while any session bound to the worktree works (contract central-worktree-rule: opener, forks and side
     questions; a session waiting for an answer works too), for it deletes their folder. It stays pending in `waiting` instead.
     A reading session does not work there
@@ -83,7 +84,7 @@ from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from config import state_dir
 from lib.factory_client import factory_workspaces
@@ -94,6 +95,7 @@ from lib.factory_client.factory_workspaces import (
     SYNCABLE_STATES,
     WORKING_STATES,
     FactoryBusy,
+    GateProgress,
     NoWorktreeHere,
     RecordedConflict,
     UnknownToFactory,
@@ -106,10 +108,11 @@ from lib.foundation.git import GitError, git_text, remembered_main_checkout
 from lib.foundation.git_worktree import branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
-from lib.threads import engine, thread_owners, workspace_follow_up_store
+from lib.threads import engine, thread_owners, workspace_follow_up_store, workspace_reviews
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_ui_parts import ThreadUiParts, UiPart
 from lib.threads.workspace_follow_up_store import FollowUpPending, PendingFollowUp, WorktreeRequest
+from lib.threads.workspace_reviews import ReviewRound
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -119,6 +122,7 @@ if TYPE_CHECKING:
     from lib.previews.workspace_preview import WorkspacePreview
     from lib.threads.thread_configs import Deviations
     from lib.threads.workspace_follow_up_store import RestingWorkspace
+    from lib.threads.workspace_reviews import ReviewFix
 
 log = logging.getLogger(__name__)
 
@@ -246,12 +250,16 @@ class ThreadWorkspace(WorkspaceBase):
 
     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
+    - `gate_progress`: how far the gates of its landing or full run are. Filled by `as_shown` for the UI only
+    - `review_rounds`: every review with its fix, the oldest first. Filled by `as_shown` for the UI only
     """
 
     conflict: WorkspaceConflict | None
     follow_up: FollowUp | None
     has_uncommitted_changes: bool = False
     has_unmerged_work: bool = False
+    gate_progress: GateProgress | None = None
+    review_rounds: list[ReviewRound] = Field(default=[])
 
     @property
     def is_ended(self) -> bool:
@@ -799,10 +807,18 @@ async def start_review(
         raise ReviewLimitReached
     follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge, new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
-        await factory_workspaces.start_review(binding.workspace_id, brief)
+        workspace = await factory_workspaces.start_review(binding.workspace_id, brief)
+        if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
+            await asyncio.to_thread(workspace_reviews.record_start, pool, binding.workspace_id, thread_id)
         await asyncio.to_thread(workspace_follow_up_store.store_review_rounds, pool, thread_id, number)
         await workspace_follow_up_store.move_follow_up(pool, thread_id, "starting", "reviewing")
     return number
+
+
+async def report_fixes(pool: ConnectionPool, thread_id: str, fix: ReviewFix) -> None:
+    """Store what the agent made of its latest review's findings; `NoReviewToAnswer` when they are not the ones it names."""
+    binding = await _require_binding(pool, thread_id)
+    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, fix)
 
 
 async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:
@@ -836,14 +852,15 @@ async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, re
     return await asyncio.to_thread(workspace_follow_up_store.replace_told_review, pool, thread_id, merge)
 
 
-async def merge_now(pool: ConnectionPool, thread_id: str) -> None:
-    """Land without review and gates once the agent's running turn completed and every bound session is idle.
+async def merge_now(pool: ConnectionPool, thread_id: str, *, skips_gates: bool = True) -> None:
+    """Land without review once the agent's running turn completed and every bound session is idle; with its gates to try a
+    failed merge again.
 
     `FollowUpPending` while something is pending.
     """
     await _require_landable(pool, thread_id)
     turn = await engine.latest_turn(thread_id)
-    follow_up = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn, skips_gates=True)
+    follow_up = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn, skips_gates=skips_gates)
     await asyncio.to_thread(workspace_follow_up_store.insert_follow_up, pool, thread_id, follow_up)
 
 
@@ -882,8 +899,9 @@ async def lift_hold(pool: ConnectionPool, thread_id: str) -> None:
     await tell(pool, thread_id, "The merge is no longer on hold: it follows once the review approved.")
 
 
-async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
-    """Land the thread's workspace without review and gates for a click and have the landing watched.
+async def land(pool: ConnectionPool, thread_id: str, *, skips_gates: bool = True) -> ThreadWorkspace | None:
+    """Land the thread's workspace without review for a click and have the landing watched; with its gates to try a failed one
+    again.
 
     The answer is the workspace in state `landing`, or with the merge pending while a bound session works or the engine does
     not say. `FollowUpPending` while a review or merge is under way.
@@ -891,10 +909,10 @@ async def land(pool: ConnectionPool, thread_id: str) -> ThreadWorkspace | None:
     binding = await _require_binding(pool, thread_id)
     await _refuse_while_following_up(pool, binding)
     if _works_in_folder(await engine.get_thread(thread_id)):
-        await merge_now(pool, thread_id)
+        await merge_now(pool, thread_id, skips_gates=skips_gates)
         return await running_workspace_of(pool, thread_id)
     await _require_landable(pool, thread_id)
-    follow_up = PendingFollowUp(kind="fix", attempt=None, step="waiting", skips_gates=True)
+    follow_up = PendingFollowUp(kind="fix", attempt=None, step="waiting", skips_gates=skips_gates)
     async with _starting_follow_up(pool, thread_id, follow_up):
         landing = await try_landing(pool, thread_id, follow_up)
     return landing or await running_workspace_of(pool, thread_id)
@@ -973,7 +991,11 @@ def _works_in_folder(thread: engine.ThreadSummary) -> bool:
 
 
 async def as_shown(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
-    """*workspace* for the UI, with what only its folder and the engine know: uncommitted and unmerged work, the sessions at work."""
+    """*workspace* for the UI, with what is known elsewhere: uncommitted and unmerged work, the sessions at work, the
+    progress of its gates and its reviews."""
+    progress = await asyncio.to_thread(factory_workspaces.gate_progress, workspace)
+    rounds = await workspace_reviews.shown_rounds(pool, workspace.id, workspace.review)
+    workspace = workspace.model_copy(update={"gate_progress": progress, "review_rounds": rounds})
     if workspace.is_ended:
         return workspace.model_copy(update={"has_unmerged_work": await asyncio.to_thread(_has_unmerged_work, workspace)})
     has_changes = await asyncio.to_thread(_has_uncommitted_changes, workspace)

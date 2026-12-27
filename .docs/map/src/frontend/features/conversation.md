@@ -96,15 +96,15 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:114-133` |
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:53-108` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, else null (its text is not rendered the way the store counted it). | `src/frontend/features/conversation/useTextHighlights.ts:56-61` |
-| [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` |
+| [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft, chips, attachments and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:49-54` |
 | [`isImageAttachment`](conversation/attachments.ts.md#interface-isImageAttachment) | function | ×2 | ×5 |  | `src/frontend/features/conversation/attachments.ts:6-8` |
 | [`liveReferencePaths`](conversation/attachments.ts.md#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/conversation/attachments.ts:17-19` |
-| [`moveComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×2 | Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` |
+| [`moveComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×3 | Move the unsent text, chips, attachments and comments of `from` behind those of `to`, e.g. when a new chat gets its… | `src/frontend/features/conversation/composer/useComposerDraft.ts:63-71` |
 | [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:10-14` |
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier… | `src/frontend/features/conversation/useTextHighlights.ts:104-109` |
 | [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:128-132` |
-| [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` |
-| [`useComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:81-93` |
+| [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:44-46` |
+| [`useComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:85-97` |
 | [`useConversationRecording`](conversation/useConversationRecording.ts.md#interface-useConversationRecording) | function | ×2 | ×2 | Report the conversation while the enclosing tab is in front, and the steps of the send `watch` waits for. | `src/frontend/features/conversation/useConversationRecording.ts:72-89` |
 | [`useSendWatch`](conversation/useConversationRecording.ts.md#interface-useSendWatch) | function | ×2 | ×2 |  | `src/frontend/features/conversation/useConversationRecording.ts:67-69` |
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
@@ -124,10 +124,10 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×1 | ×1 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
 | [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:16` |
-| [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` |
+| [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:57-60` |
 | [`attachmentText`](conversation/attachments.ts.md#interface-attachmentText) | function | ×1 | ×1 | The text of `attachment` that an edit changes: `parsedMd` wins over `content`. | `src/frontend/features/conversation/attachments.ts:48-50` |
-| [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:70-73` |
-| [`newChatDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` |
+| [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:74-77` |
+| [`newChatDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:39-41` |
 | [`readReferences`](conversation/attachments.ts.md#interface-readReferences) | function | ×1 | ×2 | Read each distinct path in `paths` once. | `src/frontend/features/conversation/attachments.ts:22-27` |
 | [`runResultText`](conversation/tools/ToolRowFrame.tsx.md#interface-runResultText) | function | ×1 | ×3 | The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
 | [`saveAttachmentEdit`](conversation/attachments.ts.md#interface-saveAttachmentEdit) | function | ×1 | ×1 | `attachment` with `text` as its edited text, saved to its source first when it is a reference, then holding what was… | `src/frontend/features/conversation/attachments.ts:68-72` |
@@ -379,13 +379,13 @@ export function currentRange(container: Element, highlight: TextHighlight): Rang
 
 The shown hit's range, else null (its text is not rendered the way the store counted it).
 
-**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` · function · ×2 files · ×2 uses
+**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:49-54` · function · ×2 files · ×2 uses
 
 ```ts
 export function forgetComposerDraft(draftKey: string): void
 ```
 
-Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed.
+Drop the stored draft, chips, attachments and comments of `draftKey`, e.g. a new chat's once its tab is closed.
 
 **`isImageAttachment`** · `src/frontend/features/conversation/attachments.ts:6-8` · function · ×2 files · ×5 uses
 
@@ -401,13 +401,13 @@ export function liveReferencePaths(attachments: Attachment[]): string[]
 
 Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its last known text.
 
-**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` · function · ×2 files · ×2 uses
+**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:63-71` · function · ×2 files · ×3 uses
 
 ```ts
-export function moveComposerDraft(from: string, to: string): void
+export function moveComposerDraft(from: string, to: string, fitting?: (attachments: Attachment[]) => Attachment[]): void
 ```
 
-Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file.
+Move the unsent text, chips, attachments and comments of `from` behind those of `to`, e.g. when a new chat gets its file. Attachments `fitting` leaves out are dropped: not every composer can send what another took.
 
 **`readAnswerPassage`** · `src/frontend/features/conversation/answerPassage.ts:10-14` · function · ×2 files · ×2 uses
 
@@ -433,7 +433,7 @@ export function scrollToTurn(root: HTMLElement, key: string): boolean
 
 Scrolls the turn `key` to the top of the view, true when it is mounted.
 
-**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` · function · ×2 files · ×3 uses
+**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:44-46` · function · ×2 files · ×3 uses
 
 ```ts
 export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string
@@ -441,7 +441,7 @@ export function tabDraftKey(tabId: string, projectSlug: string | null, historyFi
 
 The draft key of the chat a tab shows: by its history file once it has one.
 
-**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:81-93` · function · ×2 files · ×2 uses
+**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:85-97` · function · ×2 files · ×2 uses
 
 ```ts
 export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
@@ -612,7 +612,7 @@ export const TurnEditsPaused
 True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not
 props: a settled turn's props stay as they were when a send starts or ends, only its actions change.
 
-**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` · function · ×1 files · ×1 uses
+**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:57-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function appendComposerDraft(draftKey: string, text: string): void
@@ -628,7 +628,7 @@ export function attachmentText(attachment: Attachment): string | undefined
 
 The text of `attachment` that an edit changes: `parsedMd` wins over `content`.
 
-**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:70-73` · function · ×1 files · ×1 uses
+**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:74-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function composerDraftText(draftKey: string): string
@@ -636,7 +636,7 @@ export function composerDraftText(draftKey: string): string
 
 The message `draftKey`'s composer would send now, without its attachments.
 
-**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` · function · ×1 files · ×2 uses
+**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:39-41` · function · ×1 files · ×2 uses
 
 ```ts
 export function newChatDraftKey(tabId: string): string

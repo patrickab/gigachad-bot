@@ -69,9 +69,9 @@ The backend and its other libraries share these modules, so that rules such as h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×18 | ×32 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
-| [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×18 | ×30 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
-| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×15 | ×24 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
+| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
+| [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
+| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×16 | ×26 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:67-68` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
@@ -141,7 +141,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`tally`](../../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:30` |
 | [`upstream_url`](foundation/upstream.py.md#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:47-49` |
 
-**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×18 files · ×32 uses
+**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×19 files · ×33 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -149,7 +149,7 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
-**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:25-26` · class · ×18 files · ×30 uses
+**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:25-26` · class · ×19 files · ×31 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -157,7 +157,7 @@ class UpstreamUnavailable(Exception)
 
 The upstream service does not answer.
 
-**`UpstreamContractError`** · `src/lib/foundation/upstream.py:29-30` · class · ×15 files · ×24 uses
+**`UpstreamContractError`** · `src/lib/foundation/upstream.py:29-30` · class · ×16 files · ×26 uses
 
 ```python
 class UpstreamContractError(Exception)

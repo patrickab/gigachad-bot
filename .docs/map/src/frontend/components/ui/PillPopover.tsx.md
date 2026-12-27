@@ -54,7 +54,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`usePillPopover`](#interface-usePillPopover) | function | ×8 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:50-72` |
-| [`PillPopover`](#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:96-175` |
+| [`PillPopover`](#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:102-183` |
 | [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:20` |
 | [`PillPopoverState`](#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:40-47` |
 | [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:35-38` |
@@ -71,7 +71,7 @@ Open state of a `PillPopover`: a press outside its trigger and panel or Escape c
 
 <a id="interface-PillPopover"></a>
 
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:96-175` · function · ×7 files · ×14 uses
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:102-183` · function · ×7 files · ×14 uses
 
 ```tsx
 export function PillPopover({
@@ -109,7 +109,7 @@ onKeyDown : ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined
     Keys pressed on the trigger or inside the panel.
 portal : "trigger" | "docked" | undefined
     Set -> the panel renders in `document.body` (`fixed`, z-85), above the floating views and layers the top bar sits under.
-    "trigger" -> placed at the trigger.
+    "trigger" -> placed at the trigger; `--panel-space` holds the height free there, for a `max-h` of a long panel.
     "docked" -> placed by `panelClassName` alone.
 align : "start" | "end" | "center"
     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.

@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat(threads): show reviews, fixes and merge progress as steps
+
+*Interactive session*
+
+- The branch icon fills like a clock while your work merges, and its popover shows every review, fix and merge as steps, with test counts and the time left
+- Reviews are summed up in one sentence, and pointing at a problem shows its fix and the other way round
+- A failed merge is tried again by its red `!`. The Diff, review and merge buttons are gone from the popover: press `d` for the diff, write "rfm" to merge
+- The sidebar says why a session needs you, shows merges with their time left, and counts sessions with working subagents as running
+- Attached images survive a page reload
+
+<details><summary>What changed</summary>
+
+- Any gate in `factory.yaml` can report progress by writing `<done>/<total> <unit>` to the file named in `FACTORY_PROGRESS`; pytest is recognised by its output
+- Review rounds are stored in the new table `workspace_reviews`; agents report their fixes with the tool `report_fixes`
+- New routes: `POST /api/threads/{id}/workspace/retry` and `GET /api/threads/subagents`
+
+</details>
+
 ## feat(chat): add memory tools for host logins, keep real tool sizes
 
 *Interactive session*

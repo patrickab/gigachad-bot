@@ -55,13 +55,10 @@ export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): W
   return followUp?.kind === "merge" ? "Merge scheduled" : null
 }
 
-/** The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself. */
-export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<string, WorkspaceJob> {
+/** The workspace of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself. */
+export function useHeldWorkspaces(threadIds: readonly string[]): ReadonlyMap<string, ThreadWorkspace> {
   const states = useResourceFamily(null, threadWorkspaceResource, threadIds, false)
-  return new Map(Object.entries(states).flatMap(([threadId, { workspace }]) => {
-    const job = workspace && workspaceJob(workspace)
-    return job ? [[threadId, job] as const] : []
-  }))
+  return new Map(Object.entries(states).flatMap(([threadId, { workspace }]) => workspace ? [[threadId, workspace] as const] : []))
 }
 
 export type WorkspaceAction = "review" | "merge"
@@ -72,7 +69,7 @@ export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Prom
   merge: landThreadWorkspace,
 }
 
-export const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
+export const ACTION_LABELS: Record<WorkspaceAction, string> = { review: "Review, fix & merge", merge: "Merge now" }
 
 /** Why a landing failed, by the factory's `last_land.reason`. */
 export const LANDING_FAILURES: Record<string, string> = {

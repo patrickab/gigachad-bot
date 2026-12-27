@@ -75,7 +75,7 @@ from lib.foundation import background
 from lib.foundation.git import git_ok, git_text
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
 from lib.previews.preview_runtime import PreviewError
-from lib.threads import engine, spare_threads, thread_workspaces, workspace_follow_up_store
+from lib.threads import engine, spare_threads, thread_workspaces, workspace_follow_up_store, workspace_reviews
 from lib.threads.own_threads import is_foreign_thread
 from lib.threads.thread_workspaces import MAX_REVIEWS, SessionBusy, WorkspaceEnded
 from lib.threads.workspace_follow_up_store import WorktreeRequest
@@ -278,7 +278,9 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, follow_up: Pe
     if workspace is None or workspace.is_ended or workspace.state == "reviewing":
         return
     review = workspace.review
-    if review is None or review.state != "done":
+    is_done = review is not None and review.state == "done"
+    await asyncio.to_thread(workspace_reviews.record_end, pool, workspace.id, review if is_done else None)
+    if review is None or not is_done:
         await workspace_follow_up_store.end_follow_up(pool, thread_id)
         return
     async with thread_workspaces.worktree_for_agent(pool, thread_id, workspace) as place:
@@ -330,7 +332,7 @@ def _review_summary(review: WorkspaceReview, number: int) -> str:
 
 def _review_result(review: WorkspaceReview, number: int, *, is_merge_called_off: bool) -> str:
     """The agent's text: the verdict, every finding and what to do next."""
-    findings = "\n".join(f"- {finding}" for finding in review.findings) or "No findings."
+    findings = "\n".join(f"{index}. {finding}" for index, finding in enumerate(review.findings, 1)) or "No findings."
     is_approved = review.verdict == "approve"
     verdict = "approved." if is_approved else "changes requested."
     if is_approved and is_merge_called_off:
@@ -341,8 +343,9 @@ def _review_result(review: WorkspaceReview, number: int, *, is_merge_called_off:
     elif is_approved:
         way_on = (
             "The merge starts by itself once this turn ended. Before that, fix the findings that are valid and small, run the "
-            "checks and commit: no further review follows. Then end your turn with one short line on what merges "
-            "now. Start nothing else: you are woken once it landed, for the work left after it or for your summary to the user."
+            "checks and commit: no further review follows. With findings, call `report_fixes` then, also when you rejected all. "
+            "Then end your turn with one short line on what merges now. "
+            "Start nothing else: you are woken once it landed, for the work left after it or for your summary to the user."
         )
     elif is_merge_called_off:
         way_on = (
@@ -351,8 +354,9 @@ def _review_result(review: WorkspaceReview, number: int, *, is_merge_called_off:
         )
     elif number < MAX_REVIEWS:
         way_on = (
-            "Check each finding against the code. Fix the valid ones, run the checks, commit, and call `review_fix_merge` again "
-            "with a brief that names what you fixed and which findings you reject and why. Ask the user instead when a finding "
+            "Check each finding against the code. Fix the valid ones, run the checks, commit, call `report_fixes`, "
+            "and call `review_fix_merge` again with a brief that names what you fixed and which findings you reject and why. "
+            "Ask the user instead when a finding "
             "needs their decision or their last message objects to going on."
         )
     else:
@@ -373,8 +377,12 @@ async def _settle_interrupted_start(
     if workspace is None or workspace.is_ended:
         return
     if workspace.state == job:
+        if job == "reviewing":
+            await asyncio.to_thread(workspace_reviews.ensure_started, pool, workspace.id, thread_id)
         await workspace_follow_up_store.move_follow_up(pool, thread_id, "starting", job)
         return
+    if job == "reviewing":
+        await asyncio.to_thread(workspace_reviews.record_end, pool, workspace.id, None)
     await thread_workspaces.tell(pool, thread_id, f"{text} Start it again.")
     await workspace_follow_up_store.end_follow_up(pool, thread_id)
 

@@ -25,18 +25,20 @@ Facts:
 
 ## Imported by
 
+- [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/host.ts`](../tools/host.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`askCheapModel`](#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:30-36` |
-| [`cheapModel`](#interface-cheapModel) | function | ×0 | ×0 | The model of the `cheap` tier in the repository at `root`. | `genai-host/src/gateway/cheapModel.ts:21-27` |
+| [`askCheapModel`](#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:31-37` |
+| [`handleCheapAnswer`](#interface-handleCheapAnswer) | function | ×1 | ×1 | The answer to a `/cheap/answers` request, `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:40-46` |
+| [`cheapModel`](#interface-cheapModel) | function | ×0 | ×0 | The model of the `cheap` tier in the repository at `root`. | `genai-host/src/gateway/cheapModel.ts:22-28` |
 
 <a id="interface-askCheapModel"></a>
 
-**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:30-36` · function · ×1 files · ×1 uses
+**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:31-37` · function · ×1 files · ×1 uses
 
 ```ts
 export async function askCheapModel(request: string): Promise<string>
@@ -44,9 +46,19 @@ export async function askCheapModel(request: string): Promise<string>
 
 The cheap model's answer to `request`; rejects when there is none.
 
+<a id="interface-handleCheapAnswer"></a>
+
+**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:40-46` · function · ×1 files · ×1 uses
+
+```ts
+export async function handleCheapAnswer(request: Request, url: URL): Promise<Response | undefined>
+```
+
+The answer to a `/cheap/answers` request, `undefined` for any other path.
+
 <a id="interface-cheapModel"></a>
 
-**`cheapModel`** · `genai-host/src/gateway/cheapModel.ts:21-27` · function · ×0 files · ×0 uses
+**`cheapModel`** · `genai-host/src/gateway/cheapModel.ts:22-28` · function · ×0 files · ×0 uses
 
 ```ts
 export async function cheapModel(root = REPOSITORY): Promise<string>

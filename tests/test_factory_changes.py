@@ -98,6 +98,7 @@ SILENT_PATHS = [
     "factory/contracts.lock",
     "factory/cache/lists/tasks.json",
     f"factory/run-facts/waves/{ID}.jsonl",
+    f"factory/gate-progress/{ID}.json",
     "factory/tasks/index/records.jsonl",
     "factory/waves/index/origins.jsonl",
     "factory/waves/index/ended.jsonl",

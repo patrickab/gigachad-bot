@@ -49,7 +49,8 @@ import { errorText, ifMissing, isBusy, short, writeAtomic } from "../base/util.t
 import { followLanding, isPublished, landCentral } from "../central-worktree/central.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
-import { runGates } from "../task/gates.ts";
+import { trackGates, type GateTracker } from "../task/gate-progress.ts";
+import { blockingGates, runGates, type GateTree } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
@@ -189,13 +190,26 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const { config } = await loadTaskFiles(runCommand, root, base);
   const submitted = await landableChange(record, root, base, config);
   if ("reason" in submitted) return endRefused(record.id, submitted);
+  const tracker = await trackGates(record.id, record.skipsGates === true ? [] : [...config.gates, ...blockingGates(config)]);
+  try {
+    await landTracked(record, env, { root, base, config, tracker });
+  } finally {
+    await tracker.end();
+  }
+}
+
+async function landTracked(record: WorkspaceRecord, env: RunnerEnv, { root, base, config, tracker }: { root: string; base: string; config: FactoryConfig; tracker: GateTracker }): Promise<void> {
   const skipsGates = record.skipsGates === true;
-  if (!skipsGates) await repairWithGates(root, base, config);
+  if (!skipsGates) await repairWithGates(root, base, config, tracker.from(0));
+  // A failed gate ends that run early, which holds up nothing: what is left of the landing starts behind it.
+  const onMergeProgress = tracker.from(skipsGates ? 0 : config.gates.length);
+  onMergeProgress({ finished: 0, startedAt: null, tests: null });
   const repaired = await landableChange(record, root, base, config);
   if ("reason" in repaired) return endRefused(record.id, repaired);
   const isLandingPublished = await isPublished(workspaceCentral(record));
   const agreed = record.commitMessage === undefined ? null : agreedCommitMessage(record.commitMessage);
   const isEntryMissing = isLandingPublished && config.changelog && record.changelog === undefined;
+  tracker.status("commit message");
   const written = agreed === null || isEntryMissing ? ((await askedCommitMessage(record, repaired)) ?? (await writtenCommitMessage(record, root, repaired))) : null;
   const message = agreed ?? (written as CommitMessage);
   const entry = { title: message.title, text: record.changelog ?? changelogText({ ...message, changelog: written?.changelog }), origin: "Interactive session" };
@@ -207,7 +221,11 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
     message,
     skipsGates,
     beforeMove: (move) => recordLandIntent(record.id, move),
-    status: log,
+    status: (text) => {
+      log(text);
+      tracker.status(text);
+    },
+    onProgress: onMergeProgress,
     renderFailed: log,
     changelog: [entry],
   });
@@ -231,7 +249,7 @@ async function landableChange(record: WorkspaceRecord, root: string, base: strin
 }
 
 /** Runs `gates` on the uncommitted worktree for the repairs they make, as after a coder's turn; their verdict is only logged. */
-async function repairWithGates(root: string, base: string, config: FactoryConfig): Promise<void> {
+async function repairWithGates(root: string, base: string, config: FactoryConfig, onProgress: GateTree["onProgress"]): Promise<void> {
   const { failing } = await runGates(config.gates, {
     recordAs: { kind: "task", wave: null, plan: null, task: null },
     root,
@@ -239,6 +257,7 @@ async function repairWithGates(root: string, base: string, config: FactoryConfig
     cleanup: runCommand,
     base: async () => base,
     gatesQueue: config.gates,
+    onProgress,
     stop: () => false,
   });
   if (failing !== null) console.error(`the gate ${failing.argv.join(" ")} failed before the commit, the landing goes on:\n${failing.outputTail}`);

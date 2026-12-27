@@ -76,7 +76,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×6 | ×38 |  | `packages/agent-factory/src/workspace/workspaces.ts:41-76` |
+| [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×6 | ×39 |  | `packages/agent-factory/src/workspace/workspaces.ts:41-76` |
 | [`findWorkspace`](#interface-findWorkspace) | function | ×6 | ×14 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:165-167` |
 | [`listWorkspaces`](#interface-listWorkspaces) | function | ×5 | ×5 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:170-175` |
 | [`updateWorkspace`](#interface-updateWorkspace) | function | ×5 | ×10 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:195-197` |
@@ -108,7 +108,7 @@ Facts:
 
 <a id="interface-WorkspaceRecord"></a>
 
-**`WorkspaceRecord`** · `packages/agent-factory/src/workspace/workspaces.ts:41-76` · interface · ×6 files · ×38 uses
+**`WorkspaceRecord`** · `packages/agent-factory/src/workspace/workspaces.ts:41-76` · interface · ×6 files · ×39 uses
 
 ```ts
 export interface WorkspaceRecord

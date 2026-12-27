@@ -9,7 +9,7 @@ worktree: true
 # How to write LaTeX: one line in the prompt, read when needed. The LaTeX chat has the whole guide (`workbench-latex`).
 skills: [../skills/gigachad-latex]
 serverTools:
-  gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit, zettelkasten_search, zettelkasten_write, report_finding]
+  gigachad: [review_fix_merge, report_fixes, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit, zettelkasten_search, zettelkasten_write, report_finding]
 harness:
   pi-bare:
     extensions:

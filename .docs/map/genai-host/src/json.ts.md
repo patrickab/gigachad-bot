@@ -59,7 +59,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×36 | True for a plain JSON object (not null, not an array). | `genai-host/src/json.ts:23-25` |
-| [`asRecord`](#interface-asRecord) | function | ×7 | ×10 | `value` when it is a plain JSON object, else an empty one. | `genai-host/src/json.ts:28-30` |
+| [`asRecord`](#interface-asRecord) | function | ×7 | ×11 | `value` when it is a plain JSON object, else an empty one. | `genai-host/src/json.ts:28-30` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×7 | ×16 | The file's text (or its bytes with `"bytes"`), undefined when it does not exist; any other failure throws. | `genai-host/src/json.ts:33` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×6 | ×6 | A value kept in the JSON file `path`, read on first use and written after each change; in memory without `path`. | `genai-host/src/json.ts:70-86` |
 | [`JsonFileFormat`](#interface-JsonFileFormat) | type | ×3 | ×3 | How a `jsonFileRecord` holds its value in memory and in its file. | `genai-host/src/json.ts:54-60` |
@@ -78,7 +78,7 @@ True for a plain JSON object (not null, not an array).
 
 <a id="interface-asRecord"></a>
 
-**`asRecord`** · `genai-host/src/json.ts:28-30` · function · ×7 files · ×10 uses
+**`asRecord`** · `genai-host/src/json.ts:28-30` · function · ×7 files · ×11 uses
 
 ```ts
 export function asRecord(value: unknown): Record<string, unknown>
