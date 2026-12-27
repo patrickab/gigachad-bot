@@ -13,6 +13,7 @@
 // - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
 // - A first message that fails is put into the composer the user is left with, text and images: the launcher's when no thread
 //   was created, else the created thread's (`ThreadView`)
+// - The performance record `new_session` runs from the launcher's send until `ThreadView` has the thread ready for the first message
 // - The launcher holds no model default of its own: it shows the backend's default for its repo (`GET /api/threads/defaults`) and
 //   creates a thread without a model unless one was picked (the chat's or most recently used model counts as picked), so the thread
 //   follows later default changes (contract thread-config)
@@ -45,6 +46,7 @@ import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "./PiCo
 import { piModelFor, piModelOf } from "./piModels"
 import { PiRepoLabel, PiTopBar, ThreadComposerUsage, type HarnessChoice, type PiCatalogProps, type PiModelControls, type PiTopBarSlots } from "./PiTopBar"
 import { useThreadSearch } from "./searchFocus"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
 import { useThreadBrowser } from "./useThreadBrowser"
@@ -333,6 +335,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   }
 
   const start = async (submit: PiSubmit): Promise<boolean> => {
+    startInteraction("new_session")
     // Only the last used model depends on what the defaults set
     const needsDefaults = !threadDefaults && !pickedModel && lastUsedModel !== null
     markActivity()
@@ -350,6 +353,8 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
       onStarted(thread.threadId, submit)
       return true
     } catch (reason) {
+      cancelInteraction("new_session")
+      cancelInteraction("send")
       setError(describeError(reason))
       return false
     } finally {

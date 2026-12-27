@@ -10,6 +10,7 @@ import type { Harness, ThreadDefaults, TranscriptItem } from "@/lib/domain/threa
 import { setUserSetting } from "@/lib/settings/userSettings"
 import type { Attachment, ModelsResponse, PiView } from "@/lib/domain/types"
 import { keepLocalFile } from "@/lib/client"
+import { cancelInteraction, startPageRecording } from "@/lib/perf"
 import { PiTab, useLaunchHarness, type CarriedDraft } from "../PiTab"
 import { PiWorkspacePicker } from "../PiWorkspacePicker"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
@@ -144,6 +145,36 @@ describe("PiTab", () => {
     rerender(<PiTab view={{ repo: "/w/repo", threadId: "t-new" }} onViewChange={onViewChange} {...TAB_PROPS} />)
     socket()
     await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toEqual([{ text: "hello", images: [], mode: "prompt" }]))
+  })
+
+  it("records a new session until it is ready, its creation and its first message each under the trace of its own wait", async () => {
+    startPageRecording()
+    cancelInteraction("app_load")
+    const requestTo = (path: string) => vi.mocked(fetch).mock.calls.findLast(([url, init]) => String(url).endsWith(path) && init?.method === "POST")?.[1]
+    const traceOf = (path: string) => new Headers(requestTo(path)?.headers).get("X-Trace-Id")
+    render(<OwnedPiTab draft={{ attachments: [] }} />)
+    await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
+    sendText("hello")
+    await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+    await waitFor(() => expect(vi.mocked(ThreadView)).toHaveBeenCalled())
+    const threadSocket = socket()
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toHaveLength(1))
+    threadSocket.emit("t-new", { type: "item.added", item: userItem("u1", "turn-1", "hello") })
+    await screen.findByText("hello")
+    // Painted: the helper records a step in the task after the next frame
+    await act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 5)) }))
+
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+    document.dispatchEvent(new Event("visibilitychange"))
+    hidden.mockRestore()
+    await waitFor(() => expect(requestTo("/perf/records")).toBeDefined())
+    const { records } = JSON.parse(String(requestTo("/perf/records")!.body)) as { records: { area: string; name: string; trace: string }[] }
+    const interactions = records.filter(({ area }) => area === "browser.interaction")
+
+    expect(interactions.map(({ name, trace }) => [name, trace])).toEqual([
+      ["new_session.ready", traceOf("/threads")],
+      ["send.own_message", traceOf("/threads/t-new/send")],
+    ])
   })
 
   it("starts on the checkout's branch, or on another one picked beside the repository", async () => {

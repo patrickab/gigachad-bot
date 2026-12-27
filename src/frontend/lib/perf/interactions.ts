@@ -159,8 +159,15 @@ export function cancelAllInteractions(): void {
   running.clear()
 }
 
-/** The newest running interaction that marks requests with its trace: `send` only until its message is painted and sent. */
+/**
+ * The newest running interaction that marks requests with its trace.
+ *
+ * - `send` only until its message is painted and sent
+ * - None whose last step is marked and only waits for its paint: a new session's first message goes out in that moment
+ */
 export function tracingInteraction(): Interaction | undefined {
-  return [...runningInteractions().values()]
-    .findLast(({ isOwnMessagePainted, hasHandedOutTrace }) => !(isOwnMessagePainted && hasHandedOutTrace))
+  return [...runningInteractions().values()].findLast(({ name, steps, isOwnMessagePainted, hasHandedOutTrace }) => {
+    const isMessageSent = isOwnMessagePainted && hasHandedOutTrace
+    return !isMessageSent && !steps.has(LAST_STEPS[name])
+  })
 }
