@@ -1,56 +1,33 @@
 /**
- * Browser stream route `WS /browser/stream?session=<SessionId>` (contract session-browser, "genai-host stream route").
- *
- * - Consumes: a `BrowserSessions` (contract shape; the production one is `browserSessions.ts`'s), agent-browser's
- *   stream server at `ws://127.0.0.1:<stream port>/?pacing=ack`
- * - Provides: `createBrowserStream`, whose `upgrade` and `websocket` `server.ts` serves behind the full token
- *
- * Upstream messages reach the client unchanged; the client's `ack` and `config` go upstream unchanged, its `input_*`
- * only while this socket holds control; `gigachad.control` takes or releases control here and every control change of
- * the session is answered with `gigachad.status`. `gigachad.viewport` `{width, height}` resizes the page to the
- * client's panel (sizes outside `VIEWPORT_LIMITS` are ignored). Closing the socket releases the control it held.
- * An open socket counts as a viewer, which keeps the browser from idle release while the machine has room.
- * Watching never starts a browser: without a running one the socket stays open and idle (`isRunning` false in
- * `gigachad.status`) until one starts, by the agent's command or by the client's `gigachad.start`.
- * Quiet pause: once the agent has not acted for `quietMs`, the client's `ack` is held back, so agent-browser sends no
- * further frame and the panel keeps the last one; the agent acting, a control change, a resize or the client's
- * `gigachad.resume` (its viewer is back, the last frame may be outdated) lets it go on. While a human holds control the
- * stream never pauses.
- * `gigachad.read_page` is answered with `gigachad.page` `{page: {url, session}}`, the shown page's address and
- * `sessionStorage`, for a copy of it in the client's own preview; `page` is null when it cannot be read.
- * Client messages sent before the upstream opened wait for it. A failed start closes the client with 1011, the
- * upstream closing later (idle shutdown, crash) with 1012.
+ * WebSocket route that shows a client the live picture of a session's browser and lets it take control. Watching starts
+ * no browser: the socket waits until one starts. The picture pauses while the agent is quiet and no human holds control.
  */
 import type { Server, ServerWebSocket } from "bun";
 import type { SessionId } from "harness-bridge";
 import { isRecord } from "../json.ts";
+import type { AgentBrowser } from "./browserSessions.ts";
 
 export const BROWSER_STREAM_PATH = "/browser/stream";
 
-/** Contract session-browser's `BrowserControl`. */
-export type BrowserControl = { holder: "agent" | "human"; isAgentActing: boolean; lastAgentActionAt: string | null };
+export type BrowserStreamSessions = Pick<
+  AgentBrowser,
+  | "streamPort"
+  | "runningStreamPort"
+  | "setViewport"
+  | "takeControl"
+  | "releaseControl"
+  | "readPage"
+  | "viewerOpened"
+  | "viewerClosed"
+  | "control"
+  | "controlHolder"
+  | "onControl"
+>;
 
-/** The part of contract session-browser's `BrowserSessions` the stream route uses. */
-export type BrowserStreamSessions = {
-  /** Starts the browser when none runs. */
-  streamPort(session: SessionId): Promise<number>;
-  /** undefined when no browser runs. */
-  runningStreamPort(session: SessionId): Promise<number | undefined>;
-  setViewport(session: SessionId, width: number, height: number): Promise<void>;
-  takeControl(session: SessionId, holderId: string): void;
-  releaseControl(session: SessionId, holderId: string): void;
-  readPage(session: SessionId): Promise<{ url: string; session: Record<string, string> }>;
-  viewerOpened(session: SessionId): void;
-  viewerClosed(session: SessionId): void;
-  control(session: SessionId): BrowserControl;
-  controlHolder(session: SessionId): string | undefined;
-  onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
-};
-
-/** The data of one browser stream socket; its id is the control holder id it takes control with. */
 export type BrowserStreamSocketData = {
   browserStream: {
     session: SessionId;
+    /** Also the holder id this socket takes control with. */
     socketId: string;
     upstream?: WebSocket;
     /** Whether the session's browser runs; null until first looked up. */
@@ -58,9 +35,8 @@ export type BrowserStreamSocketData = {
     isConnecting: boolean;
     /** What was asked for while a connection attempt ran: another look, or a start. */
     nextAttempt?: "look" | "start";
-    /** Client messages waiting for the upstream to open; input is re-checked against control when sent. */
+    /** Client messages waiting for the upstream to open. */
     pending: { message: string; isInput: boolean }[];
-    /** When the stream last had a reason to run, epoch ms; quiet `quietMs` after it. */
     activeAtMs: number;
     /** The ack held back while quiet: agent-browser paces its frames on acks. */
     heldAck?: string;
@@ -73,7 +49,7 @@ type BrowserSocket = ServerWebSocket<BrowserStreamSocketData>;
 type SocketUpgrader = Pick<Server<BrowserStreamSocketData>, "upgrade">;
 
 export type BrowserStream = {
-  /** Upgrade a `/browser/stream` request; undefined once upgraded. */
+  /** Undefined once upgraded, else the refusal. */
   upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
   websocket: {
     open(ws: BrowserSocket): void;
@@ -87,10 +63,9 @@ const CLOSE_UPSTREAM_GONE = 1012;
 const DEFAULT_QUIET_MS = 10_000;
 /** A WebSocket close reason holds at most 123 bytes. */
 const MAX_CLOSE_REASON_BYTES = 123;
-/** Page viewport sizes a client may ask for, in CSS pixels. */
+/** In CSS pixels. */
 const VIEWPORT_LIMITS = { minWidth: 320, maxWidth: 3840, minHeight: 200, maxHeight: 4000 };
 
-/** Cut to at most `maxBytes` UTF-8 bytes without splitting a character. */
 function truncateUtf8(text: string, maxBytes: number): string {
   const bytes = Buffer.from(text, "utf8");
   if (bytes.length <= maxBytes) return text;
@@ -109,7 +84,6 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
     return holder === "agent" && !isAgentActing && Date.now() - stream.activeAtMs > quietMs;
   }
 
-  /** Let the stream run for another `quietMs`, sending the ack it was paused on. */
   function wake(stream: BrowserStreamSocketData["browserStream"]): void {
     stream.activeAtMs = Date.now();
     if (stream.heldAck === undefined) return;

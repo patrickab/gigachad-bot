@@ -1,17 +1,5 @@
-// The `browser` tool of gigachad's MCP tool server (contract session-browser): the model drives its thread's own
-// Chrome through agent-browser commands in the CLI's argument style, one or a batch. The adapter (browserSessions.ts)
-// runs them; this file shapes input and results.
-// - Commands never steer another session or browser: session, profile, connection and launch flags are refused,
-//   as are commands that reach beyond this browser (connect, dashboard, stream, ...)
-// - The CLI also takes global flags before the command; here the command comes first, or `--debug connect` would pass
-// - Action vs read-only: an unknown command counts as an action, so it is refused while the user holds control
-// - Opening an address of this machine first starts the thread's app preview when it is that preview's address (the
-//   backend decides, `OpenPreview`): nothing else but the user starts it
-// - Screenshots are scaled to the pixel budget of the call's `level` (never upscaled, aspect kept, Lanczos3, JPEG 80)
-//   and reach the model as MCP image content (`ToolResult.images`); full-page shots taller than 2 viewports are
-//   refused above `low`
-// - A command that failed on an element answers with the page as it is now (`withPageAfterFailure`)
-// - Text results are capped; the full text stays retrievable in memory (per session, the last few) by its id
+// The `browser` tool: an agent drives its thread's own Chrome with agent-browser commands, one or a batch, and gets
+// text and scaled screenshots back. Commands that would reach another browser or session are refused.
 import { PhotonImage, resize, SamplingFilter } from "@silvia-odwyer/photon-node";
 import type { Json, JsonSchema, SessionId } from "harness-bridge";
 import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/failed-browser-command";
@@ -35,18 +23,17 @@ const JPEG_QUALITY = 80;
 const MAX_FULL_PAGE_VIEWPORTS = 2;
 const MAX_TEXT_CHARS = 6_000;
 const KEPT_OUTPUTS_PER_SESSION = 10;
-/** How often idle browsers are looked for; a browser lives at most this long past its idle window. */
 const IDLE_CHECK_INTERVAL_MS = 60_000;
 const SNAPSHOT_DEFAULT_FLAGS = ["-i", "-c"];
 
-/** Flags that would point a command at another session, profile or browser, or change how it launches. */
+// Security boundary: these flags point a command at another session, profile or browser, or change how it launches.
 const REFUSED_FLAGS = new Set([
   "--session", "--namespace", "--profile", "--cdp", "--auto-connect", "--no-auto-connect", "--provider", "-p",
   "--executable-path", "--config", "--restore", "--restore-save", "--session-name", "--state", "--extension",
   "--init-script", "--enable", "--args", "--headed", "--engine", "--relaunch", "--all", "--allowed-domains",
   "--action-policy", "--confirm-actions", "--proxy", "--json",
 ]);
-/** Commands that reach beyond this thread's browser or would break the owner's stream. */
+// Security boundary: these commands reach beyond this thread's browser or break the user's stream.
 const REFUSED_COMMANDS = new Set(["batch", "connect", "dashboard", "mcp", "chat", "install", "upgrade", "plugin", "auth", "stream", "doctor", "poppy"]);
 const READ_ONLY_COMMANDS = new Set(["snapshot", "get", "is", "screenshot", "console", "errors", "wait", "session", "skills"]);
 /** Commands that only read with these subcommands; `undefined` is the bare command. */
@@ -85,7 +72,6 @@ const DESCRIPTION = [
   "While the user holds control, action commands are refused; reads (snapshot, get, screenshot, ...) still work.",
 ].join(" ");
 
-/** The `browser` tool over the shared production `browserSessions`. */
 export const browserTools: ToolFactory = (deps) => registerBrowserTools(deps, browserSessions);
 
 /** The `browser` tool over `browser`, whose browsers end when idle, with their session and, without a user scope to outlive it, with genai-host. */
@@ -110,7 +96,7 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
   const outputsBySession = new Map<SessionId, Map<string, string>>();
   let outputCount = 0;
 
-  /** `text` capped to MAX_TEXT_CHARS; a longer one is kept whole under an id the capped text names. */
+  /** `text` cut to the limit; a longer one is kept whole under an id the cut text names. */
   function capText(session: SessionId, text: string): string {
     if (text.length <= MAX_TEXT_CHARS) return text;
     outputCount += 1;
@@ -142,7 +128,6 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
     throw new Error(await withPageAfterFailure(argv[0], failureText(output, command), readPage));
   }
 
-  /** Starts the thread's app preview when `url` is its address; throws when it does not start. */
   async function startPreviewAt(url: string, { session, signal }: ToolContext): Promise<void> {
     let error: string | null;
     try {
@@ -197,14 +182,12 @@ function requireLevel(level: Json | undefined): ScreenshotLevel {
   throw new Error(`level must be low, medium or high, got ${JSON.stringify(level)}`);
 }
 
-// What the browser reads itself, a script or a selector, is passed on as written: taking a shell's quotes and backslashes
-// out of it makes it fail, or answer wrongly without an error
 /** `eval` and the script that is the rest of the line; `-b` takes base64 and splits like any command. */
 const EVAL_SCRIPT = /^eval(?!\s+(?:-b|--base64)(?:\s|$))\s+([\s\S]+)$/;
 /** A script that is one quoted word as a whole: these quotes belong to the command line, not to the script. */
 const ONE_QUOTED_WORD = /^(?:"(?:[^"\\]|\\[\s\S])*"|'[^']*')$/;
 
-/** A CLI-style command's arguments. */
+/** A command's arguments; a script for `eval` stays as written, or it could answer wrongly without an error. */
 function splitCommandLine(command: string): string[] {
   const script = EVAL_SCRIPT.exec(command)?.[1];
   if (script === undefined) return splitWords(command);
@@ -283,6 +266,7 @@ function closingBracket(command: string, start: number): number | undefined {
 function parseCommand(command: string): string[] {
   const argv = splitCommandLine(command.trim().replace(/^agent-browser\s+/, ""));
   if (argv.length === 0) throw new Error("empty command");
+  // The CLI takes global flags first, which would let `--debug connect` past the refused commands.
   const hasFlagBeforeCommand = argv.length > 1 && argv[0].startsWith("-");
   if (hasFlagBeforeCommand) throw new Error(`put the command first and its flags after it, got ${argv[0]} first`);
   if (REFUSED_COMMANDS.has(argv[0])) throw new Error(`\`${argv[0]}\` is not available here: this tool drives only this thread's browser`);
@@ -298,6 +282,7 @@ function withSnapshotDefaults(argv: string[]): string[] {
   return isBareSnapshot ? ["snapshot", ...SNAPSHOT_DEFAULT_FLAGS] : argv;
 }
 
+/** An unknown command counts as an action. */
 function isActionCommand(argv: string[]): boolean {
   const [name, ...rest] = argv;
   if (READ_ONLY_COMMANDS.has(name)) return false;
