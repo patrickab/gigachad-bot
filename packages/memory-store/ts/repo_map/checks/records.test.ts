@@ -6,7 +6,7 @@ import { headCommit } from "../git.ts";
 import { readNote } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { confirmNotes, writeNote } from "../notes/write.ts";
-import { writeOverview } from "../pages/page.ts";
+import { confirmOverview, writeOverview } from "../pages/page.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import type { OverviewPartsWrite } from "../types.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
@@ -52,7 +52,8 @@ async function writeTestNote(summary: string): Promise<void> {
 async function writeTestOverview(directory: string, parts?: OverviewPartsWrite): Promise<void> {
   const { directories } = await readDirectories(repositoryDir, { store: store.store, commit: await headCommit(repositoryDir) });
   const overview = directories.find((candidate) => candidate.path === directory)?.overview;
-  const result = await writeOverview({ repositoryDir, store: store.store, directory, base: overview?.version ?? null, author: parts ? WRITER : CONFIRMER, parts });
+  const version = { repositoryDir, store: store.store, directory, base: overview?.version ?? null };
+  const result = parts ? await writeOverview({ ...version, author: WRITER, parts }) : await confirmOverview({ ...version, author: CONFIRMER });
   expect(result.ok).toBe(true);
 }
 

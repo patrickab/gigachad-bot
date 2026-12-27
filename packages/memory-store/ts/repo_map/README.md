@@ -839,15 +839,17 @@ This section owns the current rules for directory overviews, among them versions
 - `renderOverview` shows one overview whole under its directory's name and summary line: the answer to a writer whose base is outdated
 
 ```ts
-import { repoStoreName, headCommit, readDirectories, writeOverview, renderOverview } from "memory-store/repo-map";
+import { repoStoreName, headCommit, readDirectories, writeOverview, confirmOverview, renderOverview } from "memory-store/repo-map";
 
 const store = await repoStoreName(dir);
 const { directories } = await readDirectories(dir, { store, commit: await headCommit(dir) });
 const overview = directories.find((directory) => directory.path === "ts")?.overview;
 if (overview) console.log(renderOverview("ts", overview));  // markdown, shows the version
 const result = await writeOverview({ repositoryDir: dir, store, directory: "ts", base: overview?.version ?? null,
-  author: { role: "coder", id: "c-1" }, text: "The sources." });  // without text: confirm the current one
+  author: { role: "coder", id: "c-1" }, text: "The sources." });
 if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_base: someone wrote a newer version first
+else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: result.overview.version,
+  author: { role: "reviewer", id: "r-1" } });  // it still holds: a new version with the same content
 ```
 
 ### Staleness
@@ -869,10 +871,10 @@ if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_b
 ### Writing an overview
 
 - `base`: the version the writer read (`overview.version`, shown by full views and `renderOverview`); `null` when no overview existed
-- Exactly one of `parts`, `text`, or neither:
+- `writeOverview` takes exactly one of `parts` and `text`:
   - `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
   - `text`: free prose, trimmed
-  - Neither: the text and parts of `base` are confirmed as a new version with the new author and time
+- `confirmOverview` stores the text and parts of `base` as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
 - `commit`: the tree the write is checked against, default HEAD
 - A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` when `base` is not the version the tree shows at `commit` when the write is stored, with the version it shows and its stale reasons; nothing is written
@@ -883,13 +885,13 @@ if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_b
 
 ### Errors
 
-`RepoMapError` with `code`. `writeOverview` checks author, `text`/`parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written:
+`RepoMapError` with `code`. `writeOverview` checks author, `text`/`parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written; `confirmOverview` author, then directory:
 
 - `invalid_author`: role or id empty after trimming, or more than one line
 - `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
-- `invalid_overview`: both `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
-- `no_such_directory`: the path is no directory of the map at the commit (writeOverview)
-- `no_overview`: a confirm (no `text`) or a `base` naming a version while the directory has no overview
+- `invalid_overview`: both or neither of `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
+- `no_such_directory`: the path is no directory of the map at the commit (writeOverview, confirmOverview)
+- `no_overview`: a confirm or a `base` naming a version while the directory has no overview
 - `store_malformed`: a store log that does not read (see Where things are stored)
 
 Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Error`.

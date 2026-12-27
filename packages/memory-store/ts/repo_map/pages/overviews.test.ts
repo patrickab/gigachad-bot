@@ -1,7 +1,3 @@
-/**
- * Tests of ts/pages/overviews.ts: appends against a base, concurrent appends, legacy `overviews.jsonl` history,
- * and damaged logs failing with `store_malformed` without a write. Each test owns a temporary memory-store root.
- */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,7 +5,7 @@ import { Log, line, record, text } from "../../index.ts";
 import type { ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
-import { appendOverview, latestOverviews, type AppendResult, type Baseline, type StoredOverview } from "./overviews.ts";
+import { appendConfirm, appendOverview, latestOverviews, type AppendResult, type Baseline, type StoredOverview } from "./overviews.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -24,7 +20,7 @@ function storeOptions(): ResolvedStore {
   return { store: STORE, root, directory: join(root, STORE) };
 }
 
-/** The record the pinned factory wrote to the single `overviews.jsonl` of a legacy store. */
+/** The record of the single `overviews.jsonl` of a legacy store. */
 const legacyOverviewVersion = record("overview", {
   describe: "One version of the overview of a directory",
   fields: { directory: line(), text: text(), author_role: line(), author_id: line(), baseline: text() },
@@ -32,7 +28,7 @@ const legacyOverviewVersion = record("overview", {
 
 const legacyLogFile = (store: ResolvedStore): string => join(store.directory, "overviews.jsonl");
 
-/** Write versions to the legacy log as the pinned factory did; answer them as stored overviews. */
+/** Write versions to the legacy log; answer them as stored overviews. */
 async function writeLegacyVersions(store: ResolvedStore, versions: { directory: string; text: string }[]): Promise<StoredOverview[]> {
   const log = new Log(legacyOverviewVersion, legacyLogFile(store), {});
   const stored: StoredOverview[] = [];
@@ -113,20 +109,20 @@ describe("appendOverview", () => {
     expect((await latestOverviews(options, ["ts"])).get("ts")).toEqual(stored[0]);
   });
 
-  test("an omitted text keeps the latest text", async () => {
+  test("a confirm keeps the latest text", async () => {
     const options = storeOptions();
     const first = storedOf(await appendOverview(options, { directory: "ts", base: null, author: coder, text: "kept", baseline }));
-    const confirmed = storedOf(await appendOverview(options, { directory: "ts", base: first.version, author: scout, baseline }));
+    const confirmed = storedOf(await appendConfirm(options, { directory: "ts", base: first.version, author: scout, baseline }));
 
     expect(confirmed).toMatchObject({ text: "kept", author: scout });
     expect(confirmed.version).not.toBe(first.version);
   });
 
-  test("no_overview for an omitted text or a non-null base when the directory has no version", async () => {
+  test("no_overview for a confirm or a non-null base when the directory has no version", async () => {
     const options = storeOptions();
     const other = storedOf(await appendOverview(options, { directory: "other", base: null, author: coder, text: "x", baseline }));
 
-    await expectNoOverview(appendOverview(options, { directory: "ts", base: null, author: coder, baseline }));
+    await expectNoOverview(appendConfirm(options, { directory: "ts", base: null, author: coder, baseline }));
     await expectNoOverview(appendOverview(options, { directory: "ts", base: other.version, author: coder, text: "y", baseline }));
     expect([...(await latestOverviews(options, ["ts", "other"])).keys()]).toEqual(["other"]);
     expect(storeFiles(options)).toEqual(["overviews/other.jsonl"]);
@@ -194,7 +190,7 @@ describe("appendOverview on a legacy store", () => {
     const legacyText = readFileSync(legacyLogFile(options), "utf8");
     const legacyTs = legacy[0] as StoredOverview;
 
-    const confirmed = storedOf(await appendOverview(options, { directory: "ts", base: legacyTs.version, author: scout, baseline }));
+    const confirmed = storedOf(await appendConfirm(options, { directory: "ts", base: legacyTs.version, author: scout, baseline }));
     const onOlderLegacyBase = await appendOverview(options, { directory: "ts", base: legacyTs.version, author: coder, text: "late", baseline });
 
     expect(confirmed).toMatchObject({ directory: "ts", text: "legacy v1", author: scout });

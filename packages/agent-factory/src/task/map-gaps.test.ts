@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { readDirectories, readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
+import { confirmOverview, readDirectories, readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import { snapshotCommit } from "../base/git.ts";
@@ -79,7 +79,7 @@ test.each(cases)("$name", async ({ rootOverview, committed, changed, confirm, ex
     const commit = await snapshotCommit(runCommand, repo, "coder's snapshot");
     const { directories } = await readDirectories(repo, { store: STORE, commit });
     const overview = directories.find((directory) => directory.path === "src")?.overview;
-    await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base: overview!.version, author: CODER, commit });
+    await confirmOverview({ store: STORE, repositoryDir: repo, directory: "src", base: overview!.version, author: CODER, commit });
   }
 
   const commit = await snapshotCommit(runCommand, repo, "turn's snapshot");
