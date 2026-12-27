@@ -2,16 +2,18 @@
 
 Starts and stops the factory's background processes so that they survive their caller, and limits its browsers' CPU use.
 
-A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own, in the slice that holds all runners and agents; otherwise it is started as a plain detached process. It also makes the factory as a whole yield a busy CPU to the user's own programs, and gives each browser command a scope with a fixed share of cores, since browsers never wait for cores.
+A runner must keep going when the service or terminal that started it restarts. Where possible it is placed in a systemd user scope of its own, in the slice that holds all runners and agents; otherwise it is started as a plain detached process. A caller inside an agent session's read-only view of its workspace starts the runner outside that view. It also makes the factory as a whole yield a busy CPU to the user's own programs, and gives each browser command a scope with a fixed share of cores, since browsers never wait for cores.
 
 Consumes:
-- `systemd-run` and `systemctl` on PATH and a reachable user manager, all optional
+- `systemd-run` and `systemctl` on PATH and a reachable user manager, all optional except for a start from a read-only view of a repository
 - `/proc` for the command line of a started process
 - The slice names and the CPU weight reading of `control-group.ts`
+- The start of a runner outside a read-only view, from `read-only-view.ts`
 - The drop-in file that `systemctl set-property --runtime` leaves under the runtime directory, to see whether the browsers' quota holds
 
 Provides:
 - A pid that is the runner's own, not that of a wrapper
+- In a read-only view the runner starts outside it, in the same slice and with the same CPU weight; where a repository is mounted read-only and that fails, the start throws
 - Stopping by SIGTERM, then SIGKILL after 10 seconds, with an error after 10 more
 - The low CPU weight of `factory.slice`, for whoever places a unit in one of the factory's slices
 - Placement of standing runners (up without work of their own) in a slice inside the agents' slice, by which the machine sampler knows them
@@ -19,7 +21,7 @@ Provides:
 - A quota of 4 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
 
 Invariants:
-- Only Node built-ins and `control-group.ts`, which keeps to them too, are imported, because a task's runner loads this file
+- Only Node built-ins, `control-group.ts` and `read-only-view.ts`, which keep to them too, are imported, because a task's runner loads this file
 - A runner leads its own process group
 - Setting the CPU weight or the browsers' quota never fails or delays a start, and starts no process where it holds
 

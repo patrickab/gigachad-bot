@@ -2,6 +2,19 @@
 
 # 2026-12-27
 
+## build(android): read the signing key from the environment
+
+*Interactive session*
+
+- Local Android builds take the signing key from your Bitwarden secrets, no key file needed
+
+<details><summary>What changed</summary>
+
+- Gradle decodes `ANDROID_KEYSTORE_BASE64` itself, locally and on GitHub, with the password from `ANDROID_KEYSTORE_PASSWORD`
+- Without these variables the APK stays unsigned, as before
+
+</details>
+
 ## perf(factory): read a brainstorm's texts with its first answer
 
 *Interactive session*
