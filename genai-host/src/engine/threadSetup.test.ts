@@ -1,11 +1,4 @@
-/**
- * Turn-start refresh (`threadSetup.ts`) through the engine bridge's `send`, for a thread with a backend record: a fake
- * engine recording each `setAgent`, a fake tool server, factory CLI and record store, role files and
- * factory grant record in a temp folder, no global place file. The definition must reach the engine through
- * `setAgent` alone, its grants taken from what genai-host holds; under a model pin the level is one that model has.
- * The copied files and skills come from an agent dir in a temp folder (`PI_CODING_AGENT_DIR`).
- * Versions, adoption and models: `test/threadConfig.test.ts`.
- */
+/** The turn-start refresh through the engine bridge's `send`; versions, adoption and models: `test/threadConfig.test.ts`. */
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,18 +60,15 @@ function factoryEntry(token: string): McpServer {
 
 type WorldOptions = {
   role?: string;
-  /** The gigachad grant last bound to a session; default one on `terminal` bound to the thread. */
+  /** Default: one on `terminal` bound to the thread. */
   boundGrant?: { session: string; tools: string[] };
   hasRecord?: boolean;
-  /** The factory grant record as genai-host wrote it before; default none. */
   factoryRecord?: unknown[];
-  /** The Pi session serving the thread; default the thread's own id. */
+  /** Default: the thread's own id. */
   piSession?: string;
-  /** The preview model pin and the thinking levels the engine lists for it; default no pin. */
   pin?: { model: string; thinkingLevels: string[] };
 };
 
-/** A temp world: roles, workspace, factory record and fakes, wired into a bridge. */
 function world(options: WorldOptions = {}) {
   const folder = mkdtempSync(join(tmpdir(), "thread-setup-"));
   folders.push(folder);
@@ -144,10 +134,11 @@ function world(options: WorldOptions = {}) {
     },
   } as unknown as Engine;
   const record: ThreadConfig = { role: "worker", deviations: {} };
+  let pluginLookup = async () => false;
   const records = {
     threadConfig: async (threadId: string) => (threadId === THREAD && options.hasRecord !== false ? record : undefined),
     createThreadConfig: async () => true,
-    hasPlugins: async () => false,
+    hasPlugins: () => pluginLookup(),
   };
   const places = { rolesDirectory, globalPlaceFile: null };
   const configVersions = configVersionStore();
@@ -157,16 +148,15 @@ function world(options: WorldOptions = {}) {
   async function resolvedPlace() {
     return resolveThreadPlace(workspace, "worker", {}, places);
   }
-  /** The definition of the role as it is now, with `grantEntries`. */
   async function resolvedAgent(grantEntries: McpServer[]): Promise<AgentDefinition> {
     const setup = await placeSetup(await resolvedPlace(), toolServer);
     return { ...setup.agent, mcpServers: [...setup.agent.mcpServers, ...grantEntries] };
   }
-  /** Record the role's current version as applied, as a thread start does. */
+  /** As a thread start does. */
   async function markApplied(): Promise<void> {
     await configVersions.set(THREAD, (await resolvedPlace()).version);
   }
-  /** Bind a factory grant on `tools` to the thread as its start does, then forget the CLI calls it made. */
+  /** Forgets the CLI calls the binding made. */
   async function bindFactoryGrant(tools: string[]): Promise<McpServer> {
     const grant = await factoryGrants.issue({ role: "worker", tools });
     await grant.bind(THREAD);
@@ -180,12 +170,38 @@ function world(options: WorldOptions = {}) {
     return response!.status;
   }
   const failSetAgent = (error: EngineError | undefined) => void (setAgentFailure = error);
+  const answerPluginLookup = (lookup: () => Promise<boolean>) => void (pluginLookup = lookup);
+  const appliedVersion = () => configVersions.get(THREAD);
 
   return {
-    writeRole, resolvedAgent, markApplied, bindFactoryGrant, send, failSetAgent,
+    writeRole, resolvedAgent, markApplied, bindFactoryGrant, send, failSetAgent, answerPluginLookup, appliedVersion,
     agents, modelChanges, issues, binds, revokes, notices, factoryCalls, factoryBinds, engineCalls,
   };
 }
+
+test("a failed plugin lookup leaves the thread's definition and version, and the next refresh applies as usual", async () => {
+  const thread = world();
+  const gigachadTools = ["terminal", "plugin_list"];
+  thread.writeRole(roleFile({ gigachadTools }));
+  await thread.markApplied();
+  const versionBefore = await thread.appliedVersion();
+  thread.writeRole(roleFile({ gigachadTools, extensions: ["/extensions/two.ts"] }));
+  thread.answerPluginLookup(async () => {
+    throw new Error("the backend does not answer");
+  });
+
+  expect(await thread.send()).toBe(200);
+
+  expect(thread.agents).toEqual([]);
+  expect(await thread.appliedVersion()).toBe(versionBefore);
+
+  thread.answerPluginLookup(async () => true);
+  await thread.send();
+
+  expect(thread.issues).toEqual([{ role: "worker", tools: gigachadTools }]);
+  expect(thread.agents.map((agent) => agent.extras)).toEqual([{ extensions: ["/extensions/two.ts"] }]);
+  expect(await thread.appliedVersion()).not.toBe(versionBefore);
+});
 
 test("an unchanged config version calls nothing but the send", async () => {
   const thread = world();
@@ -198,7 +214,6 @@ test("an unchanged config version calls nothing but the send", async () => {
   expect(thread.notices).toEqual([]);
 });
 
-/** A user's agent dir with two copied files and one skill, and a thread whose role takes both, its setup applied. */
 async function threadWithAgentDir() {
   const agentDir = mkdtempSync(join(tmpdir(), "thread-setup-agent-"));
   folders.push(agentDir);

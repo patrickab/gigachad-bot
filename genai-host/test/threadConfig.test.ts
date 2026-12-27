@@ -1,9 +1,4 @@
-/**
- * Contract thread-config through the engine bridge: a role thread's start, the turn-start refresh before `send` and
- * `POST /engine/resolve`. Over a fake engine, the backend's record routes faked over HTTP and read through genai-host's
- * backend request function, a fixture role and a temp git repository whose default branch `main` holds the project place file.
- * No global place file. Definitions are observed as the engine receives them: `createSession`, `setAgent`.
- */
+/** A role thread's start, the turn-start refresh before `send` and `POST /engine/resolve`, through the engine bridge. */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -50,7 +45,6 @@ function git(directory: string, ...args: string[]): void {
   if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
 }
 
-/** The backend's record routes over `records`, every POST body kept in `posts`. */
 function fakeBackend(records: Map<string, ThreadConfig>, posts: ThreadConfig[]): string {
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -71,7 +65,6 @@ function fakeBackend(records: Map<string, ThreadConfig>, posts: ThreadConfig[]):
   return `http://127.0.0.1:${server.port}`;
 }
 
-/** A temp world: roles, a repository with a committed project place file, fakes, wired into a bridge. */
 function world(options: { boundGrantRole?: string } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "thread-config-"));
   folders.push(folder);
@@ -90,7 +83,6 @@ function world(options: { boundGrantRole?: string } = {}) {
   const posts: ThreadConfig[] = [];
   const threadRecords = backendThreadRecords(createBackendRequest("genai-host-token", fakeBackend(records, posts)));
 
-  /** Every definition the engine received: at a thread's start and by the refresh. */
   const agents: AgentDefinition[] = [];
 
   const summary = {
@@ -141,7 +133,7 @@ function world(options: { boundGrantRole?: string } = {}) {
     const url = new URL(`http://genai-host${path}`);
     return (await bridge.handle(new Request(url, { method: "POST", body: JSON.stringify(body) }), url))!;
   }
-  /** Start the thread with `role` and `deviations`, its record created as the backend does. */
+  /** Creates the record too, as the backend does. */
   async function create(deviations: ThreadConfig["deviations"] = {}): Promise<void> {
     const response = await post("/engine/call", { method: "createSession", args: [{ role: "worker", workspace: repository, deviations }] });
     expect(response.status).toBe(200);

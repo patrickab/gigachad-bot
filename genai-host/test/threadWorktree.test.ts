@@ -1,7 +1,4 @@
-/**
- * Contract thread-workspaces, section genai-host: the resolve route names the place's `worktree`, and a thread's
- * `contextFiles` deviation reaches its definition. Over a fake engine, fixture roles in a temp folder, no global place.
- */
+/** Which role threads ask the engine bridge for a worktree of their own. */
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +18,6 @@ afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-/** A bridge over roles `worker` and `isolated-worker` (`worktree: true`), recording every agent the engine gets. */
 function world() {
   const folder = mkdtempSync(join(tmpdir(), "thread-worktree-"));
   folders.push(folder);
