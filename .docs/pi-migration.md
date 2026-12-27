@@ -45,15 +45,15 @@ normal chats -> gateway
 
 ## Gateway
 
-genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bridge` runs the completions behind them: its Pi adapter (`src/pi/`) and its OMP adapter (`src/omp/`). Entries, adapter differences and how to add one: [its README](../packages/completion-bridge/README.md).
+genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bridge` runs the completions behind them: its Pi adapter (`src/pi/`). Entries and how to add an adapter: [its README](../packages/completion-bridge/README.md).
 
 - **Credentials:** `ModelRuntime.create()` from `@earendil-works/pi-coding-agent`, the same version as the installed Pi (`run-genai-host.sh` installs the SDK of `pi --version` at each start): Pi's registry, `auth.json` locking and token refresh, shared with the Pi engine's threads. `pi-ai` alone has no file-backed store. The same runtime serves `/usage`
 - **Tools:** OpenAI JSON Schema passes through unchanged, no TypeBox. `tool_choice` supports only `auto` and `none`, `required` or a named function degrade to `auto`. `temperature` is dropped while thinking is on
 - **Thinking:** `reasoning_effort` is clamped per model. `/v1/models` lists each model's `thinking_levels`. Signed `thinking_blocks` go out next to `reasoning_content` (a stream chunk with blocks only also carries `reasoning_content: ""`, LiteLLM drops it otherwise). `src/lib/assistant/toolcalling.py` must collect `delta.thinking_blocks` and send them back, else turns after a tool call run without thinking
-- **Errors:** on the Pi adapter, upstream status is parsed from `pi-ai`'s error text and kept (400, 404, 429). The first stream event is awaited so an early error gets a real status. `Retry-After` is lost, `pi-ai` does not retry.
+- **Errors:** on the Pi adapter, upstream status is parsed from `pi-ai`'s error text and kept (400, 404, 429). The first stream event is awaited so an early error gets a real status. `Retry-After` is lost, `pi-ai` does not retry
 - **Models:** filtered to D13's providers, the runtime otherwise lists every provider with a key in the environment
 - **Threads:** every role loads `genai-host/extensions/gateway-provider.ts`, which registers provider `gateway` (the gateway's `/v1/models` minus providers the thread runs itself: Anthropic login, `ollama`), so threads reach other providers without their keys
-- **Billing:** every completion runs on Pi's login, so switching the Claude account moves billing at once (Pi reads `auth.json` again for each request). `pi-ai` sends the OAuth token in Claude Code's shape, so it counts on the subscription. The OMP adapter is not wired in: OMP holds a login of its own that no switch reaches
+- **Billing:** every completion runs on Pi's login, so switching the Claude account moves billing at once (Pi reads `auth.json` again for each request). `pi-ai` sends the OAuth token in Claude Code's shape, so it counts on the subscription
 - Bun's idle timeout is off (`idleTimeout: 0`), else silent non-stream turns are cut
 - Tests use `pi-ai`'s faux provider, never a real model
 

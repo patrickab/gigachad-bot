@@ -14,7 +14,7 @@ import { claudeAccountsResource, refresh, refreshProviderUsage, removeClaudeAcco
 import { formatReset } from "./formatReset"
 import { describeError } from "@/lib/utils"
 
-const ROW_CLASS = "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left focus-visible:-outline-offset-1"
+const ROW_CLASS = "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-0.5 text-left focus-visible:-outline-offset-1"
 
 const RESET_NAMES: Record<UsageReset["kind"], string> = { "5h": "5-hour", weekly: "weekly", model: "model", full: "full" }
 

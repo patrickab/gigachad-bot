@@ -1,7 +1,7 @@
 // What the conformance suite runs against: an adapter over a stubbed provider that the suite scripts and observes.
-// - The seam between the suite (this directory) and each adapter's stub (`test/pi`, `test/omp`); types only.
+// - The seam between the suite (this directory) and each adapter's stub (`test/pi`); types only.
 // - `refuse` and `break` fail as the real provider behind the adapter does, so the adapter's own mapping is what is tested.
-// - A subject reaches loopback at most: no `omp` binary, model, login or network.
+// - A subject reaches loopback at most: no binary, model, login or network.
 import type { Completer, ThinkingLevel } from "../index";
 
 /** What the stubbed provider does with the next completion call. */

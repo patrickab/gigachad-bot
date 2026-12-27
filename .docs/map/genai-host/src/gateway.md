@@ -46,7 +46,7 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 | --- | --- | --- | --- | --- | --- |
 | [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×2 | ×2 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
 | [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:30-36` |
-| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own). | `genai-host/src/gateway/completionBridge.ts:14` |
+| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Everything runs on Pi, so a completion is billed to the account Pi is switched to. | `genai-host/src/gateway/completionBridge.ts:14` |
 | [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:121` |
 
 **`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×2 files · ×2 uses
@@ -71,7 +71,7 @@ The cheap model's answer to `request`; rejects when there is none.
 export const completionBridge: CompletionBridge
 ```
 
-Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own).
+Everything runs on Pi, so a completion is billed to the account Pi is switched to.
 
 **`handleGateway`** · `genai-host/src/gateway/index.ts:121` · constant · ×1 files · ×1 uses
 
