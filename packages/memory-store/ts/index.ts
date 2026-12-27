@@ -1,4 +1,4 @@
-/** memory-store library entry. */
+/** The memory-store library: file-based memory stores, append-only logs, page rendering and pid locks. */
 export * from "./store/index.ts";
 export * from "./log/index.ts";
 export { renderTree } from "./render/tree.ts";
