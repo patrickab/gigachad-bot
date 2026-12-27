@@ -1,5 +1,5 @@
 // The factory settings dialog: a repository's settings to read, and the user's factory models list to edit.
-// - The settings are read-only: the factory takes them only from the repository's committed `factory.yaml`, so the dialog says where they live
+// - The settings are read-only here: `onEditConfig` opens the setup form, which commits them to the repository's `factory.yaml`
 // - Save stores the models list, which every repository shares, and only when it changed
 // - The new-task dialog borrows the model options and the loaders
 // - Consumes `settings.get`, `models.get|set` and the gateway's model list
@@ -21,7 +21,7 @@ import { gatewayModelId, modelGroups } from "@/lib/models"
 import type { FactoryModelList, FactoryRepoSettings, FactoryRoles, FactoryTier } from "@/lib/domain/factory"
 import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
-import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
+import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
 
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { cheap: "Cheap model", mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
 
@@ -81,14 +81,17 @@ function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
 
 /** Where the settings come from and how they change. */
 function sourceHint(source: FactoryRepoSettings["source"]): string {
-  if (source === null) return "The factory's defaults: the default branch has no factory.yaml. Commit one there to change them."
-  return `From ${source.path} on ${source.branch} (${source.commit.slice(0, SHORT_COMMIT_LENGTH)}). Change them by a commit there.`
+  if (source === null) return "The factory's defaults: the default branch has no factory.yaml."
+  return `From ${source.path} on ${source.branch} (${source.commit.slice(0, SHORT_COMMIT_LENGTH)}).`
 }
 
-function RepoSettings({ settings }: { settings: FactoryRepoSettings }) {
+function RepoSettings({ settings, onEdit }: { settings: FactoryRepoSettings; onEdit: () => void }) {
   return (
     <section aria-label="Repository settings" className="flex flex-col gap-3">
-      <p className="text-xs text-ink-subtle">{sourceHint(settings.source)}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-ink-subtle">{sourceHint(settings.source)}</p>
+        <button type="button" onClick={onEdit} className={`${QUIET_BUTTON_CLASS} shrink-0`}>Edit</button>
+      </div>
       {/* Scrolls by itself, so Save stays in reach in a short window. The faded edge shows that rows follow; the padding
           lifts the last row out of it */}
       <dl className="-mb-6 grid max-h-[30vh] grid-cols-2 gap-x-3 gap-y-2 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]">
@@ -137,7 +140,7 @@ function FactoryModelsField({ models, known, onChange }: { models: readonly stri
 }
 
 /** Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. */
-export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void }) {
+export function FactorySettingsDialog({ repo, open, onClose, onEditConfig }: { repo: string; open: boolean; onClose: () => void; onEditConfig: () => void }) {
   const [settings, setSettings] = useState<FactoryRepoSettings | null>(null)
   const [settingsError, setSettingsError] = useState("")
   const [catalog, setCatalog] = useState<ModelsResponse | null>(null)
@@ -181,7 +184,7 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
     <FloatingWindow open={open} variant="form" onClose={onClose} icon={Settings} title="Factory settings">
       <form onSubmit={(event) => { event.preventDefault(); save() }} className="flex flex-col gap-4">
         {isLoadingSettings && <div role="status" className="py-8 text-center text-xs text-ink-faint">Loading settings</div>}
-        {settings && <RepoSettings settings={settings} />}
+        {settings && <RepoSettings settings={settings} onEdit={onEditConfig} />}
         <ErrorText>{settingsError}</ErrorText>
         {factoryModels && <FactoryModelsField models={factoryModels} known={factoryModelIds(catalog)} onChange={setFactoryModels} />}
         <ErrorText>{factoryModelsError}</ErrorText>

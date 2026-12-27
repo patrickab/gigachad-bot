@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
+- [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
 
 ## Imported by
 
@@ -52,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-settings.ts:52-201` |
+| [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-settings.ts:54-231` |
 
 <a id="interface-SETTINGS"></a>
 
-**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:52-201` · constant · ×0 files · ×0 uses
+**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:54-231` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SETTINGS

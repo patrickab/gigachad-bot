@@ -69,9 +69,9 @@ The backend and its other libraries share these modules, so that rules such as h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×18 | ×32 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×18 | ×30 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
-| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×17 | ×31 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
-| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×14 | ×23 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
+| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×15 | ×24 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:67-68` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
@@ -93,6 +93,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
 | [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:63-66` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
+| [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×3 | ×3 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
 | [`repeat`](foundation/background.py.md#interface-repeat) | function | ×3 | ×3 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
@@ -130,7 +131,6 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
-| [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
 | [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:72-73` |
 | [`segment`](foundation/naming.py.md#interface-segment) | function | ×1 | ×4 | *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading… | `src/lib/foundation/naming.py:13-18` |
 | [`should_cancel`](foundation/heavy_jobs.py.md#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:76-78` |
@@ -141,6 +141,14 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`tally`](../../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:30` |
 | [`upstream_url`](foundation/upstream.py.md#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:47-49` |
 
+**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×18 files · ×32 uses
+
+```python
+class UpstreamRequestFailed(Exception)
+```
+
+The upstream service refused the request, `status` and `message` are its own.
+
 **`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:25-26` · class · ×18 files · ×30 uses
 
 ```python
@@ -149,15 +157,7 @@ class UpstreamUnavailable(Exception)
 
 The upstream service does not answer.
 
-**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:33-38` · class · ×17 files · ×31 uses
-
-```python
-class UpstreamRequestFailed(Exception)
-```
-
-The upstream service refused the request, `status` and `message` are its own.
-
-**`UpstreamContractError`** · `src/lib/foundation/upstream.py:29-30` · class · ×14 files · ×23 uses
+**`UpstreamContractError`** · `src/lib/foundation/upstream.py:29-30` · class · ×15 files · ×24 uses
 
 ```python
 class UpstreamContractError(Exception)
@@ -352,6 +352,17 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 **`record`** · `src/lib/foundation/perf.py:27` · re-export · ×3 files · ×5 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-record)
+
+**`remembered_main_checkout`** · `src/lib/foundation/git.py:148-173` · function · ×3 files · ×3 uses
+
+```python
+def remembered_main_checkout(directory: Path) -> Path | None
+```
+
+`main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer.
+
+- Failures are not remembered: a timeout must not hide a repository until the worker restarts
+- An edited `core.bare` or `core.worktree` goes unnoticed
 
 **`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×3 files · ×3 uses
 
@@ -644,17 +655,6 @@ def merge_theirs(base: str, ours: str, theirs: str) -> str
 Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*.
 
 Non-empty texts get a final newline first, so a last line that only gained or lost one is not an edit.
-
-**`remembered_main_checkout`** · `src/lib/foundation/git.py:148-173` · function · ×1 files · ×1 uses
-
-```python
-def remembered_main_checkout(directory: Path) -> Path | None
-```
-
-`main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer.
-
-- Failures are not remembered: a timeout must not hide a repository until the worker restarts
-- An edited `core.bare` or `core.worktree` goes unnoticed
 
 **`reset_cancel`** · `src/lib/foundation/heavy_jobs.py:72-73` · function · ×1 files · ×1 uses
 

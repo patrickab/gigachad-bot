@@ -75,7 +75,7 @@ import threading
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, WebSocket
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from psycopg_pool import ConnectionPool
@@ -106,7 +106,7 @@ from backend.routes.factory import factory_result
 from backend.thread_feed import THREAD_NOT_FOUND
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.content.project_store import ProjectStore
-from lib.factory_client import factory_agent_sessions
+from lib.factory_client import factory_agent_sessions, mounted_repositories
 from lib.factory_client.factory_workspaces import WorkspaceTargets
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.host_files.file_roots import FileRoots
@@ -393,12 +393,19 @@ async def get_harnesses() -> list[engine.Harness]:
 _MOUNTING_THREAD_REPOSITORIES = threading.Lock()
 
 
-def _mount_thread_repositories(summaries: list[engine.ThreadSummary], roots: FileRoots, projects: ProjectStore) -> None:
-    """Mount the repository of every thread, each new mount with its project, so files and contexts work there."""
+def _mount_thread_repositories(
+    summaries: list[engine.ThreadSummary], roots: FileRoots, projects: ProjectStore
+) -> list[str]:
+    """Mount the repository of every thread, each new mount with its project, so files and contexts work there.
+
+    Answers the new mounts.
+    """
     with _MOUNTING_THREAD_REPOSITORIES:
-        for folder in roots.mount_repositories_of(summary.cwd for summary in summaries):
+        mounted = roots.mount_repositories_of(summary.cwd for summary in summaries)
+        for folder in mounted:
             repository_index.add(folder)
             projects.ensure_folder_project(str(folder))
+    return [str(folder) for folder in mounted]
 
 
 @http_router.get("")
@@ -409,6 +416,7 @@ async def get_threads(
     secrets: Secrets,
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     projects: Annotated[ProjectStore, Depends(get_project_store)],
+    after_answer: BackgroundTasks,
     archived: bool | None = None,
     cwd: str | None = None,
     thread_id: Annotated[list[str] | None, Query(alias="threadId")] = None,
@@ -419,7 +427,9 @@ async def get_threads(
     - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
     """
     summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
-    await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
+    mounted = await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
+    if mounted:
+        after_answer.add_task(mounted_repositories.register, mounted)
     matching = [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
     return await user_threads.with_records(configs, matching)
 
@@ -474,7 +484,10 @@ async def get_defaults(
 
 @http_router.get("/branches")
 async def get_branches(cwd: str) -> WorkspaceTargets | None:
-    """The branches a new thread in *cwd* can start from; null when it would get no workspace of its own."""
+    """The branches a new thread in *cwd* can start from, or why it gets no worktree (`no_worktree`).
+
+    Null outside git, and where the place itself sets no worktree.
+    """
     resolution = await engine.resolve(Path(cwd), engine.CODING_ROLE)
     return await factory_result(thread_workspaces.workspace_targets(Path(cwd))) if resolution.worktree else None
 

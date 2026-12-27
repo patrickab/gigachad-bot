@@ -8,7 +8,7 @@ import { CONFLICT_TASKS, type Draft, type Snapshot } from "./state.ts";
 import type { ReviewData, ReviewStatus } from "../answers.ts";
 
 const config: FactoryConfig = {
-  hooks: { after_create: [], after_merge: [], after_land: [] },
+  worktree: true, hooks: { after_create: [], after_merge: [], after_land: [] },
   gates: [["lint"], ["test"]],
   merge_gates: [["lint"], ["test"]],
   task_gates: [],

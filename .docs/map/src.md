@@ -60,7 +60,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`Meta`](src/lib/storage/data_store.py.md#interface-Meta) | constant | ×1 | ×1 |  | `src/lib/storage/data_store.py:18` |
 | [`PLOTLY_MEDIA_TYPE`](src/lib/assistant/sandbox_files.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_files.py:23` |
 | [`PostgresDataStore`](src/lib/storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×1 | A document store permanently scoped to one authenticated user. | `src/lib/storage/postgres_data_store.py:28-349` |
-| [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
+| [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:41-99` |
 | [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`ProjectStore`](src/lib/content/project_store.py.md#interface-ProjectStore) | class | ×1 | ×1 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:112-139` |
@@ -165,7 +165,7 @@ class PostgresDataStore
 
 A document store permanently scoped to one authenticated user.
 
-**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:33-91` · class · ×1 files · ×1 uses
+**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:41-99` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresFileRootRepository

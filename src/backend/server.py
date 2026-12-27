@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg_pool import ConnectionPool
 
 from backend import machine_samples, request_records
 from backend.http_plumbing import TransferMiddleware, widen_socket_compression
@@ -73,12 +74,13 @@ from backend.websocket_origin import ForeignOriginMiddleware, KnownHostMiddlewar
 from config import APP_ORIGINS, CORS_ORIGINS, is_cors_unsafe_for_production, is_development, is_preview, is_production
 from lib.content.architecture_workspace import ArchitectureError, ArchitectureNotFound
 from lib.content.c4_service import C4ServiceUnavailable
-from lib.factory_client import plan_starts
+from lib.factory_client import mounted_repositories, plan_starts
 from lib.foundation import upstream
 from lib.foundation.background import BackgroundJobs
 from lib.foundation.heavy_jobs import cancel_jobs, reset_cancel
 from lib.foundation.perf import start_recording, stop_recording
 from lib.foundation.process_owner import reap_orphans, stop_owned
+from lib.host_files.file_roots_repository import all_mounted_folders
 from lib.host_programs import jupyter_service, plugin_service
 from lib.machine_sync import login_sync, settings_sync, usage_sync
 from lib.model_access import ollama_models, usage_report
@@ -129,6 +131,18 @@ def limit_retained_memory() -> None:
             log.warning("glibc refused mallopt(%d, %d)", parameter, value)
 
 
+# How soon a factory release promoted after this start gets the mounts
+MOUNT_REGISTRATION_RETRY_S = 120
+
+
+async def _register_mounts(pool: ConnectionPool) -> None:
+    """Once per start: what was mounted while the factory did not answer, or by another host.
+
+    Again until the factory answers with a release that knows the setup form."""
+    while not await mounted_repositories.register(await asyncio.to_thread(all_mounted_folders, pool)):
+        await asyncio.sleep(MOUNT_REGISTRATION_RETRY_S)
+
+
 def start_background_jobs() -> BackgroundJobs:
     """Start the periodic jobs this backend runs, beside what it does for requests."""
     pool = get_postgres_pool()
@@ -146,6 +160,7 @@ def start_background_jobs() -> BackgroundJobs:
         jobs.start("app-slot-upkeep", preview_cleanup.maintain_app_slots_forever())
         jobs.start("spare-threads", spare_threads.keep_forever(pool))
         jobs.start("plan-starts", plan_starts.sweep_forever())
+        jobs.start("mounted-repositories", _register_mounts(pool))
         jobs.start("usage-refresh", usage_report.refresh_forever(pool))
         jobs.start("perf-compaction", request_records.compact_forever())
         jobs.start("machine-samples", machine_samples.sample_forever())

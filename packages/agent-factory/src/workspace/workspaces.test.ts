@@ -11,7 +11,7 @@ import { git, until } from "../base/base-test-kit.ts";
 import { makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob } from "./workspace-land.ts";
 import { workspaceOfRoot } from "./workspace-turns.ts";
-import { findWorkspace, updateWorkspace, workspacesDir, workspaceTargets, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, releaseLanded, updateWorkspace, workspacesDir, workspaceTargets, workspaceView, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 useCoreFixture();
 
@@ -67,7 +67,7 @@ test("a workspace opens on a picked target; targets lists the branches that can 
 test("targets answers exactly the branches whose tip holds the file factory.yaml, the last committed first", async () => {
   const repo = makeRepo(false);
   await registerRepo(repo);
-  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [] });
+  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [], noWorktree: "unconfigured" });
   const commitOn = (branch: string, file: string, day: number) => {
     git(repo, "switch", "-qc", branch, "main");
     mkdirSync(dirname(join(repo, file)), { recursive: true });
@@ -93,7 +93,7 @@ test("targets of a repository without branches are none", async () => {
   git(repo, "switch", "-q", "--detach");
   git(repo, "branch", "-qD", "main");
 
-  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [] });
+  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [], noWorktree: "unconfigured" });
 });
 
 test("a target branch deleted meanwhile leaves the workspace readable, unlandable and releasable", async () => {
@@ -131,7 +131,7 @@ test("open with every pi-slot held fails as busy and leaves no branch behind", a
   await lease!.release();
 });
 
-test("a released workspace is gone on with on its own branch; a second one forks from it, and only a released one can be named", async () => {
+test("a released workspace is gone on with on its own branch; a second one forks from it, and an open one cannot be named", async () => {
   const repo = await registeredRepo();
   const first = await open(repo);
   await expect(callAction("workspaces.open", { repo, title: "again", from: first.id })).rejects.toMatchObject({ code: "refused" });
@@ -369,4 +369,43 @@ test("rename moves the branch and its worktree to the new name; a taken or inval
   await expect(callAction("workspaces.rename", { id: workspace.id, branch: "@{-1}" })).rejects.toMatchObject({ code: "invalid" });
   await updateWorkspace(workspace.id, (record) => ({ ...record, state: "landing" }));
   await expect(callAction("workspaces.rename", { id: workspace.id, branch: "other" })).rejects.toMatchObject({ code: "refused" });
+});
+
+test("a repository without a committed factory.yaml, or with worktree: false, gives its sessions no worktree and says why", async () => {
+  const repo = await registeredRepo();
+  const yaml = readFileSync(join(repo, "factory.yaml"), "utf8");
+  writeFileSync(join(repo, "factory.yaml"), `${yaml}\nworktree: false\n`);
+  expect((await workspaceTargets(repo)).noWorktree).toBeNull();
+  git(repo, "commit", "-qam", "chore: no worktrees");
+
+  expect(await workspaceTargets(repo)).toEqual({ current: null, branches: [], noWorktree: "off" });
+  expect(await open(repo).catch((error) => error)).toMatchObject({ code: "refused", detail: { noWorktree: "off" } });
+
+  git(repo, "rm", "-q", "factory.yaml");
+  git(repo, "commit", "-qm", "chore: no factory");
+  expect(await open(repo).catch((error) => error)).toMatchObject({ code: "refused", detail: { noWorktree: "unconfigured" } });
+  expect((await lookPiSlots()).slots).toEqual([]);
+});
+
+test("work goes on in a worktree after worktrees were switched off: a landed workspace afresh from the target", async () => {
+  const repo = await registeredRepo();
+  const first = await open(repo);
+  await callAction("workspaces.commitMessage", { id: first.id, message: "fix: the form" });
+  const commit = git(repo, "rev-parse", "HEAD");
+  await releaseLanded(first.id, commit);
+  writeFileSync(join(repo, "factory.yaml"), `${readFileSync(join(repo, "factory.yaml"), "utf8")}\nworktree: false\n`);
+  git(repo, "commit", "-qam", "chore: no worktrees");
+
+  const next = await callAction("workspaces.open", { repo, title: "again", from: first.id });
+
+  expect(next).toMatchObject({ state: "open", startCommit: git(repo, "rev-parse", "HEAD") });
+  expect(next.branch).not.toBe(first.branch);
+  expect(next.commitMessage ?? null).toBeNull();
+});
+
+test("a repository without a default branch sends its sessions to the main checkout", async () => {
+  const repo = makeRepo();
+  git(repo, "branch", "-m", "develop");
+  await registerRepo(repo);
+  expect(await open(repo).catch((error) => error)).toMatchObject({ code: "refused", detail: { noWorktree: "unconfigured" } });
 });

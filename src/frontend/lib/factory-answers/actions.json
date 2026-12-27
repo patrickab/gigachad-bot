@@ -245,7 +245,7 @@
   },
   "config.get": {
     "summary": "The repository's factory.yaml, or a draft when it has none",
-    "help": "- Reads `factory.yaml` of the primary checkout's working copy\n- Answers `{exists, text, draft, source}`: with a file `text` holds it; without one `draft` holds a drafted factory.yaml and `source` what it was drafted from",
+    "help": "- Reads `factory.yaml` of the primary checkout's working copy, or where that has none the one committed on the default branch\n- Answers `{exists, text, draft, source}`: with a file `text` holds it; without one `draft` holds a drafted factory.yaml and `source` what it was drafted from",
     "params": {
       "type": "object",
       "properties": {
@@ -260,6 +260,72 @@
       "additionalProperties": false
     },
     "mutates": false
+  },
+  "config.form": {
+    "summary": "The setup form of the repository's factory.yaml: every key with its value, default and explanation",
+    "help": "- `repo` need not be registered\n- Answers `{repo, exists, branch, text, values, fields, sections, hasUncommitted, unpushed, blocked}`: `text` the file or a draft of one, `fields` `{path, title, help, group, control, choices?, isMain?, default}[]`, `unpushed` the commits a push would take along, `blocked` why config.save would refuse",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
+  "config.save": {
+    "summary": "Change values of the repository's factory.yaml and commit that file alone on the default branch",
+    "help": "- `text`: the text config.form answered; `changes`: `{path, value}` or, for a whole section, `{path, yaml}`; a null `value` takes the key out. Comments and other keys stay\n- Registers the repository; pushes nothing; other changes in the checkout, staged ones included, stay as they are\n- Answers `{repo, branch, commit}`\n- Refused: invalid with detail `{field}` for a wrong value; refused when the file changed since config.form or the default branch cannot be committed to",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text config.form answered"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "value": {},
+              "yaml": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The changed values, each by its path in the file"
+        }
+      },
+      "required": [
+        "repo",
+        "text",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": true
   },
   "config.write": {
     "summary": "Check factory.yaml text and write it into a registered repository's checkout",
@@ -2390,7 +2456,7 @@
   },
   "workspaces.open": {
     "summary": "Open a workspace: a worktree on a branch forked from its target branch, in a pi-slot of its own",
-    "help": "- `repo`: a path inside a repository registered with repos.add; `owner`: an opaque handle the factory only stores and filters by\n- `target`: the local branch it forks from and lands on (workspaces.targets lists them), default the repository's default branch. Landing on any other branch neither pushes nor runs `hooks.after_land`\n- `from`: a released workspace to go on with, on its branch (on a fresh one from it while another worktree has it checked out)\n- Answers the WorkspaceView in state open; its `path` is the worktree the outside agent works in\n- not_found: the repository is not registered or `from` unknown; refused: `from` is not released; busy: no free pi-slot within the machine's cap (open again later)",
+    "help": "- `repo`: a path inside a repository registered with repos.add; `owner`: an opaque handle the factory only stores and filters by\n- `target`: the local branch it forks from and lands on (workspaces.targets lists them), default the repository's default branch. Landing on any other branch neither pushes nor runs `hooks.after_land`\n- `from`: a released workspace to go on with, on its branch (on a fresh one from it while another worktree has it checked out), or a landed one, afresh from `target`\n- Answers the WorkspaceView in state open; its `path` is the worktree the outside agent works in\n- not_found: the repository is not registered or `from` unknown; refused: `from` is neither released nor landed, or, with the detail `noWorktree`, the repository gives no worktrees (`unconfigured`: no committed factory.yaml, `off`: `worktree: false` there); busy: no free pi-slot within the machine's cap (open again later)",
     "params": {
       "type": "object",
       "properties": {

@@ -21,7 +21,7 @@ import { Field } from "@/components/ui/Field"
 import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages"
 import { launchTask } from "./useFactoryTasks"
 import { agentModelOptions, loadFactoryModels, loadRepoSettings, NO_FACTORY_MODELS } from "./FactorySettingsDialog"
-import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
+import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import type { FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, FactoryTierModels } from "@/lib/domain/factory"
 
 const INHERIT = ""

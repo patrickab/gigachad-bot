@@ -76,34 +76,37 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-process.ts`](../wave/wave-process.ts.md)
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
+- [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×13 | ×20 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:243-253` |
-| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×10 | ×20 |  | `packages/agent-factory/src/base/config.ts:31-75` |
-| [`loadSettings`](#interface-loadSettings) | function | ×9 | ×9 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:291-293` |
-| [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:95-97` |
-| [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×2 | ×2 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:207-215` |
-| [`pathsMatching`](#interface-pathsMatching) | function | ×2 | ×2 | The paths of `paths` that one of `globs` matches. | `packages/agent-factory/src/base/config.ts:218-221` |
-| [`protectedPaths`](#interface-protectedPaths) | function | ×2 | ×2 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:224-227` |
-| [`runAfterCreate`](#interface-runAfterCreate) | function | ×2 | ×2 | Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in `worktree`; throws on the first that… | `packages/agent-factory/src/base/config.ts:100-108` |
-| [`AppSlots`](#interface-AppSlots) | interface | ×1 | ×2 | `command`: the pool's argv, its action and options appended; `apps`: each app's name and description. | `packages/agent-factory/src/base/config.ts:78-81` |
-| [`ReviewPreview`](#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:83-88` |
-| [`TaskFiles`](#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:234-238` |
-| [`committedFindingCategories`](#interface-committedFindingCategories) | function | ×1 | ×1 | The `categories_findings` of the committed `factory.yaml` (`committedConfig`); undefined when not set. | `packages/agent-factory/src/base/config.ts:286-288` |
-| [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section. | `packages/agent-factory/src/base/config.ts:277-283` |
-| [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/config.ts:256` |
-| [`DEFAULT_PROTECTED`](#interface-DEFAULT_PROTECTED) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/config.ts:92` |
-| [`parseFactoryConfig`](#interface-parseFactoryConfig) | function | ×0 | ×0 | `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. | `packages/agent-factory/src/base/config.ts:191-204` |
-| [`rolePromptText`](#interface-rolePromptText) | function | ×0 | ×0 | A role file's prompt: its text without a leading YAML frontmatter block. | `packages/agent-factory/src/base/config.ts:230-232` |
+| [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×14 | ×21 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:306-316` |
+| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×10 | ×20 |  | `packages/agent-factory/src/base/config.ts:32-78` |
+| [`loadSettings`](#interface-loadSettings) | function | ×9 | ×9 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:354-356` |
+| [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:98-100` |
+| [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×3 | ×3 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:270-278` |
+| [`pathsMatching`](#interface-pathsMatching) | function | ×2 | ×2 | The paths of `paths` that one of `globs` matches. | `packages/agent-factory/src/base/config.ts:281-284` |
+| [`protectedPaths`](#interface-protectedPaths) | function | ×2 | ×2 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:287-290` |
+| [`runAfterCreate`](#interface-runAfterCreate) | function | ×2 | ×2 | Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in `worktree`; throws on the first that… | `packages/agent-factory/src/base/config.ts:103-111` |
+| [`AppSlots`](#interface-AppSlots) | interface | ×1 | ×2 | `command`: the pool's argv, its action and options appended; `apps`: each app's name and description. | `packages/agent-factory/src/base/config.ts:81-84` |
+| [`KEYS`](#interface-KEYS) | constant | ×1 | ×1 | Every top-level key of `factory.yaml`, once: its schema and its default, which also stands for `null`. Any other key is… | `packages/agent-factory/src/base/config.ts:130-210` |
+| [`ReviewPreview`](#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:86-91` |
+| [`TaskFiles`](#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:297-301` |
+| [`committedFindingCategories`](#interface-committedFindingCategories) | function | ×1 | ×1 | The `categories_findings` of the committed `factory.yaml` (`committedConfig`); undefined when not set. | `packages/agent-factory/src/base/config.ts:349-351` |
+| [`committedSettings`](#interface-committedSettings) | function | ×1 | ×1 | The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}` without the file or the section. | `packages/agent-factory/src/base/config.ts:340-346` |
+| [`CommittedSettings`](#interface-CommittedSettings) | type | ×0 | ×0 | A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. | `packages/agent-factory/src/base/config.ts:319` |
+| [`DEFAULT_PROTECTED`](#interface-DEFAULT_PROTECTED) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/config.ts:95` |
+| [`parseFactoryConfig`](#interface-parseFactoryConfig) | function | ×0 | ×0 | `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. | `packages/agent-factory/src/base/config.ts:254-267` |
+| [`rolePromptText`](#interface-rolePromptText) | function | ×0 | ×0 | A role file's prompt: its text without a leading YAML frontmatter block. | `packages/agent-factory/src/base/config.ts:293-295` |
 
 <a id="interface-loadTaskFiles"></a>
 
-**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:243-253` · function · ×13 files · ×20 uses
+**`loadTaskFiles`** · `packages/agent-factory/src/base/config.ts:306-316` · function · ×14 files · ×21 uses
 
 ```ts
 export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles>
@@ -113,7 +116,7 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
 
 <a id="interface-FactoryConfig"></a>
 
-**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:31-75` · interface · ×10 files · ×20 uses
+**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:32-78` · interface · ×10 files · ×20 uses
 
 ```ts
 export interface FactoryConfig
@@ -121,7 +124,7 @@ export interface FactoryConfig
 
 <a id="interface-loadSettings"></a>
 
-**`loadSettings`** · `packages/agent-factory/src/base/config.ts:291-293` · function · ×9 files · ×9 uses
+**`loadSettings`** · `packages/agent-factory/src/base/config.ts:354-356` · function · ×9 files · ×9 uses
 
 ```ts
 export async function loadSettings(repo: string): Promise<StoredSettings>
@@ -131,7 +134,7 @@ export async function loadSettings(repo: string): Promise<StoredSettings>
 
 <a id="interface-hookTimeoutMs"></a>
 
-**`hookTimeoutMs`** · `packages/agent-factory/src/base/config.ts:95-97` · function · ×3 files · ×5 uses
+**`hookTimeoutMs`** · `packages/agent-factory/src/base/config.ts:98-100` · function · ×3 files · ×5 uses
 
 ```ts
 export function hookTimeoutMs(): number
@@ -141,7 +144,7 @@ The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK
 
 <a id="interface-parseFactoryYaml"></a>
 
-**`parseFactoryYaml`** · `packages/agent-factory/src/base/config.ts:207-215` · function · ×2 files · ×2 uses
+**`parseFactoryYaml`** · `packages/agent-factory/src/base/config.ts:270-278` · function · ×3 files · ×3 uses
 
 ```ts
 export function parseFactoryYaml(text: string): FactoryConfig
@@ -151,7 +154,7 @@ export function parseFactoryYaml(text: string): FactoryConfig
 
 <a id="interface-pathsMatching"></a>
 
-**`pathsMatching`** · `packages/agent-factory/src/base/config.ts:218-221` · function · ×2 files · ×2 uses
+**`pathsMatching`** · `packages/agent-factory/src/base/config.ts:281-284` · function · ×2 files · ×2 uses
 
 ```ts
 export function pathsMatching(paths: string[], globs: string[]): string[]
@@ -161,7 +164,7 @@ The paths of `paths` that one of `globs` matches.
 
 <a id="interface-protectedPaths"></a>
 
-**`protectedPaths`** · `packages/agent-factory/src/base/config.ts:224-227` · function · ×2 files · ×2 uses
+**`protectedPaths`** · `packages/agent-factory/src/base/config.ts:287-290` · function · ×2 files · ×2 uses
 
 ```ts
 export function protectedPaths(paths: string[], globs: string[]): string[]
@@ -171,7 +174,7 @@ The paths of `paths` that a protected glob matches, and every rendered map file 
 
 <a id="interface-runAfterCreate"></a>
 
-**`runAfterCreate`** · `packages/agent-factory/src/base/config.ts:100-108` · function · ×2 files · ×2 uses
+**`runAfterCreate`** · `packages/agent-factory/src/base/config.ts:103-111` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runAfterCreate(exec: Exec, worktree: string, hooks?: string[][]): Promise<void>
@@ -181,7 +184,7 @@ Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in
 
 <a id="interface-AppSlots"></a>
 
-**`AppSlots`** · `packages/agent-factory/src/base/config.ts:78-81` · interface · ×1 files · ×2 uses
+**`AppSlots`** · `packages/agent-factory/src/base/config.ts:81-84` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface AppSlots
@@ -189,9 +192,20 @@ export interface AppSlots
 
 `command`: the pool's argv, its action and options appended; `apps`: each app's name and description.
 
+<a id="interface-KEYS"></a>
+
+**`KEYS`** · `packages/agent-factory/src/base/config.ts:130-210` · constant · ×1 files · ×1 uses
+
+```ts
+export const KEYS: Record<string, { schema: Schema; default?: unknown; form: FormFields }>
+```
+
+Every top-level key of `factory.yaml`, once: its schema and its default, which also stands for `null`. Any other key
+is an error (a misspelt `task_gates` must not pass unnoticed).
+
 <a id="interface-ReviewPreview"></a>
 
-**`ReviewPreview`** · `packages/agent-factory/src/base/config.ts:83-88` · interface · ×1 files · ×4 uses
+**`ReviewPreview`** · `packages/agent-factory/src/base/config.ts:86-91` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ReviewPreview
@@ -199,7 +213,7 @@ export interface ReviewPreview
 
 <a id="interface-TaskFiles"></a>
 
-**`TaskFiles`** · `packages/agent-factory/src/base/config.ts:234-238` · interface · ×1 files · ×3 uses
+**`TaskFiles`** · `packages/agent-factory/src/base/config.ts:297-301` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface TaskFiles
@@ -207,7 +221,7 @@ export interface TaskFiles
 
 <a id="interface-committedFindingCategories"></a>
 
-**`committedFindingCategories`** · `packages/agent-factory/src/base/config.ts:286-288` · function · ×1 files · ×1 uses
+**`committedFindingCategories`** · `packages/agent-factory/src/base/config.ts:349-351` · function · ×1 files · ×1 uses
 
 ```ts
 export async function committedFindingCategories(repo: string): Promise<FindingCategories | undefined>
@@ -217,7 +231,7 @@ The `categories_findings` of the committed `factory.yaml` (`committedConfig`); u
 
 <a id="interface-committedSettings"></a>
 
-**`committedSettings`** · `packages/agent-factory/src/base/config.ts:277-283` · function · ×1 files · ×1 uses
+**`committedSettings`** · `packages/agent-factory/src/base/config.ts:340-346` · function · ×1 files · ×1 uses
 
 ```ts
 export async function committedSettings(repo: string): Promise<CommittedSettings>
@@ -227,7 +241,7 @@ The `settings` section of the committed `factory.yaml` (`committedConfig`); `{}`
 
 <a id="interface-CommittedSettings"></a>
 
-**`CommittedSettings`** · `packages/agent-factory/src/base/config.ts:256` · type · ×0 files · ×0 uses
+**`CommittedSettings`** · `packages/agent-factory/src/base/config.ts:319` · type · ×0 files · ×0 uses
 
 ```ts
 export type CommittedSettings
@@ -237,7 +251,7 @@ A repo's stored settings and where they come from; `source` null: no `factory.ya
 
 <a id="interface-DEFAULT_PROTECTED"></a>
 
-**`DEFAULT_PROTECTED`** · `packages/agent-factory/src/base/config.ts:92` · constant · ×0 files · ×0 uses
+**`DEFAULT_PROTECTED`** · `packages/agent-factory/src/base/config.ts:95` · constant · ×0 files · ×0 uses
 
 ```ts
 export const DEFAULT_PROTECTED
@@ -245,7 +259,7 @@ export const DEFAULT_PROTECTED
 
 <a id="interface-parseFactoryConfig"></a>
 
-**`parseFactoryConfig`** · `packages/agent-factory/src/base/config.ts:191-204` · function · ×0 files · ×0 uses
+**`parseFactoryConfig`** · `packages/agent-factory/src/base/config.ts:254-267` · function · ×0 files · ×0 uses
 
 ```ts
 export function parseFactoryConfig(raw: unknown): FactoryConfig
@@ -255,7 +269,7 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig
 
 <a id="interface-rolePromptText"></a>
 
-**`rolePromptText`** · `packages/agent-factory/src/base/config.ts:230-232` · function · ×0 files · ×0 uses
+**`rolePromptText`** · `packages/agent-factory/src/base/config.ts:293-295` · function · ×0 files · ×0 uses
 
 ```ts
 export function rolePromptText(content: string): string

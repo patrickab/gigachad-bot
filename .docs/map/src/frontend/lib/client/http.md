@@ -47,7 +47,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×26 | ×228 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:150` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×24 | ×33 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:21-26` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×25 | ×34 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:21-26` |
 | [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×23 | ×209 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:162-164` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:220-225` |
@@ -72,7 +72,7 @@ export const apiClient
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:21-26` · class · ×24 files · ×33 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:21-26` · class · ×25 files · ×34 uses
 
 ```ts
 export class ApiError extends Error

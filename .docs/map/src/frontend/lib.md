@@ -108,6 +108,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 - [`src/frontend/features/factory/`](features/factory.md)
 - [`src/frontend/features/factory/panel/`](features/factory/panel.md)
 - [`src/frontend/features/factory/panel/planGraph/`](features/factory/panel/planGraph.md)
+- [`src/frontend/features/factory/panel/setup/`](features/factory/panel/setup.md)
 - [`src/frontend/features/latex/`](features/latex.md)
 - [`src/frontend/features/latex/present/`](features/latex/present.md)
 - [`src/frontend/features/memory/`](features/memory.md)
@@ -141,12 +142,12 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×145 | ×412 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×146 | ×413 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×63 | ×90 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
-| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×53 | ×68 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
-| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×46 | ×74 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×61 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | function | ×35 | ×61 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
+| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×54 | ×71 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
+| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×47 | ×75 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×62 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
+| [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | function | ×35 | ×62 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | function | ×26 | ×43 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:114-123` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×22 | ×93 |  | `src/frontend/lib/domain/types.ts:19-38` |
@@ -154,10 +155,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×71 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`startInteraction`](lib/perf/interactions.ts.md#interface-startInteraction) | re-export | ×21 | ×30 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`startInteraction`](lib/perf/interactions.ts.md#interface-startInteraction) | function | ×21 | ×30 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:91-100` |
-| [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
-| [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×19 | ×27 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:21-26` |
-| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×19 | ×27 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×20 | ×28 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:21-26` |
+| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×20 | ×28 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
+| [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×62 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:26` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×19 | ×62 |  | `src/frontend/lib/client/state/liveThread.ts:65-76` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
@@ -183,13 +184,13 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×18 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`platform`](lib/platform/index.ts.md#interface-platform) | constant | ×11 | ×22 |  | `src/frontend/lib/platform/index.ts:52` |
 | [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×11 | ×19 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`readStorage`](lib/storage.ts.md#interface-readStorage) | function | ×10 | ×12 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:9-15` |
 | [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×9 | ×22 |  | `src/frontend/lib/factory-answers/answers.ts:715` |
 | [`Message`](lib/domain/types.ts.md#interface-Message) | type | ×9 | ×65 |  | `src/frontend/lib/domain/types.ts:158-165` |
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×9 | ×49 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×9 | ×49 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:32-40` |
 | [`createStore`](lib/store.ts.md#interface-createStore) | function | ×9 | ×11 |  | `src/frontend/lib/store.ts:8-22` |
 | [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×9 | ×9 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
-| [`readStorage`](lib/storage.ts.md#interface-readStorage) | function | ×9 | ×11 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:9-15` |
 | [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×9 | ×13 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:112-116` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×8 | ×14 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:24` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:43-75` |
@@ -214,6 +215,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`workbenchKindOf`](lib/domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×11 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:77-80` |
 | [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | re-export | ×7 | ×7 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`writeStorage`](lib/storage.ts.md#interface-writeStorage) | function | ×7 | ×9 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
 | [`FileTreeNode`](lib/domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:14` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | type | ×6 | ×15 |  | `src/frontend/lib/domain/types.ts:178` |
 | [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
@@ -237,7 +239,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`refresh`](lib/client/state/resource.ts.md#interface-refresh) | function | ×6 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
 | [`showSurface`](lib/perf/view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:19` |
 | [`showSurface`](lib/perf/view.ts.md#interface-showSurface) | function | ×6 | ×6 | Note `surface` as shown, with the `count` of what it lists; call from an effect of the view, returns the release. | `src/frontend/lib/perf/view.ts:21-29` |
-| [`writeStorage`](lib/storage.ts.md#interface-writeStorage) | function | ×6 | ×8 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
 | [`BrainstormSpecification`](lib/domain/brainstorm.ts.md#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
 | [`CanvasAttachment`](lib/domain/canvasDocument.ts.md#interface-CanvasAttachment) | type | ×5 | ×9 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`ChatListing`](lib/client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:93` |
@@ -308,6 +309,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`configureClient`](lib/client/setup.ts.md#interface-configureClient) | re-export | ×4 | ×4 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`copyText`](lib/copyText.ts.md#interface-copyText) | function | ×4 | ×4 | Put `text` on the clipboard. | `src/frontend/lib/copyText.ts:5-11` |
 | [`extOf`](lib/paths.ts.md#interface-extOf) | function | ×4 | ×4 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:53-57` |
+| [`fetchThreadBranches`](lib/client/api/threads.ts.md#interface-fetchThreadBranches) | function | ×4 | ×5 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:64-66` |
+| [`fetchThreadBranches`](lib/client/api/threads.ts.md#interface-fetchThreadBranches) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileLead`](lib/workbenchLead.ts.md#interface-fileLead) | function | ×4 | ×4 | The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. | `src/frontend/lib/workbenchLead.ts:23-25` |
 | [`gatewayModelId`](lib/models.ts.md#interface-gatewayModelId) | function | ×4 | ×4 | The gateway's `&lt;provider>/&lt;id>` of a stored selector, mirror of backend `pi_models.gateway_model_id`: `litellm_proxy/x`… | `src/frontend/lib/models.ts:17-23` |
 | [`inkPoint`](lib/drawing.ts.md#interface-inkPoint) | function | ×4 | ×4 | Stored stroke point: x/y to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:111-113` |
@@ -462,6 +465,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Capability`](lib/domain/threads.ts.md#interface-Capability) | type | ×2 | ×4 |  | `src/frontend/lib/domain/threads.ts:40` |
 | [`ChatBase`](lib/chatTurn.ts.md#interface-ChatBase) | interface | ×2 | ×6 | The chat as this client last read or saved it. | `src/frontend/lib/chatTurn.ts:191` |
 | [`ChatContinuedElsewhere`](lib/chatTurn.ts.md#interface-ChatContinuedElsewhere) | class | ×2 | ×2 | The stored chat was continued elsewhere and `messages` changes what was there: nothing was written. | `src/frontend/lib/chatTurn.ts:197-202` |
+| [`ConfigForm`](lib/factory-answers/answers.ts.md#interface-ConfigForm) | re-export | ×2 | ×5 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:77` |
+| [`ConfigForm`](lib/factory-answers/answers.ts.md#interface-ConfigForm) | interface | ×2 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1590-1608` |
 | [`DEFAULT_PEN_COLOR`](lib/drawing.ts.md#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 | Stored colour of the default pen, displayed in the theme's text colour. | `src/frontend/lib/drawing.ts:30` |
 | [`EdgeAttachment`](lib/domain/edgeRouting.ts.md#interface-EdgeAttachment) | interface | ×2 | ×4 |  | `src/frontend/lib/domain/edgeRouting.ts:221-224` |
 | [`EditableRecordKind`](lib/domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:23` |
@@ -473,6 +478,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×2 | ×2 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:183` |
 | [`FindingHead`](lib/client/api/findings.ts.md#interface-FindingHead) | type | ×2 | ×9 |  | `src/frontend/lib/client/api/findings.ts:11` |
 | [`FindingHead`](lib/client/api/findings.ts.md#interface-FindingHead) | re-export | ×2 | ×9 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`FormChange`](lib/factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:77` |
+| [`FormChange`](lib/factory-answers/answers.ts.md#interface-FormChange) | interface | ×2 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1584-1588` |
 | [`GraphCommit`](lib/factory-answers/answers.ts.md#interface-GraphCommit) | type | ×2 | ×3 | A merged task's commit: git's short hash and its subject line. | `src/frontend/lib/factory-answers/answers.ts:657` |
 | [`HostChoice`](lib/client/api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:107` |
 | [`HostChoice`](lib/client/api/system.ts.md#interface-HostChoice) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
@@ -513,6 +520,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ScheduledTask`](lib/domain/schedules.ts.md#interface-ScheduledTask) | type | ×2 | ×5 |  | `src/frontend/lib/domain/schedules.ts:7` |
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | re-export | ×2 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | type | ×2 | ×2 | `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:261` |
+| [`ShownField`](lib/factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:77` |
+| [`ShownField`](lib/factory-answers/answers.ts.md#interface-ShownField) | type | ×2 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1581` |
 | [`SignInFlow`](lib/client/api/logins.ts.md#interface-SignInFlow) | type | ×2 | ×6 |  | `src/frontend/lib/client/api/logins.ts:9` |
 | [`SignInFlow`](lib/client/api/logins.ts.md#interface-SignInFlow) | re-export | ×2 | ×6 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:11` |
 | [`StoreItem`](lib/client/api/library.ts.md#interface-StoreItem) | type | ×2 | ×7 |  | `src/frontend/lib/client/api/library.ts:8` |
@@ -579,8 +588,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fetchPiRepositories`](lib/client/api/pi.ts.md#interface-fetchPiRepositories) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchRootDiffFiles`](lib/client/api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:35-39` |
 | [`fetchRootDiffFiles`](lib/client/api/git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
-| [`fetchThreadBranches`](lib/client/api/threads.ts.md#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:64-66` |
-| [`fetchThreadBranches`](lib/client/api/threads.ts.md#interface-fetchThreadBranches) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadCommands`](lib/client/api/threads.ts.md#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:195-199` |
 | [`fetchThreadCommands`](lib/client/api/threads.ts.md#interface-fetchThreadCommands) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadDefaults`](lib/client/api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:53-55` |
@@ -746,7 +753,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Explanation`](lib/client/api/findings.ts.md#interface-Explanation) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`FACTORY_REPO`](lib/domain/factory.ts.md#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:30` |
 | [`FACTORY_TIERS`](lib/domain/factory.ts.md#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:55` |
-| [`FactoryConfig`](lib/domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:77-82` |
+| [`FactoryConfig`](lib/domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: whether the repo has a `factory.yaml`. | `src/frontend/lib/domain/factory.ts:80-82` |
 | [`FactoryInsights`](lib/domain/factoryAnswers.ts.md#interface-FactoryInsights) | type | ×1 | ×5 | The `insights` answer; `standstills` is absent in the answer of a release before it, which the published type does not… | `src/frontend/lib/domain/factoryAnswers.ts:27` |
 | [`FactoryModelList`](lib/domain/factory.ts.md#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:44-46` |
 | [`FactoryOrchestrator`](lib/domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:197` |
@@ -908,6 +915,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`TEXT_DEFAULT_WIDTH`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
 | [`TaskDefinition`](lib/domain/schedules.ts.md#interface-TaskDefinition) | type | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:8` |
 | [`TaskRun`](lib/domain/schedules.ts.md#interface-TaskRun) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:9` |
+| [`ThreadBranches`](lib/domain/threads.ts.md#interface-ThreadBranches) | type | ×1 | ×2 | The branches a new thread can start from, `current` preselected. | `src/frontend/lib/domain/threads.ts:97` |
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:20` |
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:84-97` |
 | [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
@@ -1466,7 +1474,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×145 files · ×412 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×146 files · ×413 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1480,7 +1488,7 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 Message of `cause` when it is an `Error` with a non-empty message, else `fallback`.
 
-**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×53 files · ×68 uses
+**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×54 files · ×71 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -1488,7 +1496,7 @@ export function describeError(error: unknown): string
 
 Message of an `Error`, else the string form of `error`.
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×46 files · ×74 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×47 files · ×75 uses
 
 ```ts
 export function baseName(path: string): string
@@ -1496,11 +1504,11 @@ export function baseName(path: string): string
 
 Return the last segment of a slash-separated path.
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×61 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×62 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](lib/perf/interactions.ts.md#interface-cancelInteraction)
 
-**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:153-155` · function · ×35 files · ×61 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:153-155` · function · ×35 files · ×62 uses
 
 ```ts
 export function cancelInteraction(name: InteractionName): void
@@ -1548,7 +1556,20 @@ export function startInteraction(name: InteractionName, { key }: { key?: string 
 
 Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart.
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×20 files · ×33 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:21-26` · class · ×20 files · ×28 uses
+
+```ts
+export class ApiError extends Error
+```
+
+Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
+`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
+
+**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×20 files · ×28 uses
+
+Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-ApiError)
+
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×20 files · ×34 uses
 
 ```ts
 export function callFactory<T>(
@@ -1563,22 +1584,9 @@ core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refuse
 (`{force: true}` on a removal `force` would allow). `options.origin` names the calling Pi session, sent beside the
 params: the factory reads it from the CLI's environment, never from params.
 
-**`callFactory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×20 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×20 files · ×34 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.md#interface-callFactory)
-
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:21-26` · class · ×19 files · ×27 uses
-
-```ts
-export class ApiError extends Error
-```
-
-Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
-`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
-
-**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×19 files · ×27 uses
-
-Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-ApiError)
 
 **`LiveThreadState`** · `src/frontend/lib/client/index.ts:26` · re-export · ×19 files · ×62 uses
 
@@ -1754,6 +1762,14 @@ export function shortPath(path: string): string
 
 `path` with a home directory shown as `~`.
 
+**`readStorage`** · `src/frontend/lib/storage.ts:9-15` · function · ×10 files · ×12 uses
+
+```ts
+export function readStorage(key: string): string | null
+```
+
+`localStorage.getItem(key)`, null when storage is unavailable.
+
 **`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:715` · type · ×9 files · ×22 uses
 
 ```ts
@@ -1791,14 +1807,6 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
 ```
 
 True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
-
-**`readStorage`** · `src/frontend/lib/storage.ts:9-15` · function · ×9 files · ×11 uses
-
-```ts
-export function readStorage(key: string): string | null
-```
-
-`localStorage.getItem(key)`, null when storage is unavailable.
 
 **`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-116` · function · ×9 files · ×13 uses
 
@@ -1963,6 +1971,14 @@ Write a mounted file.
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots.ts.md#interface-writeRootFile)
 
+**`writeStorage`** · `src/frontend/lib/storage.ts:18-24` · function · ×7 files · ×9 uses
+
+```ts
+export function writeStorage(key: string, value: string): void
+```
+
+`localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full.
+
 **`FileTreeNode`** · `src/frontend/lib/domain/files.ts:14` · type · ×6 files · ×20 uses
 
 ```ts
@@ -2113,14 +2129,6 @@ export function showSurface(surface: Surface, count?: number): () => void
 ```
 
 Note `surface` as shown, with the `count` of what it lists; call from an effect of the view, returns the release.
-
-**`writeStorage`** · `src/frontend/lib/storage.ts:18-24` · function · ×6 files · ×8 uses
-
-```ts
-export function writeStorage(key: string, value: string): void
-```
-
-`localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full.
 
 **`BrainstormSpecification`** · `src/frontend/lib/domain/brainstorm.ts:61` · type · ×5 files · ×9 uses
 
@@ -2608,6 +2616,18 @@ export function extOf(path: string): string
 ```
 
 Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none).
+
+**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:64-66` · function · ×4 files · ×5 uses
+
+```ts
+export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
+```
+
+The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
+
+**`fetchThreadBranches`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×5 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThreadBranches)
 
 **`fileLead`** · `src/frontend/lib/workbenchLead.ts:23-25` · function · ×4 files · ×4 uses
 
@@ -3671,6 +3691,16 @@ export class ChatContinuedElsewhere extends Error
 
 The stored chat was continued elsewhere and `messages` changes what was there: nothing was written.
 
+**`ConfigForm`** · `src/frontend/lib/domain/factory.ts:77` · re-export · ×2 files · ×5 uses
+
+Defined in [`src/frontend/lib/factory-answers/answers.ts`](lib/factory-answers/answers.ts.md#interface-ConfigForm)
+
+**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1590-1608` · interface · ×2 files · ×5 uses
+
+```ts
+export interface ConfigForm
+```
+
 **`DEFAULT_PEN_COLOR`** · `src/frontend/lib/drawing.ts:30` · constant · ×2 files · ×2 uses
 
 ```ts
@@ -3746,6 +3776,18 @@ export type FindingHead
 **`FindingHead`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×9 uses
 
 Defined in [`src/frontend/lib/client/api/findings.ts`](lib/client/api/findings.ts.md#interface-FindingHead)
+
+**`FormChange`** · `src/frontend/lib/domain/factory.ts:77` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/factory-answers/answers.ts`](lib/factory-answers/answers.ts.md#interface-FormChange)
+
+**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1584-1588` · interface · ×2 files · ×2 uses
+
+```ts
+export interface FormChange
+```
+
+One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file.
 
 **`GraphCommit`** · `src/frontend/lib/factory-answers/answers.ts:657` · type · ×2 files · ×3 uses
 
@@ -4008,6 +4050,18 @@ export type SendMode
 ```
 
 `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end.
+
+**`ShownField`** · `src/frontend/lib/domain/factory.ts:77` · re-export · ×2 files · ×7 uses
+
+Defined in [`src/frontend/lib/factory-answers/answers.ts`](lib/factory-answers/answers.ts.md#interface-ShownField)
+
+**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1581` · type · ×2 files · ×7 uses
+
+```ts
+export type ShownField
+```
+
+One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing).
 
 **`SignInFlow`** · `src/frontend/lib/client/api/logins.ts:9` · type · ×2 files · ×6 uses
 
@@ -4437,18 +4491,6 @@ Files of the git working tree at a mounted root that differ from HEAD.
 **`fetchRootDiffFiles`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/git.ts`](lib/client/api/git.ts.md#interface-fetchRootDiffFiles)
-
-**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:64-66` · function · ×2 files · ×4 uses
-
-```ts
-export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
-```
-
-The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
-
-**`fetchThreadBranches`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThreadBranches)
 
 **`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:195-199` · function · ×2 files · ×2 uses
 
@@ -5569,13 +5611,13 @@ The factory's own repository: `release.status` and `release.promote` compare and
 export const FACTORY_TIERS
 ```
 
-**`FactoryConfig`** · `src/frontend/lib/domain/factory.ts:77-82` · interface · ×1 files · ×2 uses
+**`FactoryConfig`** · `src/frontend/lib/domain/factory.ts:80-82` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryConfig
 ```
 
-`config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from.
+`config.get`: whether the repo has a `factory.yaml`.
 
 **`FactoryInsights`** · `src/frontend/lib/domain/factoryAnswers.ts:27` · type · ×1 files · ×5 uses
 
@@ -6643,6 +6685,14 @@ export type TaskDefinition
 ```ts
 export type TaskRun
 ```
+
+**`ThreadBranches`** · `src/frontend/lib/domain/threads.ts:97` · type · ×1 files · ×2 uses
+
+```ts
+export type ThreadBranches
+```
+
+The branches a new thread can start from, `current` preselected.
 
 **`ThreadBrowserSession`** · `src/frontend/lib/client/index.ts:20` · re-export · ×1 files · ×1 uses
 

@@ -22,14 +22,15 @@ import { ApiError, callFactory } from "@/lib/client"
 import { TASK_STATE_LABELS, type FactoryBoardWave, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
-import { ConfigDraft } from "./ConfigDraft"
+import { FactorySetupDialog } from "./panel/setup/FactorySetupDialog"
+import { FactorySetupForm } from "./panel/setup/FactorySetupForm"
 import { FactorySettingsDialog } from "./FactorySettingsDialog"
 import { NewTaskDialog } from "./NewTaskDialog"
 import { BOARD_COLUMNS, WAITING_STATES, shownState, taskStatusLine, taskTone } from "./states"
 import { treeOfWaves, waveColumn, waveName, type WaveColumn, type WaveGroup } from "./waveTree"
 import { WaveContainers } from "./WaveTree"
 import { dismissLaunch, retryLaunch, useFactoryLaunches, useOlderTasks, type FactoryLaunch } from "./useFactoryTasks"
-import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "./styles"
+import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { formatFlow } from "./usage"
 
 /** Finished tasks shown before "Show all", the column otherwise grows without bound. */
@@ -282,6 +283,7 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
   const [newTaskOpen, setNewTaskOpen] = useState(false)
   const launches = useFactoryLaunches(repo)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [isSetupOpen, setSetupOpen] = useState(false)
   const [config, setConfig] = useState<FactoryConfig | null>(null)
   const loadConfig = useCallback(() => callFactory<FactoryConfig>("config.get", { repo }), [repo])
   useLoadWhile(true, loadConfig, setConfig)
@@ -384,8 +386,10 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
           </div>
         </InTopBar>
         <ErrorText className="px-8 pt-3">{error ?? olderError ?? deleteError}</ErrorText>
-        {missingConfig && config.draft !== null && (
-          <ConfigDraft repo={repo} draft={config.draft} onSaved={(text) => setConfig({ exists: true, text, draft: null, source: [] })} />
+        {missingConfig && (
+          <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col py-6 [&_input]:bg-surface/60 [&_textarea]:bg-surface/60">
+            <FactorySetupForm repo={repo} onSaved={() => setConfig({ exists: true })} />
+          </div>
         )}
         <div className={cn("min-h-0 flex-1 overflow-x-auto px-16 pb-10 pt-6 scrollbar-thin", missingConfig ? "hidden" : "flex")}>
           {BOARD_COLUMNS.map((column, index) => {
@@ -471,7 +475,8 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
         </div>
       </div>
       <NewTaskDialog repo={repo} open={newTaskOpen} onClose={() => setNewTaskOpen(false)} />
-      <FactorySettingsDialog repo={repo} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <FactorySettingsDialog repo={repo} open={settingsOpen} onClose={() => setSettingsOpen(false)} onEditConfig={() => { setSettingsOpen(false); setSetupOpen(true) }} />
+      <FactorySetupDialog repo={repo} open={isSetupOpen} onClose={() => setSetupOpen(false)} onSaved={() => { setSetupOpen(false); setConfig({ exists: true }) }} />
     </ElevationProvider>
   )
 }

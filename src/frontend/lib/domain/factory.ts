@@ -73,12 +73,12 @@ export interface FactoryRepoSettings {
   source: SettingsSource | null
 }
 
-/** `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. */
+/** `config.form`: every key of the repo's `factory.yaml` with its value, or a draft of one; `config.save` takes the changes. */
+export type { ConfigForm, FormChange, ShownField } from "agent-factory/answers"
+
+/** `config.get`: whether the repo has a `factory.yaml`. */
 export interface FactoryConfig {
   exists: boolean
-  text: string | null
-  draft: string | null
-  source: string[]
 }
 
 export type FactoryTaskState = State

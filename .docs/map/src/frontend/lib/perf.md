@@ -71,8 +71,8 @@ An interaction starts at the key press or click being handled, in `interactions.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×61 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | function | ×35 | ×61 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
+| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×62 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
+| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | function | ×35 | ×62 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
 | [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | function | ×26 | ×43 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:114-123` |
 | [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | re-export | ×21 | ×30 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
@@ -94,11 +94,11 @@ An interaction starts at the key press or click being handled, in `interactions.
 | [`countStreamMessage`](perf/streamMessages.ts.md#interface-countStreamMessage) | function | ×1 | ×1 | Count one received message; `eventName`: the event's name where the transport has one. | `src/frontend/lib/perf/streamMessages.ts:61-71` |
 | [`requestHeaders`](perf/requestHeaders.ts.md#interface-requestHeaders) | function | ×1 | ×1 | The headers of a request that starts now, with the trace of the newest running interaction or a fresh one. | `src/frontend/lib/perf/requestHeaders.ts:20-33` |
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×61 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×62 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](perf/interactions.ts.md#interface-cancelInteraction)
 
-**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:153-155` · function · ×35 files · ×61 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:153-155` · function · ×35 files · ×62 uses
 
 ```ts
 export function cancelInteraction(name: InteractionName): void

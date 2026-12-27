@@ -199,7 +199,7 @@ Deeper behavior from here on.
 ## Parts
 
 - **Core** (the package's `src/core.ts` and the `core-*.ts` modules it re-exports): every factory feature as an action
-  over plain JSON: `repos.*`, `branches.list`, `settings.get|set`, `config.get|write`, `models.get|set`,
+  over plain JSON: `repos.*`, `branches.list`, `settings.get|set`, `config.get|write|form|save`, `models.get|set`,
   `tasks.list|get|timeline|diff|start|wait|retry|cancel|remove|message`,
   `waves.start|add|get|list|retry|cancel|remove`, `decisions.list`.
   State is plain files under `<agent dir>/factory/` (agent dir: `PI_CODING_AGENT_DIR`, default `~/.pi/agent`): task
@@ -690,11 +690,17 @@ thread-workspaces).
   icon in the composer row whose popover holds the workspace's state, Diff, Review and Merge
   - Diff opens a panel with the branch's diff against its target; its line comments go to the thread as one review
   - Double-clicking the branch name renames the git branch (`workspaces.rename`, needs a factory release that has it)
-  - A folder in no repository registered with the factory starts the thread in the folder as without `worktree`
+  - The thread starts in the folder, as without `worktree`, when it is in no repository registered with the factory, when the
+    target branch has no committed `factory.yaml`, or when that says `worktree: false`. A note in the composer row names the last two
+  - gigachad registers every mounted repository by itself (`factory_client/mounted_repositories.py`), which alone changes nothing:
+    the committed file turns worktrees on. Previews register none, since they share the user's factory state
   - Every other refusal of the factory (no free slot, an older release) fails the thread start, as does a preview that
     cannot be selected; a workspace opened for a start that failed is released again
   - Forks and side questions share their origin's workspace; only the thread it was opened for releases it
   - The binding of thread to workspace lives in the backend's database, never in the factory
+- **Setup form**: the first session of a repository without the file asks for it, "Not now" is remembered per browser
+  - Its fields come from the factory's tables `KEYS` and `SETTINGS`, so a new key appears by itself (`workspace/config-form.ts`)
+  - Save changes only the edited keys and commits only `factory.yaml` on the default branch. It never pushes
 - **Keeping up with the target**: the factory merges what passed its checks into every workspace
   ([when and how](../packages/agent-factory/.docs/central-worktree.md#keeping-up-to-date)). What gigachad adds:
   - The backend reports a target that moved without the factory, e.g. by a commit in the main checkout, within about 30
@@ -834,10 +840,11 @@ A repo needs a committed `factory.yaml` once, drafted in either of two ways from
 
 - **Plain Pi**: `/factory init` in a session of the repo writes the draft into the main checkout, uncommitted, and
   reports which file the gates were detected from. It refuses to overwrite an existing `factory.yaml`.
-- **gigachad**: opening the board of a repo without one shows the draft (`config.get`) in an editable text area. Save
-  (`config.write`) writes it uncommitted into the main checkout. New task stays disabled until the file exists.
+  Review and commit it.
+- **gigachad**: the setup form (`config.form`), shown by the board of a repo without the file and by its first session.
+  Save (`config.save`) commits the file on the default branch. New task stays disabled until the file exists.
 
-Review and commit it: tasks pick it up from that commit on.
+Tasks pick it up from that commit on.
 
 - **Draft**: fills the commented template with `gates` (lint, types, format) and `merge_gates` (everything, tests
   included). The highest-level source wins: `factory/gates.sh`, Makefile targets (`lint`, `typecheck`, `check`,

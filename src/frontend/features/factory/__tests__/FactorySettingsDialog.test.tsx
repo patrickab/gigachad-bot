@@ -76,7 +76,8 @@ function clickSave(view: RenderResult): void {
 
 describe("FactorySettingsDialog", () => {
   it("shows the repository's settings read-only with their source, those it does not set marked as defaults", async () => {
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
+    const onEditConfig = vi.fn()
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} onEditConfig={onEditConfig} />)
     const section = await view.findByRole("region", { name: "Repository settings" })
 
     expect(core.getSettings).toHaveBeenCalledWith(REPO)
@@ -96,12 +97,14 @@ describe("FactorySettingsDialog", () => {
       "Max rounds": "3",
     })
     for (const sourcePart of ["factory.yaml", "master", "0123456"]) expect(section).toHaveTextContent(sourcePart)
-    expect(section.querySelector("input, button, select, textarea")).toBeNull()
+    expect(section.querySelector("input, select, textarea")).toBeNull()
+    fireEvent.click(within(section).getByRole("button", { name: "Edit" }))
+    expect(onEditConfig).toHaveBeenCalledTimes(1)
   })
 
   it("shows the defaults of a repository without a factory.yaml", async () => {
     core.getSettings.mockResolvedValue({ stored: {}, resolved: DEFAULTS, defaults: DEFAULTS, source: null })
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} onEditConfig={vi.fn()} />)
     const section = await view.findByRole("region", { name: "Repository settings" })
     expect(shownSettings(section)["Max rounds"]).toBe("2 (default)")
     expect(section).toHaveTextContent("no factory.yaml")
@@ -109,7 +112,7 @@ describe("FactorySettingsDialog", () => {
 
   it("stores a changed factory models list and closes", async () => {
     const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} onEditConfig={vi.fn()} />)
     const list = await view.findByRole("list", { name: "Factory models" })
     expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual(MODELS)
 
@@ -128,7 +131,7 @@ describe("FactorySettingsDialog", () => {
 
   it("closes without storing an unchanged list", async () => {
     const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} onEditConfig={vi.fn()} />)
     await view.findByRole("list", { name: "Factory models" })
     clickSave(view)
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -138,7 +141,7 @@ describe("FactorySettingsDialog", () => {
   it("stays open with the error when the list is refused", async () => {
     core.setModels.mockRejectedValue(new Error("models: not a provider/model id"))
     const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} onEditConfig={vi.fn()} />)
     fireEvent.click(await view.findByRole("button", { name: "Remove openai-codex/fast" }))
     clickSave(view)
     expect(await view.findByRole("alert")).toHaveTextContent("models: not a provider/model id")
@@ -148,7 +151,7 @@ describe("FactorySettingsDialog", () => {
   it("never stores a list that failed to load", async () => {
     core.getModels.mockRejectedValue(new Error("factory unreachable"))
     const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} onEditConfig={vi.fn()} />)
     expect(await view.findByRole("alert")).toHaveTextContent("factory unreachable")
     expect(view.queryByLabelText("Add model")).toBeNull()
     clickSave(view)

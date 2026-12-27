@@ -1,6 +1,7 @@
 // Tests of the Pi tab's composer: sends and queueing, chips, insertions, pasted files, drafts beyond localStorage's quota,
 // and its editor's focus: insertions and an opened picker focus the draft, and keys typed there do not reach the app's click hints.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { createPortal } from "react-dom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
@@ -119,10 +120,13 @@ describe("PiComposer", () => {
     const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: ExtensionDialog; item?: object } = {}) => {
       const tab = { id: "tab", workspaceItem: item } as Tab
       return <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: (item) => opened(item?.pi?.threadId), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-        <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} editorText={null} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
+        <PiComposer leading={createPortal(<button type="button">In a dialog</button>, document.body)} sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} editorText={null} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
       </TabContext.Provider>
     }
     const { rerender } = render(inTab("front"))
+    // A dialog opened from the composer row, elsewhere in the page
+    await act(async () => { fireEvent.keyDown(screen.getByRole("button", { name: "In a dialog" }), { key: "Enter", ctrlKey: true }) })
+    expect(opened).not.toHaveBeenCalled()
     const press = (keys: { ctrlKey?: boolean; altKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })
     await press({ ctrlKey: true })
     expect(opened).toHaveBeenLastCalledWith("after")

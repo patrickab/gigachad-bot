@@ -11,6 +11,7 @@
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
 | [`planGraph/`](panel/planGraph.md)                                | ? |
+| [`setup/`](panel/setup.md)                                        | ? |
 | [`AgentLine.tsx`](panel/AgentLine.tsx.md)                         | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click. |
 | [`BrainstormCards.tsx`](panel/BrainstormCards.tsx.md)             | Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse. |
 | [`BrainstormDocument.tsx`](panel/BrainstormDocument.tsx.md)       | Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list. |
@@ -64,20 +65,30 @@
 ## Imported by
 
 - [`src/frontend/app/_components/`](../../app/_components.md)
+- [`src/frontend/features/factory/`](../factory.md)
 - [`src/frontend/features/pi/`](../pi.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FactorySetupDialog`](panel/setup/FactorySetupDialog.tsx.md#interface-FactorySetupDialog) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:20-28` |
 | [`useAgentWindow`](panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/agentWindow.ts:12-14` |
 | [`AgentLine`](panel/AgentLine.tsx.md#interface-AgentLine) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/AgentLine.tsx:19-31` |
 | [`AgentWindowContext`](panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`FACTORY_TAB_ID`](panel/factoryTab.ts.md#interface-FACTORY_TAB_ID) | constant | ×1 | ×2 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
+| [`FactorySetupForm`](panel/setup/FactorySetupForm.tsx.md#interface-FactorySetupForm) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:28-37` |
 | [`OpenAgentWindow`](panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/agentWindow.ts:8` |
 | [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, as the factory selected and computed it. | `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` |
+| [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
+
+**`FactorySetupDialog`** · `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:20-28` · function · ×3 files · ×3 uses
+
+```tsx
+export function FactorySetupDialog({ repo, open, onClose, onSaved, dismiss }: FactorySetupDialogProps)
+```
 
 **`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:12-14` · function · ×3 files · ×3 uses
 
@@ -104,6 +115,12 @@ export const FACTORY_TAB_ID
 ```
 
 The panel's pinned tab in the file panel.
+
+**`FactorySetupForm`** · `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:28-37` · function · ×1 files · ×1 uses
+
+```tsx
+export function FactorySetupForm({ repo, onSaved, dismiss }: FactorySetupFormProps)
+```
 
 **`OpenAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:8` · type · ×1 files · ×1 uses
 
@@ -139,3 +156,9 @@ The factory's part of session `sessionId`, as the factory selected and computed 
 - Kept current while the app tab is in front and the page is visible, also with the panel closed: the top bar shows it too
 - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
 - A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
+
+**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` · function · ×1 files · ×1 uses
+
+```ts
+export function useSetupQuestion(repo: string)
+```

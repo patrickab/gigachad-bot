@@ -3,7 +3,8 @@
 // - Beside the icon stands "Read-only" while the session reads the main checkout (contract reading-session), else nothing.
 //   Only the live summary's `isReadOnly` says so, never the workspace's state: a session can read while its worktree is open again
 // - Reads the thread's shared workspace state (`useThreadWorkspaceState`, one poll per thread); renders nothing without a workspace
-// - Diff (`onDiff`) shows the workspace's changes in the file panel (./useThreadWorkspace) until the workspace ended
+// - Diff (`onDiff`) shows the workspace's changes in the file panel (./useThreadWorkspace) until the workspace ended; its key
+//   (`onToggleDiff`) also closes them again
 // - "Merge now" skips review and gates; the backend waits for a running turn first
 // - Offers only what the factory accepts: the review while `open`, "Merge now" while `open` or `conflict`, nothing while a review or landing
 //   runs, while a follow-up is pending or once the workspace ended (`landed`, `released`)
@@ -52,7 +53,7 @@ const LEFTOVER_LABEL = "holds work that is not merged"
 
 const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-offset-2 hover:underline"
 
-/** The key of each action, heard only while the popover is open: a stray key must not start a merge. */
+/** The key of each action, heard only while the popover is open: a stray key must not start a merge. The diff's key is harmless and always heard. */
 const ACTION_KEYS: Record<WorkspaceAction, string> = { review: "r", merge: "m" }
 const DIFF_KEY = "d"
 
@@ -81,15 +82,22 @@ interface ThreadWorkspaceControlsProps {
   threadId: string
   /** Show the workspace's changes. */
   onDiff: () => void
+  /** Show the changes, or close them while they are in front. */
+  onToggleDiff: () => void
 }
 
-/** Runs the shortcut of the key pressed, unless a modifier is held or the key is typed into a text field. */
+/** A dialog or picker on display; those of background tabs stay mounted below a `hidden` element. */
+function isDialogOpen(): boolean {
+  return Array.from(document.querySelectorAll('[aria-modal="true"], [data-floating-picker]')).some((dialog) => !dialog.closest("[hidden]"))
+}
+
+/** Runs the shortcut of the key pressed, unless a modifier is held, the key is typed into a text field or a modal dialog is open. */
 function WorkspaceKeys({ shortcuts }: { shortcuts: Record<string, () => void> }) {
   const isTabActive = useTabActive()
   useEventListener("window", "keydown", (event) => {
     const run = shortcuts[event.key.toLowerCase()]
     if (!run || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat || event.isComposing) return
-    if (isEditableTarget(event.target, { includeSelect: true })) return
+    if (isEditableTarget(event.target, { includeSelect: true }) || isDialogOpen()) return
     event.preventDefault()
     run()
   }, { active: isTabActive })
@@ -97,7 +105,7 @@ function WorkspaceKeys({ shortcuts }: { shortcuts: Record<string, () => void> })
 }
 
 /** The thread's workspace state and actions; nothing while it has no workspace or before its first read. */
-export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceControlsProps) {
+export function ThreadWorkspaceControls({ threadId, onDiff, onToggleDiff }: ThreadWorkspaceControlsProps) {
   const { state } = useThreadWorkspaceState(threadId)
   const isReadOnly = useThreadSelector(threadId, selectIsReadOnly)
   const popover = usePillPopover()
@@ -139,10 +147,14 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
     popover.close()
     onDiff()
   }
+  const toggleDiff = () => {
+    popover.close()
+    onToggleDiff()
+  }
   // Keys of the offered actions, none while an action runs: the buttons are disabled then too
   const shortcuts: Record<string, () => void> = {}
+  if (!isEnded && pendingAction === null) shortcuts[DIFF_KEY] = toggleDiff
   if (popover.open && pendingAction === null) {
-    if (!isEnded) shortcuts[DIFF_KEY] = showDiff
     for (const action of offeredActions(workspace)) shortcuts[ACTION_KEYS[action]] = () => void run(action)
   }
   return <div className="flex shrink-0 items-center">

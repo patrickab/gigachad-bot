@@ -6,7 +6,7 @@ import { Bot } from "lucide-react"
 import { formatDuration, type FactoryWave, type FactoryWaveReview } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict, type ShownReview } from "./ReviewStep"
-import { ICON_BUTTON_CLASS } from "./styles"
+import { ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 
 /** A link to a Pi session: quiet until its row is hovered or it has focus. */
 export function SessionButton({ label, sessionId, onOpenSession }: { label: string; sessionId: string; onOpenSession: (sessionId: string) => void }) {

@@ -280,7 +280,7 @@ uses_config = true
 interface = [
   "lib.factory_client.factory_agent_sessions", "lib.factory_client.factory_changes", "lib.factory_client.factory_cli", "lib.factory_client.factory_images",
   "lib.factory_client.factory_revert", "lib.factory_client.factory_supervisors", "lib.factory_client.factory_task_code",
-  "lib.factory_client.factory_workspaces", "lib.factory_client.plan_starts",
+  "lib.factory_client.factory_workspaces", "lib.factory_client.mounted_repositories", "lib.factory_client.plan_starts",
 ]
 may_import = ["foundation"]
 uses_config = true

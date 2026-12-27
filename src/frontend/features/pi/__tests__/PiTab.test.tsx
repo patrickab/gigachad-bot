@@ -34,7 +34,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 vi.mock("@/features/editor/FilePanel", () => ({
-  usePanelTabShown: () => false, useFreePanelFront: () => () => {},
+  usePanelTabShown: () => false, useRememberPanelView: () => () => () => {}, useFreePanelFront: () => () => {},
   useOpenFile: () => () => {}, useRevealPanelTab: () => () => {},
   PanelLauncher: ({ label }: { label: string }) => <button type="button">{`Panel: ${label}`}</button>,
 }))
@@ -96,7 +96,7 @@ function threadViewProps(): ThreadViewProps {
 /** Pick `folder` in the launcher's folder picker. */
 const pickFolder = (folder: string) => act(() => vi.mocked(PiWorkspacePicker).mock.lastCall![0].onChange(folder))
 
-type Route = (path: string, body: unknown) => Response | null
+type Route = (path: string, body: unknown) => Response | Promise<Response> | null
 
 /** Answer the requests `route` answers (non-null), every other one through the fake thread backend. */
 function answerRoutes(route: Route) {
@@ -132,6 +132,97 @@ describe("PiTab", () => {
     resetFakeThreadBackend()
     vi.mocked(fetch).mockImplementation(threadBackendFetch)
     document.body.replaceChildren()
+  })
+
+  describe("in a repository without factory.yaml", () => {
+    const FORM = {
+      repo: "/w/repo", exists: false, branch: "main", blocked: null, hasUncommitted: false, unpushed: 62, text: "push: true\n", values: { push: true }, sections: {},
+      fields: [{ path: ["push"], title: "Push merges", help: "Pushes the target", group: "Merging", isMain: true, control: "switch", default: true }],
+    }
+    const saved = vi.fn()
+    beforeEach(() => {
+      saved.mockClear()
+      answerRoutes((path, body) => {
+        const call = body as { action?: string } | null
+        if (path === "/threads/branches") return Response.json({ current: "main", branches: [], no_worktree: "unconfigured" })
+        if (call?.action === "config.form") return Response.json(FORM)
+        if (call?.action === "config.save") {
+          saved()
+          return Response.json({ commit: "0123456789" })
+        }
+        return null
+      })
+    })
+
+    it("asks for the setup first, and starts the thread once it is saved", async () => {
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      await screen.findByRole("button", { name: "Reasoning: low" })
+      sendText("hello")
+      expect(await screen.findByText(/62 local commits were never pushed/)).toBeInTheDocument()
+      expect(bodiesOf("POST", "/threads")).toEqual([])
+      fireEvent.click(screen.getByRole("button", { name: "Save" }))
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+      expect(saved).toHaveBeenCalledTimes(1)
+    })
+
+    it("does not ask for a picked branch, which has a setup of its own", async () => {
+      answerRoutes((path) => path === "/threads/branches" ? Response.json({ current: null, branches: ["feature"], no_worktree: "unconfigured" }) : null)
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      await screen.findByRole("button", { name: "Reasoning: low" })
+      fireEvent.click(await screen.findByRole("button", { name: /^Branch/ }))
+      fireEvent.click(await screen.findByText("feature"))
+      sendText("hello")
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo", branch: "feature" }]))
+    })
+
+    it("locks the composer while the branches are still read, so no second message starts a second thread", async () => {
+      let answer = () => {}
+      const read = new Promise<void>((resolve) => { answer = resolve })
+      answerRoutes((path) => path === "/threads/branches" ? read.then(() => Response.json({ current: null, branches: [], no_worktree: "off" })) : null)
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      await screen.findByRole("button", { name: "Reasoning: low" })
+      expect(composerEditor()).toHaveAttribute("contenteditable", "true")
+      sendText("one")
+      await waitFor(() => expect(composerEditor()).toHaveAttribute("contenteditable", "false"))
+      expect(bodiesOf("POST", "/threads")).toEqual([])
+      await act(async () => answer())
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+    })
+
+    it("reads the branches again after a refused start, so the next try fits the changed setup", async () => {
+      let isOff = false
+      const refused = vi.fn()
+      answerRoutes((path, body) => {
+        if (path === "/threads/branches") return Response.json(isOff ? { current: null, branches: [], no_worktree: "off" } : { current: "main", branches: ["main"], no_worktree: null })
+        if (path !== "/threads" || !body || isOff) return null
+        isOff = true
+        refused(body)
+        return Response.json({ detail: "worktree: false" }, { status: 409 })
+      })
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      await screen.findByRole("button", { name: /^Branch/ })
+      sendText("hello")
+      expect(await screen.findByText(/worktree: false/)).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole("button", { name: /^Branch/ })).toBeNull())
+      sendText("hello")
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toEqual([{ cwd: "/w/repo" }]))
+      expect(refused).toHaveBeenCalledExactlyOnceWith({ cwd: "/w/repo", branch: "main" })
+    })
+
+    it("starts without the setup on Not now, and does not ask again", async () => {
+      const first = render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      await screen.findByRole("button", { name: "Reasoning: low" })
+      sendText("hello")
+      fireEvent.click(await screen.findByRole("button", { name: "Not now" }))
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+      expect(saved).not.toHaveBeenCalled()
+
+      first.unmount()
+      render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
+      await screen.findByRole("button", { name: "Reasoning: low" })
+      sendText("again")
+      await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(2))
+    })
   })
 
   it("shows the backend's default, starts a thread without a model, then sends the first message to it", async () => {

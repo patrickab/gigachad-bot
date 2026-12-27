@@ -27,9 +27,10 @@ import { defaultBranch } from "harness-bridge";
 import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceState, type WorkspaceView } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
+import { loadTaskFiles } from "../base/config.ts";
 import { type Exec, runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/home.ts";
-import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
+import { byId, FactoryError, ifMissing, type NoWorktree, short, writeAtomic } from "../base/util.ts";
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central-worktree/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
@@ -231,6 +232,8 @@ async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promis
 export interface WorkspaceTargets {
   current: string | null;
   branches: string[];
+  /** Why a session gets no worktree here, null when it gets one; `branches` is empty for "off". */
+  noWorktree: NoWorktree | null;
 }
 
 /** The folder name of a pi-slot's worktree (`pi-slots.ts`). */
@@ -247,7 +250,15 @@ export async function workspaceTargets(repo: string): Promise<WorkspaceTargets> 
   const names = listed.split("\n").map((line) => line.split("\t")).filter(([name, worktree]) => name && !SLOT_FOLDER.test(worktree ?? "")).map(([name]) => name!);
   const branches = await branchesWithFactoryFile(repo, names);
   const candidates = [await git(runCommand, repo, ["branch", "--show-current"]), (await defaultBranch(repo))?.branch];
-  return { current: candidates.find((name) => name !== undefined && branches.includes(name)) ?? null, branches };
+  const current = candidates.find((name) => name !== undefined && branches.includes(name)) ?? null;
+  if (current === null) return { current, branches, noWorktree: "unconfigured" };
+  // A file that does not parse is refused where the workspace opens
+  const isOff = await wantsWorktree(repo, current).then((wants) => !wants, () => false);
+  return isOff ? { current: null, branches: [], noWorktree: "off" } : { current, branches, noWorktree: null };
+}
+
+async function wantsWorktree(repo: string, branch: string): Promise<boolean> {
+  return (await loadTaskFiles(runCommand, repo, `refs/heads/${branch}`)).config.worktree;
 }
 
 /** Those of `branches` whose tip holds the file `factory.yaml`, in their order: one git process for all of them. */
@@ -272,15 +283,21 @@ async function requireRegistered(repo: string): Promise<void> {
 
 /**
  * A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks from and lands on.
- * `from`, a released workspace, is gone on with: see `continuedBranch`.
+ * `from`, an ended workspace, is gone on with: a released one on its branch (`continuedBranch`), a landed one afresh from `target`.
  */
 export async function openWorkspace(input: { repo: string; title: string; owner?: string; target?: string; from?: string }): Promise<WorkspaceRecord> {
   const { repo } = input;
   await requireRegistered(repo);
   const target = input.target ?? (await defaultBranch(repo))?.branch;
-  if (target === undefined) throw new FactoryError("refused", `${repo} has no default branch to fork a workspace from`);
+  if (target === undefined) throw new FactoryError("refused", `${repo} has no default branch to fork a workspace from`, { noWorktree: "unconfigured" });
   await requireTarget(repo, target);
-  const earlier = input.from === undefined ? null : await releasedWorkspace(input.from, repo);
+  // Work that already has a workspace goes on in one
+  if (input.from === undefined && !(await wantsWorktree(repo, target))) {
+    throw new FactoryError("refused", `${repo}: factory.yaml on ${target} says worktree: false, its sessions work in the main checkout`, { noWorktree: "off" });
+  }
+  const ended = input.from === undefined ? null : await endedWorkspace(input.from, repo);
+  // The target holds the work of a landed one, whose message and changelog are used up
+  const earlier = ended?.state === "released" ? ended : null;
   const id = crypto.randomUUID();
   const fresh = { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` };
   const { branch, start } = await continuedBranch(earlier, fresh);
@@ -310,10 +327,10 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   });
 }
 
-async function releasedWorkspace(id: string, repo: string): Promise<WorkspaceRecord> {
+async function endedWorkspace(id: string, repo: string): Promise<WorkspaceRecord> {
   const record = await findWorkspace(id);
   if (record.repo !== repo) throw new FactoryError("invalid", `workspace ${short(record.id)} belongs to ${record.repo}`);
-  if (record.state !== "released") throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only a released one is gone on with`);
+  if (record.state !== "released" && record.state !== "landed") throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state}: only a released or landed one is gone on with`);
   return record;
 }
 

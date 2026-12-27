@@ -64,10 +64,10 @@ Facts:
 | [`SLOTS_PER_SPARE`](#interface-SLOTS_PER_SPARE) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:64` |
 | [`StartPlace`](#interface-StartPlace) | class | ×0 | ×0 | What a new thread is asked for; '' stands for no branch or agent. The model may differ from its spare's. | `src/lib/threads/spare_threads.py:80-98` |
 | [`UPKEEP_SECONDS`](#interface-UPKEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:63` |
-| [`keep`](#interface-keep) | function | ×0 | ×0 | Have one spare that is up to date for each place in use, and no other. | `src/lib/threads/spare_threads.py:271-289` |
-| [`keep_forever`](#interface-keep_forever) | function | ×0 | ×0 | Run `keep` once a minute, and at once after a start in this worker. | `src/lib/threads/spare_threads.py:259-268` |
+| [`keep`](#interface-keep) | function | ×0 | ×0 | Have one spare that is up to date for each place in use, and no other. | `src/lib/threads/spare_threads.py:286-304` |
+| [`keep_forever`](#interface-keep_forever) | function | ×0 | ×0 | Run `keep` once a minute, and at once after a start in this worker. | `src/lib/threads/spare_threads.py:274-283` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:58` |
-| [`note_use`](#interface-note_use) | function | ×0 | ×0 | A message to the thread counts as use of the places in its workspace's repository. | `src/lib/threads/spare_threads.py:387-403` |
+| [`note_use`](#interface-note_use) | function | ×0 | ×0 | A message to the thread counts as use of the places in its workspace's repository. | `src/lib/threads/spare_threads.py:402-418` |
 | [`place_for_turn`](#interface-place_for_turn) | function | ×0 | ×0 | `thread_workspaces.place_for_turn`, with the spares given up when the thread's next worktree finds no room. | `src/lib/threads/spare_threads.py:141-150` |
 | [`start_thread`](#interface-start_thread) | function | ×0 | ×0 | A new thread of the user in *cwd*: a spare that fits, else one started now (`user_threads.start_in_resolved_place`). | `src/lib/threads/spare_threads.py:111-137` |
 
@@ -123,7 +123,7 @@ UPKEEP_SECONDS
 
 <a id="interface-keep"></a>
 
-**`keep`** · `src/lib/threads/spare_threads.py:271-289` · function · ×0 files · ×0 uses
+**`keep`** · `src/lib/threads/spare_threads.py:286-304` · function · ×0 files · ×0 uses
 
 ```python
 async def keep(pool: ConnectionPool) -> None
@@ -133,7 +133,7 @@ Have one spare that is up to date for each place in use, and no other.
 
 <a id="interface-keep_forever"></a>
 
-**`keep_forever`** · `src/lib/threads/spare_threads.py:259-268` · function · ×0 files · ×0 uses
+**`keep_forever`** · `src/lib/threads/spare_threads.py:274-283` · function · ×0 files · ×0 uses
 
 ```python
 async def keep_forever(pool: ConnectionPool) -> None
@@ -151,7 +151,7 @@ log
 
 <a id="interface-note_use"></a>
 
-**`note_use`** · `src/lib/threads/spare_threads.py:387-403` · function · ×0 files · ×0 uses
+**`note_use`** · `src/lib/threads/spare_threads.py:402-418` · function · ×0 files · ×0 uses
 
 ```python
 def note_use(pool: ConnectionPool, thread_id: str) -> None

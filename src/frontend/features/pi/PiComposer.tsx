@@ -335,6 +335,8 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   // Before `ChatInput`'s own keys: open menus and dialogs take Escape first through their escape layers, so a free Escape aborts the run
   const handleKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return
+    // React also passes on the keys of a dialog opened from the composer row, which lies elsewhere in the page
+    if (!event.currentTarget.contains(event.target as Node)) return
     // On an empty composer Ctrl+Enter steps to the next session of the inbox, Alt+Enter to the previous one
     // An open dialog of the agent takes every Enter
     if (event.key === "Enter" && (event.ctrlKey || event.altKey) && !event.metaKey && !event.shiftKey && piItem && !dialog && isComposerEmpty()) {

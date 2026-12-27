@@ -36,7 +36,7 @@ Facts:
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
-- [`src/frontend/features/factory/styles.ts`](styles.ts.md)
+- [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useLoadWhile.ts`](../../hooks/useLoadWhile.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
@@ -55,7 +55,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. | `src/frontend/features/factory/FactorySettingsDialog.tsx:140-197` |
+| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. | `src/frontend/features/factory/FactorySettingsDialog.tsx:143-200` |
 | [`NO_FACTORY_MODELS`](#interface-NO_FACTORY_MODELS) | constant | ×1 | ×1 | Where a task would start while the factory models list is empty: the core refuses it. | `src/frontend/features/factory/FactorySettingsDialog.tsx:48` |
 | [`agentModelOptions`](#interface-agentModelOptions) | function | ×1 | ×1 | Options of an agent's model select: `fallback` for no model (the value ""), then the factory models list. A `selected`… | `src/frontend/features/factory/FactorySettingsDialog.tsx:54-58` |
 | [`loadFactoryModels`](#interface-loadFactoryModels) | function | ×1 | ×1 | The user's factory models through the core: the only models a task may use. | `src/frontend/features/factory/FactorySettingsDialog.tsx:43-45` |
@@ -64,10 +64,10 @@ Facts:
 
 <a id="interface-FactorySettingsDialog"></a>
 
-**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:140-197` · function · ×1 files · ×1 uses
+**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:143-200` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void })
+export function FactorySettingsDialog({ repo, open, onClose, onEditConfig }: { repo: string; open: boolean; onClose: () => void; onEditConfig: () => void })
 ```
 
 Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list.

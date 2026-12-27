@@ -156,7 +156,7 @@ function sentParams(action: string): Record<string, unknown>[] {
 
 async function saveChangedModelsList(): Promise<void> {
   const onClose = vi.fn()
-  const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+  const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} onEditConfig={vi.fn()} />)
   fireEvent.click(await view.findByRole("button", { name: `Remove ${MODELS[0]}` }))
   fireEvent.click(view.getByRole("button", { name: "Save" }))
   await waitFor(() => expect(onClose).toHaveBeenCalled())

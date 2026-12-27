@@ -38,7 +38,7 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const runner = new CommandRunner();
 const settings: Settings = { branch: "main", maxRounds: 3 };
-const noGates: FactoryConfig = { hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, changelog: false, gates_at_task_merge: true, merge_batch: 1 };
+const noGates: FactoryConfig = { worktree: true, hooks: { after_create: [], after_merge: [], after_land: [] }, gates: [], merge_gates: [], task_gates: [], protected: DEFAULT_PROTECTED, push: true, render_map: true, changelog: false, gates_at_task_merge: true, merge_batch: 1 };
 /** `noGates` whose round and merge gates are both `gates`, as a `factory.yaml` without `merge_gates` reads. */
 const gated = (gates: string[][], rest: Partial<FactoryConfig> = {}): FactoryConfig => ({ ...noGates, gates, merge_gates: gates, ...rest });
 
@@ -240,7 +240,7 @@ describe("mergeTask", () => {
     gitIn(repo(), "add", "-A");
     gitIn(repo(), "commit", "--quiet", "-m", "other task");
     writeFileSync(join(worktree, "feature.txt"), "feature\n");
-    const config = gated([["test", "-f", "other.txt"], ["test", "-f", "feature.txt"]], { hooks: { after_create: [], after_merge: [["touch", "synced"]], after_land: [] } });
+    const config = gated([["test", "-f", "other.txt"], ["test", "-f", "feature.txt"]], { worktree: true, hooks: { after_create: [], after_merge: [["touch", "synced"]], after_land: [] } });
 
     const outcome = await mergeTask(input(worktree, task, config, 2));
 
@@ -906,7 +906,7 @@ describe("merges into two target branches", () => {
 
   for (const [held, blocker] of [
     ["the gates", (script: string[]): Partial<FactoryConfig> => ({ merge_gates: [script] })],
-    ["an after_merge hook", (script: string[]): Partial<FactoryConfig> => ({ hooks: { after_create: [], after_merge: [script], after_land: [] } })],
+    ["an after_merge hook", (script: string[]): Partial<FactoryConfig> => ({ worktree: true, hooks: { after_create: [], after_merge: [script], after_land: [] } })],
   ] as const) {
     test(`one finishes while ${held} of a merge into the other still run`, async () => {
       const worktree = addWorktree("for-main");

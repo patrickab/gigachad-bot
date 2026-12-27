@@ -2,6 +2,25 @@
 
 # 2026-12-27
 
+## feat(factory): setup form for factory.yaml and a toggle key for the diff
+
+*Interactive session*
+
+- Starting the first coding session in a repository without a `factory.yaml` opens a setup form with all factory settings. **Save** commits only that file, **Not now** starts in the main checkout
+- Mounted repositories are added to the factory automatically. Worktrees start once `factory.yaml` is committed, and its new setting `worktree` turns them off
+- Sessions in added repositories without a `factory.yaml` start in the main checkout instead of failing, with a note that says why there is no worktree
+- `d` opens a session's diff without opening the branch popover first. Pressing `d` again closes it and brings the side panel back as it was
+
+<details><summary>What changed</summary>
+
+- New factory actions `config.form` and `config.save`; the form's fields come from the factory's own tables of settings
+- The setup form replaces the raw text field on the factory board and also edits an existing `factory.yaml`, keeping its comments
+- The form suggests push as off while the default branch has commits that were never pushed
+- Saving takes the same lock as merges, so it never collides with a landing
+- Merged sessions still get a new worktree after `worktree` was turned off
+
+</details>
+
 ## fix(ui): align the usage panel and drop the made-up 5h line
 
 *Interactive session*

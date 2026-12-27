@@ -109,7 +109,7 @@ stateDiagram-v2
 
 The picture leaves out two things: while a conflict is unresolved, a review or refused landing ends in `conflict` instead of `open`; and `release` is accepted in every state but `landing`.
 
-- **`open`** `{repo, title, owner?, target?, from?}`: `owner` is an opaque handle. `target` (of `targets {repo}`) defaults to the default branch; on any other one landings stay local: no push, `after_land` or fix task. `from` goes on with a released workspace
+- **`open`** `{repo, title, owner?, target?, from?}`: `owner` is an opaque handle. `target` (of `targets {repo}`) defaults to the default branch; on any other one landings stay local: no push, `after_land` or fix task. `from` goes on with an ended workspace: a released one on its branch, a landed one afresh from `target`, both also under `worktree: false`
 - **`sync`**: the host's call at a turn boundary, by the rules [above](#keeping-up-to-date). A changed lockfile reinstalls the packages
 - **`review`** `{id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
 - **`land`**: detached
