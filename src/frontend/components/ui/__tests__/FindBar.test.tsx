@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import { useLayoutEffect, useRef } from "react"
+import { flushSync } from "react-dom"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { FindBar } from "@/components/ui/FindBar"
 import { useEventListener } from "@/hooks/useEventListener"
-import { CAMERA_REVEAL_EVENT, findInPage as findHits, firstHitInView, MAX_HITS, registerFoldingColumn, revealHit } from "@/lib/findInPage"
+import { MAIN_OPENED_EVENT, CAMERA_REVEAL_EVENT, findInPage as findHits, firstHitInView, MAX_HITS, registerFoldingColumn, revealHit } from "@/lib/findInPage"
 
 // jsdom lays nothing out
 beforeAll(() => { Range.prototype.getBoundingClientRect ??= () => new DOMRect() })
@@ -218,6 +220,200 @@ describe("FindBar", () => {
     rerender(page("cat cat"))
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
     expect(screen.getByRole("status").textContent).toBe("1 / 2")
+  })
+})
+
+describe("areas", () => {
+  const status = () => screen.getByRole("status").textContent
+  const input = () => screen.getByRole("textbox", { name: "Find in page" })
+  const find = (text: string) => {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "f", ctrlKey: true })
+    fireEvent.change(input(), { target: { value: text } })
+  }
+  const page = (hasSidebar = true) => (
+    <div>
+      {hasSidebar && <aside data-find-area data-testid="sidebar">cat cat <button>session</button></aside>}
+      <main data-testid="main">cat <input aria-label="message" /></main>
+      <aside data-find-area data-testid="panel"><p>cat cat cat</p></aside>
+      <div data-testid="menu">menu</div>
+      <FindBar />
+    </div>
+  )
+  /** jsdom has no layout: the sidebar, the main area and the panel side by side. */
+  const layOut = () => {
+    const boxes: Record<string, DOMRect> = { sidebar: new DOMRect(20, 14, 240, 700), main: new DOMRect(280, 0, 600, 734), panel: new DOMRect(900, 14, 300, 700) }
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return boxes[this.getAttribute("data-testid") ?? ""] ?? new DOMRect()
+    })
+  }
+
+  it("searches the main area until another is pressed, and takes the word there", () => {
+    render(page())
+    find("cat")
+    expect(status()).toBe("1 / 1")
+    fireEvent.pointerDown(screen.getByText("session"))
+    expect(status()).toBe("1 / 2")
+    fireEvent.pointerDown(screen.getByTestId("menu"))
+    expect(status()).toBe("1 / 2")
+    fireEvent.pointerDown(screen.getByTestId("main"))
+    expect(status()).toBe("1 / 1")
+  })
+
+  it("stays in the main area pressed while a sidebar was closed, once that is back", () => {
+    render(page())
+    const sidebar = screen.getByTestId("sidebar")
+    fireEvent.pointerDown(screen.getByText("session"))
+    sidebar.inert = true
+    sidebar.setAttribute("inert", "")
+    fireEvent.pointerDown(screen.getByTestId("main"))
+    sidebar.inert = false
+    sidebar.removeAttribute("inert")
+    find("cat")
+    expect(status()).toBe("1 / 1")
+  })
+
+  it("folds a turn back only after the commit in which an area focused itself", async () => {
+    const SelfFocusing = () => {
+      const ref = useRef<HTMLButtonElement>(null)
+      useLayoutEffect(() => { ref.current?.focus() }, [])
+      return <aside data-find-area>cat cat cat cat <button ref={ref}>opened</button></aside>
+    }
+    const { rerender } = render(page())
+    const release = vi.fn(() => flushSync(() => {}))
+    const unregister = registerFoldingColumn(screen.getByTestId("main"), { foldedTurns: () => [{ key: "a", text: "needle", isMounted: false }], unfold: () => {}, release })
+    find("needle")
+    fireEvent.keyDown(input(), { key: "Enter" })
+    fireEvent.change(input(), { target: { value: "needle" } })
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+    await act(async () => { rerender(<>{page()}<SelfFocusing /></>) })
+    expect(release).toHaveBeenCalled()
+    expect(logged).not.toHaveBeenCalled()
+    unregister()
+  })
+
+  it("returns to the area before a modal that was pressed", () => {
+    const modal = (isOpen: boolean) => <>{page()}{isOpen && <div aria-modal="true" data-find-area data-testid="modal">cat cat cat cat</div>}</>
+    const { rerender } = render(modal(false))
+    fireEvent.pointerDown(screen.getByText("session"))
+    rerender(modal(true))
+    fireEvent.pointerDown(screen.getByTestId("modal"))
+    rerender(modal(false))
+    find("cat")
+    expect(status()).toBe("1 / 2")
+  })
+
+  it("does not scroll a pressed area before the first step", () => {
+    render(page())
+    const panel = screen.getByTestId("panel")
+    panel.style.overflowY = "auto"
+    panel.scrollBy = vi.fn()
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 5000, 10, 20))
+    find("cat")
+    fireEvent.pointerDown(panel)
+    expect(status()).toBe("1 / 3")
+    expect(panel.scrollBy).not.toHaveBeenCalled()
+    fireEvent.keyDown(input(), { key: "Enter" })
+    expect(status()).toBe("1 / 3")
+    expect(panel.scrollBy).toHaveBeenCalled()
+    fireEvent.keyDown(input(), { key: "Enter" })
+    expect(status()).toBe("2 / 3")
+  })
+
+  it.each([
+    ["scrolled out of its window", 0, "6 / 12"],
+    ["or covered by the bar", 490, "8 / 12"],
+  ])("starts in a pressed area at the first hit the reader sees, not at one %s", (_case, barBottom, expected) => {
+    render(<div><main>dog</main><section data-find-area data-testid="window"><div data-testid="scroller" style={{ overflowY: "auto" }}>{Array.from({ length: 12 }, (_, row) => <p key={row} data-row={row}>cat</p>)}</div></section><FindBar /></div>)
+    const scroller = screen.getByTestId("scroller")
+    scroller.scrollBy = vi.fn()
+    // Rows of 50px in a window from 400 to 700, scrolled by 250: rows 5 to 10 show
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockImplementation(function (this: Range) {
+      const row = Number(this.startContainer.parentElement?.dataset.row)
+      return new DOMRect(0, 400 + row * 50 - 250, 10, 20)
+    })
+    find("cat")
+    const bar = screen.getByRole("search")
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this === bar ? new DOMRect(0, barBottom - 40, 300, 40) : this === scroller ? new DOMRect(0, 400, 300, 300) : new DOMRect()
+    })
+    fireEvent.pointerDown(scroller)
+    expect(status()).toBe(expected)
+    // It is in view, so the first step goes on to the next one, which is too
+    fireEvent.keyDown(input(), { key: "Enter" })
+    expect(status()).toBe(`${Number.parseInt(expected) + 1} / 12`)
+    expect(scroller.scrollBy).not.toHaveBeenCalled()
+  })
+
+  it("goes to a clipped hit on the first step when none is in view", () => {
+    render(<div><main>dog</main><section data-find-area data-testid="window" style={{ overflowY: "auto" }}><p>cat</p><p>cat</p></section><FindBar /></div>)
+    const box = screen.getByTestId("window")
+    box.scrollBy = vi.fn()
+    // Inside the browser's window, above the box that clips it
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 200, 10, 20))
+    box.getBoundingClientRect = () => new DOMRect(0, 400, 300, 300)
+    find("cat")
+    fireEvent.pointerDown(box)
+    expect(box.scrollBy).not.toHaveBeenCalled()
+    fireEvent.keyDown(input(), { key: "Enter" })
+    expect(status()).toBe("1 / 2")
+    expect(box.scrollBy).toHaveBeenCalled()
+  })
+
+  it("moves with Ctrl+arrow in the bar only, and lies at the top of its area", () => {
+    layOut()
+    render(page())
+    find("cat")
+    const bar = screen.getByRole("search")
+    expect(bar.getAttribute("style")).toBeNull()
+    fireEvent.keyDown(input(), { key: "ArrowRight", ctrlKey: true })
+    expect(status()).toBe("1 / 3")
+    expect([bar.style.left, bar.style.top, bar.style.width]).toEqual(["1050px", "60px", "284px"])
+    fireEvent.keyDown(input(), { key: "ArrowRight", ctrlKey: true })
+    expect(status()).toBe("1 / 3")
+    fireEvent.keyDown(input(), { key: "ArrowLeft", ctrlKey: true })
+    fireEvent.keyDown(input(), { key: "ArrowLeft", ctrlKey: true })
+    expect(status()).toBe("1 / 2")
+    expect(document.activeElement).toBe(input())
+    fireEvent.keyDown(screen.getByLabelText("message"), { key: "ArrowRight", ctrlKey: true })
+    expect(status()).toBe("1 / 2")
+  })
+
+  it("follows the focus, and is back in the main area once its own is gone", async () => {
+    const { rerender } = render(page())
+    await act(async () => screen.getByText("session").focus())
+    find("cat")
+    expect(status()).toBe("1 / 2")
+    await act(async () => screen.getByLabelText("message").focus())
+    expect(status()).toBe("1 / 1")
+    fireEvent.pointerDown(screen.getByTestId("sidebar"))
+    rerender(page(false))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+    expect(status()).toBe("1 / 1")
+  })
+
+  it("goes on in the main area once something is opened in a tab", () => {
+    render(page())
+    fireEvent.pointerDown(screen.getByText("session"))
+    find("cat")
+    expect(status()).toBe("1 / 2")
+    act(() => { window.dispatchEvent(new Event(MAIN_OPENED_EVENT)) })
+    expect(status()).toBe("1 / 1")
+  })
+
+  it("paints the hits of every area, the current one in its own only", () => {
+    const painted = new Map<string, Set<Range>>()
+    vi.stubGlobal("Highlight", class extends Set<Range> { constructor(...ranges: Range[]) { super(ranges) } })
+    vi.stubGlobal("CSS", { escape: (text: string) => text, highlights: painted })
+    render(page())
+    find("cat")
+    expect(painted.get("find-in-page")?.size).toBe(6)
+    fireEvent.pointerDown(screen.getByTestId("panel"))
+    expect(painted.get("find-in-page")?.size).toBe(6)
+    const [current] = painted.get("find-in-page-current") ?? []
+    expect(screen.getByTestId("panel").contains(current.startContainer)).toBe(true)
+    fireEvent.keyDown(input(), { key: "Escape" })
+    expect(painted.size).toBe(0)
+    vi.unstubAllGlobals()
   })
 })
 

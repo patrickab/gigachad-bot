@@ -6,7 +6,7 @@
 // - Works with tabs.ts (the pure tab logic), useWorkspaceSwitch, and AppShell, which hands in chrome and content
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react"
 import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { returnClosedView } from "@/components/ui/snap-view/openViews"
@@ -18,6 +18,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { announceFileClosed, liveThread, onFileRemoval } from "@/lib/client"
 import { sessionKey } from "@/lib/paths"
 import { parseFactoryPath } from "@/features/factory/items"
+import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
 import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { ITEM_KINDS } from "./itemKinds"
 import { TabStripContext, filesOfTabs, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, tabAfterClosing, tabLabel, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type TabPeek, type TabStripValue } from "./tabs"
@@ -226,7 +227,13 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     if (restored.current) window.sessionStorage.setItem(SAVED_TABS_KEY, JSON.stringify({ tabs, activeId: activeTab }))
   }, [tabs, activeTab])
 
-  const recordOpening = useCallback((next: Tab) => startOpening(next, shown.current.tabs, shown.current.activeTab), [])
+  // Counts what the user opened, also what is in front already. Announced once it is on the page
+  const [openings, countOpening] = useReducer((count: number) => count + 1, 0)
+  useEffect(() => { if (openings > 0) window.dispatchEvent(new Event(MAIN_OPENED_EVENT)) }, [openings])
+  const recordOpening = useCallback((next: Tab) => {
+    startOpening(next, shown.current.tabs, shown.current.activeTab)
+    countOpening()
+  }, [])
   useEffect(() => interactionPainted("switch_tab", "shown", { key: activeTab }), [activeTab])
 
   const switchToTab = useCallback((id: string) => {
@@ -248,7 +255,13 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
 
   const replaceItem = useCallback((id: string, item: WorkspaceItem) => {
     const front = shown.current.tabs.find((tab) => tab.id === shown.current.activeTab)
-    if (front?.id === id) recordOpening({ ...front, ...showingItem(item) })
+    if (front?.id === id) {
+      const next = { ...front, ...showingItem(item) }
+      const former = shownItem(front)
+      // The same item with another chat session, or a new thread's first message, opens nothing
+      if (former?.kind === item.kind && former.path === item.path) startOpening(next, shown.current.tabs, shown.current.activeTab)
+      else recordOpening(next)
+    }
     updateTab(id, () => showingItem(item))
   }, [recordOpening, updateTab])
 

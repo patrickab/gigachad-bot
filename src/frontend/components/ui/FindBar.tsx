@@ -1,5 +1,8 @@
 // The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the desktop app does not have.
 // - Terminals keep the key. A notebook does not: JupyterLab's search, which its library binds, finds nothing outside of it
+// - It searches the active area (`findAreas`): the one last pressed or focused, the main one at first and once something is opened in a tab. The bar lies at the area's top.
+//   A press in another area, or Ctrl/Cmd+arrow in the bar, takes it there; a press never scrolls what is under the pointer
+// - Hits are painted in every area; the count, the steps and the strong color belong to the active one
 // - Hits are painted with the CSS Custom Highlight API (`find-in-page` in globals.css), the page's DOM stays untouched
 // - A hit in a collapsed turn of a conversation opens it while the hit is shown; stepping on collapses it again.
 //   Closing the bar never moves the view: a turn in view stays open, one out of it collapses
@@ -11,7 +14,7 @@ import { ChevronDown, ChevronUp, Search, X } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
-import { findInPage, firstHitInView, isFolded, isShown, MAX_HITS, revealHit, turnKeyOf, type FoldedHit, type FoldingColumn, type Hit } from "@/lib/findInPage"
+import { areaAt, areaBox, findAreas, findInPage, firstHitInView, isFolded, isInView, isShown, MAIN_OPENED_EVENT, MAX_HITS, MODAL, neighbourArea, revealHit, turnKeyOf, type Direction, type FoldedHit, type FoldingColumn, type Hit } from "@/lib/findInPage"
 import { isTerminalKeyEvent } from "@/lib/utils"
 
 const HIGHLIGHT = "find-in-page"
@@ -24,14 +27,21 @@ const UNFOLD_DELAY_MS = 300
 const HOLD_MS = 500
 /** Room between the bar and a hit it scrolled to. */
 const BAR_CLEARANCE_PX = 8
+/** The bar's width (`w-88`), less in a narrow area. */
+const BAR_WIDTH_PX = 352
+/** Room beside the bar in a sidebar or window, and above it: clear of the header, in a sidebar level with the main area's bar. */
+const AREA_INSET_PX = 8
+const AREA_HEADER_PX = 46
+const ARROWS: Readonly<Record<string, Direction>> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }
 /** A longer selection is a passage, not something to look for. */
 const MAX_SEED_LENGTH = 100
 
 const isRange = (hit: Hit): hit is Range => !isFolded(hit)
 
-function paint(hits: readonly Hit[], index: number): void {
+/** `others` are the hits outside the active area. */
+function paint(hits: readonly Hit[], index: number, others: readonly Hit[]): void {
   if (typeof Highlight === "undefined" || !CSS.highlights) return
-  CSS.highlights.set(HIGHLIGHT, new Highlight(...hits.filter(isRange)))
+  CSS.highlights.set(HIGHLIGHT, new Highlight(...hits.filter(isRange), ...others.filter(isRange)))
   const current = new Highlight(...hits.slice(index, index + 1).filter(isRange))
   current.priority = 1
   CSS.highlights.set(CURRENT_HIGHLIGHT, current)
@@ -56,7 +66,14 @@ export function FindBar() {
   const [position, setPosition] = useState({ index: 0, count: 0 })
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  /** The area last pressed, focused or moved to; null and one gone from the page stand for the main area. */
+  const areaRef = useRef<Element | null>(null)
+  /** The area `hitsRef` is of. */
+  const searchedRef = useRef<Element | null>(null)
   const hitsRef = useRef<Hit[]>([])
+  const otherHitsRef = useRef<Hit[]>([])
+  /** The shown hit was not gone to yet: the next step does. */
+  const isDueRef = useRef(false)
   /** Where the shown hit starts, as plain values: a text node written anew throws its ranges back to its start. */
   const shownRef = useRef<{ node: Node; offset: number } | null>(null)
   /** The turn opened for the shown hit. */
@@ -68,11 +85,43 @@ export function FindBar() {
   const holdFrameRef = useRef(0)
   const returnFocusRef = useRef<HTMLElement | null>(null)
 
+  const activeArea = () => {
+    const areas = findAreas()
+    return areas.find((area) => area === areaRef.current) ?? areas[0]
+  }
+
+  /** Keeps the area of `target` as the one last used. Not a modal: once closed, the area before it is searched again. */
+  const keepAreaOf = (target: Element) => {
+    const area = areaAt(target, findAreas())
+    if (area && !area.matches(MODAL)) areaRef.current = area
+  }
+
+  /** Lays the bar at the top of its area. In the main one, and over a modal, its classes do. */
+  const placeBar = () => {
+    const bar = barRef.current
+    if (!bar) return
+    const area = activeArea()
+    if (!area.matches("[data-find-area]")) return bar.removeAttribute("style")
+    const { left, top, width } = areaBox(area)
+    bar.style.left = `${left + width / 2}px`
+    bar.style.top = `${top + AREA_HEADER_PX}px`
+    bar.style.width = `${Math.min(BAR_WIDTH_PX, width - 2 * AREA_INSET_PX)}px`
+  }
+  const followArea = useEffectEvent(() => { if (areaRef.current?.matches("[data-find-area]")) placeBar() })
+
+  /** The hits of the active area; those of the others are searched along and only painted. */
+  const searchAreas = (text: string) => {
+    const area = activeArea()
+    searchedRef.current = area
+    otherHitsRef.current = findAreas().filter((other) => other !== area).flatMap((other) => findInPage(text, other))
+    return findInPage(text, area)
+  }
+
   const show = (hits: Hit[], index: number) => {
     hitsRef.current = hits
     const hit = hits[index]
     shownRef.current = hit && !isFolded(hit) ? { node: hit.startContainer, offset: hit.startOffset } : null
-    paint(hits, index)
+    paint(hits, index, otherHitsRef.current)
     setPosition((shown) => shown.index === index && shown.count === hits.length ? shown : { index, count: hits.length })
   }
 
@@ -107,10 +156,13 @@ export function FindBar() {
     return { hits: hits.toSpliced(index, 0, awaited), index }
   }
 
+  /** What lies above this is covered by the bar. */
+  const clearTop = () => (barRef.current?.getBoundingClientRect().bottom ?? 0) + BAR_CLEARANCE_PX
+
   /** Scrolls to the shown hit, clear of the bar. */
   const revealShown = () => {
     const shown = hitsRef.current[shownAmong(hitsRef.current)]
-    if (shown && !isFolded(shown)) revealHit(shown, (barRef.current?.getBoundingClientRect().bottom ?? 0) + BAR_CLEARANCE_PX)
+    if (shown && !isFolded(shown)) revealHit(shown, clearTop())
   }
   const revealOnOpen = useEffectEvent(revealShown)
 
@@ -130,6 +182,7 @@ export function FindBar() {
     clearTimeout(unfoldTimerRef.current)
     unfoldTimerRef.current = undefined
     awaitedRef.current = null
+    isDueRef.current = false
     endHold()
     show(hits, index)
     const hit = hits[index]
@@ -138,7 +191,7 @@ export function FindBar() {
       if (unfolded && unfolded.column !== hit.column) unfolded.column.unfold(null)
       hit.column.unfold(hit.key)
       unfoldedRef.current = hit
-      const found = findInPage(text)
+      const found = findInPage(text, activeArea())
       const opened = openedAmong(found, hit)
       const waiting = opened < 0 ? withAwaited(found, hit) : null
       if (waiting) awaitedRef.current = hit
@@ -146,7 +199,7 @@ export function FindBar() {
     } else if (unfolded && !(hit && turnKeyOf(hit) === unfolded.key)) {
       unfolded.column.unfold(null)
       unfoldedRef.current = null
-      const found = findInPage(text)
+      const found = findInPage(text, activeArea())
       show(found, Math.max(0, shownAmong(found)))
     }
     revealShown()
@@ -156,18 +209,43 @@ export function FindBar() {
   const search = (text: string) => {
     setQuery(text)
     awaitedRef.current = null
-    const hits = findInPage(text)
+    const hits = searchAreas(text)
     const kept = shownAmong(hits)
-    const index = kept >= 0 ? kept : firstHitInView(hits)
+    const index = kept >= 0 ? kept : firstHitInView(hits, clearTop())
     if (!hits[index] || !isFolded(hits[index])) return goTo(hits, index, text)
     clearTimeout(unfoldTimerRef.current)
+    isDueRef.current = true
     show(hits, index)
     unfoldTimerRef.current = setTimeout(() => goTo(hits, index, text), UNFOLD_DELAY_MS)
   }
 
+  /** Ends the search in the area it was in, whose view stays as it is. */
+  const leaveArea = () => {
+    endHold()
+    clearTimeout(unfoldTimerRef.current)
+    unfoldTimerRef.current = undefined
+    awaitedRef.current = null
+    unfoldedRef.current?.column.release()
+    unfoldedRef.current = null
+    shownRef.current = null
+  }
+
+  /** Searches the area that became the active one, without moving it; returns the place of the shown hit. */
+  const enterArea = () => {
+    leaveArea()
+    placeBar()
+    const hits = searchAreas(query)
+    const index = firstHitInView(hits, clearTop())
+    isDueRef.current = !hits[index] || !isInView(hits[index], clearTop())
+    show(hits, index)
+    return index
+  }
+
   /** Search the changed page again without moving it; returns the place of the shown hit. */
   const searchAgain = () => {
-    const hits = findInPage(query)
+    // Its sidebar or window closed, or a modal opened
+    if (activeArea() !== searchedRef.current) return enterArea()
+    const hits = searchAreas(query)
     if (awaitedRef.current) {
       const arrived = openedAmong(hits, awaitedRef.current)
       if (arrived >= 0) {
@@ -183,8 +261,10 @@ export function FindBar() {
     }
     const kept = shownAmong(hits)
     // Capped hits are those around the view, so an index into the former ones says nothing
-    const nearest = hits.length === MAX_HITS ? firstHitInView(hits) : Math.max(0, Math.min(position.index, hits.length - 1))
+    // and a hit not gone to yet may have been picked before the content was there
+    const nearest = isDueRef.current || hits.length === MAX_HITS ? firstHitInView(hits, clearTop()) : Math.max(0, Math.min(position.index, hits.length - 1))
     const index = kept >= 0 ? kept : nearest
+    if (isDueRef.current) isDueRef.current = !hits[index] || !isInView(hits[index], clearTop())
     show(hits, index)
     return index
   }
@@ -196,24 +276,22 @@ export function FindBar() {
     const from = isStale ? searchAgain() : position.index
     const hits = hitsRef.current
     if (hits.length === 0) return
-    // A hit whose turn was still to open comes first
-    const isDue = unfoldTimerRef.current !== undefined
-    goTo(hits, isDue ? from : (from + delta + hits.length) % hits.length, query)
+    goTo(hits, isDueRef.current ? from : (from + delta + hits.length) % hits.length, query)
   }
 
   const close = () => {
     setOpen(false)
-    endHold()
-    clearTimeout(unfoldTimerRef.current)
-    unfoldTimerRef.current = undefined
-    awaitedRef.current = null
-    unfoldedRef.current?.column.release()
-    unfoldedRef.current = null
+    leaveArea()
     hitsRef.current = []
-    shownRef.current = null
+    otherHitsRef.current = []
     // Whoever went on working elsewhere keeps the focus there
     const focused = document.activeElement
-    if (!focused || focused === document.body || barRef.current?.contains(focused)) returnFocusRef.current?.focus({ preventScroll: true })
+    const returned = returnFocusRef.current
+    if (returned && (!focused || focused === document.body || barRef.current?.contains(focused))) {
+      // Ahead of the focus, which would have its area searched
+      keepAreaOf(returned)
+      returned.focus({ preventScroll: true })
+    }
     returnFocusRef.current = null
   }
 
@@ -226,7 +304,29 @@ export function FindBar() {
   useEventListener("window", "pointerdown", endHold, { capture: true })
   useEffect(() => () => cancelAnimationFrame(holdFrameRef.current), [])
 
-  // Both listen from the page's mount on in the capture phase: ahead of notebooks, which take Ctrl+F there, and of the dialogs
+  const activateAreaAt = ({ type, target }: Event) => {
+    if (!(target instanceof Element)) return
+    const former = activeArea()
+    // Also in the active area: the main one may only stand in for a closed sidebar, which must not take over once it is back
+    keepAreaOf(target)
+    if (!open || activeArea() === former) return
+    if (type !== "focusin") {
+      enterArea()
+      return
+    }
+    // An effect may have moved the focus, and React folds no turn back within its commit
+    queueMicrotask(() => {
+      if (barRef.current && activeArea() !== searchedRef.current) enterArea()
+    })
+  }
+  useEventListener("window", "pointerdown", activateAreaAt, { capture: true })
+  useEventListener("window", "focusin", activateAreaAt, { capture: true })
+  useEventListener("window", MAIN_OPENED_EVENT, () => {
+    areaRef.current = null
+    if (open && activeArea() !== searchedRef.current) enterArea()
+  })
+
+  // These listen from the page's mount on in the capture phase: ahead of notebooks, which take Ctrl+F there, and of the dialogs
   // that take Enter there, whatever has the focus
   useEventListener("window", "keydown", (event) => {
     const isFindKey = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f"
@@ -252,10 +352,30 @@ export function FindBar() {
     step(event.shiftKey ? -1 : 1)
   }, { capture: true })
 
+  useEventListener("window", "keydown", (event) => {
+    const direction = ARROWS[event.key]
+    if (!direction || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+    if (!(event.target instanceof Node) || !barRef.current?.contains(event.target)) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    const area = neighbourArea(activeArea(), direction, findAreas())
+    if (!area) return
+    areaRef.current = area
+    const index = enterArea()
+    goTo(hitsRef.current, index, query)
+  }, { capture: true })
+
   useEffect(() => {
     if (!open) return
     // The top layer: no window, menu or dialog covers the bar
     barRef.current?.showPopover?.()
+    // Per frame: sidebars ease and are resized, windows are dragged
+    let frame = 0
+    const follow = () => {
+      followArea()
+      frame = requestAnimationFrame(follow)
+    }
+    follow()
     // The first search came before the bar, which may cover its hit
     revealOnOpen()
     inputRef.current?.focus()
@@ -268,6 +388,7 @@ export function FindBar() {
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "inert"] })
     return () => {
       observer.disconnect()
+      cancelAnimationFrame(frame)
       clearTimeout(timer)
       clearPaint()
     }
@@ -278,16 +399,16 @@ export function FindBar() {
   const { index, count } = position
   const hasQuery = query.trim() !== ""
   return (
-    // Centred below the shown tab's `TopBar` (`--top-bar`), so it follows the sidebars; in the window where there is none
+    // In the main area centred below the shown tab's `TopBar` (`--top-bar`), so it follows the sidebars; in the window where there is none. `placeBar` places it in the others
     <div
       ref={barRef}
       popover="manual"
       role="search"
       aria-label="Find in page"
       data-find-bar
-      className="fixed inset-auto left-1/2 top-15 z-[200] m-0 flex -translate-x-1/2 supports-[anchor-name:--top-bar]:left-[anchor(--top-bar_center,50%)] h-10 w-88 max-w-[calc(100vw-2rem)] items-center overflow-hidden rounded-xl border-0 bg-surface-elevated pl-3 pr-1.5 text-ink shadow-[var(--shadow-xl),var(--inner-highlight)]"
+      className="@container fixed inset-auto left-1/2 top-15 z-[200] m-0 flex -translate-x-1/2 supports-[anchor-name:--top-bar]:left-[anchor(--top-bar_center,50%)] h-10 w-88 max-w-[calc(100vw-2rem)] items-center overflow-hidden rounded-xl border-0 bg-surface-elevated pl-3 pr-1.5 text-ink shadow-[var(--shadow-xl),var(--inner-highlight)]"
     >
-      <Search className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
+      <Search className="h-3.5 w-3.5 shrink-0 text-ink-faint @max-[15rem]:hidden" aria-hidden="true" />
       <input
         ref={inputRef}
         type="text"
@@ -295,9 +416,9 @@ export function FindBar() {
         value={query}
         onChange={(event) => search(event.target.value)}
         autoComplete="off"
-        className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm text-ink outline-none"
+        className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-sm @max-[15rem]:px-0 text-ink outline-none"
       />
-      <span role="status" className={`shrink-0 px-2 text-xs tabular-nums ${hasQuery && count === 0 ? "text-danger" : "text-ink-muted"}`}>
+      <span role="status" className={`shrink-0 px-2 text-xs @max-[15rem]:px-1 tabular-nums ${hasQuery && count === 0 ? "text-danger" : "text-ink-muted"}`}>
         {hasQuery && `${count === 0 ? 0 : index + 1} / ${count}${count === MAX_HITS ? "+" : ""}`}
       </span>
       <IconButton icon={ChevronUp} label="Previous hit" disabled={count === 0} onClick={() => step(-1)} />

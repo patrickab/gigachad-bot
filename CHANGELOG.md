@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat(ui): find bar searches the area last clicked
+
+*Interactive session*
+
+- **Ctrl+F searches the area you clicked last**: the main area, a sidebar, the panel beside a document or a floating window. The bar sits at the top of that area
+- **Ctrl+arrow** in the search bar moves it to the next area in that direction and keeps your word
+- Hits are highlighted in all areas at once. The counter and Enter belong to the active one
+- Clicking another area moves the bar there without scrolling anything and starts at the first hit you can see
+- Opening a chat or file makes the main area active again
+
+<details><summary>What changed</summary>
+
+- Search areas are marked with `data-find-area`; everything outside them is the main area
+- The limit of 1000 hits now counts per area
+- An open dialog still limits the search to itself
+
+</details>
+
 ## feat(previews): open a copy of the agent's page and edit task prompts
 
 *Interactive session*

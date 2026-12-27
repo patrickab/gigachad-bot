@@ -130,6 +130,7 @@ function usePanelExtent({ side, open, width, onWidthChange, maxWidth, onShut, sh
  * - `sheet` lays it out as a bottom sheet as wide as its parent; it may come and go, the content stays mounted.
  *   Its top 44 px pull it down: what is to be pressed there needs `relative z-20`
  * - Scrolling content goes in a `SidePanelScroll`
+ * - An area of its own for the find bar (`lib/findInPage.ts`)
  */
 export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, sheet, label, className, children, ref }: {
   side: Side
@@ -155,6 +156,7 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
     <motion.aside
       ref={ref}
       aria-label={label}
+      data-find-area
       aria-hidden={!open}
       inert={!open}
       // Both layouts name every property: motion leaves one that goes missing at its last value
