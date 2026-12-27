@@ -6,7 +6,7 @@
 // - A task already shown as a task line of an idea or plan card gets no card of its own
 // - Newest change first
 // Each card also carries its task as a one-agent plan tree, so it renders like a plan card (PlanTree.tsx).
-import { compactStateLabel, type FactoryListedTask } from "@/lib/domain/factory"
+import { compactStateLabel, type FactoryTask } from "@/lib/domain/factory"
 import type { AgentEntry, OverviewCard, OverviewDot } from "./brainstormOverview"
 import { tierOf, type PlanTree, type TreeStatus } from "./planTree"
 
@@ -40,12 +40,12 @@ const DOT_BY_STATE: Record<string, OverviewDot> = {
   done: "done", reviewing: "landing", merging: "landing", blocked: "blocked", cancelled: "notYet", waiting_answer: "needsYou",
 }
 
-function dotOf(task: FactoryListedTask): OverviewDot {
+function dotOf(task: FactoryTask): OverviewDot {
   if (task.interrupted) return "blocked"
   return DOT_BY_STATE[task.state ?? ""] ?? "working"
 }
 
-function stateLabelOf(task: FactoryListedTask): string {
+function stateLabelOf(task: FactoryTask): string {
   return compactStateLabel(task.interrupted ? "interrupted" : (task.state ?? "starting"))
 }
 
@@ -53,7 +53,7 @@ const TREE_STATUS: Record<OverviewDot, TreeStatus> = {
   done: "done", blocked: "blocked", notYet: "cancelled", needsYou: "waiting", working: "running", landing: "landing",
 }
 
-function treeOf(task: FactoryListedTask, agent: AgentEntry, dot: OverviewDot): PlanTree {
+function treeOf(task: FactoryTask, agent: AgentEntry, dot: OverviewDot): PlanTree {
   const status = TREE_STATUS[dot] ?? "running"
   const startedMs = Date.parse(task.createdAt)
   const endedMs = isFinished(task) && task.at !== null ? Date.parse(task.at) : null
@@ -70,7 +70,7 @@ function treeOf(task: FactoryListedTask, agent: AgentEntry, dot: OverviewDot): P
   }
 }
 
-function cardOf(task: FactoryListedTask): FastLaneCard {
+function cardOf(task: FactoryTask): FastLaneCard {
   const launch = task.agents?.coder ?? null
   const { usage } = task
   const dot = dotOf(task)
@@ -96,10 +96,10 @@ function cardOf(task: FactoryListedTask): FastLaneCard {
   }
 }
 
-const isLanded = (task: FactoryListedTask) => task.state === "done" && task.merged !== null
+const isLanded = (task: FactoryTask) => task.state === "done" && task.merged !== null
 
 /** Finished without being running anymore: only its last days are of interest. */
-const isFinished = (task: FactoryListedTask) => FINISHED_STATES.has(task.state) && !task.interrupted
+const isFinished = (task: FactoryTask) => FINISHED_STATES.has(task.state) && !task.interrupted
 
 /** The ids of the tasks the cards show as task lines: an idea's fast-lane tasks and a plan's wave tasks. */
 export function shownTaskIds(cards: readonly OverviewCard[]): Set<string> {
@@ -110,11 +110,11 @@ export function shownTaskIds(cards: readonly OverviewCard[]): Set<string> {
 }
 
 /** The fast-lane tasks of `tasks` not in `shownIds` as cards of the Building and Landed sections, newest change first. */
-export function fastLaneSections(tasks: readonly FactoryListedTask[], nowMs: number, shownIds: ReadonlySet<string>): FastLaneSections {
+export function fastLaneSections(tasks: readonly FactoryTask[], nowMs: number, shownIds: ReadonlySet<string>): FastLaneSections {
   const oldestShownMs = nowMs - RECENT_DAYS * MS_PER_DAY
-  const isShown = (task: FactoryListedTask) => !isFinished(task) || Date.parse(task.at ?? task.createdAt) >= oldestShownMs
+  const isShown = (task: FactoryTask) => !isFinished(task) || Date.parse(task.at ?? task.createdAt) >= oldestShownMs
   const cards = tasks.filter((task) => task.wave === null && !shownIds.has(task.id)).filter(isShown)
   const newestFirst = (left: FastLaneCard, right: FastLaneCard) => right.changedAt.localeCompare(left.changedAt)
-  const cardsOf = (isInSection: (task: FactoryListedTask) => boolean) => cards.filter(isInSection).map(cardOf).sort(newestFirst)
+  const cardsOf = (isInSection: (task: FactoryTask) => boolean) => cards.filter(isInSection).map(cardOf).sort(newestFirst)
   return { building: cardsOf((task) => !isLanded(task)), landed: cardsOf(isLanded) }
 }

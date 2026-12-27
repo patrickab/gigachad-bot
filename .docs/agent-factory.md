@@ -312,8 +312,11 @@ Deeper behavior from here on.
     shared read per action and params, none while no view of it is visible. What each view reads and how long it rests after
     a notice (10 s, the release status 30 s) is declared in `lib/client/state/factoryViews.ts`.
     The repeated `waves.list` reads name the `parts` they show (its help lists them), since the full answer of a long session is
-    megabytes: the board `waves`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
+    megabytes: the board and the inbox `waveRows`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
     each part asked for.
+    The board, the phone and the fast lane list tasks and waves as rows (`tasks.list` with `rows`, the part `waveRows`). What a row
+    lacks is read by `tasks.get` or `waves.get` when that task or wave is opened, and again once its row moved
+    (`features/factory/useFactoryTasks.ts`). A factory before the rows is asked for whole tasks and waves.
     `brainstorm.get` is read `slim`, without long texts and without what hangs under ended plans, most of its megabytes. The page
     then loads by `brainstorm.details` the texts that are new or changed, and an ended plan's part once a view asks for it
     (`lib/client/state/brainstormReader.ts`). The Plans tab shows a closed ended plan from the figures the answer gives for it and
@@ -571,8 +574,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   (`localStorage` `gigachad:factory-column-gap`).
 - **Cards on the board**: state, round, blocked reason, the open question, tokens in and out, cost (coder plus reviews).
   Tokens in count cache reads; cost is the provider's figure. Cards in a Pi tab's transcript: [notices](#notices).
-- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from `waves.list`, read with `tasks.list` on the same
-  refresh events. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
+- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from the rows of `waves.list`, read with `tasks.list` on the same
+  refresh events; an open container reads its outcome by `waves.get`, a closed one nothing. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
   `reviewing`, `merging` in Merging; `blocked` (a rejected wave too) or interrupted in the Waiting block;
   `merged`, `cancelled` in Finished, closed by default. Inside: its done tasks, a link to the declaring session, the
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate

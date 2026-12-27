@@ -14,7 +14,7 @@
 
 import type {
   AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  GatePhase, ListedTask, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, Settings, StoredSettings, TaskActionName,
+  GatePhase, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, Settings, StoredSettings, TaskActionName,
   TaskView, TimelineData, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
@@ -109,17 +109,17 @@ export function compactStateLabel(state: string): string {
 /** Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. */
 export type FactoryUsage = Usage
 
-/** A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`. */
-export type FactoryTask = ListedTask
-/** `tasks.get`: the task with what a listed one lacks. */
+/**
+ * A task as a list shows it: a row of `tasks.list`, all its parser checks. The whole tasks an older factory lists are rows too.
+ * What it lacks (branch, session, last message) is in `FactoryTaskDetail`.
+ */
+export type FactoryTask = TaskListRow
+/** `tasks.get`: the whole task, also a row of it. */
 export type FactoryTaskDetail = TaskView
-
-/** A listed task's row fields, all `parseFactoryAnswer("tasks.list")` checks, so a full answer of an older factory passes too. */
-export type FactoryListedTask = TaskListRow
 
 /** `tasks.list`. */
 export interface FactoryTaskList {
-  tasks: FactoryListedTask[]
+  tasks: FactoryTask[]
 }
 
 /** Settings over the repo's stored ones for one new task. */
@@ -201,6 +201,8 @@ export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, 
 export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm" | "workspaces">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
 /** A wave as one line of a listing, part `waveRows` of `waves.list`. */
 export type FactoryWaveRow = WaveListRow
+/** A row of the board's waves, with the fields the row of an older factory lacks. */
+export type FactoryBoardWave = FactoryWaveRow & Required<Pick<FactoryWaveRow, "origin" | "createdAt" | "usage" | "endedAt">>
 /** `waves.list` read with `parts`: only the parts asked for are there. */
 export type FactoryWaveListParts = Partial<FactoryWaveList & Pick<WavesListParts, "waveRows" | "activeAgents" | "cost">>
 

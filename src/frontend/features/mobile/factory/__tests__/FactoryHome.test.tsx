@@ -40,7 +40,7 @@ beforeEach(() => {
   cleanup()
   api.callFactory.mockReset().mockImplementation(async (action: string, params: { all?: boolean }) => {
     if (action === "repos.list") return { repos: [REPO] }
-    if (action === "waves.list") return { waves: [] }
+    if (action === "waves.list") return { waveRows: [] }
     if (action === "tasks.list") return { tasks: params.all ? [...CURRENT_TASKS, OLDER_TASK] : CURRENT_TASKS }
     throw new Error(`unexpected ${action}`)
   })
@@ -55,7 +55,7 @@ describe("FactoryHome", () => {
     expect(screen.getByText("Recent task")).toBeTruthy()
     expect(screen.getByText("current session")).toBeTruthy()
     expect(screen.queryByText("older session")).toBeNull()
-    expect(taskListParams()).toEqual([{ repo: REPO }])
+    expect(taskListParams()).toEqual([{ repo: REPO, rows: true }])
 
     fireEvent.click(screen.getByRole("button", { name: "Show more" }))
 
@@ -63,6 +63,6 @@ describe("FactoryHome", () => {
     expect(screen.getByText("older session")).toBeTruthy()
     expect(screen.queryByText("unrelated session")).toBeNull()
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull()
-    expect(taskListParams()).toEqual([{ repo: REPO }, { repo: REPO, all: true }])
+    expect(taskListParams()).toEqual([{ repo: REPO, rows: true }, { repo: REPO, all: true, rows: true }])
   })
 })

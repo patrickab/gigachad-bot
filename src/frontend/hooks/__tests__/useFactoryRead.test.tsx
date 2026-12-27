@@ -77,7 +77,7 @@ describe("useFactoryRead", () => {
     const first = await mountReader()
     const second = await mountReader()
     expect(api.callFactory).toHaveBeenCalledTimes(1)
-    expect(api.callFactory).toHaveBeenCalledWith("tasks.list", PARAMS)
+    expect(api.callFactory).toHaveBeenCalledWith("tasks.list", { ...PARAMS, rows: true })
 
     api.callFactory.mockResolvedValue(listOf("task0002"))
     await notify()

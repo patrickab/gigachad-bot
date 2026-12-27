@@ -18,7 +18,7 @@ import { useFactoryTasks } from "./useFactoryTasks"
 export function FactorySurface({ item }: { item: WorkspaceItem }) {
   const { setWorkspaceItem } = useTab()
   const { repo, taskId } = parseFactoryPath(item.path)
-  // Read here, so the task view's `useFactoryTask` stays current as well as the board.
+  // Read here, so the task view's `useOpenedTask` stays current as well as the board.
   const { tasks, waves, error, refresh } = useFactoryTasks(repo)
   const openTask = (id: string) => setWorkspaceItem(factoryItem(repo, id))
   const openSession = (sessionId: string) => {

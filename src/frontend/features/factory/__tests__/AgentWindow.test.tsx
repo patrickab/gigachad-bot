@@ -1,8 +1,8 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import type { AgentRow, OrchestratorView } from "agent-factory/answers"
+import type { AgentRow, ListedTask, OrchestratorView } from "agent-factory/answers"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { FactoryTask, FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
+import type { FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
 import type { FactoryScout } from "@/features/factory/factoryDetail"
 import { factoryTask, factoryWave, waveTask } from "./factoryTask"
 
@@ -11,7 +11,7 @@ const [SAMPLE_ROW] = WAVES_SAMPLE.agents.rows
 
 /** What the factory holds; each case sets the parts it is about. */
 const core = vi.hoisted(() => ({
-  tasks: [] as FactoryTask[],
+  tasks: [] as ListedTask[],
   waveList: null as FactoryWaveList | null,
   waveDetail: null as { wave: FactoryWaveDetail; agents: AgentRow[] } | null,
   scout: null as (FactoryScout & { caller: { kind: string; id: string | null }; plan: string | null }) | null,
@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
     if (action === "tasks.list") return { tasks: core.tasks.filter((task) => task.repo === params.repo) }
     if (action === "tasks.timeline") return { entries: [], next: 0 }
-    if (action === "waves.list") return core.waveList
+    if (action === "waves.list") return { ...core.waveList, waveRows: core.waveList?.waves }
     if (action === "waves.get") return core.waveDetail
     if (action === "plans.get") return { ...ANSWER_SAMPLES["plans.get"], plan: params.plan }
     if (action === "scouts.get") return { scout: core.scout }
@@ -132,6 +132,7 @@ afterEach(() => {
   core.waveDetail = null
   core.scout = null
   api.fetchLegacySessionItems.mockClear()
+  api.callFactory.mockClear()
 })
 
 describe("AgentWindow", () => {
@@ -196,6 +197,9 @@ describe("AgentWindow", () => {
 
       expect(scrollBy).toHaveBeenCalledTimes(1)
       expect(await screen.findByText("task 2/2")).toBeTruthy()
+      expect(await screen.findByText("Second")).toBeTruthy()
+      const taskReads = api.callFactory.mock.calls.filter(([action]) => action === "tasks.get").map(([, { id }]) => id)
+      expect(taskReads).toEqual(["t1", "t2"])
     })
   })
 })

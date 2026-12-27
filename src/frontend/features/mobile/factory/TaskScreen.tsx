@@ -1,6 +1,7 @@
 // One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core
 // accepts now (`FactoryTask.actions`) and a composer to its coder while it takes messages.
-// - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry
+// - Title and state come from the task's row at once, its session and last message with its detail (`useOpenedTask`)
+// - The handoff and the brief's final message are the detail's `lastMessage`, never a timeline entry
 "use client"
 
 import { useState } from "react"
@@ -13,11 +14,10 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
 import { taskBrief } from "@/features/factory/taskBrief"
 import { useTaskReview } from "@/features/factory/taskReview"
-import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "@/features/factory/useFactoryTasks"
+import { useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTasks"
 import { useTaskSession } from "@/features/factory/useTaskSession"
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
 import { callFactory } from "@/lib/client"
-import type { FactoryTask } from "@/lib/domain/factory"
 import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
@@ -28,7 +28,7 @@ import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow } from "../ui"
 
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
-/** The task's transcript. Mounted only once the task is known: `useTaskSession` reads the session it was mounted with. */
+/** The task's transcript. Mounted only once the task's detail is known: `useTaskSession` reads the session it was mounted with. */
 function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string; revision: string; isRunning: boolean }) {
   const { transcript, error } = useTaskSession(sessionId, revision, isRunning)
   if (transcript) return <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
@@ -37,11 +37,11 @@ function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string
 
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const { error: listError, isRead, refresh } = useFactoryTasks(repo)
-  const task = useFactoryTask(taskId)
+  const { task, detail, error: detailError } = useOpenedTask(taskId)
   const revision = taskRevision(task)
   const isRunning = task?.running ?? false
   const timeline = useTaskTimeline(taskId, revision, isRunning)
-  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, revision)
+  const lastMessage = detail?.lastMessage ?? null
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
   const [isMenuOpen, setMenuOpen] = useState(false)
@@ -57,7 +57,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
     closeMenu()
     setError(null)
     try {
-      await callFactory<FactoryTask>(`tasks.${command}`, { id: taskId })
+      await callFactory(`tasks.${command}`, { id: taskId })
       await refresh()
     } catch (reason) {
       setError(describeError(reason))
@@ -65,7 +65,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   }
   const canRetry = task?.actions.includes("tasks.retry") ?? false
   const canCancel = task?.actions.includes("tasks.cancel") ?? false
-  const shownError = error || listError || timeline.error || diff.error || lastMessageError
+  const shownError = error || listError || timeline.error || diff.error || detailError
 
   return (
     <MobileScreen
@@ -83,8 +83,8 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         ]} />
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
         {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
-        {!task ? (isRead && lastMessageError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
-          : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
+        {!task ? (isRead && detailError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
+          : pane === "session" ? (detail ? <TaskSessionPane key={detail.sessionId} sessionId={detail.sessionId} revision={revision} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
               : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}

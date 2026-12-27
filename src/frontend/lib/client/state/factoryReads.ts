@@ -7,6 +7,7 @@
 // - Each read observes the notices by itself: the stream paces per observer, so a slow read never holds back another
 // - The brainstorm arrives in parts: its reader loads what the shown answer lacks, and `loadPart` what a view asks for
 // - A `waves.list` read with other `parts` is another read: an answer never stands in for one with other parts
+// - A factory that does not know `rows` of `tasks.list` refuses it and is asked for whole tasks until the page loads again
 // - Read a resource again only through its read's `refresh`: a `load` or `invalidate` beside it escapes the pacing and the failure
 import { callFactory } from "../api"
 import type { FactoryViewRead } from "./factoryViews"
@@ -14,20 +15,12 @@ import { observeFactoryChanges } from "../streams/factoryChanges"
 import { pacedRuns } from "../streams/pacedRuns"
 import { createResource, onResourcesReset, type Resource } from "./resource"
 import { KEEP_EQUAL } from "./resources"
-import type { Brainstorm } from "@/lib/domain/brainstorm"
 import type { WavesListPart } from "agent-factory/answers"
-import type { FactoryReleaseStatus, FactoryTask, FactoryWaveListParts } from "@/lib/domain/factory"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
 import { createBrainstormReader } from "./brainstormReader"
 
 /** The factory reads views share, by action, with the answer each gives. */
-export interface FactoryReadAnswers {
-  "tasks.list": { tasks: FactoryTask[] }
-  /** Whole without `parts`, else the parts asked for. */
-  "waves.list": FactoryWaveListParts
-  "brainstorm.get": Brainstorm
-  "release.status": FactoryReleaseStatus
-}
+export type FactoryReadAnswers = Pick<FactoryAnswers, "tasks.list" | "waves.list" | "brainstorm.get" | "release.status">
 
 export type FactoryReadAction = keyof FactoryReadAnswers
 
@@ -67,8 +60,7 @@ async function readListAnswer<A extends FactoryReadAction>(action: A, params: Re
   const value = await callFactory<unknown>(action, params)
   const waveListParts = action === "waves.list" ? params.parts as readonly WavesListPart[] | undefined : undefined
   const parsed = parseFactoryAnswer(action, value, waveListParts)
-  // The parser checks a listed task's `FactoryListedTask` fields only: its other `FactoryTask` fields are unchecked
-  if (parsed.ok) return parsed.answer as unknown as FactoryReadAnswers[A]
+  if (parsed.ok) return parsed.answer
   console.error(parsed.problem, value)
   throw new Error(parsed.problem)
 }
@@ -84,7 +76,25 @@ interface AnswerReader<T> {
 /** Creates the reader of one read; `show` puts an answer that gained loaded parts in place of the shown one. */
 type CreateAnswerReader<T> = (params: Readonly<Record<string, unknown>>, show: (answer: T) => void) => AnswerReader<T>
 
+/** Reads a task list, whole from a factory that refuses `rows`: a whole task holds its row's fields. */
+function createTaskListReader(params: Readonly<Record<string, unknown>>): AnswerReader<FactoryReadAnswers["tasks.list"]> {
+  const { rows, ...wholeParams } = params
+  let isRowsRefused = rows === undefined
+  const read = async () => {
+    if (isRowsRefused) return readListAnswer("tasks.list", wholeParams)
+    try {
+      return await readListAnswer("tasks.list", params)
+    } catch (refusal) {
+      if (!(refusal instanceof Error && refusal.message.includes("unknown field rows"))) throw refusal
+      isRowsRefused = true
+      return readListAnswer("tasks.list", wholeParams)
+    }
+  }
+  return { read, same: KEEP_EQUAL.same }
+}
+
 const answerReaders: { [A in FactoryReadAction]?: CreateAnswerReader<FactoryReadAnswers[A]> } = {
+  "tasks.list": createTaskListReader,
   "brainstorm.get": (params, show) => {
     const { read, loadMissing, loadPlan } = createBrainstormReader(params, show)
     // It answers the held object while nothing changed: comparing megabytes as text is what this spares

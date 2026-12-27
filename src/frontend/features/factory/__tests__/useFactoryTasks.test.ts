@@ -1,25 +1,34 @@
 // Tests of the shared task and wave lists of a repository with the factory calls stubbed: when they are read, and what stays after a failure.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import type { FactoryTask, FactoryTaskStart, FactoryWave } from "@/lib/domain/factory"
+import type { FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave, FactoryWaveRow } from "@/lib/domain/factory"
 import { factoryTask as task, factoryWave } from "./factoryTask"
 
 const core = vi.hoisted(() => ({
   /** What the `waves.list` answer holds beside the listed waves. */
   answer: {} as Record<string, unknown>,
-  /** A task no list holds: only `tasks.get` answers it. */
-  unlisted: null as FactoryTask | null,
+  /** Whether the factory knows `rows` and the fields of `waveRows` the board shows. */
+  isOlder: false,
+  getTask: vi.fn<(id: string) => Promise<Partial<FactoryTaskDetail>>>(),
   listTasks: vi.fn<(repo: string) => Promise<FactoryTask[]>>(),
   listWaves: vi.fn<(repo: string) => Promise<FactoryWave[]>>(),
 }))
 const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown> = {}) => {
-    if (action === "waves.list") return { ...core.answer, waves: await core.listWaves(params.repo as string) }
-    if (action === "tasks.get" && params.id === core.unlisted?.id) return core.unlisted
+    if (action === "waves.list") {
+      const waves = await core.listWaves(params.repo as string)
+      const isWhole = (params.parts as string[]).includes("waves")
+      return { ...core.answer, ...(isWhole ? { waves } : { waveRows: core.isOlder ? waves.map(olderRowOf) : waves }) }
+    }
+    if (action === "tasks.get") return core.getTask(params.id as string)
     if (action !== "tasks.list") throw new Error(`unexpected ${action}`)
+    if (core.isOlder && params.rows) throw new Error("tasks.list: unknown field rows; valid fields: repo, tag, all")
     return { tasks: await core.listTasks(params.repo as string) }
   }),
 }))
+/** The row of `wave` as a factory before the board's rows answers it. */
+const olderRowOf = ({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks }: FactoryWave): FactoryWaveRow =>
+  ({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks })
 const changes = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
 
 vi.mock("@/lib/client/api", () => api)
@@ -30,7 +39,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
   },
 }))
 
-import { launchTask, useFactoryLaunches, useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { launchTask, useFactoryLaunches, useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTasks"
 import { useFastLaneTasks } from "@/features/factory/panel/useFastLaneTasks"
 import { FACTORY_VIEWS } from "@/lib/client"
 
@@ -45,6 +54,8 @@ let count = 0
 
 beforeEach(() => {
   core.answer = { version: 1 }
+  core.isOlder = false
+  core.getTask.mockReset().mockRejectedValue(new Error("factory: not found"))
   count += 1
   repo = `/git/repo-${count}`
   core.listTasks.mockReset().mockResolvedValue([])
@@ -62,7 +73,7 @@ describe("useFactoryTasks", () => {
 
     expect(result.current.tasks).toEqual([])
     await waitFor(() => expect(result.current.tasks.map((one) => one.id)).toEqual(["cli00001", "old00001"]))
-    expect(api.callFactory).toHaveBeenCalledWith("tasks.list", { repo })
+    expect(api.callFactory).toHaveBeenCalledWith("tasks.list", { repo, rows: true })
     expect(result.current.error).toBeNull()
   })
 
@@ -71,7 +82,7 @@ describe("useFactoryTasks", () => {
     const { result } = renderHook(() => useFactoryTasks(repo))
 
     await waitFor(() => expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"]))
-    expect(api.callFactory).toHaveBeenCalledWith("waves.list", { repo, parts: ["waves"] })
+    expect(api.callFactory).toHaveBeenCalledWith("waves.list", { repo, parts: ["waveRows"] })
 
     core.listWaves.mockResolvedValue([factoryWave("wave1"), factoryWave("wave2")])
     await act(() => result.current.refresh())
@@ -157,7 +168,7 @@ describe("useFactoryTasks", () => {
     core.listWaves.mockResolvedValue([{ ...factoryWave("wave1"), tasks: undefined } as unknown as FactoryWave])
     await act(() => result.current.refresh())
     errors.mockRestore()
-    expect(result.current.error).toBe("waves.list: waves[0].tasks is missing")
+    expect(result.current.error).toBe("waves.list: waveRows[0].tasks is missing")
     expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"])
   })
 
@@ -192,6 +203,24 @@ describe("useFactoryTasks", () => {
 
     await act(() => result.current.refresh())
     expect(result.current.error).toBeNull()
+  })
+})
+
+describe("useFactoryTasks with an older factory", () => {
+  it("reads the tasks and waves whole when the factory refuses rows, and again whole after a notice", async () => {
+    core.isOlder = true
+    core.listTasks.mockResolvedValue([task("task0006")])
+    core.listWaves.mockResolvedValue([factoryWave("wave1", { merge: { at: "2026-01-02T00:00:00Z", from: "a", to: "b" } })])
+    const { result } = renderHook(() => useFactoryTasks(repo))
+
+    await waitFor(() => expect(result.current.tasks.map((one) => one.id)).toEqual(["task0006"]))
+    expect(result.current.waves).toMatchObject([{ id: "wave1", createdAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-02T00:00:00Z" }])
+    expect(result.current.error).toBeNull()
+
+    api.callFactory.mockClear()
+    await act(() => result.current.refresh())
+    expect(api.callFactory.mock.calls.filter(([action]) => action === "tasks.list")).toEqual([["tasks.list", { repo }]])
+    expect(result.current.tasks).toHaveLength(1)
   })
 })
 
@@ -238,28 +267,79 @@ describe("launchTask", () => {
   })
 })
 
-describe("useFactoryTask", () => {
-  it("answers a task its repo's list leaves out as the core has it", async () => {
-    core.unlisted = task("older001", { state: "done", running: false })
-    renderHook(() => useFactoryTasks(repo))
-    const one = renderHook(() => useFactoryTask("older001"))
-    await waitFor(() => expect(one.result.current).toEqual(core.unlisted))
+describe("useOpenedTask", () => {
+  /** The detail of `listed` as `tasks.get` answers it. */
+  const detailOf = (listed: ReturnType<typeof task>, lastMessage: string) => ({ ...listed, lastMessage })
+
+  it("reads the detail and last message in one tasks.get per revision, and none for a listed row", async () => {
+    const running = task("task0007", { round: 1 })
+    core.listTasks.mockResolvedValue([running, task("task0008")])
+    const list = renderHook(() => useFactoryTasks(repo))
+    await waitFor(() => expect(list.result.current.tasks).toHaveLength(2))
+    expect(core.getTask).not.toHaveBeenCalled()
+
+    core.getTask.mockResolvedValue(detailOf(running, "first words"))
+    const one = renderHook(() => useOpenedTask("task0007"))
+    expect(one.result.current.task).toEqual(running)
+    await waitFor(() => expect(one.result.current.detail).toMatchObject({ branch: "factory/task0007", lastMessage: "first words" }))
+    await act(() => list.result.current.refresh())
+    expect(core.getTask.mock.calls).toEqual([["task0007"]])
+
+    const done = task("task0007", { round: 2, state: "done", running: false })
+    core.listTasks.mockResolvedValue([done])
+    core.getTask.mockResolvedValue(detailOf(done, "last words"))
+    await act(() => list.result.current.refresh())
+    await waitFor(() => expect(one.result.current.detail?.lastMessage).toBe("last words"))
+    expect(core.getTask).toHaveBeenCalledTimes(2)
   })
 
+  it("reads once when the list arrives after the task was opened", async () => {
+    const running = task("task0009")
+    core.listTasks.mockResolvedValue([running])
+    let answer: (detail: Partial<FactoryTaskDetail>) => void = () => {}
+    core.getTask.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const { result } = renderHook(() => ({ list: useFactoryTasks(repo), one: useOpenedTask("task0009") }))
+    await waitFor(() => expect(result.current.one.task).toEqual(running))
+
+    await act(async () => answer(detailOf(running, "hello")))
+    expect(result.current.one.detail?.lastMessage).toBe("hello")
+    expect(core.getTask).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows why a detail read failed beside the row, and clears it with the next good one", async () => {
+    core.listTasks.mockResolvedValue([task("task0010")])
+    const { result } = renderHook(() => ({ list: useFactoryTasks(repo), one: useOpenedTask("task0010") }))
+    await waitFor(() => expect(result.current.list.isRead).toBe(true))
+    await waitFor(() => expect(result.current.one).toMatchObject({ task: { id: "task0010" }, error: "factory: not found" }))
+
+    const moved = task("task0010", { round: 2 })
+    core.listTasks.mockResolvedValue([moved])
+    core.getTask.mockResolvedValue(detailOf(moved, "back"))
+    await act(() => result.current.list.refresh())
+    await waitFor(() => expect(result.current.one).toMatchObject({ detail: { lastMessage: "back" }, error: null }))
+  })
+
+  it("answers a task its repo's list leaves out as the core has it", async () => {
+    const older = detailOf(task("older001", { state: "done", running: false }), "done")
+    core.getTask.mockResolvedValue(older)
+    renderHook(() => useFactoryTasks(repo))
+    const one = renderHook(() => useOpenedTask("older001"))
+    await waitFor(() => expect(one.result.current.task).toEqual(older))
+  })
 
   it("follows the task as the list of its repo has it", async () => {
     core.listTasks.mockResolvedValue([task("task0005")])
     const list = renderHook(() => useFactoryTasks(repo))
-    const one = renderHook(() => useFactoryTask("task0005"))
-    expect(renderHook(() => useFactoryTask("unknown0")).result.current).toBeUndefined()
-    await waitFor(() => expect(one.result.current).toEqual(task("task0005")))
+    const one = renderHook(() => useOpenedTask("task0005"))
+    expect(renderHook(() => useOpenedTask("unknown0")).result.current.task).toBeUndefined()
+    await waitFor(() => expect(one.result.current.task).toEqual(task("task0005")))
 
     core.listTasks.mockResolvedValue([task("task0005", { state: "done", round: 2, running: false })])
     await act(() => list.result.current.refresh())
-    expect(one.result.current?.state).toBe("done")
+    expect(one.result.current.task?.state).toBe("done")
 
     core.listTasks.mockResolvedValue([])
     await act(() => list.result.current.refresh())
-    expect(one.result.current).toBeUndefined()
+    expect(one.result.current.task).toBeUndefined()
   })
 })
