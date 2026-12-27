@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { repoStoreName, writeOverview } from "memory-store/repo-map";
-import { agentMapView, goalMap, taskMap } from "./context-map.ts";
+import { agentMapView, goalMap, goalMapWithFiles, taskMap } from "./context-map.ts";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 
@@ -67,14 +67,15 @@ test("taskMap: the index of directories only and the description views of the ta
   expect(rootTask.inputs.mapViews).toContain("ROOT-OVERVIEW");
 });
 
-test("goalMap: the index with files and the full views of the directories the goal names, in order, each once", async () => {
+test("goalMap: the index of directories only and the full views of the directories the goal names, in order, each once", async () => {
   const repo = await mapRepo();
   const goal = `Change src/pi/b.ts and lib/, see ./src. and src/pi: not ${join(repo, "lib")}, /etc/passwd, and/or ~/src/x.`;
 
   const map = await goalMap(repo, goal);
 
-  expect(map.inputs.mapIndex).toContain("b.ts");
-  expect(map.inputs.mapIndex).toContain("c.ts");
+  expect(map.inputs.mapIndex).toContain("pi/");
+  expect(map.inputs.mapIndex).not.toContain("b.ts");
+  expect(map.inputs.mapIndex).not.toContain("c.ts");
   expect(map.delivered).toEqual([
     { directory: "src/pi", overview: "current" },
     { directory: "lib", overview: "none" },
@@ -83,6 +84,18 @@ test("goalMap: the index with files and the full views of the directories the go
   const views = map.inputs.mapViews ?? "";
   expect(views.indexOf("PI-OVERVIEW")).toBeLessThan(views.indexOf("SRC-OVERVIEW"));
   expect(views).toContain("a.ts");
+});
+
+test("goalMapWithFiles, the map of architect and planner: goalMap with an index that lists files", async () => {
+  const repo = await mapRepo();
+
+  const map = await goalMapWithFiles(repo, "Change src/pi/");
+  const goalLaunch = await goalMap(repo, "Change src/pi/");
+
+  expect(map.inputs.mapIndex).toContain("b.ts");
+  expect(map.inputs.mapIndex).toContain("c.ts");
+  expect(map.inputs.mapViews).toBe(goalLaunch.inputs.mapViews!);
+  expect(map.delivered).toEqual(goalLaunch.delivered);
 });
 
 test("taskMap gives the writer instructions exactly when the store holds INSTRUCTIONS.md", async () => {

@@ -1,7 +1,8 @@
 /**
  * The map parts of a launch context, from the `repo-map` package's index and views, with the directories whose views
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
- * - `goalMap` (orchestrator, architect): the index with files, and the `full` views of the directories a goal names
+ * - `goalMap` (orchestrator): the index of directories only, and the `full` views of the directories a goal names
+ * - `goalMapWithFiles` (architect, planner): the same with an index that lists files
  * - `goalNamesMapDirectory`: whether a goal names any, by the same rule; the orchestrator's model tier depends on it
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
  *   directories, and the repository owner's writer instructions for file notes
@@ -9,6 +10,7 @@
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
  * - Each reads the map once and projects index and views from that read: `readDirectories`, which opens no note log, or
  *   the whole `readRepository` where files or `full` views are shown
+ * - Used by the launches of those roles (`wave/`, `plan/`, `task/`, `workspace/`, scouts) and `actions/actions-map.ts`
  */
 import { statSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -127,8 +129,8 @@ function mapViewPart(name: string, path: DirectoryPath, kind: MapPartKind, text:
 const tokensOf = (parts: readonly MapViewPart[]): number => parts.reduce((sum, part) => sum + part.tokens, 0);
 
 /**
- * What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: goalMap's index with files,
- * or taskMap's index of directories and writer instructions) and one part per directory a goal or task may name
+ * What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of
+ * directories, for a task role with its writer instructions) and one part per directory a goal or task may name
  * (`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
  * - A map that cannot be read answers no parts and a `note` naming the error
  */
@@ -140,7 +142,7 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
     const options = await mapReadOptions(dir, undefined);
     if (isGoalRole) {
       const snapshot = await readRepository(dir, options);
-      index = repositoryIndexOf(snapshot, { files: true });
+      index = repositoryIndexOf(snapshot, { files: false });
       views = fullViewsOf(snapshot, directoryPathsOf(snapshot));
     } else {
       const read = await readDirectories(dir, options);
@@ -181,14 +183,23 @@ function goalDirectories(read: Pick<DirectoriesRead, "directories">, goal: strin
   return [...new Set(namedDirectories)];
 }
 
-/** The map of a goal: the index with files and the `full` views of the directories the goal names (`goalDirectories`). */
-export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext> {
+async function goalDirectoriesMap(dir: string, goal: string, commit: string | undefined, index: { files: boolean }): Promise<MapContext> {
   try {
     const snapshot = await readRepository(dir, await mapReadOptions(dir, commit));
-    return mapContext(repositoryIndexOf(snapshot, { files: true }), fullViewsOf(snapshot, goalDirectories(snapshot, goal)));
+    return mapContext(repositoryIndexOf(snapshot, index), fullViewsOf(snapshot, goalDirectories(snapshot, goal)));
   } catch (error) {
     return unreadableMap(error);
   }
+}
+
+/** The map of a goal: the index of directories and the `full` views of the directories the goal names (`goalDirectories`). */
+export function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext> {
+  return goalDirectoriesMap(dir, goal, commit, { files: false });
+}
+
+/** `goalMap` with an index that lists every directory's files. */
+export function goalMapWithFiles(dir: string, goal: string, commit?: string): Promise<MapContext> {
+  return goalDirectoriesMap(dir, goal, commit, { files: true });
 }
 
 /**

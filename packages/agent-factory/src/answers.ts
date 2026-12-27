@@ -1457,7 +1457,7 @@ export interface ExplainerState {
 
 // Map views (`map.agentView`): what an agent sees of a repository's map; tokens are characters / 4, rounded up.
 
-/** `orchestrator` stands for the orchestrator and the architect, `coder` for every role launched on a task's paths. */
+/** `orchestrator` is the orchestrator (the architect's index also lists files), `coder` every role launched on a task's paths. */
 export const MAP_VIEW_ROLES = ["orchestrator", "coder"] as const;
 export type MapViewRole = (typeof MAP_VIEW_ROLES)[number];
 /** `always`: in every launch context of the role; `on-demand`: in a launch whose goal or task names the directory. */
