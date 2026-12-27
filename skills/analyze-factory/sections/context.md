@@ -35,4 +35,4 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json | jq -c '{cos
 - Map at launch: 7.2k tokens for every role since agents start with directories only. Before, the index with files was about 249,000 characters for an orchestrator (*one-off*)
 - `factory-lean`: 7 expired orchestrator caches cost $5.40 of $87
 
-**Code** (`packages/agent-factory/`): `src/agents/context-launcher.ts` and `agent-roles.ts` (what a role gets, in which order), `src/agents/prompts.ts` and `roles/` (the texts), `src/agents/context-map.ts` (map), `src/stats/cold-resumes.ts`. The owner's prompt files per role: `prompts` in `~/.pi/agent/factory/agents.yaml`
+**Code** (`packages/agent-factory/`): `src/agents/context-launcher.ts` and `agent-roles.ts` (what a role gets, in which order), `src/agents/prompts.ts`, `protocol/` and `agents/<role>.md` at the repository's root (the texts), `src/agents/context-map.ts` (map), `src/stats/cold-resumes.ts`. The owner's prompt files per role: `prompts` in `~/.pi/agent/factory/agents.yaml`

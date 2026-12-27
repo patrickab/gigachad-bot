@@ -38,4 +38,4 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json | jq -r '.sum
 - Median parallelism (agent time / wall time): 0.97 in recent waves, 0.82 for all time (`parallelism.box`). A median wave gains no time from running tasks side by side, also because much of its wall time is gates
 - Cost per task: $1.08 in one-task waves, $2.73 with 2 to 5 tasks, about $3.20 above
 
-**Code** (`packages/agent-factory/`): `.docs/planning.md` (how plans, goals and waves work), `roles/orchestrator.role.md` and `roles/architect.role.md` (how they are told to cut), `src/agents/wave-flow.ts` (chain, free, running), `src/stats/insights-specs.ts`
+**Code** (`packages/agent-factory/`): `.docs/planning.md` (how plans, goals and waves work), `agents/{orchestrator,architect}.md` at the repository's root plus `protocol/{orchestrator,architect}.md` (how they are told to cut), `src/agents/wave-flow.ts` (chain, free, running), `src/stats/insights-specs.ts`
