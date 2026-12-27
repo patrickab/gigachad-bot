@@ -113,7 +113,7 @@ Facts:
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:62` |
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:264` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×8 | ×25 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:270` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×8 | ×26 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:270` |
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:68` |
 | [`Json`](#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:39` |
 | [`ThreadId`](#interface-ThreadId) | type | ×7 | ×63 |  | `src/frontend/lib/domain/threads.ts:33` |
@@ -272,7 +272,7 @@ An image the user attaches to a message, its bytes base64-encoded.
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:270` · type · ×8 files · ×25 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:270` · type · ×8 files · ×26 uses
 
 ```ts
 export type ThreadWorkspace

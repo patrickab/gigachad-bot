@@ -11,7 +11,6 @@
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
 //   the agent is fixing it. It pulses yellow while a review runs or a merge is due, like the session's dot in the inbox, and is
 //   a still yellow while it holds uncommitted or unmerged work, also during a turn; its label says which
-// - During a merge and the full run after it, a circle around the icon fills with their gates
 // - An action's answer is the whole state, `set` on the shared resource so every reader sees it at once; a refusal (the route's
 //   `detail.message`) opens the details and shows until the workspace's state changes
 // - Rendered by ./useThreadWorkspace, which `PiTab.tsx`'s `ThreadTab` puts into the composer's leading row
@@ -23,7 +22,6 @@ import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { useAgentWindow } from "@/features/factory/panel/agentWindow"
 import { useThreadWorkspaceState, workspaceJob, workspaceStatus } from "@/features/threads/threadWorkspace"
-import { LoadingCircle } from "@/features/threads/WorkspaceProgress"
 import { WorkspaceSteps } from "@/features/threads/WorkspaceSteps"
 import { workspaceSteps } from "@/features/threads/mergeSteps"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -78,9 +76,8 @@ export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorksp
   if (!workspace) return null
 
   const status = workspaceStatus(workspace)
-  const isFilling = workspace.state === "landing" || workspace.full_run?.state === "running"
   const iconColor = status.tone === "error" ? "text-danger"
-    : workspaceJob(workspace) ? cn("text-warning", !isFilling && "animate-pulse")
+    : workspaceJob(workspace) ? "text-warning animate-pulse"
     : (workspace.has_uncommitted_changes || workspace.has_unmerged_work) && "text-warning"
   const shownRefusal = refusal?.state === workspace.state ? refusal : null
   const request = async (action: Refusal["action"], send: () => Promise<ThreadWorkspaceState>) => {
@@ -112,10 +109,7 @@ export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorksp
     <PillPopover
       popover={popover}
       triggerLabel={`Workspace ${workspace.branch}: ${status.label}${openWorkLabel(workspace)}`}
-      triggerContent={<span className="relative flex">
-        <GitBranch aria-hidden className={cn("h-3.5 w-3.5", iconColor)} />
-        {isFilling && <LoadingCircle progress={workspace.gate_progress ?? null} className="pointer-events-none absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2" />}
-      </span>}
+      triggerContent={<GitBranch aria-hidden className={cn("h-3.5 w-3.5", iconColor)} />}
       triggerClassName="w-7 shrink-0 justify-center px-0"
       label="Workspace"
       portal="trigger"

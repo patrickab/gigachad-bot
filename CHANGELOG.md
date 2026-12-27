@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat(threads): shorten review findings and calm the merge progress
+
+*Interactive session*
+
+- Review findings in the merge popover are short now: one problem and, where there is one, its implication. A click shows the reviewer's full text and the file
+- Reviews from before the last update get a short summary too
+- A merging session shows an arc turning slowly around its dot: the longer the arc, the more checks are done. The session list and the popover show the same dot
+- The branch icon in the composer only pulses while a merge runs, without a ring
+
+<details><summary>What changed</summary>
+
+- The summary prompt follows the user's writing rules and asks for a problem and an implication per finding
+- `ReviewFinding.title` is replaced by `problem` and `implications` in the API
+- Summaries, findings and fixes go through the app's Markdown renderer
+- `StatusDot` takes a `share` that draws the arc. The former filling circle is removed
+
+</details>
+
 ## feat: switch Claude accounts at usage limits, drop deep research
 
 *Interactive session*

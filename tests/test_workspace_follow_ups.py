@@ -20,6 +20,7 @@ from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
 from lib.factory_client import factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
+from lib.factory_client.factory_workspaces import WorkspaceReview
 from lib.foundation.background import BackgroundJobs
 from lib.foundation.git import run_git
 from lib.model_access import genai_host
@@ -354,7 +355,8 @@ def test_the_agent_gets_a_reviews_findings_once_it_ended(client, pool, factory, 
 
 def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(client, pool, factory, fake_engine, monkeypatch):
     async def answer(request: str) -> str:
-        return "One real bug.\n1: The lock leaks" if FINDINGS[0] in request else "Fine now."
+        short = "Summary: {}\n1.\nProblem: The lock leaks\nImplication: Merges hang"
+        return short.format("One real bug." if FINDINGS[0] in request else "Fine now.")
 
     monkeypatch.setattr(workspace_reviews.genai_host, "ask_cheap_model", answer)
     too_early = ReviewFix(summary="Nothing", outcomes=[FindingOutcome(finding=1, is_fixed=True, note="Done")])
@@ -383,8 +385,32 @@ def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(clien
 
     first, second = asyncio.run(shown_once_summarized())
     assert [(shown["number"], shown["state"]) for shown in running] == [(1, "running")]
-    assert (first.verdict, first.summary, first.findings[0].title, first.fix) == ("changes", "One real bug.", "The lock leaks", fix)
+    assert (first.verdict, first.summary, first.fix) == ("changes", "One real bug.", fix)
+    shortened = [(found.problem, found.implications) for found in first.findings]
+    assert shortened == [("The lock leaks", ["Merges hang"]), (None, []), (None, [])]
     assert (second.verdict, second.summary, len(second.findings), second.fix) == ("approve", "Fine now.", 2, None)
+
+
+def test_a_review_from_before_rounds_were_recorded_gets_a_summary_too(pool, monkeypatch):
+    requests: list[str] = []
+
+    async def answer(request: str) -> str:
+        requests.append(request)
+        return "Summary: One bug.\n1.\nProblem: The lock leaks\nImplication: Merges hang"
+
+    monkeypatch.setattr(workspace_reviews.genai_host, "ask_cheap_model", answer)
+    latest = WorkspaceReview(state="done", verdict="changes", findings=FINDINGS[:1], has_brief=True)
+
+    async def shown_twice() -> list[ReviewRound]:
+        [first] = await workspace_reviews.shown_rounds(pool, "ws-before-rounds", latest)
+        while workspace_reviews._writing:
+            await asyncio.sleep(0.01)
+        return [first, *await workspace_reviews.shown_rounds(pool, "ws-before-rounds", latest)]
+
+    first, second = asyncio.run(shown_twice())
+    assert (first.summary, first.is_summarizing) == (None, True)
+    assert (second.summary, second.findings[0].problem) == ("One bug.", "The lock leaks")
+    assert len(requests) == 1
 
 
 def test_a_conflict_found_at_the_reviews_end_is_told_with_its_result(client, pool, factory, fake_engine):

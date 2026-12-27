@@ -41,7 +41,7 @@ Facts:
 | [`ReviewRound`](#interface-ReviewRound) | type | ×1 | ×2 |  | `src/frontend/features/threads/mergeSteps.ts:8` |
 | [`RoundStep`](#interface-RoundStep) | interface | ×1 | ×1 |  | `src/frontend/features/threads/mergeSteps.ts:24` |
 | [`SEVERITIES`](#interface-SEVERITIES) | constant | ×1 | ×1 |  | `src/frontend/features/threads/mergeSteps.ts:31` |
-| [`StepState`](#interface-StepState) | type | ×1 | ×1 | `merging` shows the loading circle, `running` is an agent at work, `failed` needs the user. | `src/frontend/features/threads/mergeSteps.ts:13` |
+| [`StepState`](#interface-StepState) | type | ×1 | ×1 | `merging` shows the session's dot with its arc, `running` is an agent at work, `failed` needs the user. | `src/frontend/features/threads/mergeSteps.ts:13` |
 | [`WorkspaceStep`](#interface-WorkspaceStep) | type | ×1 | ×3 |  | `src/frontend/features/threads/mergeSteps.ts:26` |
 | [`mergeFailure`](#interface-mergeFailure) | function | ×1 | ×1 | Why the workspace's merge stands still until the user acts, null while nothing failed or the agent is on it. A conflict… | `src/frontend/features/threads/mergeSteps.ts:90-96` |
 | [`OtherStep`](#interface-OtherStep) | interface | ×0 | ×0 |  | `src/frontend/features/threads/mergeSteps.ts:25` |
@@ -95,7 +95,7 @@ export const SEVERITIES: readonly Severity[]
 export type StepState
 ```
 
-`merging` shows the loading circle, `running` is an agent at work, `failed` needs the user.
+`merging` shows the session's dot with its arc, `running` is an agent at work, `failed` needs the user.
 
 <a id="interface-WorkspaceStep"></a>
 

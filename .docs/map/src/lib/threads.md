@@ -91,14 +91,14 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`DecidedEntry`](threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:212-219` |
 | [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
 | [`DocumentChats`](threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:103-200` |
-| [`FindingOutcome`](threads/workspace_reviews.py.md#interface-FindingOutcome) | class | ×1 | ×1 | What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words. | `src/lib/threads/workspace_reviews.py:60-65` |
+| [`FindingOutcome`](threads/workspace_reviews.py.md#interface-FindingOutcome) | class | ×1 | ×1 | What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words. | `src/lib/threads/workspace_reviews.py:84-89` |
 | [`LinkedSession`](threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/threads/workbench_chats.py:58-63` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:42` |
 | [`NewAsk`](threads/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:119-143` |
 | [`NewDecided`](threads/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:181-191` |
 | [`NoHeldMerge`](threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:212-219` |
 | [`NoMergePending`](threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:205-209` |
-| [`NoReviewToAnswer`](threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:47-48` |
+| [`NoReviewToAnswer`](threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:66-67` |
 | [`NotReading`](threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:165-171` |
 | [`OpenedChat`](threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the absolute… | `src/lib/threads/workbench_chats.py:74-83` |
 | [`OutcomeState`](threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:50` |
@@ -106,7 +106,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`PROMPT_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:39` |
 | [`PathNotAllowed`](threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:46-47` |
 | [`ROLE_NAME_PATTERN`](threads/thread_configs.py.md#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:32` |
-| [`ReviewFix`](threads/workspace_reviews.py.md#interface-ReviewFix) | class | ×1 | ×1 |  | `src/lib/threads/workspace_reviews.py:68-70` |
+| [`ReviewFix`](threads/workspace_reviews.py.md#interface-ReviewFix) | class | ×1 | ×1 |  | `src/lib/threads/workspace_reviews.py:92-94` |
 | [`ReviewLimitReached`](threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:196-202` |
 | [`RoleName`](threads/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:33` |
 | [`Schedule`](threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:67-77` |
@@ -353,7 +353,7 @@ class DocumentChats
 
 The chats of one user's workbench files.
 
-**`FindingOutcome`** · `src/lib/threads/workspace_reviews.py:60-65` · class · ×1 files · ×1 uses
+**`FindingOutcome`** · `src/lib/threads/workspace_reviews.py:84-89` · class · ×1 files · ×1 uses
 
 ```python
 class FindingOutcome(BaseModel)
@@ -403,7 +403,7 @@ class NoMergePending(Exception)
 
 No merge is to follow by itself, or it started already.
 
-**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:47-48` · class · ×1 files · ×1 uses
+**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:66-67` · class · ×1 files · ×1 uses
 
 ```python
 class NoReviewToAnswer(Exception)
@@ -460,7 +460,7 @@ The path lies outside the user's file roots.
 ROLE_NAME_PATTERN
 ```
 
-**`ReviewFix`** · `src/lib/threads/workspace_reviews.py:68-70` · class · ×1 files · ×1 uses
+**`ReviewFix`** · `src/lib/threads/workspace_reviews.py:92-94` · class · ×1 files · ×1 uses
 
 ```python
 class ReviewFix(BaseModel)

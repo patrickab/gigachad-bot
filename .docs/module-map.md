@@ -1961,7 +1961,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
-│   │   │   │   ├── WorkspaceProgress.tsx         How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, a circle that…
+│   │   │   │   ├── WorkspaceProgress.tsx         How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, and the list…
 │   │   │   │   ├── WorkspaceSteps.tsx            Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
 │   │   │   │   ├── mergeSteps.ts                 Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.

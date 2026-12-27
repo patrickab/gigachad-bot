@@ -7669,7 +7669,10 @@ export interface components {
         };
         /**
          * ReviewFinding
-         * @description One finding. `place`: file with its line; `title`: the problem in a few words, None until the cheap model wrote it.
+         * @description One finding.
+         *
+         *     - `place`: file with its line
+         *     - `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
          */
         ReviewFinding: {
             /** Severity */
@@ -7678,8 +7681,10 @@ export interface components {
             place: string | null;
             /** Text */
             text: string;
-            /** Title */
-            title: string | null;
+            /** Problem */
+            problem: string | null;
+            /** Implications */
+            implications: string[];
         };
         /** ReviewFix */
         ReviewFix: {

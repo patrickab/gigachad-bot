@@ -12,7 +12,7 @@ import { piSessionRepository, usePiRepositories } from "@/features/threads/sessi
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { useUnmergedThreads, useHeldWorkspaces, useWatchedThreadWorkspace, workspaceJob } from "@/features/threads/threadWorkspace"
-import { LoadingCircle, TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
+import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
 import { mergeFailure } from "@/features/threads/mergeSteps"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
@@ -174,14 +174,11 @@ interface InboxRowProps {
 
 const ROW_BUTTON_CLASS = "rounded p-1 text-ink-faint transition-colors hover:text-ink"
 
-/** A session on one line, on the grid of the project tree below, with what it needs from the user on a second; a merge shows its circle and time left. Rename and archive cover its end on hover and focus. */
+/** A session on one line, on the grid of the project tree below, with what it needs from the user on a second; a merge shows its share as an arc around the dot, and its time left. Rename and archive cover its end on hover and focus. */
 function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
   useWatchedThreadWorkspace(row.key)
-  const isMerging = workspace?.state === "landing"
-  const progress = isMerging ? workspace.gate_progress ?? null : null
-  const mark = isMerging
-    ? <span role="img" aria-label="Merging" className="flex"><LoadingCircle progress={progress} className="h-3 w-3" /></span>
-    : <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} />
+  const progress = workspace?.state === "landing" ? workspace.gate_progress ?? null : null
+  const mark = <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} progress={progress} />
   if (isRenaming) {
     return <li className="flex h-7 items-center gap-2 px-2">
       <span className="flex w-3 shrink-0 justify-center">{mark}</span>

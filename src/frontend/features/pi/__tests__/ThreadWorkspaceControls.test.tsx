@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), retryThreadWorkspa
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 
 import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
+import "@/components/content/markdown/MarkdownRenderer"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
 
@@ -24,8 +25,8 @@ const OPEN: ThreadWorkspace = {
 const FIXED: ThreadWorkspace["review_rounds"] = [{
   number: 1, state: "done", verdict: "changes", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:03:07Z", summary: "One dialog bug.", is_summarizing: false,
   findings: [
-    { severity: "major", place: "src/app/page.tsx:32", text: "The dialog calls `close` before the save ended", title: "The dialog closes too early" },
-    { severity: "minor", place: "src/app/page.tsx:80", text: "Typo in header", title: null },
+    { severity: "major", place: "src/app/page.tsx:32", text: "The dialog calls `close` before the save ended", problem: "The dialog closes too early", implications: ["Input is lost"] },
+    { severity: "minor", place: "src/app/page.tsx:80", text: "Typo in header", problem: null, implications: [] },
   ],
   fix: { summary: "The dialog waits.", outcomes: [{ finding: 1, is_fixed: true, note: "It waits for the save" }, { finding: 2, is_fixed: false, note: "The name is right" }] },
   fixed_at: "2026-01-01T10:05:07Z",
@@ -162,7 +163,7 @@ describe("ThreadWorkspaceControls", () => {
     expect(screen.queryByText("One dialog bug.")).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole("button", { name: /Fix.*1 fixed/ }))
     for (const text of ["One dialog bug.", "The dialog waits.", "Typo in header"]) expect(screen.getByText(text)).toBeInTheDocument()
-    const item = (text: string) => screen.getByText(text).closest("li")!
+    const item = (text: string) => screen.getByText(text).closest("[data-finding]")!
     const faint = () => ["The dialog closes too early", "Typo in header", "It waits for the save", "The name is right"].filter((text) => item(text).hasAttribute("data-faint"))
     expect(faint()).toEqual([])
     fireEvent.mouseEnter(item("It waits for the save"))
@@ -176,8 +177,12 @@ describe("ThreadWorkspaceControls", () => {
     await renderControls({ ...OPEN, review_rounds: FIXED })
     openDetails()
     fireEvent.click(await screen.findByRole("button", { name: /Review.*1 major/ }))
-    fireEvent.click(screen.getByRole("button", { name: /The dialog closes too early/ }))
-    expect(screen.getByRole("button", { name: /The dialog closes too early/ })).toHaveTextContent("The dialog calls close before the save endedsrc/app/page.tsx:32")
+    const finding = screen.getByText("The dialog closes too early").closest("[data-finding]")!
+    expect(finding).toHaveTextContent(/^Problem: The dialog closes too early\s*Implication: Input is lost$/)
+    fireEvent.click(screen.getByText("The dialog closes too early"))
+    expect(finding).toHaveTextContent(/The dialog calls close before the save ended\s*src\/app\/page.tsx:32$/)
+    fireEvent.click(screen.getByRole("button", { name: "Details of finding 1" }))
+    expect(finding).toHaveTextContent(/Input is lost$/)
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; label: string; color: string | null }>([
@@ -197,8 +202,8 @@ describe("ThreadWorkspaceControls", () => {
 
   it.each<{ name: string; workspace: Partial<ThreadWorkspace>; look: string[] }>([
     { name: "reviewing", workspace: { state: "reviewing" }, look: ["text-warning", "animate-pulse"] },
-    { name: "merging", workspace: { state: "landing" }, look: ["text-warning"] },
-    { name: "merging with uncommitted changes", workspace: { state: "landing", has_uncommitted_changes: true }, look: ["text-warning"] },
+    { name: "merging", workspace: { state: "landing" }, look: ["text-warning", "animate-pulse"] },
+    { name: "merging with uncommitted changes", workspace: { state: "landing", has_uncommitted_changes: true }, look: ["text-warning", "animate-pulse"] },
     { name: "merge scheduled", workspace: { follow_up: { kind: "merge", attempt: 0, waits_for: [] } }, look: ["text-warning", "animate-pulse"] },
     { name: "uncommitted only", workspace: { has_uncommitted_changes: true }, look: ["text-warning"] },
     { name: "conflict", workspace: { state: "conflict", has_uncommitted_changes: true }, look: ["text-danger"] },
@@ -222,15 +227,18 @@ describe("ThreadWorkspaceControls", () => {
     await vi.waitFor(() => expect(screen.queryByText("Read-only")).not.toBeInTheDocument())
   })
 
-  it("fills a circle by the usual time of the gates and lists them in the merge step", async () => {
+  it("keeps the icon a pulsing branch during a merge and draws the merge step's arc by the usual time of the gates", async () => {
     const gate_progress = {
       gates: ["bash factory/gates.sh lint", "npm test"], finished: 1, started_at: "2026-01-01T00:00:00Z", usual_ms: [60_000, 540_000], took_ms: [65_000, null],
       tests: { done: 30, total: 60, unit: "tests" }, status: null,
     }
     await renderControls({ ...OPEN, state: "landing", gate_progress })
-    expect(screen.getByRole("button", { name: /^Workspace / }).querySelector("[data-loading-circle]")).toHaveAttribute("data-loading-circle", "55")
+    const icon = screen.getByRole("button", { name: /^Workspace / })
+    expect(icon.querySelector("[data-share]")).toBeNull()
+    expect(icon.querySelector("svg")).toHaveClass("animate-pulse")
     openDetails()
     const line = await screen.findByRole("button", { name: /Merge.*30 of 60 tests.*~5 min/ })
+    expect(screen.getByRole("dialog", { name: "Workspace" }).querySelector("[data-share]")).toHaveAttribute("data-share", "55")
     fireEvent.click(line)
     expect(screen.getByRole("list", { name: "Checks" })).toHaveTextContent("gates.sh lint1:05npm test30 of 60 tests")
     expect(screen.getByRole("progressbar", { name: "npm test" })).toHaveAttribute("aria-valuenow", "50")

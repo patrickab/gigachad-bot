@@ -1,4 +1,4 @@
-// How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, a circle that fills, and the list of gates.
+// How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, and the list of gates.
 // - Input is the backend's `gate_progress`, which the factory writes for any repository's factory.yaml (its README, "Progress of a gate")
 // - The running gate fills by its tests, without a count by the time it usually takes, and pulses when neither is known
 // - Gates weigh by the time they usually take; as long as one of them is unknown, all weigh the same and no time left is told
@@ -121,26 +121,6 @@ export function GateList({ label, progress }: { label: string; progress: GatePro
         )
       })}
     </ul>
-  )
-}
-
-const RING_SIZE = 24
-const RING_RADIUS = 11
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS
-
-/** A circle that fills clockwise from the top with the gates of a merge, empty before the first; `className` sizes and places it. Decoration: text beside it tells the state. */
-export function LoadingCircle({ progress, className }: { progress: GateProgress | null; className?: string }) {
-  const now = useNowMs(CLOCK_MS, progress !== null)
-  const share = progress ? overallShare(progress, now) : 0
-  return (
-    <svg aria-hidden data-loading-circle={Math.round(share * 100)} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} className={cn("-rotate-90 fill-none", className)}>
-      <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_RADIUS} strokeWidth={2} className="stroke-warning opacity-25" />
-      {share > 0 && <circle
-        cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_RADIUS} strokeWidth={2} strokeLinecap="round"
-        strokeDasharray={RING_LENGTH} strokeDashoffset={RING_LENGTH * (1 - share)}
-        className="stroke-warning transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
-      />}
-    </svg>
   )
 }
 

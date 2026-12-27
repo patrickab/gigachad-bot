@@ -22,8 +22,13 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](WorkspaceProgress.tsx.md)
 - [`src/frontend/features/threads/mergeSteps.ts`](mergeSteps.ts.md)
+- [`src/frontend/features/threads/threadSessions.ts`](threadSessions.ts.md)
+- [`src/frontend/features/threads/useSupervisedWork.ts`](useSupervisedWork.ts.md)
+- [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -36,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceSteps`](#interface-WorkspaceSteps) | function | ×2 | ×2 |  | `src/frontend/features/threads/WorkspaceSteps.tsx:35-78` |
+| [`WorkspaceSteps`](#interface-WorkspaceSteps) | function | ×2 | ×2 |  | `src/frontend/features/threads/WorkspaceSteps.tsx:43-86` |
 
 <a id="interface-WorkspaceSteps"></a>
 
-**`WorkspaceSteps`** · `src/frontend/features/threads/WorkspaceSteps.tsx:35-78` · function · ×2 files · ×2 uses
+**`WorkspaceSteps`** · `src/frontend/features/threads/WorkspaceSteps.tsx:43-86` · function · ×2 files · ×2 uses
 
 ```tsx
 export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, isRetrying, onOpenFixTask }: WorkspaceStepsProps)

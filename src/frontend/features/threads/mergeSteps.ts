@@ -9,7 +9,7 @@ export type ReviewRound = ThreadWorkspace["review_rounds"][number]
 export type ReviewFinding = ReviewRound["findings"][number]
 export type Severity = NonNullable<ReviewFinding["severity"]>
 
-/** `merging` shows the loading circle, `running` is an agent at work, `failed` needs the user. */
+/** `merging` shows the session's dot with its arc, `running` is an agent at work, `failed` needs the user. */
 export type StepState = "waiting" | "running" | "merging" | "done" | "failed"
 
 interface StepBase {

@@ -45,24 +45,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReviewFix`](#interface-ReviewFix) | class | ×2 | ×2 |  | `src/lib/threads/workspace_reviews.py:68-70` |
-| [`FindingOutcome`](#interface-FindingOutcome) | class | ×1 | ×1 | What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words. | `src/lib/threads/workspace_reviews.py:60-65` |
-| [`NoReviewToAnswer`](#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:47-48` |
-| [`ReviewRound`](#interface-ReviewRound) | class | ×1 | ×1 | One review with the fix that followed it. | `src/lib/threads/workspace_reviews.py:73-91` |
-| [`DIGEST_REQUEST`](#interface-DIGEST_REQUEST) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:41-44` |
-| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:37` |
-| [`ReviewFinding`](#interface-ReviewFinding) | class | ×0 | ×0 | One finding. `place`: file with its line; `title`: the problem in a few words, None until the cheap model wrote it. | `src/lib/threads/workspace_reviews.py:51-57` |
-| [`Severity`](#interface-Severity) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:38` |
-| [`ensure_started`](#interface-ensure_started) | function | ×0 | ×0 | Record the running review as a round unless its start is recorded: its worker may have died in between. | `src/lib/threads/workspace_reviews.py:114-123` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:35` |
-| [`record_end`](#interface-record_end) | function | ×0 | ×0 | The latest round ended with *review*, None when it broke off; nothing when its end is recorded already. | `src/lib/threads/workspace_reviews.py:126-134` |
-| [`record_fix`](#interface-record_fix) | function | ×0 | ×0 | Store what the agent made of the latest round's findings; a second report replaces the first. | `src/lib/threads/workspace_reviews.py:137-153` |
-| [`record_start`](#interface-record_start) | function | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:105-111` |
-| [`shown_rounds`](#interface-shown_rounds) | function | ×0 | ×0 | The workspace's rounds, the oldest first; *latest* is the factory's, for a workspace without recorded ones. | `src/lib/threads/workspace_reviews.py:156-161` |
+| [`ReviewFix`](#interface-ReviewFix) | class | ×2 | ×2 |  | `src/lib/threads/workspace_reviews.py:92-94` |
+| [`FindingOutcome`](#interface-FindingOutcome) | class | ×1 | ×1 | What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words. | `src/lib/threads/workspace_reviews.py:84-89` |
+| [`NoReviewToAnswer`](#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:66-67` |
+| [`ReviewRound`](#interface-ReviewRound) | class | ×1 | ×1 | One review with the fix that followed it. | `src/lib/threads/workspace_reviews.py:97-115` |
+| [`DIGEST_REQUEST`](#interface-DIGEST_REQUEST) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:45-63` |
+| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:38` |
+| [`ReviewFinding`](#interface-ReviewFinding) | class | ×0 | ×0 | One finding. | `src/lib/threads/workspace_reviews.py:70-81` |
+| [`Severity`](#interface-Severity) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:39` |
+| [`ensure_started`](#interface-ensure_started) | function | ×0 | ×0 | Record the running review as a round unless its start is recorded: its worker may have died in between. | `src/lib/threads/workspace_reviews.py:145-154` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:36` |
+| [`record_end`](#interface-record_end) | function | ×0 | ×0 | The latest round ended with *review*, None when it broke off; nothing when its end is recorded already. | `src/lib/threads/workspace_reviews.py:157-165` |
+| [`record_fix`](#interface-record_fix) | function | ×0 | ×0 | Store what the agent made of the latest round's findings; a second report replaces the first. | `src/lib/threads/workspace_reviews.py:168-184` |
+| [`record_start`](#interface-record_start) | function | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:136-142` |
+| [`shown_rounds`](#interface-shown_rounds) | function | ×0 | ×0 | The workspace's rounds, the oldest first; *latest* is the factory's, for a workspace without recorded ones. | `src/lib/threads/workspace_reviews.py:187-192` |
 
 <a id="interface-ReviewFix"></a>
 
-**`ReviewFix`** · `src/lib/threads/workspace_reviews.py:68-70` · class · ×2 files · ×2 uses
+**`ReviewFix`** · `src/lib/threads/workspace_reviews.py:92-94` · class · ×2 files · ×2 uses
 
 ```python
 class ReviewFix(BaseModel)
@@ -70,7 +70,7 @@ class ReviewFix(BaseModel)
 
 <a id="interface-FindingOutcome"></a>
 
-**`FindingOutcome`** · `src/lib/threads/workspace_reviews.py:60-65` · class · ×1 files · ×1 uses
+**`FindingOutcome`** · `src/lib/threads/workspace_reviews.py:84-89` · class · ×1 files · ×1 uses
 
 ```python
 class FindingOutcome(BaseModel)
@@ -80,7 +80,7 @@ What the agent did about the finding of this number: fixed it, or rejected it, a
 
 <a id="interface-NoReviewToAnswer"></a>
 
-**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:47-48` · class · ×1 files · ×1 uses
+**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:66-67` · class · ×1 files · ×1 uses
 
 ```python
 class NoReviewToAnswer(Exception)
@@ -90,7 +90,7 @@ The workspace has no ended review with findings, or not the ones the agent names
 
 <a id="interface-ReviewRound"></a>
 
-**`ReviewRound`** · `src/lib/threads/workspace_reviews.py:73-91` · class · ×1 files · ×1 uses
+**`ReviewRound`** · `src/lib/threads/workspace_reviews.py:97-115` · class · ×1 files · ×1 uses
 
 ```python
 class ReviewRound(BaseModel)
@@ -105,7 +105,7 @@ One review with the fix that followed it.
 
 <a id="interface-DIGEST_REQUEST"></a>
 
-**`DIGEST_REQUEST`** · `src/lib/threads/workspace_reviews.py:41-44` · constant · ×0 files · ×0 uses
+**`DIGEST_REQUEST`** · `src/lib/threads/workspace_reviews.py:45-63` · constant · ×0 files · ×0 uses
 
 ```python
 DIGEST_REQUEST
@@ -113,7 +113,7 @@ DIGEST_REQUEST
 
 <a id="interface-RETRY_SECONDS"></a>
 
-**`RETRY_SECONDS`** · `src/lib/threads/workspace_reviews.py:37` · constant · ×0 files · ×0 uses
+**`RETRY_SECONDS`** · `src/lib/threads/workspace_reviews.py:38` · constant · ×0 files · ×0 uses
 
 ```python
 RETRY_SECONDS
@@ -121,17 +121,20 @@ RETRY_SECONDS
 
 <a id="interface-ReviewFinding"></a>
 
-**`ReviewFinding`** · `src/lib/threads/workspace_reviews.py:51-57` · class · ×0 files · ×0 uses
+**`ReviewFinding`** · `src/lib/threads/workspace_reviews.py:70-81` · class · ×0 files · ×0 uses
 
 ```python
 class ReviewFinding(BaseModel)
 ```
 
-One finding. `place`: file with its line; `title`: the problem in a few words, None until the cheap model wrote it.
+One finding.
+
+- `place`: file with its line
+- `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
 
 <a id="interface-Severity"></a>
 
-**`Severity`** · `src/lib/threads/workspace_reviews.py:38` · constant · ×0 files · ×0 uses
+**`Severity`** · `src/lib/threads/workspace_reviews.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 Severity
@@ -139,7 +142,7 @@ Severity
 
 <a id="interface-ensure_started"></a>
 
-**`ensure_started`** · `src/lib/threads/workspace_reviews.py:114-123` · function · ×0 files · ×0 uses
+**`ensure_started`** · `src/lib/threads/workspace_reviews.py:145-154` · function · ×0 files · ×0 uses
 
 ```python
 def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> None
@@ -149,7 +152,7 @@ Record the running review as a round unless its start is recorded: its worker ma
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/threads/workspace_reviews.py:35` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/threads/workspace_reviews.py:36` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -157,7 +160,7 @@ log
 
 <a id="interface-record_end"></a>
 
-**`record_end`** · `src/lib/threads/workspace_reviews.py:126-134` · function · ×0 files · ×0 uses
+**`record_end`** · `src/lib/threads/workspace_reviews.py:157-165` · function · ×0 files · ×0 uses
 
 ```python
 def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview | None) -> None
@@ -167,7 +170,7 @@ The latest round ended with *review*, None when it broke off; nothing when its e
 
 <a id="interface-record_fix"></a>
 
-**`record_fix`** · `src/lib/threads/workspace_reviews.py:137-153` · function · ×0 files · ×0 uses
+**`record_fix`** · `src/lib/threads/workspace_reviews.py:168-184` · function · ×0 files · ×0 uses
 
 ```python
 def record_fix(pool: ConnectionPool, workspace_id: str, fix: ReviewFix) -> None
@@ -177,7 +180,7 @@ Store what the agent made of the latest round's findings; a second report replac
 
 <a id="interface-record_start"></a>
 
-**`record_start`** · `src/lib/threads/workspace_reviews.py:105-111` · function · ×0 files · ×0 uses
+**`record_start`** · `src/lib/threads/workspace_reviews.py:136-142` · function · ×0 files · ×0 uses
 
 ```python
 def record_start(pool: ConnectionPool, workspace_id: str, thread_id: str) -> None
@@ -185,7 +188,7 @@ def record_start(pool: ConnectionPool, workspace_id: str, thread_id: str) -> Non
 
 <a id="interface-shown_rounds"></a>
 
-**`shown_rounds`** · `src/lib/threads/workspace_reviews.py:156-161` · function · ×0 files · ×0 uses
+**`shown_rounds`** · `src/lib/threads/workspace_reviews.py:187-192` · function · ×0 files · ×0 uses
 
 ```python
 async def shown_rounds(pool: ConnectionPool, workspace_id: str, latest: WorkspaceReview | None) -> list[ReviewRound]
