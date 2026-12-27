@@ -69,7 +69,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
-| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×40 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×40 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×9 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
@@ -101,6 +101,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:23-24` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
+| [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:61-62` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:54-55` |
@@ -154,7 +155,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`kind_of`](lib/content/attachments.py.md#interface-kind_of) | function | ×2 | ×5 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/content/attachments.py:67-76` |
 | [`machine_settings`](lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×2 | ×2 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:46-55` |
 | [`reap_orphans`](lib/foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
-| [`record`](../perf/recorder.py.md#interface-record) | re-export | ×2 | ×3 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
+| [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×2 | ×2 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`resolve_user`](lib/storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/content/attachments.py:79-85` |
 | [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:196-212` |
@@ -186,6 +187,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:52-54` |
 | [`ClipboardError`](lib/host_programs/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/host_programs/neovim_session.py:126-127` |
 | [`DecidedEntry`](lib/threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:212-219` |
+| [`DetailValue`](lib/foundation/perf.py.md#interface-DetailValue) | re-export | ×1 | ×12 |  | `src/lib/foundation/perf.py:14-31` |
 | [`Deviations`](lib/threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
 | [`DocumentChats`](lib/threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:103-200` |
 | [`DocumentScope`](lib/content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
@@ -223,7 +225,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`NoRunner`](lib/machine_sync/machines.py.md#interface-NoRunner) | class | ×1 | ×1 | No machine can take the task; the message says why for each. | `src/lib/machine_sync/machines.py:113-114` |
 | [`NotReading`](lib/threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:159-165` |
 | [`OpenedChat`](lib/threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the absolute… | `src/lib/threads/workbench_chats.py:74-83` |
-| [`Outcome`](../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
+| [`Outcome`](../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:19` |
 | [`OutcomeState`](lib/threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:50` |
 | [`OverruleRequest`](lib/threads/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:194-202` |
 | [`PDFS`](lib/storage/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:24` |
@@ -285,7 +287,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`WorkspaceTargets`](lib/factory_client/factory_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/factory_client/factory_workspaces.py:146-150` |
 | [`_is_chat_key`](lib/content/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
 | [`_tree_meta`](lib/content/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/content/chat_store.py:708-728` |
-| [`action`](../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:20` |
+| [`action`](../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
 | [`address`](lib/foundation/addresses.py.md#interface-address) | function | ×1 | ×1 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:37-39` |
 | [`annotation_canvas`](lib/content/references.py.md#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/content/references.py:167-181` |
 | [`architecture_prefix`](lib/storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×1 | ×1 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage/storage_namespace.py:90-92` |
@@ -299,10 +301,12 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`canonical_snapshot`](lib/content/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/content/canvas_store.py:135-173` |
 | [`canvas_key`](lib/threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:203-209` |
 | [`canvas_meta`](lib/content/references.py.md#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/content/references.py:105-107` |
-| [`close_postgres_pool`](lib/storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/storage/postgres_pool.py:36-41` |
+| [`close_postgres_pool`](lib/storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/storage/postgres_pool.py:128-133` |
+| [`data_dir`](../perf/recorder.py.md#interface-data_dir) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:23` |
 | [`decision_changes`](lib/threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker. | `src/lib/threads/decision_asks.py:295-298` |
 | [`document_meta`](lib/content/document_library.py.md#interface-document_meta) | function | ×1 | ×2 | Describe a document for the API: path (logical key, or absolute for a FileRoots reference), name, MIME. | `src/lib/content/document_library.py:19-22` |
 | [`dump_json`](lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
+| [`factory_home`](lib/factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:150-152` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
 | [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×2 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:163-166` |
@@ -313,6 +317,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`image_thumbnail`](lib/model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:206-215` |
 | [`install_stand_in`](lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command… | `src/lib/previews/preview_plans.py:252-285` |
 | [`is_canvas_key`](lib/content/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/content/canvas_store.py:110-111` |
+| [`is_recording`](../perf/recorder.py.md#interface-is_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`kind_of`](lib/content/workbench.py.md#interface-kind_of) | function | ×1 | ×1 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/content/workbench.py:35-37` |
 | [`latest_changes`](lib/storage/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:66-86` |
 | [`library_pdf`](lib/storage/storage_namespace.py.md#interface-library_pdf) | function | ×1 | ×1 | A PDF in the user's shared library. | `src/lib/storage/storage_namespace.py:69-71` |
@@ -335,7 +340,6 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`redeem_reset`](lib/model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:72-92` |
 | [`remove_fed_data`](lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it. | `src/lib/previews/preview_plans.py:194-201` |
 | [`render_theme_css`](lib/host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/host_files/os_theme.py:16-28` |
-| [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×1 | ×1 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`repository_top`](lib/foundation/git.py.md#interface-repository_top) | function | ×1 | ×1 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 | [`request_runner`](lib/machine_sync/machines.py.md#interface-request_runner) | function | ×1 | ×1 | Reserve a place on the best machine for *request*. Raises `NoRunner`. | `src/lib/machine_sync/machines.py:265-299` |
 | [`require_diffable`](lib/factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:122-131` |
@@ -349,13 +353,13 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`seed_prompts`](lib/model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
 | [`split_source_path`](lib/content/architecture_workspace.py.md#interface-split_source_path) | function | ×1 | ×1 | ``("shop", "backend/api.c4")`` for the logical path ``graph/shop/backend/api.c4``, else None. | `src/lib/content/architecture_workspace.py:58-62` |
 | [`start_preview`](lib/previews/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it… | `src/lib/previews/factory_preview.py:60-77` |
-| [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
+| [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
 | [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/previews/preview_runtime.py:436-445` |
-| [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
+| [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:29` |
 | [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:215-229` |
 | [`suffix_of`](lib/content/workbench.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:58-63` |
-| [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
+| [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:30` |
 | [`task_folder`](lib/factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:90-97` |
 | [`text_over`](lib/foundation/text_merge.py.md#interface-text_over) | function | ×1 | ×1 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
 | [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:93-96` |
@@ -370,7 +374,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×13 files · ×40 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×13 files · ×40 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -623,6 +627,10 @@ class WorkspaceEnded(Exception)
 ```
 
 The thread's workspace ended and no turn or `!` command can start now; the message says why.
+
+**`record`** · `src/lib/foundation/perf.py:27` · re-export · ×3 files · ×5 uses
+
+Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-record)
 
 **`stop_owned`** · `src/lib/foundation/process_owner.py:142-145` · function · ×3 files · ×3 uses
 
@@ -1020,9 +1028,15 @@ def reap_orphans() -> list[int]
 
 SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids.
 
-**`record`** · `src/lib/foundation/perf.py:25` · re-export · ×2 files · ×3 uses
+**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×2 files · ×2 uses
 
-Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-record)
+```python
+async def repeat(
+    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
+) -> None
+```
+
+Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
 
 **`resolve_user`** · `src/lib/storage/identity_store.py:17-49` · function · ×2 files · ×2 uses
 
@@ -1264,6 +1278,8 @@ The clipboard could not be read, Neovim shows the message.
 ```python
 class DecidedEntry(_Model)
 ```
+
+**`DetailValue`** · `src/lib/foundation/perf.py:14-31` · re-export · ×1 files · ×12 uses
 
 **`Deviations`** · `src/lib/threads/thread_configs.py:44-67` · class · ×1 files · ×1 uses
 
@@ -1550,7 +1566,7 @@ class OpenedChat(BaseModel)
 The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
 absolute folder of the template sets.
 
-**`Outcome`** · `src/lib/foundation/perf.py:18` · re-export · ×1 files · ×2 uses
+**`Outcome`** · `src/lib/foundation/perf.py:19` · re-export · ×1 files · ×2 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-Outcome)
 
@@ -2041,7 +2057,7 @@ def _tree_meta(raw: object) -> Meta | None
 
 Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat.
 
-**`action`** · `src/lib/foundation/perf.py:20` · re-export · ×1 files · ×1 uses
+**`action`** · `src/lib/foundation/perf.py:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-action)
 
@@ -2155,13 +2171,17 @@ def canvas_meta(document: object) -> Meta
 
 The meta stored beside a canvas: its references.
 
-**`close_postgres_pool`** · `src/lib/storage/postgres_pool.py:36-41` · function · ×1 files · ×1 uses
+**`close_postgres_pool`** · `src/lib/storage/postgres_pool.py:128-133` · function · ×1 files · ×1 uses
 
 ```python
 def close_postgres_pool() -> None
 ```
 
 Release database connections during backend shutdown.
+
+**`data_dir`** · `src/lib/foundation/perf.py:23` · re-export · ×1 files · ×2 uses
+
+Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-data_dir)
 
 **`decision_changes`** · `src/lib/threads/decision_asks.py:295-298` · function · ×1 files · ×1 uses
 
@@ -2186,6 +2206,14 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 ```
 
 Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
+
+**`factory_home`** · `src/lib/factory_client/factory_changes.py:150-152` · function · ×1 files · ×2 uses
+
+```python
+def factory_home() -> Path
+```
+
+The factory's state folder in Pi's agent folder, resolved on every call.
 
 **`find_grant`** · `src/lib/content/share_links.py:134-147` · function · ×1 files · ×2 uses
 
@@ -2277,6 +2305,10 @@ Write the stand-in for the factory's CLI *command*, its two factory homes, what 
 ```python
 def is_canvas_key(key: str) -> bool
 ```
+
+**`is_recording`** · `src/lib/foundation/perf.py:24` · re-export · ×1 files · ×1 uses
+
+Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-is_recording)
 
 **`kind_of`** · `src/lib/content/workbench.py:35-37` · function · ×1 files · ×1 uses
 
@@ -2472,16 +2504,6 @@ def render_theme_css(path: Path = PALETTE_FILE) -> str | None
 
 CSS overriding the fallback scheme, or None when there is no usable palette file.
 
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×1 files · ×1 uses
-
-```python
-async def repeat(
-    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
-) -> None
-```
-
-Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
-
 **`repository_top`** · `src/lib/foundation/git.py:187-192` · function · ×1 files · ×1 uses
 
 ```python
@@ -2601,7 +2623,7 @@ A preview that already starts or serves is answered as it is, a failed one is to
 `PreviewNotConfigured` without a `preview` section, `PreviewError` when the gate's address, the task's code, a port,
 the database, a setup command or a process fails.
 
-**`start_recording`** · `src/lib/foundation/perf.py:26` · re-export · ×1 files · ×1 uses
+**`start_recording`** · `src/lib/foundation/perf.py:28` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-start_recording)
 
@@ -2615,7 +2637,7 @@ End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its da
 
 Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the state stays for another try.
 
-**`stop_recording`** · `src/lib/foundation/perf.py:27` · re-export · ×1 files · ×1 uses
+**`stop_recording`** · `src/lib/foundation/perf.py:29` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-stop_recording)
 
@@ -2648,7 +2670,7 @@ def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str
 
 `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*.
 
-**`tally`** · `src/lib/foundation/perf.py:28` · re-export · ×1 files · ×1 uses
+**`tally`** · `src/lib/foundation/perf.py:30` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-tally)
 

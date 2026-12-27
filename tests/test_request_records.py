@@ -8,13 +8,14 @@ from collections.abc import AsyncIterator, Callable, Iterator
 import gzip
 import json
 from pathlib import Path
+import time
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 import pytest
 
-from backend import server
+from backend import request_records, server
 from backend.http_plumbing import TransferMiddleware
 from backend.request_records import RequestRecordsMiddleware
 from lib.foundation import perf
@@ -261,6 +262,31 @@ def test_socket_messages_are_summed_per_type(client: TestClient, read_records: R
     route = "/api/items/{item_id}/ws"
     assert counts == {f"{route} changed": 2, f"{route} other": 3, f"{route} binary": 1}
     assert (sizes[f"{route} changed"], sizes[f"{route} binary"]) == (received_bytes, 5)
+
+
+def test_a_block_shorter_than_a_stall_shows_in_the_loop_sample(
+    read_records: ReadRecords, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(request_records, "LOOP_SAMPLE_SECONDS", 0.1)
+    block_seconds = 0.15
+
+    async def block_the_watched_loop() -> None:
+        watch = asyncio.create_task(request_records.watch_event_loop())
+        await asyncio.sleep(0)  # the watch starts its first tick
+        time.sleep(block_seconds)
+        await asyncio.sleep(request_records.LOOP_TICK_SECONDS)  # the overdue tick ends first
+        watch.cancel()
+
+    asyncio.run(block_the_watched_loop())
+
+    records = read_records()
+    first_sample = next(entry for entry in records if entry["area"] == "sample.loop")
+    detail = first_sample.get("detail", {})
+    least_lag_ms = (block_seconds - request_records.LOOP_TICK_SECONDS) * 1000
+    assert first_sample["name"] == "backend"
+    assert detail["max_lag_ms"] >= least_lag_ms - 1  # timers may fire a clock step early
+    assert detail["interval_ms"] >= block_seconds * 1000
+    assert not [entry for entry in records if entry["area"] == "loop.stall"]
 
 
 def test_the_backend_records_what_its_other_middlewares_refuse(read_records: ReadRecords) -> None:

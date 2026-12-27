@@ -62,6 +62,7 @@ Facts:
 
 ## Imported by
 
+- [`src/backend/machine_samples.py`](../../backend/machine_samples.py.md)
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/lib/factory_client/factory_agent_sessions.py`](factory_agent_sessions.py.md)
 - [`src/lib/factory_client/factory_supervisors.py`](factory_supervisors.py.md)
@@ -72,7 +73,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_home`](#interface-factory_home) | function | ×3 | ×3 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:150-152` |
+| [`factory_home`](#interface-factory_home) | function | ×4 | ×5 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:150-152` |
 | [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:307-428` |
 | [`Topics`](#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
 | [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:64` |
@@ -86,7 +87,7 @@ Facts:
 
 <a id="interface-factory_home"></a>
 
-**`factory_home`** · `src/lib/factory_client/factory_changes.py:150-152` · function · ×3 files · ×3 uses
+**`factory_home`** · `src/lib/factory_client/factory_changes.py:150-152` · function · ×4 files · ×5 uses
 
 ```python
 def factory_home() -> Path

@@ -9,7 +9,7 @@ Consumes:
 - Backend settings, above all the allowed browser origins and whether this backend runs in production, development or a preview
 - The checks for unknown hosts and untrusted origins in `src/backend/websocket_origin.py`
 - PostgreSQL, the engine and the Jupyter and plugin services
-- The recording middleware, event loop watch and compaction job of `src/backend/request_records.py`
+- The recording middleware, event loop watch and compaction job of `src/backend/request_records.py`, and the machine sampling job of `src/backend/machine_samples.py`
 
 Provides:
 - The FastAPI app with every router, `/healthz`, and the static web app mounted last
@@ -21,7 +21,7 @@ Invariants:
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The transfer, host and origin middlewares stay inside CORS; the recording middleware is added last, so it is the outermost
 - The UI mount stays after every router, since it takes every path left
-- A preview's backend starts no preview cleanup, app slot upkeep, spare threads, plan starts, usage refresh, performance compaction or exchange with other hosts, and fires no due scheduled task
+- A preview's backend starts no preview cleanup, app slot upkeep, spare threads, plan starts, usage refresh, performance compaction, machine sampling or exchange with other hosts, and fires no due scheduled task
 - The malloc limits are set before the worker's threads start
 - Performance recording starts before any child process: its start takes its variable out of the environment children inherit
 
@@ -39,6 +39,7 @@ Facts:
 ## Imports
 
 - [`src/backend/http_plumbing.py`](http_plumbing.py.md)
+- [`src/backend/machine_samples.py`](machine_samples.py.md)
 - [`src/backend/request_records.py`](request_records.py.md)
 - [`src/backend/routes/architecture.py`](routes/architecture.py.md)
 - [`src/backend/routes/assets.py`](routes/assets.py.md)
@@ -121,12 +122,12 @@ Facts:
 | [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:116` |
 | [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:113` |
 | [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:112` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:194` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:229-230` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:160-190` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:195` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:230-231` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:161-191` |
 | [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:119-129` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:91` |
-| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:132-156` |
+| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:132-157` |
 | [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:104-108` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
@@ -171,7 +172,7 @@ M_TRIM_THRESHOLD
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:194` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:195` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -179,7 +180,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:229-230` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:230-231` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -187,7 +188,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:160-190` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:161-191` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -215,7 +216,7 @@ log
 
 <a id="interface-start_background_jobs"></a>
 
-**`start_background_jobs`** · `src/backend/server.py:132-156` · function · ×0 files · ×0 uses
+**`start_background_jobs`** · `src/backend/server.py:132-157` · function · ×0 files · ×0 uses
 
 ```python
 def start_background_jobs() -> BackgroundJobs

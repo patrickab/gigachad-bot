@@ -8,6 +8,7 @@ Periodic background work of the backend: how a job repeats, and how all jobs sta
 
 ## Imported by
 
+- [`src/backend/machine_samples.py`](../../backend/machine_samples.py.md)
 - [`src/backend/request_records.py`](../../backend/request_records.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/factory_client/plan_starts.py`](../factory_client/plan_starts.py.md)
@@ -24,13 +25,13 @@ Periodic background work of the backend: how a job repeats, and how all jobs sta
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`repeat`](#interface-repeat) | function | ×2 | ×2 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
+| [`repeat`](#interface-repeat) | function | ×3 | ×3 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`BackgroundJobs`](#interface-BackgroundJobs) | class | ×1 | ×2 | The jobs that run for the backend's lifetime. | `src/lib/foundation/background.py:37-51` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/background.py:19` |
 
 <a id="interface-repeat"></a>
 
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×2 files · ×2 uses
+**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×3 files · ×3 uses
 
 ```python
 async def repeat(

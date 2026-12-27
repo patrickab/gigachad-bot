@@ -1,7 +1,9 @@
 // What the Pi service records of its work (`perf`), on the fake Pi: calls with method and trace, the phases of a turn, the
 // wait for the model's first output, the phases of a search without its text, and that no Pi process gets the variable
-// that turns recording on. One service plays every scenario; its records are read once it stopped, which writes the rest.
+// that turns recording on. One service plays these scenarios; its records are read once it stopped, which writes the rest.
+// The agents sample has a service of its own: the test waits for the sample, about 10 s after that service's start.
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,7 +14,7 @@ import { connectPi } from "harness-bridge/pi";
 import { runWithTrace, type PerfRecord } from "perf";
 
 import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MODEL, fakePiNativeCommand, streamedText } from "../support/fakePi";
+import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply, streamedText, toolCall } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
 
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -24,6 +26,10 @@ const SEARCH_TRACE = "trace-of-the-search";
 const FIRST_OUTPUT_MS = 300;
 const NEVER_MS = 60_000;
 const SETUP_TIMEOUT_MS = 60_000;
+const SAMPLE_TIMEOUT_MS = 30_000;
+const SAMPLE_POLL_MS = 200;
+/** Keeps a fake tool running well past the first sample. */
+const PARTIAL_OUTPUTS = Array<string>(100).fill("working");
 
 let root: string;
 let session: SessionId;
@@ -68,14 +74,15 @@ async function startRecordingService(service: Parameters<typeof startQuietServic
   }
 }
 
-async function playScenarios(engine: Engine): Promise<void> {
-  const newSession = async () => {
-    const harness = "pi-bare" as HarnessId;
-    return (await engine.createSession({ agent: EMPTY_AGENT, harness, model: MODEL, workspace: join(root, "workspace") })).id;
-  };
-  const messageOf = (text: string) => [{ type: "text" as const, text }];
+async function newSession(engine: Engine): Promise<SessionId> {
+  const harness = "pi-bare" as HarnessId;
+  return (await engine.createSession({ agent: EMPTY_AGENT, harness, model: MODEL, workspace: join(root, "workspace") })).id;
+}
 
-  session = await newSession();
+const messageOf = (text: string) => [{ type: "text" as const, text }];
+
+async function playScenarios(engine: Engine): Promise<void> {
+  session = await newSession(engine);
   const prompt = streamedText([SEARCHED_WORD, " answer"], { pauseMs: FIRST_OUTPUT_MS });
   await runWithTrace(TURN_TRACE, () => engine.send(session, { message: messageOf(prompt) }));
   const followUp = await runWithTrace(FOLLOW_UP_TRACE, () =>
@@ -85,7 +92,7 @@ async function playScenarios(engine: Engine): Promise<void> {
   const matches = await runWithTrace(SEARCH_TRACE, () => engine.search(SEARCHED_WORD));
   expect(matches).toHaveLength(1);
 
-  stoppedSession = await newSession();
+  stoppedSession = await newSession(engine);
   await engine.send(stoppedSession, { message: messageOf(streamedText(["never"], { pauseMs: NEVER_MS })) });
   await engine.interrupt(stoppedSession);
   await expect(engine.transcript("no-session" as SessionId)).rejects.toMatchObject({ code: "not_found" });
@@ -96,6 +103,23 @@ async function rawLinesOf(perfDir: string): Promise<string[]> {
   const names = (await readdir(perfDir, { recursive: true })).filter((name) => name.endsWith(".jsonl"));
   const contents = await Promise.all(names.map((name) => readFile(join(perfDir, name), "utf8")));
   return contents.flatMap((content) => content.split("\n").filter(Boolean));
+}
+
+async function activityReached(engine: Engine, id: SessionId, kind: "tools" | "writing"): Promise<void> {
+  for await (const event of engine.events({ session: id })) {
+    if (event.type === "activity" && event.activity?.kind === kind) return;
+  }
+}
+
+/** The agents of the first agents sample taken after now. */
+async function nextSampledAgents(perfDir: string): Promise<unknown> {
+  const since = new Date().toISOString();
+  for (;;) {
+    const written = (await rawLinesOf(perfDir)).map((line) => JSON.parse(line) as PerfRecord);
+    const sample = written.find((record) => record.area === "sample.agents" && record.at > since);
+    if (sample !== undefined) return sample.detail?.agents;
+    await Bun.sleep(SAMPLE_POLL_MS);
+  }
 }
 
 const phasesOf = (id: SessionId, trace?: string) =>
@@ -149,6 +173,46 @@ test("a search records its phases without the searched text", () => {
   ]);
   expect(perfLines.join("\n")).not.toContain(SEARCHED_WORD);
 });
+
+test(
+  "an agents sample names the state of each session whose Pi process runs",
+  async () => {
+    const directories = { agentDir: join(root, "sampled-agent"), stateDir: join(root, "sampled-state") };
+    const perfDir = join(root, "sampled-perf");
+    await mkdir(directories.agentDir);
+    const piCommand = fakePiNativeCommand();
+    await startRecordingService({ ...directories, piCommand }, perfDir);
+    const engine = await connectPi({ ...directories, piCommand });
+    try {
+      const [running, writing, idle, ended] = await Promise.all([1, 2, 3, 4].map(() => newSession(engine)));
+      await engine.awaitTurn(await engine.send(ended!, { message: messageOf(reply("done")) }));
+      // Its command line alone names the session's file, and so its id
+      execFileSync("pkill", ["-f", ended!]);
+      await engine.awaitTurn(await engine.send(idle!, { message: messageOf(reply("done")) }));
+      const call = toolCall({ name: "bash", input: { command: "make" }, output: "", partialOutputs: PARTIAL_OUTPUTS });
+      await engine.send(running!, { message: messageOf(fakePiPrompt(call)) });
+      const heldText = streamedText(["half", "done"], { pauseMs: 0, heldBy: join(root, "never-released") });
+      await engine.send(writing!, { message: messageOf(heldText) });
+      await activityReached(engine, running!, "tools");
+      await activityReached(engine, writing!, "writing");
+
+      const agents = await nextSampledAgents(perfDir);
+
+      expect(agents).toHaveLength(3);
+      expect(agents).toEqual(
+        expect.arrayContaining([
+          { id: running, state: "tools" },
+          { id: writing, state: "writing" },
+          { id: idle, state: "idle" },
+        ]),
+      );
+    } finally {
+      await engine.close();
+      await stopService(directories.stateDir);
+    }
+  },
+  SAMPLE_TIMEOUT_MS,
+);
 
 test("a Pi process does not see the instance variable", () => {
   expect(piEnvironment).toContain("GIGACHAD_PERF_DIR=");

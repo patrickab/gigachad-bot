@@ -44,7 +44,7 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { openCatalogues } from "agent-catalogues";
 import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
-import { runWithTrace, startRecording, watchEventLoop as recordEventLoopStalls } from "perf";
+import { runWithTrace, startRecording, watchEventLoop as recordEventLoopLag } from "perf";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { library } from "./engine/agents.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
@@ -218,7 +218,7 @@ if (import.meta.main) {
   // Read before the start, which removes it: an engine of this genai-host's own records as the same instance
   const perfInstance = process.env.GIGACHAD_PERF_INSTANCE;
   startRecording("genai-host");
-  recordEventLoopStalls("genai-host");
+  recordEventLoopLag("genai-host");
   const tokens = { full: await loadToken(), gateway: await loadToken(gatewayTokenPath) };
   const toolsStatePath = TOOL_SERVER_STATE_PATH;
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));

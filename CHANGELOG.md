@@ -2,6 +2,26 @@
 
 # 2026-12-27
 
+## feat: record what the machine and the agents were doing at every moment
+
+*Brainstorm plan perf-machine-samples*
+
+- `perf.report --at "2026-12-27 17:40"` shows what the machine was doing at that Berlin time: load, memory, disk, kinds of processes, busiest other programs, agents with role and state, and the slowest events around it
+- `perf.report --slowest --area http.request` lists the 20 slowest requests with the machine's state beside each; `--trace` shows that state too
+- Database statements and waits for a database connection of 50 ms or more are now recorded, named by command and table only
+- The report's mark for "slow because the machine was busy" now also works while the factory is idle
+- Clock times in `perf.report` are Berlin time; `--from` and `--to` still mean UTC days
+
+<details><summary>What changed</summary>
+
+- New records about every 10 s: `sample.machine` (one backend per machine, never a preview), `sample.agents` (Pi service) and `sample.loop` (backend, genai-host, Pi service)
+- New records `db.query` and `db.wait`, only for the process-wide connection pool
+- Samples stay out of rankings and counts unless `--area sample` is given
+- The `detail` of a record may now hold nested lists and maps; the stored columns are unchanged
+- `perf/README.md` describes the records and how to join them by time; the skill `analyze-performance` names the new commands
+
+</details>
+
 ## feat(previews): run picked models and show more in plot drafts
 
 *Interactive session*

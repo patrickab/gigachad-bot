@@ -988,7 +988,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── move.ts                           Moves a branch by compare and swap under the repository's merge lock, without a turn in any queue.
 │       │   └── queue.ts                          A merge in the queue of its target branch: waits for its turn, then prepares, checks (`batch.ts`), seals and moves the…
 │       └── tsconfig.json                         ?
-├── perf/                                         Records how long the app's work takes, keeps the measurements by day and reports and benchmarks where time goes.
+├── perf/                                         Records the app's timings and the machine's state, keeps them by day, and reports and benchmarks where time goes.
 │   ├── README.md                                 Explains the performance records: what is recorded, where they lie, how to report, benchmark and add measurements.
 │   ├── bench/                                    Commands that measure one user-visible wait or size each on demand, to compare commits and instances.
 │   │   ├── bundle_size.py                        Measures the script bytes each page of an existing static build of the web frontend loads at first.
@@ -1001,6 +1001,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── browser_report.py                         Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines.
 │   ├── compact.py                                Turn every finished day of raw performance records into Parquet and limit how much detail is kept.
 │   ├── follow.py                                 Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`.
+│   ├── moment_report.py                          Answer what the machine was doing at a time: `--at`, `--slowest` and the machine's line of `--trace` of `perf.report`.
 │   ├── package.json                              ?
 │   ├── recorder.py                               Records what the app's Python processes measure, as JSON lines that `perf/store.py` reads.
 │   ├── recorder.ts                               Records what the app's TypeScript processes spend their time on, as JSON lines the perf reports read.
@@ -1073,9 +1074,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── identity.py                           Works out who sends a request and whether they may act on the host machine.
 │   │   ├── install_deps.py                       Installs Node.js and the locked frontend packages, and repairs outdated lock files in development.
 │   │   ├── jupyter_service.py                    Separate process that runs the Jupyter Server and its notebook kernels for all backend workers.
+│   │   ├── machine_samples.py                    Records about every 10 s what the whole machine was doing, so that a slow record can be explained by its moment.
 │   │   ├── plugin_service.py                     Separate process that runs the servers of project plugins for all backend workers.
 │   │   ├── preview_gate.py                       Access gate in front of factory previews: lets only logins with host access reach a preview's running app.
-│   │   ├── request_records.py                    Records how the backend performs (requests, socket messages, event loop stalls) and starts the records' compaction.
+│   │   ├── request_records.py                    Records how the backend performs (requests, socket messages, event loop lag) and starts the records' compaction.
 │   │   ├── reverse_proxy.py                      Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser.
 │   │   ├── routes/                               The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 │   │   │   ├── __init__.py                       Empty package marker that makes the route modules importable as backend.routes.
