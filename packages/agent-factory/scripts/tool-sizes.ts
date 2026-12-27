@@ -65,8 +65,8 @@ function standInPi() {
     registerShortcut: noop,
   };
   const ctx = { cwd: repo, mode: "rpc", sessionManager: { getBranch: () => [], getSessionId: () => "session", getEntries: () => [] }, ui: { setWidget: noop, setStatus: noop } };
-  const fire = async (event: string) => {
-    for (const handler of handlers.get(event) ?? []) await handler({ reason: "startup" }, ctx);
+  const fire = async (event: string, payload: object = { reason: "startup" }) => {
+    for (const handler of handlers.get(event) ?? []) await handler(payload, ctx);
   };
   // SAFETY: the factory's extensions call only the members this stand-in defines.
   return { api: pi as unknown as ExtensionAPI, tools, fire };
@@ -105,6 +105,8 @@ async function measureSupervisor(): Promise<RoleReport> {
   const pi = standInPi();
   await plugin(pi.api);
   await pi.fire("session_start");
+  // Until the user asks for the factory a stand-in holds the names of the hidden tools.
+  await pi.fire("input", { text: "/skill:factory" });
   return { role: "supervisor", tools: measure([...pi.tools.keys()], pi.tools) };
 }
 

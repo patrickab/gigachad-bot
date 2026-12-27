@@ -7,14 +7,15 @@
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
  * - A scout starts no scout: its id is in `AGENT_VALUE.scoutId`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
-import { arr, bool, oneOf, opt, str } from "harness-bridge/schema";
+import { bool, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
-import { realPath, SCOUT_LENGTHS, SCOUT_ROLES, scoutDirOf, scoutTier, scoutView, sendScout, SUPERVISOR_SCOUT_TIERS, waitForScout, type ScoutView } from "../agents/scouts.ts";
+import { SCOUT_START_PARAMS } from "../agents/scout-params.ts";
+import { realPath, scoutDirOf, scoutTier, scoutView, sendScout, waitForScout, type ScoutView } from "../agents/scouts.ts";
 import { scoutCallerOf } from "../wave/scout-caller.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -76,16 +77,7 @@ export const SCOUTS = namespace({
         "- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`",
         "- Refused: invalid for an empty concern or an unknown length; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
       ].join("\n"),
-      params: {
-        concern: str({ description: "What the scout finds out" }),
-        role: opt(oneOf(SCOUT_ROLES, { description: "scout (default) or explainer, which checks and explains what its concern gives it" })),
-        questions: opt(arr(str({ minLength: 1 }), { description: "Questions the report answers" })),
-        wait: opt(bool({ description: "true: answer with the report (15 minutes at the latest); default: answer at once" })),
-        writes: opt(arr(str({ minLength: 1 }), { description: 'Directories whose overview the scout may write (repository-relative, "" the root); default none' })),
-        length: opt(oneOf(SCOUT_LENGTHS, { description: "How long the report may be: brief, normal (default) or full (complete, untruncated)" })),
-        repo: opt(str({ description: "The directory the scout explores. Default: the current directory" })),
-        tier: opt(oneOf(SUPERVISOR_SCOUT_TIERS, { description: "Supervisor only: mini for lookups, small (default) when the answer needs judgement" })),
-      },
+      params: SCOUT_START_PARAMS,
       mutates: true,
       run: async (params, context) => {
         const { cwd, env, origin, signal } = context;
