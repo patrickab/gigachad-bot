@@ -461,14 +461,15 @@ What a task's merge does with the queue:
 
 - **Per task, only when declared with `review: true`** (the orchestrator's or supervisor's choice for work others build
   on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
-  review is a fresh thread, a later round's too: it gets the earlier verdicts as text.
+  review is a fresh thread, a later round's too: it gets the earlier verdicts as text. It also gets the coder's handoff,
+  as claims to check against the diff.
 - **Per wave (final review)**: on the wave's own change (not what the target and upstream waves brought in, but how it
   resolved them), in a reading folder of its own at the commit with the target merged in; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
   branch is still at the reviewed commit (else the review stage runs again). It judges the tasks without a review of their own in full, and how all fit together. Only a wave
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
-  task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
-  title, request and the coder's last message. No time limit.
+  task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and each done
+  task's title; a task without a review of its own adds its request and the coder's handoff (else its last message). No time limit.
   - After an approved final review the next one judges only the wave's own change since the approved commit, and the UI check
     runs only when that change is user-visible. Without such a change (only the target or upstream waves moved) the
     approval holds for the new commit and no reviewer runs.

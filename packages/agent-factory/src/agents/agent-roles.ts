@@ -162,6 +162,7 @@ export const ROLES = {
         { input: "contracts" },
         { input: "request", heading: "## The task's request" },
         { input: "followUps", heading: "## The supervisor's messages to the task (part of the task: they win over the request where they differ)" },
+        { input: "handoff", heading: "## The coder's handoff (its claims: check them against the diff)" },
         { input: "gates" },
         { input: "flaky" },
         { input: "instruction" },

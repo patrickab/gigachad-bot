@@ -75,6 +75,7 @@ Facts:
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
+- [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-questions.ts`](../wave/wave-questions.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](../wave/wave-remove.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
@@ -86,8 +87,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`sessionSummary`](#interface-sessionSummary) | function | ×6 | ×6 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:195-197` |
 | [`readScouts`](#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:269-283` |
-| [`sessionSummary`](#interface-sessionSummary) | function | ×5 | ×5 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:195-197` |
 | [`SessionSummary`](#interface-SessionSummary) | interface | ×3 | ×5 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:41-67` |
 | [`TaskLook`](#interface-TaskLook) | type | ×3 | ×10 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:311` |
 | [`refusal`](#interface-refusal) | function | ×3 | ×3 | Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and… | `packages/agent-factory/src/task/task-views.ts:394-423` |
@@ -106,6 +107,16 @@ Facts:
 | [`rests`](#interface-rests) | function | ×1 | ×1 | No runner lives and nothing moves the task on by itself: its state is a resting one, or it is interrupted. A task… | `packages/agent-factory/src/task/task-views.ts:429-431` |
 | [`taskSpan`](#interface-taskSpan) | function | ×1 | ×1 | From its launch to its last state entry while it rests (done, cancelled or blocked, not interrupted), else open. | `packages/agent-factory/src/task/task-views.ts:299-302` |
 
+<a id="interface-sessionSummary"></a>
+
+**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:195-197` · function · ×6 files · ×6 uses
+
+```ts
+export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
+```
+
+The summary of the session (none: empty), from `cachedSummary`.
+
 <a id="interface-readScouts"></a>
 
 **`readScouts`** · `packages/agent-factory/src/task/task-views.ts:269-283` · function · ×5 files · ×6 uses
@@ -115,16 +126,6 @@ export async function readScouts(caller: AgentCaller): Promise<ScoutRead[]>
 ```
 
 The scouts started for `caller`, oldest first; their sessions from the caller's agent records.
-
-<a id="interface-sessionSummary"></a>
-
-**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:195-197` · function · ×5 files · ×5 uses
-
-```ts
-export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
-```
-
-The summary of the session (none: empty), from `cachedSummary`.
 
 <a id="interface-SessionSummary"></a>
 

@@ -95,6 +95,10 @@ const reviewNext = async (fold: WaveFold, states: TaskStates, deps: ReviewEachDe
 const reviewTaskA = async (): Promise<boolean> =>
   reviewNext((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: () => {} });
 
+/** Lets the coder of task `key` end a turn with `text`. */
+const coderSays = (key: string, text: string): void =>
+  appendFileSync(sessionPath(key), `${JSON.stringify({ type: "message", timestamp: new Date().toISOString(), message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } })}\n`);
+
 describe("review per task", () => {
   test("approve: the verdict goes to the task, which merges; the reviewer gets the diff only through read_diff", async () => {
     standInReviewer();
@@ -165,6 +169,18 @@ describe("review per task", () => {
     expect(taskCalls()[0]!.prompt).toContain("also name it loudly");
     expect(taskCalls()[0]!.prompt).toContain("ok src/a.test.ts");
     expect(taskCalls()[0]!.prompt).not.toContain("### Message 2");
+  });
+
+  test("a task's review gets its coder's last handoff, not a later message without one", async () => {
+    standInReviewer();
+    await eachWave(["a"]);
+    coderSays("a", "Handoff\nopening took 900 ms, now 200 ms, 40 lines added\nOpen points: none");
+    coderSays("a", "thanks, all done");
+    expect(await reviewTaskA()).toBe(true);
+    const { prompt } = taskCalls()[0]!;
+    expect(prompt).toContain("## The coder's handoff");
+    expect(prompt).toContain("opening took 900 ms, now 200 ms, 40 lines added");
+    expect(prompt).not.toContain("thanks, all done");
   });
 
   test("each review records how much of the change its diff held", async () => {
@@ -415,6 +431,19 @@ describe("the final review after an approved one", () => {
       expect(previewLines().map((line) => line.split(" ")[0])).toEqual(previewSteps);
     });
   }
+});
+
+test("the final review gets the handoff of a task without a review of its own, not of a reviewed one", async () => {
+  standInReviewer();
+  const repo = await waveRepo();
+  coderSays("a", "Handoff\nfigures of a\nOpen points: none");
+  coderSays("b", "Handoff\nfigures of b\nOpen points: none");
+  const { fold } = await readWave(WAVE());
+  const mixed: WaveFold = { ...fold, tasks: fold.tasks.map(({ review: _review, ...task }) => (task.key === "a" ? { ...task, review: true as const } : task)) };
+  const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
+  await reviewFit(mixed, { commit: git(repo, "rev-parse", BRANCH), round: 1, diff, contracts: await contractsSection(mixed), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+  const { prompt } = noted<Call>("reviewed").at(-1)!;
+  expect([prompt.includes("figures of a"), prompt.includes("figures of b")]).toEqual([false, true]);
 });
 
 test("the final review is told the last verdict on a task and of no review that failed", async () => {

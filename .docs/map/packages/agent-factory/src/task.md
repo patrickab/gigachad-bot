@@ -99,18 +99,18 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×24 | ×76 |  | `packages/agent-factory/src/task/tasks.ts:27-60` |
+| [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×24 | ×77 |  | `packages/agent-factory/src/task/tasks.ts:27-60` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×38 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×14 | ×16 |  | `packages/agent-factory/src/task/state.ts:29` |
-| [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×13 | ×13 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:215-217` |
+| [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×13 | ×14 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:215-217` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×9 | ×15 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:160-170` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×7 | ×7 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:209-212` |
 | [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×7 | ×15 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
+| [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×6 | ×6 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:195-197` |
 | [`liveRunners`](task/launch.ts.md#interface-liveRunners) | function | ×5 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a… | `packages/agent-factory/src/task/launch.ts:431-434` |
 | [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which… | `packages/agent-factory/src/task/launch.ts:361-423` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:269-283` |
 | [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
-| [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×5 | ×5 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:195-197` |
 | [`taskLockPath`](task/tasks.ts.md#interface-taskLockPath) | function | ×5 | ×7 |  | `packages/agent-factory/src/task/tasks.ts:112-114` |
 | [`writeTask`](task/tasks.ts.md#interface-writeTask) | function | ×5 | ×9 |  | `packages/agent-factory/src/task/tasks.ts:155-157` |
 | [`lastFactoryState`](task/session-inbox.ts.md#interface-lastFactoryState) | function | ×4 | ×4 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:26-28` |
@@ -321,7 +321,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`writeSession`](task/core-test-kit.ts.md#interface-writeSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:227-232` |
 | [`writeTaskStart`](task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:184-186` |
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:27-60` · interface · ×24 files · ×76 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:27-60` · interface · ×24 files · ×77 uses
 
 ```ts
 export interface TaskRecord
@@ -337,7 +337,7 @@ Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interfa
 export const isFinal
 ```
 
-**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:215-217` · function · ×13 files · ×13 uses
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:215-217` · function · ×13 files · ×14 uses
 
 ```ts
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>
@@ -366,6 +366,14 @@ Every task, oldest first; only those of `repo` when given. Reads every record: w
 ```ts
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
 ```
+
+**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:195-197` · function · ×6 files · ×6 uses
+
+```ts
+export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
+```
+
+The summary of the session (none: empty), from `cachedSummary`.
 
 **`liveRunners`** · `packages/agent-factory/src/task/launch.ts:431-434` · function · ×5 files · ×6 uses
 
@@ -406,14 +414,6 @@ export async function requireTarget(repo: string, branch: string): Promise<void>
 ```
 
 Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`.
-
-**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:195-197` · function · ×5 files · ×5 uses
-
-```ts
-export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
-```
-
-The summary of the session (none: empty), from `cachedSummary`.
 
 **`taskLockPath`** · `packages/agent-factory/src/task/tasks.ts:112-114` · function · ×5 files · ×7 uses
 
