@@ -4,7 +4,7 @@ The chat with a language model: conversation view, chat tools, what the model re
 
 Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box, its drafts and the attachment previews are not here: agent sessions use them too, so they live in `src/frontend/features/conversation/`, and the chat adds its tools menu through one of the box's slots.
 
-A message starts in the shared message box, which hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer ends, `useChatPersistence.ts` saves the chat, provided it has a history file by then; a stopped or failed answer is saved too. If another device continued the chat meanwhile, the new turn is stored behind that device's turns and the tab shows both, while an edit of an earlier question is refused. A failed or refused save is told to the user beside the message box.
+A message starts in the shared message box, which hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When the attachments of a question cannot be read, nothing is sent or saved: the pair leaves the chat, the text goes back into the message box and the reason shows beside it. When an answer ends, `useChatPersistence.ts` saves the chat, provided it has a history file by then; a stopped or failed answer is saved too. If another device continued the chat meanwhile, the new turn is stored behind that device's turns and the tab shows both, while an edit of an earlier question is refused. A failed or refused save, and a file that could not be attached, are told to the user beside the message box.
 
 ## Boundaries
 
@@ -15,7 +15,7 @@ A message starts in the shared message box, which hands text and attachments to 
 
 ## Where to change
 
-- Offer the model a new tool in the chat, or change which tools are on by default: `src/frontend/features/chat/toolRenderers.tsx`, `src/frontend/features/chat/tools.ts`
+- Change how a chat tool's call looks, or whether it starts enabled (which tools exist is the server's answer): `src/frontend/features/chat/toolRenderers.tsx`, `src/frontend/features/chat/tools.ts`
 - Change what the model reads of an attached file: `src/frontend/features/chat/attachments.ts`, `src/frontend/features/chat/useChatTurns.ts`
 - Change what happens when an earlier question is edited: `src/frontend/features/chat/useChatTurns.ts`
 - Change how a chat opens at a search hit: `src/frontend/features/chat/ChatContainer.tsx`, `src/frontend/features/chat/ChatPicker.tsx`

@@ -7,12 +7,13 @@ The tab manager renders it for each tab. It runs the tab's chat and passes it to
 Consumes:
 - The chat's finished props from `useTabChat.ts`, plus the values only the tab uses: pickers, turns, save dialog
 - The tab context and the shell's open callbacks
+- The shell's notice for a new chat, taken when it names this tab
 - The harness (the agent program a session runs on) picked for a new session
 
 Provides:
 - The draft, images, model and thinking level handed to the Pi tab when a folder is picked, and the draft and images back when the folder is dropped
 - Tab activity marks when the composer sends a message and when its chat turn ends
-- A notice at the composer for a refused folder pick or first message, before the chat's own notice
+- A notice at the composer of an empty chat, from the shell or for a refused folder pick or first message, joined with the chat's own notice
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
@@ -20,12 +21,13 @@ Invariants:
 - The tab's root stays unclipped, because a surface under the sidebar reaches left of it; the app's frame clips
 
 State:
-- The draft on its way to the launcher, the images on their way back and the notice of a refused pick, in the component
+- The draft on its way to the launcher, the images on their way back and the notice for the empty chat, in the component
 
 Facts:
 - The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
 - The active tab registers a fallback anchor for the background scene, measured from the main area
 - In an empty chat a harness other than Pi needs a folder: sending without one is refused with a notice
+- A send answers the composer with false when refused at once, else with a promise whose rejection gives the message back
 - The empty chat offers folder and host but no agent and no branch: without a folder a message starts a plain chat, which has neither
 - A folder pick is refused while a file uploads or while a file other than an image is attached
 - Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi
