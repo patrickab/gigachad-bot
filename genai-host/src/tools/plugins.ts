@@ -1,14 +1,10 @@
-// The `plugin_list` and `plugin_call` tools of gigachad's MCP tool server: an agent runs the same actions as the pages of
-// its project's plugins (backend `src/lib/host_programs/plugins.py`).
-// - Two fixed tools instead of one per action: a thread's tools are fixed by its grant, so a new action needs no new grant
-// - Only threads of a project with a plugin are granted them (`../engine/roleDefinition.ts`)
-// - Plugins are found by the thread's workspace, a worktree counts as its main checkout
+// The `plugin_list` and `plugin_call` tools: an agent runs the same actions as the pages of its project's plugins.
+// Plugins are found by the thread's workspace, a worktree counts as its main checkout.
 import { isRecord } from "../json.ts";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError } from "./backend.ts";
 import type { ToolDeps, ToolFactory } from "./deps.ts";
 
-/** A plugin of a project with its actions; `error` says why they cannot be listed. */
 type WorkspacePlugin = {
   plugin: string;
   title: string;
@@ -17,9 +13,10 @@ type WorkspacePlugin = {
   error: string | null;
 };
 
+// Two tools instead of one per action: a thread's tools are fixed by its grant
 export const PLUGIN_TOOLS: readonly string[] = ["plugin_list", "plugin_call"];
 
-/** Beyond it the answer is cut: a whole table would push everything else out of the model's context. */
+// A whole table would push everything else out of the model's context
 const MAX_RESULT_CHARS = 50_000;
 
 function clipped(text: string): string {
@@ -28,7 +25,6 @@ function clipped(text: string): string {
 }
 
 export const pluginTools: ToolFactory = (deps) => {
-  /** Run `use` in the thread's workspace; a refusal of the backend is the tool's error. */
   async function inWorkspace(session: Parameters<ToolDeps["sessionWorkspace"]>[0], use: (workspace: string) => Promise<string>): Promise<ToolResult> {
     const workspace = await deps.sessionWorkspace(session);
     if (workspace === undefined) return { text: "Plugins belong to a project: this session has no working directory here.", isError: true };

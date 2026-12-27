@@ -1,4 +1,3 @@
-// The plugin tools (src/tools/plugins.ts), and which threads are granted them (src/engine/roleDefinition.ts).
 import { afterEach, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -48,10 +47,10 @@ test("plugin_call runs in the thread's workspace and passes a refusal on as an e
 test("only threads of a project with a plugin get the tools, and a first plugin changes the version", async () => {
   const place = (hasPlugins?: () => Promise<boolean>) =>
     resolveThreadPlace(tmpdir(), "coding", {}, { rolesDirectory: resolve(import.meta.dir, "../../../roles"), globalPlaceFile: null, hasPlugins });
-  const [without, withPlugin, unreachable] = [await place(async () => false), await place(async () => true), await place(() => Promise.reject(new Error("down")))];
+  const [without, withPlugin] = [await place(async () => false), await place(async () => true)];
   const pluginToolsOf = ({ serverTools }: typeof without) => serverTools.gigachad!.filter((tool) => PLUGIN_TOOLS.includes(tool));
   expect(pluginToolsOf(without)).toEqual([]);
   expect(pluginToolsOf(withPlugin)).toEqual([...PLUGIN_TOOLS]);
   expect(withPlugin.version).not.toBe(without.version);
-  expect(unreachable).toEqual(without);
+  await expect(place(() => Promise.reject(new Error("down")))).rejects.toThrow("down");
 });
