@@ -440,7 +440,7 @@ export function createEngineBridge({
     const binds = await Promise.allSettled(grants.map((grant) => grant.bind(session.id, engineSession)));
     const failedBind = binds.find((bind) => bind.status === "rejected");
     if (failedBind === undefined) return session;
-    // Deleted first: that revokes the bound grants by session, `revoke` drops the unbound ones
+    // Deleted first: that revokes the bound grants by session, `revoke` drops the others by id
     await deleteUngrantedSession(session.id);
     await Promise.allSettled(grants.map((grant) => grant.revoke()));
     throw failedBind.reason;

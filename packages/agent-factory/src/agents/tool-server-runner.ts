@@ -25,8 +25,10 @@
  * - Needs the engine (`connectEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
  *   exits, logging why
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
- *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, revoke a session (on both
- *   servers, dropping its binding), wake (the agents' server's threads), messages (the message host)
+ *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, bound or not (the binding goes
+ *   with the session's last supervisor token), revoke a session (on both servers, dropping its binding), wake (the
+ *   agents' server's threads), messages (the message host). Which token a grant id names is known to the process that
+ *   issued it only
  * - A supervisor is known by gigachad's id of its thread (`session`: tokens, binding file, agent calls); every engine
  *   call the supervisor's server makes for it (workspace at bind, wake's session lookup, context injection, steer)
  *   addresses its binding's `engineSession` instead, the engine's id of a moved thread
@@ -207,6 +209,8 @@ const serverOf = (role: string) => (role === SUPERVISOR_ROLE ? supervisorServer 
 
 /** Grants issued and not yet bound or revoked, by their id in the control protocol. */
 const grants = new Map<string, { role: string; grant: ToolGrant }>();
+/** Grants a bind was asked for and not yet revoked by id; `binding` settles with that bind. */
+const boundGrants = new Map<string, { role: string; grant: ToolGrant; session: SessionId; binding: Promise<void> }>();
 
 const bindSupervisor = async (grant: ToolGrant, session: SessionId, engineSession: SessionId): Promise<void> => {
   const { workspace } = await engine.getSession(engineSession);
@@ -214,6 +218,18 @@ const bindSupervisor = async (grant: ToolGrant, session: SessionId, engineSessio
   const binding: SupervisorBinding = { session, ...(engineSession === session ? {} : { engineSession }), workspace, boundAt: Date.now() };
   await writeAtomic(supervisorBindingPath(session), JSON.stringify(binding));
 };
+
+/** Drops the grant's token at once, and a supervisor's binding with the session's last supervisor token. */
+async function revokeIssuedGrant(id: string): Promise<void> {
+  const bound = boundGrants.get(id);
+  await (bound ?? grants.get(id))?.grant.revoke();
+  grants.delete(id);
+  boundGrants.delete(id);
+  if (bound?.role !== SUPERVISOR_ROLE) return;
+  // A bind still under way writes the binding last; its failure is the bind caller's.
+  await Promise.allSettled([bound.binding]);
+  if (supervisorServer.kit.latestGrant(bound.session) === undefined) await rm(supervisorBindingPath(bound.session), { force: true });
+}
 
 async function answer(request: ControlRequest): Promise<ControlAnswer> {
   const done = { ok: true as const, url: agentsServer.url };
@@ -231,12 +247,13 @@ async function answer(request: ControlRequest): Promise<ControlAnswer> {
     grants.delete(request.grant);
     const session = request.session as SessionId;
     const engineSession = (request.engineSession ?? session) as SessionId;
-    await (issued.role === SUPERVISOR_ROLE ? bindSupervisor(issued.grant, session, engineSession) : issued.grant.bind(session));
+    const binding = issued.role === SUPERVISOR_ROLE ? bindSupervisor(issued.grant, session, engineSession) : issued.grant.bind(session);
+    boundGrants.set(request.grant, { ...issued, session, binding });
+    await binding;
     return done;
   }
   if (request.op === "revokeGrant") {
-    await grants.get(request.grant)?.grant.revoke();
-    grants.delete(request.grant);
+    await revokeIssuedGrant(request.grant);
     return done;
   }
   if (request.op === "revoke") {

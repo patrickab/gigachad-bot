@@ -316,7 +316,8 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 **Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its genai-host calls as `factory <action> '<json>' --call`:
 - `grants.issue {role: "supervisor", tools}` answers an unbound grant (`mcpServer` url and header); needs a reachable engine
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
-- `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
+- `grants.revoke {session}` drops the session's tokens and binding
+- `grants.revoke {grant}` drops one token, bound or not, and the binding with the session's last one; after a tool server restart a bound grant goes by session only
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
 - Notices (`src/actions/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; it starts a turn only for a notice that needs an answer or is marked to start one (needs the harness's `idleContext`)
 
