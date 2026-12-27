@@ -214,13 +214,14 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 - On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
 - A running engine service (harness-bridge's Pi engine), or the key `engine` in `<home>/agents.yaml`; an agent fails when the engine cannot be reached
+  - A service too old to start an agent is replaced once no session runs a turn: the agent's start waits for that, without a time limit, and its log says so
   - Without the key: the service that already runs at the default place (`<agent dir>/harness-bridge`, gigachad's) is used, never started or replaced
   - With it: `engine: {agentDir?, stateDir?, piCommand?}`, `connectPi`'s defaults for what is left out; the service of those places is started detached when none runs
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
 ## Agents are engine threads
 
-Every coder, documenter, reviewer, orchestrator, architect, planner, scout, explainer and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
+Every coder, documenter, reviewer, orchestrator, architect, planner, scout, explainer and committer is a thread of the Pi engine. It is created hidden, so lists of the owner's sessions leave it out. Compared with your own Pi in a terminal, such a thread has:
 
 - the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
