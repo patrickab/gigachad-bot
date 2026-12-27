@@ -1,17 +1,6 @@
 /**
  * The decoupling pass: scouts examine folders for mixed or spread concerns and for boundaries that are missing or
  * bypassed, starting from the coupling facts; their findings land in the run's exploration.
- *
- * - Consumes ./coupling.ts (the facts), ./recorded-jobs.ts (scouts that survive an abort), ./findings.ts (rules and form
- *   of a finding), the splitting and part files of ../scouting, and `addFindings` of memory-store/exploration
- * - Provides `decouplingPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
- * - Invariants:
- *   - Which folders are examined is read from the scout log only: those of every settled decoupling scout without a failure
- *   - A folder whose scout may still run gets no other one in this run
- *   - The scope chooses the folders, never the facts: a fact is told whole, also when its other side lies outside
- *   - A concern names its exploration, so that the factory never joins it to the same request of another exploration,
- *     whose log would then keep the result
- *   - A folder is never divided between scouts, so one larger than the target forms a group of its own
  */
 import { mkdir } from "node:fs/promises";
 import { join, posix } from "node:path";
@@ -34,7 +23,7 @@ import type { SizedFile } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { readCouplingFacts, type CoChange, type CouplingFacts, type FolderImports, type InternalImport } from "./coupling.ts";
 import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
-import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
+import { acceptIfReadable, collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
   DecouplingOutcome,
@@ -45,11 +34,11 @@ import type {
   RecordedPass,
 } from "./types.ts";
 
-/** Source of a scout's own folders. Above the check pass's 40,000: not every file has to be read whole; below its context: the other sides are read too. */
+/** Source of a scout's own folders; the rest of its context is for the other sides of the facts. */
 const TARGET_TOKENS = 50_000;
 const BYTES_PER_TOKEN = 4;
 /** Longer facts go into part files. */
-const MAX_CONCERN_FACTS_CHARACTERS = 8_000;
+const MAX_TASK_FACTS_CHARACTERS = 8_000;
 const MAX_LISTED_IMPORTS = 5;
 
 export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome> = {
@@ -61,7 +50,7 @@ export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome> = 
   outcomeLines,
 };
 
-/** Examine every coupled folder in the scope that this exploration has not examined yet. */
+/** Examines every coupled folder in the scope that this exploration has not examined yet. */
 async function exploreDecoupling(options: ExplorePassOptions): Promise<DecouplingOutcome> {
   const { repositoryDir, workDirectory, scope, exploration } = options;
   const store = await resolveStore(repositoryDir);
@@ -144,13 +133,15 @@ function recordedPass(
       return prepareRequest(facts, folders, exploration, deliveryDirectory, reasons, await knownRules);
     },
     jobOf: (folders) => ({ kind: "decoupling", folders: [...folders] }),
-    accept: async (_job, report, scoutId) => {
-      const block = objectAt(lastJsonBlock(report), "the block");
-      const proposals = findingsAt(block.findings, "findings");
-      const added = await addFindings(exploration, proposals, `scout:${scoutId}`, { root: store.root });
-      countAdded(added.length);
-      return { missed: new Map(), workflows: [] };
-    },
+    accept: (_job, report, scoutId) =>
+      acceptIfReadable(
+        () => findingsAt(objectAt(lastJsonBlock(report), "the block").findings, "findings"),
+        async (proposals) => {
+          const added = await addFindings(exploration, proposals, `scout:${scoutId}`, { root: store.root });
+          countAdded(added.length);
+          return { kind: "accepted", missed: new Map(), workflows: [] };
+        },
+      ),
   };
 }
 
@@ -158,8 +149,6 @@ async function readExaminedFolders(store: ResolvedStore, exploration: string): P
   const { settled } = await readScoutLog(store, exploration);
   return new Set(settled.flatMap(({ job, failure }) => (job.kind === "decoupling" && failure === null ? job.folders : [])));
 }
-
-// Choosing and grouping folders
 
 const folderOf = (path: string): string => posix.dirname(path);
 
@@ -182,7 +171,7 @@ async function groupFolders(repositoryDir: string, folders: readonly string[]): 
   const { headers } = await readDirectories(repositoryDir);
   const filesByFolder = Map.groupBy(headers.keys(), folderOf);
   const sizeOf = (path: string): number => Bun.file(join(repositoryDir, path)).size;
-  // One entry per folder, placed in it like a file: the split keeps neighbours together and cannot divide a folder
+  // One entry per folder, placed in it like a file, so that the split cannot divide a folder
   const folderEntries = folders.map((folder): SizedFile => {
     const bytes = (filesByFolder.get(folder) ?? []).reduce((sum, path) => sum + sizeOf(path), 0);
     return { path: posix.join(folder, "*"), tokens: Math.ceil(bytes / BYTES_PER_TOKEN) };
@@ -190,9 +179,7 @@ async function groupFolders(repositoryDir: string, folders: readonly string[]): 
   return splitIntoGroups(folderEntries, TARGET_TOKENS).map((group) => group.files.map((entry) => folderOf(entry.path)));
 }
 
-// What a scout is told
-
-/** Words the request; facts too long for the concern are written into `deliveryDirectory`. */
+/** Words the request; facts too long for the task text are written into `deliveryDirectory`. */
 async function prepareRequest(
   facts: CouplingFacts,
   folders: readonly string[],
@@ -202,8 +189,8 @@ async function prepareRequest(
   knownRules: readonly string[],
 ): Promise<ScoutRequest> {
   const factsText = factLines(factsTouching(facts, new Set(folders))).join("\n");
-  const isShort = factsText.length <= MAX_CONCERN_FACTS_CHARACTERS;
-  const concern = [
+  const isShort = factsText.length <= MAX_TASK_FACTS_CHARACTERS;
+  const task = [
     ...taskLines(folders, exploration),
     ...retryLines(folders, refusedBefore),
     "## The facts",
@@ -219,7 +206,7 @@ async function prepareRequest(
     ...REPORT_SHAPE_RULES,
     ...FINDINGS_FORM,
   ].join("\n");
-  return { task: concern, length: "full" };
+  return { task, length: "full" };
 }
 
 async function deliveredFactLines(factsText: string, deliveryDirectory: string): Promise<string[]> {
@@ -277,6 +264,7 @@ function folderImportLines(folderImports: readonly FolderImports[]): string[] {
 }
 
 function taskLines(folders: readonly string[], exploration: string): string[] {
+  // Naming the exploration keeps the factory from joining this task to another exploration's, which would get the result
   return [
     `Examine these ${folders.length} folders of the repository for potential to decouple, for the exploration \`${exploration}\`: concerns that are mixed or spread, and boundaries that are missing or bypassed.`,
     "Yours are the files directly in each folder (`.` is the repository's root); folders below them that are not listed belong to other scouts:",

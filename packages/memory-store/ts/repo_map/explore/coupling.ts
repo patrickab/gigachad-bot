@@ -1,14 +1,7 @@
 /**
- * Reads the facts about how the folders of a repository are coupled, from which scouts look for potential to decouple:
- * import cycles across folders, imports between folders, imports past a folder's public interface, and files of
- * different folders that change together.
- *
- * - Facts only, no judgement: whether a direction is wrong or a cycle matters is the scout's to say
- * - A file's folder is the directory holding it directly, `.` for the root
- * - Only files of the map count, so tests and deleted files are in no fact
- * - Consumes the repository snapshot (../notes/snapshot.ts) for imports and offered names, ../git.ts for the history
- * - Provides `readCouplingFacts` to the decoupling pass; stores nothing, every call reads anew
- * - A renamed file starts a new history: its changes under the old path do not count
+ * The facts about how the folders of a repository are coupled, without judging them: import cycles, imports between
+ * folders and past a folder's entry file, and files that change together. A file's folder is the one holding it
+ * directly, `.` for the root.
  */
 import { posix } from "node:path";
 import { changedPathsByCommit } from "../git.ts";
@@ -19,10 +12,7 @@ import type { StoreOptions } from "../types.ts";
 const ROOT_FOLDER = ".";
 const ENTRY_FILE_NAME = /^(index\..+|__init__\.py|mod\.rs)$/;
 
-// Chosen against the history of gigachad-bot (2181 commits, 1556 files in the map): these limits leave 60 pairs. A file
-// limit of 50 or a minimum of 3 common changes about doubles them, a share of 0.4 adds pairs with files that nearly
-// every change touches.
-/** A commit changing more files, tests and files outside the map included, says nothing about pairs. */
+/** A commit changing more files, those outside the map included, says nothing about pairs. */
 const MAX_FILES_PER_COMMIT = 30;
 const MIN_COMMON_CHANGES = 4;
 /** Of the changes of the pair's less often changed file. */
@@ -63,7 +53,10 @@ export interface CouplingFacts {
   coChanges: CoChange[];
 }
 
-/** Read the coupling facts of the working tree's files and of the history of HEAD. */
+/**
+ * Reads the facts from the working tree and the history of HEAD. Only files of the map count, so tests and deleted files
+ * are in none; a renamed file starts a new history.
+ */
 export async function readCouplingFacts(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<CouplingFacts> {
   const [{ files, interfaces }, changedPaths] = await Promise.all([
     readRepository(repositoryDir, options),
@@ -80,7 +73,7 @@ export async function readCouplingFacts(repositoryDir: string, options: Partial<
 
 const folderOf = (path: string): string => posix.dirname(path);
 
-/** The strongly connected sets of the import graph that span several folders (Kosaraju's algorithm). */
+/** The strongly connected sets of the import graph that span several folders. */
 function importCyclesOf(files: readonly FileView[]): string[][] {
   const fileByPath = new Map(files.map((file) => [file.path, file]));
   const importsOf = (path: string): string[] => fileByPath.get(path)?.imports ?? [];
@@ -98,8 +91,9 @@ function importCyclesOf(files: readonly FileView[]): string[][] {
     .sort(([first = ""], [second = ""]) => comparePaths(first, second));
 }
 
-/** Depth-first from `start` over paths not in `visited`, which it extends; in the order they are finished. Iterative: import chains can be deep. */
+/** The paths reached depth-first from `start` that `visited` lacks, in the order they are finished; adds them to `visited`. */
 function unvisitedReachableFrom(start: string, neighboursOf: (path: string) => string[], visited: Set<string>): string[] {
+  // Iterative, as import chains can be deep
   if (visited.has(start)) return [];
   visited.add(start);
   const finished: string[] = [];
