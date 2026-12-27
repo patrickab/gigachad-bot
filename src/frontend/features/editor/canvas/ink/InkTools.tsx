@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils"
 
 const RECENT_COLORS = 3
 
-/** Preset, recent and custom ink colours behind a popover. */
 function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
   color: string
   onChange: (color: string) => void
@@ -20,7 +19,7 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
   const [open, setOpen] = useState(false)
   const [recent, setRecent] = useState<string[]>([])
   const ref = useRef<HTMLDivElement>(null)
-  // close on outside click, skip if the native picker is active
+  // A click in the native picker counts as outside
   const nativePickerOpen = useRef(false)
 
   useOutsidePress(ref, () => { if (!nativePickerOpen.current) setOpen(false) }, { active: open })
@@ -81,10 +80,9 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
   )
 }
 
-// the size button steps through the widths
 const NEXT_SIZE: Record<StrokeSize, StrokeSize> = { thin: "medium", medium: "thick", thick: "thin" }
 
-/** Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. */
+/** `color` and `width` are what a new stroke gets. */
 export interface InkSettings {
   tool: InkTool | null
   toggleTool: (tool: InkTool) => void
@@ -98,7 +96,7 @@ export interface InkSettings {
   setColor: (color: string) => void
 }
 
-/** Ink tool state: pen and highlighter keep their own colour, the size applies to both. */
+/** Pen and highlighter keep their own colour, the size applies to both. */
 export function useInkSettings(): InkSettings {
   const [tool, setTool] = useState<InkTool | null>(null)
   const [size, setSize] = useState<StrokeSize>("thin")
@@ -116,7 +114,6 @@ export function useInkSettings(): InkSettings {
   }), [tool, toggleTool, clearTool, size, cycleSize, penColor, highlightColor, highlighting])
 }
 
-/** Pen, highlighter and eraser, stroke width and the selected tool's colour. */
 export function InkTools({ ink }: { ink: InkSettings }) {
   return (
     <>

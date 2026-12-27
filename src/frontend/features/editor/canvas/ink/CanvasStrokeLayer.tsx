@@ -1,14 +1,10 @@
-// The desktop canvas's committed ink as SVG paths: highlights in one translucent group under the pen ink.
+// The canvas's committed ink as SVG paths.
 "use client"
 
 import { memo } from "react"
 import { inkColor, splitHighlights, strokePath, type StrokeData } from "@/lib/drawing"
 
-// The committed ink is by far the biggest thing on the canvas, and it does not change
-// when you pan, zoom, type in a note or drag a frame — memoizing it keeps those off an
-// O(strokes) reconciliation. `hidden` lets a drag preview take a few strokes over
-// without touching the layer, so a selection drag re-renders k strokes, not all of them.
-// Highlights share one translucent group under the pen ink, so overlaps don't stack darker.
+// Memoized: the ink is the biggest thing on the canvas. Highlights share one translucent group, so overlaps don't stack darker.
 export const CanvasStrokeLayer = memo(function CanvasStrokeLayer({ strokes, hidden }: { strokes: StrokeData[]; hidden: Set<string> | null }) {
   const { highlights, pen } = splitHighlights(strokes)
   const paths = (layer: StrokeData[]) => layer.map((stroke) => {

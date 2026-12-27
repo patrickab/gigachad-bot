@@ -1,5 +1,4 @@
-// Canvas screenshots: rasterizes a canvas rectangle, hands it to the capture context and copies it as PNG.
-// - Only the latest capture goes out or reports a failure
+// Canvas screenshots: a rectangle of the canvas as PNG, handed to whoever captures them and copied to the clipboard.
 "use client"
 
 import { useCallback, useContext, useRef, type RefObject } from "react"
@@ -9,7 +8,7 @@ import { imageFrameEmbeds } from "@/lib/canvasRender"
 import type { BeginCanvasAction } from "../canvasFailures"
 import { CanvasCaptureContext } from "../LazyCanvas"
 
-const SCREENSHOT_MIN = 4 // canvas units — smaller drags are accidents
+const SCREENSHOT_MIN = 4 // canvas units, smaller drags are accidents
 
 interface CanvasScreenshotOptions {
   liveRef: { readonly current: { doc: CanvasDocument } }
@@ -24,7 +23,7 @@ async function copyPng(png: File): Promise<void> {
   await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
 }
 
-/** Rasterizes a canvas-space rectangle, hands it to `CanvasCaptureContext` and copies it to the clipboard as PNG; only the latest capture goes out. */
+/** Takes the rectangle between two canvas points; only the latest capture goes out or reports a failure. */
 export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction }: CanvasScreenshotOptions) {
   const screenshotSequence = useRef(0)
   const onCapture = useContext(CanvasCaptureContext)
@@ -40,7 +39,6 @@ export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beg
     const report = beginAction("canvas")
     const { frames, strokes, texts } = liveRef.current.doc
     const images = imageFrameEmbeds(frames)
-    // Rendered PDF pages are reused as already-decoded canvases.
     const pdfPages: CanvasEmbedRect[] = Array.from(
       containerRef.current?.querySelectorAll<HTMLCanvasElement>("[data-canvas-attachment] .react-pdf__Page__canvas") ?? [],
     ).flatMap((image) => {
