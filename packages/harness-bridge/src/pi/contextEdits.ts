@@ -27,7 +27,7 @@
 // Works with `transcriptItems.ts`, which gathers the earlier items and fold records.
 import type { ContextFold, Json, TranscriptItem, TurnId } from "harness-bridge";
 
-import { CHARACTERS_PER_TOKEN } from "../contextBreakdown";
+import { CHARACTERS_PER_TOKEN } from "./contextBreakdown";
 import { isPlainObject } from "../values";
 
 const FOLD_RECORD_TYPE = "context-fold";

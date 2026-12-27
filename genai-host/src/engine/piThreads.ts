@@ -35,6 +35,7 @@
 import {
   EngineError,
   type AgentDefinition,
+  type AttachedRunHooks,
   type BtwResult,
   type HandoffResult,
   type Capability,
@@ -57,7 +58,6 @@ import {
   type Page,
   type PendingMessage,
   type ResourceUsage,
-  type RunHooks,
   type SearchMatch,
   type SessionId,
   type SessionSummary,
@@ -119,7 +119,7 @@ export class PiThreadsEngine implements Engine {
     return threadSummary(directory, await this.pi.createSession(input));
   }
 
-  attachHooks(id: SessionId, hooks: RunHooks): Promise<void> {
+  attachHooks(id: SessionId, hooks: AttachedRunHooks): Promise<void> {
     return this.onPi(id, (session) => this.pi.attachHooks(session, hooks));
   }
 

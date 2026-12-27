@@ -17,6 +17,7 @@ import {
   type AgentDefinition,
   type Capability,
   type Checkpoint,
+  type AttachedRunHooks,
   type BtwResult,
   type HandoffResult,
   type CheckpointId,
@@ -127,7 +128,7 @@ export class PiEngine implements Engine {
     });
   }
 
-  attachHooks(id: SessionId, hooks: RunHooks): Promise<void> {
+  attachHooks(id: SessionId, hooks: AttachedRunHooks): Promise<void> {
     return this.runHooks.attach(id, hooks);
   }
 

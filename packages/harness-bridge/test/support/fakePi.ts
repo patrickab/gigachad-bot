@@ -201,6 +201,8 @@ const CONVERSATION_CATEGORY_IDS = [
 const FAKE_BUILTIN_TOOL_ITEM = "read";
 const FAKE_SKILL_ITEM = "fake-skill";
 const FAKE_SYSTEM_ITEM = "(untagged)";
+/** The system item of a definition's context files, which Pi gets inside the system prompt. */
+const PROJECT_INSTRUCTIONS_ITEM = "project_instructions";
 const FAKE_MCP_TOOL = "tool";
 /** pi-context-prune's custom message types. */
 const CONTEXT_FOLD_TYPE = "context-fold";
@@ -574,10 +576,14 @@ function piBreakdownOf(report: ReportedContextUsage): PiRecord {
   const mcpToolItems = report.mcpServers.flatMap((server) =>
     itemsOf(server.tools ?? [{ name: FAKE_MCP_TOOL, tokens: server.tokens }], `mcp__${server.name}__`),
   );
+  const contextFileTokens = report.contextFiles.reduce((sum, file) => sum + file.tokens, 0);
   const itemsByCategory: Record<(typeof PROMPT_CATEGORY_IDS)[number], PiContextItem[]> = {
-    system: itemsOf([{ name: FAKE_SYSTEM_ITEM, tokens: report.systemPrompt - skillTokens }]),
+    system: itemsOf([
+      { name: FAKE_SYSTEM_ITEM, tokens: report.systemPrompt - skillTokens },
+      { name: PROJECT_INSTRUCTIONS_ITEM, tokens: contextFileTokens },
+    ]),
     skills: itemsOf(skills),
-    contextFiles: itemsOf(report.contextFiles.map((file) => ({ name: file.path, tokens: file.tokens }))),
+    contextFiles: [],
     tools: [...itemsOf(builtinTools), ...mcpToolItems],
   };
   const promptCategories = PROMPT_CATEGORY_IDS.map((id) => {

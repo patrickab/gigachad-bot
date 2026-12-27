@@ -1,14 +1,10 @@
-// The engine contract: every type a consumer or adapter of harness-bridge compiles against, plus EngineError.
-// Provides: the `Engine` interface and its data types.
-// Also provides `PiExtras` (the `extras` a Pi harness reads) and the one home of the rules for its agent dir paths,
-// shared by the role loader and the adapters: `agentDirEntryIssue` (linked `agentDirEntries`), `agentDirFileIssue`
-// (copied `agentDirFiles` keys, role `agentDirCopies`) and `overlappingAgentDirEntry` (a copy must not touch a link).
-// Invariants: types, EngineError and those pure validators only; nothing engine-specific appears here.
-// Ids are branded strings: a consumer gets them from the engine, or makes one from a string only by a cast.
+// The engine contract: the operations of an `Engine`, the data they take and answer, and what each promises. Every
+// adapter follows it and every consumer compiles against it. Also checks the agent dir paths in `PiExtras`.
 
 import type { ConnectorSignIn } from "./connectors/connector";
 
 declare const brand: unique symbol;
+/** An id the engine gives out; a plain string becomes one only by a cast. */
 type Brand<Name extends string> = string & { readonly [brand]: Name };
 
 export type HarnessId = Brand<"HarnessId">;
@@ -22,12 +18,14 @@ export type Cursor = Brand<"Cursor">;
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonSchema = { [key: string]: Json };
 export type Page<T> = { items: T[]; nextCursor: Cursor | null };
-/**
- * Where a page of a listing starts: at the first entry, after a returned `cursor`, or after the first `skip` entries
- * (none are left when the listing holds no more). `nextCursor` goes on from the page's end in each case. `cursor` and
- * `skip` together, or a `skip` that is no whole number of 0 or more, reject `invalid_input`.
- */
-export type PageOptions = { cursor?: Cursor; skip?: number; limit?: number };
+/** Which page of a listing: from its first entry on, unless `cursor` or `skip` is given. Giving both rejects `invalid_input`. */
+export type PageOptions = {
+  /** The `nextCursor` of the page before, however that one was asked for. */
+  cursor?: Cursor;
+  /** Entries to leave out at the start; an empty page when there are no more. Not a whole number from 0: `invalid_input`. */
+  skip?: number;
+  limit?: number;
+};
 
 export type ErrorCode =
   | "unsupported"
@@ -35,7 +33,7 @@ export type ErrorCode =
   | "invalid_input"
   | "unauthorized"
   | "unavailable"
-  /** The running service is an older version lacking the operation; it is replaced once it runs no turn, so repeat the call. */
+  /** The running service is an older version without the operation. It is replaced once it runs no turn: repeat the call. */
   | "outdated"
   | "conflict"
   | "cursor_expired";
@@ -46,7 +44,7 @@ export type Capability =
   | "search"
   | "archive"
   | "pin"
-  /** Sessions can be hidden: `visibility` of `createSession`, `fork` and `list`, and `setVisibility`. */
+  /** Sessions can be `hidden` (`SessionVisibility`). */
   | "visibility"
   | "rename"
   | "checkpoints"
@@ -64,21 +62,19 @@ export type Capability =
   | "delete"
   /** The harness emits `status` and `notice` items itself. */
   | "statusItems"
-  /** The harness folds ranges of its conversation into summaries, each reported as a `context_folded` item. */
+  /** The harness folds ranges of its conversation into summaries (`context_folded` items). */
   | "contextFold"
-  /** The harness prunes tool outputs from its context, each reported as a `context_pruned` item. */
+  /** The harness prunes tool outputs from its context (`context_pruned` items). */
   | "contextPrune"
-  /** Every gated tool call of a hooked session reaches `RunHooks.beforeTool` before it runs. */
+  /** `RunHooks.beforeTool`. */
   | "toolHooks"
-  /** `injectContext` works on the harness's sessions. */
   | "injectContext"
   /** `injectContext` with `react: false` adds context to an idle session without starting a turn. */
   | "idleContext"
-  /** The session's event stream carries the live events: `activity` and `tool.output`. */
+  /** `LiveEvent`s in a session's event stream. */
   | "liveProgress"
   /** `modelRequests` and the `model.request` events. */
   | "modelRequests"
-  /** `resourceUsage`. */
   | "resourceUsage"
   /** `RunHooks.afterStep`. */
   | "stepHooks"
@@ -99,14 +95,14 @@ export type PiExtras = {
   /** An extension command sent as `/<idleCommand>` to an idle session. */
   idleCommand?: string;
   /**
-   * Entries of the user's Pi agent dir (`~/.pi/agent`) linked into the thread's agent dir, for large or live
-   * directories that must be shared; relative, no `..`, never `settings.json`.
+   * Entries of the user's Pi agent dir (`~/.pi/agent`) linked into the thread's agent dir, so the thread shares them;
+   * relative, no `..`, never `settings.json`.
    */
   agentDirEntries?: string[];
   /**
-   * Files written as regular files into the thread's own agent dir at every open; key: path relative to the agent dir,
-   * value: the file's full UTF-8 content. Snapshots taken at session start by the caller: a thread's writes to them
-   * never reach the user's Pi agent dir. Keys follow `agentDirFileIssue` and must not overlap `agentDirEntries`.
+   * Files written into the thread's own agent dir at every open, as full UTF-8 content by path relative to it. The
+   * thread's changes to them never reach the user's Pi agent dir. A path must pass `agentDirFileIssue` and not
+   * overlap `agentDirEntries`.
    */
   agentDirFiles?: { [relativePath: string]: string };
   /** Keys copied from the user's Pi `settings.json` into the thread's own settings. */
@@ -114,16 +110,15 @@ export type PiExtras = {
   /** Turns Pi's built-in codemode tool on for the session. Default: off. */
   codemode?: boolean;
   /**
-   * systemd user slice (`a-b.slice`) the session's Pi process runs in, with all it starts. Where the engine starts no
-   * scope for a process, it is ignored. Default: the slice of the engine's service.
+   * systemd user slice (`a-b.slice`) the session's Pi process runs in, with all it starts; ignored where the engine
+   * starts no scope for a process. Default: the slice of the engine's service.
    */
   slice?: string;
 };
 
-/** Top-level agent dir files a thread's harness owns itself: never copied in from the caller. */
+/** Top-level agent dir files the harness writes itself. */
 const RESERVED_AGENT_DIR_FILES = ["auth.json", "models.json", "models-store.json", "mcp.json", "settings.json"];
 
-/** The segments of an agent dir path, with empty and `.` segments dropped. */
 function agentDirSegments(path: string): string[] {
   return path.split("/").filter((segment) => segment !== "" && segment !== ".");
 }
@@ -151,7 +146,7 @@ export function agentDirEntryIssue(entry: string): string | null {
   return null;
 }
 
-/** Why `path` is no valid `PiExtras.agentDirFiles` key (and no valid `agentDirCopies` entry), or `null` when it is valid. */
+/** Why `path` is no valid path in `PiExtras.agentDirFiles` or a role's `agentDirCopies`, or `null` when it is valid. */
 export function agentDirFileIssue(path: string): string | null {
   const pathIssue = agentDirPathIssue(path);
   if (pathIssue !== null) return pathIssue;
@@ -160,7 +155,7 @@ export function agentDirFileIssue(path: string): string | null {
   return null;
 }
 
-/** The first of `entries` (an `agentDirEntries` list) that `path` equals, lies under or contains, or `null` when none does. */
+/** The first of `entries` that `path` equals, lies under or contains, or `null` when none does. */
 export function overlappingAgentDirEntry(path: string, entries: string[]): string | null {
   const pathSegments = agentDirSegments(path);
   const isSegmentPrefix = (prefix: string[], segments: string[]): boolean =>
@@ -172,27 +167,26 @@ export function overlappingAgentDirEntry(path: string, entries: string[]): strin
   return entries.find(overlaps) ?? null;
 }
 
-/**
- * Why an operation refused with `conflict`, where the operation names one. `open_elsewhere`: the session has a writer
- * outside the engine.
- */
-export type ConflictReason = "running" | "diverged" | "open_elsewhere";
+export type ConflictReason =
+  | "running"
+  | "diverged"
+  /** The session has a writer outside the engine. */
+  | "open_elsewhere";
 
-/**
- * The only error an engine operation rejects with. An `unsupported` one carries either `capability` (an operation
- * the engine or harness lacks) or `field` and `harness` (a definition field that harness cannot apply). A `conflict`
- * one may carry `conflict`, where the operation names a reason.
- */
+/** The only error an engine operation rejects with. An `unsupported` one has either `capability` or `field` and `harness`. */
 export class EngineError extends Error {
   override readonly name = "EngineError";
+  /** The field of the agent definition that `harness` cannot apply. */
   readonly field?: string;
   readonly harness?: HarnessId;
 
   constructor(
     readonly code: ErrorCode,
     message: string,
+    /** What the engine or the session's harness lacks. */
     readonly capability?: Capability,
     unappliedField?: UnappliedDefinitionField,
+    /** The reason of a `conflict`, where the operation names one. */
     readonly conflict?: ConflictReason,
   ) {
     super(message);
@@ -236,30 +230,29 @@ export type AgentDefinition = {
   systemPrompt: string;
   tools: BuiltinTool[];
   mcpServers: McpServer[];
-  /** `path`: absolute directory holding SKILL.md */
+  /** `path`: the absolute directory that holds its SKILL.md. */
   skills: { name: string; path: string }[];
   /**
-   * Absolute paths, loaded as context. Every adapter puts one block per file, in order, after the system prompt
-   * (blank line between blocks), the path XML-escaped (`&` `"` `<`) and the content verbatim:
+   * Absolute paths. The agent gets one block per file, in order, after the system prompt with a blank line between
+   * blocks, the path XML-escaped (`&` `"` `<`) and the content verbatim:
    * `<project_instructions path="<path>">\n<content>\n</project_instructions>`.
    * A file that cannot be read fails the session start.
    */
   contextFiles: { path: string }[];
-  /** Harness-specific extras: a Pi harness (`pi-bare`) reads `PiExtras`; other harnesses take none. */
+  /** What only one harness knows: a Pi harness (`pi-bare`) reads `PiExtras`, other harnesses take none. */
   extras?: Json;
   /**
-   * Which of the tools the session would have (built in, of MCP servers, of the extras) its agent gets. Names as
-   * `tool_call` items carry them. Absent: all of them. A name no tool has is ignored.
-   * - A tool outside the limit is not declared to the model and cannot be called, from a script of another tool either
-   * - `setAgent` and `fork` carry it like every other field of the definition
-   * - Capability `toolLimit`. An engine service too old to know the field rejects `outdated`
+   * Which of the session's tools (built in, of MCP servers, of the extras) its agent gets, by the names of `tool_call`
+   * items; absent: all. A tool outside the limit is not declared to the model and cannot be called, from a script of
+   * another tool either. A name no tool has is ignored. Capability `toolLimit`; an engine service too old to know the
+   * field rejects `outdated`.
    */
   toolLimit?: { only: string[] } | { except: string[] };
 };
 
 /**
- * Whether a consumer shows the session among the user's own: `hidden` is for one a program runs for itself, e.g. a
- * subagent. It says neither why nor for whom, and guards nothing: every operation works on a hidden session by its id.
+ * Whether a consumer shows the session among the user's own; `hidden` is for one a program runs for itself, e.g. a
+ * subagent. It guards nothing: every operation works on a hidden session by its id.
  */
 export type SessionVisibility = "listed" | "hidden";
 
@@ -271,27 +264,26 @@ export type SessionSummary = {
   thinking: ThinkingLevel | null;
   /** The path given at creation or by the last `moveSession`, verbatim. */
   workspace: string;
-  /** Whether the session's processes see `workspace` read-only (`moveSession` with `readOnly`). */
+  /** Set by `moveSession` with `readOnly`. */
   isReadOnly: boolean;
   /** Non-empty once the session has run a turn. */
   title: string;
-  /** `createdAt` / `updatedAt`: ISO 8601 in UTC, as `Date.prototype.toISOString` writes it. */
+  /** ISO 8601 in UTC, as `Date.prototype.toISOString` writes it; `updatedAt` too. */
   createdAt: string;
   updatedAt: string;
   status: "idle" | "running" | "failed";
   archived: boolean;
   pinned: boolean;
   /**
-   * `listed` unless the session was created, forked or set `hidden`. A summary of an older service, also one in an event
-   * it stored, lacks it and means `listed`: compare with `hidden`.
+   * Compare with `hidden`: a summary of an older service, also one in an event it stored, lacks the field and means
+   * `listed`.
    */
   visibility: SessionVisibility;
   /** Set for a subagent or a fork. */
   parent?: SessionId;
   /**
-   * The harness's own id of the session, as its CLI and its tools name it (Pi: the session id, never the file path;
-   * Claude: the session id). It may differ from `id`. Absent until the harness has started the session; a
-   * `session.updated` announces it, and its change when the harness moves the session to a new id (a rewind may).
+   * The session's id in the harness's own CLI and tools (Pi: never the file path); may differ from `id`. Absent until
+   * the harness has started the session, and it may change, e.g. by a rewind. A `session.updated` announces both.
    */
   harnessSessionId?: string;
 };
@@ -311,8 +303,9 @@ export type TurnResult =
   | { status: "interrupted" }
   | { status: "failed"; reason: "error" | "output_invalid" | "output_missing"; message: string };
 
-/** `text` is the whole answer, `output` its JSON value when a schema was given. `usage` is in no turn's or session's usage. */
+/** `usage` is in no turn's or session's usage: the caller counts it. */
 export type BtwResult =
+  /** `text` is the whole answer, `output` its JSON value when a schema was given. */
   | { status: "completed"; text: string; output?: Json; usage: TurnUsage }
   | {
       status: "failed";
@@ -322,7 +315,7 @@ export type BtwResult =
       usage: TurnUsage | null;
     };
 
-/** `output` is valid against the asked schema. `usage` is in no turn's or session's usage. */
+/** `output` is valid against the asked schema. `usage` as in `BtwResult`. */
 export type HandoffResult = { status: "completed"; output: Json; usage: TurnUsage } | Extract<BtwResult, { status: "failed" }>;
 
 /** Who set a status line or raised a notice. */
@@ -339,8 +332,8 @@ export type NoticeAction = { label: string } & (
 export type Notice = { origin: ItemOrigin; level: "info" | "warning" | "error"; text: string; action?: NoticeAction };
 
 /**
- * A message sent with delivery `steer` or `queue` that the harness has not read yet. `queue` = follow-up.
- * Until the agent takes it, it can be taken back (`takeBackPending`) and a follow-up made a steer (`steerPending`).
+ * A message sent with delivery `steer` or `queue` (a follow-up) that the agent has not taken yet. Until then it can be
+ * taken back (`takeBackPending`) and a follow-up made a steer (`steerPending`).
  */
 export type PendingMessage = { id: string; delivery: "steer" | "queue"; text: string; at: string };
 
@@ -359,71 +352,83 @@ export type SessionActivity = { since: string } & (
   | { kind: "compacting" }
 );
 
-/** Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. */
+/** Who injected a context. */
 export type InjectionSource =
+  /** A background process the consumer runs. */
   | { kind: "process"; name: string }
   | { kind: "toolServer"; server: string }
   | { kind: "consumer"; name: string };
 
-/** How the user should read the injection's summary. */
 export type InjectionOutcome = "info" | "success" | "warning" | "error";
 
 /** A text for the session's agent that did not come from the user, with a one-line summary for the user. */
 export type InjectedContext = {
-  /** What the agent gets, verbatim. Non-empty. */
+  /** What the agent gets: verbatim, possibly wrapped. Non-empty. */
   text: string;
   /** One line for the user: non-empty, no line break. */
   summary: string;
+  /** How the user should read the summary. */
   outcome: InjectionOutcome;
   source: InjectionSource;
-  /** Whether the agent has to react: on an idle session `true` starts a turn, `false` never does. */
+  /** Whether the agent has to react: on an idle session `true` starts a turn, `false` never does (capability `idleContext`). */
   react: boolean;
   /**
-   * The consumer's own id of this injection, unique in the session: makes giving it repeatable (see
-   * `Engine.injectContext`). Non-empty.
+   * The consumer's own id of this injection, unique in the session and non-empty. A session never gets two injections
+   * with one key, so a call with it can be repeated at any time, also from another process and after a crash of the engine.
    */
   key?: string;
 };
 
-/** Where an injection went. */
+/** Where an injection went. A `failed` session counts as idle. */
 export type InjectResult =
-  /** Added between the steps of the running turn `turn`. */
+  /**
+   * Added between the agent's steps in the running turn `turn`. When that turn ends before the agent read it:
+   * - by the user's interrupt: it stays in the conversation and starts no turn, whatever `react` says. Without the
+   *   capability `idleContext` the agent may never get it; its item stays
+   * - by any other end: it is handled as on an idle session
+   */
   | { into: "running"; turn: TurnId }
-  /** The session was idle and `react` was true: `turn` started with it. */
+  /** The session was idle and `react` true: `turn` started, with the injection as its first item. */
   | { into: "started"; turn: TurnId }
-  /** The session was idle and `react` was false: added to its conversation, no turn (capability `idleContext`). */
+  /**
+   * The session was idle and `react` false: added to the conversation for the next turn, before that turn's message. Its
+   * item's `turn` names no started turn.
+   */
   | { into: "idle" }
-  /** The session's conversation already held an injection with this `key`; nothing was added. */
+  /**
+   * The session's stored conversation already held an injection with this `key`, be it in a part that was rewound, folded
+   * or compacted. Nothing was added.
+   */
   | { into: "held" };
 
 export type TokenCount = { tokens: number; estimated: boolean };
 /** One named row inside a part (a tool, a skill). */
 export type NamedTokenCount = { name: string } & TokenCount;
 /**
- * Detail fields (`tools` rows, `skills`, `conversationParts`, `compactionReserveTokens`) are optional and present
- * wherever the engine has the data, for every harness alike. Rows of a part sum to at most that part's `tokens`.
+ * What fills a session's context window. The optional fields are there wherever the engine has the data, for every
+ * harness alike. Rows of a part sum to at most that part's `tokens`, largest first.
  */
 export type ContextBreakdown = {
   /** `ContextUsage.usedTokens` at the time of the call. */
   usedTokens: number;
   windowTokens: number | null;
-  /** Includes the skills' tokens (`skills` is its detail, not a further part). */
+  /** Includes the skills' tokens. */
   systemPrompt: TokenCount;
   /** In `AgentDefinition.contextFiles` order. */
   contextFiles: ({ path: string } & TokenCount)[];
   /**
-   * `tools`: one row per built-in tool, largest first; detail of this part's `tokens`. Rows the engine estimates are
-   * named by the definition's `BuiltinTool` ids; rows the harness reports carry the harness's own names.
+   * `tools`: one row per built-in tool. Rows the engine estimates are named by the definition's `BuiltinTool` ids, rows
+   * the harness reports by the harness's own names.
    */
   builtinTools: TokenCount & { tools?: NamedTokenCount[] };
   /**
-   * One per server of the definition, its tools grouped under it. `tools`: one row per tool of the server (`name` as
-   * the server lists it, without any harness prefix), largest first; detail of the entry's `tokens`.
+   * One per server of the definition. `tools`: one row per tool of the server, `name` as the server lists it, without any
+   * harness prefix.
    */
   mcpServers: ({ name: string; tools?: NamedTokenCount[] } & TokenCount)[];
   /** `usedTokens` minus all other parts, floored at 0. */
   conversation: TokenCount;
-  /** One row per skill, largest first; their tokens are inside `systemPrompt.tokens`. */
+  /** One row per skill: a detail of `systemPrompt`, no further part. */
   skills?: NamedTokenCount[];
   /** What the conversation consists of. Counted on its own: the rows need not sum to `conversation.tokens`. */
   conversationParts?: {
@@ -445,14 +450,14 @@ export type ContextFold = {
   to: string;
   summary: string;
   freedTokens: number | null;
-  /** True when `freedTokens` is converted from another unit (characters), not counted by the harness. */
+  /** True when `freedTokens` is converted from characters, not counted by the harness. */
   freedTokensEstimated?: boolean;
   title?: string;
   /** Decisions and user constraints the fold keeps verbatim, oldest first. */
   ledger?: string[];
   /**
-   * The earlier folds this fold covers (an epoch), oldest first, each with its own detail; absent when it covers none.
-   * Each is also its own earlier `context_folded` item.
+   * The earlier folds this fold covers, oldest first; absent when it covers none. Each is also an earlier
+   * `context_folded` item of its own.
    */
   children?: ContextFold[];
 };
@@ -462,30 +467,39 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | { type: "user"; content: ({ type: "text"; text: string } | { type: "image"; image: ImageRef })[] }
   | { type: "assistant"; text: string }
   | { type: "reasoning"; text: string }
-  /**
-   * `parentCallId`: set on a call that a tool made while it ran (e.g. a call of a script the agent wrote): the `callId` of
-   * the `tool_call` whose tool made it; absent on every call the agent made itself. A nested call's items lie after its
-   * parent's `tool_call` and before its parent's `tool_result`, carry the same `parentCallId`, and may keep less than the
-   * agent's own: `input` is `null` when its arguments are not kept. A nested call without a `tool_result` did not finish.
-   * While the agent still writes the call, `input` holds what reads of it so far: fields may be missing or cut off.
-   */
-  | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  /**
-   * A nested call's `output` is empty when its result is not kept. `diff`: the unified patch of the file change the call
-   * made, for people only, never part of what the agent read; absent when the harness reports none. `durationMs`: how long
-   * the tool ran, without the model's time; absent when it did not run, the harness kept none, and on a nested call.
-   * `card`: what the tool offers people to show in place of `output`, opaque JSON whose shape is between the tool and
-   * the consumer; never part of what the agent read; absent when the tool gave none, and on a nested call.
-   */
+  | {
+      type: "tool_call";
+      callId: string;
+      name: string;
+      /**
+       * While the agent still writes the call: what reads of it so far, so fields may be missing or cut off. `null` on a
+       * nested call whose arguments are not kept.
+       */
+      input: Json;
+      /**
+       * Set on a nested call, one that another call's tool made while it ran (e.g. a script the agent wrote): the
+       * `callId` of that other call. A nested call's items lie between its parent's `tool_call` and `tool_result`; one
+       * without a `tool_result` did not finish.
+       */
+      parentCallId?: string;
+    }
   | {
       type: "tool_result";
       callId: string;
+      /** Empty on a nested call whose result is not kept. */
       output: string;
       isError: boolean;
+      /** The unified patch of the file change the call made, for people: the agent did not read it. Absent when the harness reports none. */
       diff?: string;
+      /**
+       * What the tool offers people to see in place of `output`, in a shape between the tool and the consumer; the agent
+       * did not read it. Absent when the tool gave none, and on a nested call.
+       */
       card?: Json;
+      /** How long the tool ran, without the model's time. Absent when it did not run, the harness kept none, and on a nested call. */
       durationMs?: number;
       images?: ImageRef[];
+      /** As on the `tool_call`. */
       parentCallId?: string;
     }
   | { type: "subagent"; session: SessionId; title: string }
@@ -495,14 +509,13 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
   | ({ type: "context_folded" } & ContextFold)
   /** One per accepted `injectContext` call, the input's fields verbatim; never a `user` item. */
   | ({ type: "context_injected" } & InjectedContext)
-  /**
-   * `callIds`: the `tool_call` callIds whose outputs left the context; `freedTokensEstimated` as in `ContextFold`.
-   */
   | {
       type: "context_pruned";
+      /** The calls whose outputs left the context. */
       callIds: string[];
       summary: string;
       freedTokens: number | null;
+      /** As in `ContextFold`. */
       freedTokensEstimated?: boolean;
     }
 );
@@ -514,10 +527,7 @@ export type HarnessCommand = {
   /** Without the leading slash. */
   name: string;
   description: string | null;
-  /**
-   * `builtin`: built into the harness; `extension`: added by a plugin or extension; `skill`: from a skill;
-   * `prompt`: from a prompt template.
-   */
+  /** `extension`: added by a plugin or extension of the harness; `prompt`: from a prompt template. */
   source: "builtin" | "extension" | "skill" | "prompt";
 };
 
@@ -533,12 +543,12 @@ export type DialogRequest = {
   /** `multiline`: the answer may span lines. */
   | { kind: "input"; placeholder: string | null; prefill: string | null; multiline: boolean }
 );
-/** `value`: one of a select's options, or an input's text; `confirmed`: a confirm's answer. */
+/** `value` is one of a select's options or an input's text. */
 export type DialogAnswer = { value: string } | { confirmed: boolean } | { cancelled: true };
 
 /**
- * An item the harness streams (an assistant text) arrives as `item.added`, then as `item.updated` of the same id while
- * it grows; every item event carries the whole item.
+ * Every item event carries the whole item. One the harness streams (an assistant text) arrives as `item.added`, then as
+ * `item.updated` of the same id while it grows.
  */
 export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "session.updated"; summary: SessionSummary }
@@ -551,74 +561,77 @@ export type EngineEvent = { cursor: Cursor; session: SessionId; at: string } & (
   | { type: "dialog.ended"; requestId: string; outcome: "answered" | "cancelled" | "timed_out" }
   /** The whole list after every change, oldest first; `[]` when drained. */
   | { type: "pending.updated"; pending: PendingMessage[] }
-  /** Capability `modelRequests`. Session scope only, stored and replayed like an item event. */
+  /**
+   * Once per request, when it ended: before the result items of its calls and before `turn.ended`. Session scope only,
+   * replayed like an item event. Capability `modelRequests`.
+   */
   | { type: "model.request"; request: ModelRequest }
   | LiveEvent
 );
 
 /**
- * What a session shows only while it happens (capability `liveProgress`). Each kind (a `tool.output` per call) is one
- * value that every event replaces whole; `null` says there is none any more.
- * - Never stored: no replay holds an older value. A subscription starts with the values standing at that moment, right
- *   after what its cursor replays, so a client that (re)connects knows them without a read
+ * What a session shows only while it happens (capability `liveProgress`): one value per kind, for `tool.output` per
+ * call, that every event replaces whole. `null`: there is none any more, as for all of them once the turn ended.
+ * - Never replayed: a subscription gets the values of that moment, right after what its cursor replays
  * - Its cursor is that of the last stored event, so resuming from it misses nothing
- * - Every value is `null` once the turn ended
  */
 export type LiveEvent =
   | { type: "activity"; activity: SessionActivity | null }
   /** The output so far of a call still running, cut to its end. The call's `tool_result` holds the whole one. */
   | { type: "tool.output"; callId: string; output: string | null };
 
-/** A tool call of a gated session, put to `RunHooks.beforeTool` before it runs. */
+/** A tool call waiting for the decision of `RunHooks.beforeTool`; ids and `name` as in its `tool_call` item. */
 export type ToolCallRequest = {
   session: SessionId;
   turn: TurnId;
-  /** Same callId as the run's `tool_call` transcript item. */
   callId: string;
-  /** Same `parentCallId` as the run's `tool_call` transcript item: set on a call made by another call's tool. */
   parentCallId?: string;
-  /** The tool name as the harness reports it (as in `tool_call` items). */
   name: string;
-  /** The tool input, as complete as the harness's approval path passes it. */
+  /** As complete as the harness's approval path passes it. */
   input: Json;
   /**
-   * Absolute, normalised paths the call writes (relative inputs resolved against the session workspace); `[]` for a
-   * call that writes nothing; "unknown" when the call may write but its targets cannot be derived (e.g. a shell command).
+   * Absolute, normalised paths the call writes, relative inputs resolved against the session's workspace; `"unknown"` when
+   * it may write but its targets cannot be derived (e.g. a shell command).
    */
   writes: string[] | "unknown";
 };
-/** A denied call does not run: its `tool_result` is an error whose output holds `reason`. */
 export type ToolDecision =
   /**
-   * `input` replaces the call's whole input: the tool runs with it. Absent: the call runs as the model made it. The
-   * `tool_call` transcript item may show either input.
+   * The tool runs with `input` in place of the whole input the model gave; absent: with the model's. The call's
+   * `tool_call` item may show either.
    */
   | { allow: true; input?: Json }
+  /** The call does not run: its `tool_result` is an error whose output holds `reason`. */
   | { allow: false; reason: string };
 
 export type RunEnd = {
   session: SessionId;
   turn: TurnId;
-  /** Outcome and usage, identical to what `awaitTurn(turn)` answers. */
+  /** What `awaitTurn(turn)` answers. */
   result: TurnResult;
   /** The run's last assistant text; null when it produced none. */
   finalText: string | null;
 };
-export type RunEndDecision = { action: "done" } | { action: "continue"; message: string } | { action: "stop" };
+export type RunEndDecision =
+  | { action: "done" }
+  /** `message` is sent as the next run. */
+  | { action: "continue"; message: string }
+  /** Unread steer and queued messages are dropped; the turn of a queued one then awaits as `interrupted`. */
+  | { action: "stop" };
 
 export type RunUsage = {
   session: SessionId;
   turn: TurnId;
   /**
-   * Cumulative for the active run so far: the counts the harness reports while the run is active; a count it reports
-   * only at the run's end is 0 until then.
+   * Cumulative for the active run so far. A count the harness reports only at the run's end is 0 until then.
    */
   run: TurnUsage;
   context: ContextUsage;
 };
+/** `stop` interrupts the run. */
 export type UsageDecision = "continue" | "stop";
 
-/** A model answer whose tool calls all ended, before the harness asks the model again. */
+/** A model answer whose tool calls all ended. */
 export type RunStep = {
   session: SessionId;
   turn: TurnId;
@@ -630,21 +643,26 @@ export type RunStep = {
 export type StepDecision =
   /** `message` reaches the agent with the next request, as a steer does (a `user` item of the running turn). */
   | { action: "continue"; message?: string }
-  /** The turn ends here without another request. */
+  /**
+   * The turn ends here without another request. Its result is `completed` with its usage (with an output schema: `failed` /
+   * `output_missing`), and its tool results stay in the conversation. `onRunEnd` follows, and pending messages are
+   * handled as at any run end.
+   */
   | { action: "stop" };
 
-/** One answer of the model within a turn: what it cost and how it ended. */
+/** One request to the model within a turn: what it cost and how its answer ended. */
 export type ModelRequest = {
   turn: TurnId;
   model: ModelId;
-  /** ISO 8601 UTC. When the model was asked, and when its answer ended. */
+  /** ISO 8601 UTC: when the model was asked. */
   startedAt: string;
+  /** ISO 8601 UTC: when its answer ended. */
   endedAt: string;
   /** This request's alone. null: the harness reports none for it. */
   usage: TurnUsage | null;
   /** `usage.costUsd` split by kind; null when the harness knows only the sum or nothing. */
   costsUsd: { input: number; output: number; cacheRead: number; cacheWrite: number } | null;
-  /** callIds of the `tool_call` items this answer made, in order. */
+  /** Of the `tool_call` items this answer made, in order. */
   callIds: string[];
   /** `length`: cut at the output limit. */
   outcome: "answered" | "tool_calls" | "length" | "interrupted" | "failed";
@@ -653,9 +671,9 @@ export type ModelRequest = {
 };
 
 /**
- * What the session's processes, the children of its tools included, used since `since`. It counts this session alone,
- * never the engine's service. A figure that cannot be told apart is null, never an estimate or zero. CPU and peaks
- * never fall while `since` stays the same.
+ * What the session's processes, the children of its tools included, used since `since`; never what the engine's service
+ * did. A figure that cannot be told apart is null, never an estimate or zero. CPU and peaks never fall while `since`
+ * stays the same.
  */
 export type ResourceUsage = {
   /** ISO 8601 UTC: when the running processes of the session started. */
@@ -669,36 +687,40 @@ export type ResourceUsage = {
 };
 
 export type Awaitable<T> = T | Promise<T>;
-/**
- * Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`).
- * - `beforeTool` (capability `toolHooks`): decides every gated tool call before it runs; a throwing `decide` denies
- * - `onRunEnd`: once per run end, after `turn.ended`; `continue` sends `message` as the next run, `stop` drops unread
- *   steer and queued messages (a dropped queued turn awaits as `interrupted`); a throwing callback counts as `done`
- * - `onUsage`: after each usage update of an active run, never overlapping per session, coalesced to the latest;
- *   `stop` interrupts the run; a throwing callback counts as `continue`
- * - `afterStep` (capability `stepHooks`): once per step another request would follow, never for the answer that ends
- *   the run; the next request waits for the decision, and no tool of the session runs meanwhile. While a connection
- *   with the hook attached is there, deciding has no time limit.
- *   `stop`: the turn's result is `completed` with its usage (with an output schema: `failed` / `output_missing`), its
- *   tool results stay in the conversation, `onRunEnd` follows and pending messages are handled as at any run end. A
- *   throwing callback counts as `continue`. Whether a session has it is fixed at `createSession`, as for `beforeTool`:
- *   `attachHooks` gives it exactly then, else `invalid_input`; a step waiting when its connection ends waits for the
- *   next one that attaches hooks, and when none does within a grace period of minutes its turn ends `interrupted`
- */
+/** Callbacks a client registers for a session on its connection, until `deleteSession` or `close`. */
 export type RunHooks = {
+  /** Capability `toolHooks`. */
   beforeTool?: {
-    /** Tool names the client wants to see in addition to every tool call that can write. Read at `createSession` only. */
+    /** Tools whose calls ask `decide` too, besides every call that can write. */
     alsoTools?: string[];
+    /** Called before the tool runs. When it throws, the call is denied. */
     decide(call: ToolCallRequest): Awaitable<ToolDecision>;
   };
+  /** Called once per run end, after `turn.ended`. Throwing counts as `done`. */
   onRunEnd?(run: RunEnd): Awaitable<RunEndDecision>;
   /**
    * The engine stopped following the session because it cannot be reached, so no further run end is reported; the calls
    * of `onRunEnd` have returned. Needs `onRunEnd` or `onUsage`.
    */
   onFollowLost?(error: EngineError): Awaitable<void>;
+  /**
+   * Called after each usage update of an active run, one call at a time per session; of the updates during a call only the
+   * latest is reported. Throwing counts as `continue`.
+   */
   onUsage?(usage: RunUsage): Awaitable<UsageDecision>;
+  /**
+   * Called once per step that another request would follow, never for the answer that ends the run. That request waits
+   * for the decision, and no tool of the session runs meanwhile. Throwing counts as `continue`. Capability `stepHooks`.
+   * - Deciding has no time limit while a connection with the hook is there
+   * - A step whose connection ended waits for the next one that attaches hooks; when none does within a grace period of
+   *   minutes, its turn ends `interrupted`
+   */
   afterStep?(step: RunStep): Awaitable<StepDecision>;
+};
+
+/** Hooks for a session that exists: which tool calls ask `decide` was fixed when it was created. */
+export type AttachedRunHooks = Omit<RunHooks, "beforeTool"> & {
+  beforeTool?: Pick<NonNullable<RunHooks["beforeTool"]>, "decide">;
 };
 
 /**
@@ -717,17 +739,16 @@ export interface Engine {
     thinking?: ThinkingLevel;
     workspace: string;
     title?: string;
-    /** Default `listed`. A `hidden` session is so from its first event on; `hidden` needs the capability `visibility`. */
+    /** Default `listed`. A `hidden` session is so from its first event on and needs the capability `visibility`. */
     visibility?: SessionVisibility;
-    /** Registered on this connection; fixes whether the session's tool calls are gated (`beforeTool`) for its lifetime. */
+    /** Fixes for the session's lifetime whether it has `beforeTool`, with which `alsoTools`, and whether it has `afterStep`. */
     hooks?: RunHooks;
   }): Promise<SessionSummary>;
   /**
-   * Registers `hooks` for an existing session on this connection, replacing this connection's earlier registration.
-   * `beforeTool` must be given exactly when the session was created with it (else `invalid_input`); its `alsoTools`
-   * is not read. Hooks end with `deleteSession` or `close`.
+   * Registers `hooks` for an existing session, in place of all this connection registered for it before. Rejects
+   * `invalid_input` unless `beforeTool` and `afterStep` are each given exactly when the session was created with them.
    */
-  attachHooks(id: SessionId, hooks: RunHooks): Promise<void>;
+  attachHooks(id: SessionId, hooks: AttachedRunHooks): Promise<void>;
   getSession(id: SessionId): Promise<SessionSummary>;
   /** Newest first by `updatedAt`, each entry as `getSession` answers it; a session that never ran is listed too. */
   list(opts?: {
@@ -739,74 +760,81 @@ export interface Engine {
     cursor?: Cursor;
     limit?: number;
   }): Promise<Page<SessionSummary>>;
-  /** `sessions` restricts the search to these sessions before `limit` applies: none match for an empty list, absent means all. */
-  search(query: string, opts?: { workspace?: string; sessions?: SessionId[]; limit?: number }): Promise<SearchMatch[]>;
+  search(
+    query: string,
+    opts?: {
+      workspace?: string;
+      /** Searches these sessions only, before `limit` applies: none for an empty list. */
+      sessions?: SessionId[];
+      limit?: number;
+    },
+  ): Promise<SearchMatch[]>;
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
   /** Announced by a `session.updated`; `updatedAt` stays. Capability `visibility`. */
   setVisibility(id: SessionId, visibility: SessionVisibility): Promise<void>;
-  /** The name becomes the session's `title`, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */
+  /** Changes the title, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */
   rename(id: SessionId, title: string): Promise<void>;
-  /**
-   * Answers the turn the message is part of. While a turn runs:
-   * - default delivery `send` rejects `conflict`
-   * - `steer` answers the running turn, and its text is in a `user` item of that turn; accepted as soon as the `send` that
-   *   started the turn has resolved. Every steer still unread when the agent takes the next one reaches it in the same
-   *   `user` item, oldest first, a blank line between them. Steers the turn ended without reading start the next turn
-   * - `queue` answers a turn of its own that runs after the active one, also when that one fails
-   * On an idle session `steer` and `queue` start a turn of their own, as `send` does.
-   */
+  /** Answers the turn the message is part of: on an idle session a new one, whatever the `delivery`. */
   send(
     id: SessionId,
     input: {
       message: UserContent[];
+      /**
+       * What happens while a turn runs.
+       * - `send` (default): rejects `conflict`
+       * - `steer`: joins the running turn, as text of a `user` item; accepted as soon as the `send` that started the turn
+       *   has resolved. The agent takes all unread steers at once, in one item, oldest first, a blank line between them.
+       *   Steers the turn ended without reading start the next turn
+       * - `queue`: gets a turn of its own after the active one, also when that one fails
+       */
       delivery?: "send" | "steer" | "queue";
       outputSchema?: JsonSchema;
     },
   ): Promise<TurnId>;
   /**
-   * Reuses the agent's entire context to create output on cached input, without adding to its conversation. Capability `btw`.
-   * - The model answers from the context as the session's last request had it; no tool runs. A running turn goes on
-   *   undisturbed, and what it has not sent yet is not known to the answer
-   * - Leaves no item, event, turn or usage in the session: the agent never knows it was asked, the caller counts `usage`
-   * - Rejects `not_found`, `invalid_input` for an empty message or a schema that is none; an asked question that got
-   *   no usable answer resolves `failed`
+   * Asks a side question on the agent's whole context, on cached input. It leaves no item, event or turn in the session,
+   * so the agent never knows. Capability `btw`.
+   * - The model answers from the context of the session's last request; no tool runs. A running turn goes on undisturbed,
+   *   and what it has not sent yet is not known to the answer
+   * - Rejects `not_found`, and `invalid_input` for an empty message or an invalid schema. A question that got no usable
+   *   answer resolves `failed`
    */
   btw(id: SessionId, input: { message: UserContent[]; outputSchema?: JsonSchema }): Promise<BtwResult>;
   /**
-   * The session's work as a value of `schema`, asked of the agent that did it. Capability `handoff`; how the agent is
-   * asked is the harness's own matter.
-   * - `message` replaces the default request to hand off the work so far
-   * - Adds nothing to the conversation; the caller counts `usage`
-   * - Rejects `not_found` and `invalid_input` as `btw`; a handoff the agent did not give resolves `failed`
+   * The session's work as a value of `schema`, asked of the agent that did it; adds nothing to the conversation.
+   * `message` replaces the default request to hand off the work so far. Rejects as `btw`; a handoff the agent did not give
+   * resolves `failed`. Capability `handoff`.
    */
   handoff(id: SessionId, input: { schema: JsonSchema; message?: UserContent[] }): Promise<HandoffResult>;
   interrupt(id: SessionId): Promise<void>;
+  /**
+   * Resolves once the turn ended. From then on, and from its `turn.ended` on, `transcript` holds every item of the turn
+   * with its outputs, the usage figures include the turn, and the session takes the next `send`. Only what is added after
+   * a turn (a wake, an injection into an idle session) arrives later.
+   */
   awaitTurn(turn: TurnId): Promise<TurnResult>;
   /**
    * The sums of what `awaitTurn` answers for the ended turns of the current conversation (after a rewind: the turns left).
-   * - Counts only `completed` turns with a `usage`; the running turn is left out until it ended
+   * - Counts only `completed` turns with a `usage`
    * - `costUsd` is null when no counted turn reported a cost; without a counted turn every token count is 0
    * - Needs no capability; an unknown session rejects `not_found`
    */
   sessionUsage(id: SessionId): Promise<TurnUsage>;
   /**
-   * Oldest first, one entry per request the provider answered or failed, those of failed and interrupted turns and of
-   * retried attempts the harness stored included; of the current conversation only, like `transcript`. The requests of
-   * a completed turn plus the usage its tool results report sum to its `TurnResult.usage`. A `model.request` event
-   * comes once, when the request ended, before the result items of its calls and before `turn.ended`.
-   * Capability `modelRequests`.
+   * The requests of the current conversation the provider answered or failed, oldest first, those of failed and
+   * interrupted turns and of retried attempts the harness stored included. The requests of a completed turn plus the usage
+   * its tool results report sum to its `TurnResult.usage`. Capability `modelRequests`.
    */
   modelRequests(id: SessionId, opts?: PageOptions): Promise<Page<ModelRequest>>;
   /** null: no process of the session runs. Capability `resourceUsage`. */
   resourceUsage(id: SessionId): Promise<ResourceUsage | null>;
   /**
-   * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated`, `session.deleted`,
-   * `dialog.requested` and `dialog.ended` of every session, and no other kind.
+   * `{ session }` carries every event of that session, `{ all: true }` only `session.updated`, `session.deleted`,
+   * `dialog.requested` and `dialog.ended`, of every session.
+   * - With `from` it starts with the events after that cursor. A cursor of the other kind of scope rejects `invalid_input`
+   * - Without `from` a `{ session }` subscription gets the dialogs still open as `dialog.requested`, after the live values
    * - Every `dialog.requested` is followed by exactly one `dialog.ended`, unless the engine's service ended in between
-   * - A `{ session }` subscription without a cursor gets the session's still open dialogs as `dialog.requested`, after
-   *   its live values; an ended one never again. One with a cursor gets only the events after it, besides the live values
-   * - A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`
    */
   events(scope: { session: SessionId } | { all: true }, from?: Cursor): AsyncIterable<EngineEvent>;
   transcript(id: SessionId, opts?: PageOptions): Promise<Page<TranscriptItem>>;
@@ -815,12 +843,11 @@ export interface Engine {
   checkpoints(id: SessionId): Promise<Checkpoint[]>;
   /**
    * Afterwards the transcript, `checkpoints` and `contextUsage` are those the session had at the checkpoint's turn.
-   * `restoreFiles` (default `true`): `false` rewinds the conversation only and leaves the workspace files as they are.
-   * Capability `checkpoints`; restoring files also needs `fileRestore`: without it `restoreFiles` true or omitted rejects
-   * `unsupported` / `fileRestore` and changes nothing.
+   * `restoreFiles` (default `true`) restores the workspace files too, which needs the capability `fileRestore`: without it
+   * only `false` is accepted. Capability `checkpoints`.
    */
   rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void>;
-  /** The fork is `listed` unless `visibility` says otherwise, also that of a hidden session; `hidden` needs the capability `visibility`. */
+  /** The fork is `listed`, also that of a hidden session, unless `visibility` is `hidden` (capability `visibility`). */
   fork(id: SessionId, checkpoint?: CheckpointId, opts?: { visibility?: SessionVisibility }): Promise<SessionSummary>;
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary>;
   commands(id: SessionId): Promise<HarnessCommand[]>;
@@ -834,76 +861,56 @@ export interface Engine {
   /** Unread steer and follow-up messages, oldest first. Capability `steer` or `queue`. */
   pendingMessages(id: SessionId): Promise<PendingMessage[]>;
   /**
-   * Removes one unread message and answers its content, so it can be changed and sent again; a follow-up's turn awaits
+   * Removes a pending message and answers its content, so it can be changed and sent again; a follow-up's turn awaits
    * `interrupted`. Rejects `not_found` for a message that is not pending (any more), `conflict` for one the agent is
    * already taking. Capability `steer` or `queue`.
    */
   takeBackPending(id: SessionId, message: string): Promise<UserContent[]>;
   /**
-   * Makes a follow-up a steer of the running turn: it keeps its id, and its turn awaits what the running turn gives.
+   * Makes a follow-up a steer of the running turn. It keeps its id, and its turn awaits what the running turn gives.
    * Rejects as `takeBackPending`; a steer stays as it is. Needs the capabilities `steer` and `queue`.
    */
   steerPending(id: SessionId, message: string): Promise<void>;
   /**
    * Rewinds to the checkpoint before `turn` (for the first turn: the session's start) and answers the turns it drops:
-   * `turn` and every later one, oldest first; afterwards the transcript ends before `turn`. `dryRun: true` answers the
-   * same list and changes nothing.
-   * `restoreFiles` as in `rewind` (default true), `fileRestore` included; a dry run answers whatever `restoreFiles` says.
-   * Capability `checkpoints`.
+   * `turn` and every later one, oldest first. `restoreFiles` as in `rewind`. `dryRun` answers the same list and changes
+   * nothing, whatever `restoreFiles` says. Capability `checkpoints`.
    */
   removeTurn(id: SessionId, turn: TurnId, opts?: { dryRun?: boolean; restoreFiles?: boolean }): Promise<TurnId[]>;
   /** Capability `contextUsage`. Works before any turn too (`usedTokens` 0, `conversation` 0). */
   contextBreakdown(id: SessionId): Promise<ContextBreakdown>;
   /**
    * Replaces the session's agent definition; harness, model, thinking, workspace, title and history stay.
-   * - Validated as `createSession` validates it for the session's harness, before anything changes; on any rejection
-   *   the previous definition stays. `not_found` for an unknown session
+   * - Validated as by `createSession`, its context files read now; on any rejection the previous definition stays
    * - Every harness process started after it resolves uses the new definition; a running one keeps its setup until it
-   *   ends, never interrupted. `contextBreakdown` and `fork` read the new one at once; context files are read now
-   * - An equal definition changes nothing observable. No capability; no read-back: the consumer owns the definition
+   *   ends and is never interrupted. `contextBreakdown` and `fork` use the new one at once
+   * - An equal definition changes nothing observable. The engine does not give a definition back: the consumer keeps it
+   * - Rejects `not_found` for an unknown session. Needs no capability
    */
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void>;
   /**
-   * Gives an idle session another workspace; id, history, agent definition, model and marks stay. The next turn runs there.
-   * - Rejects before anything changes: `not_found`; `invalid_input` unless `workspace` is the absolute path of a
-   *   directory; `conflict` / `running` while a turn runs
-   * - The old workspace need not exist any more. Files are not copied. No capability
-   * - `readOnly: true`: until the next move, no process started for the session, its tools and their children included,
-   *   can change anything in `workspace`; every other path stays as it is, tools and system prompt too. A fork is
+   * Gives an idle session another workspace, where its next turn runs; id, history, agent definition, model and marks
+   * stay. The old workspace need not exist any more, and no files are copied.
+   * - `readOnly: true`: until the next move no process started for the session, its tools and their children included, can
+   *   change anything in `workspace`; every other path, the tools and the system prompt stay as they are. A fork is
    *   read-only as well. Where that cannot be enforced, the process does not start and the turn fails
-   * - Absent or false makes the session writable again. A move to the workspace it already has changes only this
-   * - `outdated` when the running engine service does not know `readOnly`
+   * - Without `readOnly` the session is writable again. A move to the workspace it already has changes only this
+   * - Rejects before anything changes: `not_found`; `invalid_input` unless `workspace` is the absolute path of a
+   *   directory; `conflict` / `running` while a turn runs; `outdated` when the running engine service does not know
+   *   `readOnly`. Needs no capability
    */
   moveSession(id: SessionId, workspace: string, opts?: { readOnly?: boolean }): Promise<SessionSummary>;
   /**
-   * Gives the session's agent `input.text` and the user one `context_injected` item, `key` included. Capability
-   * `injectContext`.
-   * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text`, an empty `summary` or one with a
-   *   line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it;
-   *   `conflict` for a session whose only active turns are queued, none in progress yet (retry once one runs)
-   * - Running turn: added between the agent's steps (`into: "running"`). When the turn ends before the agent read it:
-   *   a user interrupt keeps it in the conversation without a turn, whatever `react` says (honoured with `idleContext`;
-   *   without it the agent may never get it, its item stays); any other end handles it as on an idle session
-   * - Idle session (`idle` or `failed`): `react: true` starts a turn whose first item is the injection
-   *   (`into: "started"`); `react: false` adds it to the conversation for the next turn, before that turn's message
-   *   (`into: "idle"`, the item's `turn` names no started turn)
-   * - Never a user message: no `user` item, no `PendingMessage`, no `pending.updated` change. Its item arrives as
-   *   `item.added` in the session scope of `events` and stays in `transcript`. The agent gets `text` verbatim,
-   *   possibly wrapped
-   *
-   * With `input.key`, on every harness with the capability:
-   * - Resolves only once the session's own stored conversation holds the injection: it is still there after a crash of
-   *   the harness, the engine and the caller. So into a running turn it resolves after the agent's harness took it,
-   *   which can take as long as a tool call runs
-   * - An injection whose `key` the conversation already holds is not added again: `into: "held"`. "Holds" means anywhere
-   *   in the stored conversation, also in a part that was rewound, folded or compacted
+   * Gives the session's agent `input.text` and the user one `context_injected` item, never a `user` item or a
+   * `PendingMessage`. `InjectResult` says what happens in a running turn and on an idle session. Capability `injectContext`.
+   * - Rejects before adding anything: `not_found`; `invalid_input` for an empty `text` or `key`, an empty `summary` or one
+   *   with a line break; `unsupported` / `idleContext` for `react: false` on an idle session of a harness without it;
+   *   `conflict` while the session's only active turns are queued and none runs yet (retry once one does); `outdated` when
+   *   the running engine service does not know `key`
+   * - With a `key` it resolves only once the session's stored conversation holds the injection, which is then still there
+   *   after a crash of the harness, the engine and the caller. In a running turn that can take as long as a tool call runs
+   * - Any other rejection of a call with a `key` says nothing about whether it was added: repeat the call
    * - A call with the `key` of an injection still under way joins it: one injection, both calls resolve once it is held
-   * - A rejection says nothing about whether it was added. Repeating the call with the same `key` is always safe, also
-   *   from another process and after a crash of the engine at any point
-   * - What a turn's end or a user's interrupt does with an injection the agent has not read stays as above; the call
-   *   resolves once the injection ended up in the conversation
-   * - Rejects `invalid_input` for an empty `key`, and `outdated` when the running engine service does not know `key`,
-   *   which it never ignores
    */
   injectContext(id: SessionId, input: InjectedContext): Promise<InjectResult>;
   close(): Promise<void>;
