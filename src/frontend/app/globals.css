@@ -676,6 +676,13 @@ code {
   background-size: 200% 100%;
 }
 
+/* Endless motion stands still on request, which agents' browsers always make: a single pulsing dot keeps Chrome drawing. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin, .animate-pulse, .animate-shimmer {
+    animation: none;
+  }
+}
+
 /* Thin indeterminate progress bar: a third of the track sliding across it. Still, at the track's start, without motion. */
 @keyframes indeterminate-slide {
   from { transform: translateX(-100%); }

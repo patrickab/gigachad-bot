@@ -110,6 +110,8 @@ const DEFAULT_VIEWPORT: Viewport = { width: 1440, height: 900 };
 const DEFAULT_IDLE_RELEASE_MS = 10 * 60_000;
 const DEFAULT_SCARCE_RELEASE_MS = 5 * 60_000;
 const BROWSER_SETTINGS = { AGENT_BROWSER_STREAM_QUALITY: "85", NO_COLOR: "1" };
+/** Agents need no animations: one running tool's row keeps Chrome drawing at 13-22% of a core, without a GPU at 39-56%; a still page costs about 1%. */
+const CHROME_ARGS = ["--force-prefers-reduced-motion"];
 /** Headless Chrome draws on the CPU unless told otherwise: an animated page then costs several cores and streams at a third of the frames. */
 const GPU_CHROME_ARGS = ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"];
 const GPU_DEVICE_DIRECTORY = "/dev/dri";
@@ -124,8 +126,8 @@ export const browserSessions: AgentBrowser = createBrowserSessions({
   isScarce: isMachineScarce,
 });
 
-/** agent-browser's settings that let Chrome draw on the GPU; none where this user can open no render device. */
-export function gpuSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<string, string> {
+/** agent-browser's Chrome arguments: reduced motion always, GPU drawing where this user can open a render device. */
+export function chromeSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<string, string> {
   const canOpen = (device: string) => {
     try {
       accessSync(join(deviceDirectory, device), constants.R_OK | constants.W_OK);
@@ -136,13 +138,13 @@ export function gpuSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<stri
   };
   const devices = existsSync(deviceDirectory) ? readdirSync(deviceDirectory) : [];
   const hasGpu = devices.some((device) => device.startsWith("renderD") && canOpen(device));
-  return hasGpu ? { AGENT_BROWSER_ARGS: GPU_CHROME_ARGS.join(",") } : {};
+  return { AGENT_BROWSER_ARGS: [...CHROME_ARGS, ...(hasGpu ? GPU_CHROME_ARGS : [])].join(",") };
 }
 
 /** Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's settings. */
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner {
   return async (args, signal) => {
-    const child = Bun.spawn(inBrowserScope([binary, ...args]), { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...gpuSettings() }, stdout: "pipe", stderr: "pipe", signal });
+    const child = Bun.spawn(inBrowserScope([binary, ...args]), { env: { ...childEnv([]), ...BROWSER_SETTINGS, ...chromeSettings() }, stdout: "pipe", stderr: "pipe", signal });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { stdout, stderr, exitCode };
   };

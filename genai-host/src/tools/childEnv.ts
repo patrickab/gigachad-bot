@@ -6,7 +6,10 @@
  * - Provides: `childEnv`, `canUseUserScope`, `inUserScope`, `inBrowserScope`
  */
 
-/** Exact variable names a child may inherit. Provider keys and backend secrets are not among them. */
+/**
+ * Exact variable names a child may inherit. Provider keys and backend secrets are not among them, nor is
+ * `DBUS_SESSION_BUS_ADDRESS`: with it Chrome moves itself out of its limited scope (`inBrowserScope`).
+ */
 const CHILD_ENV_NAMES = new Set([
   "HOME",
   "USER",
