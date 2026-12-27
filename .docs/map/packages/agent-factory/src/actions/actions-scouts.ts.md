@@ -50,17 +50,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:65-123` |
+| [`SCOUTS`](#interface-SCOUTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-scouts.ts:65-123` |
 
 <a id="interface-SCOUTS"></a>
 
-**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:65-123` · constant · ×1 files · ×1 uses
+**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:65-123` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCOUTS

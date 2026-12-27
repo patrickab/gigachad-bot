@@ -125,7 +125,7 @@ Facts:
 **`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:188-257` · function · ×19 files · ×30 uses
 
 ```ts
-export async function lookWave(id: string, known?: readonly WaveFile[]): Promise<WaveLook>
+export async function lookWave(id: string, known?: readonly FoldedWave[]): Promise<WaveLook>
 ```
 
 The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and
@@ -243,7 +243,7 @@ A started task's agent (coder or documenter), named by its key: its own usage an
 **`listedTasks`** · `packages/agent-factory/src/wave/wave-views.ts:56-65` · function · ×1 files · ×2 uses
 
 ```ts
-export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly WaveFile[] = []): Promise<ListedTask[]>
+export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly FoldedWave[] = []): Promise<ListedTask[]>
 ```
 
 The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the caller read already, not again.

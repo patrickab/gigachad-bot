@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { readAgentRecords, recordSessionThread, sessionFile, sessionThreads } from "./agent-runs.ts";
+import { lastSessionEntry, readAgentRecords, recordSessionThread, sessionFile, sessionThreads } from "./agent-runs.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, runnerEnded, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo, startTask } from "../actions/actions-test-kit.ts";
@@ -20,6 +21,31 @@ test("threads recorded at the same time are all listed", async () => {
   await Promise.all(sessions.map((session) => recordSessionThread(session, `thread-of-${session.id}` as SessionId)));
 
   for (const session of sessions) expect(await sessionThreads(session)).toEqual([`thread-of-${session.id}` as SessionId]);
+});
+
+const stateLine = (data: string): string => `${JSON.stringify({ type: "custom", customType: "factory-state", data })}\n`;
+const mentionLine = `${JSON.stringify({ type: "message", text: 'a tool printed "factory-state"' })}\n`;
+// Longer than the first reads, and of two-byte characters at odd and even offsets, so read borders cut through them.
+const longLines = `${"ä".repeat(10_000)}\nx${"ö".repeat(2_000_000)}\n`;
+
+test.each([
+  ["far before the end, behind long lines", stateLine("first") + stateLine("last") + longLines, "last"],
+  ["itself long and of multi-byte text", longLines + stateLine("ü".repeat(100_000)) + longLines, "ü".repeat(100_000)],
+  ["followed by a line that only mentions its type", stateLine("last") + mentionLine, "last"],
+  ["followed by a torn line", stateLine("last") + stateLine("torn").slice(0, -5), "last"],
+  ["absent", mentionLine + longLines, undefined],
+  ["in an empty file", "", undefined],
+])("the last entry of a type is found when %s", async (_, text, data) => {
+  mkdirSync(caseDir, { recursive: true });
+  const path = join(caseDir, "session.jsonl");
+  writeFileSync(path, text);
+
+  expect((await lastSessionEntry(path, "factory-state"))?.data).toBe(data);
+});
+
+test("a session without a file has no last entry", async () => {
+  expect(await lastSessionEntry(join(caseDir, "absent.jsonl"), "factory-state")).toBeUndefined();
+  expect(await lastSessionEntry(null, "factory-state")).toBeUndefined();
 });
 
 test(

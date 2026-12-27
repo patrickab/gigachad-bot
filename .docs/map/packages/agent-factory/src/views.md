@@ -89,7 +89,6 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`standingText`](views/plan-answer.ts.md#interface-standingText) | function | ×2 | ×2 | A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`. | `packages/agent-factory/src/views/plan-answer.ts:23-25` |
 | [`taskCard`](views/cards.ts.md#interface-taskCard) | function | ×2 | ×8 |  | `packages/agent-factory/src/views/cards.ts:85-111` |
 | [`waveCard`](views/cards.ts.md#interface-waveCard) | function | ×2 | ×11 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:260-301` |
-| [`waveDetail`](views/wave-answers.ts.md#interface-waveDetail) | function | ×2 | ×2 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
 | [`waveState`](views/cards.ts.md#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:116-119` |
 | [`workspaceCard`](views/cards.ts.md#interface-workspaceCard) | function | ×2 | ×9 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do… | `packages/agent-factory/src/views/cards.ts:353-374` |
 | [`AnswerShapes`](views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:680` |
@@ -106,7 +105,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`answerSamples`](views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:662-675` |
 | [`architectDetail`](views/task-detail.ts.md#interface-architectDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:55-70` |
 | [`blockedTasksCard`](views/cards.ts.md#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:184-196` |
-| [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:131-178` |
+| [`brainstormAnswer`](views/brainstorm-answer.ts.md#interface-brainstormAnswer) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:129-176` |
 | [`cardsToRule`](views/session-widget.ts.md#interface-cardsToRule) | function | ×1 | ×2 | The count of a session branch's cards waiting for a ruling: per subject the latest `factory-notice`, when its card's… | `packages/agent-factory/src/views/session-widget.ts:41-61` |
 | [`changeRow`](views/cards.ts.md#interface-changeRow) | function | ×1 | ×1 | The row naming a changed part: added, removed or changed, by path and section. | `packages/agent-factory/src/views/cards.ts:589-592` |
 | [`clicked`](views/session-widget.ts.md#interface-clicked) | function | ×1 | ×2 | The state after `click`; `detail` leaves it as it is. | `packages/agent-factory/src/views/session-widget.ts:156-172` |
@@ -135,6 +134,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`taskDetail`](views/task-detail.ts.md#interface-taskDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:24-30` |
 | [`taskNoticeCard`](views/cards.ts.md#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:176-181` |
 | [`taskState`](views/cards.ts.md#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:75-77` |
+| [`waveDetail`](views/wave-answers.ts.md#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
 | [`waveFindings`](views/wave-answers.ts.md#interface-waveFindings) | function | ×1 | ×1 | The findings reported for a wave, out of the log of its repository. `repo` is the wave's primary checkout: its folder… | `packages/agent-factory/src/views/wave-answers.ts:26-31` |
 | [`waveNoticeCard`](views/cards.ts.md#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:231-257` |
 | [`waveTableCard`](views/cards.ts.md#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:561-586` |
@@ -297,14 +297,6 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
 
 A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings.
 
-**`waveDetail`** · `packages/agent-factory/src/views/wave-answers.ts:34-44` · function · ×2 files · ×2 uses
-
-```ts
-export async function waveDetail(id: string)
-```
-
-`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know.
-
 **`waveState`** · `packages/agent-factory/src/views/cards.ts:116-119` · function · ×2 files · ×2 uses
 
 ```ts
@@ -420,7 +412,7 @@ export function blockedTasksCard(tasks: readonly TaskView[], title: string): Fac
 
 Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log.
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:131-178` · function · ×1 files · ×2 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:129-176` · function · ×1 files · ×2 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>
@@ -658,6 +650,14 @@ A task's notice: its card, a blocked one's failure cut to its first error lines 
 ```ts
 export function taskState(task: Pick<TaskView, "interrupted" | "state">): string
 ```
+
+**`waveDetail`** · `packages/agent-factory/src/views/wave-answers.ts:34-44` · function · ×1 files · ×1 uses
+
+```ts
+export async function waveDetail(id: string)
+```
+
+`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know.
 
 **`waveFindings`** · `packages/agent-factory/src/views/wave-answers.ts:26-31` · function · ×1 files · ×1 uses
 

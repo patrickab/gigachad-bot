@@ -94,7 +94,7 @@ export type WaveUpstream
 **`waveUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:184-191` · function · ×9 files · ×12 uses
 
 ```ts
-export async function waveUpstreams(fold: WaveFold, waves?: readonly WaveFile[]): Promise<WaveUpstream[]>
+export async function waveUpstreams(fold: WaveFold, waves?: readonly FoldedWave[]): Promise<WaveUpstream[]>
 ```
 
 The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read.
@@ -104,7 +104,7 @@ The upstreams of the wave, in stored order. `waves`: the waves a view read alrea
 **`wavesLinkedTo`** · `packages/agent-factory/src/wave/wave-links.ts:212-221` · function · ×5 files · ×5 uses
 
 ```ts
-export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveFile[]): Promise<WaveFold[]>
+export async function wavesLinkedTo(fold: WaveFold, waves: readonly FoldedWave[]): Promise<WaveFold[]>
 ```
 
 The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read.
@@ -124,7 +124,7 @@ The upstreams of every goal the plan has in the repository of its store, each go
 **`namedUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:194-196` · function · ×2 files · ×4 uses
 
 ```ts
-export async function namedUpstreams(fold: WaveFold, waves?: readonly WaveFile[]): Promise<Pick<WaveUpstream, "link" | "wave">[]>
+export async function namedUpstreams(fold: WaveFold, waves?: readonly FoldedWave[]): Promise<Pick<WaveUpstream, "link" | "wave">[]>
 ```
 
 `waveUpstreams` without their states, which run git to judge.
@@ -134,7 +134,7 @@ export async function namedUpstreams(fold: WaveFold, waves?: readonly WaveFile[]
 **`removalBlockers`** · `packages/agent-factory/src/wave/wave-links.ts:255-263` · function · ×2 files · ×2 uses
 
 ```ts
-export async function removalBlockers(fold: WaveFold, waves: readonly WaveFile[]): Promise<string[]>
+export async function removalBlockers(fold: WaveFold, waves: readonly FoldedWave[]): Promise<string[]>
 ```
 
 What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the caller read.

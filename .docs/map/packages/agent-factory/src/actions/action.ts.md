@@ -50,6 +50,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](actions-contexts.ts.md)
 - [`packages/agent-factory/src/actions/actions-contracts.ts`](actions-contracts.ts.md)
@@ -87,13 +88,12 @@ Facts:
 | [`primaryOf`](#interface-primaryOf) | function | ×14 | ×31 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:185-192` |
 | [`REPO`](#interface-REPO) | constant | ×11 | ×24 |  | `packages/agent-factory/src/actions/action.ts:148` |
 | [`ActionContext`](#interface-ActionContext) | interface | ×3 | ×5 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:34-40` |
-| [`ActionSpec`](#interface-ActionSpec) | interface | ×3 | ×2 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
-| [`AnyAction`](#interface-AnyAction) | type | ×2 | ×4 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:66` |
+| [`AnyAction`](#interface-AnyAction) | type | ×3 | ×7 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:66` |
 | [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:170` |
 | [`WAVE_ID`](#interface-WAVE_ID) | constant | ×2 | ×9 |  | `packages/agent-factory/src/actions/action.ts:150` |
-| [`agentActions`](#interface-agentActions) | function | ×2 | ×3 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:237-244` |
 | [`repoPath`](#interface-repoPath) | function | ×2 | ×2 | `repo` resolved against `cwd`; a relative one without `cwd` is `invalid`. | `packages/agent-factory/src/actions/action.ts:178-182` |
 | [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:195-198` |
+| [`ActionSpec`](#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
 | [`ID`](#interface-ID) | constant | ×1 | ×7 |  | `packages/agent-factory/src/actions/action.ts:149` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×1 | ×5 | A JSON schema as an action's spec holds it: read by the help text and the `factory` tool's merged parameters. | `packages/agent-factory/src/actions/action.ts:43` |
 | [`Namespace`](#interface-Namespace) | interface | ×1 | ×1 | A namespace module's one value: its actions, its notices and its sentences of the `factory` tool's description. | `packages/agent-factory/src/actions/action.ts:99-105` |
@@ -102,6 +102,7 @@ Facts:
 | [`TASK_REVIEW`](#interface-TASK_REVIEW) | constant | ×1 | ×1 | What a wave task's `review` says, wherever one is written or changed. | `packages/agent-factory/src/actions/action.ts:152` |
 | [`WAIT_TIMEOUT_MS`](#interface-WAIT_TIMEOUT_MS) | constant | ×1 | ×5 |  | `packages/agent-factory/src/actions/action.ts:175` |
 | [`WAVE_TASK_ITEM`](#interface-WAVE_TASK_ITEM) | constant | ×1 | ×2 | One task of `waves.start` / `waves.add`. | `packages/agent-factory/src/actions/action.ts:169` |
+| [`agentActions`](#interface-agentActions) | function | ×1 | ×2 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:237-244` |
 | [`Action`](#interface-Action) | interface | ×0 | ×0 | Methods, so an action of any params and result is an `AnyAction`. | `packages/agent-factory/src/actions/action.ts:57-63` |
 
 <a id="interface-action"></a>
@@ -154,19 +155,9 @@ export interface ActionContext
 environment of every runner the action starts. `origin`: the calling Pi session's id. `sender`: who a message to a
 task is from.
 
-<a id="interface-ActionSpec"></a>
-
-**`ActionSpec`** · `packages/agent-factory/src/actions/action.ts:46-54` · interface · ×3 files · ×2 uses
-
-```ts
-export interface ActionSpec
-```
-
-What an action's JSON holds.
-
 <a id="interface-AnyAction"></a>
 
-**`AnyAction`** · `packages/agent-factory/src/actions/action.ts:66` · type · ×2 files · ×4 uses
+**`AnyAction`** · `packages/agent-factory/src/actions/action.ts:66` · type · ×3 files · ×7 uses
 
 ```ts
 export type AnyAction
@@ -190,17 +181,6 @@ export const TAG
 export const WAVE_ID
 ```
 
-<a id="interface-agentActions"></a>
-
-**`agentActions`** · `packages/agent-factory/src/actions/action.ts:237-244` · function · ×2 files · ×3 uses
-
-```ts
-export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name?: string): string
-```
-
-The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param
-in full (type, bounds, description, nested fields), then its `help` text.
-
 <a id="interface-repoPath"></a>
 
 **`repoPath`** · `packages/agent-factory/src/actions/action.ts:178-182` · function · ×2 files · ×2 uses
@@ -220,6 +200,16 @@ export function tagParam(name: ActionName, tag: string | undefined): string | un
 ```
 
 A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`).
+
+<a id="interface-ActionSpec"></a>
+
+**`ActionSpec`** · `packages/agent-factory/src/actions/action.ts:46-54` · interface · ×1 files · ×0 uses
+
+```ts
+export interface ActionSpec
+```
+
+What an action's JSON holds.
 
 <a id="interface-ID"></a>
 
@@ -294,6 +284,17 @@ export const WAVE_TASK_ITEM
 ```
 
 One task of `waves.start` / `waves.add`.
+
+<a id="interface-agentActions"></a>
+
+**`agentActions`** · `packages/agent-factory/src/actions/action.ts:237-244` · function · ×1 files · ×2 uses
+
+```ts
+export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name?: string): string
+```
+
+The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param
+in full (type, bounds, description, nested fields), then its `help` text.
 
 <a id="interface-Action"></a>
 

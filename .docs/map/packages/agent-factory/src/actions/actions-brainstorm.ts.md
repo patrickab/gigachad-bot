@@ -19,6 +19,7 @@ Invariants:
 - Reading and calling have no view, because they act under the user's name and must never be offered to an agent
 
 Facts:
+- `brainstorm.call` imports the approval, link-change and session modules inside its run: `brainstorm.get` starts a process each time and needs none of them
 - `brainstorm.get` and `brainstorm.details` both build the whole answer, graph included, and only then cut it
 - No notice is made for an architect turn that still runs or has no originating session
 - Reading answers not_found when the repository has no brainstorm store
@@ -44,17 +45,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:52-189` |
+| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:50-190` |
 
 <a id="interface-BRAINSTORM"></a>
 
-**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:52-189` · constant · ×1 files · ×1 uses
+**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:50-190` · constant · ×0 files · ×0 uses
 
 ```ts
 export const BRAINSTORM

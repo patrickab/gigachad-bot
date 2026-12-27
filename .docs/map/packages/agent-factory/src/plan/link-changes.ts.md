@@ -31,12 +31,12 @@ What follows a change of links between goals, or of the plan a goal belongs to (
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLinksChanged`](#interface-withLinksChanged) | function | ×3 | ×3 | Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, also when… | `packages/agent-factory/src/plan/link-changes.ts:45-58` |
+| [`withLinksChanged`](#interface-withLinksChanged) | function | ×2 | ×2 | Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, also when… | `packages/agent-factory/src/plan/link-changes.ts:45-58` |
 | [`linksChanged`](#interface-linksChanged) | function | ×0 | ×0 | Lets the factory act on changed links or plan names of these goals. Called after the write; safe to repeat. | `packages/agent-factory/src/plan/link-changes.ts:33-39` |
 
 <a id="interface-withLinksChanged"></a>
 
-**`withLinksChanged`** · `packages/agent-factory/src/plan/link-changes.ts:45-58` · function · ×3 files · ×3 uses
+**`withLinksChanged`** · `packages/agent-factory/src/plan/link-changes.ts:45-58` · function · ×2 files · ×2 uses
 
 ```ts
 export async function withLinksChanged<Answer>(brainstorm: Brainstorm, context: LinkContext, write: () => Promise<Answer>): Promise<{ answer: Answer; notes: string[] }>

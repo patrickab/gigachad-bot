@@ -13,17 +13,17 @@ The explainers namespace: `explainers.wake`, `explainers.cleanUp` and `explainer
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLAINERS`](#interface-EXPLAINERS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-explainers.ts:15-48` |
+| [`EXPLAINERS`](#interface-EXPLAINERS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-explainers.ts:15-48` |
 
 <a id="interface-EXPLAINERS"></a>
 
-**`EXPLAINERS`** · `packages/agent-factory/src/actions/actions-explainers.ts:15-48` · constant · ×1 files · ×1 uses
+**`EXPLAINERS`** · `packages/agent-factory/src/actions/actions-explainers.ts:15-48` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EXPLAINERS

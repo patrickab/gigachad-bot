@@ -6,7 +6,7 @@ Entry: The `factory` command line
 It puts every action of the factory core on the command line. The Pi plugin and the agents' tools run the factory actions they need through it too, as separate processes, and a process of an older release has the work of its starts done through it.
 
 Consumes:
-- The action table and dispatcher of the factory core
+- The dispatcher of `actions/action-loading.ts`, which loads the called action's namespace; the whole action table and the factory tool's module only where a form needs them
 - The caller's role, own wave and Pi session from environment variables; without a role the caller counts as supervisor
 - The caller's agent values (its assignment file): for `factory borrow`, and before an action the id of a calling scout
 - The machine's core budget for `factory slot` and `factory borrow`
@@ -27,6 +27,7 @@ Invariants:
 - Older releases call `--call`: its params and answer stay readable for them
 - A role that borrows folders needs an agent value naming whom it works for: without one `factory borrow` refuses it
 - A command an agent chose (`slot`, `borrow`) never leaves the read-only view
+- The `--call` form loads no other action's namespace, as programs read through a fresh process each time: a static import here of the whole table or of the factory tool's module would undo that
 
 Facts:
 - A scout thread's id is only among its agent values; the command copies it into its own environment before an action, where the refusal of a scout's scout looks
@@ -43,6 +44,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/actions/action-loading.ts`](actions/action-loading.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](actions/action.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agents/agent-roles.ts.md)

@@ -101,8 +101,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`startApprovedPlan`](#interface-startApprovedPlan) | function | ×7 | ×8 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:456-459` |
 | [`approvalPlanName`](#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:514-517` |
-| [`performUserCall`](#interface-performUserCall) | function | ×1 | ×1 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:554-584` |
 | [`requireSpecificationEditable`](#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when `changes` may not be written to the specification `id`: | `packages/agent-factory/src/plan/plan-approval.ts:208-228` |
+| [`performUserCall`](#interface-performUserCall) | function | ×0 | ×0 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:554-584` |
 
 <a id="interface-startApprovedPlan"></a>
 
@@ -126,9 +126,22 @@ export function approvalPlanName(record: string, item: Item | null): string | un
 
 The plan name a written plan or specification item belongs to; undefined for any other record or a purge.
 
+<a id="interface-requireSpecificationEditable"></a>
+
+**`requireSpecificationEditable`** · `packages/agent-factory/src/plan/plan-approval.ts:208-228` · function · ×1 files · ×1 uses
+
+```ts
+export async function requireSpecificationEditable(brainstorm: Brainstorm, id: string, changes: Record<string, unknown> | undefined): Promise<void>
+```
+
+Throws `refused` when `changes` may not be written to the specification `id`:
+- They set its links (`after`) although its plan landed; before that, links alone are taken whatever stage its wave is in
+- Its wave takes no new goal any more (reviewing, merging, merged), or they move it to another plan although it has a
+  wave: `applyGraph` alone holds the locks that move one with an unstarted wave. A cancelled wave refuses nothing
+
 <a id="interface-performUserCall"></a>
 
-**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:554-584` · function · ×1 files · ×1 uses
+**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:554-584` · function · ×0 files · ×0 uses
 
 ```ts
 export async function performUserCall(
@@ -147,16 +160,3 @@ export async function performUserCall(
 - An edit of a specification its wave does not allow (`requireSpecificationEditable`) and the purge of a plan that is
   still being built (`purgePlan`) are refused before the write
 - A plan that fails to start after the write keeps the item written; the error says so
-
-<a id="interface-requireSpecificationEditable"></a>
-
-**`requireSpecificationEditable`** · `packages/agent-factory/src/plan/plan-approval.ts:208-228` · function · ×1 files · ×1 uses
-
-```ts
-export async function requireSpecificationEditable(brainstorm: Brainstorm, id: string, changes: Record<string, unknown> | undefined): Promise<void>
-```
-
-Throws `refused` when `changes` may not be written to the specification `id`:
-- They set its links (`after`) although its plan landed; before that, links alone are taken whatever stage its wave is in
-- Its wave takes no new goal any more (reviewing, merging, merged), or they move it to another plan although it has a
-  wave: `applyGraph` alone holds the locks that move one with an unstarted wave. A cancelled wave refuses nothing

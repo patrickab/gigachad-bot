@@ -21,17 +21,17 @@ The graph namespace (contracts graph-action and graph-agents), the graph of wave
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GRAPH`](#interface-GRAPH) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-graph.ts:123-189` |
+| [`GRAPH`](#interface-GRAPH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-graph.ts:123-189` |
 
 <a id="interface-GRAPH"></a>
 
-**`GRAPH`** · `packages/agent-factory/src/actions/actions-graph.ts:123-189` · constant · ×1 files · ×1 uses
+**`GRAPH`** · `packages/agent-factory/src/actions/actions-graph.ts:123-189` · constant · ×0 files · ×0 uses
 
 ```ts
 export const GRAPH

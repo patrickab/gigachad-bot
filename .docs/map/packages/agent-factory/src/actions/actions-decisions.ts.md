@@ -33,17 +33,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DECISIONS`](#interface-DECISIONS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-decisions.ts:36-81` |
+| [`DECISIONS`](#interface-DECISIONS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-decisions.ts:36-81` |
 
 <a id="interface-DECISIONS"></a>
 
-**`DECISIONS`** · `packages/agent-factory/src/actions/actions-decisions.ts:36-81` · constant · ×1 files · ×1 uses
+**`DECISIONS`** · `packages/agent-factory/src/actions/actions-decisions.ts:36-81` · constant · ×0 files · ×0 uses
 
 ```ts
 export const DECISIONS

@@ -3,8 +3,9 @@
 // - `wave-graph` is pure: beyond its own directory it imports only `base/util.ts` and `answers.ts`
 // - Reads sources as text, so type-only imports count too (Bun's transpiler drops them)
 // - Counted: static `import … from`, side-effect `import "…"`, `export … from`, dynamic `import("…")` of a relative path
-// - A relative path is imported dynamically only in `src/pi/`, as a quoted literal the checks above can read: every
-//   session of the user pays for what the Pi extension loads at its start, so it loads the rest on first use
+// - A relative path is imported dynamically only in the places of `LATE_IMPORTERS`, as a quoted literal the checks
+//   above can read. They load the rest on first use: every session of the user pays for what the Pi extension loads
+//   at its start, and every CLI read starts a fresh process that pays for all it loads
 // - Not checked: tests, test kits, test-preload, scenarios; scripts/ lies outside src/
 // - Entry points (tier 9): every `src/*.ts` but the published `answers.ts` and `detail-text.ts`, and the runner entries, which no module may import
 // - Cycles are checked through `base/settings.ts` alone, over runtime imports (type-only ones do not count)
@@ -45,8 +46,11 @@ const DYNAMIC_IMPORT = /\bimport\(\s*([^)]*?)\s*\)/g;
 const RELATIVE_LITERAL = /^["'`]\.{1,2}\//;
 const PACKAGE_LITERAL = /^["'`][^.][^"'`]*["'`]$/;
 const QUOTED_RELATIVE_PATH = /^(["'])\.{1,2}\/[^"']*\1$/;
-/** The area that may import a relative path dynamically, to load it on first use. */
-const LATE_IMPORT_AREA = "pi";
+/**
+ * Where a relative path may be imported dynamically: a directory (trailing slash) or one module. The two modules of
+ * `wave/` are reached by every read of the tasks and load the large `task/thread-task.ts` late.
+ */
+const LATE_IMPORTERS = ["pi/", "actions/", "cli.ts", "wave/coder-delivery.ts", "wave/wave-task-steps.ts"];
 
 type Import = { importer: string; imported: string };
 
@@ -101,8 +105,11 @@ function violation({ importer, imported }: Import): string | null {
   return `${importer} (tier ${importerTier}) imports ${imported} (tier ${importedTier})`;
 }
 
+const isLateImporter = (file: string): boolean =>
+  LATE_IMPORTERS.some((place) => (place.endsWith("/") ? file.startsWith(place) : file === place));
+
 const isAllowedDynamicImport = (file: string, argument: string): boolean =>
-  PACKAGE_LITERAL.test(argument) || (areaOf(file) === LATE_IMPORT_AREA && QUOTED_RELATIVE_PATH.test(argument));
+  PACKAGE_LITERAL.test(argument) || (isLateImporter(file) && QUOTED_RELATIVE_PATH.test(argument));
 
 /** The dynamic imports of a module that the rule forbids. */
 const forbiddenDynamicImports = (file: string): string[] =>
@@ -177,10 +184,19 @@ test("no dynamic import of a relative path outside tests", () => {
   expect(dynamic).toEqual([]);
 });
 
-test("only src/pi/ imports a relative path dynamically, and only as a literal", () => {
+test("only the late importers import a relative path dynamically, and only as a literal", () => {
   const cases: [string, string, boolean][] = [
     ["pi/index.ts", '"./task-session.ts"', true],
+    ["actions/tasks.ts", '"../task/launch.ts"', true],
+    ["cli.ts", '"./core.ts"', true],
+    ["wave/coder-delivery.ts", '"../task/thread-task.ts"', true],
+    ["wave/wave-task-steps.ts", '"../task/thread-task.ts"', true],
     ["wave/wave-runner.ts", '"./wave-record.ts"', false],
+    ["core.ts", '"./actions/tasks.ts"', false],
+    ["actions/tasks.ts", "path", false],
+    ["cli.ts", '"./" + name', false],
+    ["wave/coder-delivery.ts", "`../task/${name}.ts`", false],
+    ["wave/wave-task-steps.ts", "path", false],
     ["pi/index.ts", "path", false],
     ["pi/index.ts", "`./${name}.ts`", false],
     ["pi/index.ts", '"./" + name', false],

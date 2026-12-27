@@ -144,7 +144,9 @@ a model or the network.
 
 ## Working on this repository
 - A new action is one `action()` call in its namespace module `src/actions/actions-<namespace>.ts`; a new namespace is one line
-  in `src/actions/namespaces.ts`; its actions, views and notices register from there. One registration serves the CLI and the
+  in `src/actions/action-loading.ts` with the first segments of its actions' names (a new first segment goes there too); its
+  actions, views and notices register from there. A read by `--call` loads its namespace alone in a new process: what only
+  another action of it needs and is large is imported in that action's run. One registration serves the CLI and the
   Pi tool. A new action or field updates its spec (summary and params); `README.md` and `VIEWS.md` change only when a
   concept changes
 - A namespace module only turns params into typed input and formats the answer. The step an action calls lives in its
@@ -209,8 +211,10 @@ a model or the network.
   - A lower tier gets what a higher one owns as a parameter from its caller or the composing entry: no registry filled
     by an import's side effect, no dynamic import to dodge a cycle. A type a lower tier needs lives in the lowest tier
     that uses it
-  - Only `src/pi/` imports a relative path dynamically, as a quoted literal so the order and cycle checks still read it:
-    every session of the user pays for what the Pi extension loads at its start, so it loads the rest on first use
+  - Only `src/pi/`, `src/actions/`, `src/cli.ts`, `src/wave/coder-delivery.ts` and `src/wave/wave-task-steps.ts` import
+    a relative path dynamically, as a quoted literal so the order and cycle checks still read it. They load the rest on
+    first use: every session of the user pays for what the Pi extension loads at its start, and every CLI read starts a
+    fresh process that pays for all it loads
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
 - The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `protocol/goal-links.md`
 - A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a

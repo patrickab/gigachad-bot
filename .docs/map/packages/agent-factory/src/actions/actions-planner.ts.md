@@ -20,17 +20,17 @@ The planner namespace (contract planner-run): `planner.start` runs the optional 
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLANNER`](#interface-PLANNER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-planner.ts:57-106` |
+| [`PLANNER`](#interface-PLANNER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-planner.ts:57-106` |
 
 <a id="interface-PLANNER"></a>
 
-**`PLANNER`** · `packages/agent-factory/src/actions/actions-planner.ts:57-106` · constant · ×1 files · ×1 uses
+**`PLANNER`** · `packages/agent-factory/src/actions/actions-planner.ts:57-106` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PLANNER
