@@ -89,11 +89,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:299-334` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:305-340` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:299-334` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:305-340` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

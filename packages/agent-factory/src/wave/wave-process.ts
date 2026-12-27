@@ -18,8 +18,8 @@ import { appendWaveEvents, wavePokePath, waveSlotDependencies } from "./wave-sto
 import { recordWaveKept } from "./wave-kept.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 
-/** How often the wait looks for the poke marker. */
-export const MARKER_POLL_MS = 200;
+/** How often the wait looks for the poke marker, which costs one stat. */
+export const MARKER_POLL_MS = 50;
 
 /** What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). */
 export type Next = "again" | "wait" | "rest";

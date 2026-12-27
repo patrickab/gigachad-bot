@@ -14,7 +14,9 @@ import subprocess
 import sys
 
 import pytest
+from xdist.scheduler import LoadFileScheduling
 
+import conftest
 from tests.shell import REPOSITORY, environment_with, fake_command
 from tests.support.processes import still_running
 
@@ -495,3 +497,12 @@ def test_a_step_beside_a_named_test_keeps_its_repeat_and_stores_nothing(reposito
 
         assert runs_of(home) == runs
         assert not has_trailer(output)
+
+
+def test_the_spread_of_the_python_tests_still_takes_effect() -> None:
+    """A renamed test file or an xdist without the overridden methods would silently slow the suite down."""
+    missing = [file for file in (*conftest.LONG_FILES, *conftest.SPREAD_FILES) if not (REPOSITORY / file).is_file()]
+    assert missing == []
+    overridden = [name for name, value in vars(conftest.SpreadingFileScheduling).items() if callable(value)]
+    assert sorted(overridden) == ["_assign_work_unit", "_split_scope"]
+    assert [name for name in overridden if not hasattr(LoadFileScheduling, name)] == []

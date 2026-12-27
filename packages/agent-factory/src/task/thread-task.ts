@@ -132,7 +132,7 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
 
 /** How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. */
-export const NEWS_POLL_MS = 250;
+export const NEWS_POLL_MS = 50;
 /** How often a runner reads the task's state without any news: the safety net for a missed signal. */
 const CHECK_INTERVAL_MS = 2000;
 /** How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of a failed fetch. */
@@ -228,6 +228,8 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
   let nextCheckAt = 0;
   let nextFetchAt = 0;
   let nextTakeOverAt = 0;
+  /** Whether the inbox is read without news: its last read left or sent lines, or was held back by `olderArgument`. */
+  let isInboxPending = true;
   const hasLeftRest = (): boolean => !mustLeave || states.count > startCount;
   /** Whether the pools could be asked; a failure is logged and tried again at the interval. */
   const fetchMessages = async (): Promise<boolean> => {
@@ -247,7 +249,8 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
     // Taken before the read: what changes during it is news for the next pass.
     const news = `${task.isRunActive()} ${taskNewsStamp(input.taskId, input.inboxPath)}`;
     const hasNews = news !== seenNews;
-    if (hasNews || Date.now() >= nextCheckAt) {
+    const isCheckDue = hasNews || Date.now() >= nextCheckAt;
+    if (isCheckDue) {
       seenNews = news;
       nextCheckAt = Date.now() + CHECK_INTERVAL_MS;
       states = await readFactoryStates(session.dir, session.id);
@@ -258,7 +261,9 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
     // Into an active run while the task runs; at rest a line opens the next run, once this runner's command left rest.
     const isInboxOpen = last !== undefined && (task.isRunActive() ? last.state === "running" : isResting(last.state) && hasLeftRest() && commandResult.ok);
     // Read after the state: a line sent before the task came to rest is seen before the runner ends.
-    const lines = olderArgument === null ? await completeLines(input.inboxPath, inboxOffset) : [];
+    const isInboxRead = olderArgument === null && (isCheckDue || isInboxPending);
+    const lines: Awaited<ReturnType<typeof completeLines>> = isInboxRead ? await completeLines(input.inboxPath, inboxOffset) : [];
+    isInboxPending = olderArgument !== null || lines.length > 0;
     let unsent = lines.length;
     for (const { line, start, end } of lines) {
       const text = inboxLineText(line);

@@ -50,7 +50,7 @@ export const GRANT_BIND_TIMEOUT_MS = 60_000;
 const RETIRE_TIMEOUT_MS = GRANT_BIND_TIMEOUT_MS + START_TIMEOUT_MS;
 /** Between two tries of one process to have the tool server run for its delivery record. */
 const DELIVERY_START_INTERVAL_MS = 5 * 60_000;
-const POLL_MS = 50;
+const POLL_MS = 20;
 const LOG_TAIL_LINES = 20;
 /** The process's entry below its factory root. */
 const RUNNER_ENTRY = "src/agents/tool-server-runner.ts";

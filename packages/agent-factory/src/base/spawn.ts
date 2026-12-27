@@ -235,6 +235,8 @@ export async function stopProcesses(find: () => Promise<number[]>, what: string)
   for (const signal of ["SIGTERM", "SIGKILL"] as const) {
     const signalled = new Set<number>();
     const deadline = Date.now() + 10_000;
+    // Most runners end at once: the first looks follow each other quickly.
+    let pauseMs = 10;
     for (;;) {
       const pids = await find();
       if (pids.length === 0) return;
@@ -243,7 +245,8 @@ export async function stopProcesses(find: () => Promise<number[]>, what: string)
         signalled.add(pid);
         signalRunner(pid, signal);
       }
-      await Bun.sleep(100);
+      await Bun.sleep(pauseMs);
+      pauseMs = Math.min(2 * pauseMs, 100);
     }
   }
   throw new Error(`${what} does not end`);

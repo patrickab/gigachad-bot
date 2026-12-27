@@ -35,6 +35,7 @@ import { waveContractName, writeWaveContract } from "./contracts.ts";
 import type { WaveFinalReview } from "./wave-record.ts";
 import * as merges from "../task/merge.ts";
 import * as reviews from "./review-each.ts";
+import * as mapUpdates from "./wave-map-update.ts";
 import { proofView, proveCentral } from "../central-worktree/central.ts";
 
 const agents = useInProcessAgents();
@@ -103,6 +104,22 @@ describe("the wave runner", () => {
     await runWave(WAVE());
     expect((await getWave()).reason).toBe("infra");
   });
+
+  test("a blocked wave whose map update outlasts the block and changes nothing ends with it, not at the next poll", async () => {
+    let endedAt = 0;
+    const slowUpdate = async () => {
+      await until(async () => (await getWave()).stage === "blocked");
+      // Time for the runner to come to rest and wait for the update.
+      await Bun.sleep(500);
+      endedAt = Date.now();
+    };
+    standIns.push(spyOn(mapUpdates, "updateWaveMap").mockImplementation(slowUpdate));
+    const repo = await waveRepo('gates:\n  - ["sh", "-c", "exit 75"]\n');
+    await approveBranch(repo);
+    await runWave(WAVE());
+    expect(endedAt).toBeGreaterThan(0);
+    expect(Date.now() - endedAt).toBeLessThan(5_000);
+  }, 30_000);
 
   describe("merge_gates: once per wave, after the review approved", () => {
     /** `gates` pass; `merge_gates` append a line to the count file and exit `exit`. */

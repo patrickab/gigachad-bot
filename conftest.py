@@ -3,6 +3,8 @@
 - Importing `tests` strips the host's environment, before any app module reads it
 - No module of `lib` is imported here, directly or through a helper: pytest loads this file for every test, so the import
   graph that picks the tests a change affects (`affected-tests` of repo-map) would count it as used by all of them
+- Also decides how `--dist loadfile` spreads the tests over the workers: `LONG_FILES` start first, the tests of
+  `SPREAD_FILES` are spread one by one
 - Shared helpers and other fixtures live in `tests/support/`, imported by the tests that use them
 """
 
@@ -12,15 +14,54 @@ import os
 from pathlib import Path
 import shutil
 import sys
+from typing import TYPE_CHECKING
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import pytest
+from xdist.scheduler import LoadFileScheduling
+
+if TYPE_CHECKING:
+    from xdist.remote import Producer
+    from xdist.workermanage import WorkerController
 
 # Plain `pytest`, unlike `python -m pytest`, leaves out the repository's root, where every test finds `tests.support`.
 # First in the path: the main checkout's `.venv`, which worktrees use, lists the main checkout and so its `tests`.
 sys.path.insert(0, str(Path(__file__).parent))
 import tests  # noqa: E402, F401
+
+# Files that take longest as a whole, longest first: they go to the workers first. Started late, one of them would keep a
+# single worker busy after all others ended (`factory/gates.sh --times` lists the slowest files).
+LONG_FILES = ("tests/test_gates_selection.py", "tests/test_gates_named_runs.py", "tests/test_redeploy.py")
+# Files whose tests mostly wait (quiet windows, runs of `factory/gates.sh`) and have no module fixture: each of their
+# tests goes to whichever worker is free, right after `LONG_FILES`.
+SPREAD_FILES = (
+    "tests/test_factory_changes.py",
+    "tests/test_gates_reruns.py",
+    "src/lib/host_files/tests/test_checkout_watch.py",
+    "tests/test_file_watch.py",
+)
+
+
+class SpreadingFileScheduling(LoadFileScheduling):
+    """xdist's `loadfile` distribution, except for `LONG_FILES` and `SPREAD_FILES`."""
+
+    def _split_scope(self, nodeid: str) -> str:
+        return nodeid if nodeid.startswith(SPREAD_FILES) else super()._split_scope(nodeid)
+
+    def _assign_work_unit(self, node: "WorkerController") -> None:
+        for files in (LONG_FILES, SPREAD_FILES):
+            first = next((scope for scope in self.workqueue if scope.startswith(files)), None)
+            if first is not None:
+                self.workqueue.move_to_end(first, last=False)
+                break
+        super()._assign_work_unit(node)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_make_scheduler(config: pytest.Config, log: "Producer") -> LoadFileScheduling | None:
+    """`--dist loadfile` spreads the files that wait; every other distribution stays xdist's own."""
+    return SpreadingFileScheduling(config, log) if config.getoption("dist") == "loadfile" else None
 
 
 @pytest.hookimpl(wrapper=True)

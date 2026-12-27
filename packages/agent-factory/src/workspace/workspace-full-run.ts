@@ -26,7 +26,7 @@ type FixTask = NonNullable<FullRun["fixTask"]>;
 type ProofFailure = NonNullable<ProofView["failing"]>;
 
 export const FIX_TASK_TAG = "full-run";
-const PROOF_POLL_MS = 1000;
+const PROOF_POLL_MS = 250;
 
 /** Runs `land` for the `landing` workspace `id`, then the full run of what it landed, to its end. */
 export async function landWithFullRun(id: string, land: () => Promise<void>, env: RunnerEnv): Promise<void> {
