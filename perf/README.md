@@ -13,6 +13,7 @@ Records how long the app's work takes and how many bytes it moves, and answers w
 | `model.*` | waits for a model | backend, Pi service |
 | `engine.call`, `pi.call`, `search` | engine methods, phases of a session search | genai-host, Pi service |
 | `session` | the steps of starting a session | backend, Pi service |
+| `browser.*` | what the user waits for in the page, see [The web page](#the-web-page) | web page |
 | `bench.*` | benchmark runs | benchmarks |
 
 - **Never recorded**: user text, paths, queries, secrets. A `name` is a route template, method, action, message type or phase, and `detail` holds only such values, ids, numbers and flags
@@ -20,6 +21,39 @@ Records how long the app's work takes and how many bytes it moves, and answers w
 - Model time stands only in `model.*`: a request's `ms` leaves out the model time it awaited
 - Cost of recording: about 25 µs of CPU per request (0.1 to 0.5 % of a data route, about 3.5 % of `/healthz`), 4 to 5 µs per socket message
 - A process records only when its entry starts recording and knows its instance. The launchers (`run-backend.sh`, `run-genai-host.sh`, `run-pi-engine.sh`) and previews set `GIGACHAD_PERF_INSTANCE`; tests, commands and agents' shells record nothing
+
+## The web page
+
+The app's page and the phone UI record; share and presentation pages record nothing. The page sends its records to `POST /api/perf/records`, and the backend stores them like its own.
+
+| Area | What | Limits |
+|---|---|---|
+| `browser.interaction` | `<interaction>.<step>`, e.g. `open_session.first`: from the key press or click to the paint of that step | dropped when the page gets hidden, or after 60 s (`send`: 10 min) |
+| `browser.long_frame` | frames of 50 ms or more, with the longest script where it is one of the app's own | the 20 longest a minute |
+| `browser.frames` | new and dropped frames while an answer streams (`stream`) or something scrolls (`scroll`) | one per kind, surface and size class a minute |
+| `browser.slow_input` | key and pointer events and clicks that took 100 ms or more until the next paint | the 20 longest a minute |
+| `browser.memory` | used JS heap, DOM nodes, age of the page | every 10 minutes while visible |
+| `browser.socket` | messages of the data layer's WebSockets, EventSources and streamed replies, per type and cause | not the terminal and Neovim sockets |
+
+- Records say what was in front (`surface`), the `device` (`phone`: a page under `/m`; `app`: the desktop app; `desktop`: a browser) and, where something is countable, a size class. Names only, as everywhere
+- Once recording is on, every request of the data layer carries `X-Trace-Id` and `X-Page`; the backend's `http.request` record takes `cause`, device, surface and size from the latter. Images and EventSources cannot be marked
+- `cause` is a rule of time, no proof: `user` while a running interaction marks requests, or at most 1 s after a key press, click or touch; else `background`
+- Agents' browsers (`navigator.webdriver` or `HeadlessChrome`) are stored as instance `agent`, previews stay `preview`. Without `--instance`, `perf.report` and `perf.follow` leave out both; `--trace` shows every instance
+- Missing where the browser lacks the API, without estimate: long frames (Long Animation Frames), slow inputs (Event Timing), the heap (Chromium only). The Linux app's WebKitGTK is not Chromium
+- A very busy minute keeps the worst long frames and slow inputs only: their counts and sums are then too low
+- Dropped frames are judged by the display rate read from the frames themselves: a minute that drops nearly every second frame passes for a display of half the rate
+- Records leave about every 30 s while the page is idle. A failed sending is lost, a full buffer (1,000) drops the oldest, and a page that gets hidden sends only the first 200 reliably
+- Cost: `recording_ms` of an interaction is the helper's own main thread time, meant to stay below 1 ms (headless Chrome, dev build: median 0.2 ms, at most 0.9 ms per step)
+
+Reading interactions:
+
+- A failed or abandoned action leaves no record of the steps it did not reach
+- Requests that begin after the content of the last step is committed are not part of the interaction
+- On the phone:
+  - A message sent into a running turn is not a `send`
+  - In a chat, `send.own_message` ends when the message stands there as sent, not at its dimmed preview
+  - `open_file` starts from list rows only, not from links in a canvas or transcript; `open_board` only from Factory in the navigation
+  - Surfaces: new session `start`, list of canvases `workbench`, wave `task`, single file `document`
 
 ## Where the data lie and for how long
 
@@ -40,16 +74,17 @@ One folder for all instances of the machine: `$GIGACHAD_PERF_DIR`, else `${XDG_S
 Run from a checkout or release. All days are UTC.
 
 1. **Rank**: `uv run python -m perf.report --instance production`
+   - It opens with the user's three longest waits; [`--browser`](#what-the-user-felt) shows what the user felt instead
    - The last 7 days, by total time and by p95, each against the period before (`--from`, `--to`)
    - `--against-commit <commit>` compares with that commit's records instead, without a change of totals: the periods differ in length
    - `+-bytes` compares bytes per event, so a figure measured or sent more often does not count as grown
    - The `load` column marks a p95 that is at least 1.5 times the p95 without the events under load: it comes from the machine, not the code
    - The machine counts as loaded from a `cpuStalledShare` of 0.3 in the agent factory's samples, which exist only while the factory runs; an event without a sample counts as not loaded
-2. **Narrow**: add `--area` (includes the areas below it) and `--name` (part of a name)
+2. **Narrow**: add `--area` (includes the areas below it) and `--name` (part of a name). `--browser` takes `--name`, but neither `--area` nor `--trace`
 3. **Look inside one action**: `--trace <id>` lists its records of all processes in order, with their `detail`
-   - The id is the answer's `X-Trace-Id` header, or the `trace` of a record ([load the data](#load-the-data))
+   - The id is the answer's `X-Trace-Id` header, or the `trace` of a record ([load the data](#load-the-data)); a slow interaction's record leads to the server's work for it
 
-How to read the figures:
+### How to read the figures
 
 - `ms` of an event stream ends at its first byte, and it has no `bytes`
 - HTTP `bytes` are counted after compression, socket `bytes` before it
@@ -68,6 +103,32 @@ How to read the figures:
   - `changed`: the folder's settings resolve differently now, or the spare was touched
   - `failed`: taking it over failed
   - A failed start has outcome `error` and no `thread`; `spare` is missing when it failed before the reason was known
+
+### What the user felt
+
+`uv run python -m perf.report --browser --instance production`, about 60 lines:
+
+| Table | Shows |
+|---|---|
+| Waits by p95 | per interaction step: count, p50, p95, change, the split, the size class with the worst p95 |
+| Requests and socket messages a minute | per route or message type and cause; `unmarked` requests carry no `X-Page`. Only minutes with a page open count |
+| Smoothness | per surface: long frames, share of frames dropped (`dropped / (frames + dropped)`), worst scripts |
+| Slow inputs | per event and surface: input delay and processing |
+| Memory | heap and DOM nodes by age of the page |
+
+The split gives each part's share of an interaction's whole time, from the records of its trace:
+
+| Part | Holds |
+|---|---|
+| `model` | waits for a model |
+| `engine` | `engine.call`, `pi.call` and the Pi service's `session` steps, without model time |
+| `backend` | the rest of the server's records |
+| `network` | the time requests were under way in the page (`request_ms`) minus the server's time in them |
+| `page` | what is left |
+
+- Browser and server clocks are never compared, so the split is an estimate: server work beyond the paint is cut off
+- `request_ms` is missing where the browser has not reported all requests of a step, e.g. `send.first_output` while its stream still runs. Network then counts as `page`; the column shows `-` when no wait of the row has it
+- The process starts behind an answer ([`commands`, `process_spawn`, `agent_ready`](#how-to-read-the-figures)) count only when they lie within a request of the trace. One that happens to lie inside another, longer request still counts as engine; a first message that waited for the process counts through `prompt_sent`
 
 ## Follow a figure over time
 
@@ -150,6 +211,22 @@ record({ area: "index", name: "hit", bytes: size });
 - A new process calls `start_recording` / `startRecording` once in its entry, and its launcher exports the instance
 - Both recorders write the same format: change `recorder.py`, `recorder.ts` and the columns in `store.py` together
 - The TypeScript recorder's tests are `genai-host/test/perfRecorder.test.ts`: the gates run no test file inside `perf/`
+
+**Web page**: a new interaction is a name in `InteractionName` and its last step in `LAST_STEPS` (`src/frontend/lib/perf/interactions.ts`), plus the two calls. The backend needs no change.
+
+```ts
+import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
+
+startInteraction("open_file", { key: path })  // while the click or key press is handled
+useEffect(() => { if (text !== null) interactionPainted("open_file", "shown", { key: path }) }, [text, path])
+cancelInteraction("open_file")                // the content will not come
+```
+
+- `key` tells two targets apart and is never recorded; calls without a running interaction do nothing
+- The newest running interaction marks the requests; `handOutTrace(name)` moves that to an older one. A new session on the phone calls it for `send`, between creating the session and sending the message
+- A view names itself with `showSurface` from an effect, and streaming with `setStreaming`
+- A new picker passes its `kind`; a preview that loads by itself calls `useReportPreview`, else the opening is never recorded
+- A new stream client is counted only if it opens through `openWebSocket` or `openEventSource` of `lib/client/streams/transports.ts`
 
 What surprises:
 
