@@ -64,6 +64,10 @@ class FakePi extends FakeCompleter implements CompletionBridge {
     return model === PI_MODEL.id;
   }
 
+  async redeemUsageReset(): Promise<"reset"> {
+    return "reset";
+  }
+
   async usage(options?: { refresh?: boolean }): Promise<UsageBody> {
     return { fetchedAt: options?.refresh ? "refreshed" : "cached", reports: [] };
   }

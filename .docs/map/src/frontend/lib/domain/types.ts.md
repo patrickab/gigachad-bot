@@ -113,7 +113,7 @@ Facts:
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:183` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:187` |
 | [`PiView`](#interface-PiView) | type | ×3 | ×4 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:200-202` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×5 |  | `src/frontend/lib/domain/types.ts:191` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×7 |  | `src/frontend/lib/domain/types.ts:191` |
 | [`ToolName`](#interface-ToolName) | type | ×3 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:41` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:193` |
 | [`BackendConfig`](#interface-BackendConfig) | type | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:189` |
@@ -231,7 +231,7 @@ session is imported as a thread.
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:191` · type · ×3 files · ×5 uses
+**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:191` · type · ×3 files · ×7 uses
 
 ```ts
 export type ProviderUsageReport

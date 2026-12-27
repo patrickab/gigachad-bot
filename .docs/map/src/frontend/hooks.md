@@ -142,7 +142,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×37 | ×60 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×36 | ×38 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×28 | ×32 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
-| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×19 | ×30 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
+| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×19 | ×31 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×17 | ×20 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×16 | ×17 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
@@ -229,7 +229,7 @@ export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { 
 What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
  `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×19 files · ×30 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×19 files · ×31 uses
 
 ```ts
 export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }

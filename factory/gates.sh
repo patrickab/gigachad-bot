@@ -166,22 +166,23 @@ fi
 # all the run created, its temp folder $2 last. It starts the container itself: a `docker run` killed with the run could
 # still create one after the clean-up.
 own_run() {
-    local run_pid="$1" folder="$2" attempt silent_pipe
+    local run_pid="$1" folder="$2" attempt to_owner to_run
     local container="${folder##*/}"
-    # `read` on a pipe nobody writes to stands in for `sleep`: many runs wait at once, and each look would start a process.
-    exec {silent_pipe}<> <(:)
+    # Opened for reading and writing: that never blocks, and keeps the pipe's end open when the run is killed.
+    exec {to_owner}<>"$folder/to-owner" {to_run}<>"$folder/to-run"
     while [[ ! -e $folder/ended ]] && running "$run_pid"; do
         if [[ -e $folder/postgres-wanted && ! -e $folder/postgres-started ]]; then
             start_postgres "$container" "$folder" >"$folder/postgres-log" 2>&1 || touch "$folder/postgres-failed"
             touch "$folder/postgres-started"
         fi
-        read -r -t 0.2 -u "$silent_pipe" || true
+        # The run wakes its owner (`tell_owner`). The limit is for a killed run, which cannot.
+        read -r -t 0.2 -u "$to_owner" || true
     done
     [[ ! -e $folder/postgres-wanted ]] || timeout 60 docker rm --force --volumes "$container"
     # Again while a process that is still ending writes to the folder, or a test left a folder it cannot write to.
     for ((attempt = 0; attempt < 50; attempt++)); do
         grep -lzF "TMPDIR=$folder" /proc/[0-9]*/environ | cut -d/ -f3 | grep -vx "$run_pid" | xargs -r kill -KILL
-        rm -rf "$folder" && break
+        rm -rf "$folder" && { echo >&"$to_run"; break; }
         find "$folder" -type d ! -perm -u=rwx -exec chmod u+rwx {} \;
         sleep 0.2
     done
@@ -201,6 +202,8 @@ start_postgres() {
 
 if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
     run_folder="$(mktemp -d "${TMPDIR:-/tmp}/gates.XXXXXX")" || exit "$INFRA"
+    # How the run and its owner wake each other, without either asking again and again.
+    mkfifo "$run_folder/to-owner" "$run_folder/to-run" || exit "$INFRA"
     # Without TMPDIR, so that no run's clean-up takes the owner of another for one of its processes.
     setsid env -i HOME="$HOME" PATH="$PATH" bash -c "
         source deploy/lib.sh
@@ -229,15 +232,22 @@ with_machine_file=(env -u GIGACHAD_MACHINE_FILE
 export GIGACHAD_MACHINE_FILE="$TMPDIR/no-machine-file"
 unset XDG_CONFIG_HOME
 
+# Wakes the run's owner to look at the folder now. Opened for reading and writing, which never blocks.
+tell_owner() {
+    echo 1<>"$TMPDIR/to-owner"
+}
+
 # Tells the run's owner that the run ended, and waits until it removed everything.
 end_run() {
-    local silent_pipe tick
-    # No child process from here on, the owner would kill it: `read` on a pipe nobody writes to stands in for `sleep`.
-    exec {silent_pipe}<> <(:)
+    local to_owner to_run tick
+    # No child process from here on, the owner would kill it.
+    # Both are opened first: once `ended` exists, the owner may remove the folder at any moment.
+    exec {to_owner}<>"$TMPDIR/to-owner" {to_run}<>"$TMPDIR/to-run"
     : >"$TMPDIR/ended"
-    for ((tick = 0; tick < 600; tick++)); do
+    echo >&"$to_owner"
+    for ((tick = 0; tick < 150; tick++)); do
         [[ -e $TMPDIR ]] || return 0
-        read -r -t 0.05 -u "$silent_pipe" || true
+        read -r -t 0.2 -u "$to_run" || true
     done
     printf 'note: %s could not be removed\n' "$TMPDIR" >&2
 }
@@ -934,6 +944,7 @@ postgres_url() {
         return
     fi
     touch "$TMPDIR/postgres-wanted"
+    tell_owner
     wait_until 350 0.2 test -e "$TMPDIR/postgres-started" || true
     # Over TCP: while the image sets up the database, its server listens on the unix socket alone.
     if [[ -e $TMPDIR/postgres-failed ]] || ! wait_until 300 0.2 docker exec "$container" pg_isready --quiet --host 127.0.0.1 2>>"$log"; then
@@ -1070,7 +1081,8 @@ measure_suite() {
     junit_report="$record.xml"
 }
 
-# Whether the selected Python tests share one file, which `--dist loadfile` could not spread over workers.
+# Whether the selected Python tests share one file, which `--dist loadfile` could not spread over workers
+# (except the few in `SPREAD_FILES` of conftest.py).
 is_single_python_file() {
     local files
     mapfile -t files < <(printf '%s\n' "${python_tests[@]%%::*}" | sort -u)

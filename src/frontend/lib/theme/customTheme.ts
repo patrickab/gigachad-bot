@@ -19,7 +19,7 @@ export const CUSTOM_THEME_CACHE_KEY = "custom-theme-variables"
 export const LEVEL_RANGE: Record<ThemeName, { min: number; max: number }> = { dark: { min: 0, max: 45 }, light: { min: 65, max: 100 } }
 
 /** The app's own look, as the values the controls start from. */
-export const DEFAULT_THEME: CustomTheme = { hue: 70, chroma: 0, tint: 0, dark: { low: 9, high: 21 }, light: { low: 96.5, high: 99.8 } }
+export const DEFAULT_THEME: CustomTheme = { hue: 70, chroma: 0, tint: 0, dark: { low: 9, high: 21 }, light: { low: 94.8, high: 100 } }
 
 /** Accent strength a hue starts with when there was no accent. */
 export const PASTEL_CHROMA = 45
@@ -74,11 +74,11 @@ export const BASE: Record<ThemeName, ModePalette> = {
     },
   },
   light: {
-    surfaceHue: 85, surfaceChroma: [0.007, 0.004, 0.0025], split: 0.606, overlayStep: -0.5, overlayChroma: 0.015,
+    surfaceHue: 85, surfaceChroma: [0.008, 0.005, 0], split: 0.5385, overlayStep: -0.5, overlayChroma: 0.015,
     tintChroma: 0.028, accentLightness: 74, linkLightness: 52,
     roles: {
-      ink: [30, 0.012, 85], "ink-muted": [46, 0.012, 85], "ink-subtle": [58, 0.01, 85], "ink-faint": [72, 0.008, 85],
-      danger: [52, 0.22, 25], warning: [58, 0.14, 80], working: [50, 0.15, 250], "diff-added": [43, 0.13, 150], "diff-removed": [48, 0.19, 25],
+      ink: [30, 0.012, 85], "ink-muted": [46, 0.012, 85], "ink-subtle": [55.5, 0.01, 85], "ink-faint": [69.5, 0.008, 85],
+      danger: [52, 0.22, 25], warning: [56, 0.14, 80], working: [50, 0.15, 250], "diff-added": [43, 0.13, 150], "diff-removed": [48, 0.19, 25],
       "git-modified": [76, 0.12, 80], "pdf-link": [58.6, 0.094, 273],
     },
   },

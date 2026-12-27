@@ -3,17 +3,19 @@
 
 import dynamic from "next/dynamic"
 import { useState, type ReactNode } from "react"
-import { BarChart3, RefreshCw } from "lucide-react"
+import { BarChart3, RefreshCw, UserRound, Zap } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { Meter } from "@/components/ui/Meter"
 import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { providerUsageResource, refreshProviderUsage } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { ClaudeAccounts } from "./ClaudeAccounts"
+import { ClaudeAccounts, ClaudeResets, type ResetOutcome } from "./ClaudeAccounts"
+import { formatReset } from "./formatReset"
 import { useSidebar } from "./SidebarContext"
 
 const LazyUsageDashboard = dynamic(
@@ -24,62 +26,77 @@ const LazyUsageDashboard = dynamic(
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
 
+/** Windows that never stand in for a missing five-hour one: Anthropic omits it while no session runs. */
+const WEEKLY_WINDOWS = ["7d", "week"]
+
 /** Stands in while Pi has no Claude login, so the owner can still choose or add an account. */
 const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", account: null, no_limits: true, windows: [] }
 
-export function formatReset(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`
-  const days = Math.floor(hours / 24)
-  return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`
-}
-
 const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 
-// A weekly limit never stands in for a missing 5-hour one: Anthropic omits it while no session runs.
-const WEEKLY_WINDOWS = ["7d", "week"]
+/** The window a row's meter shows: the five-hour one, else the first that is not weekly, else none. */
+const primaryWindow = (report: ProviderUsageReport) => report.unavailable ? undefined
+  : report.windows.find((window) => window.id === "5h") ?? report.windows.find((window) => !WEEKLY_WINDOWS.includes(window.id))
 
-/** The window a row leads with: the 5-hour one, else the first that is not weekly (Mistral's monthly budget). */
-const primaryWindow = (report: ProviderUsageReport) =>
-  report.windows.find((window) => window.id === "5h") ?? report.windows.find((window) => !WEEKLY_WINDOWS.includes(window.id))
+const windowLabel = (percent: number) => cn("tabular-nums", isHigh(Math.round(percent)) && "text-danger")
 
-const windowName = (id: string) => (id === "5h" ? "5-hour" : id)
-
-function UsagePercentage({ percent, label }: { percent: number | null; label: string }) {
-  const rounded = percent == null ? null : Math.round(percent)
-  return <span aria-label={`${label}: ${rounded == null ? "unavailable" : `${rounded}%`}`} className={cn("shrink-0 text-right tabular-nums", rounded != null && isHigh(rounded) ? "text-danger" : "text-ink-subtle")}>{rounded == null ? "—" : `${rounded}%`}</span>
-}
-
-/** One provider's row; `children` show below its limits once it is opened. */
-function AccountRow({ report, children }: { report: ProviderUsageReport; children?: ReactNode }) {
+/** One provider's row: every limit's share on one line, a meter of the leading one and, once opened, the reset times and `children`. `actions` sit beside the name, `nested` shows below the row, opened or not. */
+function AccountRow({ report, actions, nested, children }: { report: ProviderUsageReport; actions?: ReactNode; nested?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
-  if (report.unavailable && !children) return <div className="flex items-baseline gap-2 px-2 pt-1 pb-1.5 text-xs">
-    <span className="shrink-0 text-ink">{report.provider}</span>
-    <span className="ml-auto shrink-0 text-ink-faint">unavailable</span>
-  </div>
   const window = primaryWindow(report)
+  // The name's button stretches over the whole row, so that `actions` can be buttons of their own.
   return <div>
-    <button
-      onClick={() => setOpen((value) => !value)} aria-expanded={open}
-      aria-label={report.provider}
-      className="flex w-full items-baseline gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-hover"
-    >
-      <span className="min-w-0 truncate text-ink-muted">{report.provider}</span>
-      {report.unavailable
-        ? <span className="ml-auto shrink-0 text-ink-faint">unavailable</span>
-        : <span className="ml-auto"><UsagePercentage percent={window?.percent ?? null} label={`${windowName(window?.id ?? "5h")} usage`} /></span>}
-    </button>
+    <div className="relative flex items-center gap-1 rounded-md px-2 py-1 text-xs hover:bg-hover">
+      <button
+        onClick={() => setOpen((value) => !value)} aria-expanded={open}
+        className="min-w-0 truncate text-left text-ink-muted after:absolute after:inset-0 after:rounded-md"
+      >
+        {report.provider}
+      </button>
+      {actions && <span className="relative z-10 flex shrink-0 items-center">{actions}</span>}
+      <span className="ml-auto flex shrink-0 gap-2 text-[11px] text-ink-subtle">
+        {report.unavailable
+          ? <span className="text-ink-faint">unavailable</span>
+          : report.windows.map((window) => <span key={window.id}>
+            <span className="text-ink-faint">{window.id}</span> <span className={windowLabel(window.percent)}>{Math.round(window.percent)}%</span>
+          </span>)}
+      </span>
+    </div>
     {window && <div className="mx-2 mb-1"><Meter percent={window.percent} /></div>}
     {open && <ul className="mb-1 space-y-1 px-2">
       {report.windows.map((window) => <li key={window.id} className="grid grid-cols-[max-content_2.5rem_5rem] items-baseline gap-2 text-[10px] text-ink-faint">
         <span className="min-w-5 shrink-0 uppercase">{window.id}</span>
-        <span className={cn("text-right tabular-nums", isHigh(Math.round(window.percent)) && "text-danger")}>{Math.round(window.percent)}%</span>
+        <span className={cn("text-right", windowLabel(window.percent))}>{Math.round(window.percent)}%</span>
         <span className="text-right">{window.resets_in_minutes != null && `in ${formatReset(window.resets_in_minutes)}`}</span>
       </li>)}
     </ul>}
     {open && children}
+    {nested}
   </div>
+}
+
+/** Anthropic's row for the owner: an account icon opens the Claude accounts below it. */
+function ClaudeRow({ report }: { report: ProviderUsageReport }) {
+  const [choosing, setChoosing] = useState(false)
+  // Held here: the reset just spent may leave the report, and its row with it.
+  const [outcome, setOutcome] = useState<ResetOutcome>()
+  return <AccountRow
+    report={report}
+    actions={<>
+      <button
+        aria-label="Claude accounts" aria-expanded={choosing} onClick={() => setChoosing((value) => !value)}
+        className={cn("rounded p-0.5 hover:text-ink", choosing ? "text-ink" : "text-ink-faint")}
+      >
+        <UserRound className="h-3 w-3" />
+      </button>
+      {report.resets && <Zap aria-label="Limit reset available" className="h-3 w-3 text-ink" />}
+    </>}
+    nested={choosing && <ClaudeAccounts />}
+  >
+    {report.resets && <ClaudeResets resets={report.resets} onOutcome={setOutcome} />}
+    {outcome?.failed && <ErrorText className="mb-1 px-2 text-[10px]">{outcome.text}</ErrorText>}
+    {outcome && !outcome.failed && <p role="status" className="mb-1 px-2 text-[10px] text-ink-faint">{outcome.text}</p>}
+  </AccountRow>
 }
 
 /** Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once. */
@@ -89,7 +106,7 @@ export function ProviderUsagePoll() {
   return null
 }
 
-/** Subscription usage with muted meters, expandable for other limits and reset times. */
+/** Subscription usage with muted meters per limit, expandable for reset times and the Claude accounts. */
 export function ProviderUsage() {
   // `ProviderUsagePoll` loads the usage, so a failure shows here and never in the startup banner.
   const usage = useResource(null, providerUsageResource, false)
@@ -109,10 +126,6 @@ export function ProviderUsage() {
   }
 
   if (!failed && reports?.length === 0) return null
-  const leastUsed = (reports ?? []).reduce<number | null>((least, report) => {
-    const window = report.unavailable ? undefined : primaryWindow(report)
-    return window && (least == null || window.percent < least) ? window.percent : least
-  }, null)
 
   return <section aria-label="Provider usage" className="motion-fade-in group/usage mx-2 shrink-0 border-t border-divider/50 py-2">
     <div className="relative flex h-7 items-center px-2">
@@ -122,7 +135,7 @@ export function ProviderUsage() {
         className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs text-ink-subtle hover:text-ink"
       >
         <span className="font-medium">Usage</span>
-        {failed ? <span className="text-ink-faint">unavailable</span> : reports == null ? <span className="text-ink-faint">…</span> : <UsagePercentage percent={leastUsed} label="Least used" />}
+        {(failed || reports == null) && <span className="text-ink-faint">{failed ? "unavailable" : "…"}</span>}
       </button>
       <button
         aria-label="Refresh usage" disabled={loading} onClick={() => void refresh()}
@@ -140,6 +153,9 @@ export function ProviderUsage() {
     {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)}>
       <LazyUsageDashboard />
     </FloatingWindow>}
-    {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report}>{hostAccess && report.provider === "anthropic" ? <ClaudeAccounts /> : null}</AccountRow>)}</div>}
+    {open && <div className="mt-1 max-h-48 overflow-y-auto">{(reports ?? []).map((report, index) => {
+      const key = `${report.provider}:${report.account ?? index}`
+      return hostAccess && report.provider === "anthropic" ? <ClaudeRow key={key} report={report} /> : <AccountRow key={key} report={report} />
+    })}</div>}
   </section>
 }

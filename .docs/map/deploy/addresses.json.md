@@ -15,7 +15,6 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/engine/index.ts`](../genai-host/src/engine/index.ts.md)
-- [`genai-host/src/gateway/completionBridge.ts`](../genai-host/src/gateway/completionBridge.ts.md)
 - [`genai-host/src/tools/backend.ts`](../genai-host/src/tools/backend.ts.md)
 - [`genai-host/src/tools/host.ts`](../genai-host/src/tools/host.ts.md)
 - [`pi-extensions/tool-server-wake.ts`](../pi-extensions/tool-server-wake.ts.md)

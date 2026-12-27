@@ -1,12 +1,12 @@
 // The sidebar's usage section with the app shell's poll: which quota window leads a row, refreshing by hand,
-// and the Claude accounts below Anthropic's row.
+// and the Claude accounts beside Anthropic's name.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
 const api = vi.hoisted(() => ({ fetchProviderUsage: vi.fn<(refresh?: boolean) => Promise<{ reports: ProviderUsageReport[] }>>(),
-  fetchClaudeAccounts: vi.fn(), switchClaudeAccount: vi.fn(), removeClaudeAccount: vi.fn(),
+  fetchClaudeAccounts: vi.fn(), switchClaudeAccount: vi.fn(), removeClaudeAccount: vi.fn(), resetProviderUsage: vi.fn(),
   fetchLogins: vi.fn(), startSignIn: vi.fn(),
 }))
 vi.mock("@/lib/client/api", () => api)
@@ -42,27 +42,34 @@ afterEach(() => {
 })
 
 describe("ProviderUsage", () => {
-  it("summarises the lowest primary window and reveals other windows on demand", async () => {
+  it("shows every limit of a provider at once and the reset times on demand", async () => {
     const view = renderApp()
 
-    expect(await view.findByRole("button", { name: /Usage.*Least used: 0%/ })).toBeVisible()
+    const usage = await view.findByRole("button", { name: "Usage" })
+    expect(usage).toHaveTextContent(/^Usage$/)
     expect(view.queryByText("openai-codex")).not.toBeInTheDocument()
 
-    fireEvent.click(view.getByText("Usage"))
-    expect(view.getByText("openai-codex")).toBeVisible()
-    expect(view.queryByText("28%")).not.toBeInTheDocument()
+    fireEvent.click(usage)
     expect(view.queryByText("ollama")).not.toBeInTheDocument()
+    const mistral = view.getByRole("button", { name: "mistral" })
+    expect(mistral.parentElement).toHaveTextContent("month 5%api 100%")
+    expect(view.queryByText("in 15d")).not.toBeInTheDocument()
 
-    fireEvent.click(view.getByRole("button", { name: "openai-codex" }))
-    expect(view.getByText("in 6d 7h")).toBeVisible()
-    expect(view.getByText("28%")).toBeVisible()
-
-    // Mistral has no 5h window: the row leads with its monthly Vibe budget.
-    expect(view.getByText("5%")).toBeVisible()
-    fireEvent.click(view.getByRole("button", { name: "mistral" }))
-    expect(view.getByText("month")).toBeVisible()
-    expect(view.getByText("api")).toBeVisible()
+    expect(view.container.querySelector("[style*=width]")).not.toBeNull()
+    fireEvent.click(mistral)
     expect(view.getAllByText("in 15d")).toHaveLength(2)
+  })
+
+  it("draws no meter of a weekly window while the 5-hour one is missing", async () => {
+    api.fetchProviderUsage.mockResolvedValue({ reports: [
+      { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },
+    ] })
+    const view = renderApp()
+
+    fireEvent.click(await view.findByText("Usage"))
+    expect(view.getByText("66%")).toBeVisible()
+    // A meter is the only element with a set width.
+    expect(view.container.querySelector("[style*=width]")).toBeNull()
   })
 
   it("opens the dashboard outside the sidebar, whose layer lies below a chat's composer", async () => {
@@ -71,23 +78,9 @@ describe("ProviderUsage", () => {
     expect(view.container).not.toContainElement(view.getByRole("dialog", { name: "Usage dashboard" }))
   })
 
-  it("never leads a row with a weekly window while the 5-hour one is missing", async () => {
-    api.fetchProviderUsage.mockResolvedValue({ reports: [
-      { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },
-    ] })
-    const view = renderApp()
-
-    fireEvent.click(await view.findByText("Usage"))
-    expect(view.getByRole("button", { name: "anthropic" })).toHaveTextContent("—")
-    expect(view.getByLabelText("Least used: unavailable")).toBeVisible()
-
-    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
-    expect(view.getByText("66%")).toBeVisible()
-  })
-
   it("refreshes past the server cache and says so when usage cannot be read", async () => {
     const view = renderApp()
-    await view.findByRole("button", { name: /Usage.*Least used: 0%/ })
+    await view.findByRole("button", { name: "Usage" })
 
     api.fetchProviderUsage.mockRejectedValueOnce(new Error("502"))
     fireEvent.click(view.getByRole("button", { name: "Refresh usage" }))
@@ -117,14 +110,16 @@ describe("Claude accounts", () => {
   async function openAccounts() {
     const view = renderApp()
     fireEvent.click(await view.findByText("Usage"))
-    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    fireEvent.click(view.getByRole("button", { name: "Claude accounts" }))
     return view
   }
 
   it("stay hidden without host access", async () => {
     login.hostAccess = false
-    const view = await openAccounts()
-    expect(view.queryByRole("group", { name: "Claude accounts" })).not.toBeInTheDocument()
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    expect(view.queryByRole("button", { name: "Claude accounts" })).not.toBeInTheDocument()
     expect(api.fetchClaudeAccounts).not.toHaveBeenCalled()
   })
 
@@ -143,7 +138,48 @@ describe("Claude accounts", () => {
     fireEvent.click(await view.findByRole("button", { name: "Use team@example.com" }))
 
     expect(await view.findByRole("alert")).toHaveTextContent("add the account again")
-    expect(view.getByText("me@example.com").closest("[aria-current]")).not.toBeNull()
+    expect(view.getByTitle("me@example.com").closest("[aria-current]")).not.toBeNull()
+  })
+
+  it("spends a banked reset of the account in use only after asking", async () => {
+    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", account: null, no_limits: false,
+      windows: [{ id: "5h", percent: 99, resets_in_minutes: 60 }], resets: [{ id: "launch-1", kind: "full", count: 2, ends_at: null }] }] })
+    api.resetProviderUsage.mockReset().mockResolvedValue("reset")
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    fireEvent.click(await view.findByRole("button", { name: /Use full reset/ }))
+    expect(api.resetProviderUsage).not.toHaveBeenCalled()
+
+    fireEvent.click(view.getByRole("button", { name: "Yes" }))
+    expect(await view.findByText("Limits reset")).toBeVisible()
+    expect(api.resetProviderUsage).toHaveBeenCalledWith("me@example.com", "launch-1", expect.stringMatching(/^[\w-]{1,64}$/))
+    expect(api.fetchProviderUsage).toHaveBeenLastCalledWith(true)
+  })
+
+  it("repeats the request id until Anthropic settles the claim, and keeps the outcome once the reset is gone", async () => {
+    const report = (resets?: unknown[]) => ({ reports: [{ provider: "anthropic", account: null, no_limits: false,
+      windows: [{ id: "5h", percent: 99, resets_in_minutes: 60 }], resets }] as ProviderUsageReport[] })
+    api.fetchProviderUsage.mockResolvedValue(report([{ id: "launch-2", kind: "full", count: 1, ends_at: null }]))
+    api.resetProviderUsage.mockReset().mockRejectedValueOnce(new Error("timed out")).mockResolvedValueOnce("unavailable")
+      .mockImplementationOnce(async () => { api.fetchProviderUsage.mockResolvedValue(report()); return "reset" })
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    const spend = async () => {
+      fireEvent.click(await view.findByRole("button", { name: /Use full reset/ }))
+      fireEvent.click(view.getByRole("button", { name: "Yes" }))
+    }
+
+    await spend()
+    expect(await view.findByRole("alert")).toHaveTextContent("timed out")
+    fireEvent.click(view.getByRole("button", { name: "No" }))
+    await spend()
+    expect(await view.findByText("Not confirmed, try again")).toBeVisible()
+    await spend()
+    await waitFor(() => expect(view.queryByRole("button", { name: /Use full reset/ })).not.toBeInTheDocument())
+    expect(view.getByText("Limits reset")).toBeVisible()
+    expect(new Set(api.resetProviderUsage.mock.calls.map((call) => call[2])).size).toBe(1)
   })
 
   it("can be switched while the usage of the active one is unavailable", async () => {
@@ -156,7 +192,7 @@ describe("Claude accounts", () => {
     api.fetchProviderUsage.mockResolvedValue({ reports: [] })
     active = null
     const view = await openAccounts()
-    expect(await view.findByText("team@example.com")).toBeTruthy()
+    expect(await view.findByTitle("team@example.com")).toBeTruthy()
     expect(view.getByRole("button", { name: "Add account" })).toBeTruthy()
   })
 
@@ -165,7 +201,7 @@ describe("Claude accounts", () => {
     fireEvent.click(await view.findByRole("button", { name: "Remove team@example.com" }))
     expect(api.removeClaudeAccount).not.toHaveBeenCalled()
     fireEvent.click(view.getByRole("button", { name: "Yes" }))
-    await waitFor(() => expect(view.queryByText("team@example.com")).not.toBeInTheDocument())
+    await waitFor(() => expect(view.queryByTitle("team@example.com")).not.toBeInTheDocument())
   })
 
   it("closes the dialog once the account is added", async () => {

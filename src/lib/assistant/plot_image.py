@@ -71,6 +71,15 @@ class PlotImageFailed(Exception):
     """The figure could not be drawn as an image; the message says why."""
 
 
+class FigureNotDrawable(PlotImageFailed):
+    """Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author."""
+
+
+# Starts the message of an error that Plotly throws on a figure, as opposed to one of the page around it.
+_PLOTLY_ERROR = "Plotly fails on this figure: "
+# How Plotly words that a map's style, tiles or outlines did not load: the network's fault, the figure may be right.
+_LOAD_ERRORS = ("Map error", "unexpected error while fetching")
+
 _STYLES = f"""<style>
   @font-face {{ font-family: Outfit; font-weight: 100 900; src: url("{_FONT_FILE.as_uri()}") }}
   @page {{ margin: 0 }}
@@ -89,9 +98,13 @@ _PLOT_PAGE = f"""<!doctype html><meta charset="utf-8">{_STYLES}
     await Promise.all([400, 700].map((weight) => document.fonts.load(`${{weight}} 12px Outfit`)))
     await MathJax.startup.promise
     // Not `staticPlot`: it leaves 3D scenes empty until an export of Plotly's own
-    await Plotly.newPlot("plot", figure.data, figure.layout, {{ displayModeBar: false }})
-    // A formula in the legend gets its size late, which moves the axes but not all that hangs on them
-    await Plotly.redraw("plot")
+    try {{
+      await Plotly.newPlot("plot", figure.data, figure.layout, {{ displayModeBar: false }})
+      // A formula in the legend gets its size late, which moves the axes but not all that hangs on them
+      await Plotly.redraw("plot")
+    }} catch (error) {{
+      throw {json.dumps(_PLOTLY_ERROR)} + error
+    }}
     // 3D scenes draw in the frames after
     for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
   }}
@@ -143,7 +156,24 @@ def _render(figure: dict[str, Any], image_format: ImageFormat) -> bytes:
     width, height = _WIDTH, _ROW_HEIGHT * _rows(layout)
     drawn = {"data": figure.get("data", []), "layout": _paper_layout(layout) | {"width": width, "height": height}}
     function = "draw" if image_format == "png" else "drawForPrint"
-    return _photograph(_PLOT_PAGE, f"{function}({json.dumps(drawn)})", image_format, (width, height))
+    try:
+        return _photograph(_PLOT_PAGE, f"{function}({json.dumps(drawn)})", image_format, (width, height))
+    except PlotImageFailed as error:
+        if not str(error).startswith(_PLOTLY_ERROR) or any(cause in str(error) for cause in _LOAD_ERRORS):
+            raise
+        raise FigureNotDrawable("\n".join([str(error), *_mixed_data(drawn["data"])])) from error
+
+
+def _mixed_data(traces: list[Any]) -> list[str]:
+    """Names the data that mixes numbers and lists, which Python's Plotly lets pass and the browser's fails on."""
+    return [
+        f"data[{index}].{axis} mixes numbers and lists: make it one flat list of numbers."
+        for index, trace in enumerate(traces)
+        for axis in ("x", "y", "z")
+        if isinstance(values := _dict(trace).get(axis), list)
+        and any(isinstance(value, list) for value in values)
+        and any(isinstance(value, int | float) for value in values)
+    ]
 
 
 def _photograph(html: str, expression: str, image_format: ImageFormat, size: tuple[int, int]) -> bytes:
@@ -212,7 +242,8 @@ async def _send(tab: choreographer.Tab, command: str, params: dict[str, Any] | N
 
 
 def _reason(details: dict[str, Any]) -> str:
-    return str(_dict(details.get("exception")).get("description") or details.get("text"))
+    exception = _dict(details.get("exception"))
+    return str(exception.get("description") or exception.get("value") or details.get("text"))
 
 
 def _browser() -> str:

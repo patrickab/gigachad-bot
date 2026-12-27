@@ -91,7 +91,7 @@ function fakeBridge(operations: Partial<CompletionBridge>): CompletionBridge {
   const notFaked = async () => {
     throw new Error("this bridge operation is not faked");
   };
-  return { complete: notFaked, models: notFaked, serves: notFaked, usage: notFaked, close() {}, ...operations };
+  return { complete: notFaked, models: notFaked, serves: notFaked, usage: notFaked, redeemUsageReset: notFaked, close() {}, ...operations };
 }
 
 /** Serve one request over a gateway on `bridge`. */
@@ -101,6 +101,13 @@ async function answer(bridge: CompletionBridge, path: string, init?: RequestInit
   if (!response) throw new Error(`no route for ${path}`);
   return response;
 }
+
+test("a usage reset is redeemed with its grant and request id", async () => {
+  const bridge = fakeBridge({ redeemUsageReset: async ({ grantId, requestId }) => (grantId === "g" && requestId === "r" ? "reset" : "unavailable") });
+  const reset = (body: object) => answer(bridge, "/usage/reset", { method: "POST", body: JSON.stringify(body) });
+  expect(await (await reset({ grant_id: "g", request_id: "r" })).json()).toEqual({ result: "reset" });
+  expect((await reset({ grant_id: "g" })).status).toBe(400);
+});
 
 describe("chat completions over HTTP", () => {
   const request = { model: "anthropic/claude-test", messages: [user("hi")] };

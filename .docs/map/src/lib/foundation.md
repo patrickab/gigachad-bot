@@ -87,7 +87,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
 | [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×6 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
-| [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
+| [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
@@ -306,7 +306,7 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 
 *environment* for a child of this process, marked as owned by it.
 
-**`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×4 files · ×4 uses
+**`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×4 files · ×5 uses
 
 ```python
 def tls_context() -> ssl.SSLContext

@@ -34,7 +34,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 
 - Needs Linux with Bash, Python 3.12 or 3.13, `uv`, `bun`, Pi, `bubblewrap`, and Docker with Compose. `./run.sh` installs the packages and starts everything. The local PDF parser downloads its models, about 2 GB.
 - Missing database credentials: setup asks before it creates a database. For an existing one, restore its password instead.
-- Provider logins and keys come from Pi, for Anthropic chats from OMP when it is installed. Other secrets go into `~/.secrets`, options into `~/.config/gigachad-bot/env`.
+- Provider logins and keys come from Pi. Other secrets go into `~/.secrets`, options into `~/.config/gigachad-bot/env`.
 - Without Pi, chats have no models either: every chat model is reached through genai-host.
 - Production is a separate setup: [deployment](deployment.md).
 

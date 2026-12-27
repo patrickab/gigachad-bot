@@ -73,10 +73,12 @@ const isNotFound = (error: unknown): boolean => error instanceof FactoryError &&
  */
 async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): Promise<T> {
   let done = false;
+  const ended = Promise.withResolvers<void>();
   const watch = (async () => {
     let lastRead: { stamp: string | null; at: number } | null = null;
     while (!done) {
-      await Bun.sleep(STAGE_POLL_MS);
+      // The end of `act` ends the wait: a step never lasts until the next look.
+      await Promise.race([ended.promise, Bun.sleep(STAGE_POLL_MS)]);
       if (done) return;
       // Taken before the read, so that an append during the read makes the next look read again.
       const stamp = fileStamp(waveChangedPath(id));
@@ -100,6 +102,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
     return await act();
   } finally {
     done = true;
+    ended.resolve();
     await watch;
     if (!stopping) runner.reset();
   }
@@ -252,10 +255,13 @@ async function rewritePlanReport(id: string): Promise<void> {
   }
 }
 
-/** Waits until a poke marker appears, `POLL_MS` passes or the runner stops. */
-async function waitForPoke(id: string): Promise<void> {
+/**
+ * Waits until a poke marker appears, `POLL_MS` passes or the runner stops. The runner of a resting wave waits only for
+ * its background jobs, whose end pokes nothing when they changed nothing: the last one ends the wait.
+ */
+async function waitForPoke(id: string, isResting: boolean): Promise<void> {
   const deadline = Date.now() + POLL_MS;
-  while (!stopping && Date.now() < deadline && !existsSync(wavePokePath(id))) await Bun.sleep(MARKER_POLL_MS);
+  while (!stopping && Date.now() < deadline && !existsSync(wavePokePath(id)) && !(isResting && !isJobRunning())) await Bun.sleep(MARKER_POLL_MS);
 }
 
 /** Whether this process holds the wave's lock now: taken, or handed by the poke that started it (waited for). */
@@ -290,9 +296,9 @@ async function drive(id: string, reported: Reported): Promise<void> {
       if (await isWaveGone(id)) return;
       next = "wait";
     }
-    // A background job still runs: its end pokes the wave, so the runner waits for it instead of resting.
+    // A background job still runs: the runner looks again after it instead of resting.
     if (next === "rest" && !isJobRunning()) return;
-    if (next !== "again") await waitForPoke(id);
+    if (next !== "again") await waitForPoke(id, next === "rest");
   }
 }
 

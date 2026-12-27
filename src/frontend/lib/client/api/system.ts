@@ -17,6 +17,14 @@ export async function fetchClaudeAccounts(signal?: AbortSignal): Promise<ClaudeA
   return dataOf(apiClient.GET("/api/claude-accounts", { signal }))
 }
 
+export type UsageReset = NonNullable<ProviderUsageReport["resets"]>[number]
+
+/** Spend a banked rate-limit reset of `account`, which Pi must still use; a repeated `requestId` spends it once. */
+export async function resetProviderUsage(account: string, grantId: string, requestId: string): Promise<string> {
+  const body = { account, grant_id: grantId, request_id: requestId }
+  return (await dataOf(apiClient.POST("/api/provider-usage/reset", { body }))).result
+}
+
 /** Have Pi use another subscription, on every host and in running threads too. */
 export async function switchClaudeAccount(account: string): Promise<void> {
   await dataOf(apiClient.POST("/api/claude-accounts/switch", { body: { account } }))

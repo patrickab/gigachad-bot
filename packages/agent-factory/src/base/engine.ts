@@ -22,8 +22,11 @@ import { factoryHome } from "./home.ts";
 import { agentConfig, agentConfigPath } from "./settings.ts";
 import { errorText, FactoryError } from "./util.ts";
 
-/** How long a connect without the `engine` key waits for a service another process is just starting. */
-const RUNNING_SERVICE_WAIT_MS = 5_000;
+/**
+ * How long a connect without the `engine` key waits for a service another process is just starting.
+ * `FACTORY_ENGINE_WAIT_MS` (tests only) sets it: most tests have no service, and each connect would wait in full.
+ */
+const RUNNING_SERVICE_WAIT_MS = Number(process.env.FACTORY_ENGINE_WAIT_MS) || 5_000;
 /** How long views take a failed connect as the answer. */
 const VIEW_RETRY_AFTER_MS = 30_000;
 

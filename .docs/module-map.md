@@ -203,6 +203,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── chatTools.ts                      Lets chat completions call a small set of the app's agent tools without an agent thread.
 │   │   │   ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
 │   │   │   ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
+│   │   │   ├── edits.ts                          Exact text replacements by which an agent changes a text it wrote before (`plot.ts`, `widget.ts`) instead of sending it…
 │   │   │   ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
 │   │   │   ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
 │   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
@@ -1791,7 +1792,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ArchiveSelector.tsx           Sidebar header popover that lists projects and directories and restores archived ones.
 │   │   │   │   ├── BranchContext.tsx             Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
 │   │   │   │   ├── ChatBranchPreview.tsx         Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch.
-│   │   │   │   ├── ClaudeAccounts.tsx            The Claude subscriptions in the usage section: which one Pi uses, switching to another, adding and removing one.
+│   │   │   │   ├── ClaudeAccounts.tsx            The Claude subscriptions of the usage section: a list of which one Pi uses (and so is billed), switching to another,…
 │   │   │   │   ├── FileMountPicker.tsx           Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
 │   │   │   │   ├── ProviderUsage.tsx             Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
 │   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed.
@@ -1800,6 +1801,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── TabManager.tsx                Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
 │   │   │   │   ├── TabPicker.tsx                 The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs.
 │   │   │   │   ├── UsageDashboard.tsx            Dashboard of token use and cost over time, by provider, model, day and project.
+│   │   │   │   ├── formatReset.ts                Minutes until a limit resets or a reset expires, as the two largest units.
 │   │   │   │   ├── itemKinds.ts                  Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file.
 │   │   │   │   ├── tabs.ts                       The rules for tabs, free of UI: where an item opens, what moves and deletions do to tabs, and how tabs are restored.
 │   │   │   │   ├── useArchivedDirectories.ts     Remembers which code folders the user archived out of the sidebar, on this device.

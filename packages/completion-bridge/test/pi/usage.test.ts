@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { createModels, fauxProvider, type Models } from "@earendil-works/pi-ai";
 import { CompletionError } from "../../src/index";
 import { createPiBridge } from "../../src/pi/index";
-import { mapAnthropicUsage, mapMistralUsage } from "../../src/pi/usage";
+import { mapAnthropicResets, mapAnthropicUsage, mapMistralUsage } from "../../src/pi/usage";
 
 const payload = {
   five_hour: { utilization: 12, resets_at: "2026-11-19T18:50:00.182073+00:00" },
@@ -36,6 +36,30 @@ const budget = {
   merged: false,
 };
 
+// Test seam: tokenFor and the Mistral key both read getAuth; neither login touches the network.
+const logins = (ids: string[]) =>
+  ({
+    getAuth: async (id: string) => {
+      if (!ids.includes(id)) return undefined;
+      return id === "anthropic" ? { source: "OAuth", auth: { apiKey: "token" } } : { auth: { apiKey: "mstrl-key" } };
+    },
+  }) as unknown as Models;
+
+test("without a login no provider is reported and upstream is never called", async () => {
+  const models = createModels();
+  models.setProvider(fauxProvider({ provider: "anthropic" }).provider);
+  let usageCalls = 0;
+  const bridge = createPiBridge({
+    models: async () => models,
+    fetchJson: async () => {
+      usageCalls++;
+      return {};
+    },
+  });
+  expect(await bridge.usage()).toEqual({ fetchedAt: expect.any(String), reports: [] });
+  expect(usageCalls).toBe(0);
+});
+
 describe("payload mappings", () => {
   test("maps limits[] to 5h and 7d windows, model-scoped keeps its label", () => {
     expect(mapAnthropicUsage(payload)).toEqual([
@@ -60,29 +84,6 @@ describe("payload mappings", () => {
 });
 
 describe("usage", () => {
-  // Test seam: tokenFor and the Mistral key both read getAuth; neither login touches the network.
-  const logins = (ids: string[]) =>
-    ({
-      getAuth: async (id: string) => {
-        if (!ids.includes(id)) return undefined;
-        return id === "anthropic" ? { source: "OAuth", auth: { apiKey: "token" } } : { auth: { apiKey: "mstrl-key" } };
-      },
-    }) as unknown as Models;
-
-  test("without a login no provider is reported and upstream is never called", async () => {
-    const models = createModels();
-    models.setProvider(fauxProvider({ provider: "anthropic" }).provider);
-    let usageCalls = 0;
-    const bridge = createPiBridge({
-      models: async () => models,
-      fetchJson: async () => {
-        usageCalls++;
-        return {};
-      },
-    });
-    expect(await bridge.usage()).toEqual({ fetchedAt: expect.any(String), reports: [] });
-    expect(usageCalls).toBe(0);
-  });
 
   test("reports every configured provider, caches for 60 s, refreshes on request", async () => {
     const seen: { url: string; token: string }[] = [];
@@ -107,7 +108,7 @@ describe("usage", () => {
     });
     expect(Number.isFinite(Date.parse(body.fetchedAt))).toBe(true);
     expect(seen.sort((a, b) => a.url.localeCompare(b.url))).toEqual([
-      { url: "https://api.anthropic.com/api/oauth/usage", token: "token" },
+      { url: "https://api.anthropic.com/api/oauth/usage?cedar_ember=1", token: "token" },
       { url: "https://api.mistral.ai/v1/billing/budget", token: "mstrl-key" },
     ]);
 
@@ -165,5 +166,45 @@ describe("usage", () => {
     expect(failure).toMatchObject({ status: 502, message: "models.json is broken" });
     await expect(bridge.usage()).rejects.toBe(failure);
     expect(starts).toBe(1);
+  });
+});
+
+describe("banked resets", () => {
+  const grant = { id: "launch-1", type: "full", clears: ["five_hour", "seven_day"], resets_left: 2, usable_now: true, paused: false, ends_at: "2027-03-01T00:00:00Z" };
+  const eligible = (...grants: object[]) => ({ cedar_ember: { eligible: true, grants } });
+  const now = Date.parse("2027-01-01T00:00:00Z");
+
+  test("lists only the grants that can be redeemed now", () => {
+    const spent = [{ resets_left: 0 }, { usable_now: false }, { paused: true }, { ends_at: "2026-01-01T00:00:00Z" }];
+    expect(mapAnthropicResets(eligible(grant, ...spent.map((change) => ({ ...grant, ...change }))), now)).toEqual([
+      { id: "launch-1", kind: "full", count: 2, endsAt: "2027-03-01T00:00:00.000Z" },
+    ]);
+    expect(mapAnthropicResets({ cedar_ember: { eligible: false, grants: [grant] } }, now)).toEqual([]);
+    expect(mapAnthropicResets({}, now)).toEqual([]);
+  });
+
+  test("redeems for the login's organization and reads the usage anew", async () => {
+    const posted: { url: string; body: unknown }[] = [];
+    let reads = 0;
+    const bridge = createPiBridge({
+      models: async () => logins(["anthropic"]),
+      fetchJson: async (url) => {
+        if (url.includes("profile")) return { organization: { uuid: "org-1" } };
+        reads++;
+        return { ...payload, ...eligible(grant) };
+      },
+      postJson: async (url, _token, _headers, body) => {
+        posted.push({ url, body });
+        return { result: "reset" };
+      },
+    });
+    await bridge.usage();
+    expect(await bridge.redeemUsageReset({ grantId: "launch-1", requestId: "r1" })).toBe("reset");
+    expect(posted).toEqual([{
+      url: "https://api.anthropic.com/api/organizations/org-1/reset_rate_limits",
+      body: { program: "cedar_ember", grant_id: "launch-1", request_id: "r1" },
+    }]);
+    await bridge.usage();
+    expect(reads).toBe(2);
   });
 });

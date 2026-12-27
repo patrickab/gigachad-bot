@@ -30,60 +30,22 @@ Facts:
 - [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/tools/backend.ts`](backend.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
+- [`genai-host/src/tools/edits.ts`](edits.ts.md)
 
 ## Imported by
 
 - [`genai-host/src/tools/index.ts`](index.ts.md)
-- [`genai-host/src/tools/plot.ts`](plot.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EDITS_SCHEMA`](#interface-EDITS_SCHEMA) | constant | ×1 | ×2 |  | `genai-host/src/tools/widget.ts:29-33` |
-| [`EditRefused`](#interface-EditRefused) | class | ×1 | ×1 |  | `genai-host/src/tools/widget.ts:27` |
-| [`applyEdits`](#interface-applyEdits) | function | ×1 | ×1 | `text` with every edit applied in order; each `old` must occur exactly once. | `genai-host/src/tools/widget.ts:44-53` |
-| [`readEdits`](#interface-readEdits) | function | ×1 | ×1 |  | `genai-host/src/tools/widget.ts:35-41` |
-| [`widgetTools`](#interface-widgetTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/widget.ts:61-129` |
-| [`Widget`](#interface-Widget) | type | ×0 | ×0 | One version of a page; `widget` is its id in the thread. | `genai-host/src/tools/widget.ts:21` |
-
-<a id="interface-EDITS_SCHEMA"></a>
-
-**`EDITS_SCHEMA`** · `genai-host/src/tools/widget.ts:29-33` · constant · ×1 files · ×2 uses
-
-```ts
-export const EDITS_SCHEMA
-```
-
-<a id="interface-EditRefused"></a>
-
-**`EditRefused`** · `genai-host/src/tools/widget.ts:27` · class · ×1 files · ×1 uses
-
-```ts
-export class EditRefused extends Error
-```
-
-<a id="interface-applyEdits"></a>
-
-**`applyEdits`** · `genai-host/src/tools/widget.ts:44-53` · function · ×1 files · ×1 uses
-
-```ts
-export function applyEdits(text: string, edits: readonly Edit[]): string
-```
-
-`text` with every edit applied in order; each `old` must occur exactly once.
-
-<a id="interface-readEdits"></a>
-
-**`readEdits`** · `genai-host/src/tools/widget.ts:35-41` · function · ×1 files · ×1 uses
-
-```ts
-export function readEdits(value: unknown): Edit[]
-```
+| [`widgetTools`](#interface-widgetTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/widget.ts:33-101` |
+| [`Widget`](#interface-Widget) | type | ×0 | ×0 | One version of a page; `widget` is its id in the thread. | `genai-host/src/tools/widget.ts:22` |
 
 <a id="interface-widgetTools"></a>
 
-**`widgetTools`** · `genai-host/src/tools/widget.ts:61-129` · constant · ×1 files · ×1 uses
+**`widgetTools`** · `genai-host/src/tools/widget.ts:33-101` · constant · ×1 files · ×1 uses
 
 ```ts
 export const widgetTools: ToolFactory
@@ -91,7 +53,7 @@ export const widgetTools: ToolFactory
 
 <a id="interface-Widget"></a>
 
-**`Widget`** · `genai-host/src/tools/widget.ts:21` · type · ×0 files · ×0 uses
+**`Widget`** · `genai-host/src/tools/widget.ts:22` · type · ×0 files · ×0 uses
 
 ```ts
 export type Widget

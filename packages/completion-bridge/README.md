@@ -14,7 +14,7 @@ It is separate from harness-bridge, which runs agent threads: neither package im
 | `completion-bridge/conformance` | `runConformance`, the `bun:test` suite every adapter passes | The root entry, `bun:test` |
 
 - `Completer` is what every adapter implements: `complete` and `close`
-- `CompletionBridge` adds `models`, `serves` and `usage`: what genai-host holds
+- `CompletionBridge` adds `models`, `serves`, `usage` and `redeemUsageReset`: what genai-host holds
 
 ## Putting a bridge together
 
@@ -50,8 +50,9 @@ bridge.close();
 
 | | Pi | OMP |
 |---|---|---|
-| Serves | Every completion not sent to OMP, plus `models`, `serves`, `usage` | `anthropic/*` completions |
-| Why it exists | Pi's registry, logins and token refresh, shared with Pi's threads | Sends subscription requests as OMP's own client; Pi's SDK alone counts as a third-party app |
+| Serves | Every completion not sent to OMP, plus `models`, `serves`, `usage`, `redeemUsageReset` | `anthropic/*` completions |
+| Why it exists | Pi's registry, logins and token refresh, shared with Pi's threads | Sends subscription requests as OMP's own client, from when Pi's SDK counted as a third-party app |
+| In genai-host | All completions | Not wired: its own login would not follow an account switch |
 | Available | Always | Only with `omp` on `PATH` and its credential store; otherwise `createOmpBridge()` is `undefined` |
 | Request | Mapped to Pi's SDK: clamps `reasoning_effort`, turns every `tool_choice` but `none` into `auto`, drops `temperature` while thinking | Forwarded unchanged, unknown fields included; OMP applies its own rules |
 | Answer | `model` as requested; signed `thinking_blocks` | OMP's own `model`; no `thinking_blocks` |
@@ -67,7 +68,7 @@ OMP's environment:
 | `GENAI_HOST_OMP_BROKER_BIND` | `addresses.broker` | Address of `omp auth-broker` |
 | `GENAI_HOST_OMP_GATEWAY_BIND` | `addresses.gateway` | Address of `omp auth-gateway` |
 
-This package holds no address of its own: genai-host passes in `ompBroker` and `ompGateway` of `deploy/addresses.json`.
+This package holds no address of its own: a caller that uses OMP passes in `ompBroker` and `ompGateway` of `deploy/addresses.json`. genai-host does not.
 
 ## Adding an adapter
 
@@ -76,7 +77,7 @@ This package holds no address of its own: genai-host passes in `ompBroker` and `
 3. In `test/<name>/`, write a `ConformanceSubject` (`src/conformance/subject.ts`): the adapter over a stubbed provider that plays the suite's scripted steps and records the calls it received
 4. Run the suite from a test file there: `runConformance(subject)`
 5. Extend `routeCompletions` in `src/route.ts`, which takes only `pi` and `omp`: accept the adapter and decide which model ids it gets, tested in `test/route.test.ts`
-6. Create it in `genai-host/src/gateway/completionBridge.ts` and pass it to `routeCompletions` there; until then production never uses it
+6. Wire it in `genai-host/src/gateway/completionBridge.ts`; until then production never uses it
 
 - The stub fails the way the real provider does (its status, its error format), so the adapter's own mapping is what is tested
 - A subject reaches loopback at most: no real binary, model, login or network

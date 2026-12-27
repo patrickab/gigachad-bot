@@ -120,7 +120,7 @@ export function MobileComposer({
         </p>
       )}
       <ErrorText className="px-2">{interruptError ?? error}</ErrorText>
-      <div className="relative flex flex-col rounded-3xl border border-divider bg-composer shadow-[var(--shadow-composer)]">
+      <div className="relative flex flex-col rounded-3xl border border-composer-line bg-composer shadow-[var(--shadow-composer)]">
         {isRunning && canSendWhileRunning && (
           <div role="radiogroup" aria-label="While running" className="flex gap-1 px-2 pt-1">
             {QUEUE_MODES.map(({ mode, label }) => (
