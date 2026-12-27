@@ -1,9 +1,6 @@
-"""What the benchmarks share: which backend they measure, timed reads of it, and their results as records and a table.
+"""What the benchmarks share: the backend they measure, timed reads of it, and their results as records and a table.
 
-- Consumes a running backend over HTTP, `deploy/addresses.json` and `perf/recorder.py`
-- Provides `measured_backend` (from the command line), `Backend` and `Results` to the modules beside it
-- The commit recorded is that of the checkout the measured backend runs in, not of the one the benchmark runs from.
-  `ss` finds it: the backend's working folder is its checkout
+- Records carry the commit of the checkout the measured backend runs in, not of the one the benchmark runs from
 - A failed request ends the benchmark: a table never mixes failures into its times
 """
 
@@ -46,8 +43,6 @@ class TimedAnswers:
 
 
 class Backend:
-    """The measured backend."""
-
     def __init__(self, url: str, instance: Instance, checkout: Path) -> None:
         self.url = url
         self.instance: Instance = instance
@@ -71,7 +66,7 @@ class Backend:
         return variables.get(name)
 
     def read_together(self, reads: Sequence[Read]) -> TimedAnswers:
-        """Send *reads* at once, as a page does that opens a view."""
+        """Send *reads* at once."""
         with ThreadPoolExecutor(len(reads)) as senders:
             started = perf_counter()
             responses = list(senders.map(self._read, reads))
@@ -103,10 +98,10 @@ class Results:
         record(self._area, variant, ms=ms, bytes=bytes, detail={"run": len(measured.ms), **(detail or {})})
 
     def print_table(self, compared: str) -> None:
-        """The first run stands beside the percentiles because it often finds nothing cached."""
         print(f"{self._area}: {compared}")
         width = max(len(name) for name in self._variants)
         print(f"  {'variant':{width}}  runs   p50 ms   p95 ms  first ms  p50 KB")
+        # The first run has a column of its own: it often finds nothing cached
         for name, measured in self._variants.items():
             size = f"{percentile(measured.bytes, 50) / 1000:8.1f}" if measured.bytes else f"{'-':>8}"
             print(
@@ -127,7 +122,6 @@ def milliseconds_since(started: float) -> float:
 
 
 def positive_integer(text: str) -> int:
-    """An argparse type."""
     number = int(text)
     if number < 1:
         raise argparse.ArgumentTypeError(f"{number} is less than 1")
@@ -167,7 +161,7 @@ def main_checkout() -> Path:
 
 
 def default_page_url(instance: Instance) -> str:
-    """Where the instance serves its page: production's backend does it itself."""
+    # Production's backend serves the page itself
     return _default_url(instance, "frontend" if instance == "dev" else "backend")
 
 
@@ -183,7 +177,7 @@ def _checkout_of_listener(port: int | None) -> Path | None:
 
 
 def _listening_process(port: int | None) -> Path | None:
-    """The `/proc` folder of the process that listens on *port* of this machine; None without one of this user."""
+    """The `/proc` folder of this user's process that listens on *port* of this machine, else None."""
     sockets = subprocess.run(["ss", "-ltnpH", f"sport = :{port}"], check=True, capture_output=True, text=True).stdout
     process = re.search(r"pid=(\d+)", sockets)
     return Path(f"/proc/{process[1]}") if process else None

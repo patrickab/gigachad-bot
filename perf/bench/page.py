@@ -1,19 +1,16 @@
-"""Drives a headless browser through what a user waits for and reports what the page recorded of it.
+"""Measures what a user waits for in the web app: a headless browser goes through it on desktop and phone size.
 
-- The page's own records are the result: this module marks nothing. It ends with an error that names every interaction and
-  area of which no record arrived, so a mark lost by a later change is noticed
-- Consumes the `agent-browser` command, the page's labels, and through `perf/bench/common.py` a running backend on this machine
-- The records are found by a request of its own trace, which names the raw file of the measured backend. The two reports, for
-  desktop and phone, cover a copy of the run's records: `perf.report --browser --instance agent` (for a preview `preview`)
-  shows them among all others. Another agent's browser on the same instance at that time counts as part of the run
-- It makes a repository beside `--plans-repo`, a project, a chat, a long session and a session in `--plans-repo`, and removes
-  them after the run, also after a failure or Ctrl-C; settings of the user that the page changed get their value back. What
-  stays: the factory's note that the session in `--plans-repo` had its plans open
-- The task board shown is that of this repository's main checkout, also in a preview: only reads reach the real factory. It must
-  hold a task card; a mounted copy of the same name is unmounted for the run
-- The long session is written into Pi's session file: its size is the same on every machine, and no model has to answer for it
-- Each round starts and answers three sessions, so it costs a little model use
-- Trap: a tab in the background stays in the page, hidden. Look elements up through `Page`, which finds visible ones only
+Measured: the page's own records of each interaction, printed as one report per device. The run fails naming each expected
+record that did not arrive. `perf.report --browser --instance agent` (`preview` for a preview) shows the records among all
+others. Another agent's browser on the same instance at that time counts as part of the run.
+
+Needs: the `agent-browser` command, a running backend on this machine, and a task card on the factory's board of this
+repository's main checkout, which is also the board shown in a preview. A preview needs `--page` and `--plans-repo`.
+Each round starts and answers three sessions, so it costs a little model use.
+
+Leaves behind: the records, and the factory's note that a session in `--plans-repo` had its plans open. The repository,
+project, chat and sessions it makes are removed after the run, also after a failure or Ctrl-C, and changed settings get
+their value back. A mounted `--plans-repo` other than the main checkout is unmounted for the run.
 """
 
 import base64
@@ -55,7 +52,7 @@ SCROLL_STEPS = 20
 SCROLL_STEP_PX = 400
 RECORDING_LIMIT_MS = 1
 
-# As large as the longest two percent of the owner's sessions: 2,400 messages, about 5 MB.
+# As large as a very long real session: 2,400 messages, about 5 MB.
 LONG_SESSION_TURNS = 200
 TOOL_CALLS_PER_TURN = 5
 TOOL_OUTPUT_LINES = 60
@@ -67,9 +64,8 @@ SEARCHED_WORD = "quokkaberry"
 FIRST_QUESTION = f"Question 1 about {SEARCHED_WORD}"
 LAST_QUESTION = f"Question {LONG_SESSION_TURNS} about the module"
 LAST_CHAT_QUESTION = f"Chat question {CHAT_PAIRS}"
-# Hidden from the accessibility tree and without a name of its own
 PICKER_PREVIEW = (
-    "(() => { const preview = document.querySelector('.pointer-events-none.fixed > .contents');"
+    "(() => { const preview = document.querySelector('[data-picker-preview]');"
     " return preview?.textContent.trim() && !preview.querySelector('[data-loading-placeholder]') })()"
 )
 # Where to click: a sheet or menu that still slides in, or did not begin to, would else put another row under the pointer
@@ -215,7 +211,6 @@ class Page:
         self.click(f'[aria-label="{label}"]')
 
     def scroll_up_and_down(self) -> None:
-        """Turn the mouse wheel over the middle of the page."""
         self._command("mouse", "move", *(str(length // 2) for length in self._size))
         for pixels in (-SCROLL_STEP_PX, SCROLL_STEP_PX):
             for _ in range(SCROLL_STEPS):
@@ -253,6 +248,7 @@ class Page:
 
 def _visible(selector: str, text: str = "") -> str:
     """The JavaScript expression of the first visible match of *selector* whose text or label holds *text*."""
+    # A tab in the background stays in the page, hidden: a plain querySelector would find its elements too
     return (
         f"[...document.querySelectorAll({json.dumps(selector)})].find((element) =>"
         " element.checkVisibility({ visibilityProperty: true }) && !element.closest('[inert]')"
@@ -564,7 +560,7 @@ def create_session(backend: Backend, sessions_folder: Path, folder: Path, title:
 
 
 def session_entries(parent_id: str, turn_count: int) -> Iterator[JsonObject]:
-    """The messages of *turn_count* turns, each after the one before, as `packages/harness-bridge/src/pi/sessionFile.ts` reads them."""
+    """The session file entries of `turn_count` turns, chained after `parent_id`."""
     started_at = datetime.now(UTC)
     messages = [message for number in range(1, turn_count + 1) for message in turn_messages(number)]
     for index, message in enumerate(messages):
@@ -635,7 +631,7 @@ def restore_settings(backend: Backend, settings: Mapping[str, object]) -> None:
 
 
 def recording_source(backend: Backend) -> str:
-    """The name of the raw file *backend* writes, found by a request that carries a trace of its own."""
+    """The name of the raw record file `backend` writes."""
     trace = uuid4().hex
     backend.request("GET", "/healthz", trace=trace)
     deadline = monotonic() + RECORDS_TIMEOUT_SECONDS
@@ -668,7 +664,7 @@ def records_of_run(source: str, started_at: datetime, instance: str) -> pl.DataF
 
 
 def report(records: pl.DataFrame, started_at: datetime, instance: str) -> str:
-    """The browser report of *records* alone, read from a copy of them in a folder of their own."""
+    """The browser report of `records` alone."""
     with TemporaryDirectory() as folder, records_read_from(folder):
         for (day, source), written in records.group_by("date", "source"):
             raw_folder = store.raw_day_dir(day)
@@ -691,7 +687,7 @@ def records_read_from(folder: str) -> Iterator[None]:
 
 
 def raw_line(at: datetime, detail: str | None, **columns: object) -> str:
-    """A record as the recorder wrote it, from the columns the store made of it."""
+    """The raw record line of one stored row."""
     fields = {name: value for name, value in columns.items() if name in store.LINE_SCHEMA and value is not None}
     if detail is not None:
         fields["detail"] = json.loads(detail)
@@ -705,7 +701,7 @@ def missing_records(records: pl.DataFrame) -> list[str]:
 
 
 def refused_batches(records: pl.DataFrame) -> list[str]:
-    """One bad record makes the backend refuse its whole batch, which the page drops without a word."""
+    # One bad record makes the backend refuse its whole batch, which the page drops without a word
     batches = records.filter(pl.col("name") == "POST /api/perf/records", pl.col("outcome") != "ok")
     return [f"the backend refused {batches.height} batches of records"] if batches.height else []
 
