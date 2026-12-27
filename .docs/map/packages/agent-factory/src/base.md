@@ -210,7 +210,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`settingsSchema`](base/settings.ts.md#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:70-72` |
 | [`stackBase`](base/git.ts.md#interface-stackBase) | function | ×3 | ×3 | The stack commit the task's own change sits on (`stackInHistory`): it holds predecessors' changes that are not the… | `packages/agent-factory/src/base/git.ts:335-340` |
 | [`stackInHistory`](base/git.ts.md#interface-stackInHistory) | function | ×3 | ×4 | The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the… | `packages/agent-factory/src/base/git.ts:319-329` |
-| [`stopProcesses`](base/spawn.ts.md#interface-stopProcesses) | function | ×3 | ×3 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:219-235` |
+| [`stopProcesses`](base/spawn.ts.md#interface-stopProcesses) | function | ×3 | ×3 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:223-239` |
 | [`taskFactoryRoot`](base/release-roots.ts.md#interface-taskFactoryRoot) | function | ×3 | ×4 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/release-roots.ts:67-70` |
 | [`until`](base/base-test-kit.ts.md#interface-until) | function | ×3 | ×4 |  | `packages/agent-factory/src/base/base-test-kit.ts:108-114` |
 | [`worktreePath`](base/git.ts.md#interface-worktreePath) | function | ×3 | ×3 | Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. | `packages/agent-factory/src/base/git.ts:560-562` |
@@ -303,7 +303,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`addAllArgs`](base/git.ts.md#interface-addAllArgs) | function | ×1 | ×1 | `git add -A` arguments that leave out untracked nested repositories: one without a commit makes `add` fail, one with a… | `packages/agent-factory/src/base/git.ts:222-225` |
 | [`agentConfigPath`](base/settings.ts.md#interface-agentConfigPath) | function | ×1 | ×2 |  | `packages/agent-factory/src/base/settings.ts:131-133` |
 | [`apply`](base/store.ts.md#interface-apply) | function | ×1 | ×1 | Applies `ops` to `store`; ops that succeed stay applied when others fail. | `packages/agent-factory/src/base/store.ts:33-38` |
-| [`browserScope`](base/spawn.ts.md#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:111-122` |
+| [`browserScope`](base/spawn.ts.md#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:114-126` |
 | [`callCli`](base/release-call.ts.md#interface-callCli) | function | ×1 | ×1 | Runs one core action in the CLI at `root` (`--call`: no role check, no view); throws the core's `FactoryError`. | `packages/agent-factory/src/base/release-call.ts:57-61` |
 | [`caseTests`](base/base-test-kit.ts.md#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/base/base-test-kit.ts:47-58` |
 | [`changeId`](base/git.ts.md#interface-changeId) | function | ×1 | ×1 | The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is, so a… | `packages/agent-factory/src/base/git.ts:476-481` |
@@ -346,7 +346,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`runMeasured`](base/machine-usage.ts.md#interface-runMeasured) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/machine-usage.ts:81-121` |
 | [`runnerEnv`](base/run.ts.md#interface-runnerEnv) | function | ×1 | ×1 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:48-51` |
 | [`saveModels`](base/models.ts.md#interface-saveModels) | function | ×1 | ×1 | Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept), writes atomically. | `packages/agent-factory/src/base/models.ts:44-46` |
-| [`spawnDetached`](base/spawn.ts.md#interface-spawnDetached) | function | ×1 | ×1 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:187-199` |
+| [`spawnDetached`](base/spawn.ts.md#interface-spawnDetached) | function | ×1 | ×1 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:191-203` |
 | [`stopJob`](base/job.ts.md#interface-stopJob) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/job.ts:81-87` |
 | [`storeText`](base/run-facts.ts.md#interface-storeText) | function | ×1 | ×1 | Stores `value` once per sha256 hash and answers the hash; a failed write is logged, the hash still answered. | `packages/agent-factory/src/base/run-facts.ts:215-222` |
 | [`sweepReleaseUsers`](base/release-users.ts.md#interface-sweepReleaseUsers) | function | ×1 | ×1 | The releases a living process marked, after deleting every mark of a dead one. | `packages/agent-factory/src/base/release-users.ts:45-51` |
@@ -1183,7 +1183,7 @@ export async function stackInHistory(exec: Exec, root: string, task: TaskBaseInp
 The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the
 target was merged into the branch. Null otherwise, also once rebased off it or pruned.
 
-**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:219-235` · function · ×3 files · ×3 uses
+**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:223-239` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopProcesses(find: () => Promise<number[]>, what: string): Promise<void>
@@ -1898,7 +1898,7 @@ export async function apply(store: string, ops: unknown[]): Promise<MemoryOpResu
 
 Applies `ops` to `store`; ops that succeed stay applied when others fail.
 
-**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:111-122` · function · ×1 files · ×1 uses
+**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:114-126` · function · ×1 files · ×1 uses
 
 ```ts
 export function browserScope(command: string[]): string[]
@@ -2251,7 +2251,7 @@ export async function saveModels(models: string[]): Promise<void>
 
 Checks each id (`provider/model`, else `invalid`), drops repeats (first one kept), writes atomically.
 
-**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:187-199` · function · ×1 files · ×1 uses
+**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:191-203` · function · ×1 files · ×1 uses
 
 ```ts
 export async function spawnDetached(command: string[], env: RunnerEnv, logPath: string, cwd: string, slice: RunnerSlice = AGENTS_SLICE): Promise<number | undefined>

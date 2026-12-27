@@ -2,6 +2,22 @@
 
 # 2026-12-27
 
+## perf(browser): keep agents' browsers still and within their CPU limit
+
+*Interactive session*
+
+- Agents' browsers need far less CPU on pages that show running work: about 1% of a core or less instead of roughly 10-30%
+- Browsers of factory reviewers now stay within their limit of 2 CPU cores
+- If your system asks for reduced motion, spinners, status dots and loading placeholders stand still too
+
+<details><summary>What changed</summary>
+
+- Agents' browsers always start with `--force-prefers-reduced-motion`; GPU drawing stays on where available
+- One rule in `globals.css` stops `animate-spin`, `animate-pulse` and `animate-shimmer` under reduced motion
+- `browserScope` removes `DBUS_SESSION_BUS_ADDRESS`: with it Chrome moved itself into a group without a CPU limit
+
+</details>
+
 ## feat(scheduled-tasks): run prompts on a schedule, with view and tools
 
 *Interactive session*
