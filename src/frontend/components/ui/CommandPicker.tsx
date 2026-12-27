@@ -109,9 +109,14 @@ function isSearchKind(kind: PickerKind): kind is SearchKind {
   return kind !== "tabs" && kind !== "visuals" && kind !== "other"
 }
 
-/** Cancel `name` once a step just marked is recorded: cancelling now would drop that step too. */
-function cancelAfterPaint(name: `picker_${PickerKind}`) {
-  requestAnimationFrame(() => setTimeout(() => cancelInteraction(name)))
+/** Cancel `name` once a step just marked is recorded: cancelling now would drop that step too. Returns what calls it off. */
+function cancelAfterPaint(name: `picker_${PickerKind}`): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const frame = requestAnimationFrame(() => { timer = setTimeout(() => cancelInteraction(name)) })
+  return () => {
+    cancelAnimationFrame(frame)
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -143,9 +148,10 @@ function usePickerRecords({ kind, isOpen, query, isLoading, rowCount, hasPreview
   const hasRows = rowCount > 0
   const markShown = useEffectEvent(() => {
     interactionPainted(opening, "shown", { count: rowCount })
-    if (!hasPreview) cancelAfterPaint(opening)
+    if (!hasPreview) return cancelAfterPaint(opening)
   })
-  useEffect(() => { if (hasRows) markShown() }, [hasRows])
+  // Strict Mode starts the opening anew: the cancelling of the first one must not reach it
+  useEffect(() => hasRows ? markShown() : undefined, [hasRows])
   const isEmpty = !hasRows && isLoading === false
   useEffect(() => { if (isEmpty) cancelInteraction(opening) }, [isEmpty, opening])
   // Marked here: a preview's own effects run before this picker's, and `preview` ends the opening, so it must follow `shown`

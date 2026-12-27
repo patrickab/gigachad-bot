@@ -49,8 +49,9 @@ Reading interactions:
 
 - A failed or abandoned action leaves no record of the steps it did not reach
 - Requests that begin after the content of the last step is committed are not part of the interaction
+- A message sent into a running turn is not a `send`
+- The file and tab pickers usually record no `preview`: they open on a mounted folder and on the tab in front, which have none
 - On the phone:
-  - A message sent into a running turn is not a `send`
   - In a chat, `send.own_message` ends when the message stands there as sent, not at its dimmed preview
   - `open_file` starts from list rows only, not from links in a canvas or transcript; `open_board` only from Factory in the navigation
   - Surfaces: new session `start`, list of canvases `workbench`, wave `task`, single file `document`
@@ -176,8 +177,13 @@ slowest = (
 | `search` | the search over all sessions | read-only |
 | `factory_views` | the first read of the factory's Plans view and task board | read-only |
 | `bundle_size` | script bytes each page of the static build loads at first | needs `npm --prefix src/frontend run build`; no backend |
+| `page` | what the page itself records while a headless browser goes through its interactions, on desktop and phone | needs `agent-browser` and an instance that records, for a preview also `--backend`, `--page` and `--plans-repo`; fails when an expected record is missing; makes its own content and removes it; costs a little model use |
 
 - All but `bundle_size` need a running backend: `--instance` (default `dev`), for a preview also `--backend URL`
+- `page` records no `bench.page`: its results are the page's `browser.*` records, of instance `agent` (`preview` in a preview). It prints one browser report per device
+  - The backend must record into the same folder (`GIGACHAD_PERF_DIR`) as the command reads
+  - For a preview, `bash factory/preview.sh plans <page URL>` first; it names the copy for `--plans-repo`, and `--page` takes the page URL
+  - Compare only runs of the same kind of frontend: a development build is slower, and compiles a page at its first visit
 - Against a preview, `session_start` shows no start with a spare (previews keep none) and `open_session` needs `--thread`
 - The records carry the commit of the measured checkout, so `perf.report --area bench --against-commit <commit>` compares two
 

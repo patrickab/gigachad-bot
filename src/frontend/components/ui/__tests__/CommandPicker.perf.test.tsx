@@ -1,6 +1,6 @@
 // What opening a picker records (`@/lib/perf`): its rows and its first preview, once each.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { useEffect, useState } from "react"
+import { StrictMode, useEffect, useState } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { CommandPicker, useReportPreview } from "@/components/ui/CommandPicker"
 import { turnRecordingOn } from "@/lib/perf/recording"
@@ -88,6 +88,23 @@ it("records the rows before a preview that has its content at once", async () =>
   toggle()
   await wait(3 * LOAD_MS)
   expect(newRecords()).toEqual(["picker_chats.shown", "picker_chats.preview"])
+})
+
+it("records rows without a preview that are there at once, also when React repeats the effects", async () => {
+  render(<StrictMode><CommandPicker<string>
+    kind="tabs"
+    triggerLabel="Open"
+    triggerContent="Open"
+    label="Tabs"
+    searchPlaceholder="Search"
+    groups={[{ key: "rows", items: ["alpha"] }]}
+    itemKey={(row) => row}
+    renderItem={(row) => row}
+    onPick={() => true}
+  /></StrictMode>)
+  toggle()
+  await wait(LOAD_MS)
+  expect(newRecords()).toEqual(["picker_tabs.shown"])
 })
 
 it("records nothing for a picker closed before its rows", async () => {
