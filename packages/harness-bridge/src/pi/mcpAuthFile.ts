@@ -1,13 +1,5 @@
-// Pi's store of MCP logins, `mcp-auth.json` in the user's agent dir, shared with every Pi of that dir.
-// - Follows Pi's own access to it (`McpOAuthCredentialStore`, which Pi does not export): the same keys, the same lock
-//   around each read and write, and per login the same lock around a renewal. So a Pi in a terminal and gigachad neither
-//   lose each other's entries nor renew a login at once.
-// - Invariant: whatever replaces or removes a login holds its renewal lock, else a renewal under way would write the old
-//   login back.
-// - Older Pi versions kept a login by its URL alone. Those entries are left as they are: which server they belong to is
-//   decided by the Pi that first loads them.
-// - Trap: a parse error quotes the file, so it never leaves this module.
-// Works with `connectorLogins.ts`, its only user. `proper-lockfile` and Pi's MCP package load with the first use.
+// Reads and writes Pi's MCP logins (`mcp-auth.json`) with Pi's own keys and locks, so that a Pi using the same
+// agent dir and this program neither lose each other's logins nor renew one at once.
 /// <reference path="./properLockfile.d.ts" />
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,21 +8,21 @@ import { join } from "node:path";
 import type { McpOAuthServerStore, McpOAuthState } from "@earendil-works/pi-mcp/oauth";
 import { EngineError, type ConnectorConnection } from "harness-bridge";
 
-import { isPlainObject } from "../values";
+import { isPlainObject, parsedJson } from "../values";
 
-/** Where a login belongs: the part of a connector's connection that an `McpServer` has too. */
+/** The part of a connector's connection that an `McpServer` has too. */
 export type LoginTarget = { url: string } | { command: string; args: string[]; env?: Record<string, string> };
 
 type LoginStates = Record<string, McpOAuthState>;
 
 const FILE_LOCK_RETRIES = { retries: 250, factor: 1, minTimeout: 20, maxTimeout: 20 };
-/** Pi's own values: a renewal lock is waited for longer than an abandoned one lives. */
+// Pi's own values: a renewal lock is waited for longer than an abandoned one lives.
 const RENEWAL_LOCK_STALE_MS = 20_000;
 const RENEWAL_LOCK_RETRIES = { retries: 250, factor: 1, minTimeout: 100, maxTimeout: 100 };
 const OWNER_ONLY_DIRECTORY = 0o700;
 const OWNER_ONLY_FILE = 0o600;
 
-/** Pi's key of an http server's login. A stdio server, which has none in Pi, goes by a hash of its connection. */
+/** Pi's key of an http server's login; a stdio server, which has none in Pi, goes by a hash of its connection. */
 export async function loginKey(name: string, target: LoginTarget | ConnectorConnection): Promise<string> {
   const { mcpNamespace } = await import("@earendil-works/pi-mcp");
   return `${mcpNamespace(name)}|${loginAddress(target)}`;
@@ -55,13 +47,13 @@ export class McpAuthFile {
     return this.withFileLock(() => this.readStates()[key]);
   }
 
-  /** Call it while holding the login's renewal lock. */
+  /** Hold the login's renewal lock, else a renewal under way writes the old login back. */
   async save(key: string, state: McpOAuthState): Promise<void> {
     this.createWhenMissing();
     await this.withFileLock(() => this.writeStates({ ...this.readStates(), [key]: state }));
   }
 
-  /** Call it while holding the login's renewal lock. */
+  /** Hold the login's renewal lock, as for `save`. */
   async remove(key: string): Promise<void> {
     if (!existsSync(this.path)) return;
     await this.withFileLock(() => {
@@ -102,7 +94,7 @@ export class McpAuthFile {
     }
   }
 
-  /** `action` is synchronous to keep the lock short: Pi gives up on it after 200 ms. */
+  // `action` is synchronous to keep the lock short: Pi gives up on it after 200 ms.
   private async withFileLock<Result>(action: () => Result): Promise<Result> {
     const release = await lock(this.path, { retries: FILE_LOCK_RETRIES });
     try {
@@ -115,23 +107,15 @@ export class McpAuthFile {
   private readStates(): LoginStates {
     const content = readFileSync(this.path, "utf8");
     if (content.trim() === "") return {};
-    const states = parsedJson(content);
+    // A parse error would quote the file, so it must not get out.
+    const states: unknown = parsedJson(content);
     if (!isPlainObject(states)) throw new EngineError("unavailable", `Pi's login file ${this.path} is damaged: it holds no JSON object`);
     return states as LoginStates;
   }
 
-  /** In place, as Pi does: the file may be a symlink. */
+  // In place, as Pi does: the file may be a symlink.
   private writeStates(states: LoginStates): void {
     writeFileSync(this.path, `${JSON.stringify(states, null, 2)}\n`, { mode: OWNER_ONLY_FILE });
-  }
-}
-
-/** undefined: no JSON. */
-function parsedJson(content: string): unknown {
-  try {
-    return JSON.parse(content);
-  } catch {
-    return undefined;
   }
 }
 

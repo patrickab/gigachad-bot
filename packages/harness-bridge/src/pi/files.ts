@@ -1,12 +1,5 @@
-// File handling shared by the Pi engine's state files (in `stateDir`) and its readers of JSONL files.
-// - A write by rename puts the content into a uniquely named file beside the target and renames it over, so a reader
-//   (another process too) sees the old file or the new one whole, never half of one; the parent directory is created
-// - A read unless missing answers `undefined` for a file that does not exist (`ENOENT` only); every other error throws
-// - Whether a file changed since it was read is told by its inode, size and mtime (`FileStats`), for the readers that
-//   keep what they read of a session file and read on from there: the catalogue and `service/sessionFiles.ts`
-// - Pi's session files and the service's event log are JSONL: each complete line ends in `NEWLINE`
-// Used by the service's stores (writer lock, event log, lifecycle, sessions, tool hooks), marks, the catalogue and the
-// readers of session files (`service/sessionFiles.ts`, live sessions, search).
+// File helpers of the Pi engine: writes that readers never see half done, reads that accept a missing file, and
+// telling whether a file changed.
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -15,10 +8,9 @@ import { dirname } from "node:path";
 /** The byte ending each line of a JSONL file. */
 export const NEWLINE = 0x0a;
 
-/** What tells whether a file changed since it was read. */
 export type FileStats = { inode: string; size: number; modifiedNanoseconds: string };
 
-/** The stats of the file at `path`; `null` when there is none. */
+/** `null` when there is no file at `path`. */
 export async function fileStats(path: string): Promise<FileStats | null> {
   try {
     const stats = await stat(path, { bigint: true });
@@ -38,7 +30,7 @@ export function isUnchanged(previous: FileStats, current: FileStats): boolean {
   );
 }
 
-/** Whether the same file is larger now, as an append leaves it; a rewrite in place can too. */
+/** Whether the same file is larger now: an append, or also a rewrite in place. */
 export function hasGrown(previous: FileStats, current: FileStats): boolean {
   return previous.inode === current.inode && current.size > previous.size;
 }
@@ -67,7 +59,6 @@ export async function writeFileByRename(file: string, content: string): Promise<
   }
 }
 
-/** As `writeFileByRename`, synchronously: the content is on disk when it returns. */
 export function writeFileByRenameSync(file: string, content: string): void {
   const temporaryFile = temporaryFileBeside(file);
   mkdirSync(dirname(file), { recursive: true });
@@ -75,7 +66,7 @@ export function writeFileByRenameSync(file: string, content: string): void {
   renameSync(temporaryFile, file);
 }
 
-/** The file's text; `undefined` when it does not exist. */
+/** `undefined` when the file does not exist. */
 export async function readFileUnlessMissing(file: string): Promise<string | undefined> {
   try {
     return await readFile(file, "utf8");
@@ -85,7 +76,6 @@ export async function readFileUnlessMissing(file: string): Promise<string | unde
   }
 }
 
-/** As `readFileUnlessMissing`, synchronously. */
 export function readFileUnlessMissingSync(file: string): string | undefined {
   try {
     return readFileSync(file, "utf8");
