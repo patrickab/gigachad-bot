@@ -29,7 +29,7 @@ function planSending(): void {
 }
 
 /** Safari has no idle callback: there the timer alone has to do. */
-function whenIdle(callback: () => void): void {
+export function whenIdle(callback: () => void): void {
   if (typeof requestIdleCallback === "function") requestIdleCallback(callback)
   else callback()
 }
