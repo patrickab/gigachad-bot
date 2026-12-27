@@ -2,6 +2,20 @@
 
 # 2026-12-27
 
+## feat(skills): add analyze-performance skill and fix the views benchmark
+
+*Interactive session*
+
+- Agents now have a skill for analyzing gigachad's performance: where to look for each part of the app, which command answers which question, and what is already known
+- The benchmark of the plans view and task board works again
+
+<details><summary>What changed</summary>
+
+- `skills/analyze-performance/` with one section each for session start, conversations, search, data transfer, backend, factory and page load
+- `perf/bench/factory_views.py` sends the same requests as the page. It still sent a field the factory no longer knows
+
+</details>
+
 ## feat(harness-bridge): sessions can be hidden from the user's own
 
 *Interactive session*
