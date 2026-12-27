@@ -7,6 +7,8 @@
  * - What a started plan waits for follows from its goals' links (`wave-links.ts`): it is `waiting` while they alone hold
  *   it back, `stuck` when an upstream that does was cancelled, deleted or has a blocked wave. As soon as one of its waves
  *   may go on it is `running` again, which the due plans' sweep (`plan-due.ts`) relies on to land it
+ * - It is `stuck` too once a wave of it stands still or is blocked and nothing else of it goes on. A wave whose
+ *   orchestrator is still to be told of its standstill, or to rule on its block, counts as at work
  * - A link to another plan (`after`) is fulfilled once it no longer holds back the landing; of a landed plan every one is
  * - A leftover store (never landed, without a wave and without a specification of the plan, e.g. after its last one
  *   moved to another plan) is not waited for once another store landed: the landing (`plan-stage.ts`) skips it too
@@ -32,10 +34,11 @@ import { goalLinksOf, linksByGoal } from "../wave-graph/goal-links.ts";
 import { distinctUpstreams, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { judgeHeldPlan, rootUpstreams } from "../wave-graph/waiting.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
-import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
+import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
+import { awaitsWaveRuling, waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { isOpenTask } from "../wave/wave-tasks.ts";
-import { waveTaskViews } from "../wave/wave-views.ts";
+import { isOpenTask, standstillOf } from "../wave/wave-tasks.ts";
+import { lookWave, waveTaskViews } from "../wave/wave-views.ts";
 import { architectJob, architectPending, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import type { Brainstorm } from "./brainstorm.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
@@ -212,33 +215,57 @@ async function planGoals(brainstorm: Brainstorm, record: Item, { planName, speci
   return goals;
 }
 
-/** The upstreams that hold back the next step of an open wave; empty while something of it is at work, blocked or may go on. */
-async function holdingWave(fold: WaveFold, waves: readonly WaveFile[]): Promise<WaveUpstream[]> {
-  if (fold.stage === "queued") return upstreamsHolding("start", await waveUpstreams(fold, waves));
+/** What keeps an open wave: `holding`, the upstreams of its next step, or `standstill`, why it stands still until somebody acts. Neither: it is at work or may go on. */
+type WaveHold = { holding: WaveUpstream[]; standstill: string | null };
+const AT_WORK: WaveHold = { holding: [], standstill: null };
+const isAtWork = ({ holding, standstill }: WaveHold): boolean => holding.length === 0 && standstill === null;
+
+async function waveHold({ fold, events }: WaveFile, waves: readonly WaveFile[]): Promise<WaveHold> {
+  const { stage, tag } = fold;
+  if (stage === "queued") return { ...AT_WORK, holding: upstreamsHolding("start", await waveUpstreams(fold, waves)) };
+  if (stage === "blocked") {
+    if (awaitsWaveRuling(stage, fold.goal !== undefined, events)) return AT_WORK;
+    return { ...AT_WORK, standstill: `wave ${tag} is blocked: ${fold.detail ?? fold.reason ?? "no reason is recorded"}` };
+  }
+  if (stage !== "building" && stage !== "orchestrating") return AT_WORK;
+
+  const { states, views } = await waveTaskViews(fold);
+  if (standstillOf(fold, states, views, openOrchestratorQuestion(events) !== null) !== null) {
+    // Only the wave's look, too dear for every wave at work, knows whether its orchestrator is at a turn or still to be told.
+    const { view } = await lookWave(fold.id);
+    return view.stuck && view.standstill ? { ...AT_WORK, standstill: `wave ${tag} stands still: ${view.standstill.reason}` } : AT_WORK;
+  }
   // A built wave stays at the stage of its work until its upstreams merged; only then is it reviewed.
-  const isAwaitingReview = fold.isBuilt && (fold.stage === "building" || fold.stage === "orchestrating");
-  if (!isAwaitingReview) return [];
-  const { states } = await waveTaskViews(fold);
-  const isAtWork = fold.tasks.some((task) => isOpenTask(task, states));
-  return isAtWork ? [] : upstreamsHolding("merge", await waveUpstreams(fold, waves));
+  const isAwaitingReview = fold.isBuilt && !fold.tasks.some((task) => isOpenTask(task, states));
+  return isAwaitingReview ? { ...AT_WORK, holding: upstreamsHolding("merge", await waveUpstreams(fold, waves)) } : AT_WORK;
 }
 
 /**
- * What holds a started plan back when nothing but links does: the start or merge of its waves, the declaration of the
- * others, or its landing. Empty while anything of it is at work or may go on.
+ * The judgement of a started plan without another obstacle: `running` while anything of it is at work or may go on.
+ * Else its waves that stand still make it `stuck`; without one, links alone hold it back: the start or merge of its
+ * waves, the declaration of the others, or its landing.
  */
-async function linksAloneHolding({ planName, stores }: PlanParts, goals: readonly PlanGoal[], isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<WaveUpstream[]> {
+async function judgeOpenPlan({ planName, stores }: PlanParts, goals: readonly PlanGoal[], isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<Judgement> {
+  const running: Judgement = { state: "running", why: null };
   const openWaves = stores.flatMap((store) => wavesOfStore.get(store)!).filter((wave) => !waveFinal(wave.fold.stage));
   const goalsWithoutWave = goals.filter((goal) => !goal.hasWave);
   const isLandingNext = openWaves.length === 0 && goalsWithoutWave.length === 0;
-  if (isLandingNext) return distinctUpstreams(upstreamsHolding("land", goals.flatMap((goal) => goal.upstreams.linked)));
+  if (isLandingNext) {
+    const holdingLanding = distinctUpstreams(upstreamsHolding("land", goals.flatMap((goal) => goal.upstreams.linked)));
+    return holdingLanding.length === 0 ? running : judgeHeldPlan(holdingLanding);
+  }
 
   const allWaves = [...wavesOfStore.values()].flat();
-  const heldSteps = [...(await Promise.all(openWaves.map((wave) => holdingWave(wave.fold, allWaves)))), ...goalsWithoutWave.map((goal) => holdingDeclaration(goal.upstreams))];
-  if (heldSteps.some((holding) => holding.length === 0)) return [];
+  const waveHolds = await Promise.all(openWaves.map((wave) => waveHold(wave, allWaves)));
+  const declarationHolds = goalsWithoutWave.map((goal) => holdingDeclaration(goal.upstreams));
+  const mayGoOn = waveHolds.some(isAtWork) || declarationHolds.some((holding) => holding.length === 0);
+  if (mayGoOn) return running;
   const architectsAtWork = await Promise.all(stores.map((store) => isArchitectAtWork(store, isArchitectAskedFor)));
-  if (architectsAtWork.includes(true)) return [];
-  return rootUpstreams(planName, heldSteps.flat());
+  if (architectsAtWork.includes(true)) return running;
+
+  const standstills = waveHolds.flatMap(({ standstill }) => standstill ?? []);
+  if (standstills.length > 0) return { state: "stuck", why: standstills.join("; ") };
+  return judgeHeldPlan(rootUpstreams(planName, [...waveHolds.flatMap(({ holding }) => holding), ...declarationHolds.flat()]));
 }
 
 /** Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in another repository holds it back. */
@@ -310,8 +337,7 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
     if (status === "cancelled") return { state: "cancelled", why: null };
     const obstacle = await landingObstacle(brainstorm, parts, plan.architect === "yes", wavesOfStore);
     if (obstacle !== null) return { state: "stuck", why: obstacle };
-    const holding = await linksAloneHolding(parts, goals, plan.architect === "yes", wavesOfStore);
-    return holding.length === 0 ? { state: "running", why: null } : judgeHeldPlan(holding);
+    return judgeOpenPlan(parts, goals, plan.architect === "yes", wavesOfStore);
   };
 
   const judgeUnstarted = async (plan: Item): Promise<Judgement> => {

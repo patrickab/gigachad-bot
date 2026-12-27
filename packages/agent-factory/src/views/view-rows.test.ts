@@ -190,6 +190,14 @@ describe("factoryTree rows", () => {
     expect(waveRow).toMatchObject({ status, mark, facts: ["can never start: docs"] });
   });
 
+  test("a stuck wave's row says why it stands still", () => {
+    const standstill = { cause: "task_stopped" as const, tasks: ["actions"], since: new Date(NOW).toISOString(), reason: "task actions was stopped", next: "tasks.retry", waiting: [] };
+    const view = wave({ tasks: [waveTask("actions", "blocked")], standstill, stuck: true, attention: true });
+    const [waveRow] = factoryTree({ ...empty, waves: [waveLook({ view, agents: [], began: minutesBeforeNow(5) })] }, NOW).now;
+    expect(waveRow!.step).toBe(standstill.reason);
+    expect(waveRow!.rows.find((row) => row.kind === "why")!.description).toBe(standstill.reason);
+  });
+
   test("a cancelled task is listed under Finished but counted in no task figure", () => {
     const view = wave({ tasks: [waveTask("record", "done"), waveTask("dropped", "cancelled"), waveTask("actions", "running")] });
     const [waveRow] = factoryTree({ ...empty, waves: [waveLook({ view, began: minutesBeforeNow(5) })] }, NOW).now;

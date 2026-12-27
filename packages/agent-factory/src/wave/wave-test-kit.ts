@@ -247,6 +247,13 @@ export async function goalWave(repo: string, planName: string, name: string, goa
   return id;
 }
 
+/** Gives the building wave a started task `a` whose record is gone and a task `b` after it: `b` can never start, the wave stands still. */
+export async function standStill(id: string): Promise<void> {
+  const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+  await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "a", title: "feat: a", request: "r", after: [], id: first }, { key: "b", title: "feat: b", request: "r", after: ["a"], id: second }] });
+  await appendWaveEvent(id, { kind: "task", key: "a", taskId: first, sessionId: "session-a" });
+}
+
 /** The wave is built and rests without a runner, as a rejected one does. */
 export async function setBuilt(id: string): Promise<void> {
   await appendWaveEvent(id, { kind: "stage", stage: "blocked", reason: "rejected", built: true });

@@ -102,6 +102,12 @@ function waveStatus(view: WaveView): string {
   return view.stages.length > 0 ? view.stages.join(", ") : view.stage;
 }
 
+/** Why the wave waits or needs someone: of a stuck one its standstill's reason; empty when nothing is recorded. */
+function waveWhy({ stuck, standstill, detail, reason }: WaveView): string {
+  const standstillReason = stuck ? standstill?.reason : null;
+  return rowText(standstillReason ?? detail ?? reason ?? "");
+}
+
 function taskRow(task: WaveView["tasks"][number], agents: readonly AgentRow[]): TreeRow {
   const base = { ...EMPTY_ROW, ...titleFields(task.title), id: `task:${task.id}`, kind: "task" as const, type: task.role, mark: taskMark(task), name: rowText(task.key) };
   if (task.state === "pending") {
@@ -122,7 +128,7 @@ function waveChildren({ view, agents }: TreeWave): TreeRow[] {
     const facts = kind === "orchestrator" && agent.usage !== null ? [`${kiloTokens(agent.usage.output)} out`] : [];
     rows.push({ ...EMPTY_ROW, ...agentNumbers(agent), id: agent.id, kind, mark: waveAgentMark(agent), name: kind, description: rowText(agent.description), facts, detail: { kind, id: view.id } });
   }
-  const why = view.attention ? rowText(view.detail ?? view.reason ?? "") : "";
+  const why = view.attention ? waveWhy(view) : "";
   if (why !== "") rows.push({ ...EMPTY_ROW, id: `why:${view.id}`, kind: "why", name: "", description: why });
   const isTaskFinished = (task: WaveView["tasks"][number]) => task.state === "done" || task.state === "cancelled";
   rows.push(...view.tasks.filter((task) => !isTaskFinished(task)).map((task) => taskRow(task, agents)));
@@ -206,7 +212,7 @@ function waveStep({ view, agents }: TreeWave): string {
   const activeAgents = agents.filter((agent) => agent.active && !isTaskAgent(agent)).map((agent) => rowText(agent.description));
   const workingTasks = view.tasks.filter((task) => taskMark(task) === "working").map((task) => rowText(task.key));
   const moving = [...activeAgents, ...workingTasks].filter((part) => part !== "");
-  return moving.length > 0 ? moving.join(", ") : rowText(view.detail ?? view.reason ?? "");
+  return moving.length > 0 ? moving.join(", ") : waveWhy(view);
 }
 
 /** A wave as the groups and plans read it, looked or known only by its fold. */

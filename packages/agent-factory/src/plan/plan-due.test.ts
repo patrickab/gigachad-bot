@@ -16,11 +16,12 @@ import { runnerHolding } from "../task/core-test-kit.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { caseDir, commit, declaration, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
 import * as architect from "./architect.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
-import { openBrainstorm } from "./brainstorm.ts";
+import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
 import { startDuePlans } from "./plan-due.ts";
+import { planStandings, planStoreWaves } from "./plan-standing.ts";
 import { appendPlanEvent, writeLandingIntent } from "./plan-state.ts";
 import { createPlanStore, landingLockPath } from "./plan-store.ts";
 
@@ -295,6 +296,31 @@ test("a plan is woken once the blocked wave beside its merged one was removed", 
 
     await callAction("waves.remove", { id: blocked }, { cwd: repo });
     pokeWave.mockClear();
+    await startDuePlans(repo, {});
+    expect(pokeWave.mock.calls.map(([woken]) => woken)).toEqual([waveId]);
+  } finally {
+    pokeWave.mockRestore();
+  }
+});
+
+test("a plan that read stuck because its wave stood still is woken to land once that wave merged", async () => {
+  const { repo, startedPlan } = await plannedRepo();
+  const { id, waveId } = await startedPlan("p", "building");
+  await standStill(waveId);
+  const standing = async () => {
+    const brainstorm = await openBrainstorm(repo);
+    const look = await lookBrainstorm(brainstorm);
+    return (await planStandings(brainstorm, look, await planStoreWaves(look))).get(id)!.state;
+  };
+
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    expect(await standing()).toBe("stuck");
+    await startDuePlans(repo, {});
+    expect(pokeWave).not.toHaveBeenCalled();
+
+    await appendWaveEvent(waveId, { kind: "stage", stage: "merged", reason: null });
+    expect(await standing()).toBe("running");
     await startDuePlans(repo, {});
     expect(pokeWave.mock.calls.map(([woken]) => woken)).toEqual([waveId]);
   } finally {

@@ -150,7 +150,7 @@ A task never merges the target itself, so its diff shows only its own work.
   - Work that an older release copied or squashed instead of merging comes through the target only
 - **When**: a plan until it landed; a wave while it builds, also after a rejection. During a review the branch stands still, so that the reviewer judges a fixed state
 - **Who hears of it**: a wave's orchestrator, when the change touches files of its unfinished tasks. Coders get the new code between two steps of their work, never while a tool runs
-  - It is woken only when a conflict is predicted, or when tasks of the wave can never start and nothing else moves it; any other sync comes with its next turn and holds nothing back
+  - It is woken only when a conflict is predicted, or when the wave stands still for any cause, for example a stopped task or tasks that can never start: then once per standstill, with the reason; any other sync comes with its next turn and holds nothing back
 - **Nothing else moves a wave's branch**: only its own tasks and these syncs. `tasks.start` refuses it as a target
 
 Code: `src/central-worktree/sync.ts`, the waves' side in `src/wave/wave-sync.ts` and `wave-queue.ts`.
@@ -207,7 +207,7 @@ The factory then merges the target into the plan's branch, proves the result wit
 | `ready` | is approved and about to start |
 | `running` | has started, and something of it can go on |
 | `waiting` | has started, and only links hold it back: the start or merge of its waves, or its landing |
-| `stuck` | needs someone: its start was refused, its landing or architect failed, a repository is gone, or it waits for a wave that is blocked or cancelled, or for a deleted goal |
+| `stuck` | needs someone: its start was refused, its landing or architect failed, a repository is gone, it waits for a wave that is blocked or cancelled, or for a deleted goal, or a wave of its own is blocked or stands still and nothing else of it goes on. A wave stands still when nothing of it runs or can start and nobody was asked, for example after its last task was stopped. While its orchestrator is still to be told of that, or to rule on the block, the plan stays `running` |
 | `done` | has landed |
 | `cancelled` | ended because all its waves were cancelled |
 
