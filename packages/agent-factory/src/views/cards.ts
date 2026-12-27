@@ -9,6 +9,8 @@
  * - A notice's `brief` is all the agent reads of it (at most three lines, a question whole); its `text` and card are
  *   the transcript's, never the model's context
  * - `FactoryCard.cost` is in cents, every other cost in unrounded dollars. A card has no undefined field and no empty list: it survives a JSON round trip unchanged
+ * - A wave that stands still (`shownStandstill`, judged by `wave/wave-tasks.ts`) reads `standing still`, not its stage: its
+ *   cards say why, since when, which waves wait for it and which action helps
  */
 import { scrub, scrubAround } from "./agent-view.ts";
 import type { ContractChange } from "../wave/contracts.ts";
@@ -20,6 +22,7 @@ import {
   type MinorFinding,
   type SessionFigures,
   type SlotWait,
+  type Standstill,
   type Timeout,
   type WaveTable,
   type WaveTableRow,
@@ -107,9 +110,26 @@ export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet"
   });
 }
 
+/** The standstill a wave's card and notice show; null for an interrupted wave, which they call that instead. */
+export const shownStandstill = (view: WaveView): Standstill | null => (view.interrupted ? null : (view.standstill ?? null));
+
 export function waveState(view: WaveView): string {
   if (view.interrupted) return "interrupted";
-  return view.stage;
+  return shownStandstill(view) === null ? view.stage : "standing still";
+}
+
+/** Why the wave is in its state; of one that stands still also since when and which waves wait for it. */
+function whyRows(view: WaveView): CardRow[] {
+  const standstill = shownStandstill(view);
+  if (standstill === null) return row("why", [view.reason, isMultilineDetail(view) ? null : view.detail].filter((part) => part !== null).join(": "));
+  const waiting = standstill.waiting.map(({ id, tag }) => `${tag} (${short(id)})`);
+  return [...row("why", standstill.reason), ...row("since", standstill.since), ...row("waiting waves", waiting.join(", "))];
+}
+
+/** The last row of a wave's card: of a wave that stands still the actions that help, else those valid now. */
+function waveNext(view: WaveView): CardRow {
+  const standstill = shownStandstill(view);
+  return standstill === null ? next(view.actions) : { label: "next", text: standstill.next };
 }
 
 /** `docs (request), wave (title)`: what `tasks.update` and `waves.update` changed, each once, last change last. */
@@ -221,7 +241,7 @@ export function waveNoticeCard(view: WaveView, title: string, tone: CardTone, ch
       ...row("wave", view.title),
       ...row("status", taskCounts(view.tasks)),
       ...row("interrupted", view.interrupted && `${view.stage}, no runner lives`),
-      ...row("why", [view.reason, isMultilineDetail(view) ? null : view.detail].filter((part) => part !== null).join(": ")),
+      ...whyRows(view),
       ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
       ...row("can never start", neverStarting(view)),
       ...row("scouts", view.scouts.map((scout) => `${short(scout.id)} ${scout.state}`).join(", ")),
@@ -229,7 +249,7 @@ export function waveNoticeCard(view: WaveView, title: string, tone: CardTone, ch
       ...row("gates failed", failedGateOf(view)?.phase),
       ...row("merged", view.merge !== null && `${short(view.merge.from)}..${short(view.merge.to)} into ${view.target}`),
       ...row("open points", view.points !== null && `${view.points.open} of this wave, ${view.points.planOpen} in the plan: plans.report lists them`),
-      next(view.actions),
+      waveNext(view),
     ],
     findings: waveFindings(view),
     text: waveText(view),
@@ -238,7 +258,6 @@ export function waveNoticeCard(view: WaveView, title: string, tone: CardTone, ch
 
 /** A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. */
 export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet", kind: CardKind = "wave"): FactoryCard {
-  const multiline = isMultilineDetail(view);
   const failedGate = failedGateOf(view);
   return card(kind, tone, title, {
     tag: view.tag,
@@ -253,7 +272,7 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
       ...row("origin", view.origin === null && (view.plan === null ? "none: this wave reports to nobody" : `none: the plan's wave reports to the supervisor sessions of ${view.repo}`)),
       ...row("active", view.stages.join(", ")),
       ...row("interrupted", view.interrupted && `${view.stage}, no runner lives`),
-      ...row("why", [view.reason, multiline ? null : view.detail].filter((part) => part !== null).join(": ")),
+      ...whyRows(view),
       ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
       ...row("stacked on", view.stackedOn.map(short).join(", ")),
       ...row("can never start", neverStarting(view)),
@@ -274,7 +293,7 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
       })),
       ...row("minors", view.points !== null && view.points.fixed + view.points.left > 0 && `fixed ${view.points.fixed}, left ${view.points.left}`),
       ...row("open points", view.points !== null && `${view.points.open} of this wave, ${view.points.planOpen} in the plan: plans.report lists them`),
-      next(view.actions),
+      waveNext(view),
     ],
     findings: waveFindings(view),
     text: waveText(view),
@@ -689,7 +708,7 @@ export function present(build: () => FactoryCard | FactoryCard[], fallback: stri
 }
 
 /** Rows a notice's brief keeps: why its subject stopped and which gate step failed. */
-const BRIEF_ROW_LABELS = ["why", "interrupted tasks", "gates failed", "failing", "error"];
+const BRIEF_ROW_LABELS = ["why", "waiting waves", "interrupted tasks", "gates failed", "failing", "error"];
 /** Characters a brief keeps of one row or line; the details hold the rest. */
 const BRIEF_PART_CHARS = 160;
 /** A line of a gate's output that names an error, when no failing test is named. */

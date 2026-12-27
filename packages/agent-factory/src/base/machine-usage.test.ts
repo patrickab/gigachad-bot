@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandFact, MachineUsage } from "../answers.ts";
+import { REAL_SYSTEMD_PATH } from "./base-test-kit.ts";
 import { HEAVY_SLICE, isUserManagerReachable, ownControlGroup, sliceControlGroup, unitsInGroup } from "./control-group.ts";
 import { runMeasured, type MeasuredOptions } from "./machine-usage.ts";
 import { readRunFacts, recordRunFact } from "./run-facts.ts";
@@ -15,9 +16,7 @@ import { CommandRunner, runCommand, type CommandResult } from "./run.ts";
 
 const UNKNOWN: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null };
 const savedEnv = { ...process.env };
-/** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
-const REAL_PATH = (savedEnv.PATH ?? "").replace(`${join(savedEnv.TEST_RUN_FOLDER ?? "", "bin")}:`, "");
-const hasUserManager = Bun.which("systemd-run", { PATH: REAL_PATH }) !== null && (await isUserManagerReachable());
+const hasUserManager = Bun.which("systemd-run", { PATH: REAL_SYSTEMD_PATH }) !== null && (await isUserManagerReachable());
 
 let home: string;
 
@@ -105,7 +104,7 @@ describe("without a reachable user manager", () => {
 
 describe.skipIf(!hasUserManager)("with a user manager", () => {
   beforeEach(() => {
-    process.env.PATH = REAL_PATH;
+    process.env.PATH = REAL_SYSTEMD_PATH;
   });
 
   const heavyGroup = sliceControlGroup(HEAVY_SLICE);
@@ -174,7 +173,7 @@ describe.skipIf(!hasUserManager)("with a user manager", () => {
     const binaries = join(home, "bin");
     mkdirSync(binaries);
     writeFileSync(join(binaries, "systemd-run"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-    process.env.PATH = `${binaries}:${REAL_PATH}`;
+    process.env.PATH = `${binaries}:${REAL_SYSTEMD_PATH}`;
     expect(await measuredProbe(shell("echo ran >> runs; exit 5"))).toMatchObject({ exitCode: 5, usage: UNKNOWN });
     expect(readFileSync(join(home, "runs"), "utf8")).toBe("ran\n");
     expect((await onlyCommandFact()).limited).toBe(false);

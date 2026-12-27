@@ -118,7 +118,7 @@ import { completeLines, inboxLineText, readFactoryStates, readInboxOffset, write
 import { messageRoundDrafts } from "./pipeline.ts";
 import { createScratchFolder } from "./prepare-branch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry, stepEntry } from "./output-limits.ts";
-import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
+import { COMMIT_ASK_TYPE, ENGINE_REASON_PREFIX, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { isCancelRequested, readTask, signalTaskChanged, taskChangedPath, type TaskRecord } from "./tasks.ts";
 import { askTurnRefusal, hasUndrainedAsk, olderMessage, type OlderMessage } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central-worktree/central.ts";
@@ -134,13 +134,6 @@ export const NEWS_POLL_MS = 250;
 const CHECK_INTERVAL_MS = 2000;
 /** How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of a failed fetch. */
 export const FETCH_INTERVAL_MS = 30_000;
-
-/** Starts the reason of a task blocked because it lost the engine. */
-export const ENGINE_REASON_PREFIX = "engine: ";
-
-export function isEngineBlock(task: { state: State | null; reason: string | null; running: boolean }): boolean {
-  return task.state === "blocked" && !task.running && task.reason?.startsWith(ENGINE_REASON_PREFIX) === true;
-}
 
 /** Whether a thrown error, or the result a run ended with, says that the engine is gone or cannot be reached. */
 function isEngineLoss(failure: unknown): boolean {

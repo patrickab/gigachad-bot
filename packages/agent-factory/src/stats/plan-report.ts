@@ -301,7 +301,7 @@ async function planMachine(plan: PlanState, waves: readonly LookedWave[]): Promi
   const facts = planFacts(await readRunFacts("all", { samples: window }), plan.plan, waves, to);
   const hasMachineFacts = [...facts.launches, ...facts.commands].some(({ machine }) => machine !== undefined);
   if (!hasMachineFacts) return null;
-  const insightWaves = await Promise.all(waves.map(({ wave, look }) => insightWaveOf(wave.fold, look)));
+  const insightWaves = await Promise.all(waves.map(({ wave, look }) => insightWaveOf(wave, look)));
   const { machine, taskTimes } = insightsOf({ scope: "all", waves: insightWaves, landings: [], at: now, facts, window, failures: null });
   return { ...machine, taskTimes };
 }

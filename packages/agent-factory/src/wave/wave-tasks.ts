@@ -1,14 +1,15 @@
 /**
- * A wave's tasks: when each may start (from the wave's fold and its tasks' states), the order left when one is cancelled,
- * and the checks of the task specs and of the order a wave declares, adds or changes. Pure: reads nothing from disk.
+ * A wave's tasks: when each may start (from the wave's fold and its tasks' states), whether the wave stands still on them
+ * (`standstillOf`, the one place that decides it), the order left when one is cancelled, and the checks of the task specs
+ * and of the order a wave declares, adds or changes. Pure: reads nothing from disk.
  */
-import { type State, TASK_ROLES, type TaskRole, type Tier, type WaveStage } from "../answers.ts";
+import { type Standstill, STANDSTILL_CAUSES, type StandstillCause, type State, TASK_ROLES, type TaskRole, type TaskView, type Tier, type WaveStage } from "../answers.ts";
 import { WAVE_TIERS } from "../base/settings.ts";
-import { isFactoryTurn, isFinal, isResting } from "../task/state.ts";
+import { isEngineBlock, isFinal } from "../task/state.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { checkTaskBody } from "../task/task-shape.ts";
-import { FactoryError, isRecord } from "../base/util.ts";
-import type { FoldedTask, WaveFold, WaveTaskEntry, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
+import { FactoryError, isRecord, oneLine } from "../base/util.ts";
+import type { FoldedTask, WaveConflict, WaveFold, WaveTaskEntry, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 
 const TASK_KEY = /^[A-Za-z0-9._-]+$/;
 
@@ -30,6 +31,12 @@ export function waveTaskState(task: FoldedTask, states: TaskStates): State | "pe
 export function isOpenTask(task: FoldedTask, states: TaskStates): boolean {
   const state = waveTaskState(task, states);
   return state === "pending" || !isFinal(state);
+}
+
+/** The conflict whose task is neither done nor cancelled; null: none. */
+export function openConflict(fold: WaveFold, states: TaskStates): WaveConflict | null {
+  const isOpen = ({ key }: WaveConflict) => fold.tasks.some((task) => task.key === key && isOpenTask(task, states));
+  return fold.conflicts.find(isOpen) ?? null;
 }
 
 /** Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the next). */
@@ -140,20 +147,69 @@ export function afterWithout(fold: WaveFold, task: FoldedTask, cancelledKey: str
   return [...new Set(task.after.flatMap((name) => (name === cancelledKey ? inheritedFrom(name) : [name])))];
 }
 
+/** Why a building wave stands still, without the waves that wait for it. */
+export type StandstillJudgement = Omit<Standstill, "waiting">;
+
+/** The cause by which a started task holds its wave until somebody steps in; null: it does not. */
+function holdCause(task: TaskView): StandstillCause | null {
+  if (task.interrupted) return "task_interrupted";
+  // A blocked task with a live runner is about to go on (a retry) or not at rest yet.
+  if (task.state !== "blocked" || task.running) return null;
+  return task.reason === "stopped" ? "task_stopped" : "task_blocked";
+}
+
+/** What a started task holds its wave with, for a person. */
+function holdText(key: string, task: TaskView): string {
+  if (task.interrupted) return `the runner of task ${key} died`;
+  if (task.reason === "stopped") return `task ${key} was stopped`;
+  return `task ${key} is blocked${task.reason === null ? "" : ` (${oneLine(task.reason)})`}`;
+}
+
+/** Whether a started task is at work, waits for an answer, or is due for its review or hand-over. */
+function goesOn(fold: WaveFold, task: FoldedTask, states: TaskStates, views: ReadonlyMap<string, TaskView>, rounds: TaskRounds): boolean {
+  if (!task.started || !isOpenTask(task, states)) return false;
+  const view = views.get(task.key);
+  if (view !== undefined && holdCause(view) !== null) return false;
+  const isHeldForStack = waveTaskState(task, states) === "reviewing" && passedReview(fold, task, states, rounds) !== null && stackOf(fold, task.key, states).length > 0;
+  return !isHeldForStack;
+}
+
 /**
- * The keys of the tasks that can never start while nothing else can move the wave: no task can start and no started
- * task is active (every one rests). Empty otherwise. A `building` wave with such keys waits for the supervisor
- * (`waves.cancel`, or `waves.add`, which drops them): it needs attention and its runner rests.
+ * Whether the wave stands still, and why: it builds, nothing of it runs or can start, and nobody was asked.
+ * `views`: its started tasks by key. `hasOpenQuestion`: its orchestrator's own question is open, with or without a default.
+ * - What the wave's runner moves on by itself is no standstill: a task stacked on a cancelled one, which it cancels, and
+ *   one blocked on a lost engine, for which it blocks the wave
  */
-export function stuckKeys(fold: WaveFold, states: TaskStates): string[] {
+export function standstillOf(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, hasOpenQuestion: boolean): StandstillJudgement | null {
+  if (fold.stage !== "building" || hasOpenQuestion || readyForReview(fold, states)) return null;
+  const isRunnersTurn = strandedKeys(fold, states).length > 0 || [...views.values()].some(isEngineBlock);
+  const rounds = new Map([...views].map(([key, view]) => [key, view.round]));
+  if (isRunnersTurn || fold.tasks.some((task) => goesOn(fold, task, states, views, rounds))) return null;
+  const conflict = openConflict(fold, states);
+  const canStart = startableKeys(fold, states, rounds).some((key) => conflict === null || key === conflict.key);
+  if (canStart) return null;
+
+  const since = [...views.values()].map((view) => view.at ?? view.createdAt).sort().at(-1) ?? fold.createdAt;
+  const holding = [...views].filter(([, view]) => holdCause(view) !== null);
+  if (holding.length > 0) {
+    const causes = holding.map(([, view]) => holdCause(view));
+    return {
+      cause: STANDSTILL_CAUSES.find((cause) => causes.includes(cause))!,
+      tasks: holding.map(([key]) => key),
+      since,
+      reason: holding.map(([key, view]) => holdText(key, view)).join(", "),
+      next: "tasks.retry, tasks.cancel, or waves.add with a task that replaces it",
+    };
+  }
   const unreachable = unreachableKeys(fold, states);
-  if (unreachable.length === 0 || startableKeys(fold, states).length > 0) return [];
-  const active = fold.tasks.some((task) => {
-    if (!task.started) return false;
-    const state = states.get(task.key) ?? null;
-    return state === null || !isResting(state) || isFactoryTurn(state);
-  });
-  return active ? [] : unreachable;
+  if (unreachable.length === 0) return null;
+  return {
+    cause: "tasks_unreachable",
+    tasks: unreachable,
+    since,
+    reason: `${unreachable.length === 1 ? "task" : "tasks"} ${unreachable.join(", ")} can never start: a task waited for was cancelled or removed`,
+    next: "waves.add (which drops them) or waves.cancel",
+  };
 }
 
 /** Every task, started or pending, is `done` or `cancelled`, and at least one is `done`. */

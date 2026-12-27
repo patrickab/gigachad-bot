@@ -325,9 +325,12 @@ export function hasLandedWithWave(view: TaskView, waveStage: WaveStage | undefin
   return waveStage === "merged" && view.state === "done";
 }
 
-/** `tasks.remove`: its branch and record deleted under the task lock; `dropped` what `force` dropped, or null. */
+/**
+ * `tasks.remove`: its branch and record deleted under the task lock, then its open wave poked, whose runner may rest
+ * because of the task; `dropped` what `force` dropped, or null.
+ */
 export async function removeTask(record: TaskRecord, force: boolean): Promise<{ removed: string; dropped: string | null }> {
-  return withTaskLock(
+  const removed = await withTaskLock(
     record,
     (view) => requireAction(record, view, "tasks.remove"),
     async (view) => {
@@ -341,6 +344,8 @@ export async function removeTask(record: TaskRecord, force: boolean): Promise<{ 
       return { removed: record.id, dropped };
     },
   );
+  if (await isInOpenWave(record)) await pokeWaveOf(record);
+  return removed;
 }
 
 /**

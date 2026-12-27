@@ -32,7 +32,7 @@ import { messageMarksDir } from "../base/home.ts";
 import { proofsDir, proofsOf } from "../central-worktree/central.ts";
 import { landHooksDir, landHooksOf } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
-import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, messageNotice, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, messageNotice, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, undeliveredNotices, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { claimMessages, type Deliverer } from "./supervisor-inbox.ts";
 import { architectsDir } from "../plan/architect.ts";
 import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
@@ -237,7 +237,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const hasOwnWork = ownWork.some((items) => items.length > 0) || landHooks.isRunning || hasBrainstorm(origin) || (await hasEndedWave(origin));
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
-  const undelivered = all.filter((notice) => !delivered.has(notice.key));
+  const undelivered = undeliveredNotices(all, delivered);
   const now = Date.now();
   const heldUntil = heldBlocksUntil(undelivered, tasks, now);
   const claimed = await claimSendings(groupBlockedTasks(undelivered, tasks, now));

@@ -5,6 +5,8 @@
  * - A wave hangs under the first plan record that claims its store; a wave of no plan record is left out
  * - A wave links to its upstream waves, of any plan (contract wave-links). A link is fulfilled once it no longer holds
  *   back the wave's next step: its start, then its merge. An upstream without a wave is no link, only named in `why`
+ * - A wave that stands still reads stuck with that judgement's reason once it is the supervisor's (`WaveView.stuck`);
+ *   while its orchestrator is still to be told, it runs
  * - A wave not started, or built and held back from its merge, is judged by the upstreams that hold it. Behind a
  *   cancelled, deleted or stuck one it reads stuck, since none of these goes on by itself
  * - A final wave waits for nothing: its links are read from the records and all fulfilled, no upstream is looked up
@@ -27,7 +29,7 @@ import type { PlanStanding } from "./plan-standing.ts";
 
 /** `failure`: why the task is blocked (`TaskView.failure`), null when unknown. */
 export type WorkTaskInput = Pick<WaveView["tasks"][number], "key" | "id" | "title" | "after" | "state" | "interrupted"> & { failure: string | null; waitingForSlot?: SlotWait };
-type WaveFields = "id" | "tag" | "title" | "plan" | "specifications" | "stage" | "reason" | "detail" | "after" | "interrupted" | "stuck" | "counts";
+type WaveFields = "id" | "tag" | "title" | "plan" | "specifications" | "stage" | "reason" | "detail" | "after" | "interrupted" | "standstill" | "stuck" | "counts";
 /**
  * `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.
  * `after` is read only of a final wave without goals; any other wave's links are its `upstreams` or its goals'.
@@ -84,13 +86,13 @@ function planNode(plan: BrainstormItem, input: WorkGraphInput): WorkNode {
 }
 
 /** A wave's judgement by itself; null while its upstreams decide: it is queued, or `isMergeHeld` with nothing at work. */
-function judgeWave({ stage, reason, detail, interrupted, stuck, isProofRunning, waitingForSlot, tasks }: WorkWaveInput, isMergeHeld: boolean): Judgement | null {
+function judgeWave({ stage, reason, detail, interrupted, standstill, stuck, isProofRunning, waitingForSlot, tasks }: WorkWaveInput, isMergeHeld: boolean): Judgement | null {
   if (stage === "merged") return { state: "done", why: null };
   if (stage === "cancelled") return { state: "cancelled", why: null };
   if (interrupted) return { state: "stuck", why: "its runner ended: the wave needs a retry" };
   if (stage === "queued") return null;
   if (stage === "blocked") return { state: "stuck", why: `it is blocked: ${detail ?? reason ?? "no reason is recorded"}` };
-  if (stuck) return { state: "stuck", why: "its remaining tasks wait for a cancelled one: they can never start" };
+  if (stuck) return { state: "stuck", why: standstill?.reason ?? null };
   if (isProofRunning) return waitingFor("proof");
   if (waitingForSlot !== undefined && !tasks.some(isTaskAtWork)) return waitingFor(waitingForSlot);
   if (isMergeHeld) return null;

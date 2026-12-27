@@ -9,6 +9,7 @@
  *   where a repository is mounted read-only; elsewhere it goes on as it is
  * - The command starts through `ENTER_SCRIPT`, which names its pid on stderr and then becomes the command: without that
  *   line nothing ran, and what stands on stderr is systemd's reason
+ * - A call's service ends itself with SIGTERM once its caller is gone: a killed caller (`cgroup.kill`) forwards nothing
  * - The service gets the caller's environment by name (`--setenv=NAME`), never a value on a command line, and none of the
  *   user manager's own variables. Names systemd refuses, such as exported bash functions, are left out
  * - `spawn.ts` imports it: it keeps to node built-ins and `control-group.ts`
@@ -23,8 +24,9 @@ type Environment = Record<string, string | undefined>;
 
 /** The ids of the host's own user namespace: all of them, unchanged. */
 const HOST_UID_MAP = /^\s*0\s+0\s+4294967295\s*$/;
-/** Set for a call that was already started outside, which takes it out of its environment at once. */
-const STARTED_OUTSIDE_ENV = "FACTORY_STARTED_OUTSIDE_VIEW";
+/** The caller's pid, set for a call that was already started outside, which takes it out of its environment at once. */
+const CALLER_PID_ENV = "FACTORY_OUTSIDE_VIEW_CALLER_PID";
+const CALLER_POLL_MS = 500;
 /** What systemd accepts as the name of a variable. */
 const SYSTEMD_ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const FORWARDED_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
@@ -166,17 +168,29 @@ function signalOutside(pid: number, signal: NodeJS.Signals): void {
   }
 }
 
+function endWithCaller(callerPid: string): void {
+  const look = (): void => {
+    if (!existsSync(`/proc/${callerPid}`)) process.kill(process.pid, "SIGTERM");
+  };
+  setInterval(look, CALLER_POLL_MS).unref();
+}
+
 /**
  * Called by an entry before it does its work: in a read-only view, runs this process's own command line again outside
  * and answers its exit code. Null: the caller does the work itself.
  * - stdin and stdout are the caller's own, stderr passes through; an abort reaches the process outside as the signal that
  *   came here, one that came before its start right after it
+ * - In the process outside: watches for the end of its caller
  */
 export async function runCallOutsideView(): Promise<number | null> {
-  const isStartedOutside = process.env[STARTED_OUTSIDE_ENV] !== undefined;
+  const callerPid = process.env[CALLER_PID_ENV];
   // What this process starts, such as an engine with new views, must not take it over.
-  delete process.env[STARTED_OUTSIDE_ENV];
-  if (isStartedOutside || !resemblesReadOnlyView()) return null;
+  delete process.env[CALLER_PID_ENV];
+  if (callerPid !== undefined) {
+    endWithCaller(callerPid);
+    return null;
+  }
+  if (!resemblesReadOnlyView()) return null;
 
   let outsidePid: number | undefined;
   const earlySignals: NodeJS.Signals[] = [];
@@ -187,7 +201,7 @@ export async function runCallOutsideView(): Promise<number | null> {
   for (const signal of FORWARDED_SIGNALS) process.on(signal, forward);
   try {
     const command = [process.execPath, ...process.argv.slice(1)];
-    const outside = await startOutside({ command, env: { ...process.env, [STARTED_OUTSIDE_ENV]: "1" }, cwd: process.cwd(), options: CALL_OPTIONS });
+    const outside = await startOutside({ command, env: { ...process.env, [CALLER_PID_ENV]: String(process.pid) }, cwd: process.cwd(), options: CALL_OPTIONS });
     if (outside === null) return null;
     outsidePid = outside.pid;
     for (const signal of earlySignals) signalOutside(outsidePid, signal);

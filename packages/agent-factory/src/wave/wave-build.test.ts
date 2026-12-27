@@ -20,7 +20,7 @@ import { requestCancel, writeTask } from "../task/tasks.ts";
 import { runCommand } from "../base/run.ts";
 import * as locks from "../base/lock.ts";
 import * as spawns from "../base/spawn.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, keepTaskRunners, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { create } from "../base/store.ts";
 import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -166,11 +166,6 @@ describe("relayReason", () => {
     expect(relayReason(fold, resting, [{ at: "t", ...closingEvent(false) }], cleanSync, NOW)).toBeNull();
   });
 
-  test("a sync without a conflict and tasks that can never start: due, else the wave would rest", async () => {
-    const fold = await folded([spec("a"), spec("b"), spec("c", ["a"])], ["a", "b"]);
-    expect(relayReason(fold, states({ a: "cancelled", b: "done" }), [], cleanSync, NOW)?.reason).toBe("handoffs_before_task");
-  });
-
   describe("of handoffs with nothing open", () => {
     const COMPLETE: WaveEvent[] = [{ at: "t", ...closingEvent(true) }];
     const twoTasks = () => folded([spec("a"), spec("b")], ["a", "b"]);
@@ -207,12 +202,6 @@ describe("relayReason", () => {
         expect(reasonOf(await twoTasks(), { a: "done", b: "done" }, { handoffs: [closedHandoff("a")] }, [...COMPLETE, { at: "t", ...last }])).toBe("no_coder_at_work");
       }
     });
-
-    test("tasks that can never start: due once nothing else is at work, else the wave would rest", async () => {
-      const cNeverStarts = await folded([spec("a"), spec("b"), spec("c", ["a"])], ["a", "b"]);
-      expect(reasonOf(cNeverStarts, { a: "cancelled", b: "done" }, { handoffs: [closedHandoff("b")] })).toBe("handoffs_before_task");
-      expect(reasonOf(cNeverStarts, { a: "cancelled", b: "running" }, { handoffs: [closedHandoff("b")] })).toBeNull();
-    });
   });
 });
 
@@ -241,6 +230,7 @@ describe("the pool messages of a building wave's orchestrator", () => {
     process.env.MEMORY_STORE_ROOT = stores;
     writeStore(stores, store, { memories: {}, docs: {}, dirs: ["run"] });
     const repo = await waveRepo(undefined, "running", {}, store, "deliver b and c");
+    await keepTaskRunners();
     const { logs } = await openBrainstorm(repo);
     await appendPlanEvent(store, { kind: "declared", repo, planName: "messages", branch: "messages", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
     const { id } = await logs.plan.add({ plan_name: "messages", approved: "yes" }, "user");
@@ -356,6 +346,7 @@ describe("a coder's handoff", () => {
     const plan = `plan-${crypto.randomUUID()}`;
     await create(plan, ["run"]);
     await waveRepo(undefined, state, {}, plan, "deliver b and c");
+    if (state === "running") await keepTaskRunners();
     await appendWaveEvent(WAVE(), closingEvent(true));
   }
 
@@ -405,6 +396,7 @@ describe("a test a coder of an orchestrated wave repeats", () => {
 
   test("wakes the orchestrator once per report: at the third slow failure and the sixth, not before nor for an ended streak", async () => {
     const repo = await waveRepo(undefined, "running", {}, "plan-store", "deliver b and c");
+    await keepTaskRunners();
     const a = taskRecord(repo, "a", 1);
     for (let run = 0; run < 3; run++) await recordRun(a.id, FAST_MS, "failed", "tests/fast.test.ts");
     for (let run = 0; run < 3; run++) await recordRun(a.id, SLOW_MS, "failed", "tests/cured.test.ts");
@@ -538,6 +530,7 @@ describe("a coder's messages to its orchestrator", () => {
   test("a plain message wakes nobody while a coder works, and gets a turn before the wave's final review", async () => {
     skipReview();
     await orchestratedWave();
+    await keepTaskRunners();
     // Told already, so that no handoff wakes the orchestrator.
     await appendWaveEvent(WAVE(), { kind: "told", count: 0, handoffs: ["a", "b"] });
     await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "LAST-WORD" });
@@ -769,7 +762,9 @@ describe("a wave that comes after another and builds on its branch", () => {
     await until(async () => (await taskOf("conflict-1"))?.state === "blocked", 20_000);
     await callAction("tasks.cancel", { id: (await taskOf("conflict-1"))!.taskId });
     await running;
-    expect([(await getWave()).stage, (await getWave()).reason]).toEqual(["blocked", "conflict"]);
+    // The runner may rest on the blocked task already: the cancel then starts another.
+    await until(async () => (await getWave()).stage === "blocked", 20_000);
+    expect((await getWave()).reason).toBe("conflict");
     await callAction("waves.retry", { id: WAVE() });
     await until(async () => (await taskOf("conflict-2")) !== undefined, 20_000);
     expect((await readWave(WAVE())).fold.reviews).toEqual([]);
@@ -857,7 +852,7 @@ describe("a wave never waits silently (invariant 8)", () => {
     const wave = await getWave();
     expect([wave.stage, wave.running, wave.interrupted, wave.tasks.map((task) => task.state)]).toEqual(["building", false, false, ["cancelled", "done", "pending"]]);
     const said = (await timeline()).filter((event) => event.kind === "stage");
-    expect(said).toEqual([{ at: expect.any(String), kind: "stage", stage: "building", reason: null, detail: expect.any(String) }]);
+    expect(said).toEqual([{ at: expect.any(String), kind: "stage", stage: "building", reason: null, detail: expect.any(String), standstill: "tasks_unreachable" }]);
     const waited = await waitWave(10_000);
     expect([waited.timedOut, waited.attention, waited.waves[0].stage]).toEqual([false, [WAVE()], "building"]);
     // A second look says nothing new.
@@ -895,6 +890,133 @@ describe("a wave never waits silently (invariant 8)", () => {
     // A retry with a task not started builds again (not a review).
     const retried = await holding(async () => ((await callAction("waves.retry", { id: WAVE() })) as { wave: WaveView }).wave);
     expect(retried.stage).toBe("building");
+  }, 30_000);
+});
+
+describe("a wave that stands still", () => {
+  /** The wave of a plan whose tasks a and b are done and told; its orchestrator closed with `isPlanComplete`. */
+  async function builtWave(isPlanComplete: boolean): Promise<string> {
+    const plan = `plan-${crypto.randomUUID()}`;
+    await create(plan, ["run"]);
+    const repo = await waveRepo(undefined, "done", {}, plan, "deliver b and c");
+    await appendWaveEvents(WAVE(), [closingEvent(isPlanComplete), { kind: "told", count: 0, handoffs: ["a", "b"] }]);
+    return repo;
+  }
+  function block(key: string, reason: string, at = "2026-01-01T00:05:00.000Z"): void {
+    appendFileSync(sessionPath(key), `${JSON.stringify({ type: "custom", customType: "factory-state", timestamp: at, data: { state: "blocked", round: 1, reason } })}\n`);
+  }
+  const standstillPrompts = () => turnPrompts().filter((prompt) => prompt.includes("The wave stands still"));
+  const recordedCauses = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "stage" && event.standstill !== undefined ? [event.standstill] : []));
+  /** The wave `id`, which waits for the merges of the waves `after`. */
+  async function linkedWave(id: string, tag: string, repo: string, after: string[]): Promise<void> {
+    const base = git(repo, "rev-parse", "main");
+    await createWave({ id, repo, tag, plan: null, title: "feat: linked", request: "r", branch: BRANCH, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after });
+  }
+
+  for (const isPlanComplete of [true, false]) {
+    for (const [reason, cause] of [["gates", "task_blocked"], ["stopped", "task_stopped"]] as const) {
+      test(`on its last task, blocked: ${reason}, plan_complete ${isPlanComplete}: one turn, then the runner rests with the cause recorded`, async () => {
+        await builtWave(isPlanComplete);
+        block("b", reason);
+        for (let run = 0; run < 2; run++) await runWave(WAVE());
+        expect([await wakeReasons(), standstillPrompts().length, await recordedCauses()]).toEqual([["standstill"], 1, [cause]]);
+        const { stage, stuck, interrupted, detail } = await getWave();
+        expect({ stage, stuck, interrupted }).toEqual({ stage: "building", stuck: true, interrupted: false });
+        expect(detail).toContain("task b");
+      }, 30_000);
+    }
+  }
+
+  test("again after its task ran once more: another turn, another record", async () => {
+    await builtWave(true);
+    block("b", "gates");
+    await runWave(WAVE());
+    block("b", "gates", "2099-01-01T00:00:00.000Z");
+    await runWave(WAVE());
+    expect([await wakeReasons(), await recordedCauses()]).toEqual([["standstill", "standstill"], ["task_blocked", "task_blocked"]]);
+  }, 30_000);
+
+  test("its recorded cause goes once a task is at work again", async () => {
+    await builtWave(true);
+    block("b", "gates");
+    await runWave(WAVE());
+    setState("b", "running");
+    await keepTaskRunners();
+    await lookTwice();
+    expect((await getWave()).detail).toBeNull();
+  }, 30_000);
+
+  test("on tasks that can never start: the one turn holds an untold handoff with nothing open and names the waves that wait", async () => {
+    const repo = await builtWave(true);
+    setState("a", "cancelled");
+    await appendWaveEvents(WAVE(), [
+      { kind: "tasks", tasks: [{ key: "c", title: "feat: Add d", request: "add d", after: ["a"], id: crypto.randomUUID() }, { key: "d", title: "feat: Add e", request: "add e", after: ["b"], id: taskId(4) }] },
+      { kind: "task", key: "d", taskId: taskId(4), sessionId: taskRecord(repo, "d", 4).sessionId },
+    ]);
+    await writeTask(taskRecord(repo, "d", 4));
+    setState("d", "done");
+    await linkedWave(crypto.randomUUID(), "factory/waiting", repo, [WAVE()]);
+    await runWave(WAVE());
+    expect([await wakeReasons(), await recordedCauses()]).toEqual([["standstill"], ["tasks_unreachable"]]);
+    for (const text of ["Handoff of d", "factory/waiting", "waves.add"]) expect(standstillPrompts()[0]).toContain(text);
+  }, 30_000);
+
+  test("the removal of the task that holds it wakes its resting runner: the wave goes to its review", async () => {
+    const review = skipReview();
+    await builtWave(true);
+    block("b", "gates");
+    await runWave(WAVE());
+    await callAction("tasks.remove", { id: taskId(2), force: true });
+    await until(() => review.mock.calls.length === 1, 20_000);
+  }, 30_000);
+
+  test("a ruling on the task that holds it counts as the turn", async () => {
+    await builtWave(true);
+    block("b", "max_rounds: gates");
+    await runWave(WAVE());
+    expect([await launchedTurns(), await recordedCauses()]).toEqual([["ruling"], ["task_blocked"]]);
+  }, 30_000);
+
+  test("not once all its tasks are done, plan_complete false: it goes to its review without a turn", async () => {
+    const review = skipReview();
+    await builtWave(false);
+    await runWave(WAVE());
+    expect([review.mock.calls.length, await launchedTurns(), await recordedCauses()]).toEqual([1, [], []]);
+  }, 30_000);
+
+  for (const upstreamState of ["running", "blocked"]) {
+    test(`not while its done tasks wait for the merge of a linked wave whose task is ${upstreamState}`, async () => {
+      const repo = await builtWave(false);
+      const upstream = crypto.randomUUID();
+      await linkedWave(upstream, "factory/p0", repo, []);
+      const task = { ...taskRecord(repo, "u", 5), wave: upstream };
+      await writeTask(task);
+      setState("u", upstreamState);
+      await appendWaveEvents(upstream, [
+        { kind: "tasks", tasks: [{ key: "u", title: "feat: Add u", request: "add u", after: [], id: task.id }] },
+        { kind: "task", key: "u", taskId: task.id, sessionId: task.sessionId },
+        { kind: "stage", stage: "building", reason: null, built: true },
+      ]);
+      await appendWaveEvents(WAVE(), [{ kind: "update", after: [upstream] }, { kind: "start", base: git(repo, "rev-parse", "main") }, { kind: "stage", stage: "building", reason: null }]);
+      await lookTwice();
+      expect([(await getWave()).stage, await launchedTurns(), await recordedCauses()]).toEqual(["building", [], []]);
+    }, 30_000);
+  }
+
+  test("not while a coder's question is open", async () => {
+    await builtWave(true);
+    block("a", "gates");
+    setState("b", "waiting_answer");
+    await lookTwice();
+    expect([await launchedTurns(), await recordedCauses()]).toEqual([[], []]);
+  }, 30_000);
+
+  test("not while its orchestrator's question is open, one with a default too", async () => {
+    await builtWave(true);
+    block("b", "gates");
+    await appendWaveEvent(WAVE(), { kind: "note", by: "orchestrator", taskId: null, text: "WHICH", message: "question-1", default: "the first" });
+    await lookTwice();
+    expect([await launchedTurns(), await recordedCauses()]).toEqual([[], []]);
   }, 30_000);
 });
 

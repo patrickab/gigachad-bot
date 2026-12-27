@@ -16,7 +16,7 @@
 import type { WaveDeclaration, WaveStage, WaveView } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { isCancelRequested, readTask } from "../task/tasks.ts";
-import { isEngineBlock } from "../task/thread-task.ts";
+import { isEngineBlock } from "../task/state.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";

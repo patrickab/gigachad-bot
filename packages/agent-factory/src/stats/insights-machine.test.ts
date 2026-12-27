@@ -15,7 +15,7 @@ const at = (minutes: number) => new Date(Date.parse(WINDOW.from) + minutes * 60_
 const usage = (figures: Partial<MachineUsage>): MachineUsage => ({ ...UNKNOWN, ...figures });
 
 const WAVE: InsightWave = {
-  id: "wave-a", tag: "tag/a", plan: "", began: WINDOW.from, ended: null, titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [],
+  id: "wave-a", tag: "tag/a", plan: "", began: WINDOW.from, ended: null, titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true },
   table: { wave: "wave-a", tag: "tag/a", plan: "", at: WINDOW.to, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "" },
   runs: [{ id: "coder:t1", type: "coder", task: "t1", started: WINDOW.from, time: null, usage: null }, { id: "scout:s1", type: "scout", task: "t1", started: WINDOW.from, time: null, usage: null }],
   tasks: [{ key: "store", id: "t1", state: "done", time: null }],

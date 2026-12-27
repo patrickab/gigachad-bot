@@ -93,6 +93,23 @@ describe("decisions", () => {
     expect(await answer()).toMatchObject({ kind: "decision", answers: secondNote });
   });
 
+  test("an action on a task that holds a standing wave answers the wave's standstill notice", async () => {
+    const origin = `decide-standstill-${RUN}`;
+    withRunnersEndingAtOnce();
+    const wave = await writeWave(origin);
+    const record = { ...fakeRecord(ID_1, (await readWave(wave)).fold.repo), wave, origin };
+    await writeTask(record);
+    writeSession(record, [TASK_ENTRY, taskLogEntry("factory-state", { state: "blocked", round: 1, reason: "stopped" })]);
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: record.title, request: "do a", after: [], id: record.id }] });
+    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
+    await appendWaveEvent(wave, { kind: "stage", stage: "building", reason: null });
+    const task = (await callAction("tasks.get", { id: record.id })) as TaskView;
+    const [notice] = pendingNotices([task], [await lookWave(wave)]);
+    expect(notice?.key).toStartWith(`wave:${wave}:standstill:`);
+    const answer = await tool({ action: "tasks.cancel", id: record.id }, origin);
+    expect(answer.card).toMatchObject({ kind: "decision", answers: notice?.key });
+  });
+
   test("waves.message answers the orchestrator's open question and settles its notice", async () => {
     const origin = `decide-orchestrator-${RUN}`;
     const id = await writeWave(origin, "build it");

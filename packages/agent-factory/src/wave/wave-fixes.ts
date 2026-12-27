@@ -23,7 +23,7 @@ import type { LaunchInput } from "../task/launch.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
 import { FactoryError } from "../base/util.ts";
 import type { NewWaveEvent, WaveConflict, WaveEvent, WaveFold, WaveTaskEntry } from "./wave-record.ts";
-import { isOpenTask, validateTaskSpecs, waveTaskState, type TaskStates } from "./wave-tasks.ts";
+import { validateTaskSpecs, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 
 /** A conflict no agent may resolve: the conflicting `files` are protected. The message says what to do by hand. */
 export class ProtectedConflictError extends Error {
@@ -152,12 +152,6 @@ async function conflictRequest({ repo, branch, owner }: ConflictedBranch, { head
     `Commits of the ${owner} on them:\n${await subjects(onto, head)}`,
     "Resolve every conflict keeping what both sides meant, remove the markers, leave the rest of the merge as it is. If your worktree already holds the right result, change nothing and stop.",
   ].join("\n\n");
-}
-
-/** The conflict whose task is neither done nor cancelled; null: none. */
-export function openConflict(fold: WaveFold, states: TaskStates): WaveConflict | null {
-  const isOpen = ({ key }: WaveConflict) => fold.tasks.some((task) => task.key === key && isOpenTask(task, states));
-  return fold.conflicts.find(isOpen) ?? null;
 }
 
 function isConflictCancelled(fold: WaveFold, { key }: WaveConflict, states: TaskStates): boolean {

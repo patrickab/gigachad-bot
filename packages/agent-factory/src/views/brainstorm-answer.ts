@@ -53,7 +53,7 @@ type WaveInput = { wave: Pick<GraphWaveInput, "id" | "tag" | "title" | "stage" |
 /** `log`: the stamp of the wave's log. `removedTasks`: its started tasks without a record, whose removal no log tells. */
 type InputKey = { version: string; log: string | null; removedTasks: string[] };
 
-const WAVE_INPUT_VERSION = 3;
+const WAVE_INPUT_VERSION = 4;
 
 type CommitTitles = Map<string, { hash: string; title: string }>;
 
@@ -79,7 +79,7 @@ function withCommit({ graph, merged }: TaskInput, commits: CommitTitles): GraphT
 }
 
 async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }: WaveLook, isBuilt: boolean): Promise<WaveInput> {
-  const { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot } = view;
+  const { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, standstill, stuck, counts, waitingForSlot } = view;
   const isProofRunning = startsTasks(stage) && (await proofGate(view)).state === "running";
   const workTasks = view.tasks.map((task): WorkTaskInput => ({
     key: task.key, id: task.id, title: task.title, after: task.after, state: task.state, interrupted: task.interrupted,
@@ -94,7 +94,7 @@ async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }:
     }),
     // A run of the wave hangs under its task, else under the wave.
     agents: agents.map((run) => ({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: run.task ?? id })),
-    work: { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, stuck, counts, waitingForSlot, isStarted: began !== null, isBuilt, isProofRunning, tasks: workTasks },
+    work: { id, tag, title, plan, specifications, stage, reason, detail, after, interrupted, standstill, stuck, counts, waitingForSlot, isStarted: began !== null, isBuilt, isProofRunning, tasks: workTasks },
   };
 }
 
