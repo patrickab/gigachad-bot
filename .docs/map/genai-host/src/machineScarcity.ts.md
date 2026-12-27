@@ -1,6 +1,15 @@
 # `genai-host/src/machineScarcity.ts`
 
-Whether this machine is scarce of CPU or memory, which ends what nobody uses early (thread browsers). The rule is the…
+Says whether this machine is short of CPU or memory, which closes unused thread browsers early.
+
+Consumes:
+- The machine settings (`cores`, `appStopBelowMb`), load average and `/proc/meminfo`
+
+Provides:
+- The scarcity verdict
+
+Invariants:
+- The rule is repeated in `src/lib/previews/app_slots.py` (`_is_scarce`) and both must agree
 
 ## Directory
 

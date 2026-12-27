@@ -15,7 +15,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`__init__.py`](threads/__init__.py.md)                                   | ? |
 | [`decision_asks.py`](threads/decision_asks.py.md)                         | Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back. |
 | [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host over HTTP. |
-| [`factory_agents_migration.py`](threads/factory_agents_migration.py.md)   | One-time migration, removable: hides the sessions named in the factory's old record `&lt;factory home>/agent-threads`. |
+| [`factory_agents_migration.py`](threads/factory_agents_migration.py.md)   | One-time migration that hides the factory agents an older factory listed in a file, so they are not adopted as threads. |
 | [`factory_sessions.py`](threads/factory_sessions.py.md)                   | A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app. |
 | [`own_threads.py`](threads/own_threads.py.md)                             | Which threads this backend may change (contract own-threads): a preview only those it created. |
 | [`pi_pastes.py`](threads/pi_pastes.py.md)                                 | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |

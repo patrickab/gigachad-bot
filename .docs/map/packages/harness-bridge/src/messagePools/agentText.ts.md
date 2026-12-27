@@ -1,6 +1,18 @@
 # `packages/harness-bridge/src/messagePools/agentText.ts`
 
-What an agent reads of a message of its pools, and the one line people see of it.
+Words a pool message as the text an agent reads and as a one-line summary for people.
+
+The pool tool's read and the delivery into agent sessions both use it, so a message reads the same on both ways.
+
+Consumes:
+- The pool owner's member list, to name the sender; a failure leaves the address alone
+
+Provides:
+- The full text: heading with id, sender and pool, text, data, and for a question or a returned message what to do
+- A summary line of at most 500 characters
+
+Facts:
+- The agent factory reads coders' questions back out of orchestrator prompts with a regular expression over this wording (wave/orchestrator-session.ts), so a changed wording breaks that reading
 
 ## Directory
 

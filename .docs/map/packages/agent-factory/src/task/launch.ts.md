@@ -29,6 +29,7 @@ State:
 - `<id>.inbox` in the tasks directory: one JSON line per message for the live runner, with `<inbox>.read` as how far it was sent
 
 Facts:
+- The record is written after the runner is spawned, and the runner reads it first thing: nothing but the runner's boot time orders the two
 - A runner that is still alive after 15 s, or waits for a pi-slot, counts as started although it wrote no state
 - During a merge the runner sends nothing: a new message is refused, one already in the inbox waits there
 - A done task outside a wave runs again on a message; one in a wave refuses it

@@ -1,6 +1,29 @@
 # `src/lib/host_files/file_watch.py`
 
-Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
+Reports changed files live from a set of watched files and folders that the caller can swap at any time.
+
+Lets open views and plugin pages notice edits made on disk. Each watched folder runs in a thread of its own, so changing the set does not restart the watches that stay.
+
+Consumes:
+- The watchfiles library for file system events
+- The LaTeX build-output test, to leave build files out of folder watches
+
+Provides:
+- One callback per changed path on the event loop, with the path as the caller registered it
+- Each path that is new in a watch is reported once that watch runs, changed or not
+
+Invariants:
+- A path belongs to exactly one folder watch
+- A watch thread is never taken from the event loop's executor or anyio's shared pool
+
+State:
+- One thread per watched folder and one delivery task per watcher
+
+Facts:
+- A file is watched through its parent folder, so a save by temp file and rename is seen
+- Folder watches skip .git, node_modules, LaTeX build output and editor scratch files; a file watched by itself is still reported
+- A watch ends when its folder is deleted; the next replace starts a new one
+- A folder that cannot be read is left out: its readable neighbours are walked one by one
 
 ## Directory
 

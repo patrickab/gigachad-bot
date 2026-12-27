@@ -1,6 +1,19 @@
 # `src/lib/model_access/usage_report.py`
 
-Token and cost usage across every harness's session files, for the usage dashboard.
+Counts tokens and cost from every coding harness's session files for the usage dashboard.
+
+Consumes:
+- Session files of Pi, OMP, Claude Code and Codex
+- PostgreSQL
+
+Provides:
+- A periodic refresh of records and daily sums, and the dashboard report
+
+Invariants:
+- A change to the parsers or the price table needs `PARSER_VERSION` raised
+
+Facts:
+- Cost missing from a file is priced from a built-in table matched by model family name; all gpt, codex and gemini models share one price
 
 ## Directory
 

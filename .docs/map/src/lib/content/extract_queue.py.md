@@ -1,6 +1,20 @@
 # `src/lib/content/extract_queue.py`
 
-Background MinerU extraction queue.
+Background queue that extracts attached PDFs with MinerU, one at a time in each backend worker.
+
+Consumes:
+- MinerU through `lib.content.mineru` and the callbacks that read and store each PDF
+
+Provides:
+- Requests for the same name and content join one parse
+- A failed PDF is skipped for ten minutes
+
+State:
+- Queue, pending requests and remembered failures are module globals of one process
+
+Facts:
+- Production runs two backend workers, each with its own queue: exclusivity, joining and failure memory hold per worker
+- The queue object is created at import and stays bound to the first event loop that waited on it; tests replace it
 
 ## Directory
 

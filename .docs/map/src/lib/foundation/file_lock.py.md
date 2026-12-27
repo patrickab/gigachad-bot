@@ -1,6 +1,15 @@
 # `src/lib/foundation/file_lock.py`
 
-Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other.
+Named locks that hold across processes, for work the backend's several workers must not do at once.
+
+Consumes:
+- `flock` on files under the app's state folder
+
+Provides:
+- A blocking lock and an async one that polls
+
+Invariants:
+- Not reentrant; lock files are never deleted
 
 ## Directory
 

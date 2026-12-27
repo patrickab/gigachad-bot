@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/wave/wave-links.ts`
 
-Which waves a wave or a plan has as upstreams, of any plan and repository, and how far each is (contracts wave-links…
+Looks up which waves a wave or plan waits for and which wait for it, and how far each of them is.
+
+A wave (a group of tasks built together) can need the result of other waves, its upstreams: those of the goals its goals link to, or those it names in `after`. Views, the wave runner, plans and removal ask here; what follows from the answer is decided by the rules in wave-graph/.
+
+Consumes:
+- Specification records of the brainstorm and plan states
+- Waves of the plan stores, read through wave-store.ts
+- Git: whether a target branch or a plan's landing holds a wave's merge
+
+Provides:
+- The upstreams of a wave or plan with their states, or without states and so without git
+- The open waves that have a wave as an upstream, chains of waits across plans, and what keeps a wave from being removed
+- Reads only: nothing is written and nobody is woken
+
+Invariants:
+- A goal's upstream wave is its current wave in the plan the goal belongs to now
+- Without a list of waves an unreadable wave or missing plan throws; with one it is shown as open or as no upstream
+
+State:
+- A per-process WeakMap keyed on the identity of the waves array: calls handed the same array share every plan, goal and wave read
+
+Facts:
+- The optional `waves` argument also selects the mode: passing it makes the call a view that tolerates unreadable records
+- A removed wave named in `after` counts as merged for a started dependent and as deleted otherwise, relying on removalBlockers
+- A deleted goal counts as of the dependent's own repository
+- A merged wave of another plan that landed without its own commits stays `open` for a dependent until the target holds its merge
 
 ## Directory
 

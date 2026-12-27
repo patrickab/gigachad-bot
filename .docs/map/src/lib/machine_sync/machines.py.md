@@ -1,6 +1,15 @@
 # `src/lib/machine_sync/machines.py`
 
-The machines whose compute this gigachad may use, and the choice of one for a task.
+Knows the user's machines and reserves one of them for a heavy task.
+
+Consumes:
+- The machines file, Tailscale, and `ssh` with `tmux` or `screen` on each machine
+
+Provides:
+- Host list, machine probes and reservations
+
+Invariants:
+- The session naming and tmux server must match `scripts/machine-job.sh`, which repeats the shell functions
 
 ## Directory
 

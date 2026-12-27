@@ -1,6 +1,19 @@
 # `src/frontend/hooks/useOutgoing.ts`
 
-A message a document sends to its chat, whose panel opens for it: held until the thread is read, given back when it…
+Holds a message a document sends to its chat until the chat's thread can take it, or gives it back.
+
+Consumes:
+- The owner's way to open the chat and whether it is open or failed
+
+Provides:
+- A submit that resolves with whether the thread took the text and rejects when the chat could not open
+- A claim so that only one view sends the message
+
+State:
+- The pending message in component state
+
+Facts:
+- Closing the chat, a failed open or unmounting gives the message back
 
 ## Directory
 

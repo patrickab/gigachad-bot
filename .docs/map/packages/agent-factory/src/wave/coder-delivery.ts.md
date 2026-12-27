@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/wave/coder-delivery.ts`
 
-How what is said to a coder gets into its pool, and what a waiting message sets off (contract coder-build, "Delivery").
+Puts what is said to a coder into its message pool and gets the coder's task to take it up.
+
+Messages from the owner, a supervisor or the orchestrator to a coder (an agent working one task) are stored in the pools, not handed to its process. The task actions and the tool server come here to store one, signal the live runner or start a runner for a task at rest, and hand the text to a runner of an older release, which fetches nothing.
+
+Consumes:
+- The message pools through their client: posting, open questions, waiting messages
+- The task lock, the live runners and whether a user's Pi holds the task
+- The task's session state: the question its coder waits on and the messages already handled
+- The rule whether a message takes up a task at rest (`task/coder-messages.ts`)
+
+Provides:
+- Saying a text to the coder of a started task, as the answer to its open question if it has one
+- A plain pool message to the orchestrator when the owner or a supervisor speaks to a coder of its wave
+- Delivery of what waits at a coder's address, safe to call repeatedly
+- The return of undelivered messages for a coder that ended, best effort
+
+Facts:
+- A task without a record gets nothing here: asking the pools for its waiting messages is what makes them return those of a dropped or deleted task
+- When another process holds the task lock, sayToTask polls every 50 ms up to the runner start wait and then returns without error: the message stays in the pool for the tool server's look
+- The handover to an older runner runs after the call returns in deliverToCoderPost; a per-process set keeps a second one from starting
+- A message already in the task's handled list starts no further run
 
 ## Directory
 

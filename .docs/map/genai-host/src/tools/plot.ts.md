@@ -1,6 +1,26 @@
 # `genai-host/src/tools/plot.ts`
 
-The `show_plot` tool of gigachad's MCP tool server: a named, interactive Plotly figure in the thread.
+The agent tool that draws an interactive Plotly figure, as numbered drafts first, then shown to the user.
+
+Consumes:
+- The backend's script sandbox and plot image routes
+- A figure file of the working directory
+
+Provides:
+- A draft with its image and number; editing a draft's script by exact replacement
+- A shown plot as a UI-only part, or as structured result for a chat
+
+Invariants:
+- Showing a draft neither runs its script again nor redraws it
+- A chat passes only a script
+
+State:
+- Drafts per session in memory, at most 64 MB over all, oldest dropped; lost on restart
+
+Facts:
+- A figure over 8 MB is refused
+- A failed script still gets a number so it can be repaired by edits
+- The tool tolerates models filling every field with null or passing numbers as text
 
 ## Directory
 

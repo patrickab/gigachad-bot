@@ -11,15 +11,15 @@
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
 | [`README.md`](snap-view/README.md.md)                 | ? |
-| [`SidebarView.tsx`](snap-view/SidebarView.tsx.md)     | ? |
-| [`SnapBar.tsx`](snap-view/SnapBar.tsx.md)             | ? |
-| [`SnapContent.tsx`](snap-view/SnapContent.tsx.md)     | The content of every open view, rendered once in `SnapContentLayer` and shown by the `SnapSlot` of the frame it lies in. |
-| [`SnapWindows.tsx`](snap-view/SnapWindows.tsx.md)     | The floating views over the whole app; they do not block what lies behind them. |
+| [`SidebarView.tsx`](snap-view/SidebarView.tsx.md)     | Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again. |
+| [`SnapBar.tsx`](snap-view/SnapBar.tsx.md)             | The bar above a floating or sidebar view: its name, the view's controls, dock buttons and close. |
+| [`SnapContent.tsx`](snap-view/SnapContent.tsx.md)     | Renders each open view's content once and moves it between window, side panel and sidebar without remounting. |
+| [`SnapWindows.tsx`](snap-view/SnapWindows.tsx.md)     | Draws the floating view windows and handles their dragging, resizing and snapping into docks. |
 | [`defineSnapView.ts`](snap-view/defineSnapView.ts.md) | The kinds of views that float and snap: a feature describes its view once with `defineSnapView` and opens it anywhere… |
-| [`detachDrag.ts`](snap-view/detachDrag.ts.md)         | Dragging a view out of its tab, side panel or sidebar: its card resists for a moment, then the view pops free as a… |
+| [`detachDrag.ts`](snap-view/detachDrag.ts.md)         | Drags a view out of its tab, side panel or sidebar so that it pops free as a floating window. |
 | [`frame.ts`](snap-view/frame.ts.md)                   | The look of a view's frame: one rounded card, its bar divided from the content by a straight line. Resize ticks and… |
 | [`magnet.ts`](snap-view/magnet.ts.md)                 | Where a dragged view lands and how it is drawn there: near an edge its frame stretches towards it, let go it springs… |
-| [`openViews.ts`](snap-view/openViews.ts.md)           | The views open beside the tabs: floating over the app, docked as a tab of one tab's side panel, or docked in the left… |
+| [`openViews.ts`](snap-view/openViews.ts.md)           | Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab. |
 
 ## Imports from
 

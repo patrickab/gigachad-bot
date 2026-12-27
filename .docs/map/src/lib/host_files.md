@@ -23,10 +23,10 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`file_roots_repository.py`](host_files/file_roots_repository.py.md) | Stores which folders a user has mounted and which they unmounted, as database rows per user. |
 | [`file_search.py`](host_files/file_search.py.md)                     | Fuzzy search over the names and paths of all mounted files, run on the host for clients that cannot rank them all. |
 | [`file_walk.py`](host_files/file_walk.py.md)                         | Lists a folder's files the way git would ignore them, for the file tree, file lists and search. |
-| [`file_watch.py`](host_files/file_watch.py.md)                       | Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`. |
+| [`file_watch.py`](host_files/file_watch.py.md)                       | Reports changed files live from a set of watched files and folders that the caller can swap at any time. |
 | [`git_diff.py`](host_files/git_diff.py.md)                           | Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions. |
 | [`host_access.py`](host_files/host_access.py.md)                     | Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets. |
-| [`latex.py`](host_files/latex.py.md)                                 | LaTeX builds with `latexmk` and tex projects. |
+| [`latex.py`](host_files/latex.py.md)                                 | Builds LaTeX documents with latexmk and finds the root document of a LaTeX project. |
 | [`latex_references.py`](host_files/latex_references.py.md)           | Repoints the references a LaTeX project holds to a file that was renamed. |
 | [`latex_templates.py`](host_files/latex_templates.py.md)             | LaTeX template sets in `templates/latex`: Beamer presentations with slide primitives and plain document templates such… |
 | [`os_theme.py`](host_files/os_theme.py.md)                           | Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours |

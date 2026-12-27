@@ -13,11 +13,11 @@ The user runs the app on several hosts of one private network. This package exch
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
 | [`__init__.py`](machine_sync/__init__.py.md)               | ? |
-| [`claude_accounts.py`](machine_sync/claude_accounts.py.md) | The owner's Claude subscriptions, of which Pi uses one at a time. |
+| [`claude_accounts.py`](machine_sync/claude_accounts.py.md) | Switches, adds and removes the owner's Claude subscriptions, of which Pi uses one at a time. |
 | [`login_sync.py`](machine_sync/login_sync.py.md)           | Pi's logins, the same on every host of the network: the newest login of a provider wins. |
-| [`machines.py`](machine_sync/machines.py.md)               | The machines whose compute this gigachad may use, and the choice of one for a task. |
+| [`machines.py`](machine_sync/machines.py.md)               | Knows the user's machines and reserves one of them for a heavy task. |
 | [`pyproject.toml`](machine_sync/pyproject.toml.md)         | ? |
-| [`settings_sync.py`](machine_sync/settings_sync.py.md)     | The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts. |
+| [`settings_sync.py`](machine_sync/settings_sync.py.md)     | Keeps a user's settings, model choices and system prompts the same on every host. |
 | [`usage_sync.py`](machine_sync/usage_sync.py.md)           | Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all. |
 
 ## Imports from

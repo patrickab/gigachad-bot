@@ -1,6 +1,17 @@
 # `src/lib/content/workbench_links.py`
 
-The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4).
+Remembers which agent threads belong to each workbench file or LaTeX project folder of a user.
+
+Consumes:
+- The user's data store (`workbench/chats.json`) and the file roots, to find a LaTeX project's root file
+
+Provides:
+- The active and earlier threads of a path, and which of them still have to be told a moved path
+
+Facts:
+- The names say session but every id is an agent thread id; old stored values may be a bare id or a Pi session id
+- Missing or malformed links read as empty without a revision, so the next write is unguarded and replaces the file
+- The in-process lock does not exclude the other backend workers on that first write
 
 ## Directory
 

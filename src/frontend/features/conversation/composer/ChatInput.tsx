@@ -105,7 +105,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   onCancel,
   sendWhileStreaming = false,
   slug = null,
-  placeholder = "Message",
+  placeholder,
   complete,
   completionNote,
   onType,
@@ -327,6 +327,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
             onBlur={completions.close}
             onPaste={handlePaste}
             disabled={disabled && !isStreaming}
+            label="Message"
             placeholder={placeholder}
             commandNames={commandNames}
           />

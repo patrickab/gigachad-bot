@@ -1,6 +1,18 @@
 # `src/lib/content/attachment_materialize.py`
 
-Shared attach/parse core for the documents/files/file_roots routes.
+Keeps each user's library of attached PDFs and their extracted markdown and images.
+
+Consumes:
+- The asset store and the MinerU extraction queue
+- The mirror folder under Documents
+
+Provides:
+- Store or replace a library PDF, dropping its extraction when the bytes change
+- Cached markdown, or a queued extraction on a miss
+
+Facts:
+- The mirror under Documents is read back in one case: restoring a MinerU image the database lacks
+- The check that the PDF is unchanged and the storing of its parse are not atomic, so a concurrent replace can leave old text beside the new PDF
 
 ## Directory
 

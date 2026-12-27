@@ -1,6 +1,23 @@
 # `src/lib/threads/factory_agents_migration.py`
 
-One-time migration, removable: hides the sessions named in the factory's old record `<factory home>/agent-threads`.
+One-time migration that hides the factory agents an older factory listed in a file, so they are not adopted as threads.
+
+Consumes:
+- The record <factory home>/agent-threads, one session id per line
+- The engine's call that sets a thread's visibility
+
+Provides:
+- The recorded session ids, which the session sweep never adopts; None while the record cannot be read
+
+Invariants:
+- The record is removed only after every id is hidden or gone and it was not written to for 24 hours
+
+State:
+- In process memory: the ids already done and the last warned problem
+
+Facts:
+- A preview returns the ids but changes neither the engine nor the record
+- The header names the condition for removing the module and everything that goes with it
 
 ## Directory
 

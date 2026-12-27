@@ -1,6 +1,19 @@
 # `src/frontend/components/content/VisualActions.tsx`
 
-Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
+The Copy and Save buttons of a plot or diagram that a chat or agent thread produced.
+
+A visual in a chat or thread is not stored anywhere else; saving makes it a document of its own, so it outlives the conversation. The buttons show only below a marker that says the content is such an output.
+
+Consumes:
+- The visual's name, extension, content and copy function from its drawer
+- The tab's project and the document creation call of the data layer
+
+Provides:
+- Buttons that copy a visual or save it under a name in the project or among the loose notes
+- A file name free of path separators and leading dots
+
+Facts:
+- A failed copy is silently ignored: the button just does not turn into a tick
 
 ## Directory
 

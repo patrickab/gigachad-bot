@@ -1,6 +1,16 @@
 # `src/lib/model_access/model_provider_store.py`
 
-User-managed model providers, each a selector prefix and its model names.
+Stores a user's model providers, default helper models and the order of the model tabs.
+
+Consumes:
+- YAML documents in the user's `model/` namespace
+
+Provides:
+- Seeding, validation and one-time migration of old spellings
+
+Facts:
+- A defaults file whose keys differ from the current ones is overwritten with the shipped defaults, losing the user's choices
+- The settings sync special-cases that reset so it does not count as a user's choice
 
 ## Directory
 

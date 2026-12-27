@@ -5,7 +5,7 @@ Runs a wave's code reviews, per task and of the whole wave at the end, and hands
 A task that asks for its own review waits after its checks until the wave's reviewer has judged it; tasks without one are passed on and judged by the final review instead. The wave's runner looks here for reviews that are due and for verdicts to hand over. The final review also judges how all tasks fit together, and its serious findings become a fix task of the wave, until the wave's three fix tasks are used up and it blocks instead.
 
 Consumes:
-- Task sessions, for a task's state, base, follow-up messages and last check results
+- Task sessions, for a task's state, base, follow-up messages, last check results and the coder's handoff (else its last message)
 - The wave's record with earlier reviews and passes, and its contracts from the plan's memory store
 - The gate proof of the wave's base, whose flaky tests are named so they are no finding against the wave
 - The reviewer role prompt at the wave's base commit, and the reviewer tier and model from the settings stored with the wave when it was declared
@@ -36,6 +36,7 @@ State:
 
 Facts:
 - Every review is a fresh thread that gets the earlier verdicts as text and the contracts in full
+- The coder's handoff reaches whoever judges the task's change in full: its own review, else the final one, which is told to check its claims against the diff
 - Only the final review is asked for a report (what was fixed since its first round and what stays open); without a story format file it is asked without naming a format
 - A task whose change equals an earlier approved one, for example after a rebase only, is approved without running a reviewer
 - With an unchanged base a later round shows only the difference to the tree of the last review that ended with a verdict, the whole change without one; findings are checked against the task's whole change

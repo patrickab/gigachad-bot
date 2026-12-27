@@ -25,16 +25,16 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`background.py`](foundation/background.py.md)             | Periodic background work of the backend: how a job repeats, and how all jobs start and stop together. |
 | [`clock.py`](foundation/clock.py.md)                       | Gives the current UTC time as an ISO 8601 text. |
 | [`cron.py`](foundation/cron.py.md)                         | Five-field cron expressions (minute, hour, day of month, month, day of week) as slots on the clocks of a timezone. |
-| [`file_lock.py`](foundation/file_lock.py.md)               | Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other. |
+| [`file_lock.py`](foundation/file_lock.py.md)               | Named locks that hold across processes, for work the backend's several workers must not do at once. |
 | [`git.py`](foundation/git.py.md)                           | The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree. |
 | [`git_worktree.py`](foundation/git_worktree.py.md)         | Manages git clones and their worktrees: clone, list, create, remove, and delete branches. |
-| [`heavy_jobs.py`](foundation/heavy_jobs.py.md)             | Runs the programs of `src/heavy_jobs/` (PDF parsing, deep research) as processes in the environment made for them. |
+| [`heavy_jobs.py`](foundation/heavy_jobs.py.md)             | Runs PDF parsing and deep research as separate processes in their own Python environment. |
 | [`json_io.py`](foundation/json_io.py.md)                   | Defines how the app writes and parses its stored JSON documents. |
 | [`llm_json.py`](foundation/llm_json.py.md)                 | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
 | [`machine_settings.py`](foundation/machine_settings.py.md) | This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader. |
 | [`mime.py`](foundation/mime.py.md)                         | Guesses the content type of a file from its name and lists which file endings count as images. |
 | [`naming.py`](foundation/naming.py.md)                     | Turns titles into short slugs and checks that a name is safe as a single folder or file name. |
-| [`perf.py`](foundation/perf.py.md)                         | The app's way to the performance recorder, `perf/recorder.py` at the repository's root, whose names it hands on. |
+| [`perf.py`](foundation/perf.py.md)                         | Gives app code the performance recorder that lives outside `src/`. |
 | [`process_owner.py`](foundation/process_owner.py.md)       | Decides what programs the backend starts for a user inherit from it, and ends those it marked as its own |
 | [`pyproject.toml`](foundation/pyproject.toml.md)           | ? |
 | [`text_merge.py`](foundation/text_merge.py.md)             | Merges two edited versions of a text with their original, and decides what a save made from an older text stores. |

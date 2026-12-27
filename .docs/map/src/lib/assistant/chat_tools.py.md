@@ -1,6 +1,14 @@
 # `src/lib/assistant/chat_tools.py`
 
-The plain chat's tools: gigachad's MCP tools, listed and called over genai-host's chat route, bound to one turn.
+Offers the plain chat gigachad's tools for one turn and adds source citations and plot handling.
+
+Consumes:
+- genai-host's `POST /tools/chat`, which decides what a chat may call
+- The tool loop in toolcalling and the plot files store
+
+Provides:
+- A streamed turn with the enabled tools
+- A draft plot the model never showed is shown after the answer; a failure there is only logged
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/components/ui/snap-view/SidebarView.tsx`
 
-?
+Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again.
+
+Consumes:
+- The open views, their kinds and the detach drag
+
+Provides:
+- The docked view, or null, and its sidebar rendering with a float button and close
 
 ## Directory
 

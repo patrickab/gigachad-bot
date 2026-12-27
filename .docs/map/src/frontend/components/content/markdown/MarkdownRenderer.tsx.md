@@ -1,6 +1,24 @@
 # `src/frontend/components/content/markdown/MarkdownRenderer.tsx`
 
-What `LaTeXMarkdown` draws with: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing.
+Draws the app's markdown with math, code, diagrams and copy as markdown, and makes it editable on request.
+
+It is what `LaTeXMarkdown` loads on first use. It wires Streamdown to the app's theme, images and file links and to the editing layers beside it.
+
+Consumes:
+- Streamdown and the sibling modules for formulas, links, tables, blocks and copying
+- The diagram frame and the theme
+
+Provides:
+- One renderer registered with the loader as the module runs
+- Task checkboxes, table cells and blocks that edit the source when `onContentChange` is set
+
+Invariants:
+- Streamdown's `components` and `remarkPlugins` must stay referentially stable, or every block is parsed again
+- The source read by edit handlers comes from a ref, so handlers do not change with streamed text
+
+Facts:
+- A text that has streamed stays in Streamdown's streaming mode, so its end keeps the mounted nodes
+- While a block is open the rendered text is held as it was
 
 ## Directory
 

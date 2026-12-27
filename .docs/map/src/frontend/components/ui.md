@@ -59,7 +59,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`MenuPopover.tsx`](ui/MenuPopover.tsx.md)             | A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short. |
 | [`Meter.tsx`](ui/Meter.tsx.md)                         | Hairline bar filled to `percent`, in muted ink. |
 | [`ModalBackdrop.tsx`](ui/ModalBackdrop.tsx.md)         | The fading, dimmed full-window layer behind dialogs, floating windows and picker previews. |
-| [`PageChrome.tsx`](ui/PageChrome.tsx.md)               | The loading sign of a window with a list and pages below it (memory, scheduled tasks). The way back is in the window's… |
+| [`PageChrome.tsx`](ui/PageChrome.tsx.md)               | The centered loading spinner of the memory and scheduled-task windows. |
 | [`PanelToggleButton.tsx`](ui/PanelToggleButton.tsx.md) | Icon button that opens or closes a side panel, its icon and name following side and state. |
 | [`PillPopover.tsx`](ui/PillPopover.tsx.md)             | A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers. |
 | [`PillTabs.tsx`](ui/PillTabs.tsx.md)                   | A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs. |
@@ -68,7 +68,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`SelectionCard.tsx`](ui/SelectionCard.tsx.md)         | The floating card beside the selected text, shared by the PDF assistant's question and the cards of `passages/`. |
 | [`SessionCard.tsx`](ui/SessionCard.tsx.md)             | What a list shows of one session, an agent's or a chat's: its title, state, place and age. |
 | [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls. |
-| [`SidebarTakeover.tsx`](ui/SidebarTakeover.tsx.md)     | Lets the view in front fill the app's left sidebar for as long as it shows, e.g. a diff with its changed files. |
+| [`SidebarTakeover.tsx`](ui/SidebarTakeover.tsx.md)     | Lets the view in front fill the app's left sidebar while it shows, e.g. a diff with its changed files. |
 | [`Skeleton.tsx`](ui/Skeleton.tsx.md)                   | Shimmering placeholder block shown where content is still loading. |
 | [`StatusDot.tsx`](ui/StatusDot.tsx.md)                 | The small coloured dot showing whether something is idle, working, waiting on the user, done or failed. |
 | [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | The app's own dropdown select, as a boxed form field or as plain inline text. |
@@ -251,7 +251,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`BARRIER_PAD`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:48` |
 | [`BARRIER_TOP_PX`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_TOP_PX) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:49` |
 | [`BarButton`](ui/snap-view/SnapBar.tsx.md#interface-BarButton) | function | ×1 | ×1 | A button of the bar, drawn like the delete button of an image on the canvas. | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
-| [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
+| [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It floats over the turns on a color level of its own… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`COMPOSER_ICON_BUTTON`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:11` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | A container's meta line: its stage and spend on a quiet line under the title and the description toggle. | `src/frontend/components/ui/ContainerCard.tsx:9-25` |
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:59-161` |
@@ -1334,7 +1334,7 @@ A button of the bar, drawn like the delete button of an image on the canvas.
 export const COMPOSER_CARD_CLASS
 ```
 
-The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the running-agents popover: a hairline edge, a top highlight and a strong soft shadow; focus strengthens both.
+The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a strong shadow.
 
 **`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:11` · re-export · ×1 files · ×1 uses
 

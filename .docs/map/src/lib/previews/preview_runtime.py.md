@@ -1,6 +1,19 @@
 # `src/lib/previews/preview_runtime.py`
 
-The machinery every kind of preview runs on: processes on loopback ports with a database and a data folder of their own.
+Starts and stops a preview's processes, ports, database and state, whatever kind of preview it is.
+
+Consumes:
+- The `preview` section of a folder's `factory.yaml` and the development database server
+
+Provides:
+- State per preview, two cross-process locks, port allocation and the gate URL
+
+Invariants:
+- The preview's lock is taken before the shared lock
+- A recorded process is signalled only when pid, start time and boot match
+
+Facts:
+- It recognises an agent session's private agent folder by the path pattern harness-bridge uses
 
 ## Directory
 

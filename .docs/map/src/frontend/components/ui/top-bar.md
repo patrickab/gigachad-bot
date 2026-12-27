@@ -10,7 +10,7 @@
 
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
-| [`TopBar.tsx`](top-bar/TopBar.tsx.md)           | The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`). |
+| [`TopBar.tsx`](top-bar/TopBar.tsx.md)           | The floating one-row top bar, which shrinks or turns into a card so it does not cover the conversation. |
 | [`TopBarFit.tsx`](top-bar/TopBarFit.tsx.md)     | What a conversation's top bar tells its controls about the room it has: `TopBar` measures it, the surface provides it,… |
 | [`TopBarSlots.tsx`](top-bar/TopBarSlots.tsx.md) | Named slots in a top bar: the bar registers its elements, the surface under it portals its controls into them. |
 

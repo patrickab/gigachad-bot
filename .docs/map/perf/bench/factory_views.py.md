@@ -2,6 +2,19 @@
 
 Measures the first read of what the factory's Plans view and its task board load for a repository.
 
+Consumes:
+- The measured backend's `/api/factory/read` and the shared timed reads of `perf.bench.common`
+
+Provides:
+- Time and bytes as sent per view, its reads sent at once, and per read alone
+
+Invariants:
+- The reads repeat the frontend's factory view declarations and the `foldEnded` its brainstorm reader adds: change them together
+
+Facts:
+- It sends no `If-None-Match`, so each answer comes whole
+- Bytes are the compressed bytes downloaded
+
 ## Directory
 
 - [`perf/bench/`](../bench.md)

@@ -1,6 +1,15 @@
 # `src/lib/host_programs/jupyter_service.py`
 
-The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket…
+Lets every backend worker use the one Jupyter service over its Unix socket.
+
+Consumes:
+- The Jupyter service at `GIGACHAD_JUPYTER_SOCKET`
+
+Provides:
+- The host methods the routes call, with the same upstream errors
+
+Facts:
+- A service that does not answer counts as having no kernels
 
 ## Directory
 

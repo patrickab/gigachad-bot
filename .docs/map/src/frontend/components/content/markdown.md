@@ -30,7 +30,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`BlockLayer.tsx`](markdown/BlockLayer.tsx.md)                 | Lets the user edit a rendered markdown document in place, one paragraph, heading or list at a time. |
-| [`MarkdownRenderer.tsx`](markdown/MarkdownRenderer.tsx.md)     | What `LaTeXMarkdown` draws with: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing. |
+| [`MarkdownRenderer.tsx`](markdown/MarkdownRenderer.tsx.md)     | Draws the app's markdown with math, code, diagrams and copy as markdown, and makes it editable on request. |
 | [`Outline.tsx`](markdown/Outline.tsx.md)                       | Shows a table of contents beside a long markdown text, with a link to each heading. |
 | [`SortableTable.tsx`](markdown/SortableTable.tsx.md)           | Read-only markdown tables whose rows the reader can sort by clicking a column header. |
 | [`TableCellEditor.tsx`](markdown/TableCellEditor.tsx.md)       | Lets the user edit the tables of a rendered markdown document cell by cell and add or remove rows and columns. |
@@ -42,8 +42,8 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`hast.ts`](markdown/hast.ts.md)                               | Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it. |
 | [`katex.ts`](markdown/katex.ts.md)                             | KaTeX, loaded with the first formula: most texts and drafts have none, and it weighs more than the app's own start code. |
 | [`literalTags.ts`](markdown/literalTags.ts.md)                 | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
-| [`loadRenderer.ts`](markdown/loadRenderer.ts.md)               | Loads what `LaTeXMarkdown` draws with (`MarkdownRenderer.tsx`) and names the props both take. |
-| [`markdown.css`](markdown/markdown.css.md)                     | Prose presentation of the app's markdown component (`LaTeXMarkdown.tsx`). |
+| [`loadRenderer.ts`](markdown/loadRenderer.ts.md)               | Loads the markdown renderer on demand and names the properties it takes. |
+| [`markdown.css`](markdown/markdown.css.md)                     | Styles the text of the app's rendered markdown: headings, lists, tables, checkboxes, editing controls and outline. |
 | [`markdownTables.ts`](markdown/markdownTables.ts.md)           | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
 | [`math.ts`](markdown/math.ts.md)                               | Decides which dollar signs in markdown are math and which are money or shell variables. |
 | [`modules.d.ts`](markdown/modules.d.ts.md)                     | Types for the untyped Turndown plugin of `selectionToMarkdown.ts`. |

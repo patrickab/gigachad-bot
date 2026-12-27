@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/snap-view/SnapContent.tsx`
 
-The content of every open view, rendered once in `SnapContentLayer` and shown by the `SnapSlot` of the frame it lies in.
+Renders each open view's content once and moves it between window, side panel and sidebar without remounting.
+
+Consumes:
+- The open views and their kinds
+
+Provides:
+- Slots that show a view's content, and a place in the frame's bar for its controls
+
+State:
+- One host element per view and per-view owner counts, in module maps
+
+Facts:
+- A tab-owned content's host is removed one task after its last owner unmounts, so a strict-mode remount keeps it
 
 ## Directory
 

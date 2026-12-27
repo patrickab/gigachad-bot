@@ -1,6 +1,16 @@
 # `src/lib/content/project_rename.py`
 
-Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk…
+Rewrites every stored reference in one transaction when a project is renamed or a document moves.
+
+Consumes:
+- Documents, assets and canvas mutation logs of one user, and the workbench folders
+
+Provides:
+- Project rename and document relocation, both all-or-nothing in the database
+
+Invariants:
+- Only documents whose stored text holds the old key or slug are fetched, so a new kind of reference must name it literally or percent-encoded
+- Which documents may be rewritten is stated twice, in SQL and in Python, and both must agree
 
 ## Directory
 

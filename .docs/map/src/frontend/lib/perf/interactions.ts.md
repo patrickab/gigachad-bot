@@ -1,6 +1,16 @@
 # `src/frontend/lib/perf/interactions.ts`
 
-Times interactions from the input event to the paint of each of their steps (contract browser-records).
+Times user interactions from the input event to the paint of each of their steps.
+
+Consumes:
+- The sibling press, record, request timing and view modules
+
+Provides:
+- Starting, marking and cancelling named interactions, one running per name
+- A trace that marks the requests an interaction causes
+
+Facts:
+- A marked step is recorded only after the next animation frame and a timer task, so cancelling the interaction before that drops the step
 
 ## Directory
 

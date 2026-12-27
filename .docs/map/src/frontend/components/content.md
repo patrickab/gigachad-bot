@@ -38,8 +38,8 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`MissingFile.tsx`](content/MissingFile.tsx.md)     | The shared "File missing" placeholder, with image and video elements that fall back to it. |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)         | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
 | [`PlotDraft.tsx`](content/PlotDraft.tsx.md)         | The draft of a plot as the image its model got (tool `show_plot`), in the call that drew it; the whole image opens in a… |
-| [`PlotElement.tsx`](content/PlotElement.tsx.md)     | Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download. |
-| [`VisualActions.tsx`](content/VisualActions.tsx.md) | Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map. |
+| [`PlotElement.tsx`](content/PlotElement.tsx.md)     | Shows a Plotly chart from an agent, notebook or saved figure, with zoom, fullscreen, copy, save and download. |
+| [`VisualActions.tsx`](content/VisualActions.tsx.md) | The Copy and Save buttons of a plot or diagram that a chat or agent thread produced. |
 | [`WholeOutput.tsx`](content/WholeOutput.tsx.md)     | The whole text of a tool output, for the opened part of a tool row (desktop and phone). |
 | [`plotTheme.ts`](content/plotTheme.ts.md)           | Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme. |
 | [`visualFiles.ts`](content/visualFiles.ts.md)       | How a saved visual is told from other documents: by the ending of its file name (`VisualActions.tsx` stores them). |
@@ -349,7 +349,7 @@ Asks and shows the answer in place; another question may follow, the card stays 
 **`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:147-205` · function · ×2 files · ×2 uses
 
 ```tsx
-export function AssistantChat({ chat, inputLabel, placeholder = "Message", disabled = false, surfaceClassName = "bg-surface", renderActions }: {
+export function AssistantChat({ chat, inputLabel, placeholder, disabled = false, surfaceClassName = "bg-surface", renderActions }: {
   chat: AssistantChatState
   inputLabel: string
   placeholder?: string

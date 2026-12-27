@@ -1,6 +1,24 @@
 # `genai-host/src/tools/zettelkasten.ts`
 
-The `zettelkasten_search` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write notes the user…
+The agent tools that search the user's notes (zettelkasten) and write new ones.
+
+A new note is written by the calling thread's model beside its conversation, so neither chat nor agent context holds its text; the tool answers at once and the thread later gets a link or an error notice.
+
+Consumes:
+- The note store, the cheap model for folder and tags, and the thread's model asked aside
+- GIGACHAD_ZK_ABSOLUTE_PATHS, which previews set so search answers real paths instead of `$ZK_ROOT/...`
+
+Provides:
+- Search answering file paths
+- Writing a new note in the background
+- A report of notes lost to a restart
+
+State:
+- zettelkasten-writes.json in the tool state directory: status keys of notes being written
+
+Facts:
+- A restart loses a note being written: only its status key and topic are kept, to clear the status and tell user and agent
+- `reportLostNotes` works on the instance the production factory created; the server calls it after the tool host started
 
 ## Directory
 

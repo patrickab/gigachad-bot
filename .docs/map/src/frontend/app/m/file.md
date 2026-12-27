@@ -12,7 +12,7 @@ The address carries the file's kind and path, and the kind decides which view op
 
 | Name                           | Description |
 | ------------------------------ | --- |
-| [`page.tsx`](file/page.tsx.md) | The phone page `/m/file` that shows a file attached to a canvas full screen: Markdown, PDF or a diagram. |
+| [`page.tsx`](file/page.tsx.md) | The phone page `/m/file` that shows one file full screen: a canvas attachment or a file of a mounted folder |
 
 ## Entry points
 

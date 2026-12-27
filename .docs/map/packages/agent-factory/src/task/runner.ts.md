@@ -9,24 +9,19 @@ Consumes:
 - Command line arguments: task id, session directory and id, inbox path, role and the message
 - The task's record and session log; a `/factory start` message itself carries the settings and model of a first run
 - Environment `FACTORY_TASK_WAVE` (wave to wake) and `FACTORY_TASK_LOCK` (lock to release)
-- The task's change signal and the inbox file's stamp, polled every 250 ms, as the cue to read the session log
 
 Provides:
 - Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came, 1 for an agent that did not start, 2 for wrong arguments
 - Run facts and an agent record for every launch
-- Lines of the inbox and messages of the coder's pool reach the coder through the thread task flow while the runner lives
 - A cancel requested for the task is completed as the runner ends, before the wave is woken and the lock released, so it holds even when the caller that asked has died; a failure is only logged
 
 Invariants:
-- Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out. After a failure, also a git operation in progress such as an open rebase, the slot is given up with the task still named as its holder, so its next lease tries to save the work first
-
-State:
-- Run progress is in the thread task flow's memory; the lasting state is the session log and the inbox with its offset file
+- Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out. After a failure the slot is given up with the task still named as its holder, so its next lease tries to save the work first
 
 Facts:
+- The task record is read as the first step, while `launchTask` writes it only after spawning this process
 - An agent whose engine cannot be reached does not start: the reason goes to the runner's log and the runner exits 1
-- This process drives the task's rounds itself through `thread-task.ts`
-- Work in a checkout off the task's branch or in a rebase or merge is not committed here; the next lease of the slot keeps it under a ref
+- A long rate-limit wait gives the pi-slot up and leases one again after it, unless something in the worktree stays uncommitted
 - A merged or cancelled wave is not woken: its cancel would otherwise start a new wave runner after stopping the old one
 - Changed contracts of the task are appended to a message that starts the run, but not to one with an older release's sender line, which goes through the pool; a failed check is only logged
 

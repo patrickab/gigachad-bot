@@ -39,7 +39,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | React hook that measures an element's rendered size and follows its resizes without a stale frame |
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hooks that give the Escape key to the innermost open modal, form, panel or overlay only |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
-| [`useFactoryNotices.ts`](hooks/useFactoryNotices.ts.md)     | Binds a view's own read to the factory change notices of its topics (contract change-topics), for reads no other view… |
+| [`useFactoryNotices.ts`](hooks/useFactoryNotices.ts.md)     | Re-runs a view's own read when the agent factory reports a change of its topics, only while visible. |
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
@@ -49,7 +49,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | React hook with which an embedded view announces its current mode label to its host |
 | [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | React hook that returns the current time and renews it at an interval so shown ages stay right |
 | [`useOpenAsks.ts`](hooks/useOpenAsks.ts.md)                 | Shares the list of agents' open questions between views and keeps it current while one of them is visible. |
-| [`useOutgoing.ts`](hooks/useOutgoing.ts.md)                 | A message a document sends to its chat, whose panel opens for it: held until the thread is read, given back when it… |
+| [`useOutgoing.ts`](hooks/useOutgoing.ts.md)                 | Holds a message a document sends to its chat until the chat's thread can take it, or gives it back. |
 | [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
 | [`usePaletteKey.ts`](hooks/usePaletteKey.ts.md)             | ? |
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible |
@@ -64,7 +64,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useStoredJson.ts`](hooks/useStoredJson.ts.md)             | React hook for a validated JSON value kept in browser storage and synced across components and tabs |
 | [`useStoredString.ts`](hooks/useStoredString.ts.md)         | React hook for a string kept in browser storage and synced across components and tabs |
 | [`useThemeName.ts`](hooks/useThemeName.ts.md)               | React hook that tells components whether the light or dark theme is active |
-| [`useTopLayer.ts`](hooks/useTopLayer.ts.md)                 | Lifts an open menu into the browser's top layer, so that no floating view (components/ui/snap-view) covers it, whatever… |
+| [`useTopLayer.ts`](hooks/useTopLayer.ts.md)                 | Lifts an open menu into the browser's top layer so no floating view covers it. |
 | [`useTwoFingerGesture.ts`](hooks/useTwoFingerGesture.ts.md) | React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view |
 | [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | React hook that binds the usual undo and redo keyboard shortcuts on the window |
 | [`useViewportReframe.ts`](hooks/useViewportReframe.ts.md)   | React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms |

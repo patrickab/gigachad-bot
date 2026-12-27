@@ -64,7 +64,7 @@ Facts:
 ```tsx
 export function MobileComposer({
   isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls,
-  accept, draftKey, sendRecord, placeholder = "Message", minRows = 1,
+  accept, draftKey, sendRecord, placeholder, minRows = 1,
 }: MobileComposerProps)
 ```
 

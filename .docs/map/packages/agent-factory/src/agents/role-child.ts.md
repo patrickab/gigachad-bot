@@ -12,10 +12,11 @@ Consumes:
 - The thread follower of `thread-transcript.ts` for a thread run's live events and run facts
 - The thread measurement of `pool/agent-usage.ts` for what a thread's process used
 - From the caller, optionally a handoff check (`takeHandoff`) and a step hook (`afterStep`)
-- `thread-launch.ts` for starting a new thread (with its wait for a newer engine service), taking over one a dead launcher left, the launch's records and the waits after a rate limit
+- `thread-launch.ts` for starting a new thread (with its wait for a newer engine service), taking over one a dead launcher left and the launch's records
+- `rate-limit-wait.ts` for whether and until when to wait after a rate limit, and for noting that wait in the session folder
 
 Provides:
-- One run of a read-only role with automatic reruns after the provider's rate limit
+- One run of a read-only role with automatic reruns after the provider's rate limit; with `skipsResetWait` a used-up subscription limit ends the run instead of waiting for its reset
 - A handoff the caller's check refuses goes back to the same thread with the refusal, at most twice; the run then answers the last refusal
 - An end that reads `failed` with the provider's message when the turn ended on a provider error
 - An end that reads `failed` with the reason when the engine cannot be reached, so callers block as for a refused start
@@ -37,10 +38,11 @@ Invariants:
 
 State:
 - `system-prompt.md` in the session folder
-- The wait for a leased folder, held in memory and reported with the first run in that lease only
+- The wait for a leased folder, held in memory keyed by the slot object and reported with the first run in that lease only
 
 Facts:
-- A run that waits for a newer engine service keeps its reading folder leased meanwhile
+- A run that waits for a newer engine service or for a rate limit keeps its reading folder leased meanwhile
+- A rate-limit wait ended by a cancel makes the run answer null, and its noted wait is forgotten
 - `beforeTool` ranges unranged reads; it also gates every call that can write, so a turn sent without it attached waits at the first such call
 - A thread created without any hook (earlier release) refuses the attach and runs on with compacted whole-file reads
 - A refusal is a `FactoryError` thrown by the check; other errors propagate

@@ -1,36 +1,34 @@
 # `src/frontend/components/content/PlotElement.tsx`
 
-Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
+Shows a Plotly chart from an agent, notebook or saved figure, with zoom, fullscreen, copy, save and download.
 
-An agent's tool, a notebook output or a saved figure file supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is actually shown, and the formula typesetter MathJax only for a chart with formulas.
+An agent's tool, a notebook output or a saved figure file supplies a Plotly figure; this component decides its size, theme and gestures so charts fit the app wherever they appear. The charting library loads only when a chart is shown, and the formula typesetter MathJax only for a chart with formulas.
 
 Consumes:
-- A figure of data, layout and optional frames, from the `sandbox_plot` tool, another sandbox run, a notebook output or a figure file
-- The app's theme name and CSS colors, applied through the plot theme helpers
+- A figure of data, layout and optional frames
+- The app's theme name, custom palette key and CSS colors, applied through the plot theme helpers
+- The shared copy and save buttons for visuals
 
 Provides:
 - A chart that follows its host's width, or also its height in fill mode and in fullscreen
-- PNG export on the page's background color, although the live chart is transparent
+- PNG download and image copy on the page's background color, although the live chart is transparent
 - Formulas written as `$…$` in any text of a figure are typeset on the first draw
 
 Invariants:
-- MathJax must have finished starting up before a chart whose text holds `$…$` is drawn: Plotly looks for the global each time it draws a text, not when it initializes
-- `window.MathJax` must be set with `typeset: false` before the import: by default MathJax typesets the whole page on load, including nodes React and CodeMirror own
-- The config object and the empty trace list must stay module-level: a new identity redraws the chart on every render of this component, which is memoized and so skips host renders with the same figure
+- MathJax must have finished starting up before a chart whose text holds `$…$` is drawn
+- `window.MathJax` must be set with `typeset: false` before the import, otherwise it typesets the whole page
+- The config object and the empty trace list must stay module-level: a new identity redraws the chart
 - The chart is not mounted until the host has a width above zero
 
 State:
 - The measured host size and the fullscreen flag live in React state
-- MathJax is a page-wide global that stays loaded after the first chart with a formula
 
 Facts:
-- The formula check follows Plotly's own rule, two dollars in one text, so a title such as `$5 to $10` counts as a formula
-- The options of `next/dynamic` must be an object literal at the call; a shared constant breaks the build of the page
+- The options of `next/dynamic` must be an object literal at the call
 - Fill mode needs a parent with a definite height
-- Trackpad pinches (trusted ctrl+wheel events) are swallowed, since Plotly would zoom too slowly and the browser would zoom the page
-- Touch pinches are replayed as synthetic wheel events; the untrusted flag and missing ctrl key let them pass the swallowing handler
-- Two-finger touches are hidden from Plotly, whose own drag would rotate or pan during a pinch
-- The export temporarily changes the live chart's background and restores it even when the download fails
+- Trackpad pinches (trusted ctrl+wheel) are swallowed; touch pinches are replayed as synthetic wheel events, which that handler lets pass
+- A failed PNG download is silently ignored, whatever its cause
+- The export changes the live chart's background and restores it even when the export fails
 
 ## Directory
 

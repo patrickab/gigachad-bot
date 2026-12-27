@@ -14,16 +14,16 @@ This is for chats with a language model, as opposed to agent threads, which run 
 | ------------------------------------------------------------------- | --- |
 | [`legacy/`](assistant/legacy.md)                                    | ? |
 | [`__init__.py`](assistant/__init__.py.md)                           | ? |
-| [`agent_sandbox_adapter.py`](assistant/agent_sandbox_adapter.py.md) | Lets async backend code run commands and scripts in the blocking native sandbox. |
+| [`agent_sandbox_adapter.py`](assistant/agent_sandbox_adapter.py.md) | Lets async backend code run Python scripts in the blocking native sandbox. |
 | [`chat_cleanup.py`](assistant/chat_cleanup.py.md)                   | Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state. |
-| [`chat_skills.py`](assistant/chat_skills.py.md)                     | The skills a plain chat offers: a message opening with `$&lt;name>` runs with that skill's instructions as its system… |
-| [`chat_tools.py`](assistant/chat_tools.py.md)                       | The plain chat's tools: gigachad's MCP tools, listed and called over genai-host's chat route, bound to one turn. |
+| [`chat_skills.py`](assistant/chat_skills.py.md)                     | Defines the `$name` skills of the plain chat and recognises a message that calls one. |
+| [`chat_tools.py`](assistant/chat_tools.py.md)                       | Offers the plain chat gigachad's tools for one turn and adds source citations and plot handling. |
 | [`image_paths.py`](assistant/image_paths.py.md)                     | Loads the images a user uploaded to a chat so they can be sent along with a prompt. |
-| [`non_user_prompts.py`](assistant/non_user_prompts.py.md)           | System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images. |
-| [`plot_image.py`](assistant/plot_image.py.md)                       | Still images of visuals: a Plotly figure as the PNG an agent checks it by or the PDF for a LaTeX document, a diagram as… |
-| [`plots.py`](assistant/plots.py.md)                                 | Draw a Plotly figure from a Python script an agent or a chat's model wrote, in the disposable sandbox. |
+| [`non_user_prompts.py`](assistant/non_user_prompts.py.md)           | Holds the system prompt that makes a model transcribe an image into Markdown. |
+| [`plot_image.py`](assistant/plot_image.py.md)                       | Turns a Plotly figure or a drawn diagram into a still PNG or PDF with a headless Chrome. |
+| [`plots.py`](assistant/plots.py.md)                                 | Runs a model-written Python script in a sandbox and returns the Plotly figure it makes. |
 | [`pyproject.toml`](assistant/pyproject.toml.md)                     | ? |
-| [`sandbox_files.py`](assistant/sandbox_files.py.md)                 | The stored files of a chat's plots, and what older chats' sandbox runs left behind. |
+| [`sandbox_files.py`](assistant/sandbox_files.py.md)                 | Stores the figures and draft images of a chat's plots and deletes those nothing uses any more. |
 | [`toolcalling.py`](assistant/toolcalling.py.md)                     | Runs a chat turn in which the model may call at most one tool and then answers with its result. |
 
 ## Imports from

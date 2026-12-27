@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/central-worktree/central.ts`
 
-Central branches (contract central-branch): the one home of the concept, its terms and the rules its kinds differ in.
+Defines what a central branch is and how the kinds that use one (plan, wave, chat workspace) differ.
+
+A central branch is the branch on which a plan, a wave or a workspace collects its work. This file is the entry of that concept for the rest of the factory and passes on the steps implemented beside it.
+
+Consumes:
+- The sibling modules that fork, sync, prove and land central branches
+
+Provides:
+- One table of the rules per kind, among them which worktree a fork gets and what a clean-up does with uncommitted work
+
+Facts:
+- A chat workspace's worktree is a pinned pi-slot, since its agent needs installed packages; a plan's is a worktree outside the pool; a wave has none
 
 ## Directory
 

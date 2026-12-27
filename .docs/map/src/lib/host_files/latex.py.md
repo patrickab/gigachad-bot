@@ -1,6 +1,18 @@
 # `src/lib/host_files/latex.py`
 
-LaTeX builds with `latexmk` and tex projects.
+Builds LaTeX documents with latexmk and finds the root document of a LaTeX project.
+
+Consumes:
+- `latexmk`, cross-process file locks
+
+Provides:
+- One build at a time per file, immutable published PDFs, project detection, root comment and package insertion
+
+Invariants:
+- Builds run without latexmkrc and without shell escape
+
+Facts:
+- Adding a package rewrites the root file in place, neither atomic nor locked against a concurrent save
 
 ## Directory
 

@@ -11,6 +11,7 @@ Consumes:
 - Agent records, the only source for which sessions belong to an orchestrator, reviewer or scout; a task's agent has the session its task record names
 - The runner's lock, for whether the wave runs or starts
 - The core budget and the pi-slot queue, for what the wave's runner waits for
+- The noted rate-limit waits of the reviewer's sessions
 
 Provides:
 - One definition of a wave at rest and of a wave that needs the supervisor
@@ -33,6 +34,7 @@ Facts:
 - A started task whose record was removed or is invalid counts as cancelled and its usage as unknown, not zero
 - A queued wave does not rest, also behind a cancelled upstream, unless it counts as interrupted because nothing holds it back and no runner is left to poke it
 - The reviewer is one agent over all its sessions: its usage is summed, its context is that of the session launched last
+- The reviewer's silence time is null while one of its sessions waits for a rate limit to reset
 - Wave listings pass in the waves they already read, else each look reads the open ones again; the looks that share one list also share the goals and plans read for the links
 - Task records are read by the ids the wave names, never all
 - A task listing hands in the waves its caller read already; any other wave is read once however many of its tasks are listed

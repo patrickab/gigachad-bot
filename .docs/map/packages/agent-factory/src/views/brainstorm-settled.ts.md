@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/views/brainstorm-settled.ts`
 
-Splits a `brainstorm.get` answer for a reader that shows it closed first: the slim answer and the part of each ended…
+Splits the brainstorm answer into what is live and one part per ended plan, loaded only when a view opens it.
+
+Consumes:
+- The whole brainstorm answer; it reads nothing else
+
+Provides:
+- The answer of `brainstorm.get` with `foldEnded`, with a summary and a change key per ended plan
+- The parts of the ended plans asked for, for `brainstorm.details`
+
+Invariants:
+- The slim answer and the parts together hold every item and node of the whole answer
+
+Facts:
+- Ideas, questions, decisions, plans and specifications stay in the slim answer with their texts, ended or not: only waves, tasks, agents, points and feedback move into parts
+- It cuts a finished answer, so it saves bytes and no computing
 
 ## Directory
 

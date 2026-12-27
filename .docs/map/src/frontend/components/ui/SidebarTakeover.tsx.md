@@ -1,6 +1,20 @@
 # `src/frontend/components/ui/SidebarTakeover.tsx`
 
-Lets the view in front fill the app's left sidebar for as long as it shows, e.g. a diff with its changed files.
+Lets the view in front fill the app's left sidebar while it shows, e.g. a diff with its changed files.
+
+Consumes:
+- An IntersectionObserver to tell whether the claiming view is on screen
+- The sidebar component announcing that it exists
+
+Provides:
+- A claim with its own open state and the slot the content's DOM is moved into
+
+State:
+- The current claim in a module store; scroll positions of taken-out content in a weak map
+
+Facts:
+- A released claim is cleared only after 60 ms, so the navigation does not flash while another view claims
+- A shut panel's content still intersects with no area, so the ratio decides
 
 ## Directory
 

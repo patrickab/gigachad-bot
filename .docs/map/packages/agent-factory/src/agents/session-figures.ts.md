@@ -25,8 +25,8 @@ Invariants:
 - It does no I/O and imports at run time only light modules, so detached runners may load it
 
 Facts:
-- A shell command's exit is recognised by a line in Pi's result text, `Command exited with code N`: a changed wording there breaks the classification
-- Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its model call is timed from the message before it
+- A shell command's exit is recognised by a line in Pi's result text, `Command exited with code N`: a changed wording there, or an error text cut before that line, breaks the classification
+- A model call is timed from its message's own start stamp to its entry's time; a message that carries no earlier start (a thread's answer no model request tells of) is timed from the message before it
 - A tool call whose turn was cut off never gets a result: the next task state entry closes it and its time is not counted
 - An errored assistant message without usage is a thread's failed turn: the cost of its round is unknown
 - Exit codes 126 and 127 mean the command could not run and count as failures

@@ -30,7 +30,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | --------------------------------------------------------- | --- |
 | [`agent-view.ts`](views/agent-view.ts.md)                 | Cleans paths and long ids out of text shown to agents and words factory errors with a way out. |
 | [`brainstorm-answer.ts`](views/brainstorm-answer.ts.md)   | Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks. |
-| [`brainstorm-settled.ts`](views/brainstorm-settled.ts.md) | Splits a `brainstorm.get` answer for a reader that shows it closed first: the slim answer and the part of each ended… |
+| [`brainstorm-settled.ts`](views/brainstorm-settled.ts.md) | Splits the brainstorm answer into what is live and one part per ended plan, loaded only when a view opens it. |
 | [`cards.ts`](views/cards.ts.md)                           | Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them. |
 | [`plan-answer.ts`](views/plan-answer.ts.md)               | Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost. |
 | [`plan-card.ts`](views/plan-card.ts.md)                   | Builds the short card that tells the supervisor a plan has landed on its target branch. |

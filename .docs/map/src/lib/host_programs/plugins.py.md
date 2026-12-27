@@ -1,6 +1,15 @@
 # `src/lib/host_programs/plugins.py`
 
-Project plugins: folders that add a page, a server or both to one project.
+Finds project plugins and runs each plugin's server as a process while it is in use.
+
+Consumes:
+- Plugin folders under `GIGACHAD_PLUGINS_DIR` and plugin_runner
+
+Provides:
+- Listing, page compilation, action calls and change or reload notices to open pages
+
+Facts:
+- Any exception from a page listener is swallowed so one closed page does not silence the others
 
 ## Directory
 

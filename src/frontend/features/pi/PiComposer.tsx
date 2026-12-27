@@ -392,7 +392,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         isStreaming={running}
         sendWhileStreaming
         onCancel={() => void handleAbort()}
-        placeholder={textDialog && textDialog.method === "input" ? textDialog.placeholder ?? "Message" : "Message"}
+        placeholder={textDialog?.method === "input" ? textDialog.placeholder : undefined}
         complete={textDialog ? undefined : complete}
         completionNote={completionNote}
         onType={onType}

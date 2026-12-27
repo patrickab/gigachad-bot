@@ -1,6 +1,22 @@
 # `genai-host/src/tools/chatTools.ts`
 
-The chat completions' way to gigachad's MCP tools: genai-host's `POST /tools/chat` passes one MCP message on to its own…
+Lets chat completions call a small set of the app's agent tools without an agent thread.
+
+genai-host's chat tools route passes one MCP message on to its own tool server with a token only this process knows.
+
+Consumes:
+- The URL of the tool server and the chat's name in the Harness-Bridge-Session header
+
+Provides:
+- The handler of POST /tools/chat
+- A fixed token that grants the chat tools alone, under the role chat
+
+Invariants:
+- A listed tool must reach neither the host, a thread, the user's memory nor the host's own services, because a chat's login may lack host access
+
+Facts:
+- The granted tools are show_plot, web_search and web_fetch; a new server tool stays unknown to chats until listed here
+- tests/test_prompt_store.py holds its own copy of the tool list
 
 ## Directory
 

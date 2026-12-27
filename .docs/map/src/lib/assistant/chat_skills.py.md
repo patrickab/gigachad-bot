@@ -1,6 +1,16 @@
 # `src/lib/assistant/chat_skills.py`
 
-The skills a plain chat offers: a message opening with `$<name>` runs with that skill's instructions as its system…
+Defines the `$name` skills of the plain chat and recognises a message that calls one.
+
+Consumes:
+- The layout of the attached-files block the frontend puts ahead of the typed text
+- The OCR system prompt
+
+Provides:
+- The called skill and its request, attached files included
+
+Invariants:
+- The pattern for the attached-files block must match what `features/chat/attachments.ts` writes
 
 ## Directory
 

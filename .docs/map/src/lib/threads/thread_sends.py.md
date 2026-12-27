@@ -2,17 +2,20 @@
 
 Sends a user's message or harness command to a thread after everything the app adds before its turn.
 
-Behind the send and command routes: it expands skills, picks the folder of the turn, syncs the worktree, adds notes and shell output, then hands the message to the engine.
+Behind the send and command routes and the task scheduler: it expands skills, picks the folder of the turn, syncs the worktree, gives the agent the workspace notes, adds shell output, then hands the message to the engine.
 
 Consumes:
-- The engine client, the thread's workspace decisions, stored shell output
+- The engine client, the thread's workspace decisions, stored shell output and widget errors
 
 Provides:
 - The turn id of a sent message
+- Taking a queued message back as the user typed it
 - Restores untold shell output when the engine refuses a send
 
 Facts:
-- The call returns only after the engine accepted the turn, which includes starting the thread's Pi process when none runs
+- Workspace notes and the agent's worktree request go as injected context before the message
+- Shell output, the skill block and the merge note are part of the message text, so `typed_texts` and take-back strip them again by comparing with the stored parts
+- The merge is paused right before the send and resumed with the turn id, also when the send fails
 
 ## Directory
 

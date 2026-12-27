@@ -11,16 +11,18 @@ Provides:
 - The contract between a consumer's tools, the tool server and the code that starts sessions
 - A second server type for the process that runs the server, which alone can name all its tools and a session's bound grant
 - Two optional tool fields: a listing per thread (`listingFor`, given role and session, sync or async) and ordered calls within a thread (`inOrder`)
+- A tool result of text and images, with optional structured data for the calling program
 
 Invariants:
-- Only a result's text and images reach the model
 - A grant's token resolves to nothing until it is bound to a session
 
 Facts:
+- Structured result data goes out as MCP structured content; some harnesses give it to their model instead of the text
 - `listingFor` gets an undefined session for a fixed token
 - A tool's input schema is only shown to the harness; the kit does not check input against it, so the tool must
 - A tool's context stays usable after the call returned, for work that goes on in the background
 - A tool wakes its session with one line only; a wake with a whole text goes through the server
+- A wake with a whole text has no de-duplication key: the factory sends a keyed one to the engine itself
 - Status lines and notices never appear in an engine transcript: the consumer gets them through its callback
 - The server's name must match the server name a role file uses
 - Message pools given as an option belong to that one server

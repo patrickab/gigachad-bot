@@ -24,7 +24,7 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`cheapModel.ts`](gateway/cheapModel.ts.md)             | The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note. |
+| [`cheapModel.ts`](gateway/cheapModel.ts.md)             | Asks a cheap language model one question, for small chores such as choosing a folder for a note. |
 | [`completionBridge.ts`](gateway/completionBridge.ts.md) | Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi. |
 | [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for. |
 | [`index.ts`](gateway/index.ts.md)                       | Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota. |

@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - The workspace with its preview's status after every action but the diff
-- The worktree's diff, uncommitted changes included, against where its branch left the target, in the shape of a factory task's diff
+- The worktree's diff, uncommitted changes included, against where its branch left the target or against the commit the workspace started on, in the shape of a factory task's diff
 
 Invariants:
 - Every route needs host access and ownership of the thread; an unknown or foreign user's thread answers 404
@@ -21,7 +21,7 @@ Invariants:
 Facts:
 - One state read serves one thread and reconciles with the factory, reads the preview's status and, through the library, asks git for uncommitted and unmerged work
 - The workspace's state is not pushed: the browser has to poll it to see how a review or landing went
-- Of the routes only preview select starts a preview; keep counts a running one as used and stop ends it
+- Of the routes only preview select starts a preview; keep counts a running one as used and stop ends it, except while an agent's browser has it open
 - The review route only asks the thread's own agent: it starts the factory's review through its tool; land merges without review and gates
 - Review answers 409 while a reading turn runs; an idle reading session is moved back into its worktree first
 - A landing that hits a conflict goes to the agent and starts again by itself, so it counts as pending until settled and blocks review and land with 409

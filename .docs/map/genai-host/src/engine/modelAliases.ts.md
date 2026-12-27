@@ -1,6 +1,18 @@
 # `genai-host/src/engine/modelAliases.ts`
 
-The model an agent written elsewhere names: a family (`sonnet`) or a full name (`claude-sonnet-4-5`), looked up in the…
+Turns the model name an agent file uses, such as `sonnet`, into a model the engine lists.
+
+Consumes:
+- The models the engine's harnesses list
+
+Provides:
+- The newest model of a family, or the model of exactly that name, preferring Anthropic's own provider
+
+Invariants:
+- A lookup never rejects and ends after 3 seconds, also while the engine is unreachable
+
+Facts:
+- Family matching knows only Claude names, with or without release date
 
 ## Directory
 

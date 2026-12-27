@@ -1,6 +1,19 @@
 # `src/frontend/features/factory/panel/FactorySidebar.tsx`
 
-The factory panel of a factory session (a Pi session or an agent thread, `features/pi/useThreadFactory`), the first…
+The factory panel of a session, with the Plans view: the brainstorm as cards or graph, its documents and Decide inbox.
+
+Consumes:
+- The shared reads of the brainstorm and of the repository's fast-lane tasks
+- The open asks waiting on the owner
+
+Provides:
+- The panel tab of a factory session
+- The list, graph and open-document views of a repository's brainstorm
+
+Facts:
+- A hidden panel reads neither the brainstorm, the fast-lane tasks nor the open asks
+- Fast-lane cards use only tasks outside waves that the plan cards do not already show
+- The performance record `open_plans` ends once the plans are drawn
 
 ## Directory
 

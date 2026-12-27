@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/wave/wave-map-update.ts`
 
-The map update of a wave in review: scouts bring the notes and overviews its own change made stale up to date. Started…
+Sends scouts to bring the repository map up to date with what a wave under review changed.
+
+The wave runner starts it as a background job beside the review. It finds the notes and overviews the wave's own change made stale and splits them among detached scouts (exploring agents that may write the map); it never changes the wave.
+
+Consumes:
+- The wave's own change: the central branch's tip and its base without what other waves brought
+- The stale pages reported by task/map-gaps.ts
+- The scouts of agents/scouts.ts: sending, listing live ones, cancelling
+
+Provides:
+- At most the scout limit less one scouts per update, about 25 pages each, all overviews in one share
+- The test whether a scout belongs to a map update
+
+Invariants:
+- A running update for the same tip is left alone; one for an older tip is cancelled before the stale pages are read
+
+Facts:
+- A map update scout is told apart only by the first words of its concern, so that older releases can still read its record
+- A scout that cannot be sent is logged and its pages stay stale
+- The wave's stage is read before each scout and nothing more is sent once it is cancelled
 
 ## Directory
 

@@ -18,7 +18,6 @@ State:
 
 Facts:
 - While not ready a host zoom change is recorded but not applied to the camera
-- A frame coming from zero size moves the camera unless the caller asks to skip that case
 
 ## Directory
 

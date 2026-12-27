@@ -1,6 +1,15 @@
 # `src/lib/content/workbench.py`
 
-Disk layout of workbench documents: one chat directory per kind, one folder per document inside it.
+Defines where workbench documents lie on disk and which file endings the workbench edits.
+
+Consumes:
+- The workbench root folder
+
+Provides:
+- Kind of a file by suffix, folder of a document, and the moves of a project's folders on rename
+
+Facts:
+- The suffix of a new document is the first one listed for its kind, so the order of the suffix table matters (`.tex` first)
 
 ## Directory
 

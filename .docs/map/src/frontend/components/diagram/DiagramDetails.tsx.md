@@ -1,6 +1,17 @@
 # `src/frontend/components/diagram/DiagramDetails.tsx`
 
-A diagram with the details of what is selected: a side panel right of it in a wide box, a bottom sheet below it in a…
+Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow.
+
+Consumes:
+- The shared side panel, element size and Escape layers
+
+Provides:
+- One element tree for both layouts, so diagram and details never remount
+- Focus kept in the box: closing returns it to the diagram, changed details move it to the panel header
+
+Facts:
+- A closed panel keeps the last details mounted, hidden and inert
+- The focus effect on closing runs on the open flag only
 
 ## Directory
 

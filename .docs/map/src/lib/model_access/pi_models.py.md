@@ -1,6 +1,16 @@
 # `src/lib/model_access/pi_models.py`
 
-Pi as a model source: chats reach Pi's logins through genai-host's completion gateway.
+Lists the models Pi serves through genai-host and translates stored model ids to theirs.
+
+Consumes:
+- genai-host's `/v1/models`
+
+Provides:
+- The gateway id of a stored selector, the gateway catalog, image support and effort levels
+
+Invariants:
+- The id translation and the Pi row's label and source are mirrored in `src/frontend/lib/models.ts`
+- The `litellm_proxy` prefix is kept because stored selectors carry it
 
 ## Directory
 

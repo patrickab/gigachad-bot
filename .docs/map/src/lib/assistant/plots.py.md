@@ -1,6 +1,15 @@
 # `src/lib/assistant/plots.py`
 
-Draw a Plotly figure from a Python script an agent or a chat's model wrote, in the disposable sandbox.
+Runs a model-written Python script in a sandbox and returns the Plotly figure it makes.
+
+Consumes:
+- The disposable sandbox runner
+
+Provides:
+- The figure as JSON, or an error text its author can repair the script from
+
+Facts:
+- Too much script output is recognised by the sandbox's error wording (`command output exceeds`)
 
 ## Directory
 

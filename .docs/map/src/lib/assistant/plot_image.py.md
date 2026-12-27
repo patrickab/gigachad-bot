@@ -1,6 +1,19 @@
 # `src/lib/assistant/plot_image.py`
 
-Still images of visuals: a Plotly figure as the PNG an agent checks it by or the PDF for a LaTeX document, a diagram as…
+Turns a Plotly figure or a drawn diagram into a still PNG or PDF with a headless Chrome.
+
+Consumes:
+- Chrome (`BROWSER_PATH`, else agent-browser's), choreographer and the frontend's MathJax
+
+Provides:
+- Figure images in the app's light look, and diagram PDFs
+
+Invariants:
+- Scripts and network access of model-written figure text stay blocked
+
+Facts:
+- One Chrome at a time per backend worker
+- The colour list is a hex copy of the frontend's trace colours, which `plotTheme.ts` computes from hues
 
 ## Directory
 

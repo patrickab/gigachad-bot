@@ -1,47 +1,39 @@
 # `src/backend/routes/tool_server.py`
 
-Internal API giving genai-host what only the backend has: secrets, widgets, plugins, thread settings, merging, logins.
+Internal API giving genai-host what only the backend has: secrets, widgets, plugins, schedules, merging, logins.
 
-Agent threads run through genai-host, a separate service whose tool server offers them the app's own tools. When such a tool needs the user, stored data or a workspace action, genai-host calls these routes; it also posts here the login of a further Claude subscription it signed in to. They are not meant for people or browsers.
+Agent threads run through genai-host, a separate service whose tool server offers them the app's own tools. When such a tool needs the user, stored data, a sandbox or a workspace action, genai-host calls these routes. They are not meant for people or browsers.
 
 Consumes:
 - genai-host's bearer token from its token file, the only accepted authentication
-- Thread stores for secret requests, UI-only parts, tool status and configuration
+- Thread stores for secret requests, UI-only parts, tool status, configuration and scheduled tasks
 - The owner's allow list of secrets that may be resolved by name
 - The plugins of the projects a workspace folder belongs to, run by the plugin service
-- Review, merge, hold, resume and worktree request of a thread's workspace, through `lib.threads.thread_workspaces`
-- `lib.machine_sync.claude_accounts`, which parks or activates a posted Claude login
+- `lib.threads.thread_workspaces` for review, merge, hold, resume, worktree request and preview
+- The plot sandbox and renderer, machine reservations and `lib.machine_sync.claude_accounts`
 
 Provides:
 - Secret requests that wait until the user answers, declines or the timeout passes
-- A thread's configuration record, which genai-host reads before an engine call that can start the thread's agent process, such as a send or a command, except for a frozen thread
-- The newest version of a widget page the thread showed, which an edit changes
-- Review and merge of the calling agent's workspace, and holding or resuming a merge that is to follow, with refusals worded so the agent can act on them
-- The agent's changelog entry and its plan for after the merge, passed on with the review
+- A thread's configuration record
+- The newest version of a widget the thread showed
+- Review and merge of the calling agent's workspace, with refusals worded so the agent can act on them
 - Listing and calling the project's plugins for a thread
-- `POST /claude-accounts` `{login}`: 204, else 409, 502 or 503 with the refusal's text as `detail`
+- Plot figures and their images, scheduled tasks of the thread's owner, a reserved machine for a job
+- `POST /claude-accounts` to add a subscription login
 
 Invariants:
-- The token check runs on every route; without a token file everything answers 401, and Tailnet identity never lets anyone in
+- The token check runs on every route; without a token file everything answers 401
 - Only `/secrets/resolve` answers a secret's value; nothing here may log a body or put a value into an error message
-- Creating a configuration record never overwrites one: it answers 409 and the existing record stays
+- Creating a configuration record never overwrites one: it answers 409
 - A secret handle resolves only together with its thread's id
 
 Facts:
-- `/claude-accounts` takes its body as an untyped object on purpose: FastAPI's validation errors quote the refused input, which would echo the login
-- `/claude-accounts` is a plain function since `claude_accounts` blocks and calls back into the event loop
-- A secret request holds its HTTP call open until settled, 10 minutes by default and at most an hour
-- The two resolve bodies forbid extra keys, so a body naming both a secret and a handle is refused
-- A status item sets or clears a stored line, while a notice is only relayed live and never stored
+- `/claude-accounts` takes its body as an untyped object on purpose: FastAPI's validation errors quote the refused input
+- A status item sets or clears a stored line, while a notice is only relayed live
 - The plain plugin list runs no plugin code; the list with actions starts each plugin's server
-- A plugin whose actions cannot be listed appears with its error, and the other plugins are still listed
 - Plugins are looked up from the workspace's main checkout, so a thread in a worktree gets its project's plugins
-- UI-only parts are stored as sent: genai-host masks secrets in the output of background processes before, not in widget pages
-- The review and merge calls answer once the job is started or scheduled; `lib.threads.workspace_follow_ups` later gives the agent a review's result, the turn after the landing that followed it and a failed landing it can fix, while a direct merge that landed is told only to the user
-- The changelog entry is stored only after the review or merge was accepted; a refused call drops it
-- Only a review takes a plan for after the merge; the direct merge takes none and skips review and gates
-- A merge called without a body still goes through
-- A worktree request is refused with 409 unless the session is reading; a session without a workspace is told to make the change where it is
+- The changelog entry is stored only after the review or merge was accepted
+- A scheduled task's folder inside a linked worktree is replaced by the same folder in the main checkout, since a worktree ends with its session
 
 ## Directory
 

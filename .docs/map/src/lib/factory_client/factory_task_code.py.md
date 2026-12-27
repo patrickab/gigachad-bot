@@ -2,7 +2,7 @@
 
 Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
 
-The factory reuses its worktree folders (extra checkouts agents work in), so a folder that once held a task may by now hold another task's code. This module works out from git where the task's code really is: the merged commit, the worktree that has its branch checked out, or the branch. Task previews use the export to run that code.
+The factory reuses its worktree folders (extra checkouts agents work in), so a folder that once held a task may by now hold another task's code. This module works out from git where the task's code really is: the merged commit, the worktree that has its branch checked out, or the branch.
 
 Consumes:
 - The task's repository, branch, target branch and merged commit from its caller
@@ -16,15 +16,13 @@ Provides:
 - An error when the code is gone or the task has no target branch yet, also as a check before the factory is asked
 
 Invariants:
-- No folder is read but the one git lists on the task's branch at that moment
-- The worktree's own index is never written: a snapshot of uncommitted work is staged in a scratch copy
+- No unmerged task's folder is read but the one git lists on the task's branch at that moment
 
 Facts:
 - Without a base from the caller the diff starts at the merge base with the target, which shows a stacked task's predecessors as its own changes
-- Snapshots include untracked files but leave out nested git repositories
-- The diff text holds at most one million characters in whole file sections; a section that does not fit is skipped and later ones may still be shown; the file counts stay complete
-- A file git quotes in its `diff --git` line is listed as omitted once the diff is over the limit
 - A merged task is compared with the merge commit's first parent, not with its target branch or a given base
+- The diff text holds at most one million characters in whole file sections; a section that does not fit is skipped and later ones may still be shown; the file counts stay complete
+- A file git quotes in its diff --git line is listed as omitted once the diff is over the limit
 - A worktree can stand on a branch whose ref is missing; its diff is refused as unavailable instead of failing with a git error
 - The export destination must not exist yet, and the archive is held in memory
 - Calls block on git, so async callers run them in a thread

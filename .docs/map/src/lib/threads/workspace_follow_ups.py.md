@@ -2,12 +2,25 @@
 
 Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones.
 
+A follow-up is what the backend still does by itself after a review or merge was asked for: hand the review result to the agent, land the branch, have a failed landing fixed and wake the agent afterwards. Every backend worker runs these rounds; a per-thread lock and conditional updates let one of them take each step.
+
 Consumes:
-- The stored follow-ups, the engine client and the factory's workspace actions
+- The stored follow-ups and worktree requests, the engine client and the factory's workspace actions
 
 Provides:
-- Pending merge and wake steps carried on without a click
-- Release of an open workspace whose threads were idle for an hour and whose folder no process uses
+- Pending review, merge and wake steps carried on without a click
+- Reports of moved target branches and conflicts told to the opener's agent
+- Release of an open workspace whose threads rested and whose folder no process uses
+
+State:
+- Per process: the pause before a failed step is tried again, and the last reported tip per repository and target
+
+Facts:
+- The stored kind `fix` is the merge itself, `continue` the wake after a landing
+- A step found claimed under the lock belonged to a dead worker and is not repeated
+- A step that raised is retried without end with a doubling pause up to 60 s; only the first failure logs a traceback
+- A wake is tried at most `MAX_WAKE_TRIES` times; one reason to retry is that the factory reports a landing before it frees the slot
+- A preview leaves threads it did not create alone
 
 ## Directory
 

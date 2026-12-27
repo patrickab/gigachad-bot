@@ -1,6 +1,17 @@
 # `src/frontend/features/factory/panel/BrainstormCards.tsx`
 
-The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents…
+Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse.
+
+Consumes:
+- The overview cards built from the brainstorm answer
+- The brainstorm's edits and the agent window, handed in as actions
+
+Provides:
+- One card per idea or plan, and one per fast-lane task
+- Record rows, text editors and question answering used by the documents and the Decide inbox
+
+Facts:
+- An overview card shows its record's title and tree, not its text: the long texts appear where a document or an open question renders them
 
 ## Directory
 

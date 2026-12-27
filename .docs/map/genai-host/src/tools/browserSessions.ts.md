@@ -16,22 +16,22 @@ Provides:
 - Release of idle browsers, keeping the profile: after 10 minutes unused and unwatched, or after 5 minutes unused while the machine is scarce even when watched
 
 Invariants:
-- This is the only code in genai-host that starts agent-browser and names its sessions; the browser tool builds the commands it runs, and the agent factory runs agent-browser with code of its own
+- This is the only code in genai-host that starts agent-browser and names its sessions
 - An action command is refused while a person holds control
 - A browser with a running agent action or a person in control is not released as idle
 - Releasing keeps the Chrome profile; only closing for a deleted thread removes it
 
 State:
 - Control, viewer counts, viewports and last-use times in memory
-- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>, screenshots in their screenshots/ folder
+- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>
 
 Facts:
+- The exit code of `close` is not checked; after closing for a deleted thread the profile is gone, so a browser that failed to close is not found as a leftover again
 - --screenshot-dir points into the profile because agent-browser's default screenshot folder is shared and never emptied
-- Read the stream port anew for every connection: a restarted browser gets a new one
+- Read the stream port anew for every connection
 - Session names are a hash of the thread id, so a restarted genai-host finds a running browser again
-- Development and production share agent-browser's session list: only a profile under this instance's own root marks a leftover browser as ours to close
-- The viewport is set by width and height only, default 1440x900
-- The idle window starts when the last viewer leaves, not at the last command
+- Development and production share agent-browser's session list: only a profile under this instance's own root marks a leftover as ours
+- The idle window starts when the last viewer leaves
 - agent-browser's own idle timer is not enough: a browser ran on for hours with it
 
 ## Directory

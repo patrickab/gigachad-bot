@@ -1,6 +1,17 @@
 # `src/lib/content/attachments.py`
 
-Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references.
+Takes chat uploads and references to files and project PDFs, and gives their text for the model.
+
+Consumes:
+- The user's asset store and the shared PDF library of attachment_materialize
+- The MinerU extraction queue
+
+Provides:
+- Stored uploads with collision-free names (`img-NN` for images, `name (N)` otherwise)
+- PDF markdown when cached, else a queued extraction
+
+Invariants:
+- Uploads are named and stored under one cross-process lock for all chats, as they share the PDF library
 
 ## Directory
 
