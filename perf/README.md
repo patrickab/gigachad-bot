@@ -15,6 +15,7 @@ Records how long the app's work takes and how many bytes it moves, and answers w
 | `session` | the steps of starting a session | backend, Pi service |
 | `browser.*` | what the user waits for in the page, see [The web page](#the-web-page) | web page |
 | `bench.*` | benchmark runs | benchmarks |
+| `sample.machine` | every 10 s the machine's load, disk, processes by kind and agents, all in `detail` | one backend per machine |
 | `sample.loop` | about every 10 s: the lag of the event loop | genai-host, Pi service |
 | `sample.agents` | about every 10 s: each agent session with a Pi process and its state | Pi service |
 
