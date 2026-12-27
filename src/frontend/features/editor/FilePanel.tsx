@@ -246,6 +246,8 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const shown = hasContent || (isOpenedByUser && isAvailable)
   const isExpanded = shown && !collapsed
   const toggleExpanded = useCallback(() => {
+    // A file still loading in the panel would otherwise record the time it is shut
+    if (isExpanded && filePathRef.current !== null) cancelInteraction("open_file")
     // Shut while empty it is not collapsed: what appears next, e.g. the agent's browser, still opens it
     setCollapsed(isExpanded && hasContent)
     // Put away by the user it holds nothing back: what opens the panel next shows

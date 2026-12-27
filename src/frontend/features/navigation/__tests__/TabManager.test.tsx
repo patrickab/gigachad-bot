@@ -9,7 +9,7 @@ import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/fea
 import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { PUT_AWAY, closeView, dockView, floatOwnView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { announceFileRemoval, liveThread, onFileClosed } from "@/lib/client"
-import { interactionPainted, startInteraction } from "@/lib/perf"
+import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
@@ -290,6 +290,15 @@ describe("performance records", () => {
     vi.clearAllMocks()
     act(() => front().setWorkspaceItem(thread("loaded")))
     expect(started()).toEqual([["return_session", "loaded"]])
+  })
+
+  it("start open_diff for a folder diff opened in a tab, and cancel it when something else opens", () => {
+    const { manager } = mount()
+    act(() => manager.current!.showItem({ kind: "diff", path: "/repo", projectSlug: null }))
+    expect(started()).toEqual([["open_diff", undefined]])
+    vi.clearAllMocks()
+    act(() => manager.current!.showItem(doc))
+    expect(vi.mocked(cancelInteraction).mock.calls.map(([name]) => name)).toContain("open_diff")
   })
 
   it("start nothing when what is in front is picked again", () => {

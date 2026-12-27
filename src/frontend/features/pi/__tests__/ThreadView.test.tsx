@@ -555,12 +555,28 @@ describe("ThreadView", () => {
       expect(await takeSteps()).toEqual(["send.own_message"])
     })
 
-    it("wait for the answer to a queued message across the end of the turn before it", async () => {
-      const running = { status: "running" as const, items: [question], streaming: answer }
-      Object.assign(fake, running)
+    it.each([
+      { when: "while a turn runs", status: "running" as const, mode: "steer", steps: [] },
+      { when: "while the agent rests", status: "idle" as const, mode: "prompt", steps: ["send.own_message", "send.first_output"] },
+    ])("record a send for a message sent $when only if it starts a turn", async ({ status, mode, steps }) => {
+      Object.assign(fake, { status, items: [question] })
       const { show } = renderInTab()
       sendText("another")
-      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], "steer"))
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], mode))
+      await painted()
+      show({ status: "running", items: [question, sentQuestion] })
+      await painted()
+      show({ streaming: answer })
+      expect(await takeSteps()).toEqual(steps)
+    })
+
+    it("wait for the answer to a queued message across the end of the turn before it", async () => {
+      fake.items = [question]
+      const { show } = renderInTab()
+      sendText("another")
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("another", [], "prompt"))
+      // A turn that began meanwhile, before the message was read
+      show({ status: "running", streaming: answer })
       show({ pending: [{ id: "p1", delivery: "queue", text: "another", at: "2025-01-01T00:00:00Z" }] })
       await painted()
       show({ status: "idle", streaming: null, items: [question, answer] })

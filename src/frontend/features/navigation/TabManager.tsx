@@ -109,7 +109,7 @@ function useOpenedTabs(activeId: string, peekedId: string | null): ReadonlySet<s
 }
 
 /** What opening something in a tab waits for: only the latest runs, the user left what an earlier one opened. */
-const CONTENT_INTERACTIONS: readonly InteractionName[] = ["open_session", "return_session", "open_chat", "open_file", "open_board"]
+const CONTENT_INTERACTIONS: readonly InteractionName[] = ["open_session", "return_session", "open_chat", "open_file", "open_diff", "open_board"]
 
 /** Names what `tab` shows; a workbench keeps its name through a rename and another buffer of its LaTeX project. */
 function contentKey(tab: Tab): string {
@@ -123,7 +123,7 @@ function startSessionInteraction(threadId: string) {
   startInteraction(isLoaded ? "return_session" : "open_session", { key: threadId })
 }
 
-/** Start the interaction of the chat, file or board `tab` shows; other items have no view that would end one. */
+/** Start the interaction of the chat, file, diff or board `tab` shows; other items have no view that would end one. */
 function startContentInteraction(tab: Tab) {
   const item = shownItem(tab)
   if (!item) {
@@ -132,6 +132,7 @@ function startContentInteraction(tab: Tab) {
   }
   const isBoard = item.kind === "factory" && parseFactoryPath(item.path).taskId === null
   if (ITEM_KINDS[item.kind].holdsFile) startInteraction("open_file", { key: item.path })
+  else if (item.kind === "diff") startInteraction("open_diff")
   else if (isBoard) startInteraction("open_board")
 }
 

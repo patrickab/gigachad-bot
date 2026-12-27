@@ -488,8 +488,9 @@ export function ThreadView({
   const submit = async ({ action, images, mode, textWithoutComments }: PiSubmit): Promise<PiSubmitResult> => {
     setNotice(null)
     markActivity()
-    const isPrompt = action.kind === "prompt"
-    if (isPrompt) sendWatch.start()
+    // A message into a running turn is no `send` of the performance records, and must not end the wait for an earlier one
+    const isSend = action.kind === "prompt" && !isRunning
+    if (isSend) sendWatch.start()
     try {
       if (action.kind === "bash") return await runShell(action.command, !action.excludeFromContext)
       if (action.kind === "compact") {
@@ -507,7 +508,7 @@ export function ThreadView({
       }
       return await sendPrompt(action.text, outgoing, mode, textWithoutComments)
     } catch (reason) {
-      if (isPrompt) sendWatch.end()
+      if (isSend) sendWatch.end()
       showError(reason)
       return false
     }
@@ -534,7 +535,7 @@ export function ThreadView({
 
   const submitOutgoing = useEffectEvent(async ({ text, claim, onSettled }: OutgoingText) => {
     if (!claim()) return
-    startInteraction("send")
+    if (!isRunning) startInteraction("send")
     onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== false)
   })
   useEffect(() => {

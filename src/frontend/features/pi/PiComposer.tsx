@@ -2,7 +2,8 @@
 // pasted videos). Its draft and chips live under `piDraftKey(sessionKey)`, which deleting the session forgets.
 // - Images are never dropped: a send that cannot carry them (`!`, `/compact`, a dialog's answer) is refused with a notice
 // - `ChatInput` counts a `!` command as sent whatever its outcome, else its restore would stage the unused chips a second time
-// - A prompt starts the performance record `send` here, before its images are read; what takes it up ends the record (`ThreadView`)
+// - A prompt sent while no turn runs starts the performance record `send` here, before its images are read; what takes it up ends
+//   the record (`ThreadView`)
 // - A message that left another composer and failed comes back as an insertion (`returnedMessage`)
 "use client"
 
@@ -295,12 +296,14 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       return true
     }
     if (action.kind === "compact") return keepComments(onSubmit({ action: composerAction(withoutComments, []), images: [], mode }))
-    startInteraction("send")
+    // Into a running turn it is no `send`: its first output waits for the step the model is in
+    const isSend = !running
+    if (isSend) startInteraction("send")
     let images: AttachedImage[]
     try {
       images = await Promise.all(imageAttachments.map(imageOf))
     } catch (reason) {
-      cancelInteraction("send")
+      if (isSend) cancelInteraction("send")
       setRefusal(`Could not read an attached image: ${describeError(reason)}`)
       return false
     }

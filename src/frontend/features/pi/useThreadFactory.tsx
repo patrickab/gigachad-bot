@@ -10,7 +10,7 @@
 
 import dynamic from "next/dynamic"
 import { Factory } from "lucide-react"
-import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
 import { callFactory } from "@/lib/client"
@@ -53,6 +53,8 @@ export function useThreadFactory(threadId: string, repo: string): ThreadFactory 
   const [openError, setOpenError] = useState<string | null>(null)
   const [panelTab] = useUserSetting("factory_panel_tab")
   const isPanelTabShown = usePanelTabShown(FACTORY_TAB_ID)
+  // Plans put out of sight while they load would otherwise record the time they were hidden
+  useEffect(() => isPanelTabShown ? () => cancelInteraction("open_plans") : undefined, [isPanelTabShown])
   // A thread without a brainstorm gets one first: the panel's brainstorm is where its factory work starts
   const openFactory = useCallback(async () => {
     if (panelTab === "plans" && !isPanelTabShown) startInteraction("open_plans")
