@@ -40,12 +40,16 @@ from lib.storage.data_store import write_text
 from lib.storage.storage_namespace import library_images_prefix, library_markdown
 from lib.threads import engine
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
 from tests.support.git import git
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
 from tests.support.stores import MemoryAssetStore, MemoryDataStore
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+
+# A replaced PDF deletes its Nextcloud markdown copy: never the developer's own.
+pytestmark = pytest.mark.usefixtures("documents_root")
 
 
 def test_tree_lists_every_non_ignored_file_by_full_name(tmp_path):
