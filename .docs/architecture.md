@@ -382,7 +382,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | Shows | A plain export of a task's code | The workspace's folder, with hot reload |
 | Starts | From the task view | When the user opens it, or the agent opens its address with the `browser` tool. Reading its status restarts one that crashed |
 | Database | Empty | Empty, or a fresh copy of the development database (`database: copy`) |
-| Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
+| Ends | On stop or task removal | When the user closes it with no agent's browser on it, when idle for 15 minutes with none on it, when two others of the repository are newer, or with its workspace |
 
 - Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/previews/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones. `factory/preview_seed.py`, run as an `on_claim` step, fills it with a mounted repository, a document and a thread, and needs `GIGACHAD_ENGINE_DIR` for the thread's session file.
 - All four are defined by the `preview` section of `factory.yaml` and run on `lib/previews/preview_runtime.py`: ports 8100-8299, processes, throwaway databases, the state root and one file lock are shared there. It knows no kind of preview, and no kind imports another's module for them.

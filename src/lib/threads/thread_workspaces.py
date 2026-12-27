@@ -1203,6 +1203,10 @@ def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | 
     )
     if preview is not None:
         text += f" The worktree's app answers at {preview.agent_url}: opening that address with the `browser` tool starts it."
+        text += (
+            " Before you end a turn that changed what the user sees, leave the browser on the page that shows the change,"
+            " with any sample data it needs saved: the user opens that page from there."
+        )
     text += (
         "\nStore a commit message the user agrees on in the chat with"
         f" `{factory_workspaces.commit_message_command(workspace.id)}`"

@@ -48,18 +48,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`directoryMapViewOf`](#interface-directoryMapViewOf) | function | ×4 | ×3 | The view of `directory` at `detail`, full only from the whole snapshot; unknown when it is no directory of the read. | `packages/memory-store/ts/repo_map/views/views.ts:126-130` |
-| [`interfacesOfFile`](#interface-interfacesOfFile) | function | ×2 | ×2 | The rows of the file `path`, most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:146-149` |
+| [`directoryMapViewOf`](#interface-directoryMapViewOf) | function | ×4 | ×3 | The view of `directory` at `detail`, full only from the whole snapshot; unknown when it is no directory of the read. | `packages/memory-store/ts/repo_map/views/views.ts:132-136` |
+| [`interfacesOfFile`](#interface-interfacesOfFile) | function | ×2 | ×2 | The rows of the file `path`, most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:152-155` |
 | [`readMapViews`](#interface-readMapViews) | function | ×2 | ×1 | One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. | `packages/memory-store/ts/repo_map/views/views.ts:54-58` |
 | [`repositoryIndexOf`](#interface-repositoryIndexOf) | function | ×2 | ×1 | Every directory of the read, sorted by path; with `files`, which needs the whole snapshot, each with its own files. | `packages/memory-store/ts/repo_map/views/views.ts:114` |
 | [`directoryStateOf`](#interface-directoryStateOf) | function | ×1 | ×1 | The state of a directory by its overview; the one home of this rule. | `packages/memory-store/ts/repo_map/views/views.ts:108-111` |
 | [`fullFileMapViewOf`](#interface-fullFileMapViewOf) | function | ×1 | ×1 | The full view of the file `noteRead` reads, with its rows among `interfaces`. | `packages/memory-store/ts/repo_map/views/views.ts:83-85` |
 | [`readRepositoryIndex`](#interface-readRepositoryIndex) | function | ×1 | ×0 | The repository's directories, each with state and summary, optionally with its own files. | `packages/memory-store/ts/repo_map/views/views.ts:44-51` |
-| [`interfacesOfDirectory`](#interface-interfacesOfDirectory) | function | ×0 | ×0 | The rows of the files in the subtree of `directory`, `importedBy` and the uses cut down to the files outside it. | `packages/memory-store/ts/repo_map/views/views.ts:157-163` |
+| [`subtreeIndexOf`](#interface-subtreeIndexOf) | function | ×1 | ×0 | `index` cut down to `directory` and the directories below it; unknown when it is no directory of the index. | `packages/memory-store/ts/repo_map/views/views.ts:126-129` |
+| [`interfacesOfDirectory`](#interface-interfacesOfDirectory) | function | ×0 | ×0 | The rows of the files in the subtree of `directory`, `importedBy` and the uses cut down to the files outside it. | `packages/memory-store/ts/repo_map/views/views.ts:163-169` |
 
 <a id="interface-directoryMapViewOf"></a>
 
-**`directoryMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:126-130` · function · ×4 files · ×3 uses
+**`directoryMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:132-136` · function · ×4 files · ×3 uses
 
 ```ts
 export function directoryMapViewOf(
@@ -73,7 +74,7 @@ The view of `directory` at `detail`, full only from the whole snapshot; unknown 
 
 <a id="interface-interfacesOfFile"></a>
 
-**`interfacesOfFile`** · `packages/memory-store/ts/repo_map/views/views.ts:146-149` · function · ×2 files · ×2 uses
+**`interfacesOfFile`** · `packages/memory-store/ts/repo_map/views/views.ts:152-155` · function · ×2 files · ×2 uses
 
 ```ts
 export function interfacesOfFile(interfaces: readonly FileInterface[], path: string): FileInterface[]
@@ -134,9 +135,19 @@ export async function readRepositoryIndex(
 
 The repository's directories, each with state and summary, optionally with its own files.
 
+<a id="interface-subtreeIndexOf"></a>
+
+**`subtreeIndexOf`** · `packages/memory-store/ts/repo_map/views/views.ts:126-129` · function · ×1 files · ×0 uses
+
+```ts
+export function subtreeIndexOf(index: RepositoryIndex, directory: DirectoryPath): RepositoryIndex | UnknownMapPath
+```
+
+`index` cut down to `directory` and the directories below it; unknown when it is no directory of the index.
+
 <a id="interface-interfacesOfDirectory"></a>
 
-**`interfacesOfDirectory`** · `packages/memory-store/ts/repo_map/views/views.ts:157-163` · function · ×0 files · ×0 uses
+**`interfacesOfDirectory`** · `packages/memory-store/ts/repo_map/views/views.ts:163-169` · function · ×0 files · ×0 uses
 
 ```ts
 export function interfacesOfDirectory(interfaces: readonly FileInterface[], directory: DirectoryPath): FileInterface[]

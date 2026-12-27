@@ -38,15 +38,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreviewControl`](#interface-usePreviewControl) | function | ×2 | ×2 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:51-71` |
-| [`useWorkspacePreview`](#interface-useWorkspacePreview) | function | ×2 | ×4 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:74-83` |
-| [`PreviewControl`](#interface-PreviewControl) | interface | ×1 | ×4 |  | `src/frontend/features/pi/useWorkspacePreview.ts:44-48` |
+| [`usePreviewControl`](#interface-usePreviewControl) | function | ×2 | ×2 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:80-133` |
+| [`useWorkspacePreview`](#interface-useWorkspacePreview) | function | ×2 | ×5 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:136-145` |
+| [`PreviewControl`](#interface-PreviewControl) | interface | ×1 | ×5 |  | `src/frontend/features/pi/useWorkspacePreview.ts:64-77` |
 | [`PreviewStart`](#interface-PreviewStart) | interface | ×1 | ×3 |  | `src/frontend/features/pi/useWorkspacePreview.ts:18-24` |
+| [`previewPageUrl`](#interface-previewPageUrl) | function | ×1 | ×1 | The address of the preview's page the agent has open at `agentPage`, for the user's browser; null for a page of another… | `src/frontend/features/pi/useWorkspacePreview.ts:52-62` |
 | [`KEEP_ALIVE_MS`](#interface-KEEP_ALIVE_MS) | constant | ×0 | ×0 | Well below the backend's `IDLE_SECONDS`, so a preview in view never counts as idle. | `src/frontend/features/pi/useWorkspacePreview.ts:16` |
 
 <a id="interface-usePreviewControl"></a>
 
-**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:51-71` · function · ×2 files · ×2 uses
+**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:80-133` · function · ×2 files · ×2 uses
 
 ```ts
 export function usePreviewControl(threadId: string): PreviewControl
@@ -56,7 +57,7 @@ Starting and stopping the thread's preview for the user.
 
 <a id="interface-useWorkspacePreview"></a>
 
-**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:74-83` · function · ×2 files · ×4 uses
+**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:136-145` · function · ×2 files · ×5 uses
 
 ```ts
 export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null }
@@ -66,7 +67,7 @@ The thread's preview, kept running while `isInView`; undefined until the workspa
 
 <a id="interface-PreviewControl"></a>
 
-**`PreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:44-48` · interface · ×1 files · ×4 uses
+**`PreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:64-77` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface PreviewControl extends PreviewStart
@@ -79,6 +80,16 @@ export interface PreviewControl extends PreviewStart
 ```ts
 export interface PreviewStart
 ```
+
+<a id="interface-previewPageUrl"></a>
+
+**`previewPageUrl`** · `src/frontend/features/pi/useWorkspacePreview.ts:52-62` · function · ×1 files · ×1 uses
+
+```ts
+export function previewPageUrl(preview: WorkspacePreview, agentPage: string): string | null
+```
+
+The address of the preview's page the agent has open at `agentPage`, for the user's browser; null for a page of another site.
 
 <a id="interface-KEEP_ALIVE_MS"></a>
 

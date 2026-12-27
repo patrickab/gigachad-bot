@@ -139,7 +139,7 @@ Facts:
 | [`ThreadStatus`](#interface-ThreadStatus) | type | ×3 | ×7 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:126` |
 | [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×3 | ×11 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:267` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×3 | ×14 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
-| [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:273` |
+| [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:273` |
 | [`piCustomText`](#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:528-532` |
 | [`AgentIssue`](#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:100` |
 | [`CODING_AGENT_NAME`](#interface-CODING_AGENT_NAME) | constant | ×2 | ×4 | The name clients show where no agent was chosen. | `src/frontend/lib/domain/threads.ts:112` |
@@ -580,7 +580,7 @@ The engine's item as the backend sends it: a long tool output shortened, then `o
 
 <a id="interface-WorkspacePreview"></a>
 
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:273` · type · ×3 files · ×5 uses
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:273` · type · ×3 files · ×6 uses
 
 ```ts
 export type WorkspacePreview

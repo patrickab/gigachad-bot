@@ -23,7 +23,10 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { Globe } from "lucide-react"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel } from "@/features/editor/FilePanel"
+import type { openThreadBrowser } from "@/lib/client"
 import { useThreadBrowser } from "../useThreadBrowser"
+
+const pageButton = (agentPage: string) => <span>Page {agentPage}</span>
 
 function Harness({ hasOtherTab }: { hasOtherTab: boolean }) {
   const browser = useThreadBrowser("thread-1")
@@ -113,6 +116,20 @@ it("opens with a running browser call without starting a browser; closed by the 
   expect(panel()).not.toBeInTheDocument()
   setBrowserCall(true)
   expect(panel()).toBeInTheDocument()
+})
+
+it("gives the page button the address of the page the agent is on", () => {
+  function PageButtonHarness() {
+    return useThreadBrowser("thread-1", pageButton)
+  }
+  setBrowserCall(true)
+  render(<FilePanelProvider><PageButtonHarness /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>)
+  const { onPages } = fake.open.mock.calls[0]![1] as Parameters<typeof openThreadBrowser>[1]
+  act(() => onPages([
+    { id: "t1", title: "", url: "http://127.0.0.1:8150/other", isActive: false },
+    { id: "t2", title: "", url: "http://127.0.0.1:8150/notes", isActive: true },
+  ]))
+  expect(screen.getByText("Page http://127.0.0.1:8150/notes")).toBeInTheDocument()
 })
 
 it("opens with a running browser call after the user opened and closed the empty panel", () => {

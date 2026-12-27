@@ -65,6 +65,31 @@ test("map_read answers the index, with files on request", async () => {
   expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toEqual([]);
 });
 
+test("map_read of one directory with `files` answers the index of everything below it", async () => {
+  const repo = repoWithSource();
+  mkdirSync(join(repo, "src/pi"));
+  mkdirSync(join(repo, "lib"));
+  writeFileSync(join(repo, "src/pi/b.ts"), "/** B-HEADER */\n");
+  writeFileSync(join(repo, "lib/c.ts"), "/** C-HEADER */\n");
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "nested");
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+  const textOf = async (params: unknown) => (await tools.read(params)).content[0].text;
+
+  const directoriesOnly = await textOf({ directories: ["src/"], files: false });
+  expect(directoriesOnly).toContain("src/");
+  expect(directoriesOnly).toContain("pi/");
+  for (const absent of ["lib/", "a.ts", "b.ts"]) expect(directoriesOnly).not.toContain(absent);
+
+  const withFiles = await textOf({ directories: ["src"], files: true });
+  for (const present of ["a.ts", "b.ts"]) expect(withFiles).toContain(present);
+  expect(withFiles).not.toContain("c.ts");
+
+  expect(await textOf({ directories: ["missing"], files: true })).toContain("unknown");
+  expect(await textOf({ directories: [""], files: true })).toBe(await textOf({ files: true }));
+  expect(await textOf({ directories: [""], files: false })).toBe(await textOf({}));
+});
+
 test("a structured overview is written, read in full, confirmed, and refused on an old base with the present one", async () => {
   const repo = repoWithSource();
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));

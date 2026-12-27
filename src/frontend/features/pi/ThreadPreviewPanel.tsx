@@ -15,8 +15,11 @@ import { Centered, isFramed, PreviewBody, type PreviewProps } from "./PreviewBod
 const PREVIEW_TAB_ORDER = 3
 export const PREVIEW_TAB_ID = "preview"
 
+/** A new `pageRound` loads the frame again. */
+type PanelProps = PreviewProps & { pageRound: number; isShownAsApp: boolean }
+
 /** The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. */
-export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewProps & { isShownAsApp: boolean }) {
+export function ThreadPreviewPanel({ preview, actions, pageRound, isShownAsApp }: PanelProps) {
   const [reloadRound, setReloadRound] = useState(0)
   if (isShownAsApp) return <Centered>The preview is open as the app</Centered>
   return (
@@ -26,12 +29,12 @@ export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewPr
         {isFramed(preview) && <IconButton icon={RotateCw} label="Reload the preview" onClick={() => setReloadRound((round) => round + 1)} />}
         {actions.openApp && <IconButton icon={AppWindow} label="Open as app" onClick={actions.openApp} />}
       </div>
-      <PreviewBody preview={preview} actions={actions} reloadRound={reloadRound} />
+      <PreviewBody preview={preview} actions={actions} reloadRound={reloadRound + pageRound} />
     </div>
   )
 }
 
-export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean }) {
+export function PreviewTab(props: PanelProps) {
   return (
     <PinnedPanel id={PREVIEW_TAB_ID} label="Preview" icon={Eye} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
       <ThreadPreviewPanel {...props} />

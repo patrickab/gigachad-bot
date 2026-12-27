@@ -39,7 +39,7 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolError`](#interface-toolError) | constant | ×6 | ×12 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
+| [`toolError`](#interface-toolError) | constant | ×6 | ×13 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
 | [`factoryCall`](#interface-factoryCall) | function | ×5 | ×16 | Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/actions/factory-call.ts:85-89` |
 | [`toolText`](#interface-toolText) | constant | ×5 | ×12 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/actions/factory-call.ts:27` |
 | [`callFactoryToolChild`](#interface-callFactoryToolChild) | function | ×3 | ×4 | Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot… | `packages/agent-factory/src/actions/factory-call.ts:56-66` |
@@ -55,7 +55,7 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 
 <a id="interface-toolError"></a>
 
-**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×6 files · ×12 uses
+**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×6 files · ×13 uses
 
 ```ts
 export const toolError

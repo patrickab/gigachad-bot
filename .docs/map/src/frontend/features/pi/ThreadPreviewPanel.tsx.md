@@ -35,8 +35,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` |
-| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:34-40` |
-| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 | The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:19-32` |
+| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:37-43` |
+| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 | The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:22-35` |
 
 <a id="interface-PREVIEW_TAB_ID"></a>
 
@@ -48,18 +48,18 @@ export const PREVIEW_TAB_ID
 
 <a id="interface-PreviewTab"></a>
 
-**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:34-40` · function · ×1 files · ×1 uses
+**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:37-43` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean })
+export function PreviewTab(props: PanelProps)
 ```
 
 <a id="interface-ThreadPreviewPanel"></a>
 
-**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:19-32` · function · ×0 files · ×0 uses
+**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:22-35` · function · ×0 files · ×0 uses
 
 ```tsx
-export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewProps & { isShownAsApp: boolean })
+export function ThreadPreviewPanel({ preview, actions, pageRound, isShownAsApp }: PanelProps)
 ```
 
 The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app.

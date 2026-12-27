@@ -6,8 +6,9 @@
 - Answers the workspace (`lib.threads.thread_workspaces`) with its preview (`lib.previews.workspace_preview`); an ended workspace
   (landed, released) has no preview
 - Of these routes only `POST .../preview/select` (the user opens it) starts the open workspace's preview, `preview/keep`
-  counts a running one as used (its panel is in view), `preview/stop` ends it (the user closes it). `select` answers 503
-  with the reason when the preview cannot be set up (no free ports or database, invalid `preview` section)
+  counts a running one as used (its panel is in view), `preview/stop` ends it (the user closes it) unless an agent's
+  browser has it open: then it runs on and is answered as such. `select` answers 503 with the reason when the preview
+  cannot be set up (no free ports or database, invalid `preview` section)
 - `review`, `land` and `rename` (the branch, so it says what the work is about) of a thread without a workspace
   answer 409; a factory refusal on any route answers as `routes.factory.factory_result` maps it, `{"detail": {code, message, detail?}}`
 - `review` has the thread's agent start review, fixes and merge with its own brief (its tool `review_fix_merge`,
