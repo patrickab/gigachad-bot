@@ -7,8 +7,8 @@
  * - The role file gives the built-in tools; the factory tools the thread is granted are `ROLES`' (`threadServerTools`)
  * - Resources are the agent configuration's (`agentConfig`): its extensions, without the factory's own, whose work the
  *   tool server and the run hooks do. Of the `builtin:` ones only codemode has a switch; the others are left out
- * - A reading role's thread runs Pi's own `bash`, behind the guard its Pi process has: `pi/thread-shell.ts` is its first
- *   extension, so no configured one rewrites a command before it is judged
+ * - A reading role's thread runs Pi's own `bash`; `pi/thread-shell.ts`, its first extension, gives each command the
+ *   agent's values
  * - A thread has an agent dir of its own, so the extensions' settings files of the user's are copied into it. Copies:
  *   pi-context-prune refuses a link
  * - Of the user's `settings.json` it takes `USER_SETTINGS`, those that act on a headless run. Left out: the model and
@@ -109,10 +109,10 @@ function hasReadOnlyShell(role: AgentRole): boolean {
   return otherTools !== "every-loaded" && otherTools.includes("bash");
 }
 
-async function piExtras(guards: readonly string[]): Promise<PiExtras> {
+async function piExtras(leadingExtensions: readonly string[]): Promise<PiExtras> {
   const configured = factoryExtensions();
   return {
-    extensions: [...guards, ...configured.filter((source) => !source.startsWith(BUILTIN_PREFIX))],
+    extensions: [...leadingExtensions, ...configured.filter((source) => !source.startsWith(BUILTIN_PREFIX))],
     codemode: configured.includes(CODEMODE_EXTENSION),
     agentDirEntries: [FACTORY_HOME_ENTRY],
     agentDirFiles: await copiedAgentDirFiles({ agentDirCopies: EXTENSION_SETTINGS }),

@@ -25,6 +25,7 @@ Facts:
 - A played thread calls no tool over the tool server and notes model and thinking level once, at its creation
 - A played architect's or planner's graph changes go through `callAction` with the process's assignment file pointed at its thread record, so the whole test process reads as that agent meanwhile
 - No wave is poked for a message that arrives in the in-process pools, as the tool server does: a test pokes it itself
+- A played closing says that the plan is not complete unless `FAKE_ORCHESTRATION` says otherwise, so every handoff still wakes the orchestrator
 
 ## Directory
 
@@ -51,7 +52,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`InProcessAgents`](#interface-InProcessAgents) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:61-66` |
-| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:310-316` |
+| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:311-317` |
 | [`useInProcessAgents`](#interface-useInProcessAgents) | function | ×0 | ×0 | Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else… | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:93-137` |
 | [`useInProcessPools`](#interface-useInProcessPools) | function | ×0 | ×0 | Registers the hooks that hold each test's pool messages in the test process, opened at the first request. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:69-87` |
 
@@ -65,7 +66,7 @@ export interface InProcessAgents
 
 <a id="interface-useFakePiModels"></a>
 
-**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:310-316` · function · ×0 files · ×0 uses
+**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:311-317` · function · ×0 files · ×0 uses
 
 ```ts
 export function useFakePiModels(repo: string): void

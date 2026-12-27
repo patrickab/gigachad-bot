@@ -62,6 +62,8 @@ export interface SessionSummary {
   handoff: string | null;
   /** When the coder first reported a handoff; a later round's rewrite keeps it. Null without a handoff. */
   handoffAt: string | null;
+  /** Whether `handoff` leaves something open (`leavesPointsOpen`); true without a handoff. */
+  hasOpenPoints: boolean;
 }
 
 /** A line that opens a handoff: `Handoff` first, after heading and emphasis marks; the label with its `:` and closing marks. */
@@ -77,6 +79,19 @@ function labelledHandoff(text: string): string | null {
   if (labelIndex === -1) return null;
   const afterLabel = lines[labelIndex].replace(HANDOFF_LABEL, "");
   return [afterLabel, ...lines.slice(labelIndex + 1)].join("\n").trim();
+}
+
+/** A line that says what a handoff leaves open: `Open points:` first, after heading, list, emphasis and code marks. */
+const OPEN_POINTS_LABEL = /^[\s#*_`+-]*(?:\d+[.)]\s+)?[\s*_`]*open points[\s*_`]*:/i;
+
+/** What stands after that label when nothing is open: `none` alone, in marks or with a full stop. */
+const NOTHING_OPEN = /^[\s#*_`+-]*none[\s*_`]*\.?[\s*_`#]*$/i;
+
+/** Whether a labelled handoff leaves something open (contract handoff-open-points): it does unless it has `Open points:` lines that all say `none`. */
+function leavesPointsOpen(handoff: string): boolean {
+  const answers = handoff.split("\n").filter((line) => OPEN_POINTS_LABEL.test(line)).map((line) => line.replace(OPEN_POINTS_LABEL, ""));
+  const isNothingOpen = answers.length > 0 && answers.every((answer) => NOTHING_OPEN.test(answer));
+  return !isNothingOpen;
 }
 
 /**
@@ -140,7 +155,9 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   const lastMessageRecord = lastMessageEntry?.message as Record<string, unknown> | undefined;
   const isTurnEnded = lastMessageRecord?.role === "assistant" && lastMessageRecord.stopReason !== "toolUse";
   const started = entries.length === 0 ? null : String(entries[0].timestamp);
-  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, threadActivityAt, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt };
+  const handoffInForce = handoff === null ? null : labelledHandoff(handoff);
+  const hasOpenPoints = handoffInForce === null || leavesPointsOpen(handoffInForce);
+  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, threadActivityAt, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt, hasOpenPoints };
 }
 
 /** How long a session's file must be unchanged before its summary is stored: one still being written is not stored on every read. */

@@ -16,6 +16,8 @@
 - A repository that is gone stays gone in the copy: its plans read as stuck there as well
 - `factory/preview_factory.py` stands in for the `factory` command: `lib.previews.preview_runtime` puts `STAND_IN_FOLDER` first on
   every preview's PATH, and it exists in a fed preview alone
+- `factory/preview_sample_plan.py` shows a claimed app a made-up plan through the same folders and stand-in
+  (`FedFolders`, `install_stand_in`), so that a feeding replaces it like an earlier feeding
 - Feeding ends with a harmless changing call through the preview's backend. Unless the stand-in refuses it, all that was
   fed is removed. genai-host offers no such call: that it finds the stand-in is read from its process environment
 - Feeding again replaces the copy, changes made to it included
@@ -53,6 +55,8 @@ STAND_IN = CHECKOUT / "factory" / "preview_factory.py"
 FACTORY_CLI = CHECKOUT / "packages" / "agent-factory" / "src" / "cli.ts"
 STAND_IN_CONFIG = "stand_in.json"
 FED_FOLDER = "plans"
+# What the stand-in runs on the copy instead of refusing it.
+COPY_ACTIONS = ("brainstorm.call", "brainstorm.open", "workspaces.open")
 # The processes of the `preview` section that call the factory.
 BACKEND = "backend"
 FACTORY_CALLERS = (BACKEND, "genai_host")
@@ -94,9 +98,45 @@ class FedFolders:
     def stand_in(self) -> Path:
         return self.data_dir / STAND_IN_FOLDER / "factory"
 
+    @property
+    def copy_agent_dir(self) -> Path:
+        """The agent folder the stand-in changes the brainstorm from: its factory knows no repository, wave or task."""
+        return self.root / "copy-agent"
+
     def copy_of(self, repository: str) -> Path:
         """The throwaway repository in place of the recorded path *repository*."""
         return self.repositories / Path(repository).name
+
+
+@dataclass(frozen=True)
+class StandInScope:
+    """What a stand-in shows and lets a preview change.
+
+    Attributes
+    ----------
+    fed_stores : list[str]
+        Memory stores of the shown plans, which `remove_fed_data` removes.
+    changeable_repositories : Path
+        The brainstorms of the repositories below it can be changed.
+    workspace_folders : Path
+        A thread can start in a folder below it: the stand-in answers that the repository is not registered.
+    thread_folder : Path
+        The repository whose plans are shown.
+    copy_actions : tuple[str, ...]
+        Actions that run with the factory home that knows no repository.
+    allows_approval : bool
+        A plan can be approved: only where the repositories have no `factory.yaml`, for which the factory refuses its start.
+    notice : str
+        Why every other change is refused, as the user reads it.
+    """
+
+    fed_stores: list[str]
+    changeable_repositories: Path
+    workspace_folders: Path
+    thread_folder: Path
+    notice: str
+    copy_actions: tuple[str, ...] = COPY_ACTIONS
+    allows_approval: bool = True
 
 
 def feed_preview(preview_url: str, repository: Path) -> str:
@@ -130,9 +170,18 @@ def write_fed_data(source: PlanSource, folders: FedFolders) -> int:
     plan_changes = [json.loads(line) for line in plan_log.read_text().splitlines()]
     plan_stores = {store for change in plan_changes for store in change.get("data", {}).get("factory_plans", [])}
 
+    thread_folder = folders.copy_of(str(source.repository))
+    scope = StandInScope(
+        fed_stores=[brainstorm, *sorted(plan_stores)],
+        changeable_repositories=folders.repositories,
+        workspace_folders=folders.repositories,
+        thread_folder=thread_folder,
+        notice=f"this is a preview with the owner's real plans, only the brainstorm's copy in {thread_folder} can be changed",
+    )
     remove_fed_data(folders)
-    _install_stand_in(source, folders, fed_stores=[brainstorm, *sorted(plan_stores)])
-    _create_repository(folders.copy_of(str(source.repository)))
+    install_stand_in(source.command, folders, scope)
+    _link_factory_home(source.agent_dir / "factory", folders.read_agent_dir / "factory")
+    _create_repository(thread_folder)
     _copy_brainstorm(source.stores / brainstorm, folders.stores / brainstorm, folders)
     copied_homes: dict[Path, Path] = {}
     for store in plan_stores:
@@ -187,39 +236,48 @@ def _environment_of(pid: int) -> dict[str, str]:
 
 def _plan_source(repository: Path, environment: dict[str, str]) -> PlanSource:
     """The owner's plans, read by this checkout's factory with the bun of the preview's processes."""
-    bun = shutil.which("bun", path=environment["PATH"])
-    if bun is None:
-        raise PreviewError("The preview's PATH holds no bun to run the factory")
-    # A version manager's shim needs a PATH the stand-in does not give: ask for the program itself.
-    bun_program = subprocess.run([bun, "-p", "process.execPath"], capture_output=True, text=True, check=True).stdout.strip()
     agent_dir = environment.get("PI_CODING_AGENT_DIR") or Path(environment["HOME"], ".pi", "agent")
-    command = [bun_program, str(FACTORY_CLI)]
+    command = [bun_program(environment["PATH"]), str(FACTORY_CLI)]
     return PlanSource(repository=repository, stores=memory_store_root(), agent_dir=Path(agent_dir), command=command)
 
 
-def _install_stand_in(source: PlanSource, folders: FedFolders, fed_stores: list[str]) -> None:
-    """Write the stand-in, what it runs with, and last the command itself."""
-    read_agent_dir, copy_agent_dir = folders.read_agent_dir, folders.root / "copy-agent"
+def bun_program(path: str) -> str:
+    """The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give."""
+    bun = shutil.which("bun", path=path)
+    if bun is None:
+        raise PreviewError("The preview's PATH holds no bun to run the factory command")
+    return subprocess.run([bun, "-p", "process.execPath"], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def install_stand_in(command: list[str], folders: FedFolders, scope: StandInScope) -> None:
+    """Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command itself."""
     git_only = folders.root / "git-only"
     git = shutil.which("git")
     if git is None:
         raise PreviewError("git is not on PATH")
     git_only.mkdir(parents=True)
     (git_only / "git").symlink_to(git)
-    (copy_agent_dir / "factory" / "brainstorm-sessions").mkdir(parents=True)
-    _link_factory_home(source.agent_dir / "factory", read_agent_dir / "factory", copy_agent_dir / "factory")
+    read_home = folders.read_agent_dir / "factory"
+    session_marks = folders.copy_agent_dir / "factory" / "brainstorm-sessions"
+    read_home.mkdir(parents=True)
+    session_marks.mkdir(parents=True)
+    (read_home / session_marks.name).symlink_to(session_marks)
 
     script = folders.root / STAND_IN.name
     shutil.copyfile(STAND_IN, script)
     config = {
-        "command": source.command,
-        "read_agent_dir": str(read_agent_dir),
-        "copy_agent_dir": str(copy_agent_dir),
+        "command": command,
+        "read_agent_dir": str(folders.read_agent_dir),
+        "copy_agent_dir": str(folders.copy_agent_dir),
         "stores_root": str(folders.stores),
-        "repositories": str(folders.repositories),
-        "thread_folder": str(folders.copy_of(str(source.repository))),
+        "repositories": str(scope.changeable_repositories),
+        "workspace_folders": str(scope.workspace_folders),
+        "thread_folder": str(scope.thread_folder),
+        "copy_actions": scope.copy_actions,
+        "allows_approval": scope.allows_approval,
+        "notice": scope.notice,
         "git_only_path": str(git_only),
-        "fed_stores": fed_stores,
+        "fed_stores": scope.fed_stores,
     }
     (folders.root / STAND_IN_CONFIG).write_text(json.dumps(config, indent=2))
     folders.stand_in.parent.mkdir()
@@ -227,9 +285,8 @@ def _install_stand_in(source: PlanSource, folders: FedFolders, fed_stores: list[
     folders.stand_in.chmod(0o755)
 
 
-def _link_factory_home(real: Path, read_home: Path, copy_home: Path) -> None:
-    """A factory home that reads the *real* one through links, with files, summary cache and brainstorm marks of its own."""
-    read_home.mkdir(parents=True)
+def _link_factory_home(real: Path, read_home: Path) -> None:
+    """Fill *read_home* with links to the *real* one's entries, its files and summary cache copied."""
     for entry in real.iterdir():
         target = read_home / entry.name
         if entry.name == "cache":
@@ -242,7 +299,6 @@ def _link_factory_home(real: Path, read_home: Path, copy_home: Path) -> None:
             target.symlink_to(entry)
         elif entry.is_file():
             shutil.copyfile(entry, target)
-    (read_home / "brainstorm-sessions").symlink_to(copy_home / "brainstorm-sessions")
 
 
 def _agents_without_engine(file: Path) -> str:

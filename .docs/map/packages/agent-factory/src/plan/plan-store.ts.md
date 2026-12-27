@@ -71,6 +71,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_sample_plan.ts`](../../../../factory/preview_sample_plan.ts.md)
 - [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
@@ -100,10 +101,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×9 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:261-265` |
+| [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×5 | ×6 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
 | [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×4 | ×5 | `wavePlanSteps` for a caller that only needs the goals to belong to the plan. | `packages/agent-factory/src/plan/plan-store.ts:218` |
 | [`planCentral`](#interface-planCentral) | constant | ×4 | ×6 | The plan's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/plan/plan-store.ts:146` |
 | [`planRecordOf`](#interface-planRecordOf) | function | ×4 | ×4 | The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. | `packages/agent-factory/src/plan/plan-store.ts:41-47` |
-| [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×4 | ×5 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
 | [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×4 | ×4 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:256-258` |
 | [`isPlanLanded`](#interface-isPlanLanded) | function | ×3 | ×4 | `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. | `packages/agent-factory/src/plan/plan-store.ts:289-293` |
 | [`planConflictOf`](#interface-planConflictOf) | function | ×3 | ×3 | The conflict of the plan's central branch with its target that the wave was declared to resolve; null for any other… | `packages/agent-factory/src/plan/plan-store.ts:238-241` |
@@ -140,6 +141,18 @@ export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined
 
 The wave whose final stage came last; undefined for no wave.
 
+<a id="interface-specificationMarkdown"></a>
+
+**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:109-113` · function · ×5 files · ×6 uses
+
+```ts
+export function specificationMarkdown(specification: PlanSpecification): string
+```
+
+What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,
+Requirements and Constraints as bullets, each only with entries.
+- The approval compares an open wave's goal with this render: any change of it changes every open wave's goal
+
 <a id="interface-WAVE_PLAN_STEPS"></a>
 
 **`WAVE_PLAN_STEPS`** · `packages/agent-factory/src/plan/plan-store.ts:218` · constant · ×4 files · ×5 uses
@@ -169,18 +182,6 @@ export async function planRecordOf(plan: PlanState): Promise<{ brainstorm: Brain
 ```
 
 The plan record of `plan` in the brainstorm of `plan.brainstormRepo`.
-
-<a id="interface-specificationMarkdown"></a>
-
-**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:109-113` · function · ×4 files · ×5 uses
-
-```ts
-export function specificationMarkdown(specification: PlanSpecification): string
-```
-
-What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,
-Requirements and Constraints as bullets, each only with entries.
-- The approval compares an open wave's goal with this render: any change of it changes every open wave's goal
 
 <a id="interface-wavesOfPlan"></a>
 

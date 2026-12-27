@@ -6,7 +6,8 @@
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
-#                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed)
+#                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed,
+#                                         and what `add_checks_of_generated_files_and_manifests` adds)
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py`, those of a Python
 #                                         package, `src/lib/NAME/tests/*.py`, or a pytest node id in one of both
 #                                         (with the throwaway database), `src/frontend/**` (vitest),
@@ -138,6 +139,8 @@
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
 #     (scripts/sync-factory-answers.sh --check)
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
+#   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
+#     Such a pass never counts for the whole step (`step_scope`)
 # - The root package.json is a bun workspace of genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
@@ -264,12 +267,34 @@ while [[ ${1:-} == --* ]]; do
     shift
 done
 
-# A wave's task merges on the test files it changed alone (FACTORY_CHANGED lists its paths): the wave runs every step
-# before it lands. From here on they narrow their steps, but nobody named them, and no test sees the variables.
+# What the openapi step compares: both, unless the merge of a wave's task narrows it below.
+compares_api_types=1 compares_factory_answers=1
+MANIFESTS_TEST=tests/test_package_manifests.py
+
+# Adds to `own_tests` what else a change of path $1 needs at the merge of a wave's task: a stale generated file or an
+# undeclared Python dependency would else fail only when the whole wave lands.
+# - uv.lock is left out: the .venv follows it only after a landing, so it changes no comparison here
+# - The factory's action schemas import other packages, so any package's source can change its answers
+add_checks_of_generated_files_and_manifests() {
+    case "$1" in
+        src/lib/*/tests/*) ;;
+        src/config.py|src/backend/*.py|src/lib/*.py)
+            compares_api_types=1
+            own_tests+=("$MANIFESTS_TEST") ;;
+        pyproject.toml|src/lib/*/pyproject.toml) own_tests+=("$MANIFESTS_TEST") ;;
+        src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json) compares_api_types=1 ;;
+        packages/*.test.ts) ;;
+        packages/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*) compares_factory_answers=1 ;;
+    esac
+}
+
+# A wave's task merges on the test files it changed and the checks above alone (FACTORY_CHANGED lists its paths): the wave
+# runs every step before it lands. From here on they narrow their steps, but nobody named them, and no test sees the variables.
 is_own_tests_run=0
 if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGED:-} ]]; then
-    own_tests=()
+    own_tests=() compares_api_types=0 compares_factory_answers=0
     while IFS= read -r path; do
+        add_checks_of_generated_files_and_manifests "$path"
         case "$path" in
             # The end-to-end scenarios are the release's check, no gate runs them (`run_package_tests`).
             packages/agent-factory/src/scenarios/*) ;;
@@ -278,6 +303,7 @@ if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGE
                 [[ ! -f $path ]] || own_tests+=("$path") ;;
         esac
     done <"$FACTORY_CHANGED"
+    [[ $compares_api_types -eq 0 && $compares_factory_answers -eq 0 ]] || own_tests+=(openapi)
     if [[ ${#own_tests[@]} -eq 0 ]]; then
         printf 'the change holds no test of its own\n'
         exit 0
@@ -1587,15 +1613,19 @@ step_c4() {
 }
 
 # The generated API types match what the backend's schema generates now.
+compare_api_types() {
+    local fix='npm --prefix src/frontend run openapi:generate'
+    (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check) && return
+    printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
+    return 1
+}
+
 step_openapi() {
-    local status=0 fix='npm --prefix src/frontend run openapi:generate'
-    need_node_modules src/frontend || return
+    local status=0
+    [[ $compares_api_types -eq 0 ]] || need_node_modules src/frontend || return
     need_node_modules . || return
-    if ! (cd src/frontend && PYTHON="$python" run npm run --silent openapi:generate -- --check); then
-        printf 'src/frontend/lib/client/generated/openapi.ts is not what the backend generates: run `%s` and commit it\n' "$fix"
-        status=1
-    fi
-    run scripts/sync-factory-answers.sh --check || status=1
+    [[ $compares_api_types -eq 0 ]] || compare_api_types || status=1
+    [[ $compares_factory_answers -eq 0 ]] || run scripts/sync-factory-answers.sh --check || status=1
     return "$status"
 }
 
@@ -1658,6 +1688,7 @@ step_scope() {
             printf '%s\n' "${package_dirs[@]}" "${package_targets[@]}" "${package_tests[@]}"
             # Such a pass proves no types: it never counts for a run without the types step.
             [[ " ${steps[*]} " != *" types "* ]] || printf 'types left to the types step: %s\n' "${type_package_dirs[*]}" ;;
+        openapi) printf '%s\n' "API types: $compares_api_types" "factory answers: $compares_factory_answers" ;;
         c4) printf '%s\n' "${c4_files[@]}" ;;
     esac
 }
@@ -2215,7 +2246,7 @@ run_booked_steps() {
     use="$(booking_use)"
     is_named_run || run_use="$use"
     declare -p run_use steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
-        checks_python_types checks_python_imports narrowed_steps \
+        checks_python_types checks_python_imports compares_api_types compares_factory_answers narrowed_steps \
         named_test_arguments test_timeout_seconds python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
     "${with_machine_file[@]}" ${caller_session:+PI_SESSION_ID="$caller_session"} factory slot --use "$use" -- bash factory/gates.sh --booked-steps &

@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/agents/thread-agent.ts`
 
-Turns a factory role and launch into what an engine thread starts with: model, prompt, tools, settings and shell guard.
+Turns a factory role and launch into what an engine thread starts with: model, prompt, tools and settings.
 
 Every factory agent runs as a thread of the agent engine. The coder's task runner and the read-only roles' launcher call this at a thread's first start, and the engine keeps the definition for later runs.
 
@@ -15,7 +15,7 @@ Provides:
 - The harness of the launch's tier, the model and a thinking level the model offers: the chosen one, else the next higher, else the next lower, none for a model without levels
 - The thread's system prompt, tool limit, extensions, codemode switch, copied extension settings files and the keys it takes from the user's Pi settings
 - The factory's agents slice as the slice of the thread's Pi process, so it yields a busy CPU to the user's programs
-- The read-only shell guard as the first extension of a role that has a shell and does not edit
+- `pi/thread-shell.ts` as the first extension of a role that has a shell and does not edit, so its commands find the agent's values
 - The server tools a role's thread is granted, and the decision that ranges an unranged `read`
 
 Facts:

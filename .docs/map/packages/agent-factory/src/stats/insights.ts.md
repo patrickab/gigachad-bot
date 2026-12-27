@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - The versioned `insights` answer, with values in dollars and milliseconds, unrounded
 - A core free of file access that also builds the answer's sample
+- Over all waves with a given split, the comparison of the merged waves before and after a time or a release
 
 Invariants:
 - An unknown cost or time is null, never 0, but a role's token, turn, failed-call and probe sums count a row without figures as 0; `lanes`, `trend` and `specifications` are null when they do not belong to the scope
@@ -25,6 +26,8 @@ Facts:
 - Lanes exist only for one wave; trend and specifications only over all waves
 - An outlier lies strictly above the third quartile plus 1.5 times the interquartile range of its role
 - A single wave's tool failures are those of its launched sessions, so a wave without run facts has them as null
+- A split together with one wave is refused as invalid
+- A wave's merge, its waits for earlier waves and its reviews come from its folded log, not from its kept record
 
 ## Directory
 
@@ -40,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
+- [`packages/agent-factory/src/stats/insights-comparison.ts`](insights-comparison.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](insights-machine.ts.md)
 - [`packages/agent-factory/src/stats/insights-roles.ts`](insights-roles.ts.md)
@@ -55,6 +59,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-insights.ts`](../actions/actions-insights.ts.md)
+- [`packages/agent-factory/src/stats/insights-comparison.ts`](insights-comparison.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](insights-machine.ts.md)
 - [`packages/agent-factory/src/stats/insights-roles.ts`](insights-roles.ts.md)
@@ -69,16 +74,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsightWave`](#interface-InsightWave) | type | ×8 | ×28 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:40-51` |
-| [`insightsOf`](#interface-insightsOf) | function | ×2 | ×2 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:66-102` |
-| [`insightWaveOf`](#interface-insightWaveOf) | function | ×1 | ×1 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:158-162` |
-| [`insights`](#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:108-123` |
-| [`InsightsInput`](#interface-InsightsInput) | type | ×0 | ×0 | `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's… | `packages/agent-factory/src/stats/insights.ts:58` |
-| [`PlanLanding`](#interface-PlanLanding) | type | ×0 | ×0 | A landed plan store and when it landed (ISO). | `packages/agent-factory/src/stats/insights.ts:53` |
+| [`InsightWave`](#interface-InsightWave) | type | ×9 | ×33 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:42-60` |
+| [`insightsOf`](#interface-insightsOf) | function | ×2 | ×2 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:76-116` |
+| [`insightWaveOf`](#interface-insightWaveOf) | function | ×1 | ×1 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:173-192` |
+| [`insights`](#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:122-138` |
+| [`InsightsInput`](#interface-InsightsInput) | type | ×0 | ×0 | `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's… | `packages/agent-factory/src/stats/insights.ts:68` |
+| [`PlanLanding`](#interface-PlanLanding) | type | ×0 | ×0 | A landed plan store and when it landed (ISO). | `packages/agent-factory/src/stats/insights.ts:62` |
 
 <a id="interface-InsightWave"></a>
 
-**`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:40-51` · type · ×8 files · ×28 uses
+**`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:42-60` · type · ×9 files · ×33 uses
 
 ```ts
 export type InsightWave
@@ -88,7 +93,7 @@ One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; 
 
 <a id="interface-insightsOf"></a>
 
-**`insightsOf`** · `packages/agent-factory/src/stats/insights.ts:66-102` · function · ×2 files · ×2 uses
+**`insightsOf`** · `packages/agent-factory/src/stats/insights.ts:76-116` · function · ×2 files · ×2 uses
 
 ```ts
 export function insightsOf(input: InsightsInput): Insights
@@ -98,7 +103,7 @@ The `Insights` of `input`'s waves.
 
 <a id="interface-insightWaveOf"></a>
 
-**`insightWaveOf`** · `packages/agent-factory/src/stats/insights.ts:158-162` · function · ×1 files · ×1 uses
+**`insightWaveOf`** · `packages/agent-factory/src/stats/insights.ts:173-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function insightWaveOf(fold: WaveFold, look?: WaveLook): Promise<InsightWave>
@@ -108,29 +113,30 @@ The wave from its kept record, else computed now from `look` (read here when the
 
 <a id="interface-insights"></a>
 
-**`insights`** · `packages/agent-factory/src/stats/insights.ts:108-123` · function · ×1 files · ×1 uses
+**`insights`** · `packages/agent-factory/src/stats/insights.ts:122-138` · function · ×1 files · ×1 uses
 
 ```ts
-export async function insights({ wave, ...asked }: { wave?: string } & Partial<TimeWindow>): Promise<Insights>
+export async function insights({ wave, split, ...asked }: { wave?: string; split?: string } & Partial<TimeWindow>): Promise<Insights>
 ```
 
 The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when
-none). `from` and `to` as `machineWindow` takes them.
+none). `from` and `to` as `machineWindow` takes them, `split` as `comparisonOf` does, never with `wave`.
 
 <a id="interface-InsightsInput"></a>
 
-**`InsightsInput`** · `packages/agent-factory/src/stats/insights.ts:58` · type · ×0 files · ×0 uses
+**`InsightsInput`** · `packages/agent-factory/src/stats/insights.ts:68` · type · ×0 files · ×0 uses
 
 ```ts
 export type InsightsInput
 ```
 
 `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's
-tool-failure entries, null when no log covers the scope; `window`: of the `machine` section, its samples in `facts`.
+tool-failure entries, null when no log covers the scope; `window`: of the `machine` section, its samples in `facts`;
+`split`: the time or release (`comparisonOf`) that divides the waves; `facts` then holds the launches of all waves.
 
 <a id="interface-PlanLanding"></a>
 
-**`PlanLanding`** · `packages/agent-factory/src/stats/insights.ts:53` · type · ×0 files · ×0 uses
+**`PlanLanding`** · `packages/agent-factory/src/stats/insights.ts:62` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlanLanding

@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Cards for all surfaces, complete: a surface computes nothing itself
 - The agent's text of a card, without what the agent itself just sent, scrubbed as the caller chooses: log and report files keep their uuids whole, or all paths are kept, or nothing is scrubbed
-- Notices: the full text and card for the transcript, a brief of about three lines for the agent's context
+- Notices: the full text and card for the transcript, a brief of about three lines for the agent's context; a merged wave's notice with a user summary has the brief as its text and holds the summary whole
 - The row helper and rate precision that the insights card in stats/ shares
 - The rule for which tasks of a wave are shown as never able to start (only in stage building), and the wording of a wait for a slot, both shared with the work tree
 
@@ -30,6 +30,7 @@ Facts:
 - A brief with `withText` keeps a question whole and so can exceed three lines
 - A landed or released workspace still accepts `workspaces.release`, which its card leaves out because it does nothing there
 - The card of the `insights` answer is not here: `stats/insights-card.ts` builds it
+- A user summary in a brief is not scrubbed: routes and paths in it are meant for the user, and the scrubbing would replace them
 
 ## Directory
 
@@ -74,43 +75,44 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`notice`](#interface-notice) | function | ×7 | ×22 | The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. | `packages/agent-factory/src/views/cards.ts:751-754` |
-| [`lineNotice`](#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:757-761` |
-| [`decision`](#interface-decision) | function | ×3 | ×12 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:587-590` |
-| [`fenced`](#interface-fenced) | function | ×2 | ×3 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:39-42` |
-| [`present`](#interface-present) | function | ×2 | ×2 | The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of… | `packages/agent-factory/src/views/cards.ts:673-684` |
-| [`proofCard`](#interface-proofCard) | function | ×2 | ×3 | A gate proof: id, state, branch and commit, each step; the failing step's tail as text. | `packages/agent-factory/src/views/cards.ts:377-392` |
-| [`scoutCard`](#interface-scoutCard) | function | ×2 | ×4 |  | `packages/agent-factory/src/views/cards.ts:289-303` |
-| [`scoutEndTitle`](#interface-scoutEndTitle) | function | ×2 | ×2 | `scout &lt;id> reported`, or how it ended. | `packages/agent-factory/src/views/cards.ts:285-287` |
-| [`taskCard`](#interface-taskCard) | function | ×2 | ×8 |  | `packages/agent-factory/src/views/cards.ts:81-107` |
-| [`waveCard`](#interface-waveCard) | function | ×2 | ×11 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:239-281` |
-| [`waveState`](#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:109-112` |
-| [`workspaceCard`](#interface-workspaceCard) | function | ×2 | ×9 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do… | `packages/agent-factory/src/views/cards.ts:333-354` |
-| [`Keeps`](#interface-Keeps) | type | ×1 | ×1 | What the agent's text keeps unscrubbed: besides the files of log and report rows, `paths` (`scrub`'s `keepPaths`) or… | `packages/agent-factory/src/views/cards.ts:665` |
-| [`RATE_DECIMALS`](#interface-RATE_DECIMALS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:442` |
-| [`blockedTasksCard`](#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:163-175` |
-| [`changeRow`](#interface-changeRow) | function | ×1 | ×1 | The row naming a changed part: added, removed or changed, by path and section. | `packages/agent-factory/src/views/cards.ts:569-572` |
-| [`contractCard`](#interface-contractCard) | function | ×1 | ×2 | `contracts.apply` changed a contract the wave's done tasks worked by. | `packages/agent-factory/src/views/cards.ts:577-584` |
-| [`failureExcerpt`](#interface-failureExcerpt) | function | ×1 | ×1 | The first lines of a task's failure (`&lt;argv> (exit N)` and its output), at most `FAILURE_EXCERPT_LINES`: the failed… | `packages/agent-factory/src/views/cards.ts:143-147` |
-| [`neverStarting`](#interface-neverStarting) | constant | ×1 | ×1 | The tasks a building wave can never start, empty in any other stage and when there are none. | `packages/agent-factory/src/views/cards.ts:48` |
-| [`promotionCard`](#interface-promotionCard) | function | ×1 | ×1 | A promotion just started. | `packages/agent-factory/src/views/cards.ts:428-432` |
-| [`releaseCard`](#interface-releaseCard) | function | ×1 | ×1 | The release the factory runs against master: what waits, what runs, the last promotion. | `packages/agent-factory/src/views/cards.ts:405-418` |
-| [`row`](#interface-row) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:44` |
-| [`slotWait`](#interface-slotWait) | constant | ×1 | ×1 | What a runner waits for (`waitingForSlot`), empty when nothing. | `packages/agent-factory/src/views/cards.ts:46` |
-| [`taskNoticeCard`](#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:155-160` |
-| [`taskState`](#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:71-73` |
-| [`waveNoticeCard`](#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:210-236` |
-| [`waveTableCard`](#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:541-566` |
-| [`workspaceSyncCard`](#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:364-374` |
-| [`workspacesCard`](#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:357-361` |
-| [`BriefOptions`](#interface-BriefOptions) | type | ×0 | ×0 | How a notice's brief departs from its card: `withText` keeps the card's text verbatim (a question or message the… | `packages/agent-factory/src/views/cards.ts:726` |
-| [`cardLine`](#interface-cardLine) | function | ×0 | ×0 | A card as one line: its head, the rows labelled `LINE_ROW_LABELS`, then `next:`. | `packages/agent-factory/src/views/cards.ts:654-659` |
-| [`cardTask`](#interface-cardTask) | function | ×0 | ×0 | A task: its title, state (`interrupted` over its own) and, once merged, its commit (a wave task's title is its commit's… | `packages/agent-factory/src/views/cards.ts:128-131` |
-| [`cardText`](#interface-cardText) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/cards.ts:633-648` |
+| [`notice`](#interface-notice) | function | ×7 | ×22 | The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. | `packages/agent-factory/src/views/cards.ts:760-763` |
+| [`lineNotice`](#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:772-776` |
+| [`decision`](#interface-decision) | function | ×3 | ×12 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:588-591` |
+| [`fenced`](#interface-fenced) | function | ×2 | ×3 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:40-43` |
+| [`present`](#interface-present) | function | ×2 | ×2 | The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of… | `packages/agent-factory/src/views/cards.ts:678-689` |
+| [`proofCard`](#interface-proofCard) | function | ×2 | ×3 | A gate proof: id, state, branch and commit, each step; the failing step's tail as text. | `packages/agent-factory/src/views/cards.ts:378-393` |
+| [`scoutCard`](#interface-scoutCard) | function | ×2 | ×4 |  | `packages/agent-factory/src/views/cards.ts:290-304` |
+| [`scoutEndTitle`](#interface-scoutEndTitle) | function | ×2 | ×2 | `scout &lt;id> reported`, or how it ended. | `packages/agent-factory/src/views/cards.ts:286-288` |
+| [`taskCard`](#interface-taskCard) | function | ×2 | ×8 |  | `packages/agent-factory/src/views/cards.ts:82-108` |
+| [`waveCard`](#interface-waveCard) | function | ×2 | ×11 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:240-282` |
+| [`waveState`](#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:110-113` |
+| [`workspaceCard`](#interface-workspaceCard) | function | ×2 | ×9 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do… | `packages/agent-factory/src/views/cards.ts:334-355` |
+| [`Keeps`](#interface-Keeps) | type | ×1 | ×1 | What the agent's text keeps unscrubbed: besides the files of log and report rows, `paths` (`scrub`'s `keepPaths`) or… | `packages/agent-factory/src/views/cards.ts:670` |
+| [`RATE_DECIMALS`](#interface-RATE_DECIMALS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:443` |
+| [`blockedTasksCard`](#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:164-176` |
+| [`changeRow`](#interface-changeRow) | function | ×1 | ×1 | The row naming a changed part: added, removed or changed, by path and section. | `packages/agent-factory/src/views/cards.ts:570-573` |
+| [`contractCard`](#interface-contractCard) | function | ×1 | ×2 | `contracts.apply` changed a contract the wave's done tasks worked by. | `packages/agent-factory/src/views/cards.ts:578-585` |
+| [`failureExcerpt`](#interface-failureExcerpt) | function | ×1 | ×1 | The first lines of a task's failure (`&lt;argv> (exit N)` and its output), at most `FAILURE_EXCERPT_LINES`: the failed… | `packages/agent-factory/src/views/cards.ts:144-148` |
+| [`neverStarting`](#interface-neverStarting) | constant | ×1 | ×1 | The tasks a building wave can never start, empty in any other stage and when there are none. | `packages/agent-factory/src/views/cards.ts:49` |
+| [`promotionCard`](#interface-promotionCard) | function | ×1 | ×1 | A promotion just started. | `packages/agent-factory/src/views/cards.ts:429-433` |
+| [`releaseCard`](#interface-releaseCard) | function | ×1 | ×1 | The release the factory runs against master: what waits, what runs, the last promotion. | `packages/agent-factory/src/views/cards.ts:406-419` |
+| [`row`](#interface-row) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:45` |
+| [`slotWait`](#interface-slotWait) | constant | ×1 | ×1 | What a runner waits for (`waitingForSlot`), empty when nothing. | `packages/agent-factory/src/views/cards.ts:47` |
+| [`summaryNotice`](#interface-summaryNotice) | function | ×1 | ×1 | `notice` of a card with a summary for the user, its text the brief: the summary whole, no other detail. | `packages/agent-factory/src/views/cards.ts:766-769` |
+| [`taskNoticeCard`](#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:156-161` |
+| [`taskState`](#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:72-74` |
+| [`waveNoticeCard`](#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:211-237` |
+| [`waveTableCard`](#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:542-567` |
+| [`workspaceSyncCard`](#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:365-375` |
+| [`workspacesCard`](#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:358-362` |
+| [`BriefOptions`](#interface-BriefOptions) | type | ×0 | ×0 | How a notice's brief departs from its card: `withText` keeps the card's text verbatim (a question or message the… | `packages/agent-factory/src/views/cards.ts:731` |
+| [`cardLine`](#interface-cardLine) | function | ×0 | ×0 | A card as one line: its `headLine`, then `next:`. | `packages/agent-factory/src/views/cards.ts:661-664` |
+| [`cardTask`](#interface-cardTask) | function | ×0 | ×0 | A task: its title, state (`interrupted` over its own) and, once merged, its commit (a wave task's title is its commit's… | `packages/agent-factory/src/views/cards.ts:129-132` |
+| [`cardText`](#interface-cardText) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/cards.ts:634-649` |
 
 <a id="interface-notice"></a>
 
-**`notice`** · `packages/agent-factory/src/views/cards.ts:751-754` · function · ×7 files · ×22 uses
+**`notice`** · `packages/agent-factory/src/views/cards.ts:760-763` · function · ×7 files · ×22 uses
 
 ```ts
 export function notice(key: string, origin: string, title: string, build: () => FactoryCard, options: BriefOptions = {}): Notice
@@ -120,7 +122,7 @@ The notice `key` to `origin` of the card `build` makes; a card that cannot be bu
 
 <a id="interface-lineNotice"></a>
 
-**`lineNotice`** · `packages/agent-factory/src/views/cards.ts:757-761` · function · ×4 files · ×9 uses
+**`lineNotice`** · `packages/agent-factory/src/views/cards.ts:772-776` · function · ×4 files · ×9 uses
 
 ```ts
 export function lineNotice(key: string, origin: string, title: string, build: () => FactoryCard): Notice
@@ -130,7 +132,7 @@ export function lineNotice(key: string, origin: string, title: string, build: ()
 
 <a id="interface-decision"></a>
 
-**`decision`** · `packages/agent-factory/src/views/cards.ts:587-590` · function · ×3 files · ×12 uses
+**`decision`** · `packages/agent-factory/src/views/cards.ts:588-591` · function · ×3 files · ×12 uses
 
 ```ts
 export function decision(subject: FactoryCard, title: string, text?: string, rows?: CardRow[]): FactoryCard
@@ -140,7 +142,7 @@ A supervisor's action on a card's subject as a decision: no findings, `text` wha
 
 <a id="interface-fenced"></a>
 
-**`fenced`** · `packages/agent-factory/src/views/cards.ts:39-42` · function · ×2 files · ×3 uses
+**`fenced`** · `packages/agent-factory/src/views/cards.ts:40-43` · function · ×2 files · ×3 uses
 
 ```ts
 export function fenced(text: string | null | undefined, lang = ""): string | undefined
@@ -150,7 +152,7 @@ export function fenced(text: string | null | undefined, lang = ""): string | und
 
 <a id="interface-present"></a>
 
-**`present`** · `packages/agent-factory/src/views/cards.ts:673-684` · function · ×2 files · ×2 uses
+**`present`** · `packages/agent-factory/src/views/cards.ts:678-689` · function · ×2 files · ×2 uses
 
 ```ts
 export function present(build: () => FactoryCard | FactoryCard[], fallback: string, keeps: Keeps = "files", sent: unknown[] = []): { card: FactoryCard; text: string }
@@ -163,7 +165,7 @@ shows it to people, the agent holds it already.
 
 <a id="interface-proofCard"></a>
 
-**`proofCard`** · `packages/agent-factory/src/views/cards.ts:377-392` · function · ×2 files · ×3 uses
+**`proofCard`** · `packages/agent-factory/src/views/cards.ts:378-393` · function · ×2 files · ×3 uses
 
 ```ts
 export function proofCard(proof: ProofView, title: string, tone: CardTone = "quiet"): FactoryCard
@@ -173,7 +175,7 @@ A gate proof: id, state, branch and commit, each step; the failing step's tail a
 
 <a id="interface-scoutCard"></a>
 
-**`scoutCard`** · `packages/agent-factory/src/views/cards.ts:289-303` · function · ×2 files · ×4 uses
+**`scoutCard`** · `packages/agent-factory/src/views/cards.ts:290-304` · function · ×2 files · ×4 uses
 
 ```ts
 export function scoutCard(scout: ScoutView, title: string, tone: CardTone = "quiet"): FactoryCard
@@ -181,7 +183,7 @@ export function scoutCard(scout: ScoutView, title: string, tone: CardTone = "qui
 
 <a id="interface-scoutEndTitle"></a>
 
-**`scoutEndTitle`** · `packages/agent-factory/src/views/cards.ts:285-287` · function · ×2 files · ×2 uses
+**`scoutEndTitle`** · `packages/agent-factory/src/views/cards.ts:286-288` · function · ×2 files · ×2 uses
 
 ```ts
 export function scoutEndTitle(scout: ScoutView): string
@@ -191,7 +193,7 @@ export function scoutEndTitle(scout: ScoutView): string
 
 <a id="interface-taskCard"></a>
 
-**`taskCard`** · `packages/agent-factory/src/views/cards.ts:81-107` · function · ×2 files · ×8 uses
+**`taskCard`** · `packages/agent-factory/src/views/cards.ts:82-108` · function · ×2 files · ×8 uses
 
 ```ts
 export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet", kind: CardKind = "task"): FactoryCard
@@ -199,7 +201,7 @@ export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet"
 
 <a id="interface-waveCard"></a>
 
-**`waveCard`** · `packages/agent-factory/src/views/cards.ts:239-281` · function · ×2 files · ×11 uses
+**`waveCard`** · `packages/agent-factory/src/views/cards.ts:240-282` · function · ×2 files · ×11 uses
 
 ```ts
 export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet", kind: CardKind = "wave"): FactoryCard
@@ -209,7 +211,7 @@ A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the 
 
 <a id="interface-waveState"></a>
 
-**`waveState`** · `packages/agent-factory/src/views/cards.ts:109-112` · function · ×2 files · ×2 uses
+**`waveState`** · `packages/agent-factory/src/views/cards.ts:110-113` · function · ×2 files · ×2 uses
 
 ```ts
 export function waveState(view: WaveView): string
@@ -217,7 +219,7 @@ export function waveState(view: WaveView): string
 
 <a id="interface-workspaceCard"></a>
 
-**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:333-354` · function · ×2 files · ×9 uses
+**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:334-355` · function · ×2 files · ×9 uses
 
 ```ts
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard
@@ -227,7 +229,7 @@ A workspace: its branch and worktree, conflict, last land, review with its brief
 
 <a id="interface-Keeps"></a>
 
-**`Keeps`** · `packages/agent-factory/src/views/cards.ts:665` · type · ×1 files · ×1 uses
+**`Keeps`** · `packages/agent-factory/src/views/cards.ts:670` · type · ×1 files · ×1 uses
 
 ```ts
 export type Keeps
@@ -238,7 +240,7 @@ What the agent's text keeps unscrubbed: besides the files of log and report rows
 
 <a id="interface-RATE_DECIMALS"></a>
 
-**`RATE_DECIMALS`** · `packages/agent-factory/src/views/cards.ts:442` · constant · ×1 files · ×2 uses
+**`RATE_DECIMALS`** · `packages/agent-factory/src/views/cards.ts:443` · constant · ×1 files · ×2 uses
 
 ```ts
 export const RATE_DECIMALS
@@ -246,7 +248,7 @@ export const RATE_DECIMALS
 
 <a id="interface-blockedTasksCard"></a>
 
-**`blockedTasksCard`** · `packages/agent-factory/src/views/cards.ts:163-175` · function · ×1 files · ×1 uses
+**`blockedTasksCard`** · `packages/agent-factory/src/views/cards.ts:164-176` · function · ×1 files · ×1 uses
 
 ```ts
 export function blockedTasksCard(tasks: readonly TaskView[], title: string): FactoryCard
@@ -256,7 +258,7 @@ Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each):
 
 <a id="interface-changeRow"></a>
 
-**`changeRow`** · `packages/agent-factory/src/views/cards.ts:569-572` · function · ×1 files · ×1 uses
+**`changeRow`** · `packages/agent-factory/src/views/cards.ts:570-573` · function · ×1 files · ×1 uses
 
 ```ts
 export function changeRow(change: ContractChange): CardRow
@@ -266,7 +268,7 @@ The row naming a changed part: added, removed or changed, by path and section.
 
 <a id="interface-contractCard"></a>
 
-**`contractCard`** · `packages/agent-factory/src/views/cards.ts:577-584` · function · ×1 files · ×2 uses
+**`contractCard`** · `packages/agent-factory/src/views/cards.ts:578-585` · function · ×1 files · ×2 uses
 
 ```ts
 export function contractCard(view: WaveView, name: string, changes: readonly ContractChange[], done: readonly string[]): FactoryCard
@@ -276,7 +278,7 @@ export function contractCard(view: WaveView, name: string, changes: readonly Con
 
 <a id="interface-failureExcerpt"></a>
 
-**`failureExcerpt`** · `packages/agent-factory/src/views/cards.ts:143-147` · function · ×1 files · ×1 uses
+**`failureExcerpt`** · `packages/agent-factory/src/views/cards.ts:144-148` · function · ×1 files · ×1 uses
 
 ```ts
 export function failureExcerpt(failure: string): string[]
@@ -288,7 +290,7 @@ the failure's cause (`notify.ts` groups blocks by them).
 
 <a id="interface-neverStarting"></a>
 
-**`neverStarting`** · `packages/agent-factory/src/views/cards.ts:48` · constant · ×1 files · ×1 uses
+**`neverStarting`** · `packages/agent-factory/src/views/cards.ts:49` · constant · ×1 files · ×1 uses
 
 ```ts
 export const neverStarting
@@ -298,7 +300,7 @@ The tasks a building wave can never start, empty in any other stage and when the
 
 <a id="interface-promotionCard"></a>
 
-**`promotionCard`** · `packages/agent-factory/src/views/cards.ts:428-432` · function · ×1 files · ×1 uses
+**`promotionCard`** · `packages/agent-factory/src/views/cards.ts:429-433` · function · ×1 files · ×1 uses
 
 ```ts
 export function promotionCard(promotion: Promotion): FactoryCard
@@ -308,7 +310,7 @@ A promotion just started.
 
 <a id="interface-releaseCard"></a>
 
-**`releaseCard`** · `packages/agent-factory/src/views/cards.ts:405-418` · function · ×1 files · ×1 uses
+**`releaseCard`** · `packages/agent-factory/src/views/cards.ts:406-419` · function · ×1 files · ×1 uses
 
 ```ts
 export function releaseCard(status: ReleaseStatus): FactoryCard
@@ -318,7 +320,7 @@ The release the factory runs against master: what waits, what runs, the last pro
 
 <a id="interface-row"></a>
 
-**`row`** · `packages/agent-factory/src/views/cards.ts:44` · constant · ×1 files · ×2 uses
+**`row`** · `packages/agent-factory/src/views/cards.ts:45` · constant · ×1 files · ×2 uses
 
 ```ts
 export const row
@@ -326,7 +328,7 @@ export const row
 
 <a id="interface-slotWait"></a>
 
-**`slotWait`** · `packages/agent-factory/src/views/cards.ts:46` · constant · ×1 files · ×1 uses
+**`slotWait`** · `packages/agent-factory/src/views/cards.ts:47` · constant · ×1 files · ×1 uses
 
 ```ts
 export const slotWait
@@ -334,9 +336,19 @@ export const slotWait
 
 What a runner waits for (`waitingForSlot`), empty when nothing.
 
+<a id="interface-summaryNotice"></a>
+
+**`summaryNotice`** · `packages/agent-factory/src/views/cards.ts:766-769` · function · ×1 files · ×1 uses
+
+```ts
+export function summaryNotice(key: string, origin: string, title: string, build: () => FactoryCard): Notice
+```
+
+`notice` of a card with a summary for the user, its text the brief: the summary whole, no other detail.
+
 <a id="interface-taskNoticeCard"></a>
 
-**`taskNoticeCard`** · `packages/agent-factory/src/views/cards.ts:155-160` · function · ×1 files · ×1 uses
+**`taskNoticeCard`** · `packages/agent-factory/src/views/cards.ts:156-161` · function · ×1 files · ×1 uses
 
 ```ts
 export function taskNoticeCard(task: TaskView, title: string): FactoryCard
@@ -346,7 +358,7 @@ A task's notice: its card, a blocked one's failure cut to its first error lines 
 
 <a id="interface-taskState"></a>
 
-**`taskState`** · `packages/agent-factory/src/views/cards.ts:71-73` · function · ×1 files · ×2 uses
+**`taskState`** · `packages/agent-factory/src/views/cards.ts:72-74` · function · ×1 files · ×2 uses
 
 ```ts
 export function taskState(task: Pick<TaskView, "interrupted" | "state">): string
@@ -354,7 +366,7 @@ export function taskState(task: Pick<TaskView, "interrupted" | "state">): string
 
 <a id="interface-waveNoticeCard"></a>
 
-**`waveNoticeCard`** · `packages/agent-factory/src/views/cards.ts:210-236` · function · ×1 files · ×3 uses
+**`waveNoticeCard`** · `packages/agent-factory/src/views/cards.ts:211-237` · function · ×1 files · ×3 uses
 
 ```ts
 export function waveNoticeCard(view: WaveView, title: string, tone: CardTone, changed?: ReadonlySet<string>): FactoryCard
@@ -366,7 +378,7 @@ undefined: every started task), its scouts by id and state, and the facts of its
 
 <a id="interface-waveTableCard"></a>
 
-**`waveTableCard`** · `packages/agent-factory/src/views/cards.ts:541-566` · function · ×1 files · ×1 uses
+**`waveTableCard`** · `packages/agent-factory/src/views/cards.ts:542-567` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveTableCard(table: WaveTable): FactoryCard
@@ -376,7 +388,7 @@ A wave's table: one CSV line per agent, then the sums by role; the flow and the 
 
 <a id="interface-workspaceSyncCard"></a>
 
-**`workspaceSyncCard`** · `packages/agent-factory/src/views/cards.ts:364-374` · function · ×1 files · ×1 uses
+**`workspaceSyncCard`** · `packages/agent-factory/src/views/cards.ts:365-375` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspaceSyncCard(sync: WorkspaceSync, id: string): FactoryCard
@@ -386,7 +398,7 @@ A workspace's sync: what merged, the conflict it left, the packages reinstalled.
 
 <a id="interface-workspacesCard"></a>
 
-**`workspacesCard`** · `packages/agent-factory/src/views/cards.ts:357-361` · function · ×1 files · ×1 uses
+**`workspacesCard`** · `packages/agent-factory/src/views/cards.ts:358-362` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspacesCard({ workspaces }: WorkspacesListAnswer): FactoryCard
@@ -396,7 +408,7 @@ The workspaces that hold a worktree, one row each.
 
 <a id="interface-BriefOptions"></a>
 
-**`BriefOptions`** · `packages/agent-factory/src/views/cards.ts:726` · type · ×0 files · ×0 uses
+**`BriefOptions`** · `packages/agent-factory/src/views/cards.ts:731` · type · ×0 files · ×0 uses
 
 ```ts
 export type BriefOptions
@@ -407,17 +419,17 @@ supervisor acts on exactly); `details` names where the rest is read when the car
 
 <a id="interface-cardLine"></a>
 
-**`cardLine`** · `packages/agent-factory/src/views/cards.ts:654-659` · function · ×0 files · ×0 uses
+**`cardLine`** · `packages/agent-factory/src/views/cards.ts:661-664` · function · ×0 files · ×0 uses
 
 ```ts
 export function cardLine(built: FactoryCard): string
 ```
 
-A card as one line: its head, the rows labelled `LINE_ROW_LABELS`, then `next:`.
+A card as one line: its `headLine`, then `next:`.
 
 <a id="interface-cardTask"></a>
 
-**`cardTask`** · `packages/agent-factory/src/views/cards.ts:128-131` · function · ×0 files · ×0 uses
+**`cardTask`** · `packages/agent-factory/src/views/cards.ts:129-132` · function · ×0 files · ×0 uses
 
 ```ts
 export function cardTask({ key, title, state, interrupted, merged }: { key: string; title: string; state: string; interrupted: boolean; merged: string | null }): CardTask
@@ -427,7 +439,7 @@ A task: its title, state (`interrupted` over its own) and, once merged, its comm
 
 <a id="interface-cardText"></a>
 
-**`cardText`** · `packages/agent-factory/src/views/cards.ts:633-648` · function · ×0 files · ×0 uses
+**`cardText`** · `packages/agent-factory/src/views/cards.ts:634-649` · function · ×0 files · ×0 uses
 
 ```ts
 export function cardText(built: FactoryCard): string

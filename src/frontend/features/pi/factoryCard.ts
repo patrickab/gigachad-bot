@@ -55,8 +55,8 @@ export interface FactoryCard {
   specifications?: FactoryCardSpecification[]
   /** Plan card: minor findings over all its waves. */
   minors?: { fixed: number; open: number }
-  /** Plan card: the plan summary's sections, in order. */
-  summary?: FactoryCardSection[]
+  /** Merged wave: Markdown for the user, shown without a click. Plan card: the plan summary's sections, in order. */
+  summary?: string | FactoryCardSection[]
 }
 
 const isString = (value: unknown): value is string => typeof value === "string"
@@ -143,6 +143,7 @@ export function factoryCard(details: unknown): FactoryCard | null {
     ...(isNumber(card.time) && { time: card.time }),
     ...(Array.isArray(card.specifications) && { specifications: list(card.specifications, specification) }),
     ...(cardMinors && { minors: cardMinors }),
+    ...(isString(card.summary) && { summary: card.summary }),
     ...(Array.isArray(card.summary) && { summary: list(card.summary, section) }),
   }
 }

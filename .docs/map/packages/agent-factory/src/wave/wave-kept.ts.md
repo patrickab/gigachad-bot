@@ -13,12 +13,13 @@ Provides:
 - Recording that record on the wave's log
 
 Invariants:
-- Scouts of the wave and of its started tasks are cancelled before the record is taken: no run may write after it
+- Scouts of the wave and of its started tasks are cancelled before the record is taken, except the map update of a merged wave, which goes on
 - A wave without an end time has no kept record: asking for one is refused
 
 Facts:
 - It is recorded both by the runner's change to a final stage (wave-process.ts) and by a cancellation (wave-cancel.ts); the last record wins
 - Runs are copied field by field: a new field on a run reaches the record only when it is added here
+- The record of a merged wave holds a map update still running as an inactive run with what it had spent by then; its later cost, time and written pages are missing there and stand only in the scout's own folder and session
 
 ## Directory
 
@@ -30,6 +31,7 @@ Facts:
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](wave-views.ts.md)
@@ -45,22 +47,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`recordWaveKept`](#interface-recordWaveKept) | function | ×2 | ×2 | Records the final wave `id`'s kept record (a `kept` event), its and its tasks' running scouts cancelled first. | `packages/agent-factory/src/wave/wave-kept.ts:30-35` |
-| [`keptOf`](#interface-keptOf) | function | ×1 | ×1 | The kept record of a final wave from its look: its runs and its tasks' facts, exactly what the look computed, and its… | `packages/agent-factory/src/wave/wave-kept.ts:17-22` |
+| [`recordWaveKept`](#interface-recordWaveKept) | function | ×2 | ×2 | Records the final wave `id`'s kept record (a `kept` event), its and its tasks' running scouts cancelled first; a merged… | `packages/agent-factory/src/wave/wave-kept.ts:32-38` |
+| [`keptOf`](#interface-keptOf) | function | ×1 | ×1 | The kept record of a final wave from its look: its runs and its tasks' facts, exactly what the look computed, and its… | `packages/agent-factory/src/wave/wave-kept.ts:19-24` |
 
 <a id="interface-recordWaveKept"></a>
 
-**`recordWaveKept`** · `packages/agent-factory/src/wave/wave-kept.ts:30-35` · function · ×2 files · ×2 uses
+**`recordWaveKept`** · `packages/agent-factory/src/wave/wave-kept.ts:32-38` · function · ×2 files · ×2 uses
 
 ```ts
 export async function recordWaveKept(id: string): Promise<void>
 ```
 
-Records the final wave `id`'s kept record (a `kept` event), its and its tasks' running scouts cancelled first.
+Records the final wave `id`'s kept record (a `kept` event), its and its tasks' running scouts cancelled first; a merged wave's map update goes on.
 
 <a id="interface-keptOf"></a>
 
-**`keptOf`** · `packages/agent-factory/src/wave/wave-kept.ts:17-22` · function · ×1 files · ×1 uses
+**`keptOf`** · `packages/agent-factory/src/wave/wave-kept.ts:19-24` · function · ×1 files · ×1 uses
 
 ```ts
 export async function keptOf(look: WaveLook): Promise<Kept>

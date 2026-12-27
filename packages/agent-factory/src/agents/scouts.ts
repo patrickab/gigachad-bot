@@ -18,6 +18,7 @@
  * - The scout runs on its role's model: the wave's settings, else the repository's; the supervisor may pick mini or small (`scoutTier`)
  * - A scout's role (`SCOUT_ROLES`) is its row of the role table: an explainer has other tools and prompts, its own tier,
  *   and joins explainers only
+ * - A scout explores its caller's folder as it is, or a commit the request names, whatever that folder holds
  * - Imports only Bun, `node:` and plain plugin modules
  */
 import { realpathSync } from "node:fs";
@@ -55,19 +56,27 @@ export const SCOUT_RUNNER_PATH = join(import.meta.dirname, "scout-runner.ts");
 /** Where the refs of the scouts' snapshots are: each is deleted when its scout ends. */
 export const SCOUT_SNAPSHOT_REFS = "refs/factory/scouts/";
 
-/** The ref that keeps a scout's snapshot of its caller's folder alive while the scout runs. */
+/** The ref that keeps the commit a scout's folder is made of alive while the scout runs. */
 export function scoutSnapshotRef(id: string): string {
   return `${SCOUT_SNAPSHOT_REFS}${id}`;
 }
 
 
+/** The message of the commit that snapshots a scout's caller's folder. */
+const folderSnapshotMessage = (id: string) => `chore: the folder of scout ${id}`;
+
+/** Whether the scout's folder `root` holds the commit its request named rather than a snapshot of its caller's folder. */
+export async function isAtNamedCommit(root: string, id: string): Promise<boolean> {
+  const message = await git(runCommand, root, ["log", "-1", "--format=%s"]);
+  return message !== folderSnapshotMessage(id);
+}
 export interface ScoutDeclaration {
   id: string;
   role: ScoutRole;
   caller: AgentCaller;
   /** The primary checkout of `cwd`. */
   repo: string;
-  /** Where the scout explores: the caller's working directory. */
+  /** The caller's working directory, whose state the scout explores unless its request named a commit. */
   cwd: string;
   concern: string;
   questions: string[];
@@ -79,8 +88,8 @@ export interface ScoutDeclaration {
   writes: string[];
   length: ScoutLength;
   /**
-   * The commit its map tools read pages at and check writes against (`mapSnapshot`): `cwd`'s checkout with its
-   * uncommitted changes when the scout started. For the scout's run only: git may prune it later.
+   * The commit its map tools read pages at and check writes against: the one its request named, else `cwd`'s checkout
+   * with its uncommitted changes when the scout started (`mapSnapshot`), which git may prune after the scout's run.
    */
   commit: string;
   agent: AgentLaunch;
@@ -308,7 +317,7 @@ export async function scoutView(dir: string): Promise<ScoutView> {
 }
 
 /** The scouts (of `caller`, default all) with a live runner that have not ended; only a held lock's record is read. */
-async function liveScouts(caller?: AgentCaller): Promise<{ dir: string; scout: Scout }[]> {
+export async function liveScouts(caller?: AgentCaller): Promise<{ dir: string; scout: Scout }[]> {
   const live: { dir: string; scout: Scout }[] = [];
   for (const dir of await scoutDirs(caller)) {
     if (!(await lockHeld(scoutLockPath(dir)))) continue;
@@ -332,9 +341,12 @@ export async function cancelScout(dir: string): Promise<void> {
   await stopJob(scoutJob, dir);
 }
 
-/** Cancels every scout of `caller` that has not ended (a cancelled task or wave). */
-export async function cancelScouts(caller: AgentCaller): Promise<void> {
-  for (const dir of await scoutDirs(caller)) await cancelScout(dir).catch(() => undefined);
+/** Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. */
+export async function cancelScouts(caller: AgentCaller, isKept: (declaration: ScoutDeclaration) => boolean = () => false): Promise<void> {
+  const cancel = async (dir: string) => {
+    if (!isKept((await readScout(dir)).declaration)) await cancelScout(dir);
+  };
+  for (const dir of await scoutDirs(caller)) await cancel(dir).catch(() => undefined);
 }
 
 /** Writes the scout's record (`queued`) under its lock and starts its runner; a runner that does not start records `failed`. Resolves with its directory. */
@@ -425,6 +437,7 @@ async function runningScoutOn(mapStore: string, role: ScoutRole, concern: string
 /**
  * `repo`: the primary checkout of `dir`. `waveOverrides`: the settings of the wave whose models it runs on, null: the repository's.
  * `role`: default scout. `tier`: the supervisor's pick (`scoutTier`); absent: the role's. `writes`: directories, as given. `length`: default normal.
+ * `commit`: a commit of `repo` the scout explores instead of the state of `dir`.
  */
 export type ScoutRequest = {
   role?: ScoutRole;
@@ -433,12 +446,31 @@ export type ScoutRequest = {
   repo: string;
   waveOverrides: WaveOverrides | null;
   dir: string;
+  commit?: string;
   concern: string;
   questions: string[];
   writes: string[];
   length?: ScoutLength;
   tier?: Tier;
 };
+
+/** The commit a scout's folder is made of and the one its map tools work at. */
+type ScoutCommits = { folder: string; map: string };
+
+/** Both the commit the request names, else snapshots of its `dir` as it is now. */
+async function scoutCommits({ repo, dir, commit, caller }: ScoutRequest, id: string): Promise<ScoutCommits> {
+  if (commit !== undefined) {
+    const named = await git(runCommand, repo, ["rev-parse", "--verify", `${commit}^{commit}`]);
+    return { folder: named, map: named };
+  }
+  await git(runCommand, dir, ["rev-parse", "HEAD"]).catch(() => {
+    throw new FactoryError("refused", `${dir} has no commit to take the scout's snapshot on`);
+  });
+  // The toplevel, not `dir`: snapshotTree stages `.` relative to its root, so a subdir would miss files.
+  const toplevel = await git(runCommand, dir, ["rev-parse", "--show-toplevel"]);
+  const folder = await snapshotCommit(runCommand, toplevel, folderSnapshotMessage(id));
+  return { folder, map: await mapSnapshot(caller, toplevel, folder) };
+}
 
 /**
  * The commit a scout's map tools work at: what the caller's own check of the map reads, so that an overview the scout
@@ -457,19 +489,13 @@ export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise
   const joinedDir = await runningScoutOn(mapStore, role, request.concern);
   if (joinedDir !== null) return { dir: joinedDir, joined: true };
   const writes = request.writes.map(directoryPath);
-  await git(runCommand, request.dir, ["rev-parse", "HEAD"]).catch(() => {
-    throw new FactoryError("refused", `${request.dir} has no commit to take the scout's snapshot on`);
-  });
   const { caller, plan, dir, concern, questions, length = "normal" } = request;
   const agent = await scoutAgent(repo, request.waveOverrides, role, request.tier);
   const id = crypto.randomUUID();
-  // The toplevel, not `dir`: snapshotTree stages `.` relative to its root, so a subdir would miss files.
-  const toplevel = await git(runCommand, dir, ["rev-parse", "--show-toplevel"]);
-  const folderSnapshot = await snapshotCommit(runCommand, toplevel, `chore: the folder of scout ${id}`);
-  const commit = await mapSnapshot(caller, toplevel, folderSnapshot);
-  const declaration = { id, role, caller, repo, cwd: dir, concern, questions, mapStore, plan, writes, length, commit, agent, createdAt: new Date().toISOString() };
+  const commits = await scoutCommits(request, id);
+  const declaration = { id, role, caller, repo, cwd: dir, concern, questions, mapStore, plan, writes, length, commit: commits.map, agent, createdAt: new Date().toISOString() };
   const ref = scoutSnapshotRef(id);
-  await git(runCommand, repo, ["update-ref", ref, folderSnapshot]);
+  await git(runCommand, repo, ["update-ref", ref, commits.folder]);
   try {
     return { dir: await startScout(declaration, env), joined: false };
   } catch (error) {

@@ -175,7 +175,7 @@ a model or the network.
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
   | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages, the takeover of an older release's messages |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
-  | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the threads' shell guard |
+  | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the shell extension of reading threads |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |
   | `src/scenarios/` | End-to-end scenario tests and their kit |
 

@@ -2,6 +2,8 @@
  * A wave's record: its declaration types, its events and the fold from them to its state, with the stage table and the
  * pure readers of events. Pure: no I/O, no process; `wave-store.ts` keeps the log and folds it through `applyWaveEvent`.
  * - Invariant 8, a wave never waits silently: a `stage` event may carry `detail`, one sentence on why
+ * - `WaveFold.mergeHold` opens at a `building` stage event with `built`, or with the `detail` by which a release before
+ *   `built` told the hold; the next event that changes the stage or adds a task closes it
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
@@ -96,6 +98,11 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
 export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
+/**
+ * One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own
+ * `decisions` (null: none; absent: recorded by an earlier release, unknown).
+ */
+export type WaveFinalReview = WaveReview & { contracts?: string | null };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
@@ -128,13 +135,17 @@ export type WaveEvent =
   /**
    * The orchestrator ended a turn with `orchestration_done`. `goal`: the goal that turn was given. The string lists hold
    * every entry's text, owner and internal; `owner_notes` only the owner's (absent in an event written before it: none).
+   * `plan_complete`: the wave needs no further task as far as the orchestrator knows; absent in an event of an older release: false.
    */
-  | { at: string; kind: "orchestrated"; summary: string; goal: string; deviations?: string[]; owner_changes?: string[]; breaking?: string[]; follow_ups?: string[]; limits?: string[]; owner_notes?: OwnerNote[] }
-  /** The wave's changelog entry as its orchestrator wrote it once the review passed, "" when that turn gave none. */
-  | { at: string; kind: "changelog"; text: string }
+  | { at: string; kind: "orchestrated"; summary: string; goal: string; deviations?: string[]; owner_changes?: string[]; breaking?: string[]; follow_ups?: string[]; limits?: string[]; owner_notes?: OwnerNote[]; plan_complete?: boolean }
+  /**
+   * What the wave's orchestrator wrote once the review passed; the last one counts. `text`: its changelog entry, "" when it
+   * gave none or the repository keeps no changelog. `summary`: its Markdown for the user, absent when it gave none.
+   */
+  | { at: string; kind: "changelog"; text: string; summary?: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
-  | ({ kind: "review" } & WaveReview)
+  | ({ kind: "review" } & WaveFinalReview)
   | ({ kind: "task_review" } & WaveTaskReview)
   | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
@@ -265,12 +276,17 @@ export interface WaveFold extends WaveDeclaration {
    * back to building keeps it. Set by a `built` event or the stage `merged` alone.
    */
   isBuilt: boolean;
+  /**
+   * How long its tasks were done while an upstream held its merge back: `ms` sums the closed holds, `since` is the start
+   * of the open one, else null.
+   */
+  mergeHold: { ms: number; since: string | null };
   /** Only when `stage` is `blocked`. */
   reason: WaveReason | null;
   /** Why the wave is at its stage, when the last `stage` event says (invariant 8); null otherwise. */
   detail: string | null;
   tasks: FoldedTask[];
-  reviews: WaveReview[];
+  reviews: WaveFinalReview[];
   gates: WaveGate[];
   merge: WaveMerge | null;
   points: PointsSummary | null;
@@ -336,7 +352,7 @@ export function initialFold(declaration: WaveDeclaration): WaveFold {
   const after = declared.after ?? [];
   const queued = isQueued || after.length > 0;
   const stage: WaveStage = queued ? "queued" : firstStage(declaration);
-  return { ...declared, after: [...after], started: !queued, stage, isBuilt: false, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
+  return { ...declared, after: [...after], started: !queued, stage, isBuilt: false, mergeHold: { ms: 0, since: null }, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
 }
 
 /** The stage a wave starts in: `orchestrating` when declared with a goal. */
@@ -359,6 +375,15 @@ function waveGate(event: Extract<WaveEvent, { kind: "gate" }>): WaveGate {
   };
 }
 
+/** How the `detail` of a merge hold begins in events of a release before `built`. */
+const OLDER_MERGE_HOLD_DETAIL = "its tasks are done; it reviews once ";
+
+/** Ends the wave's open merge hold at `at`, if there is one, and counts it. */
+function closeMergeHold(fold: WaveFold, at: string): void {
+  const { ms, since } = fold.mergeHold;
+  if (since !== null) fold.mergeHold = { ms: ms + Date.parse(at) - Date.parse(since), since: null };
+}
+
 /** Applies one event to `fold` in place. */
 export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, event: WaveEvent): void {
   switch (event.kind) {
@@ -375,6 +400,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
         fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(review === undefined ? {} : { review }), started: false, sessionId: null, id });
         added.push(key);
       }
+      if (added.length > 0) closeMergeHold(fold, event.at);
       if (event.by === "reviewer") fold.fixes += event.tasks.length;
       if (event.by === "plan") for (const key of added) fold.minorsTasks.push({ key, points: [...(event.points ?? [])], closing: event.closing === true });
       break;
@@ -401,6 +427,8 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       fold.stage = event.stage;
       // Not at `reviewing`: a runner of an earlier release gets there without `built` and lands its wave squashed.
       fold.isBuilt ||= event.built === true || event.stage === "merged";
+      if (event.stage !== "building") closeMergeHold(fold, event.at);
+      else if (event.built === true || event.detail?.startsWith(OLDER_MERGE_HOLD_DETAIL)) fold.mergeHold.since ??= event.at;
       fold.reason = event.stage === "blocked" ? event.reason : null;
       fold.detail = event.detail ?? null;
       if (event.stage === "building" || event.stage === "orchestrating") fold.reviewBegan = false;
@@ -507,6 +535,12 @@ export function orchestratedGoal(file: Pick<WaveFile, "declaration" | "events">)
   return lastOrchestrated.goal;
 }
 
+/** Whether the orchestrator's last closing says the wave needs no further task as far as it knows; false before any. */
+export function isPlanComplete(events: readonly WaveEvent[]): boolean {
+  const closing = events.findLast((event) => event.kind === "orchestrated");
+  return closing?.kind === "orchestrated" && closing.plan_complete === true;
+}
+
 /** What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog entry; in logs of earlier releases also a coder's question (`task`: its key). */
 export type OrchestratorTurn = "orchestrating" | "ruling" | "relaying" | "changelog" | { task: string; question: string };
 
@@ -551,13 +585,16 @@ export function untoldContractChanges(events: readonly WaveEvent[], waveId: stri
 }
 
 /** The `syncs` with a message (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told. */
-export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null }[]): { at: string; message: string }[] {
+export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null; hasConflict?: boolean }[]): { at: string; message: string; hasConflict: boolean }[] {
   const told = events.reduce((sum, event) => sum + (event.kind === "told" ? (event.syncs ?? 0) : 0), 0);
-  return syncs.flatMap(({ at, message }) => (message === null ? [] : [{ at, message }])).slice(told);
+  return syncs.flatMap(({ at, message, hasConflict = true }) => (message === null ? [] : [{ at, message, hasConflict }])).slice(told);
 }
 
-/** A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started. */
-export type TaskHandoff = { key: string; title: string; handoff: string | null; at: string };
+/**
+ * A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started.
+ * `hasOpenPoints`: it leaves something open (contract handoff-open-points).
+ */
+export type TaskHandoff = { key: string; title: string; handoff: string | null; hasOpenPoints: boolean; at: string };
 
 /** The handoffs of `tasks` no turn of the wave's orchestrator was told yet; never an absent one. */
 export function untoldHandoffs(events: readonly WaveEvent[], tasks: readonly TaskHandoff[]): (TaskHandoff & { handoff: string })[] {
@@ -600,6 +637,7 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
     if (event.after !== undefined) {
       fields.push("after");
       fold.spent = closeSpan(fold.spent, fold.stage, event.at);
+      closeMergeHold(fold, event.at);
       fold.after = [...event.after];
       fold.started = false;
       fold.stage = "queued";

@@ -230,7 +230,7 @@ test("plans.report and run/report.md answer the plan's map use: log counts, cite
   // The root's path plus `/` is in every decision naming a directory: it must never count as cited.
   const uses = [page("delivered", "", "current"), page("delivered", "src", "current"), page("delivered", "src/pi", "stale"), page("delivered", "scripts", "none"), page("read", "docs", "stale"), write("confirm"), write("replace"), write("replace"), write("refused")];
   await recordMapUse(store, uses);
-  const decisionsFact = { op: "add", path: "decisions", description: "d", text: decisionsFactText([{ decision: "keep docs/ apart", reason: "why" }]) };
+  const decisionsFact = { op: "add", path: "decisions", description: "d", text: decisionsFactText([{ key: "docs", decision: "keep docs/ apart", reason: "why" }]) };
   await writePlanContract(store, waveContractName("plan/w1"), decisionsFact);
   const home = orchestratorHome(orchestrated);
   const read = (path: string) => ({ type: "toolCall", name: "read", arguments: { path } });
@@ -282,7 +282,7 @@ test("plans.report and run/report.md hold the plan's summary: the last closings,
   git(repo, "add", "-A");
   git(repo, "commit", "--quiet", "-m", "chore: migrate");
   await appendWaveEvent(orchestrated, { kind: "merge", from: mergedFrom, to: git(repo, "rev-parse", "HEAD"), subjects: [] } as Parameters<typeof appendWaveEvent>[1]);
-  const decisionsFact = (decisions: string[]) => ({ op: "add", path: "decisions", description: "d", text: decisionsFactText(decisions.map((decision) => ({ decision, reason: "why" }))) });
+  const decisionsFact = (decisions: string[]) => ({ op: "add", path: "decisions", description: "d", text: decisionsFactText(decisions.map((decision, index) => ({ key: `d${index + 1}`, decision, reason: "why" }))) });
   await writePlanContract(store, waveContractName("plan/w1"), decisionsFact(["DECISION-A"]));
   await writePlanContract(store, waveContractName("plan/w1"), decisionsFact(["DECISION-A", "DECISION-B"]));
   await writePlanContract(store, waveContractName("plan/w2"), decisionsFact(["DECISION-B", "DECISION-C"]));

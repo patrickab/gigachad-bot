@@ -505,8 +505,6 @@ function landingFailure(result: Exclude<MergeResult, { kind: "merged" | "conflic
       return `the merge gate ${result.run.failing.argv.join(" ")} failed`;
     case "dirty":
       return "the central worktree holds uncommitted changes; commit or remove them";
-    case "stale_notes":
-      return `files with a stale note: ${result.files.join(", ")}`;
     case "conflict_markers":
       return `files holding conflict markers: ${result.files.join(", ")}`;
     case "failed":

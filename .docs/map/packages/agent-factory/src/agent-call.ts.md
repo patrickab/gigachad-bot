@@ -11,7 +11,7 @@ Consumes:
 - The agent and supervisor tool tables, plus the per-role tool list that decides what a role may call
 
 Provides:
-- One JSON line `{text, isError}` on stdout with exit code 0, also when the tool fails or is refused
+- One JSON line `{text, isError, images?}` on stdout with exit code 0, also when the tool fails or is refused
 - Exit code 2 with a usage line on stderr, only for wrong arguments
 
 Invariants:

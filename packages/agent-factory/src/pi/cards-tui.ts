@@ -1,7 +1,8 @@
 /**
  * Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module
  * that draws a card; the card itself comes from `../cards.ts`, never from the agent's text.
- * - Collapsed: at most `ROWS` rows, findings as counts, `TEXT_LINES` lines of text; Pi's expand key shows all
+ * - Collapsed: at most `ROWS` rows, findings as counts, `TEXT_LINES` lines of text; Pi's expand key shows all. A merged
+ *   wave's summary, written for the user, is whole also there
  * - The switch (Alt+V) shows every card as the agent's text, read at render time, so a toggle redraws the cards shown
  * - No line is wider than the width it renders at
  */
@@ -156,8 +157,9 @@ export function cardLines(card: FactoryCard, options: CardRenderOptions, theme: 
   }
 
   if (card.minors !== undefined) lines.push(...indented(`${theme.fg("muted", "minors:")} fixed ${card.minors.fixed}, open ${card.minors.open}`, width));
-  const summary = card.summary ?? [];
-  if (options.expanded) {
+  const { summary = [] } = card;
+  if (typeof summary === "string") lines.push(...markdownLines(summary, width, "  "));
+  else if (options.expanded) {
     for (const section of summary) {
       lines.push(...indented(theme.fg("muted", `${section.title}:`), width));
       for (const item of section.items) lines.push(...indented(`- ${item}`, width, "    "));

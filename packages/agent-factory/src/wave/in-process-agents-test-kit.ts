@@ -5,7 +5,7 @@
  *   records and the handoff stay the factory's own
  * - Plays a reviewer (it approves unless a verdict knob says otherwise) and an orchestrator, which ends with the
  *   summary or JSON of `$FAKE_ORCHESTRATION`, and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
- *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`,
+ *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
  *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
  *   architect and the planner
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
@@ -13,8 +13,8 @@
  *   `done`; a list gives one handoff per turn (the last repeats). Without it, it hands off nothing
  * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands off
  *   `done`; without `done` it hands off nothing
- * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision unless
- *   `FAKE_ORCHESTRATION` names its own
+ * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision and an incomplete plan
+ *   unless `FAKE_ORCHESTRATION` names its own
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
  *   nobody pokes a wave for a message there, as the tool server does
@@ -256,7 +256,8 @@ async function play(thread: SessionId, { role, workspace }: toolServer.ThreadRec
   const findings = role === "reviewer" ? playedFindings(key, values) : [];
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
-  const output = role === "reviewer" ? { findings } : orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
+  const report = values[`FAKE_REPORT_${key}`];
+  const output = role === "reviewer" ? { findings, ...(report === undefined ? {} : { report }) } : orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
   const text = role === "orchestrator" ? values.FAKE_ORCHESTRATOR_REPLY : undefined;
   if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
   return { result: { status: "completed", output, usage: USAGE }, text };
@@ -331,5 +332,5 @@ function closingParams(orchestration: string): Json {
   const given = (orchestration.startsWith("{") ? JSON.parse(orchestration) : { summary: orchestration }) as Record<string, Json>;
   const entry = (value: Json) => (typeof value === "string" ? { text: value, audience: "internal" } : value);
   const lists = Object.fromEntries(CLOSING_LISTS.map((name) => [name, ((given[name] ?? []) as Json[]).map(entry)]));
-  return { decisions: [{ decision: "played", reason: "played" }], ...given, ...lists };
+  return { plan_complete: false, decisions: [{ key: "played", decision: "played", reason: "played" }], ...given, ...lists };
 }
