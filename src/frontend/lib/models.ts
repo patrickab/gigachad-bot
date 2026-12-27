@@ -96,3 +96,10 @@ function orderProviders<T extends { label: string }>(providers: T[], tabOrder: s
     return a.label.localeCompare(b.label)
   })
 }
+
+/** `model` while the catalog loads (undefined or null) or when it serves it, else null: a remembered model may be gone. */
+export function servedModel(catalog: ModelsResponse | null | undefined, model: string | null): string | null {
+  if (!catalog || !model) return model
+  const gatewayId = gatewayModelId(model)
+  return modelGroups(catalog).some((group) => group.models.some((served) => gatewayModelId(served) === gatewayId)) ? model : null
+}

@@ -94,6 +94,18 @@ async def test_only_the_enabled_tools_are_offered(server: ToolServer, as_event_s
     assert await chat_tools.list_tools("c", []) == [] and len(server.sent) == 1
 
 
+@pytest.mark.parametrize("sees_images", [True, False])
+async def test_a_tool_without_handling_of_its_own_runs_with_its_text_and_images(server: ToolServer, sees_images: bool) -> None:
+    server.result = {"content": [text("two notes"), {"type": "image", "mimeType": "image/jpeg", "data": "cG5n"}]}
+
+    outcome = await call(chat(sees_images=sees_images), "new_tool", path="x")
+
+    assert outcome.content.startswith("two notes") and "WEB EVIDENCE" not in outcome.content
+    assert ("cannot see" in outcome.content) is not sees_images
+    assert outcome.images == (["data:image/jpeg;base64,cG5n"] if sees_images else [])
+    assert outcome.detail == {"text": "two notes"} and outcome.sources == [] and outcome.error is None
+
+
 async def test_a_page_with_unicode_line_separators_arrives_whole(server: ToolServer) -> None:
     server.as_event_stream = True
     page = "one\u2028two\u2029three\u0085four"

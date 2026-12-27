@@ -1461,7 +1461,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useChatTurns.ts               Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
 │   │   │   │   ├── useEnabledTools.ts            Which tools the model may call in a tab's chat: `config.tools` of the tab, the last choice saved per user for new chats.
 │   │   │   │   ├── useFilePicker.ts              Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
-│   │   │   │   └── useProjectDocuments.ts        Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
+│   │   │   │   ├── useProjectDocuments.ts        Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
+│   │   │   │   └── useSeedModel.ts               The model a tab's chat starts with: the user's most recently used one (`last_model`). Never hardcode a fallback name…
 │   │   │   ├── conversation/                     What chats and agent threads share: scrolling turns, tool calls, the message box and attachment views.
 │   │   │   │   ├── ComposerDock.tsx              Floats the message box of a chat or agent thread over its conversation: at the bottom, or lifted under a greeting while…
 │   │   │   │   ├── ConversationColumn.tsx        The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads.

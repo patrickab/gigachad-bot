@@ -65,6 +65,7 @@ Facts:
 - [`src/frontend/features/chat/useChatPersistence.ts`](../features/chat/useChatPersistence.ts.md)
 - [`src/frontend/features/chat/useEnabledTools.ts`](../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../features/chat/useFilePicker.ts.md)
+- [`src/frontend/features/chat/useSeedModel.ts`](../features/chat/useSeedModel.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
@@ -120,7 +121,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useTabActive`](#interface-useTabActive) | function | ×31 | ×33 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×46 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
-| [`useTab`](#interface-useTab) | function | ×15 | ×17 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
+| [`useTab`](#interface-useTab) | function | ×16 | ×18 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`threadItem`](#interface-threadItem) | function | ×9 | ×9 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
 | [`fileItem`](#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`piThreadOf`](#interface-piThreadOf) | function | ×6 | ×15 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:107-109` |
@@ -163,7 +164,7 @@ export interface WorkspaceItem
 
 <a id="interface-useTab"></a>
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:153-157` · function · ×15 files · ×17 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:153-157` · function · ×16 files · ×18 uses
 
 ```tsx
 export function useTab(): TabContextValue

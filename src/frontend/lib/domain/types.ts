@@ -37,13 +37,6 @@ export interface Attachment {
   missing?: boolean
 }
 
-/** The tools this build can actually offer the model. */
-export type ToolName = "web_search" | "web_fetch" | "show_plot"
-
-/** A name read back from a saved chat. Widened past `ToolName` so old chats still render,
- *  while only `ToolName` may be sent as an offered tool. */
-type ToolCallName = ToolName | (string & {})
-
 /** A cited source as it reaches the browser: the backend strips the model-only evidence
  *  `content` from every source before emitting the result event. */
 export interface ToolSource {
@@ -67,6 +60,8 @@ export function isPlotFigure(value: unknown): value is PlotFigure {
 /** Per-tool detail, flattened: one record holds whichever tool ran, and saved chats may carry
  *  keys this build no longer writes. */
 interface ToolCallDetail {
+  /** The text a tool without a result view of its own answered with. */
+  text?: string
   costs?: number
   /** Storage key of the plot's figure; chats saved before it hold the `figure` itself. */
   figureAsset?: string
@@ -101,7 +96,7 @@ export interface ToolCallProgress {
 /** `tool_call` SSE payload: the call the model made, before it runs. */
 export interface ToolCallStarted {
   id: string
-  name: ToolName
+  name: string
   arguments: Record<string, unknown>
 }
 
@@ -109,7 +104,7 @@ export interface ToolCallStarted {
  *  arguments or status, so the browser keeps the arguments it already has and derives status. */
 export interface ToolCallResult {
   id: string
-  name: ToolName
+  name: string
   /** Short result headline, e.g. "8 sources". */
   summary: string
   sources: ToolSource[]
@@ -122,7 +117,7 @@ export interface ToolCallResult {
  *  assistant message it interrupted, so pair indexing and branching stay untouched. */
 export interface ToolCallRecord {
   id: string
-  name: ToolCallName
+  name: string
   arguments: Record<string, unknown>
   status: "running" | "done" | "error"
   summary?: string
@@ -169,11 +164,11 @@ type BackendDefaultedField = "system_prompt" | "downscale_images" | "draws_diagr
 
 /**
  * The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior
- * messages are role and content pairs, and only `ToolName`s may be offered; empty or absent `tools` means a tool-free completion.
+ * messages are role and content pairs, and the server ignores tools it does not offer; empty or absent `tools` means a tool-free completion.
  */
 export type ChatRequest = Omit<ChatRequestWire, BackendDefaultedField | "messages" | "tools" | "tool_options">
   & Partial<Pick<ChatRequestWire, BackendDefaultedField>>
-  & { messages?: { role: string; content: string }[]; tools?: ToolName[]; tool_options?: Partial<Schemas["ToolOptions"]> }
+  & { messages?: { role: string; content: string }[]; tools?: string[]; tool_options?: Partial<Schemas["ToolOptions"]> }
 
 export type ModelsResponse = Schemas["ModelsResponse"]
 

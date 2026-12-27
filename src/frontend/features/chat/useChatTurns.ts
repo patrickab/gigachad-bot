@@ -9,7 +9,8 @@ import type { TabConfig } from "@/contexts/SettingsContext"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { messagesBefore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
-import { parseFiles, attachReference } from "@/lib/client"
+import { parseFiles, attachReference, modelsResource } from "@/lib/client"
+import { servedModel } from "@/lib/models"
 import {
   applyReferenceReads,
   buildAttachedSend,
@@ -49,6 +50,9 @@ function baseRequest(config: TabConfig, reasoningEffort: string, prompts: Record
     },
   }
 }
+
+/** What the reader is told when a chat without a model is asked to send. */
+export const NO_MODEL = "Pick a model first."
 
 /** What the reader is told when an edit's cut could not be saved: the pair stays. */
 export const EDIT_UNSAVED = "The chat could not be saved, so the turn was not edited."
@@ -185,7 +189,7 @@ export function useChatTurns({
   const handleSend = useCallback(async (text: string, attachments: Attachment[]): Promise<boolean> => {
     if (historyLoadingRef.current) return false
     setTurnError(null)
-    rememberLastModel(baseParams.model)
+    if (servedModel(modelsResource.get(), baseParams.model)) rememberLastModel(baseParams.model)
     const turn = await track(() => prepareTurn(text, attachments))
     if (!turn) {
       cancelInteraction("send")
@@ -248,14 +252,18 @@ export function useChatTurns({
 
   /**
    * Replace the pair whose question is at `index`, and every later pair, by `text` sent with the question's attachments.
-   * Resolves to `"sent"` when the new answer completed, `"unsent"` when the pairs went but the send failed, `"kept"` when
-   * nothing changed (see `turnError`).
+   * Resolves to `"sent"` when the new answer completed, `"unsent"` when the text was not sent and belongs back in the
+   * composer (the pairs went but the send failed, or no model is picked), `"kept"` when nothing changed (see `turnError`).
    */
   const handleEditPair = useCallback(async (index: number, text: string): Promise<"sent" | "unsent" | "kept"> => {
+    if (!baseParams.model) {
+      setTurnError(NO_MODEL)
+      return "unsent"
+    }
     const user = await removeSaved(index)
     if (!user) return "kept"
     return (await handleSend(text, user.attachments ?? []).catch(() => false)) ? "sent" : "unsent"
-  }, [removeSaved, handleSend])
+  }, [removeSaved, handleSend, baseParams.model])
 
   /** Save an edit of the attachment's text (see `saveAttachmentEdit`) and rebuild what the model reads. A failed save leaves the chat unchanged and rejects. */
   const handleAttachmentContentChange = useCallback(async (messageIndex: number, attachmentName: string, newContent: string, base?: string) => {

@@ -1,12 +1,13 @@
-// The composer's tool table (labels, icons, defaults) and the label lookup for saved tool calls.
+// How chat tools look and start: labels, icons and defaults of the known ones, and the label lookup for saved tool calls.
+// - Which tools exist is the server's answer (`chatToolsResource`, from `CHAT_TOOLS` in `genai-host/src/tools/chatTools.ts`).
+//   One without an entry here gets a label from its name and a neutral icon, and starts enabled
 // Saved chats may hold calls of tools no longer offered (memory, mind maps, the workspace agent and others): they keep a label here.
 
 import { Brain, FileText, Globe, LineChart, Network, Search, Sigma, Terminal, Workflow, Wrench, type LucideIcon } from "lucide-react"
 import { MEMORY_TOOL_NAMES } from "@/lib/domain/memoryTool"
-import type { ToolName } from "@/lib/domain/types"
 
 interface ToolMeta {
-  name: ToolName
+  name: string
   /** Entry in the composer's tool menu. */
   selectorLabel: string
   /** Heading above the tool call in the transcript. */
@@ -17,13 +18,28 @@ interface ToolMeta {
   follows?: string
 }
 
-/** The one place tool labels, icons and defaults live: composer, tool card and mode label all
- *  read this table, in this order. */
+/** The tools with a look of their own, in the menu's order. */
 export const TOOLS: readonly ToolMeta[] = [
   { name: "web_search", selectorLabel: "Web Search", cardLabel: "Web search", icon: Globe, defaultEnabled: true },
   { name: "web_fetch", selectorLabel: "Read Web Pages", cardLabel: "Web page", icon: FileText, defaultEnabled: true, follows: "web_search" },
   { name: "show_plot", selectorLabel: "Interactive Plot", cardLabel: "Interactive plot", icon: LineChart, defaultEnabled: true, follows: "sandbox_plot" },
 ]
+
+/** `memory_tree` -> `Memory tree` */
+function labelOf(name: string): string {
+  const words = name.replaceAll("_", " ")
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** The offered tools as the menu lists them: the known ones first. Until the server has answered (undefined) the known ones stand in. */
+export function chatTools(offered: readonly string[] | undefined): readonly ToolMeta[] {
+  if (!offered) return TOOLS
+  const isKnown = (name: string) => TOOLS.some((tool) => tool.name === name)
+  return [
+    ...TOOLS.filter((tool) => offered.includes(tool.name)),
+    ...offered.filter((name) => !isKnown(name)).map((name) => ({ name, selectorLabel: labelOf(name), cardLabel: labelOf(name), icon: Wrench, defaultEnabled: true })),
+  ]
+}
 
 type ToolDisplay = { icon: LucideIcon; label: string }
 
@@ -44,7 +60,7 @@ const TOOL_DISPLAY: Partial<Record<string, ToolDisplay>> = {
   ...Object.fromEntries(MEMORY_TOOL_NAMES.map((name) => [name, RETIRED_MEMORY_DISPLAY])),
 }
 
-/** Icon and card label of a saved call's tool. Unknown saved names keep the raw name and a neutral icon. */
+/** Icon and card label of a saved call's tool. A tool without an entry gets a label from its name and a neutral icon. */
 export function toolDisplay(name: string): ToolDisplay {
-  return TOOL_DISPLAY[name] ?? { icon: Wrench, label: name }
+  return TOOL_DISPLAY[name] ?? { icon: Wrench, label: labelOf(name) }
 }

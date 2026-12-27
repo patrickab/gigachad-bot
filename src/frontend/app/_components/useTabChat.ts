@@ -17,6 +17,7 @@ import { chatUnsaved, useChatTurns } from "@/features/chat/useChatTurns"
 import { useSeedEnabledTools } from "@/features/chat/useEnabledTools"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
+import { useSeedModel } from "@/features/chat/useSeedModel"
 import { tabDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import { loadChatHistory } from "@/lib/client"
 import { normalizeMessageAttachments } from "@/features/chat/attachments"
@@ -27,7 +28,6 @@ import { describeError, isTerminalKeyEvent } from "@/lib/utils"
 import { useBusyCount } from "@/hooks/useBusyCount"
 import { useStore } from "@/hooks/useStore"
 import { useEventListener } from "@/hooks/useEventListener"
-import { useUserSetting } from "@/lib/settings/userSettings"
 
 /** The branch state while no history file is loaded. */
 const NOTHING_LOADED: { historyFile: string | undefined; messageIdx: number | null } = { historyFile: undefined, messageIdx: null }
@@ -78,12 +78,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const { setBase, handleSaveUnsaved } = persistence
   const { syncReferences, setTurnError } = turns
 
-  // A new tab has a blank selectedModel (DEFAULT_TAB_CONFIG). Seed it from the user's
-  // most recently used model. Never hardcode a fallback name here.
-  const [lastModel] = useUserSetting("last_model")
-  useEffect(() => {
-    if (!config.selectedModel && lastModel) updateConfig({ selectedModel: lastModel })
-  }, [config.selectedModel, lastModel, updateConfig])
+  useSeedModel(chatConfig.models)
 
   useEffect(() => chat.cancel, [chat])
 
@@ -166,7 +161,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     }
   }, [tab.historyFile, chat, handleSaveUnsaved, createBranch, onOpenChat, setTurnError])
 
-  // A send that failed after the cut keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
+  // A send that failed after the cut, or was refused without a model, keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
   // failed leaves the pair, and `turns.turnError` says why
   const { handleEditPair } = turns
   const onEditPair = useCallback((index: number, text: string) => {

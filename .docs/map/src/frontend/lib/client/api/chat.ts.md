@@ -51,6 +51,7 @@ Facts:
 | [`createChatStream`](#interface-createChatStream) | function | ×1 | ×1 | Every field goes out as it is, so a new one needs no change here. Tool options are sent only when a tool is offered. | `src/frontend/lib/client/api/chat.ts:14-24` |
 | [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:46-49` |
 | [`fetchChatSkills`](#interface-fetchChatSkills) | function | ×1 | ×1 | The skills a plain chat calls by opening a message with `$&lt;name>`. | `src/frontend/lib/client/api/chat.ts:27-29` |
+| [`fetchChatTools`](#interface-fetchChatTools) | function | ×1 | ×1 | The names of the tools a chat may enable. | `src/frontend/lib/client/api/chat.ts:114-116` |
 | [`fetchPlotFigure`](#interface-fetchPlotFigure) | function | ×1 | ×1 | The figure of a plot stored as the sandbox file `assetPath`, which never changes. | `src/frontend/lib/client/api/chat.ts:32-34` |
 | [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:41-43` |
 | [`mergeBranch`](#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:82-84` |
@@ -160,6 +161,16 @@ export function fetchChatSkills(): Promise<Schemas["ChatSkillEntry"][]>
 ```
 
 The skills a plain chat calls by opening a message with `$<name>`.
+
+<a id="interface-fetchChatTools"></a>
+
+**`fetchChatTools`** · `src/frontend/lib/client/api/chat.ts:114-116` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchChatTools(signal?: AbortSignal): Promise<string[]>
+```
+
+The names of the tools a chat may enable.
 
 <a id="interface-fetchPlotFigure"></a>
 

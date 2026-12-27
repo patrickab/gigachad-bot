@@ -47,15 +47,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:53-68` |
+| [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:59-74` |
 | [`ChatSkillEntry`](#interface-ChatSkillEntry) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:42-44` |
-| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:85-124` |
+| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:91-130` |
 | [`get_chat_skills`](#interface-get_chat_skills) | function | ×0 | ×0 | The skills a message calls by opening with `$&lt;name>`. | `src/backend/routes/chat.py:48-50` |
+| [`get_chat_tools`](#interface-get_chat_tools) | function | ×0 | ×0 | The names of the tools a chat may enable: genai-host's one list (`CHAT_TOOLS`). | `src/backend/routes/chat.py:54-56` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/chat.py:34` |
 
 <a id="interface-ChatRequest"></a>
 
-**`ChatRequest`** · `src/backend/routes/chat.py:53-68` · class · ×0 files · ×0 uses
+**`ChatRequest`** · `src/backend/routes/chat.py:59-74` · class · ×0 files · ×0 uses
 
 ```python
 class ChatRequest(BaseModel)
@@ -71,7 +72,7 @@ class ChatSkillEntry(BaseModel)
 
 <a id="interface-chat"></a>
 
-**`chat`** · `src/backend/routes/chat.py:85-124` · function · ×0 files · ×0 uses
+**`chat`** · `src/backend/routes/chat.py:91-130` · function · ×0 files · ×0 uses
 
 ```python
 async def chat(
@@ -93,6 +94,16 @@ def get_chat_skills() -> list[ChatSkillEntry]
 ```
 
 The skills a message calls by opening with `$<name>`.
+
+<a id="interface-get_chat_tools"></a>
+
+**`get_chat_tools`** · `src/backend/routes/chat.py:54-56` · function · ×0 files · ×0 uses
+
+```python
+async def get_chat_tools() -> list[str]
+```
+
+The names of the tools a chat may enable: genai-host's one list (`CHAT_TOOLS`).
 
 <a id="interface-router"></a>
 

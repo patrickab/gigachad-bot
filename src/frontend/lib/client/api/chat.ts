@@ -109,3 +109,8 @@ export async function searchChats(query: string, limit = 20, signal?: AbortSigna
   const { hits } = await dataOf(apiClient.GET("/api/chat-histories/search", { params: { query: { q: query, limit } }, signal }))
   return hits
 }
+
+/** The names of the tools a chat may enable. */
+export async function fetchChatTools(signal?: AbortSignal): Promise<string[]> {
+  return dataOf(apiClient.GET("/api/chat/tools", { signal }))
+}

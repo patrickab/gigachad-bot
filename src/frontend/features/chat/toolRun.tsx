@@ -24,7 +24,7 @@ export function chatToolRun(record: ToolCallRecord): ChatToolRun {
   let built = adapted.get(record)
   if (!built) {
     // A legacy saved record has no status: it keeps its summary
-    const text = record.status === "error" ? record.error || record.summary || "" : record.status === "running" ? "" : record.summary ?? ""
+    const text = record.status === "error" ? record.error || record.summary || "" : record.status === "running" ? "" : record.detail?.text || record.summary || ""
     built = {
       call: { type: "toolCall", id: record.id, name: record.name, arguments: record.arguments },
       run: {

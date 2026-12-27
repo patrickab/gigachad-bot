@@ -93,7 +93,9 @@ class ToolOutcome:
         content: str | list[dict[str, Any]] = self.content
         if self.images:
             pictures = [{"type": "image_url", "image_url": {"url": image}} for image in self.images]
-            content = [{"type": "text", "text": self.content}, *pictures]
+            # Providers refuse an empty text part
+            texts = [{"type": "text", "text": self.content}] if self.content else []
+            content = [*texts, *pictures]
         return {"role": "tool", "tool_call_id": call.id, "content": content}
 
 

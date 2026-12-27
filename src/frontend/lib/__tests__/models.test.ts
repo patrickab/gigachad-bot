@@ -2,7 +2,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { gatewayModelId, modelGroups, PI_LITELLM_ID, selectorIdOf } from "@/lib/models"
+import { gatewayModelId, modelGroups, PI_LITELLM_ID, selectorIdOf, servedModel } from "@/lib/models"
 
 describe("gatewayModelId", () => {
   it("drops the proxy hop of a Pi selector", () => {
@@ -61,5 +61,27 @@ describe("selectorIdOf", () => {
     expect(selectorIdOf(models, "anthropic/claude-sonnet-5")).toBe(`${PI_LITELLM_ID}/anthropic/claude-sonnet-5`)
     expect(selectorIdOf(models, "ollama/gemma4")).toBe("ollama/gemma4")
     expect(selectorIdOf(models, "openai/gone")).toBe("openai/gone")
+  })
+})
+
+describe("servedModel", () => {
+  const opus = `${PI_LITELLM_ID}/anthropic/claude-opus-5`
+  const catalog: ModelsResponse = {
+    ollama: [], unavailable: ["openai/gpt"], tab_order: [], defaults: { small_model: opus, vision_model: opus },
+    providers: [
+      { label: "Pi", provider_id: PI_LITELLM_ID, source: "pi", models: ["anthropic/claude-opus-5"] },
+      { label: "OpenAI", provider_id: "openai", models: ["gpt"] },
+    ],
+  }
+
+  it("keeps a remembered model that is served, in either form of its id, and any while the catalog loads", () => {
+    expect(servedModel(catalog, opus)).toBe(opus)
+    expect(servedModel(catalog, "anthropic/claude-opus-5")).toBe("anthropic/claude-opus-5")
+    expect(servedModel(undefined, "m")).toBe("m")
+  })
+
+  it("drops one that is gone or unavailable", () => {
+    expect(servedModel(catalog, "m")).toBeNull()
+    expect(servedModel(catalog, "openai/gpt")).toBeNull()
   })
 })
