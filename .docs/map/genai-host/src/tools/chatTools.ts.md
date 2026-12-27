@@ -16,14 +16,14 @@ The chat completions' way to gigachad's MCP tools: genai-host's `POST /tools/cha
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CHAT_ROLE`](#interface-CHAT_ROLE) | constant | ×2 | ×4 | The role of every call a chat makes: tools that differ for chats ask for it. | `genai-host/src/tools/chatTools.ts:13` |
+| [`CHAT_ROLE`](#interface-CHAT_ROLE) | constant | ×2 | ×5 | The role of every call a chat makes: tools that differ for chats ask for it. | `genai-host/src/tools/chatTools.ts:13` |
 | [`chatToken`](#interface-chatToken) | function | ×1 | ×1 |  | `genai-host/src/tools/chatTools.ts:18-20` |
 | [`handleChatTools`](#interface-handleChatTools) | function | ×1 | ×1 | Answer `POST /tools/chat`, undefined for any other request. | `genai-host/src/tools/chatTools.ts:23-33` |
 | [`CHAT_TOOLS`](#interface-CHAT_TOOLS) | constant | ×0 | ×0 |  | `genai-host/src/tools/chatTools.ts:14` |
 
 <a id="interface-CHAT_ROLE"></a>
 
-**`CHAT_ROLE`** · `genai-host/src/tools/chatTools.ts:13` · constant · ×2 files · ×4 uses
+**`CHAT_ROLE`** · `genai-host/src/tools/chatTools.ts:13` · constant · ×2 files · ×5 uses
 
 ```ts
 export const CHAT_ROLE

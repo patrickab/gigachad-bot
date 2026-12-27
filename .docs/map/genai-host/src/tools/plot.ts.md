@@ -13,6 +13,7 @@ The `show_plot` tool of gigachad's MCP tool server: a named, interactive Plotly 
 - [`genai-host/src/tools/chatTools.ts`](chatTools.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 - [`genai-host/src/tools/preview.ts`](preview.ts.md)
+- [`genai-host/src/tools/widget.ts`](widget.ts.md)
 
 ## Imported by
 
@@ -22,11 +23,11 @@ The `show_plot` tool of gigachad's MCP tool server: a named, interactive Plotly 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`plotTools`](#interface-plotTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plot.ts:86-196` |
+| [`plotTools`](#interface-plotTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plot.ts:107-248` |
 
 <a id="interface-plotTools"></a>
 
-**`plotTools`** · `genai-host/src/tools/plot.ts:86-196` · constant · ×1 files · ×1 uses
+**`plotTools`** · `genai-host/src/tools/plot.ts:107-248` · constant · ×1 files · ×1 uses
 
 ```ts
 export const plotTools: ToolFactory

@@ -55,6 +55,7 @@ Facts:
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:47-49` |
 | [`encodePath`](#interface-encodePath) | function | ×2 | ×3 |  | `src/frontend/lib/client/urls.ts:10-12` |
+| [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×2 | ×3 |  | `src/frontend/lib/client/urls.ts:72-74` |
 | [`threadWidgetPageUrl`](#interface-threadWidgetPageUrl) | function | ×2 | ×2 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:58-60` |
 | [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 | SSE feed of a share link's canvas, see `backend/routes/share_links.py`. | `src/frontend/lib/client/urls.ts:77-79` |
 | [`canvasSocketUrl`](#interface-canvasSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for the canvases it follows, see `backend/routes/canvases.py`. | `src/frontend/lib/client/urls.ts:87-89` |
@@ -62,7 +63,6 @@ Facts:
 | [`latexPreviewUrl`](#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:63-65` |
 | [`neovimSessionUrl`](#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:92-94` |
 | [`repoMapExplorerUrl`](#interface-repoMapExplorerUrl) | function | ×1 | ×2 | The repo-map explorer's page on `repository`, by its name in the repo map. | `src/frontend/lib/client/urls.ts:68-70` |
-| [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×1 | ×2 |  | `src/frontend/lib/client/urls.ts:72-74` |
 | [`terminalSessionUrl`](#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:97-99` |
 | [`threadBrowserUrl`](#interface-threadBrowserUrl) | function | ×1 | ×1 | WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. | `src/frontend/lib/client/urls.ts:107-109` |
 | [`threadsSocketUrl`](#interface-threadsSocketUrl) | function | ×1 | ×1 | The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see… | `src/frontend/lib/client/urls.ts:102-104` |
@@ -122,6 +122,14 @@ export function chatFileUrl(chatId: string, filename: string, slug: string | nul
 
 ```ts
 export function encodePath(filename: string): string
+```
+
+<a id="interface-sandboxAssetUrl"></a>
+
+**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:72-74` · function · ×2 files · ×3 uses
+
+```ts
+export function sandboxAssetUrl(assetPath: string): string
 ```
 
 <a id="interface-threadWidgetPageUrl"></a>
@@ -193,14 +201,6 @@ export function repoMapExplorerUrl(repository: string): string
 ```
 
 The repo-map explorer's page on `repository`, by its name in the repo map.
-
-<a id="interface-sandboxAssetUrl"></a>
-
-**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:72-74` · function · ×1 files · ×2 uses
-
-```ts
-export function sandboxAssetUrl(assetPath: string): string
-```
 
 <a id="interface-terminalSessionUrl"></a>
 

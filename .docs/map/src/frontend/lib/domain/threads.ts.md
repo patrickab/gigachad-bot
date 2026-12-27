@@ -131,6 +131,7 @@ Facts:
 | [`ContextUsage`](#interface-ContextUsage) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:54` |
 | [`EngineEvent`](#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:57` |
 | [`NoticeAction`](#interface-NoticeAction) | type | ×3 | ×2 |  | `src/frontend/lib/domain/threads.ts:45` |
+| [`PLOT_UI_PART_TOOL`](#interface-PLOT_UI_PART_TOOL) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/threads.ts:391` |
 | [`SKILL_CALL`](#interface-SKILL_CALL) | constant | ×3 | ×3 | A text opening with a skill call, `$&lt;name>`; whether a skill has that name is for the library or the session to say. | `src/frontend/lib/domain/threads.ts:249` |
 | [`ShortenedOutput`](#interface-ShortenedOutput) | interface | ×3 | ×3 | Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. | `src/frontend/lib/domain/threads.ts:140-144` |
 | [`SkillSummary`](#interface-SkillSummary) | type | ×3 | ×2 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:258` |
@@ -153,7 +154,6 @@ Facts:
 | [`NestedCallState`](#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:506` |
 | [`NoticeLevel`](#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
 | [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:322` |
-| [`PLOT_UI_PART_TOOL`](#interface-PLOT_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:391` |
 | [`PREVIEW_UI_PART_TOOL`](#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:390` |
 | [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:362` |
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:74-80` |
@@ -480,6 +480,14 @@ export type EngineEvent
 export type NoticeAction
 ```
 
+<a id="interface-PLOT_UI_PART_TOOL"></a>
+
+**`PLOT_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:391` · constant · ×3 files · ×3 uses
+
+```ts
+export const PLOT_UI_PART_TOOL
+```
+
 <a id="interface-SKILL_CALL"></a>
 
 **`SKILL_CALL`** · `src/frontend/lib/domain/threads.ts:249` · constant · ×3 files · ×3 uses
@@ -689,14 +697,6 @@ export const PI_HARNESS
 ```
 
 The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists.
-
-<a id="interface-PLOT_UI_PART_TOOL"></a>
-
-**`PLOT_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:391` · constant · ×2 files · ×2 uses
-
-```ts
-export const PLOT_UI_PART_TOOL
-```
 
 <a id="interface-PREVIEW_UI_PART_TOOL"></a>
 

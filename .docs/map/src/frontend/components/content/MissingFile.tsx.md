@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/content/PlotDraft.tsx`](PlotDraft.tsx.md)
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../../features/chat/messages/SandboxOutputElement.tsx.md)
@@ -46,7 +47,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileImage`](#interface-FileImage) | function | ×6 | ×6 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
+| [`FileImage`](#interface-FileImage) | function | ×7 | ×7 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
 | [`MissingFile`](#interface-MissingFile) | function | ×4 | ×4 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
 | [`useLoadFailure`](#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
 | [`FileVideo`](#interface-FileVideo) | function | ×2 | ×2 | A `&lt;video>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:60-64` |
@@ -54,7 +55,7 @@ Facts:
 
 <a id="interface-FileImage"></a>
 
-**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:52-57` · function · ×6 files · ×6 uses
+**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:52-57` · function · ×7 files · ×7 uses
 
 ```tsx
 export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)

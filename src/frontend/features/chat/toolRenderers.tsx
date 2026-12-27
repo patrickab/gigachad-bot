@@ -13,7 +13,8 @@ import { toolDisplay } from "@/features/chat/tools"
 import type { ToolCallRecord } from "@/lib/domain/types"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useThemeName } from "@/hooks/useThemeName"
-import { fetchPlotFigure } from "@/lib/client"
+import { fetchPlotFigure, sandboxAssetUrl } from "@/lib/client"
+import { PlotDraft } from "@/components/content/PlotDraft"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { SandboxOutputElement } from "./messages/SandboxOutputElement"
@@ -50,6 +51,31 @@ function ScriptBlock({ script }: { script: string }) {
   return <CodeBlock codeString={script} language="python" theme={useThemeName()} />
 }
 
+/** What a plot's call shows: its draft as an image or its figure, the script, and the error of a failed one. Nothing for other tools. */
+export function PlotCallBody({ record }: { record: ToolCallRecord }) {
+  const shown = toolPayload(record)
+  if (shown.family !== "plot") return null
+  return (
+    <>
+      {shown.brief && (
+        <Disclosure label="Briefing">
+          <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{shown.brief}</p>
+        </Disclosure>
+      )}
+      {shown.imageAsset && <PlotDraft url={sandboxAssetUrl(shown.imageAsset)} name={`${shown.title ?? "Plot"}, draft ${shown.draft}`} />}
+      {shown.figure && <PlotElement figure={shown.figure} />}
+      {shown.figureAsset && <StoredPlot assetPath={shown.figureAsset} name={shown.title ?? undefined} />}
+      {shown.isUnseen && <p className="text-xs text-ink-faint">This model cannot see images, so it has not checked how the plot looks.</p>}
+      {shown.script && (
+        <Disclosure label={shown.draft === null ? "Code" : `Code of draft ${shown.draft}`}>
+          <div className="mt-2"><ScriptBlock script={shown.script} /></div>
+        </Disclosure>
+      )}
+      {record.error && <p className="text-xs text-danger">{record.error}</p>}
+    </>
+  )
+}
+
 /** What a family shows under its row, visible without opening it; null when there is nothing (yet). */
 function chatToolBody(record: ToolCallRecord): ReactNode {
   const shown = toolPayload(record)
@@ -60,22 +86,7 @@ function chatToolBody(record: ToolCallRecord): ReactNode {
       return markdown ? <LaTeXMarkdown content={markdown} /> : record.error ? <p className="text-xs text-danger">{record.error}</p> : null
     }
     case "plot":
-      return <>
-        {shown.brief && (
-          <Disclosure label="Briefing">
-            <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{shown.brief}</p>
-          </Disclosure>
-        )}
-        {shown.figure && <PlotElement figure={shown.figure} />}
-        {shown.figureAsset && <StoredPlot assetPath={shown.figureAsset} name={shown.title ?? undefined} />}
-        {shown.isUnseen && <p className="text-xs text-ink-faint">This model cannot see images, so it has not checked how the plot looks.</p>}
-        {shown.script && (
-          <Disclosure label="Code">
-            <div className="mt-2"><ScriptBlock script={shown.script} /></div>
-          </Disclosure>
-        )}
-        {record.error && <p className="text-xs text-danger">{record.error}</p>}
-      </>
+      return <PlotCallBody record={record} />
     case "workspace":
       // Outputs describe a finished run; while running the row's spinner is the whole story.
       if (record.status === "running") return null

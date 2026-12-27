@@ -1,5 +1,6 @@
 // One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model picker.
-// - Tool calls of a reply show as one line each, above its text, and open their arguments and result on tap
+// - Tool calls of a reply show as one line each, above its text, and open their arguments and result on tap;
+//   a plot and its drafts are drawn below their line
 // - The reasoning inside a reply's content (`lib/answerSegments.ts`) folds as in agent threads, in the order it was written
 // - A message on its way shows dimmed until its files arrived and the reply begins
 // - While a reply streams the composer offers only Stop: chats have no steer or follow-up
@@ -8,8 +9,10 @@
 // - Marks in the performance records what it has painted of the chat (`useChatMarks`)
 "use client"
 
-import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import { VisualOutputs } from "@/components/content/VisualActions"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { PlotCallBody } from "@/features/chat/toolRenderers"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { splitAnswer } from "@/lib/answerSegments"
 import { modelsResource, type Json } from "@/lib/client"
@@ -57,15 +60,17 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {(message.tool_calls ?? []).map((call) => (
-        <ToolCallRow
-          key={call.id}
-          name={call.name}
-          // Tool arguments are the decoded JSON the model sent
-          input={call.arguments as Json}
-          output={toolOutput(call)}
-          isError={call.status === "error"}
-          isRunning={call.status === "running"}
-        />
+        <Fragment key={call.id}>
+          <ToolCallRow
+            name={call.name}
+            // Tool arguments are the decoded JSON the model sent
+            input={call.arguments as Json}
+            output={toolOutput(call)}
+            isError={call.status === "error"}
+            isRunning={call.status === "running"}
+          />
+          {call.status !== "error" && <VisualOutputs><PlotCallBody record={call} /></VisualOutputs>}
+        </Fragment>
       ))}
       <AnswerContent content={message.content} isStreaming={isStreaming} />
     </div>

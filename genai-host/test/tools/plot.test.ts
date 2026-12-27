@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Json } from "harness-bridge";
 import type { ToolContext } from "harness-bridge/tools";
 import { BackendError } from "../../src/tools/backend";
 import type { PublishedUiPart, ToolDeps } from "../../src/tools/deps";
@@ -38,18 +39,58 @@ afterEach(async () => {
   await rm(root, { recursive: true });
 });
 
-test("a script's figure is shown under its title, with the script", async () => {
-  await server.callTool("show_plot", { title: "Draft", show: false, script: "print(1)" });
-  const result = await server.callTool("show_plot", { title: "Sine", show: true, script: "print(1)" });
+test("a draft answers its image and number, and is shown by that number alone, with the script", async () => {
+  const draft = await server.callTool("show_plot", { title: "Sine", script: "print(1)" });
+  expect(draft.images).toEqual(["aW1hZ2U="]);
+  expect(JSON.stringify(draft)).toContain("This is draft 1.");
+  expect(shown).toEqual([]);
 
+  const result = await server.callTool("show_plot", { draft: 1 });
   expect(result.isError).toBe(false);
   expect(shown.map((part) => part.content)).toEqual([{ title: "Sine", script: "print(1)", figure: FIGURE }]);
+});
+
+test("an earlier draft can be shown, under another title and with its number as text", async () => {
+  await server.callTool("show_plot", { title: "Sine", script: "a" });
+  await server.callTool("show_plot", { title: "Sine", script: "b" });
+  await server.callTool("show_plot", { title: "Final", draft: "1" });
+
+  expect(shown.map((part) => part.content)).toEqual([{ title: "Final", script: "a", figure: FIGURE }]);
+});
+
+test("a draft that is not there is refused with those that are", async () => {
+  await server.callTool("show_plot", { title: "Sine", script: "a" });
+  const result = await server.callTool("show_plot", { draft: 7 });
+
+  expect(result.isError).toBe(true);
+  expect(JSON.stringify(result)).toContain("These are: 1.");
+  expect((await server.callTool("show_plot", { title: "Sine" })).isError).toBe(true);
+  expect(shown).toEqual([]);
+});
+
+test("the oldest drafts go once all together are too large", async () => {
+  draw = () => ({ data: [{ text: "x".repeat(7 * 1024 * 1024) }], layout: {} });
+  for (let number = 1; number <= 10; number++) await server.callTool("show_plot", { title: "Big", script: `${number}` });
+
+  expect((await server.callTool("show_plot", { draft: 1 })).isError).toBe(true);
+  expect((await server.callTool("show_plot", { draft: 10 })).isError).toBe(false);
+});
+
+test.each([
+  [{ title: { text: "<b>Sine wave</b><br><sup>and its slope</sup>" } }, "Sine wave"],
+  [{ title: "Sine" }, "Sine"],
+  [{}, "Plot"],
+])("a script without a title is drawn and named after its figure %j", async (layout, title) => {
+  draw = () => ({ data: [], layout });
+  await server.callTool("show_plot", { script: "a" });
+  await server.callTool("show_plot", { draft: 1 });
+  expect(shown[0]!.content).toMatchObject({ title });
 });
 
 test("a failed script answers its error and shows nothing", async () => {
   draw = () => { throw new BackendError(422, "NameError: name 'np' is not defined"); };
 
-  const result = await server.callTool("show_plot", { title: "Sine", show: false, script: "np" });
+  const result = await server.callTool("show_plot", { title: "Sine", script: "np" });
 
   expect(result.isError).toBe(true);
   expect(JSON.stringify(result)).toContain("NameError");
@@ -60,16 +101,16 @@ test("the figure shown is the drafted one, also of a script that draws another e
   let run = 0;
   draw = () => ({ data: [{ y: [run++] }], layout: {} });
 
-  await server.callTool("show_plot", { title: "Noise", show: false, script: "random" });
-  await server.callTool("show_plot", { title: "Noise", show: true, script: "random" });
+  await server.callTool("show_plot", { title: "Noise", script: "random" });
+  await server.callTool("show_plot", { draft: 1 });
 
   expect(run).toBe(1);
   expect(shown.map((part) => part.content)).toEqual([{ title: "Noise", script: "random", figure: { data: [{ y: [0] }], layout: {} } }]);
 });
 
 test("a figure file of the working directory is shown", async () => {
-  await server.callTool("show_plot", { title: "Run", show: false, file: "run.plot.json" });
-  await server.callTool("show_plot", { title: "Run", show: true, file: "run.plot.json" });
+  await server.callTool("show_plot", { title: "Run", file: "run.plot.json" });
+  await server.callTool("show_plot", { draft: 1 });
 
   expect(shown.map((part) => part.content)).toEqual([{ title: "Run", script: null, figure: FIGURE }]);
 });
@@ -77,49 +118,21 @@ test("a figure file of the working directory is shown", async () => {
 test.each<{ [key: string]: string }>([
   { title: "No source" },
   { title: "Both", script: "x", file: "run.plot.json" },
-  { title: " ", script: "x" },
   { title: "Outside", file: "../outside.plot.json" },
   { title: "No figure", file: "notes.json" },
 ])("%j is refused as a draft already", async (input) => {
-  expect((await server.callTool("show_plot", { ...input, show: false })).isError).toBe(true);
-  expect(shown).toEqual([]);
-});
-
-test("a script changed since its draft becomes a draft first and is shown by the next call", async () => {
-  await server.callTool("show_plot", { title: "Sine", show: false, script: "print(1)" });
-
-  const result = await server.callTool("show_plot", { title: "Sine", show: true, script: "print(2)" });
-
-  expect(result.isError).toBe(false);
-  expect(result.images).toEqual(["aW1hZ2U="]);
-  expect(JSON.stringify(result)).toContain("Not shown to the user yet");
-  expect(shown).toEqual([]);
-
-  await server.callTool("show_plot", { title: "Sine", show: true, script: "print(2)" });
-  expect(shown).toHaveLength(1);
-});
-
-test("a draft answers its image to the agent and shows the user nothing", async () => {
-  const result = await server.callTool("show_plot", { title: "Sine", script: "print(1)", show: false });
-
-  expect(result.isError).toBe(false);
-  expect(result.images).toEqual(["aW1hZ2U="]);
+  expect((await server.callTool("show_plot", input)).isError).toBe(true);
   expect(shown).toEqual([]);
 });
 
 test("a draft whose image cannot be drawn says so instead of failing", async () => {
   image = () => { throw new BackendError(422, "No Chrome is installed"); };
 
-  const result = await server.callTool("show_plot", { title: "Sine", script: "print(1)", show: false });
+  const result = await server.callTool("show_plot", { title: "Sine", script: "print(1)" });
 
   expect(result.isError).toBe(false);
   expect(JSON.stringify(result)).toContain("No Chrome is installed");
-  expect((await server.callTool("show_plot", { title: "Sine", script: "print(1)", show: true })).isError).toBe(false);
-});
-
-test("a call that does not say whether it shows the plot is a draft", async () => {
-  expect((await server.callTool("show_plot", { title: "Sine", script: "print(1)" })).images).toEqual(["aW1hZ2U="]);
-  expect(shown).toEqual([]);
+  expect((await server.callTool("show_plot", { draft: 1 })).isError).toBe(false);
 });
 
 test("a chat gets the shown figure as the result, publishes no part and passes no file", async () => {
@@ -130,11 +143,12 @@ test("a chat gets the shown figure as the result, publishes no part and passes n
   const context = { session: "chat-7", role: "chat", signal: new AbortController().signal } as unknown as ToolContext;
   const plot = { title: "Sine", script: "print(1)" };
 
-  const file = await tool!.call({ title: "Run", show: false, file: "run.plot.json" }, context);
-  await tool!.call({ ...plot, show: false }, context);
-  const result = await tool!.call({ ...plot, show: true }, context);
+  const file = await tool!.call({ title: "Run", file: "run.plot.json" }, context);
+  const draft = await tool!.call(plot, context);
+  const result = await tool!.call({ draft: 1 }, context);
 
   expect(file.isError).toBe(true);
+  expect(draft.structured).toEqual({ ...plot, draft: 1 });
   expect(result.structured).toEqual({ ...plot, figure: FIGURE });
   expect(shown).toEqual([]);
 });
@@ -145,9 +159,77 @@ test("a chat is offered show_plot without files of a working directory, which it
   const chat = await plot!.listingFor!("chat", undefined);
   const thread = await plot!.listingFor!("coding", undefined);
 
-  expect(chat.inputSchema).toMatchObject({ required: ["title", "script", "show"] });
   expect(JSON.stringify(chat.inputSchema)).not.toContain('"file"');
   expect(chat.description).not.toContain("working directory");
   expect(JSON.stringify(thread.inputSchema)).toContain('"file"');
   expect(thread.description).toContain("working directory");
+});
+
+const edit = (old: string, replacement: string) => [{ old, new: replacement }];
+
+test("edits draw a new draft from the script of an earlier one, which stays as it was", async () => {
+  const scripts: unknown[] = [];
+  draw = (body) => { scripts.push((body as { script: string }).script); return FIGURE; };
+  await server.callTool("show_plot", { title: "Sine", script: "color = 'red'" });
+  await server.callTool("show_plot", { draft: 1, edits: edit("red", "blue") });
+  await server.callTool("show_plot", { draft: 1, edits: edit("red", "green") });
+  await server.callTool("show_plot", { edits: edit("green", "black") });
+  await server.callTool("show_plot", { draft: 2 });
+
+  expect(scripts).toEqual(["color = 'red'", "color = 'blue'", "color = 'green'", "color = 'black'"]);
+  expect(shown.map((part) => part.content)).toEqual([{ title: "Sine", script: "color = 'blue'", figure: FIGURE }]);
+});
+
+test("a failed script is repaired by edits and cannot be shown", async () => {
+  draw = () => { throw new BackendError(422, "backend POST /plots: NameError", "NameError"); };
+  const failed = await server.callTool("show_plot", { title: "Sine", script: "np" });
+  expect(JSON.stringify(failed)).toContain("Draft 1 was not drawn.");
+  expect(JSON.stringify(failed)).not.toContain("backend POST");
+  expect((await server.callTool("show_plot", { draft: 1 })).isError).toBe(true);
+
+  draw = () => FIGURE;
+  expect((await server.callTool("show_plot", { draft: 1, edits: edit("np", "numpy") })).isError).toBe(false);
+  await server.callTool("show_plot", { draft: 2 });
+  expect(shown.map((part) => part.content)).toEqual([{ title: "Sine", script: "numpy", figure: FIGURE }]);
+});
+
+test.each<[string, { [key: string]: Json }, string]>([
+  ["text that is not there", { draft: 1, edits: edit("z", "y") }, "was not found"],
+  ["text that occurs twice", { draft: 1, edits: edit("a", "y") }, "occurs 2 times"],
+  ["a draft that is not kept", { draft: 9, edits: edit("b", "y") }, "These are: 1, 2."],
+  ["a draft from a file", { draft: 2, edits: edit("b", "y") }, "from a file"],
+  ["a whole script as well", { script: "c", edits: edit("b", "y") }, "Pass either"],
+])("edits of %s are refused", async (_case, input, reason) => {
+  await server.callTool("show_plot", { title: "Sine", script: "a a b" });
+  await server.callTool("show_plot", { title: "Run", file: "run.plot.json" });
+  const result = await server.callTool("show_plot", input);
+
+  expect(result.isError).toBe(true);
+  expect(JSON.stringify(result)).toContain(reason);
+});
+
+test("empty edits next to a script or a draft count as none", async () => {
+  await server.callTool("show_plot", { title: "Sine", script: "a", edits: [] });
+  await server.callTool("show_plot", { draft: 1, edits: [] });
+  expect(shown).toHaveLength(1);
+});
+
+test("a draft of null counts as none: edits change the latest draft", async () => {
+  await server.callTool("show_plot", { title: "Sine", script: "red" });
+  expect((await server.callTool("show_plot", { draft: null, edits: edit("red", "blue") })).isError).toBe(false);
+  await server.callTool("show_plot", { draft: 2 });
+  expect(shown.map((part) => part.content)).toEqual([{ title: "Sine", script: "blue", figure: FIGURE }]);
+
+  expect(JSON.stringify(await server.callTool("show_plot", { draft: null }))).toContain("Pass `script` to draw a draft");
+});
+
+test("a script whose figure is too large becomes a draft that can be edited but not shown", async () => {
+  draw = () => ({ data: [{ text: "x".repeat(9 * 1024 * 1024) }], layout: {} });
+  const large = await server.callTool("show_plot", { title: "Big", script: "points = 9" });
+  expect(large.isError).toBe(true);
+  expect(JSON.stringify(large)).toContain("Draw fewer points.");
+  expect((await server.callTool("show_plot", { draft: 1 })).isError).toBe(true);
+
+  draw = () => FIGURE;
+  expect((await server.callTool("show_plot", { draft: 1, edits: edit("9", "1") })).isError).toBe(false);
 });

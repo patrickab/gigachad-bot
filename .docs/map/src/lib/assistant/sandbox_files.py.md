@@ -27,12 +27,12 @@ The stored files of a chat's plots, and what older chats' sandbox runs left behi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxFiles`](#interface-SandboxFiles) | class | ×4 | ×6 |  | `src/lib/assistant/sandbox_files.py:29-77` |
+| [`SandboxFiles`](#interface-SandboxFiles) | class | ×4 | ×6 |  | `src/lib/assistant/sandbox_files.py:29-83` |
 | [`PLOTLY_MEDIA_TYPE`](#interface-PLOTLY_MEDIA_TYPE) | constant | ×2 | ×2 |  | `src/lib/assistant/sandbox_files.py:23` |
 
 <a id="interface-SandboxFiles"></a>
 
-**`SandboxFiles`** · `src/lib/assistant/sandbox_files.py:29-77` · class · ×4 files · ×6 uses
+**`SandboxFiles`** · `src/lib/assistant/sandbox_files.py:29-83` · class · ×4 files · ×6 uses
 
 ```python
 class SandboxFiles

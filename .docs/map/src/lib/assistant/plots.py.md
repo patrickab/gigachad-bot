@@ -18,12 +18,12 @@ Draw a Plotly figure from a Python script an agent or a chat's model wrote, in t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotFailed`](#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:66-67` |
-| [`draw`](#interface-draw) | function | ×0 | ×0 | The Plotly figure *script* prints with `print(fig.to_json())` or leaves in `fig`. | `src/lib/assistant/plots.py:70-83` |
+| [`PlotFailed`](#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:87-88` |
+| [`draw`](#interface-draw) | function | ×0 | ×0 | The Plotly figure *script* leaves in `fig` or prints as JSON. | `src/lib/assistant/plots.py:91-110` |
 
 <a id="interface-PlotFailed"></a>
 
-**`PlotFailed`** · `src/lib/assistant/plots.py:66-67` · class · ×1 files · ×1 uses
+**`PlotFailed`** · `src/lib/assistant/plots.py:87-88` · class · ×1 files · ×1 uses
 
 ```python
 class PlotFailed(Exception)
@@ -33,10 +33,10 @@ The script failed or printed no figure; the message says why.
 
 <a id="interface-draw"></a>
 
-**`draw`** · `src/lib/assistant/plots.py:70-83` · function · ×0 files · ×0 uses
+**`draw`** · `src/lib/assistant/plots.py:91-110` · function · ×0 files · ×0 uses
 
 ```python
 async def draw(runner: SandboxRunner, script: str) -> dict[str, Any]
 ```
 
-The Plotly figure *script* prints with `print(fig.to_json())` or leaves in `fig`.
+The Plotly figure *script* leaves in `fig` or prints as JSON.

@@ -32,7 +32,9 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/VisualActions.tsx`](../../../components/content/VisualActions.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/features/chat/toolRenderers.tsx`](../../chat/toolRenderers.tsx.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](ChatModelPicker.tsx.md)
 - [`src/frontend/features/mobile/chat/newChat.ts`](newChat.ts.md)
@@ -55,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:149-198` |
+| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:154-203` |
 
 <a id="interface-ChatConversation"></a>
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:149-198` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:154-203` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

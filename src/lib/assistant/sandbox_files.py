@@ -1,7 +1,7 @@
 """The stored files of a chat's plots, and what older chats' sandbox runs left behind.
 
-- A plot's figure is a file of its own, content-addressed under `sandbox/assets/`: a chat is sent whole on every load and save,
-  so its messages name the file
+- A plot's figure and the image of its draft are files of their own, content-addressed under `sandbox/assets/`: a chat is sent
+  whole on every load and save, so its messages name the file
 - Older chats also have records of runs of the retired workspace agent. Nothing writes these any more, they go with their chat
 - A stored file stays while a sandbox record names it or a stored chat's messages show it (`lib.content.chat_store`)
 """
@@ -33,12 +33,18 @@ class SandboxFiles:
 
     async def store_figure(self, figure: dict[str, Any]) -> str:
         """Store a Plotly figure and return its key, by which a chat shows and keeps it."""
-        content = json.dumps(figure, separators=(",", ":")).encode()
+        return await self._store(json.dumps(figure, separators=(",", ":")).encode(), PLOTLY_MEDIA_TYPE)
+
+    async def store_image(self, png: bytes) -> str:
+        """Store the image of a plot's draft and return its key."""
+        return await self._store(png, "image/png")
+
+    async def _store(self, content: bytes, mime: str) -> str:
         key = sandbox_asset(hashlib.sha256(content).hexdigest())
 
         def store() -> None:
             if not self._assets.list(key):
-                self._assets.write("sandbox", key, content, mime=PLOTLY_MEDIA_TYPE)
+                self._assets.write("sandbox", key, content, mime=mime)
 
         async with _files_lock:
             await asyncio.to_thread(store)

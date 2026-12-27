@@ -22,26 +22,34 @@ export type Widget = { widget: string; title: string; html: string };
 
 type Edit = { old: string; new: string };
 
+/** The message of either is the answer the agent repairs its call from. */
 class WidgetRefused extends Error {}
+export class EditRefused extends Error {}
 
-function readEdits(value: unknown): Edit[] {
+export const EDITS_SCHEMA = {
+  type: "array",
+  description: "Exact replacements, applied in order; each `old` must occur exactly once",
+  items: { type: "object", properties: { old: { type: "string" }, new: { type: "string" } }, required: ["old", "new"] },
+};
+
+export function readEdits(value: unknown): Edit[] {
   const isEdit = (edit: unknown): edit is Edit => isRecord(edit) && typeof edit.old === "string" && edit.old !== "" && typeof edit.new === "string";
   if (!Array.isArray(value) || value.length === 0 || !value.every(isEdit)) {
-    throw new WidgetRefused("`edits` needs at least one {old, new} with a non-empty `old`.");
+    throw new EditRefused("`edits` needs at least one {old, new} with a non-empty `old`.");
   }
   return value;
 }
 
-/** `html` with every edit applied in order; each `old` must occur exactly once. */
-export function applyEdits(html: string, edits: readonly Edit[]): string {
+/** `text` with every edit applied in order; each `old` must occur exactly once. */
+export function applyEdits(text: string, edits: readonly Edit[]): string {
   return edits.reduce((current, edit, index) => {
     const parts = current.split(edit.old);
     if (parts.length !== 2) {
       const reason = parts.length === 1 ? "was not found" : `occurs ${parts.length - 1} times`;
-      throw new WidgetRefused(`Edit ${index + 1}: \`old\` ${reason}, it must match exactly once. Nothing was changed.`);
+      throw new EditRefused(`Edit ${index + 1}: \`old\` ${reason}, it must match exactly once. Nothing was changed.`);
     }
     return parts.join(edit.new);
-  }, html);
+  }, text);
 }
 
 function readTitle(value: unknown): string | undefined {
@@ -96,11 +104,7 @@ export const widgetTools: ToolFactory = ({ publishUiPart, requestBackend }) => {
         title: { type: "string", description: "Short name shown on the tab and in the chat" },
         html: { type: "string", description: "The whole page" },
         widget: { type: "string", description: "Id of the widget to change" },
-        edits: {
-          type: "array",
-          description: "Exact replacements, applied in order; each `old` must occur exactly once",
-          items: { type: "object", properties: { old: { type: "string" }, new: { type: "string" } }, required: ["old", "new"] },
-        },
+        edits: EDITS_SCHEMA,
       },
       additionalProperties: false,
     },
@@ -117,7 +121,7 @@ export const widgetTools: ToolFactory = ({ publishUiPart, requestBackend }) => {
         return { text: `Shown to the user as "${widget.title}" (widget ${widget.widget}).` };
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        return { text: error instanceof WidgetRefused ? reason : `The widget was not shown: ${reason}`, isError: true };
+        return { text: error instanceof WidgetRefused || error instanceof EditRefused ? reason : `The widget was not shown: ${reason}`, isError: true };
       }
     },
   };

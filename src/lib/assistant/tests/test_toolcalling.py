@@ -182,6 +182,19 @@ async def test_a_model_that_never_stops_calling_is_ended_by_the_limit(monkeypatc
     assert "Answer now" in str(model.messages[-1][-1]["content"]) and "Answer now" not in str(model.messages[1])
 
 
+async def test_calls_that_do_not_count_leave_the_limit_untouched(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(toolcalling, "MAX_TOOL_CALLS", 1)
+    model = Model(monkeypatch, [search("a")], [search("b")], [search("c")], [text_chunk("Answer")])
+
+    async def run(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+        return ToolOutcome(content="draft", is_counted=False)
+
+    events = await collect_tool_turn(run=run)
+
+    assert [data["error"] for name, data in events if name == "tool_result"] == [None, None, None]
+    assert all(offer is not None for offer in model.offered)
+
+
 @pytest.mark.parametrize("fence", ["", "```json\n"])
 async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch, fence: str) -> None:
     """Models without native tool calling (Ollama gemma) emit the call as content.
