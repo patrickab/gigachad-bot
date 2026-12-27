@@ -11,7 +11,7 @@ export {
   readWriterInstructions,
   readWriterGuidance,
 } from "./notes/guidance.ts";
-export { directoryMapViewOf, readRepositoryIndex, readMapViews, repositoryIndexOf } from "./views/views.ts";
+export { directoryMapViewOf, readRepositoryIndex, readMapViews, repositoryIndexOf, subtreeIndexOf } from "./views/views.ts";
 export { renderRepositoryIndex, renderMapViews, renderOverview } from "./views/render.ts";
 export type {
   DirectoryFull,

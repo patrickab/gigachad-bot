@@ -361,7 +361,7 @@ Facts:
 | [`InsightFinding`](#interface-InsightFinding) | type | ×1 | ×8 | One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline;… | `packages/agent-factory/src/answers.ts:1094` |
 | [`InsightLane`](#interface-InsightLane) | type | ×1 | ×1 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `packages/agent-factory/src/answers.ts:949` |
 | [`ListedTask`](#interface-ListedTask) | type | ×1 | ×1 | A row of `tasks.list`: the view without the texts and histories that grow with its rounds; `tasks.get` answers those. | `packages/agent-factory/src/answers.ts:335` |
-| [`MAP_VIEW_ROLES`](#interface-MAP_VIEW_ROLES) | constant | ×1 | ×1 | `orchestrator` is the orchestrator (the architect's index also lists files), `coder` every role launched on a task's… | `packages/agent-factory/src/answers.ts:1463` |
+| [`MAP_VIEW_ROLES`](#interface-MAP_VIEW_ROLES) | constant | ×1 | ×1 | `orchestrator` is the orchestrator, `coder` every role launched on a task's paths. | `packages/agent-factory/src/answers.ts:1463` |
 | [`MapAgentView`](#interface-MapAgentView) | interface | ×1 | ×1 | `note` only when the map cannot be read: then `parts` is empty. | `packages/agent-factory/src/answers.ts:1470-1478` |
 | [`MapPartKind`](#interface-MapPartKind) | type | ×1 | ×1 | `always`: in every launch context of the role; `on-demand`: in a launch whose goal or task names the directory. | `packages/agent-factory/src/answers.ts:1466` |
 | [`MapViewPart`](#interface-MapViewPart) | type | ×1 | ×2 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `packages/agent-factory/src/answers.ts:1468` |
@@ -1908,7 +1908,7 @@ A row of `tasks.list`: the view without the texts and histories that grow with i
 export const MAP_VIEW_ROLES
 ```
 
-`orchestrator` is the orchestrator (the architect's index also lists files), `coder` every role launched on a task's paths.
+`orchestrator` is the orchestrator, `coder` every role launched on a task's paths.
 
 <a id="interface-MapAgentView"></a>
 

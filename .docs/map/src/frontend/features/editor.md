@@ -104,7 +104,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:445-484` |
-| [`useFreePanelFront`](editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×7 | ×7 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
+| [`useFreePanelFront`](editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×7 | ×8 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:142-144` |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:403-434` |
 | [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:487-493` |
 | [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:127-129` |
@@ -188,7 +188,7 @@ Keep `children` in the tab's file panel as pinned tab `id`, before whatever `Fil
 - `isHeld` keeps it in front of what opens by itself, once revealed, picked or pressed. The others also mount again with an old `revealKey`, so a click outside the panel that opens one calls `useFreePanelFront`
 - `detach` lets the user take the content out, by the header's button or by dragging the tab
 
-**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:142-144` · function · ×7 files · ×7 uses
+**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:142-144` · function · ×7 files · ×8 uses
 
 ```tsx
 export function useFreePanelFront(): () => void

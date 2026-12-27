@@ -45,9 +45,9 @@ Facts:
 | [`MapViewEntry`](#interface-MapViewEntry) | type | ×4 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:88` |
 | [`DirectoryState`](#interface-DirectoryState) | type | ×3 | ×2 | State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. | `packages/memory-store/ts/repo_map/views/types.ts:11` |
 | [`MapViewRequest`](#interface-MapViewRequest) | type | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:90` |
-| [`RepositoryIndex`](#interface-RepositoryIndex) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:33-36` |
+| [`RepositoryIndex`](#interface-RepositoryIndex) | interface | ×3 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:33-36` |
 | [`MapDetail`](#interface-MapDetail) | type | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/views/types.ts:13` |
-| [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×2 | ×4 | A path of the request that is no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/views/types.ts:83-86` |
+| [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×2 | ×5 | A path of the request that is no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/views/types.ts:83-86` |
 
 <a id="interface-DirectoryMapView"></a>
 
@@ -117,7 +117,7 @@ export type MapViewRequest
 
 <a id="interface-RepositoryIndex"></a>
 
-**`RepositoryIndex`** · `packages/memory-store/ts/repo_map/views/types.ts:33-36` · interface · ×3 files · ×5 uses
+**`RepositoryIndex`** · `packages/memory-store/ts/repo_map/views/types.ts:33-36` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface RepositoryIndex
@@ -133,7 +133,7 @@ export type MapDetail
 
 <a id="interface-UnknownMapPath"></a>
 
-**`UnknownMapPath`** · `packages/memory-store/ts/repo_map/views/types.ts:83-86` · interface · ×2 files · ×4 uses
+**`UnknownMapPath`** · `packages/memory-store/ts/repo_map/views/types.ts:83-86` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface UnknownMapPath

@@ -83,22 +83,25 @@ function directoryName(directory: DirectoryPath): string {
   return directory === ROOT_DIRECTORY ? ROOT_TITLE : `${directory}/`;
 }
 
-function treePath(path: string): string {
-  return path === ROOT_DIRECTORY ? ROOT_SEGMENT : `${ROOT_SEGMENT}/${path}`;
+/** The tree path of `path` in the tree of `top`, the directory it starts at. */
+function treePath(path: string, top: DirectoryPath): string {
+  if (path === top) return ROOT_SEGMENT;
+  const pathBelowTop = top === ROOT_DIRECTORY ? path : path.slice(top.length + 1);
+  return `${ROOT_SEGMENT}/${pathBelowTop}`;
 }
 
-function fileNode(file: IndexFile): TreeNode {
-  const path = treePath(file.path);
+function fileNode(file: IndexFile, top: DirectoryPath): TreeNode {
+  const path = treePath(file.path, top);
   const name = lastSegment(file.path);
   const descriptor = fileDescriptor(file);
   if (descriptor === "") return { path, label: `${name}${entrySuffix(file)}` };
   return { path, label: name, descriptor: `${descriptor}${entrySuffix(file)}` };
 }
 
-function indexNodes(directory: IndexDirectory): TreeNode[] {
-  const label = directory.path === ROOT_DIRECTORY ? ROOT_TITLE : `${lastSegment(directory.path)}/`;
-  const directoryNode = { path: treePath(directory.path), label, descriptor: directoryDescriptor(directory) };
-  return [directoryNode, ...(directory.files ?? []).map(fileNode)];
+function indexNodes(directory: IndexDirectory, top: DirectoryPath): TreeNode[] {
+  const label = directory.path === top ? directoryName(top) : `${lastSegment(directory.path)}/`;
+  const directoryNode = { path: treePath(directory.path, top), label, descriptor: directoryDescriptor(directory) };
+  return [directoryNode, ...(directory.files ?? []).map((file) => fileNode(file, top))];
 }
 
 /** Order paths segment by segment, so a directory is followed by its descendants before any sibling. */
@@ -113,10 +116,14 @@ function comparePathSegments(left: DirectoryPath, right: DirectoryPath): number 
   return leftSegments.length - rightSegments.length;
 }
 
-/** The index as a tree: the root first, each directory under its parent, its own files right below it. */
+/**
+ * The index as a tree: its top directory first, named by its full path, each directory under its parent, its own files
+ * right below it. The top is the root, or the directory a subtree starts at.
+ */
 export function renderRepositoryIndex(index: RepositoryIndex): string {
   const parentFirst = [...index.directories].sort((left, right) => comparePathSegments(left.path, right.path));
-  return renderTree(parentFirst.flatMap(indexNodes));
+  const top = parentFirst[0]?.path ?? ROOT_DIRECTORY;
+  return renderTree(parentFirst.flatMap((directory) => indexNodes(directory, top)));
 }
 
 const COLUMN_GAP = "  ";

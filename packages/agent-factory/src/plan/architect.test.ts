@@ -88,7 +88,8 @@ describe("runArchitect", () => {
     const log = await readArchitectLog(plan.store);
     const turn = log.findLast((event): event is Turn => event.kind === "turn")!;
     const brief = readFileSync(join(architectDir(plan.store), turn.id, "brief.md"), "utf8");
-    for (const part of ["THE PLAN DOCUMENT", "- a.txt", "core rules hold"]) expect(brief).toContain(part);
+    for (const part of ["THE PLAN DOCUMENT", "core rules hold"]) expect(brief).toContain(part);
+    expect(brief).not.toContain("a.txt");
     expect(brief).not.toContain("## The reading lists of the waves not started");
     const architectOrder = ["## The map's index", "## The plan\n", "## The plan's contracts", "# Architecting the plan", "The code is in"].map((part) => brief.indexOf(part));
     expect(architectOrder.every((index, at) => index >= 0 && (at === 0 || index > architectOrder[at - 1]!))).toBe(true);

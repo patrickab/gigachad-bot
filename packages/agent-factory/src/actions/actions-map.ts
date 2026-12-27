@@ -12,7 +12,7 @@ export const MAP = namespace({
     "map.agentView": action({
       summary: "What an agent of a role sees of a repository's map: its parts with token estimates",
       help: [
-        "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout); the architect's index also lists files, which no role here shows",
+        "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout)",
         "- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4",
         "  - kind always: in every launch; the index of directories (a scout's launch adds the writer instructions, which no view holds)",
         "  - kind on-demand: one per directory (`path`, \"\" the root): its full view for the orchestrator (the goal names it), its description view for the coder (the task's directory)",
