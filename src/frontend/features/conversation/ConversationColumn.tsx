@@ -97,6 +97,13 @@ function turnElement(root: HTMLElement, key: string): Element | undefined {
   return [...root.querySelectorAll("[data-turn-key]")].find((candidate) => candidate.getAttribute("data-turn-key") === key)
 }
 
+function isInView(root: HTMLElement, element: Element | undefined): boolean {
+  if (!element) return false
+  const view = root.getBoundingClientRect()
+  const box = element.getBoundingClientRect()
+  return box.bottom > view.top && box.top < view.bottom
+}
+
 /** Every mounted column's scroller, so a key is routed to one column only. */
 const scrollers = new Set<RefObject<HTMLDivElement | null>>()
 /** Keys a column took: a key from outside every column reaches the first column that takes it. */
@@ -174,7 +181,7 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
  *   first column that takes it, a text field outside every column keeps its keys. A `readOnly` column takes none
  * - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
  * - The find bar searches collapsed and unmounted turns by their `searchText` and opens one while it shows a hit there. A turn the
- *   reader clicks into meanwhile stays open
+ *   reader clicks into meanwhile, or that is in view when the bar closes, stays open
  * - `TurnRail` beside it stands in for the hidden scrollbar
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
@@ -422,9 +429,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     }
     const root = scrollRef.current
     // Only a reader who is at the former turn goes with it as it collapses
-    const formerBox = root && former ? turnElement(root, former.key)?.getBoundingClientRect() : undefined
-    const view = root?.getBoundingClientRect()
-    const isAtFormer = !!formerBox && !!view && formerBox.bottom > view.top && formerBox.top < view.bottom
+    const isAtFormer = !!root && !!former && isInView(root, turnElement(root, former.key))
     flushSync(() => {
       if (index >= 0 && index < start) setAnchor(index)
       if (index >= 0) setInstantKey(turns[index].key)
@@ -442,9 +447,27 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (index >= 0) scrollToTurn(root, turns[index].key)
     else if (former && isAtFormer) turnElement(root, former.key)?.scrollIntoView?.({ block: "nearest", behavior: "instant" })
   })
+  const release = useEffectEvent(() => {
+    const root = scrollRef.current
+    const unfolded = unfoldedRef.current
+    if (!root || !unfolded) return
+    // A hidden tab has no layout to tell where its reader is, nor to correct a collapse by
+    if (root.clientHeight === 0 || isInView(root, turnElement(root, unfolded.key))) {
+      // The reader is at it: from here on it is theirs
+      unfoldedRef.current = null
+      setInstantKey(null)
+      return
+    }
+    const inView = [...root.querySelectorAll("[data-turn-key]")].find((turn) => isInView(root, turn))
+    const before = inView?.getBoundingClientRect().top ?? 0
+    unfold(null)
+    // WebKitGTK has no scroll anchoring
+    const shift = (inView?.getBoundingClientRect().top ?? 0) - before
+    if (shift !== 0) root.scrollTop += shift
+  })
   useEffect(() => {
     const column = columnRef.current
-    return column ? registerFoldingColumn(column, { foldedTurns: () => foldedTurns(), unfold: (key) => unfold(key) }) : undefined
+    return column ? registerFoldingColumn(column, { foldedTurns: () => foldedTurns(), unfold: (key) => unfold(key), release: () => release() }) : undefined
   }, [])
   useEventListener(scrollRef, "pointerdown", (event) => {
     const root = scrollRef.current

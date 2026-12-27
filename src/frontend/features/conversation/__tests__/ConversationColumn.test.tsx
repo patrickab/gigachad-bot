@@ -474,16 +474,47 @@ describe("ConversationColumn under the find bar", () => {
     expect(openKeys(container)).toEqual(["k2", "k5"])
   })
 
-  it.each([{ where: "at", top: 20, scrolls: 1 }, { where: "away from", top: -500, scrolls: 0 }])("scrolls on closing only for a reader $where the opened turn", ({ top, scrolls }) => {
+  it("leaves a turn in view open on closing, without scrolling", () => {
     const { container } = render(<><Column turns={withNeedles(5, 1)} /><FindBar /></>)
     type("needle")
     press("Enter")
-    expect(openKeys(container)).toEqual(["k1", "k4"])
-    vi.spyOn(container.firstElementChild!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100))
-    vi.spyOn(container.querySelector("[data-turn-key='k1']")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 100, 50))
+    const scroller = container.firstElementChild!
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100))
+    vi.spyOn(container.querySelector("[data-turn-key='k1']")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 20, 100, 50))
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {})
+    const scrollTop = scroller.scrollTop
+    press("Escape")
+    expect(openKeys(container)).toEqual(["k1", "k4"])
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(scroller.scrollTop).toBe(scrollTop)
+    // It is the reader's now: a later search does not collapse it
+    type("Answer 4")
+    press("Escape")
+    expect(openKeys(container)).toEqual(["k1", "k4"])
+  })
+
+  it("leaves the turn open on closing in a hidden tab, which has no layout", () => {
+    const { container } = render(<><Column turns={withNeedles(5, 1)} /><FindBar /></>)
+    type("needle")
+    press("Enter")
+    vi.spyOn(container.firstElementChild!, "clientHeight", "get").mockReturnValue(0)
+    press("Escape")
+    expect(openKeys(container)).toEqual(["k1", "k4"])
+  })
+
+  it("collapses a turn out of view on closing and holds the turn being read in place", () => {
+    const { container } = render(<><Column turns={withNeedles(5, 1)} /><FindBar /></>)
+    type("needle")
+    press("Enter")
+    const scroller = container.firstElementChild!
+    const isK1Open = () => openKeys(container).includes("k1")
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100))
+    for (const key of ["k0", "k1", "k2"]) vi.spyOn(container.querySelector(`[data-turn-key='${key}']`)!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -500, 100, 50))
+    // 300 px of the turn above go as it collapses
+    vi.spyOn(container.querySelector("[data-turn-key='k3']")!, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, isK1Open() ? 20 : -280, 100, 50))
+    scroller.scrollTop = 1000
     press("Escape")
     expect(openKeys(container)).toEqual(["k4"])
-    expect(scrollIntoView).toHaveBeenCalledTimes(scrolls)
+    expect(scroller.scrollTop).toBe(700)
   })
 })

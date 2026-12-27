@@ -225,7 +225,7 @@ describe("folded turns", () => {
   it("are searched as the text their markdown shows", () => {
     const { container } = render(<div><p>needle</p></div>)
     const text = "# Title\n\nA **big** `needle` in [a link](https://needle.test)\n\n- one\n- two"
-    const unregister = registerFoldingColumn(container.firstElementChild!, { foldedTurns: () => [{ key: "a", text, isMounted: false }], unfold: () => {} })
+    const unregister = registerFoldingColumn(container.firstElementChild!, { foldedTurns: () => [{ key: "a", text, isMounted: false }], unfold: () => {}, release: () => {} })
     expect(findHits("needle").map((hit) => ("key" in hit ? hit.key : "page"))).toEqual(["a", "page"])
     expect(findHits("big needle in a link")).toHaveLength(1)
     expect(findHits("one two")).toEqual([])
