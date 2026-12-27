@@ -24,6 +24,7 @@ import { writeStore } from "../base/store-test-kit.ts";
 import { create } from "../base/store.ts";
 import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
 import { TIERS, type State, type WaveView } from "../answers.ts";
+import type { WaveEvent, WaveFold } from "./wave-record.ts";
 import { relayReason } from "./wave-build.ts";
 import { lookWave } from "./wave-views.ts";
 import { pendingNotices } from "../notify/notify.ts";
@@ -83,10 +84,14 @@ describe("the wave runner", () => {
 
 });
 
+/** The closing of a wave whose plan is complete or not. */
+const closingEvent = (plan_complete: boolean) => ({ kind: "orchestrated" as const, summary: "s", goal: "deliver b and c", plan_complete });
+
 describe("relayReason", () => {
   const NOW = Date.parse("2026-01-01T01:00:00.000Z");
   const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
-  const handoff = (key: string, minutes = 1) => ({ key, title: key, handoff: "h", at: minutesAgo(minutes) });
+  const handoff = (key: string, minutes = 1) => ({ key, title: key, handoff: "h", hasOpenPoints: true, at: minutesAgo(minutes) });
+  const closedHandoff = (key: string, minutes = 1) => ({ ...handoff(key, minutes), hasOpenPoints: false });
   const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
   const untold = (items: Partial<UntoldItems>): UntoldItems => ({ ...NOTHING, isEmpty: false, ...items });
   const sync = untold({ syncMessages: [{ at: minutesAgo(50), message: "s" }] });
@@ -131,6 +136,49 @@ describe("relayReason", () => {
   test("the last coder at work handed off and nothing is pending: due, else the wave never reviews", async () => {
     const fold = await folded([spec("a"), spec("b")], ["a", "b"]);
     expect(relayReason(fold, states({ a: "done", b: "reviewing" }), [], untold({ handoffs: [handoff("a"), handoff("b")] }), NOW)).toEqual({ reason: "no_coder_at_work", because: "no coder is at work" });
+  });
+
+  describe("of handoffs with nothing open", () => {
+    const COMPLETE: WaveEvent[] = [{ at: "t", ...closingEvent(true) }];
+    const twoTasks = () => folded([spec("a"), spec("b")], ["a", "b"]);
+    const threeTasks = () => folded([spec("a"), spec("b"), spec("c")], ["a", "b", "c"]);
+    const reasonOf = (fold: WaveFold, taskStates: Record<string, State>, items: Partial<UntoldItems>, events = COMPLETE) => relayReason(fold, states(taskStates), events, untold(items), NOW)?.reason ?? null;
+
+    test("a complete plan: nobody is woken", async () => {
+      const cWaits = await folded([spec("a"), spec("b"), spec("c", ["a", "b"])], ["a", "b"]);
+      const cStarted = await folded([spec("a"), spec("b"), spec("c", ["a", "b"])], ["a", "b", "c"]);
+      const both = [closedHandoff("a"), closedHandoff("b")];
+      const reasons = {
+        beforeTask: reasonOf(cWaits, { a: "reviewing", b: "reviewing" }, { handoffs: both }),
+        noCoderAtWork: reasonOf(await twoTasks(), { a: "done", b: "done" }, { handoffs: both }),
+        startedUninformed: reasonOf(cStarted, { a: "reviewing", b: "merging", c: "running" }, { handoffs: [closedHandoff("a")] }),
+        overdue: reasonOf(await twoTasks(), { a: "reviewing", b: "running" }, { handoffs: [closedHandoff("a", 60)] }),
+      };
+      expect(reasons).toEqual({ beforeTask: null, noCoderAtWork: null, startedUninformed: null, overdue: null });
+    });
+
+    test("one open handoff or an untold sync beside them wakes as ever; the time limit counts for the open one alone", async () => {
+      const resting: Record<string, State> = { a: "done", b: "done" };
+      const sync = { at: minutesAgo(1), message: "s" };
+      expect(reasonOf(await twoTasks(), resting, { handoffs: [closedHandoff("a"), handoff("b")] })).toBe("no_coder_at_work");
+      expect(reasonOf(await twoTasks(), resting, { handoffs: [closedHandoff("a"), closedHandoff("b")], syncMessages: [sync] })).toBe("no_coder_at_work");
+      const cAtWork: Record<string, State> = { a: "reviewing", b: "reviewing", c: "running" };
+      expect(reasonOf(await threeTasks(), cAtWork, { handoffs: [closedHandoff("a", 60), handoff("b")] })).toBeNull();
+      expect(reasonOf(await threeTasks(), cAtWork, { handoffs: [closedHandoff("a"), handoff("b", 10)] })).toBe("handoff_overdue");
+    });
+
+    test("a plan not complete by its last closing, or by one of an older release: due", async () => {
+      const { plan_complete: _absent, ...olderClosing } = closingEvent(true);
+      for (const last of [closingEvent(false), olderClosing]) {
+        expect(reasonOf(await twoTasks(), { a: "done", b: "done" }, { handoffs: [closedHandoff("a")] }, [...COMPLETE, { at: "t", ...last }])).toBe("no_coder_at_work");
+      }
+    });
+
+    test("tasks that can never start: due once nothing else is at work, else the wave would rest", async () => {
+      const cNeverStarts = await folded([spec("a"), spec("b"), spec("c", ["a"])], ["a", "b"]);
+      expect(reasonOf(cNeverStarts, { a: "cancelled", b: "done" }, { handoffs: [closedHandoff("b")] })).toBe("handoffs_before_task");
+      expect(reasonOf(cNeverStarts, { a: "cancelled", b: "running" }, { handoffs: [closedHandoff("b")] })).toBeNull();
+    });
   });
 });
 
@@ -267,6 +315,38 @@ describe("a coder's handoff", () => {
       expect((await toldHandoffs()).toSorted()).toEqual(taskKeys.toSorted());
     }, 30_000);
   }
+
+  const NOTHING_OPEN = "Done.\nHandoff\nA-IS-BUILT\nOpen points: none";
+  /** The wave of tasks a and b in `state`, its plan complete. */
+  async function completeWave(state: State): Promise<void> {
+    const plan = `plan-${crypto.randomUUID()}`;
+    await create(plan, ["run"]);
+    await waveRepo(undefined, state, {}, plan, "deliver b and c");
+    await appendWaveEvent(WAVE(), closingEvent(true));
+  }
+
+  test("with nothing open, of every task: the wave is reviewed and lands without a relay turn", async () => {
+    await completeWave("done");
+    for (const key of ["a", "b"]) report(key, NOTHING_OPEN);
+    await runWave(WAVE());
+    const view = await getWave();
+    expect([await relayTurns(), view.stage, view.reviews.length]).toEqual([0, "merged", 1]);
+  }, 30_000);
+
+  test("with nothing open waits for the next turn, which another reason brings, and is told in it", async () => {
+    await completeWave("running");
+    report("a", NOTHING_OPEN);
+    setState("a", "done");
+    await lookTwice();
+    expect([await relayTurns(), await toldHandoffs()]).toEqual([0, []]);
+
+    await messageClient.postMessage({ kind: "question", pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), text: "HOW-FAR", default: "d" });
+    await pokeWave(WAVE());
+    await until(async () => (await toldHandoffs()).length > 0, 20_000);
+    expect(await toldHandoffs()).toEqual(["a"]);
+    for (const text of ["HOW-FAR", "A-IS-BUILT"]) expect(turnPrompts()[0]).toContain(text);
+    expect(await wakeReasons()).toEqual(["pool_message"]);
+  }, 40_000);
 });
 
 describe("a test a coder of an orchestrated wave repeats", () => {

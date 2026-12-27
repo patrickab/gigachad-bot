@@ -4,7 +4,7 @@
  * - The closing's lists hold every entry's text, its `owner_notes` only the owner's (contract owner-notes)
  * - `DECISION` and `decisionEntries` serve the architect's answer too (`plan/architecture-result.ts`)
  */
-import { arr, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
+import { arr, bool, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import { facts } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import { CONTRACT_DIR, decisionsFactText, waveContractName, writeWaveContract, type WaveDecision } from "./contracts.ts";
@@ -27,6 +27,7 @@ const entries = (description: string, options: { maxItems?: number } = {}) =>
 
 export const ORCHESTRATION_DONE_PARAMS = obj({
   summary: str({ description: "What the wave builds and why, short" }),
+  plan_complete: bool({ description: "true: the wave needs no further task as far as you know, so a handoff that leaves nothing open wakes you no more; false: you add tasks after a coder's handoff" }),
   decisions: arr(DECISION, { minItems: 1, description: "Every decision of the wave that still holds, each with the reason a later reader needs not to undo it; they replace those of the closing before" }),
   deviations: entries("Each requirement not met or met differently, with its reason"),
   owner_changes: entries("What the owner sees or does differently and how to try it, one line each"),
@@ -40,8 +41,8 @@ const isBlank = (value: string) => value.trim() === "";
 /** The non-blank strings of an optional list param ([] when absent). */
 const stringList = (values: readonly string[] | undefined): string[] => (values ?? []).filter((value) => !isBlank(value));
 
-/** The closing `params` give, without its summary; throws naming the first entry without a valid audience. */
-function closingOf(params: OrchestrationDoneParams): Omit<OrchestrationClosing, "summary"> {
+/** The audience-marked lists, breaking changes and owner notes of the closing `params` give; throws naming the first entry without a valid audience. */
+function closingOf(params: OrchestrationDoneParams): Omit<OrchestrationClosing, "summary" | "plan_complete"> {
   const lists = Object.entries(OWNER_NOTE_SECTIONS).map(([name, section]) => {
     const given = params[name as keyof typeof OWNER_NOTE_SECTIONS] ?? [];
     given.forEach(({ audience }, index) => {
@@ -80,10 +81,10 @@ async function replaceDecisions(decisions: WaveDecision[], ids: { wave: string; 
  * the closing. Throws `invalid` for a blank summary, an entry without a valid audience or an incomplete decision.
  */
 export async function recordOrchestration(params: OrchestrationDoneParams, ids: { wave: string; plan: string }): Promise<OrchestrationClosing> {
-  const { summary } = params;
+  const { summary, plan_complete } = params;
   if (isBlank(summary)) throw new FactoryError("invalid", `${ORCHESTRATION_DONE_TOOL}: summary must not be empty`);
   const closing = closingOf(params);
   const decisions = decisionEntries(params.decisions, ORCHESTRATION_DONE_TOOL);
   await replaceDecisions(decisions, ids);
-  return { summary, ...closing };
+  return { summary, plan_complete, ...closing };
 }

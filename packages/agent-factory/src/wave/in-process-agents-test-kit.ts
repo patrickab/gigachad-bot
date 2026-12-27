@@ -13,8 +13,8 @@
  *   `done`; a list gives one handoff per turn (the last repeats). Without it, it hands off nothing
  * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands off
  *   `done`; without `done` it hands off nothing
- * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision unless
- *   `FAKE_ORCHESTRATION` names its own
+ * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision and an incomplete plan
+ *   unless `FAKE_ORCHESTRATION` names its own
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
  *   nobody pokes a wave for a message there, as the tool server does
@@ -331,5 +331,5 @@ function closingParams(orchestration: string): Json {
   const given = (orchestration.startsWith("{") ? JSON.parse(orchestration) : { summary: orchestration }) as Record<string, Json>;
   const entry = (value: Json) => (typeof value === "string" ? { text: value, audience: "internal" } : value);
   const lists = Object.fromEntries(CLOSING_LISTS.map((name) => [name, ((given[name] ?? []) as Json[]).map(entry)]));
-  return { decisions: [{ decision: "played", reason: "played" }], ...given, ...lists };
+  return { plan_complete: false, decisions: [{ decision: "played", reason: "played" }], ...given, ...lists };
 }
