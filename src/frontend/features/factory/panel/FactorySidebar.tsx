@@ -19,6 +19,8 @@
 // - The open document target is state mirrored to localStorage `brainstorm-document:<store>`, read once at mount, removed on
 //   the way back; once an answer is loaded a target whose card is gone is dropped. The document is keyed by its id only, so a re-read
 //   keeps its tab, scroll and drafts. The list's scroll position is saved on the way in and restored on the way back
+// - The answer may name ended plans that are not loaded (contract plans-view-slim): lists, counts and filters work without them, and
+//   whatever opens one loads it (./UnloadedPlan)
 // - A failed edit's message is held per card id (contract brainstorm-owner-actions): each card gets its own `run`, so the actions
 //   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
 // - Only the read error shows at the brainstorm's top
@@ -433,6 +435,9 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   }
   if (isOpenTargetGone) setOpenTarget(null)
   const work = answer?.work
+  const { loadPlan } = brainstorm
+  const settledPlans = answer?.settledPlans
+  const unloadedPlans = useMemo(() => (settledPlans === undefined ? null : { settledById: settledPlans, loadPlan }), [settledPlans, loadPlan])
   const decisionsByNodeId = useDecisionsByNodeId(decisions, allCards, work)
   const shownView: PlanView = work === undefined ? "tree" : view
   const isGraphShown = shownView === "graph" && openDocument === null
@@ -594,7 +599,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
         <div hidden={!isGraphShown} className={cn("relative -mx-2 -mb-3 mt-1 min-h-96 grow", !isGraphShown && "hidden")}>
           <div className="absolute inset-0">
             <LazyPlanGraph work={work} graphNodes={answer?.graph.nodes ?? []} shownPlanIds={shownPlanIds} changePlan={changePlan} detailsOpenerOf={detailsOpenerOf}
-              decisionsByNodeId={decisionsByNodeId} renderDecisions={renderDecisions} onDrawn={markGraphDrawn} />
+              decisionsByNodeId={decisionsByNodeId} renderDecisions={renderDecisions} unloadedPlans={unloadedPlans} onDrawn={markGraphDrawn} />
           </div>
         </div>
       )}

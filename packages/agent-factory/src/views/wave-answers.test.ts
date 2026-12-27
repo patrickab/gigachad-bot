@@ -13,7 +13,7 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 import { writeAtomic } from "../base/util.ts";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "../wave/orchestrator.ts";
 import { lockFile } from "../base/lock.ts";
-import { WAVES_LIST_FULL_PARTS, type OrchestratorView, type TreeRow, type WavesListAnswer, type WavesListPart, type WaveView } from "../answers.ts";
+import { WAVES_LIST_FULL_PARTS, type OrchestratorView, type TreeRow, type WavesListAnswer, type WaveListRow, type WavesListPart, type WaveView } from "../answers.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
@@ -399,11 +399,32 @@ describe("waves", () => {
       expect(atRest(await list([part]))).toEqual(atRest({ version: full.version, [part]: full[part] }));
     }
     const [wave] = full.waves;
-    const { id, tag, title, stage, reason, running, interrupted, attention, counts } = wave!;
-    const waveRow = { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, origin, tasks: wave!.tasks.map((task) => ({ id: task.id, state: task.state })) };
+    const { id, tag, title, stage, reason, running, interrupted, attention, counts, createdAt, usage } = wave!;
+    const waveRow = { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, origin, createdAt, usage, endedAt: null, tasks: wave!.tasks.map((task) => ({ id: task.id, state: task.state })) };
     expect(atRest(await list(["waveRows", "activeAgents", "cost"]))).toEqual(
       atRest({ version: full.version, waveRows: [waveRow], activeAgents: full.agents.rows.filter((agent) => agent.active), cost: full.tree.header.cost }),
     );
+  });
+
+  test("a wave row's endedAt is its merge's time, else its last review's, else null", async () => {
+    const repo = makeRepo();
+    const review = (round: number, at: string) => ({ at, kind: "review" as const, round, sessionId: null, agent: { tier: "small" as const, model: "a/b", thinking: null }, verdict: "rejected" as const, status: "ok", findings: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 });
+    const declare = async (n: number) => {
+      const id = waveId(7, n);
+      await createWave({ id, repo, tag: `plan/w${n}`, plan: null, title: "feat: w", request: "r", branch: `main-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+      return id;
+    };
+    const [unreviewed, reviewed, merged] = [await declare(1), await declare(2), await declare(3)];
+    const [earlier, later, mergedAt] = ["2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", "2026-01-03T00:00:00.000Z"];
+    for (const id of [reviewed, merged]) {
+      await appendWaveEvent(id, review(1, earlier));
+      await appendWaveEvent(id, review(2, later));
+    }
+    await appendWaveEvent(merged, { at: mergedAt, kind: "merge", from: "abc", to: "def" });
+
+    const { waveRows } = (await callAction("waves.list", { parts: ["waveRows"] }, { cwd: repo })) as unknown as { waveRows: WaveListRow[] };
+
+    expect(Object.fromEntries(waveRows.map((row) => [row.id, row.endedAt]))).toEqual({ [unreviewed]: null, [reviewed]: later, [merged]: mergedAt });
   });
 
   test("waves.list computes no part it was not asked for: what only that part reads may be unreadable", async () => {

@@ -290,7 +290,7 @@
   },
   "tasks.list": {
     "summary": "List the current tasks, of every repository or one",
-    "help": "- Default: the unfinished tasks, those of the waves waves.list shows by default (open, or ended within 24 hours) and those outside waves that ended within 7 days; `all: true` the whole history\n- repo: only that repository's tasks; tag: only tasks under that tag\n- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those",
+    "help": "- Default: the unfinished tasks, those of the waves waves.list shows by default (open, or ended within 24 hours) and those outside waves that ended within 7 days; `all: true` the whole history\n- repo: only that repository's tasks; tag: only tasks under that tag\n- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those\n- rows: true: the same tasks, each only with the fields a list shows (TaskListRow)",
     "params": {
       "type": "object",
       "properties": {
@@ -305,6 +305,10 @@
         "all": {
           "type": "boolean",
           "description": "The whole history, not only the current tasks"
+        },
+        "rows": {
+          "type": "boolean",
+          "description": "true: only the fields a list shows of each task"
         }
       },
       "additionalProperties": false
@@ -1468,7 +1472,7 @@
   },
   "brainstorm.get": {
     "summary": "Read the repository's brainstorm as the user sees it",
-    "help": "- Answers `{version, repo, store, logs, graph, work}`; `version`: the answer's shape version, raised on a break (absent counts as 1):\n  - `logs`: per record (idea, question, decision, plan, specification, point, feedback) its last `seq` and live `items`, highest priority first\n  - `graph`: `{nodes: {kind, id, title, state, status, cost, from, missing}[], roots}`: records, plus the waves and tasks of the plans they reached\n    - `status`: a question's `open` or `answered` (while a live decision closes it); a parked plan's `parked`; any other plan's from its stores (`factory_plans`): `planned` names none, `landed` all landed, else `building`; else derived for the node's subtree: `parked`, `open`, `decided`, `planned`, `building` or `landed`\n    - `state`: a wave's stage, a task's state, an agent's status; null for a record. `missing`: linked ids that name no node\n  - `work`: `{nodes: {kind, id, title, state, why, progress, parent, after, actions}[]}`: the plans, their waves and those waves' tasks as work to follow; ids as in `graph`\n    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs\n    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step\n    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)\n- With `held` what hangs under ended plans (their waves, tasks, agents and points) is left out of the above and comes as `settled`: `{key, part: {graphNodes, workNodes, points}}`\n  - `held`: the `key` of the part you already hold, empty for none; `part` is null while that key still holds\n- Refused (`not_found`) when the repository has no brainstorm store",
+    "help": "- Answers `{version, repo, store, logs, graph, work}`; `version`: the answer's shape version, raised on a break (absent counts as 1):\n  - `logs`: per record (idea, question, decision, plan, specification, point, feedback) its last `seq` and live `items`, highest priority first\n  - `graph`: `{nodes: {kind, id, title, state, status, cost, from, missing}[], roots}`: records, plus the waves and tasks of the plans they reached\n    - `status`: a question's `open` or `answered` (while a live decision closes it); a parked plan's `parked`; any other plan's from its stores (`factory_plans`): `planned` names none, `landed` all landed, else `building`; else derived for the node's subtree: `parked`, `open`, `decided`, `planned`, `building` or `landed`\n    - `state`: a wave's stage, a task's state, an agent's status; null for a record. `missing`: linked ids that name no node\n  - `work`: `{nodes: {kind, id, title, state, why, progress, parent, after, actions}[]}`: the plans, their waves and those waves' tasks as work to follow; ids as in `graph`\n    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs\n    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step\n    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)\n- With `slim` two things are left out, which `brainstorm.details` answers:\n  - The long texts of items: an idea's and a decision's `text`, a specification's `today`, `requirements` and `constraints`\n  - What hangs under ended plans (`work` state `done` or `cancelled`): their waves, tasks, agents, points and feedback. A wave or task that a node outside its plan's part names in `after` stays in `work`, with its wave\n  - `settledPlans` comes with it: per ended plan `{key, span, tasksDone, tasksTotal, openPoints, tokens, cost}`; `key` changes whenever what was left out under the plan does\n- Refused (`not_found`) when the repository has no brainstorm store",
     "params": {
       "type": "object",
       "properties": {
@@ -1476,9 +1480,41 @@
           "type": "string",
           "description": "A path inside the git repository. Default: the current directory"
         },
-        "held": {
+        "slim": {
+          "type": "boolean",
+          "description": "true: without the long texts and what hangs under ended plans"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
+  "brainstorm.details": {
+    "summary": "Read what a slim `brainstorm.get` leaves out: ended plans and long texts",
+    "help": "- Answers `{version, plans, texts}`, each by the ids asked for; an id that is unknown, or no ended plan, is left out\n  - `plans`: per ended plan `{key, part: {graphNodes, workNodes, points, feedback}}`, each list in the order of the whole `brainstorm.get`; `key` as in its `settledPlans`\n  - `texts`: per item `{seq, fields}`: its `seq` and the long texts it has; an item of a record without long texts has empty `fields`\n- Refused (`not_found`) when the repository has no brainstorm store",
+    "params": {
+      "type": "object",
+      "properties": {
+        "repo": {
           "type": "string",
-          "description": "The `settled.key` of the last answer, to be sent the part of ended plans only when it changed; empty for none"
+          "description": "A path inside the git repository. Default: the current directory"
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Record ids of ended plans, `plan-<n>`"
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Record ids of items, `<record>-<n>`"
         }
       },
       "required": [

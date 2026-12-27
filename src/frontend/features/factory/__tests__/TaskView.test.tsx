@@ -1,7 +1,8 @@
 // Tests of a task's screen with the factory calls and the task list stubbed: the commands offered, what is read again, the diff review and the panes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { FactoryPreview, FactoryTask, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
+import type { ListedTask } from "agent-factory/answers"
+import type { FactoryPreview, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { NOTICE_REST_MS } from "@/lib/client"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
 import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
@@ -12,7 +13,7 @@ const core = vi.hoisted(() => ({
   message: vi.fn<(id: string, text: string) => Promise<unknown>>(),
   diff: vi.fn<(id: string) => Promise<string>>(),
   timeline: vi.fn<(id: string, since: number) => Promise<FactoryTimeline>>(),
-  /** The `lastMessage` only `tasks.get` answers. */
+  /** The `lastMessage` only the task's detail has. */
   lastMessage: null as string | null,
 }))
 const api = vi.hoisted(() => ({
@@ -20,7 +21,6 @@ const api = vi.hoisted(() => ({
     const id = params.id as string
     if (action === "tasks.message") return core.message(id, params.text as string)
     if (action === "tasks.timeline") return core.timeline(id, params.since as number)
-    if (action === "tasks.get") return { ...store.task, lastMessage: core.lastMessage }
     if (["tasks.retry", "tasks.cancel"].includes(action)) return core.command(action, id)
     throw new Error(`unexpected ${action}`)
   }),
@@ -34,9 +34,9 @@ const api = vi.hoisted(() => ({
   startFactoryPreview: vi.fn(),
   stopFactoryPreview: vi.fn(),
 }))
-/** What the mocked task store answers: the task of the repo's list. */
+/** What the mocked task store answers: the opened task, its row and detail in one. */
 const store = vi.hoisted(() => ({
-  task: undefined as FactoryTask | undefined,
+  task: undefined as ListedTask | undefined,
   listedRepos: [] as string[],
   refresh: vi.fn(async () => {}),
 }))
@@ -49,7 +49,7 @@ vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({
     store.listedRepos.push(repo)
     return { tasks: [], error: null, refresh: store.refresh }
   },
-  useFactoryTask: () => store.task,
+  useOpenedTask: () => ({ task: store.task, detail: store.task && { ...store.task, lastMessage: core.lastMessage }, error: null }),
 }))
 vi.mock("@/features/factory/TaskSession", () => ({ TaskSession: () => <div data-testid="task-session" /> }))
 vi.mock("@/features/factory/AgentPanel", () => ({
@@ -84,7 +84,7 @@ const CORE_ACTIONS: Record<FactoryTaskState | "none", FactoryTaskAction[]> = {
   cancelled: ["tasks.retry", "tasks.remove", "tasks.message"],
 }
 
-function task(state: FactoryTaskState | null, overrides: Partial<FactoryTask> = {}): FactoryTask {
+function task(state: FactoryTaskState | null, overrides: Partial<ListedTask> = {}): ListedTask {
   return factoryTask("t1", {
     repo: "/home/u/git/demo", branch: "factory/fix-header", title: "Fix the header",
     state, round: state === null ? null : 2, at: state === null ? null : "2025-01-01T00:01:00Z", running: state === "running" || state === "merging",
@@ -498,7 +498,6 @@ describe("TaskView panes", () => {
 
     core.lastMessage = "## Done\nAll **fixed**"
     store.task = task("blocked")
-    expect(store.task).not.toHaveProperty("lastMessage")
     shown.rerender(view())
     fireEvent.click(await screen.findByRole("tab", { name: "Handoff" }))
     const handoff = screen.getByLabelText("Coder handoff").textContent

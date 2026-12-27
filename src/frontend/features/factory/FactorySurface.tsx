@@ -32,7 +32,7 @@ function useBoardRecords({ repo, isInFront, taskCount, hasFailed }: { repo: stri
 export function FactorySurface({ item }: { item: WorkspaceItem }) {
   const { setWorkspaceItem } = useTab()
   const { repo, taskId } = parseFactoryPath(item.path)
-  // Read here, so the task view's `useFactoryTask` stays current as well as the board.
+  // Read here, so the task view's `useOpenedTask` stays current as well as the board.
   const { tasks, waves, error, isRead, refresh } = useFactoryTasks(repo)
   const isTabActive = useTabActive()
   useBoardRecords({ repo, isInFront: isTabActive && !taskId, taskCount: isRead ? tasks.length : undefined, hasFailed: error !== null })

@@ -91,10 +91,21 @@ const releaseWithoutLog = { ...CAPTURED_RELEASE_STATUS, lastPromotion: { ...FAIL
 
 const wavesOfOlderFactory = { ...LIST, waves: LIST.waves.map((wave) => ({ ...wave, unreachable: undefined })) }
 
+const SLIM = ANSWER_SAMPLES["brainstorm.get slim"]
+const DETAILS = ANSWER_SAMPLES["brainstorm.details"]
+const slimWithCostText = { ...SLIM, settledPlans: { "plan-1": { ...SLIM.settledPlans["plan-1"], cost: "1" } } }
+const detailsWithPart = (part: object) => ({ ...DETAILS, plans: { "plan-1": { key: "k", part: { ...DETAILS.plans["plan-1"].part, ...part } } } })
+
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
   ["the brainstorm.get sample", "brainstorm.get", BRAINSTORM, null],
+  ["the slim brainstorm.get sample", "brainstorm.get", SLIM, null],
+  ["a settled plan's cost as text", "brainstorm.get", slimWithCostText, "settledPlans.plan-1.cost is string"],
+  ["the brainstorm.details sample", "brainstorm.details", DETAILS, null],
+  ["a plan part without its points", "brainstorm.details", detailsWithPart({ points: undefined }), "plans.plan-1.part.points is missing"],
+  ["a plan part's malformed node", "brainstorm.details", detailsWithPart({ graphNodes: [{ kind: "wave" }] }), "plans.plan-1.part.graphNodes[0].id is missing"],
+  ["a text without its seq", "brainstorm.details", { ...DETAILS, texts: { "idea-1": { fields: {} } } }, "texts.idea-1.seq is missing"],
   ["the plans.get sample", "plans.get", PLAN, null],
   ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
   ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],
@@ -138,7 +149,6 @@ const CASES: Case[] = [
   ["a promotion without its log", "release.status", releaseWithoutLog, "lastPromotion.log is missing"],
   ["the captured tasks.list", "tasks.list", CAPTURED_TASKS_LIST, null],
   ["a task's state a number", "tasks.list", { tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], state: 3 }] }, "tasks[0].state is number"],
-  ["a task without its coder handle", "tasks.list", { tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], contextHandles: {} }] }, "tasks[0].contextHandles.coder is missing"],
   ["tasks not an array", "tasks.list", { tasks: "none" }, "tasks is string"],
   ["behind as text", "release.status", { ...CAPTURED_RELEASE_STATUS, behind: "yes" }, "behind is string"],
   ["the captured map.agentView", "map.agentView", CAPTURED_MAP_AGENT_VIEW, null],

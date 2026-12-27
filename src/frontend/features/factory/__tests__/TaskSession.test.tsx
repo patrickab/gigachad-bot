@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { NOTICE_REST_MS, type LegacySessionItems, type ThreadItem } from "@/lib/client"
-import { sendNotice, stubNoticeSocket } from "./factoryNotices"
+import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 
 const api = vi.hoisted(() => ({ fetchLegacySessionItems: vi.fn<() => Promise<LegacySessionItems>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }))

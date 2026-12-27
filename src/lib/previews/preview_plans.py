@@ -2,7 +2,9 @@
 
 - Run as `factory/preview.sh plans <preview url>`; `factory/preview.sh start` feeds the review preview the same way
 - Invariant: nothing a fed preview does changes the owner's stores, repositories, wave homes or running agents. Reads go
-  to the real factory; every write lands in a copy or is refused
+  to the owner's factory data; every write lands in a copy or is refused
+- The factory that runs is that of the checkout that feeds (`FACTORY_CLI`), not the installed release, so that a change
+  of its answers and the views reading them are judged together
 - The copy: the brainstorm's logs and, of the plan stores its plans name, `plan.jsonl` and each wave's `wave.jsonl`, in
   the preview's own `MEMORY_STORE_ROOT`. Recorded repository paths become throwaway repositories of the same name (a
   store is named after its repository's folder) without a `factory.yaml`, for which the factory refuses to start a plan
@@ -46,7 +48,9 @@ from lib.previews.preview_runtime import (
     still_runs,
 )
 
-STAND_IN = Path(__file__).resolve().parents[3] / "factory" / "preview_factory.py"
+CHECKOUT = Path(__file__).resolve().parents[3]
+STAND_IN = CHECKOUT / "factory" / "preview_factory.py"
+FACTORY_CLI = CHECKOUT / "packages" / "agent-factory" / "src" / "cli.ts"
 STAND_IN_CONFIG = "stand_in.json"
 FED_FOLDER = "plans"
 # The processes of the `preview` section that call the factory.
@@ -182,15 +186,15 @@ def _environment_of(pid: int) -> dict[str, str]:
 
 
 def _plan_source(repository: Path, environment: dict[str, str]) -> PlanSource:
-    """The owner's plans, read by the factory command the preview's processes would find without the stand-in."""
-    path = os.pathsep.join(environment["PATH"].split(os.pathsep)[1:])
-    cli, bun = shutil.which("factory", path=path), shutil.which("bun", path=path)
-    if cli is None or bun is None:
-        raise PreviewError("The preview's PATH holds no factory command or no bun to run it")
+    """The owner's plans, read by this checkout's factory with the bun of the preview's processes."""
+    bun = shutil.which("bun", path=environment["PATH"])
+    if bun is None:
+        raise PreviewError("The preview's PATH holds no bun to run the factory")
     # A version manager's shim needs a PATH the stand-in does not give: ask for the program itself.
     bun_program = subprocess.run([bun, "-p", "process.execPath"], capture_output=True, text=True, check=True).stdout.strip()
     agent_dir = environment.get("PI_CODING_AGENT_DIR") or Path(environment["HOME"], ".pi", "agent")
-    return PlanSource(repository=repository, stores=memory_store_root(), agent_dir=Path(agent_dir), command=[bun_program, cli])
+    command = [bun_program, str(FACTORY_CLI)]
+    return PlanSource(repository=repository, stores=memory_store_root(), agent_dir=Path(agent_dir), command=command)
 
 
 def _install_stand_in(source: PlanSource, folders: FedFolders, fed_stores: list[str]) -> None:

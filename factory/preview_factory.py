@@ -1,9 +1,10 @@
-"""The `factory` command inside a preview that shows the owner's real plans: it reads the real factory and changes only the copy.
+"""The `factory` command inside a preview that shows the owner's real plans: it reads the real data and changes only the copy.
 
 - Copied into the preview's data folder with `stand_in.json` beside it by `src/lib/previews/preview_plans.py`, which describes the
   whole arrangement; the preview's backend and genai-host find it first on their PATH
 - Allows by list and refuses everything else, an unknown action included:
-  - what the real factory's own catalogue marks `mutates: false` runs with a factory home of links to the real one
+  - what the catalogue of the factory it runs (the feeding checkout's) marks `mutates: false` runs with a factory home
+    of links to the real one
   - `COPY_ACTIONS` run for the throwaway repositories alone, with a factory home that knows no wave, task or repository
     and a PATH that holds only git, so that no runner can start
 - An approval written to the copy counts as done although its plan cannot start there: the throwaway repositories have no
@@ -39,7 +40,7 @@ def environment(agent_dir: str) -> dict[str, str]:
 
 
 def readable_actions() -> set[str]:
-    """The actions the real factory's catalogue says change nothing."""
+    """The actions the factory's catalogue says change nothing."""
     catalogue = subprocess.run(
         [*CONFIG["command"], "actions", "--json"], env=environment(CONFIG["read_agent_dir"]), capture_output=True, check=True,
     )

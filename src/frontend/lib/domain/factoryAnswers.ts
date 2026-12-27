@@ -1,4 +1,4 @@
-// The one parser of the factory answers `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `release.status`, `tasks.list`
+// The one parser of the factory answers `waves.list`, `brainstorm.get` (whole or slim), `brainstorm.details`, `plans.get`, `insights`, `release.status`, `tasks.list`
 // and `map.agentView` (contract factory-answer-parser):
 // an answer this frontend does not understand becomes one problem line instead of a render crash.
 // - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
@@ -9,28 +9,30 @@
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
 // - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
 //   AgentWindow), the Factory sidebar's Analytics and Docs tabs and its release indicator (features/factory/panel/FactoryRelease.tsx)
-// - `release.status` and `tasks.list` are typed by ./factory.ts's aliases; `tasks.list` checks only the fields the Plans tab reads
+// - `release.status` and `tasks.list` are typed by ./factory.ts's aliases; `tasks.list` checks only the fields of a listed task's row
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
-  type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights, type InsightSummary,
+  type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
-  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView, type WorkGraph,
+  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView, type WorkGraph, type WorkNode,
 } from "agent-factory/answers"
-import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
+import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraphNode, BrainstormPoint } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList, FactoryWaveListParts } from "./factory"
 
 export type FactoryAnswerAction =
-  | "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
+  | "waves.list" | "brainstorm.get" | "brainstorm.details" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
 /** What each action's parser returns. */
 export interface FactoryAnswers {
-  "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: Insights
+  "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "brainstorm.details": BrainstormDetails
+  "plans.get": FactoryPlan; insights: Insights
   "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList; "map.agentView": MapAgentView
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
-  "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1, "map.agentView": 1,
+  "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 1, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
+  "map.agentView": 1,
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
 
@@ -44,6 +46,9 @@ type IsUnion<T, Whole = T> = T extends unknown ? ([Whole] extends [T] ? false : 
 /** The keys a type names, without its index signatures (a brainstorm item's `Record<string, unknown>`). */
 type NamedKey<K> = string extends K ? never : number extends K ? never : K
 
+/** Whether a type names no key and only has a string index: a record by id. */
+type IsDictionary<T> = string extends keyof T ? ([keyof { [K in keyof T as NamedKey<K>]: true }] extends [never] ? true : false) : false
+
 /** The fields of an object type: an optional key's check wrapped in `optional`. */
 type FieldSpecs<T> = {
   [K in keyof T as NamedKey<K>]-?: Partial<Pick<T, K>> extends Pick<T, K> ? { optional: Spec<Exclude<T[K], undefined>> } : Spec<T[K]>
@@ -54,6 +59,7 @@ type SingleKindSpec<T> =
   : [T] extends [number] ? "number"
   : [T] extends [boolean] ? "boolean"
   : [T] extends [readonly (infer Element)[]] ? { array: Spec<Element> }
+  : IsDictionary<T> extends true ? { values: Spec<T[keyof T]> }
   : IsUnion<T> extends false ? { fields: FieldSpecs<T> }
   : [T] extends [{ kind: string }] ? { byKind: { [V in T["kind"]]: FieldSpecs<Extract<T, { kind: V }>> } }
   : never
@@ -68,6 +74,7 @@ type AnySpec =
   | "string" | "number" | "boolean" | "unknown"
   | { nullable: AnySpec }
   | { array: AnySpec }
+  | { values: AnySpec }
   | { mixed: Partial<Record<ValueKind, AnySpec>> }
   | { fields: AnyFields }
   | { byKind: Record<string, AnyFields> }
@@ -265,22 +272,39 @@ const GRAPH_NODE: Spec<BrainstormGraphNode> = {
 }
 
 const WORK_LINKS = { array: { fields: { id: "string", reason: { nullable: "string" }, fulfilled: "boolean" } } } as const
-const WORK_GRAPH: Spec<WorkGraph> = {
+const WORK_NODE: Spec<WorkNode> = {
   fields: {
-    nodes: {
-      array: {
-        fields: {
-          kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" }, waitingFor: { optional: "string" },
-          progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
-          after: WORK_LINKS, actions: STRINGS,
-        },
-      },
-    },
+    kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" }, waitingFor: { optional: "string" },
+    progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
+    after: WORK_LINKS, actions: STRINGS,
+  },
+}
+const WORK_GRAPH: Spec<WorkGraph> = { fields: { nodes: { array: WORK_NODE } } }
+
+const POINT: Spec<BrainstormPoint> = {
+  fields: itemFields({
+    key: "string", kind: "string", state: "string", text: "string", file: "string", line: "number",
+    waveId: "string", wave: "string", task: "string", why: "string", ...FROM,
+  }),
+}
+const FEEDBACK: Spec<BrainstormFeedback> = {
+  fields: itemFields({
+    kind: "string", what: "string", cost: "string", suggestion: "string", task: "string", wave: "string", ...FROM,
+  }),
+}
+const SETTLED_PLAN: Spec<BrainstormSettledPlan> = {
+  fields: {
+    key: "string", span: { nullable: { fields: { start: "string", end: { nullable: "string" } } } },
+    tasksDone: "number", tasksTotal: "number", openPoints: "number",
+    tokens: { nullable: { fields: { input: "number", output: "number", cacheWrite: "number", cacheRead: "number" } } },
+    cost: { nullable: "number" },
   },
 }
 
+/** A brainstorm as the factory answers it: `unloadedTextIds` is the reader's own. */
+type AnsweredBrainstorm = Omit<Brainstorm, "unloadedTextIds">
 /** A log's check: its items' meta and the fields its record declares (`BrainstormFields`). */
-const BRAINSTORM: Spec<Brainstorm> = {
+const BRAINSTORM: Spec<AnsweredBrainstorm> = {
   fields: {
     version: VERSION, repo: "string", store: "string",
     logs: {
@@ -326,35 +350,32 @@ const BRAINSTORM: Spec<Brainstorm> = {
             },
           },
         },
-        point: {
-          fields: {
-            seq: "number",
-            items: {
-              array: {
-                fields: itemFields({
-                  key: "string", kind: "string", state: "string", text: "string", file: "string", line: "number",
-                  waveId: "string", wave: "string", task: "string", why: "string", ...FROM,
-                }),
-              },
-            },
-          },
-        },
-        feedback: {
-          fields: {
-            seq: "number",
-            items: {
-              array: {
-                fields: itemFields({
-                  kind: "string", what: "string", cost: "string", suggestion: "string", task: "string", wave: "string", ...FROM,
-                }),
-              },
+        point: { fields: { seq: "number", items: { array: POINT } } },
+        feedback: { fields: { seq: "number", items: { array: FEEDBACK } } },
+      },
+    },
+    graph: { fields: { nodes: { array: GRAPH_NODE }, roots: STRINGS } },
+    work: { optional: WORK_GRAPH },
+    settledPlans: { optional: { values: SETTLED_PLAN } },
+  },
+}
+
+const BRAINSTORM_DETAILS: Spec<BrainstormDetails> = {
+  fields: {
+    version: "number",
+    plans: {
+      values: {
+        fields: {
+          key: "string",
+          part: {
+            fields: {
+              graphNodes: { array: GRAPH_NODE }, workNodes: { array: WORK_NODE }, points: { array: POINT }, feedback: { array: FEEDBACK },
             },
           },
         },
       },
     },
-    graph: { fields: { nodes: { array: GRAPH_NODE }, roots: STRINGS } },
-    work: { optional: WORK_GRAPH },
+    texts: { values: { fields: { seq: "number", fields: { values: "unknown" } } } },
   },
 }
 
@@ -362,11 +383,12 @@ const WAVE_LIST_ROW: Spec<WaveListRow> = {
   fields: {
     id: "string", tag: "string", repo: "string", title: "string", stage: "string", reason: { nullable: "string" }, running: "boolean",
     interrupted: "boolean", attention: "boolean", counts: { fields: { total: "number", done: "number" } },
-    origin: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
+    origin: { optional: { nullable: "string" } }, createdAt: { optional: "string" }, usage: { optional: { nullable: USAGE } },
+    endedAt: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
   },
 }
 /** The parts of `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
-type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: Brainstorm | null }
+type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: AnsweredBrainstorm | null }
 const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
   waves: { array: WAVE },
   orchestrators: { array: ORCHESTRATOR },
@@ -677,7 +699,7 @@ const INSIGHTS: Spec<Insights> = {
           },
           byKind: { fields: keyedFields(PROVIDER_EVENT_KINDS, { optional: "number" } as const) },
           incidents: "number",
-          byProvider: { fields: {} },
+          byProvider: { values: "number" },
         },
       },
     },
@@ -714,10 +736,10 @@ const RELEASE_STATUS: Spec<FactoryReleaseStatus> = {
 
 const LISTED_TASK: Spec<FactoryTaskList["tasks"][number]> = {
   fields: {
-    id: "string", origin: { nullable: "string" }, title: "string", plan: { nullable: "string" }, wave: { nullable: "string" }, question: { nullable: "string" },
-    createdAt: "string", state: { nullable: "string" }, reason: { nullable: "string" }, at: { nullable: "string" }, running: "boolean", interrupted: "boolean",
-    usage: { nullable: USAGE }, merged: { nullable: "string" }, role: "string", contextHandles: { fields: { coder: "string" } },
-    agents: { nullable: { fields: { coder: AGENT_LAUNCH } } },
+    id: "string", repo: "string", origin: { nullable: "string" }, title: "string", wave: { nullable: "string" }, question: { nullable: "string" },
+    createdAt: "string", state: { nullable: "string" }, round: { nullable: "number" }, reason: { nullable: "string" }, at: { nullable: "string" },
+    running: "boolean", interrupted: "boolean", usage: { nullable: USAGE }, merged: { nullable: "string" }, role: "string", actions: STRINGS,
+    agents: { nullable: { fields: { coder: { fields: { tier: "string", model: "string" } } } } },
   },
 }
 
@@ -738,8 +760,8 @@ const MAP_AGENT_VIEW: Spec<MapAgentView> = {
 const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces")
 
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
-  "waves.list": waveListSpec(READ_FULL_PARTS), "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS, "release.status": RELEASE_STATUS,
-  "tasks.list": TASK_LIST, "map.agentView": MAP_AGENT_VIEW,
+  "waves.list": waveListSpec(READ_FULL_PARTS), "brainstorm.get": BRAINSTORM, "brainstorm.details": BRAINSTORM_DETAILS, "plans.get": PLAN,
+  insights: INSIGHTS, "release.status": RELEASE_STATUS, "tasks.list": TASK_LIST, "map.agentView": MAP_AGENT_VIEW,
 }
 
 // The checker: the first problem found, as `<path> is ...`, or null.
@@ -777,6 +799,7 @@ function problemAt(spec: AnySpec, value: unknown, path: string): string | null {
   if (problem || typeof spec === "string") return problem
   if ("nullable" in spec) return value === null ? null : problemAt(spec.nullable, value, path)
   if ("array" in spec) return elementsProblem(spec.array, value as unknown[], path)
+  if ("values" in spec) return valuesProblem(spec.values, value as JsonObject, path)
   if ("mixed" in spec) return problemAt(spec.mixed[kindOf(value) as ValueKind] as AnySpec, value, path)
   if ("fields" in spec) return fieldsProblem(spec.fields, value as JsonObject, path)
   return variantProblem(spec.byKind, value as JsonObject, path)
@@ -785,6 +808,14 @@ function problemAt(spec: AnySpec, value: unknown, path: string): string | null {
 function elementsProblem(spec: AnySpec, elements: unknown[], path: string): string | null {
   for (const [index, element] of elements.entries()) {
     const problem = problemAt(spec, element, `${path}[${index}]`)
+    if (problem) return problem
+  }
+  return null
+}
+
+function valuesProblem(spec: AnySpec, dictionary: JsonObject, path: string): string | null {
+  for (const [key, value] of Object.entries(dictionary)) {
+    const problem = problemAt(spec, value, keyPath(path, key))
     if (problem) return problem
   }
   return null

@@ -10,6 +10,8 @@
 // - A selection from outside whose card is hidden (a link in the details) opens the cards that hold it, and shows ended or parked plans
 //   for one of them. Only a new selection does: a new answer never opens again what the owner closed
 // - Opening a card and either switch tell the camera first which card to hold; a selected or focused card is brought into view
+// - Opening an ended plan that is not loaded loads it (../UnloadedPlan): its card stays closed meanwhile, and the camera holds it until it
+//   grows into its frame. A selected card inside it is brought into view once it is drawn
 "use client"
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactElement, type SetStateAction } from "react"
@@ -22,10 +24,11 @@ import { useUnchangedItems } from "@/components/diagram/useUnchangedItems"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
-import { CardActionsContext, PlanGraphCard, type CardActions, type PlanGraphCardNode } from "./PlanGraphCard"
+import { usePlanLoads, type UnloadedPlans } from "../UnloadedPlan"
+import { CardActionsContext, PlanGraphCard, type CardActions, type PartLoad, type PlanGraphCardNode } from "./PlanGraphCard"
 import { joinPieces, splitAtBorders } from "./planGraphCrossings"
 import { CARD_SIZE, FRAME_PADDING, layoutPlanGraph } from "./planGraphLayout"
-import { cardSummary, chainOf, isParked, pathTo, planCounts, visibleGraph, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
+import { cardSummary, chainOf, isParked, pathTo, planCounts, visibleGraph, type GraphCard, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
 interface PlanGraphSurfaceProps {
@@ -38,7 +41,11 @@ interface PlanGraphSurfaceProps {
   selectedId: string | null
   /** Must stay the same function: a new one renders every card. */
   onSelect: (id: string | null) => void
+  /** The ended plans whose waves `work` lacks; null when it holds all. */
+  unloadedPlans?: UnloadedPlans | null
 }
+
+const loadNothing = async () => {}
 
 type PlanGraphLineEdge = Edge<{
   points: Point[]
@@ -62,13 +69,16 @@ const edgeTypes = { "plan-graph-line": PlanGraphLine }
 const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted pointer-coarse:h-11"
 
 /** The plans of `shownPlanIds` as a graph; fills its parent's box. */
-export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement {
+export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null }: PlanGraphSurfaceProps): ReactElement {
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(new Set())
   const [areEndedShown, setAreEndedShown] = useState(false)
   const [areParkedShown, setAreParkedShown] = useState(false)
   const openIds = useMemo(() => new Set(work.nodes.filter((node) => openKeys.has(openKey(node))).map(({ id }) => id)), [work, openKeys])
-  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, factsById }),
-    [work, shownPlanIds, openIds, areEndedShown, areParkedShown, factsById])
+  const settledPlans = unloadedPlans?.settledById
+  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, factsById, settledPlans }),
+    [work, shownPlanIds, openIds, areEndedShown, areParkedShown, factsById, settledPlans])
+  const awaitedPlanIds = graph.cards.filter((card) => card.isAwaitingPart).map(({ id }) => id)
+  const { failures: loadFailures, retry: retryLoad } = usePlanLoads(awaitedPlanIds, unloadedPlans?.loadPlan ?? loadNothing)
   const placedCards = useMemo(() => layoutPlanGraph(graph.cards, graph.connections), [graph])
   const routable = useMemo(() => splitAtBorders(placedCards, graph.connections), [placedCards, graph])
   const pieceRoutes = useFrameRoutes(routable.cards, routable.pieces, FRAME_PADDING)
@@ -96,8 +106,8 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
 
   const cardDataById = useMemo(() => new Map(graph.cards.map((card) => [card.id, {
     card, summary: cardSummary(card.node, factsById, nodeById, nowMs),
-    isSelected: card.id === selectedId, emphasis: cardEmphasis(card.id, chain, linkedCardIds),
-  }])), [graph, factsById, nowMs, nodeById, selectedId, chain, linkedCardIds])
+    isSelected: card.id === selectedId, emphasis: cardEmphasis(card.id, chain, linkedCardIds), partLoad: partLoadOf(card, loadFailures),
+  }])), [graph, factsById, nowMs, nodeById, selectedId, chain, linkedCardIds, loadFailures])
   const nodes = useUnchangedItems(useMemo(() => {
     const cardNodes = nestCards(placedCards, ({ id, width, height }) =>
       ({ type: "plan-graph-card" as const, data: cardDataById.get(id)!, measured: { width, height } }))
@@ -108,10 +118,19 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   const edges = useUnchangedItems(useMemo(() => flowEdges(graph, routes, chain), [graph, routes, chain]))
 
   const surfaceRef = useRef<DiagramSurfaceHandle<PlanGraphCardNode, PlanGraphLineEdge>>(null)
+  const revealedId = useRef<string | null>(null)
   // Selecting opens the details, which can take the spot the card was pressed at
   useEffect(() => {
-    if (selectedId !== null) surfaceRef.current?.reveal(selectedId, CARD_SIZE)
-  }, [selectedId])
+    if (selectedId === revealedId.current) return
+    const isDrawn = graph.cards.some(({ id }) => id === selectedId)
+    revealedId.current = isDrawn ? selectedId : null
+    if (selectedId !== null && isDrawn) surfaceRef.current?.reveal(selectedId, CARD_SIZE)
+  }, [selectedId, graph])
+  const openedId = useRef<string | null>(null)
+  // Again after every drawing, as each uses a hold up: its waves can come after any of them
+  useEffect(() => {
+    if (graph.cards.some((card) => card.isAwaitingPart && card.id === openedId.current)) surfaceRef.current?.hold(openedId.current)
+  }, [graph, nodes])
   // A ref, so that `cardActions` stays the same object across answers
   const nodeByIdRef = useRef(nodeById)
   useLayoutEffect(() => {
@@ -120,13 +139,15 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   const cardActions = useMemo<CardActions>(() => ({
     onSelect,
     onToggle: (id) => {
+      openedId.current = id
       surfaceRef.current?.hold(id)
       const key = openKey(nodeByIdRef.current.get(id)!)
       setOpenKeys((current) => toggled(current, key))
     },
     // Of an open card only the header, where its buttons are: its whole frame can be larger than the box
     onReach: (id) => surfaceRef.current?.reveal(id, CARD_SIZE),
-  }), [onSelect])
+    onRetryLoad: retryLoad,
+  }), [onSelect, retryLoad])
   const toggleSwitch = (setAreShown: Dispatch<SetStateAction<boolean>>) => {
     surfaceRef.current?.hold(selectedId)
     setAreShown((current) => !current)
@@ -181,6 +202,11 @@ function PlanSwitch({ kind, planCount, areShown, onToggle }: {
       <span className="@max-md:sr-only">{planCount === 1 ? " plan" : " plans"}</span>
     </button>
   )
+}
+
+/** Where the load of an opened plan stands; null for a card that waits for none. */
+function partLoadOf({ id, isAwaitingPart }: GraphCard, failures: ReadonlyMap<string, string>): PartLoad | null {
+  return isAwaitingPart ? { failure: failures.get(id) ?? null } : null
 }
 
 /** What opens and closes a card: the waves of one plan share it, every other card has its own. */

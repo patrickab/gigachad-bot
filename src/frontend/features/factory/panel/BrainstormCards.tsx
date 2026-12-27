@@ -15,7 +15,9 @@
 //   the architect switch (fixed once approved) and Approve / Withdraw approval; a parked plan shows neither
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
 //   `RefusalNotice` draws it with a Dismiss
-// - A text field an old item lacks edits as empty (`TextEditor`, `LinesField`)
+// - A text field an old item lacks edits as empty (`TextEditor`, `LinesField`); one that is not loaded yet shows as loading and opens no
+//   editor, which would save an empty text over the stored one. An editor already open stays: after an edit its item's texts load again
+// - A plan that is not loaded shows its figures; opening its tree loads it (./UnloadedPlan)
 // - An idea's agents show as AgentLine rows below its lines, a document task line's in place of a link; a plan's agents are rows of its
 //   PlanTree. Rows open the agent's floating window by handle (contract agent-window); nothing here opens the factory task page.
 //   Without a window host (`useAgentWindow` null) AgentLine rows do not show and tree rows are inert
@@ -45,6 +47,7 @@ import type {
 } from "./brainstormOverview"
 import { ConventionalTitle, PlanTree, TreeViewSwitch } from "./PlanTree"
 import { formatCost } from "@/lib/domain/factory"
+import { UnloadedPlan } from "./UnloadedPlan"
 import type { BrainstormData } from "./useBrainstorm"
 
 /** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan details, documents. */
@@ -79,6 +82,10 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 
 // SAFETY: record items are plain JSON objects; callers pass a field name taken from EDITABLE_FIELDS of the item's own record.
 const fieldOf = (entry: RecordEntry, field: PropertyKey) => (entry.item as unknown as Record<PropertyKey, unknown>)[field]
+
+/** Whether the record's texts are still to come: they must neither be shown as empty nor be edited. */
+const areTextsLoading = (entry: RecordEntry, { brainstorm }: OverviewActions) =>
+  brainstorm.brainstorm?.unloadedTextIds?.has(entry.item.id) ?? false
 
 const titleOf = (entry: RecordEntry) => String(fieldOf(entry, EDITABLE_FIELDS[entry.record].title))
 
@@ -139,7 +146,7 @@ function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; 
   return (
     <div className="flex min-w-0 items-baseline gap-2">
       {isLabelled && <span className="w-20 shrink-0 text-ink-faint">{text.label}</span>}
-      <InlineText multiline withReason label={text.label} value={shown} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
+      <InlineText multiline withReason label={text.label} value={shown} isLoading={areTextsLoading(entry, actions)} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
     </div>
   )
 }
@@ -163,6 +170,7 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
         onSave={(typed, reason) => saveText(entry, field, true, typed, reason, actions)} onDone={() => setIsEditing(false)} />
     )
   }
+  if (areTextsLoading(entry, actions)) return <span role="status" aria-label={`Loading ${label}`} className="text-ink-faint">Loading…</span>
   return (
     <div className="group/row flex min-w-0 items-start gap-1.5">
       {lines.length === 0
@@ -318,8 +326,7 @@ function planFacts(card: PlanCard): string {
   const total = card.specifications.length
   const startedProgress = card.isCancelled ? "cancelled" : `${card.landedCount}/${total} landed`
   const progress = card.hasStarted ? startedProgress : plural(total, "specification")
-  const openPointCount = card.points.filter((point) => point.state === "open").length
-  const cost = card.tree.summary.cost
+  const { openPoints: openPointCount, cost } = card.tree.summary
   return [progress, openPointCount > 0 && `${openPointCount} open ${openPointCount === 1 ? "point" : "points"}`, cost !== null && cost > 0 && formatCost(cost)]
     .filter(Boolean).join(" · ")
 }
@@ -441,7 +448,7 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
       {card.kind === "plan"
-        ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
+        ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
         : <>{titleRow}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
     </ElevatedContainer>

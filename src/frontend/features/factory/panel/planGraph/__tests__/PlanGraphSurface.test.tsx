@@ -200,6 +200,26 @@ it("opens and closes the waves of one plan together, also a wave of a later answ
   expect(["first", "second", "late", "foreign"].filter(hasCard)).toEqual(["first", "second", "late", "foreign"])
 })
 
+it("loads an opened ended plan, offers another try after a failure and then opens it", async () => {
+  const settled = { key: "k", span: null, tasksDone: 1, tasksTotal: 1, openPoints: 0, tokens: null, cost: null }
+  const loadPlan = vi.fn(async (_planId: string) => {}).mockRejectedValueOnce(new Error("down"))
+  const plans = (work: WorkGraph, settledById: Record<string, typeof settled>) =>
+    <PlanGraphSurface work={work} shownPlanIds={PLAN_IDS} factsById={new Map()} nowMs={0} selectedId={null} onSelect={ignoreSelection}
+      unloadedPlans={{ settledById, loadPlan }} />
+  const { rerender } = render(plans(WORK, { ended: settled }))
+  press("Show 1 ended plan")
+  expect(loadPlan).not.toHaveBeenCalled()
+
+  press("Open Title of ended")
+  expect(screen.getByRole("status")).toHaveTextContent("Loading")
+  expect(await screen.findByRole("alert")).toHaveTextContent("down")
+  press("Load again: Title of ended")
+  expect(loadPlan.mock.calls).toEqual([["ended"], ["ended"]])
+
+  rerender(plans({ nodes: [...WORK.nodes, node("wave", "ended-wave", "done", { parent: "ended" })] }, {}))
+  expect(hasCard("ended-wave")).toBe(true)
+})
+
 it("renders only the changed card again, for a new answer and for a card opened beside it", () => {
   const { rerender } = render(surface(WORK))
   press("Open Title of current")

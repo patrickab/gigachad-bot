@@ -11,6 +11,8 @@
 //   node of `work` names them (contract plan-graph-work-state)
 // - A card's agents, chain and tree and a task line's agents are built when first read: most cards of a long brainstorm stay closed
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
+// - An ended plan of `settledPlans` is not loaded (contract plans-view-slim): its card has its section, dot, cost and the tree's figures as
+//   when loaded, but no waves, agents, points and feedback; `isLoaded` tells it from a plan without any
 // - Agent nodes become agent rows (contract agent-window) with the graph's values unchanged: a task line carries its own agents; a card
 //   every agent below it, graph order: a plan's below it and its specifications through waves and tasks, an idea's below its fast-lane tasks
 // - Every plan card carries its tree (contract plan-tree-model, built by planTree.ts): its agents, waves and tasks grouped by
@@ -23,7 +25,7 @@ import {
   type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
-import { nodesInGraphOrder, planTree, tierOf, type PlanTree } from "./planTree"
+import { nodesInGraphOrder, planTree, settledPlanTree, tierOf, type PlanTree } from "./planTree"
 
 export const OVERVIEW_SECTIONS = ["needsYou", "building", "ideas", "landed", "parked"] as const
 export type OverviewSectionKey = (typeof OVERVIEW_SECTIONS)[number]
@@ -50,7 +52,7 @@ export interface TaskLine { id: string; title: string; dot: OverviewDot; agents:
 export interface WaveLine { id: string; title: string; dot: OverviewDot; stage: string; tasks: TaskLine[] }
 /**
  * repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty
- * stage: one word for its waves' stage, "" when none applies
+ * stage: one word for its waves' stage, "" when none applies or the plan is not loaded
  * detailStore: the plan store whose `plans.get` shows this specification's work; null while the plan has not started
  * waves: the specification's wave nodes, graph order; [] when none
  */
@@ -96,6 +98,8 @@ export interface IdeaCard extends CardBase {
 export interface PlanCard extends CardBase {
   kind: "plan"
   plan: BrainstormPlan
+  /** False for an ended plan whose waves, agents, points and feedback the answer left out: `tree.summary` still holds its figures. */
+  isLoaded: boolean
   /** approved === "yes". */
   isApproved: boolean
   /** parked === "yes". */
@@ -262,6 +266,7 @@ function splitQuestions(lines: readonly QuestionLine[]): QuestionSplit {
 /** A plan's factory plan stores; none when the item predates the field. */
 const factoryPlansOf = (plan: BrainstormPlan): readonly string[] => plan.factory_plans ?? []
 const hasStarted = (plan: BrainstormPlan) => factoryPlansOf(plan).length > 0
+const isPlanLoaded = (planId: string, { settledPlans }: Brainstorm) => settledPlans?.[planId] === undefined
 
 function ideaSection({ item, node }: RecordEntry<"idea">, questions: QuestionSplit): OverviewSectionKey {
   if (item.parked === "yes") return "parked"
@@ -318,11 +323,12 @@ function specificationLine(
   const waves = (index.childrenById.get(node.id) ?? []).filter((child) => child.kind === "wave")
   const repo = repoDirectory(item.repo || brainstorm.repo)
   const isPlanCancelled = isCancelled(plan.node)
+  const stageOfWaves = isPlanLoaded(plan.item.id, brainstorm) ? specificationStage(waves, hasStarted(plan.item)) : ""
   return {
     specification: item,
     repo,
     dot: isPlanCancelled ? "notYet" : specificationDot(node, waves),
-    stage: isPlanCancelled ? CANCELLED : specificationStage(waves, hasStarted(plan.item)),
+    stage: isPlanCancelled ? CANCELLED : stageOfWaves,
     detailStore: detailStore(factoryPlansOf(plan.item), repo),
     waves: waves.map((wave) => waveLine(wave, index)),
   }
@@ -584,12 +590,15 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
     const landedCount = ownSpecifications.filter((spec) => spec.node.status === "landed").length
     const agents = onFirstRead(() => agentsBelow([node, ...ownSpecifications.map((spec) => spec.node)], index))
     const chain = onFirstRead(() => chainOf(draft.entry, ownSpecifications, chainSources, questionLineOf, index))
-    const tree = onFirstRead(() =>
-      planTree({ plan: node, specifications: ownSpecifications, planPoints: draft.attachments.points, pointsByRecord }, index))
+    const settled = brainstorm.settledPlans?.[item.id]
+    const tree = onFirstRead(() => settled === undefined
+      ? planTree({ plan: node, specifications: ownSpecifications, planPoints: draft.attachments.points, pointsByRecord }, index)
+      : settledPlanTree(node, settled))
     return {
       kind: "plan", plan: item, id: item.id, title: item.plan_name ?? "", dot: dotById.get(item.id) ?? "notYet",
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
       get agents() { return agents() },
+      isLoaded: isPlanLoaded(item.id, brainstorm),
       isApproved: item.approved === "yes",
       isParked: item.parked === "yes",
       parkAction: parkActionOf(item.id, brainstorm.work),

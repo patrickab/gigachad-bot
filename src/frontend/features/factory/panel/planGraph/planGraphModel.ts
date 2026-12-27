@@ -9,15 +9,19 @@
 // - What needs somebody is an issue: one per cause, never one per node waiting behind it. Every holder of the cause answers it too
 // - Whether a draft plan needs the owner is told by his open decisions alone, those of the Decide inbox; without one it is still being planned
 // - A plan's architect is an agent of the plan, although the graph lists it at the plan's waves
+// - An ended plan of `settledPlans` is not loaded (contract plans-view-slim): `work` may still hold single waves of it that others wait
+//   for, so its card stays closed, links into it end there, and its times come from its settled figures
+// - An ended node's time spans its agents too, as the factory counts it: loading a plan changes neither its time nor its place
 // - A parked plan is drawn only on request and counted nowhere; while hidden it keeps no ended plan in the drawing
 
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
-import type { AgentType, WorkAction, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
+import type { AgentType, BrainstormSettledPlan, WorkAction, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
 import { agentEntry, type AgentEntry } from "../brainstormOverview"
 import type { DecisionItem } from "../decideInbox"
 
-export interface GraphCard { id: string; parent: string | null; node: WorkNode; isOpen: boolean; canOpen: boolean }
+/** `isAwaitingPart`: opened, but drawn closed until its plan is loaded. */
+export interface GraphCard { id: string; parent: string | null; node: WorkNode; isOpen: boolean; canOpen: boolean; isAwaitingPart: boolean }
 /** Runs from the dependency (`source`) to the card waiting for it (`target`); `parent` is the innermost card that holds both, null for none. */
 export interface GraphConnection {
   id: string; source: string; target: string; parent: string | null; fulfilled: boolean; isMoving: boolean
@@ -28,7 +32,11 @@ export interface GraphView {
   shownPlanIds: ReadonlySet<string>; openIds: ReadonlySet<string>; areEndedShown: boolean; areParkedShown: boolean
   /** Orders the ended plans, the latest first; without it they keep the order of `work.nodes`. */
   factsById?: ReadonlyMap<string, NodeFacts>
+  settledPlans?: SettledPlans
 }
+/** The ended plans that are not loaded, by id. */
+export type SettledPlans = Readonly<Record<string, BrainstormSettledPlan>>
+const NO_SETTLED_PLANS: SettledPlans = {}
 
 const ENDED_STATES: ReadonlySet<WorkState> = new Set<WorkState>(["done", "cancelled"])
 const NOT_STARTED_STATES: ReadonlySet<WorkState> = new Set<WorkState>(["draft", "parked", "waiting", "ready", "stuck"])
@@ -44,9 +52,11 @@ export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph {
   const cards: GraphCard[] = []
   const addCard = (node: WorkNode) => {
     const children = childrenByParent.get(node.id) ?? []
-    const canOpen = children.length > 0
-    const isOpen = canOpen && view.openIds.has(node.id)
-    cards.push({ id: node.id, parent: node.parent, node, isOpen, canOpen })
+    const settled = view.settledPlans?.[node.id]
+    const canOpen = settled ? hasWaves(settled) : children.length > 0
+    const isOpened = canOpen && view.openIds.has(node.id)
+    const isOpen = isOpened && !settled
+    cards.push({ id: node.id, parent: node.parent, node, isOpen, canOpen, isAwaitingPart: isOpened && !isOpen })
     if (isOpen) children.forEach(addCard)
   }
   drawablePlans.filter((plan) => !foldedPlanIds.has(plan.id)).forEach(addCard)
@@ -57,6 +67,9 @@ export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph {
 
   return { cards, connections: connectionsBetween(cards, work), endedPlanCount: foldedPlanIds.size, parkedPlanCount: parkedPlans.length }
 }
+
+/** Whether a plan that is not loaded has something to open; one whose waves never started and have no tasks counts as empty. */
+const hasWaves = ({ tasksTotal, span }: BrainstormSettledPlan): boolean => tasksTotal > 0 || span !== null
 
 export const isParked = (node: WorkNode): boolean => node.state === "parked"
 
@@ -258,6 +271,7 @@ const NO_DECISIONS: ReadonlyMap<string, readonly DecisionItem[]> = new Map()
 /** The facts of every node of `work`; the figures of a node missing in the graph are unknown. */
 export function nodeFacts(
   work: WorkGraph, graphNodes: readonly BrainstormGraphNode[], decisionsByNodeId: ReadonlyMap<string, readonly DecisionItem[]> = NO_DECISIONS,
+  settledPlans: SettledPlans = NO_SETTLED_PLANS,
 ): ReadonlyMap<string, NodeFacts> {
   const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
   const graphNodeById = new Map(graphNodes.map((node) => [node.id, node]))
@@ -273,8 +287,10 @@ export function nodeFacts(
     const decisions = decisionsByNodeId.get(node.id) ?? []
     const isEnded = ENDED_STATES.has(node.state)
     const issues = isEnded ? [] : [...ownIssues(node, decisions, nodeById), ...children.flatMap((child) => child.facts.issues)]
-    const starts = [timeOf(graphNode?.span?.start), ...children.map(({ facts }) => facts.startedAtMs)].filter((time) => time !== null)
-    const ends = [timeOf(graphNode?.span?.end), ...children.map(({ facts }) => facts.endedAtMs)].filter((time) => time !== null)
+    const settled = settledPlans[node.id]
+    const spans = [settled?.span, graphNode?.span, ...(isEnded ? agentNodes.map(({ span }) => span) : [])]
+    const starts = [...spans.map((span) => timeOf(span?.start)), ...children.map(({ facts }) => facts.startedAtMs)].filter((time) => time !== null)
+    const ends = [...spans.map((span) => timeOf(span?.end)), ...children.map(({ facts }) => facts.endedAtMs)].filter((time) => time !== null)
     const facts: NodeFacts = {
       phase: node.state === "running" ? WAVE_PHASES[graphNode?.state ?? ""]?.label ?? null : null,
       agentCount: children.reduce((count, child) => count + child.facts.agentCount, activeAgentNodes.length),
@@ -286,7 +302,7 @@ export function nodeFacts(
       startedAtMs: starts.length > 0 ? Math.min(...starts) : null,
       endedAtMs: isEnded && ends.length > 0 ? Math.max(...ends) : null,
       cost: graphNode?.cost ?? null,
-      doneShare: doneShareOf(node, children.map((child) => child.node.state === "done" ? 1 : child.facts.doneShare ?? 0)),
+      doneShare: settled ? partsDoneShare(node) : doneShareOf(node, children.map((child) => child.node.state === "done" ? 1 : child.facts.doneShare ?? 0)),
     }
     const isAtWorkItself = activeAgentNodes.length > 0
     if (node.state === "running" && !isAtWorkItself) facts.waitingPart = waitingPartOf(children)
@@ -349,9 +365,12 @@ function isCauseOfBlock(node: WorkNode, nodeById: ReadonlyMap<string, WorkNode>)
   return awaitedStates.includes("cancelled") || !awaitedStates.includes("stuck")
 }
 
+const partsDoneShare = ({ progress }: WorkNode): number | null =>
+  progress && progress.total > 0 ? progress.done / progress.total : null
+
 function doneShareOf(node: WorkNode, childShares: readonly number[]): number | null {
   if (!node.progress || node.progress.total === 0) return null
-  if (node.kind !== "plan") return node.progress.done / node.progress.total
+  if (node.kind !== "plan") return partsDoneShare(node)
   // A plan may have specifications without a wave yet, and waves without a specification
   const partCount = Math.max(node.progress.total, childShares.length)
   return childShares.reduce((sum, share) => sum + share, 0) / partCount

@@ -1,7 +1,8 @@
 // One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
 // - Commands (retry, cancel) are exactly those of the core's `FactoryTask.actions`; nothing is derived from the state
-// - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry: the
-//   coder's last entry may be the commit message it was asked for
+// - Title, state and commands come from the task's row at once, its branch, session and last message with its detail (`useOpenedTask`)
+// - The handoff and the brief's final message are the detail's `lastMessage`, never a timeline entry: the coder's last entry may
+//   be the commit message it was asked for
 // - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
 // - The session is read only while its pane is shown (`useTaskSession`)
 // - `taskReview` reads the diff and sends its review comments as one message, only while the core accepts `tasks.message`
@@ -20,7 +21,7 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { callFactory, postTaskQuestion } from "@/lib/client"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import type { SelectedPassage } from "@/components/content/passages/Passages"
-import type { FactoryTask, FactoryTaskAction, FactoryTaskCommand } from "@/lib/domain/factory"
+import type { FactoryTaskAction, FactoryTaskCommand, FactoryTaskDetail } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { useFreePanelFront } from "@/features/editor/FilePanel"
 import { ThreadAsk } from "@/features/pi/ThreadAsk"
@@ -29,11 +30,11 @@ import { PreviewPane } from "./PreviewPane"
 import { taskBrief } from "./taskBrief"
 import { TaskHandoff } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
-import { shownState, statusTone, taskRevision, taskStatusLine } from "./states"
+import { shownState, statusTone, taskStatusLine } from "./states"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 import { BranchDiff } from "@/features/editor/diff/BranchDiff"
 import { useTaskReview } from "./taskReview"
-import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "./useFactoryTasks"
+import { useFactoryTasks, useOpenedTask } from "./useFactoryTasks"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
 
@@ -53,7 +54,7 @@ function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTask
 }
 
 /** The passage named so that an agent that knows nothing of the task finds its changes. */
-function inTask(passage: SelectedPassage, { title, branch, merged }: FactoryTask): SelectedPassage {
+function inTask(passage: SelectedPassage, { title, branch, merged }: FactoryTaskDetail): SelectedPassage {
   const change = merged ? `commit ${merged}` : `branch ${branch}, uncommitted work included`
   return { ...passage, document: { ...passage.document, name: `${passage.document.name} in the changes of the task "${title}" (${change})` } }
 }
@@ -63,7 +64,7 @@ const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} th
 /**
  * One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
  *
- * - The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
+ * - The task comes from its repo's task list (`useFactoryTasks` keeps it current) and its detail, undefined until either has it
  * - The timeline is read on at each news of the task's session; the diff follows its
  *   growth while the Changes or Handoff pane is shown or review comments are pending
  * - The session is read only while the Session pane is shown
@@ -76,12 +77,12 @@ export function TaskView({ repo, taskId, onBack }: {
   onBack: () => void
 }) {
   const { error: tasksError, refresh } = useFactoryTasks(repo)
-  const task = useFactoryTask(taskId)
+  const { task, detail, error: detailError } = useOpenedTask(taskId)
   useTabWorkingDirectory(task?.repo)
-  const sessionId = task?.sessionId ?? ""
+  const sessionId = detail?.sessionId ?? ""
   const isRunning = task?.running ?? false
   const timeline = useTaskTimeline(taskId, sessionId, isRunning)
-  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
+  const lastMessage = detail?.lastMessage ?? null
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
@@ -106,7 +107,7 @@ export function TaskView({ repo, taskId, onBack }: {
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {
     try {
-      await callFactory<FactoryTask>(`tasks.${command}`, { id: taskId })
+      await callFactory(`tasks.${command}`, { id: taskId })
       await refresh()
     } finally {
       setConfirmingCancel(false)
@@ -128,7 +129,7 @@ export function TaskView({ repo, taskId, onBack }: {
           {task && state && (
             <span aria-label="Task state" className="flex min-w-0 shrink items-center gap-2 text-[11px] text-ink-subtle">
               <StatusDot tone={statusTone(state)} />
-              <span className="truncate">{taskStatusLine(task)} · {task.branch}</span>
+              <span className="truncate">{taskStatusLine(task)}{detail && ` · ${detail.branch}`}</span>
             </span>
           )}
           {review.notes.length > 0 && <button
@@ -152,7 +153,7 @@ export function TaskView({ repo, taskId, onBack }: {
           />
           {!panelOpen && <PanelToggleButton open={false} onClick={() => { freePanelFront(); setPanelOpen(true) }} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
-        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || lastMessageError}</ErrorText>
+        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || detailError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">
           {!task ? (
             <div className="flex h-full items-center justify-center text-xs text-ink-faint">Loading task</div>
@@ -167,9 +168,10 @@ export function TaskView({ repo, taskId, onBack }: {
           ) : pane === "handoff" && handoff ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => showPane("changes")} />
           ) : (
-            <BranchDiff files={diff.files} root={task.branch} review={review} renderAsk={(ask) => (
-              <ThreadAsk {...ask} passage={inTask(ask.passage, task)} open={() => postTaskQuestion(task.id)} />
-            )} />
+            // A question names the task's branch, so it waits for the detail
+            <BranchDiff files={diff.files} root={detail?.branch ?? ""} review={review} renderAsk={detail && ((ask) => (
+              <ThreadAsk {...ask} passage={inTask(ask.passage, detail)} open={() => postTaskQuestion(task.id)} />
+            ))} />
           )}
         </div>
       </div>

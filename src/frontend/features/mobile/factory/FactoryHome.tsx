@@ -87,7 +87,7 @@ function RepoFactory({ repo }: { repo: string }) {
   const waitingWaves = waves.filter((wave) => wave.attention && !isWaveFinal(wave))
   const workingWaves = waves.filter((wave) => !wave.attention && !isWaveFinal(wave))
   const finished = [
-    ...waves.filter(isWaveFinal).map((wave) => ({ key: wave.id, at: wave.merge?.at ?? wave.reviews.at(-1)?.at ?? "", row: <WaveRow wave={wave} /> })),
+    ...waves.filter(isWaveFinal).map((wave) => ({ key: wave.id, at: wave.endedAt ?? "", row: <WaveRow wave={wave} /> })),
     ...tasks.filter((task) => task.wave === null && FINISHED_STATES.includes(shownState(task))).map((task) => ({ key: task.id, at: task.at ?? task.createdAt, row: <TaskRow task={task} /> })),
   ].sort((left, right) => right.at.localeCompare(left.at))
 
@@ -150,7 +150,7 @@ function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
   const { rows } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const nowMs = useNowMs()
-  const origins = new Set(tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
+  const origins = new Set(tasks.flatMap((task) => task.origin ?? []))
   const supervisors = rows.filter(({ thread }) => origins.has(thread.threadId) || (thread.harnessSessionId != null && origins.has(thread.harnessSessionId)))
   if (supervisors.length === 0) return null
   return <>

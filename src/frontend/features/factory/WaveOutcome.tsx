@@ -1,5 +1,5 @@
 // What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's
-// `WaveView` (`waves.list`); a review's model is its launch's (`agent.model`), shown through `ReviewStep` like a task's.
+// `WaveView` as the opened wave's detail has it (`waves.get`); a review's model is its launch's (`agent.model`), shown through `ReviewStep` like a task's.
 "use client"
 
 import { Bot } from "lucide-react"
@@ -37,7 +37,7 @@ const short = (sha: string) => sha.slice(0, 8)
  * to the reviewer's session when its id is known), the gate runs that failed, the commit range that reached the target.
  * Nothing when none of them happened yet.
  */
-export function WaveOutcome({ wave, onOpenSession }: { wave: FactoryWave; onOpenSession: (sessionId: string) => void }) {
+export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "reviews" | "gates" | "merge">; onOpenSession: (sessionId: string) => void }) {
   const reviews = [...wave.reviews].sort(newestFirst)
   const failedGates = wave.gates.filter((gate) => !gate.passed)
   if (reviews.length === 0 && !wave.merge && failedGates.length === 0) return null

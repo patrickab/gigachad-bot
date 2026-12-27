@@ -9,10 +9,11 @@
 // - A graph node's cache token kinds are optional (`BrainstormGraphTokens`): an older factory sends only input and output;
 //   readers take an absent kind as unknown
 // - `work` and a plan's `after` are absent from an older factory's answer
+// - `settledPlans` and `unloadedTextIds` name what of a slim answer is not loaded; `BrainstormDetails` is what loads it
 
 import type {
-  BrainstormAnswer, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog, BrainstormRecordName, GraphNode,
-  GraphStatus, GraphTokens, WorkGraph,
+  BrainstormAnswer, BrainstormDetails as FactoryBrainstormDetails, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog,
+  BrainstormPlanPart as FactoryBrainstormPlanPart, BrainstormRecordName, BrainstormSettledPlan, GraphNode, GraphStatus, GraphTokens, WorkGraph,
 } from "agent-factory/answers"
 import type { FactoryVersioned } from "./factory"
 
@@ -59,6 +60,7 @@ export type BrainstormDecision = BrainstormItem<"decision">
 export type BrainstormPlan = BrainstormItem<"plan">
 export type BrainstormSpecification = BrainstormItem<"specification">
 export type BrainstormPoint = BrainstormItem<"point">
+export type BrainstormFeedback = BrainstormItem<"feedback">
 
 /**
  * A graph node's status. "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a specification
@@ -76,7 +78,19 @@ export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "grap
   graph: Omit<BrainstormGraph, "nodes"> & { nodes: BrainstormGraphNode[] }
   /** The plans, waves and tasks with their dependencies; absent from an older factory. */
   work?: WorkGraph
+  /** The ended plans whose part is not loaded, by plan id; a loaded plan is not in it. Absent from a whole answer. */
+  settledPlans?: Record<string, BrainstormSettledPlan>
+  /** Ids of the items whose texts are not loaded yet. Absent from a whole answer. */
+  unloadedTextIds?: ReadonlySet<string>
 }
+/** What hangs under one ended plan, narrowed like `Brainstorm`. */
+export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "graphNodes" | "points" | "feedback"> & {
+  graphNodes: BrainstormGraphNode[]
+  points: BrainstormPoint[]
+  feedback: BrainstormFeedback[]
+}
+/** The factory's `brainstorm.details` answer with its parts narrowed. */
+export type BrainstormDetails = Omit<FactoryBrainstormDetails, "plans"> & { plans: Record<string, { key: string; part: BrainstormPlanPart }> }
 /** The repository and store of a session's brainstorm. */
 export type BrainstormRef = Pick<BrainstormAnswer, "repo" | "store">
 

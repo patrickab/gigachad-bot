@@ -8,9 +8,10 @@
 //   plan's specifications sits only under the first of them (log order); only a wave naming none is a minors branch
 // - Each agent once: one whose `from` names waves of several branches (the plan's architect or orchestrator) is the plan's
 // - Figures sum the agents' own, each once, never the wave or plan node's: those count a shared agent under every wave
+// - An ended plan that is not loaded has its figures from the factory (`settledPlanTree`), the same as the sums over its loaded part
 // - Branch order: merged branches by merge time (their waves' latest end), then the others by start time
 
-import { TIERS, type AgentType, type GraphCommit, type GraphSpan, type Tier } from "agent-factory/answers"
+import { TIERS, type AgentType, type BrainstormSettledPlan, type GraphCommit, type GraphSpan, type Tier } from "agent-factory/answers"
 import type {
   BrainstormGraphNode, BrainstormGraphTokens, BrainstormPoint, BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
@@ -262,6 +263,18 @@ function planStatus(plan: BrainstormGraphNode, branches: readonly PlanTreeBranch
   const branchStatuses = branches.map((branch) => branch.status)
   if (branchStatuses.includes("landing") && !branchStatuses.includes("running")) return "landing"
   return statuses.some((status) => status === "running" || status === "done") ? "running" : "waiting"
+}
+
+/** The tree of an ended plan that is not loaded: its figures and landing commit, without agents and branches. */
+export function settledPlanTree(plan: BrainstormGraphNode, settled: BrainstormSettledPlan): PlanTree {
+  const { span, tasksDone, tasksTotal, openPoints, tokens, cost } = settled
+  return {
+    status: plan.status === "cancelled" ? "cancelled" : "done",
+    summary: { span: spanOf(span), tasksDone, tasksTotal, openPoints, tokens: treeTokens(tokens), cost },
+    agents: [],
+    branches: [],
+    landing: plan.commit ?? null,
+  }
 }
 
 /** A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures. */
