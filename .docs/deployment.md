@@ -360,12 +360,13 @@ Other machines, for switching hosts and for agents' jobs: [gigachad-network.md](
 
 Threads store (old threads the Pi engine serves under their old ids; contract and module `genai-host/src/engine/threadsStore.ts`):
 
-- One store for every genai-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). genai-host only reads it; nothing writes it at runtime.
+- One store for every genai-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). genai-host only reads it, except that renaming a moved thread blanks its stored title.
 - Moved thread: an old thread a Pi session continues. It keeps its old id as an alias of the Pi session id and is served by Pi like a native Pi thread (history, title, marks, sending, steering, models).
 - Frozen thread: an old thread of a harness Pi does not serve (e.g. `claude-bare`) or without a Pi session. Listed, searchable by title, transcript and images readable; every change is refused as read-only.
 - Thread ids stay: links, owners, thread settings and tool grants keep working.
 - genai-host reads the store at start and after its engine bridge reconnects.
-- Frozen part missing or unreadable: genai-host starts, Pi threads work, frozen threads answer `unavailable`. A broken `moved-threads.json` makes every engine call answer `unavailable`.
+- No `frozen-threads/` folder: the machine has no frozen threads.
+- `frozen-threads/` without its index, or a broken file in it: genai-host starts, Pi threads work, frozen threads answer `unavailable`. A broken `moved-threads.json` makes every engine call answer `unavailable`.
 - Thread setup versions live in genai-host's `thread-config-versions.pi.json`: every moved thread gets its setup at its first turn on Pi.
 
 A moved supervisor thread gets no factory notices:
