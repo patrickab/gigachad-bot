@@ -9,7 +9,7 @@
 // - A graph node's cache token kinds are optional (`BrainstormGraphTokens`): an older factory sends only input and output;
 //   readers take an absent kind as unknown
 // - `work` and a plan's `after` are absent from an older factory's answer
-// - `settledPlans` and `unloadedTextIds` name what of a slim answer is not loaded; `BrainstormDetails` is what loads it
+// - `settledPlans` names what of a slim answer is not loaded; `BrainstormDetails` is what loads it
 
 import type {
   BrainstormAnswer, BrainstormDetails as FactoryBrainstormDetails, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog,
@@ -80,8 +80,6 @@ export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "grap
   work?: WorkGraph
   /** The ended plans whose part is not loaded, by plan id; a loaded plan is not in it. Absent from a whole answer. */
   settledPlans?: Record<string, BrainstormSettledPlan>
-  /** Ids of the items whose texts are not loaded yet. Absent from a whole answer. */
-  unloadedTextIds?: ReadonlySet<string>
 }
 /** What hangs under one ended plan, narrowed like `Brainstorm`. */
 export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "graphNodes" | "points" | "feedback"> & {

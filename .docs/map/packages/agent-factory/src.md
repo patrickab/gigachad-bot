@@ -80,7 +80,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`AgentLaunch`](src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:37-43` |
 | [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:277` |
 | [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×1 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
-| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:666` |
+| [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:665` |
 | [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:370-385` |
 | [`EntryDraft`](src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:172` |
 | [`FactoryError`](src/base/util.ts.md#interface-FactoryError) | class | ×1 | ×1 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
@@ -92,7 +92,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`WaveReview`](src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:437-455` |
 | [`WaveTaskEntry`](src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:31` |
 | [`WaveView`](src/answers.ts.md#interface-WaveView) | interface | ×1 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:471-526` |
-| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:648-661` |
+| [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:647-660` |
 | [`appendPlanEvent`](src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:274-289` |
 | [`create`](src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
@@ -109,10 +109,10 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:179-181` |
 | [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:461-466` |
 | [`planChat`](src/plan/report-finding.ts.md#interface-planChat) | function | ×1 | ×1 | The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none. | `packages/agent-factory/src/plan/report-finding.ts:149-155` |
-| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:697-705` |
+| [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:696-704` |
 | [`registerRepo`](src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:69-71` |
 | [`repoDirName`](src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:55-57` |
-| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:685-689` |
+| [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:684-688` |
 | [`specificationMarkdown`](src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:110-112` |
 | [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:196-198` |
@@ -164,7 +164,7 @@ export type AgentSession
 
 An agent's Pi session: its folder and session id.
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:666` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:665` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -260,7 +260,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
 
 A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks.
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:648-661` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:647-660` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -381,7 +381,7 @@ export async function planChat(plan: string): Promise<string | undefined>
 
 The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none.
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:697-705` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:696-704` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -408,7 +408,7 @@ export function repoDirName(repo: string): string
 
 Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:685-689` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:684-688` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes

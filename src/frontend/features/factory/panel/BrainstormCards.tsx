@@ -83,10 +83,6 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 // SAFETY: record items are plain JSON objects; callers pass a field name taken from EDITABLE_FIELDS of the item's own record.
 const fieldOf = (entry: RecordEntry, field: PropertyKey) => (entry.item as unknown as Record<PropertyKey, unknown>)[field]
 
-/** Whether the record's texts are still to come: they must neither be shown as empty nor be edited. */
-const areTextsLoading = (entry: RecordEntry, { brainstorm }: OverviewActions) =>
-  brainstorm.brainstorm?.unloadedTextIds?.has(entry.item.id) ?? false
-
 const titleOf = (entry: RecordEntry) => String(fieldOf(entry, EDITABLE_FIELDS[entry.record].title))
 
 export const recordOf = (card: OverviewCard): RecordEntry =>
@@ -146,7 +142,7 @@ function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; 
   return (
     <div className="flex min-w-0 items-baseline gap-2">
       {isLabelled && <span className="w-20 shrink-0 text-ink-faint">{text.label}</span>}
-      <InlineText multiline withReason label={text.label} value={shown} isLoading={areTextsLoading(entry, actions)} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
+      <InlineText multiline withReason label={text.label} value={shown} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
     </div>
   )
 }
@@ -170,7 +166,6 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
         onSave={(typed, reason) => saveText(entry, field, true, typed, reason, actions)} onDone={() => setIsEditing(false)} />
     )
   }
-  if (areTextsLoading(entry, actions)) return <span role="status" aria-label={`Loading ${label}`} className="text-ink-faint">Loading…</span>
   return (
     <div className="group/row flex min-w-0 items-start gap-1.5">
       {lines.length === 0

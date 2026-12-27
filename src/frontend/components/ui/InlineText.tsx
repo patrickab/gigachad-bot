@@ -1,6 +1,5 @@
 // Text edited in place, for titles and markdown texts anywhere in the app: a click opens the editor, Enter or leaving it saves, Esc cancels.
 // - Leaving saves, so what counts as unchanged is the value the editor was opened with, not the one shown now: `value` can change meanwhile
-// - A value that is not known yet (`isLoading`) opens no editor: saving there would replace the stored text
 // The caller stores the text (`onSave`) and tells by its answer whether the editor closes. Works with @gigachad/chat-ui for list keys.
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { handleListKey } from "@gigachad/chat-ui"
@@ -12,8 +11,6 @@ interface InlineTextProps {
   label: string
   /** A textarea: Enter confirms, Shift+Enter inserts a newline. Otherwise a one-line input. */
   multiline?: boolean
-  /** `value` is not known yet: shown as loading and not editable. An editor that is already open stays, with what was typed. */
-  isLoading?: boolean
   /** Draws the value while it is not edited, e.g. as markdown. Links, buttons and toggles in it keep their own click. */
   renderValue?: (value: string) => ReactNode
   /** Starts in the editor, focused (a rename, an add row). */
@@ -32,7 +29,7 @@ const EDITOR_CLASS = "w-full resize-none bg-surface-elevated text-ink outline-no
 const FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 /** Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. */
-export function InlineText({ value, label, multiline, isLoading, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps) {
+export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps) {
   const [isEditing, setIsEditing] = useState(Boolean(startEditing))
   const [draft, setDraft] = useState(value)
   // Not `value`: that can change under an open editor, and leaving it untouched must not save the older text over the newer
@@ -90,7 +87,6 @@ export function InlineText({ value, label, multiline, isLoading, renderValue, st
     void confirm()
   }
 
-  if (!isEditing && isLoading) return <span role="status" aria-label={`Loading ${label}`} className={cn(TEXT_CLASS, "text-ink-faint", className)}>Loading…</span>
   if (!isEditing) {
     const isEmpty = value === ""
     if (renderValue && !isEmpty) {

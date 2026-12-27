@@ -76,7 +76,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×22 | ×38 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
+| [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×22 | ×36 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×18 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:83-86` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×7 | ×9 |  | `src/frontend/lib/client/api/threads.ts:158-160` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:77-80` |
@@ -117,7 +117,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:46-48` |
 | [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | function | ×2 | ×2 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/client/api/decisions.ts:15-18` |
 | [`applyArchitectureOperations`](api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
-| [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:30` |
+| [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:30` |
 | [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:86-90` |
 | [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:93-95` |
 | [`fetchLegacySessionItems`](api/threads.ts.md#interface-fetchLegacySessionItems) | function | ×2 | ×3 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:141-149` |
@@ -407,7 +407,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`zettelkastenFolders`](api/zettelkasten.ts.md#interface-zettelkastenFolders) | function | ×1 | ×1 | The names of all folders, the empty ones too. | `src/frontend/lib/client/api/zettelkasten.ts:43-45` |
 | [`zettelkastenNotes`](api/zettelkasten.ts.md#interface-zettelkastenNotes) | function | ×1 | ×2 | The notes that hold every word of `query`, the last changed first; all of them for an empty one. | `src/frontend/lib/client/api/zettelkasten.ts:11-13` |
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×22 files · ×38 uses
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×22 files · ×36 uses
 
 ```ts
 export function callFactory<T>(
@@ -704,7 +704,7 @@ export function applyArchitectureOperations(slug: string, ops: ArchitectureOpera
 
 `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their own file, e.g. creating a system.
 
-**`callFactory`** · `src/frontend/lib/client/api/index.ts:30` · re-export · ×2 files · ×5 uses
+**`callFactory`** · `src/frontend/lib/client/api/index.ts:30` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interface-callFactory)
 

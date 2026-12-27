@@ -19,7 +19,7 @@ import { createStore } from "@/lib/store"
 export interface BrainstormData {
   /** Null until `brainstorm.get` answered, and for a null ref. */
   brainstorm: Brainstorm | null
-  /** Why the last `brainstorm.get`, or the load of the texts it left out, failed; null once a read succeeds. */
+  /** Why the last `brainstorm.get`, or the reload of changed parts of ended plans already loaded, failed; null once a read succeeds. */
   readError: string | null
   /** `reason`: why, stored on the log line; sent only when not blank. */
   add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>

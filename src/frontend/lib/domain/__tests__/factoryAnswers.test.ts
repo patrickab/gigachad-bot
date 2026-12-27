@@ -105,7 +105,6 @@ const CASES: Case[] = [
   ["the brainstorm.details sample", "brainstorm.details", DETAILS, null],
   ["a plan part without its points", "brainstorm.details", detailsWithPart({ points: undefined }), "plans.plan-1.part.points is missing"],
   ["a plan part's malformed node", "brainstorm.details", detailsWithPart({ graphNodes: [{ kind: "wave" }] }), "plans.plan-1.part.graphNodes[0].id is missing"],
-  ["a text without its seq", "brainstorm.details", { ...DETAILS, texts: { "idea-1": { fields: {} } } }, "texts.idea-1.seq is missing"],
   ["the plans.get sample", "plans.get", PLAN, null],
   ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
   ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],

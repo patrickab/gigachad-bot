@@ -1,17 +1,16 @@
 /**
- * Splits a `brainstorm.get` answer for a reader that shows it closed first: the slim answer, the part of each ended plan
- * and the long texts of items, which together hold exactly the whole answer's items and nodes.
+ * Splits a `brainstorm.get` answer for a reader that shows it closed first: the slim answer and the part of each ended
+ * plan, which together hold exactly the whole answer's items and nodes.
  * - A plan's part is its waves, their tasks, the agents of these and of the plan, its points and its feedback; the
  *   records themselves (idea, question, decision, plan, specification) stay in the slim answer
  * - An agent or item that names several ended plans belongs to the first it names
  * - A settled wave or task that a node outside its plan's part waits for stands in the slim `work` and in the part
  * - `key` is the hash of the part, so any change of it, a purge included, changes the key
- * Pure. Consumes `brainstormAnswer`'s answer, provides `slimAnswer`, `planDetails` and `itemTexts` for
- * `actions/actions-brainstorm.ts`.
+ * Pure. Consumes `brainstormAnswer`'s answer, provides `slimAnswer` and `planDetails` for `actions/actions-brainstorm.ts`.
  */
 import { createHash } from "node:crypto";
 import {
-  BRAINSTORM_RECORDS, BRAINSTORM_TEXT_FIELDS, type BrainstormAnswer, type BrainstormDetails, type BrainstormItem, type BrainstormLog, type BrainstormLook,
+  BRAINSTORM_RECORDS, type BrainstormAnswer, type BrainstormDetails, type BrainstormItem, type BrainstormLog, type BrainstormLook,
   type BrainstormPlanPart, type BrainstormRecordName, type BrainstormSettledPlan, type BrainstormSlimAnswer, type GraphNode, type GraphSpan, type GraphTokens, type WorkNode,
 } from "../answers.ts";
 
@@ -116,23 +115,14 @@ function awaitedFromOutside(nodes: readonly WorkNode[], partOf: Settlement["part
   return awaited;
 }
 
-const textFieldsOf = (name: BrainstormRecordName): readonly string[] =>
-  (BRAINSTORM_TEXT_FIELDS as Partial<Record<BrainstormRecordName, readonly string[]>>)[name] ?? [];
-
-function withoutTexts(name: BrainstormRecordName, item: BrainstormItem): BrainstormItem {
-  const textFields = textFieldsOf(name);
-  // SAFETY: no text field is one of an item's own (`id`, `seq`, `at`, `by`).
-  return Object.fromEntries(Object.entries(item).filter(([field]) => !textFields.includes(field))) as BrainstormItem;
-}
-
-/** The answer of `brainstorm.get` with `slim`. */
+/** The answer of `brainstorm.get` with `foldEnded`. */
 export function slimAnswer(answer: BrainstormAnswer): BrainstormSlimAnswer {
   const { parts, partOf } = settlementOf(answer);
   const isLive = ({ id }: { id: string }) => partOf(id) === undefined;
   const awaited = awaitedFromOutside(answer.work.nodes, partOf);
   const slimLog = (name: BrainstormRecordName): BrainstormLog => {
     const log = answer.logs[name];
-    return { ...log, items: log.items.filter(isLive).map((item) => withoutTexts(name, item)) };
+    return { ...log, items: log.items.filter(isLive) };
   };
   return {
     ...answer,
@@ -148,17 +138,4 @@ export function planDetails(answer: BrainstormAnswer, planIds: readonly string[]
   const { parts } = settlementOf(answer);
   const asked = [...parts].filter(([id]) => planIds.includes(id));
   return Object.fromEntries(asked.map(([id, part]) => [id, { key: partKey(part), part }]));
-}
-
-/** The long texts of the items among `itemIds`; an item of a record without such fields has none. */
-export function itemTexts(logs: BrainstormLook["logs"], itemIds: readonly string[]): BrainstormDetails["texts"] {
-  const askedIds = new Set(itemIds);
-  const textsOf = (name: BrainstormRecordName) => {
-    const askedItems = logs[name].items.filter(({ id }) => askedIds.has(id));
-    return askedItems.map((item) => {
-      const presentFields = textFieldsOf(name).filter((field) => field in item);
-      return [item.id, { seq: item.seq, fields: Object.fromEntries(presentFields.map((field) => [field, item[field]])) }] as const;
-    });
-  };
-  return Object.fromEntries(BRAINSTORM_RECORDS.flatMap(textsOf));
 }

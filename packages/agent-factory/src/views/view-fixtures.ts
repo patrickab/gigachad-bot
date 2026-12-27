@@ -14,7 +14,7 @@ import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
 import { planNameOf } from "../wave/wave-store.ts";
-import { itemTexts, planDetails, slimAnswer } from "./brainstorm-settled.ts";
+import { planDetails, slimAnswer } from "./brainstorm-settled.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
@@ -367,7 +367,6 @@ function detailsSample(answer: BrainstormAnswer): BrainstormDetails {
   return {
     version: ANSWER_VERSIONS["brainstorm.details"],
     plans: planDetails(answer, ["plan-1"]),
-    texts: itemTexts(answer.logs, ["idea-1", "decision-1", "specification-1", "specification-2"]),
   };
 }
 

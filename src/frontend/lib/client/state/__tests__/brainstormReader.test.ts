@@ -1,4 +1,4 @@
-// Tests of the brainstorm reader against a stubbed factory: what it asks for, and what it shows of loaded texts and plan parts.
+// Tests of the brainstorm reader against a stubbed factory: what it asks for, and what it shows of loaded plan parts.
 import { beforeEach, expect, it, vi } from "vitest"
 import { ANSWER_SAMPLES } from "@/lib/factory-answers/answer-samples"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
@@ -7,9 +7,7 @@ const callFactory = vi.hoisted(() => vi.fn())
 vi.mock("../../api", () => ({ callFactory }))
 import { createBrainstormReader } from "../brainstormReader"
 
-const WHOLE = ANSWER_SAMPLES["brainstorm.get"]
 const PLAN_ID = "plan-1"
-const TEXT_IDS = ["idea-1", "decision-1", "specification-1", "specification-2"]
 
 let slim: typeof ANSWER_SAMPLES["brainstorm.get slim"]
 let details: typeof ANSWER_SAMPLES["brainstorm.details"]
@@ -22,57 +20,21 @@ beforeEach(() => {
   callFactory.mockReset().mockImplementation(answerAsFactory)
 })
 
-async function answerAsFactory(action: string, { plans = [], texts = [] }: { plans?: string[]; texts?: string[] }) {
+async function answerAsFactory(action: string, { plans = [] }: { plans?: string[] }) {
   if (action === "brainstorm.get") return structuredClone(slim)
-  const pick = <T,>(entries: Record<string, T>, ids: string[]) => Object.fromEntries(Object.entries(entries).filter(([id]) => ids.includes(id)))
-  return structuredClone({ version: 1, plans: pick(details.plans, plans), texts: pick(details.texts, texts) })
+  const asked = Object.entries(details.plans).filter(([id]) => plans.includes(id))
+  return structuredClone({ ...details, plans: Object.fromEntries(asked) })
 }
 const createReader = () => createBrainstormReader({ repo: "/r" }, (brainstorm) => { shown = brainstorm })
 const detailCalls = () => callFactory.mock.calls.filter(([action]) => action === "brainstorm.details").map(([, params]) => params)
 const sortedIds = (items: { id: string }[]) => items.map(({ id }) => id).sort()
 
-function changeIdea(seq: number, text: string) {
-  slim.logs.idea.items[0].seq = seq
-  details.texts["idea-1"] = { seq, fields: { text } }
-}
 function changePlanPart(key: string, title: string) {
   slim.settledPlans[PLAN_ID].key = key
   details.plans[PLAN_ID].key = key
   details.plans[PLAN_ID].part.graphNodes[0].title = title
 }
 const nodeTitles = (brainstorm: Brainstorm | null) => brainstorm?.graph.nodes.map(({ title }) => title)
-
-it("answers without the texts, then loads them all in one call, later only those that changed", async () => {
-  const reader = createReader()
-  const first = await reader.read()
-  expect([...first.unloadedTextIds ?? []].sort()).toEqual([...TEXT_IDS].sort())
-  expect(first.logs.idea.items[0]).not.toHaveProperty("text")
-
-  await reader.loadMissing()
-  expect(shown?.logs.idea).toEqual(WHOLE.logs.idea)
-  expect(shown?.logs.specification).toEqual(WHOLE.logs.specification)
-  expect(shown?.unloadedTextIds?.size).toBe(0)
-
-  changeIdea(7, "changed")
-  await reader.read()
-  await reader.loadMissing()
-  expect(shown?.logs.idea.items[0].text).toBe("changed")
-  expect(detailCalls()).toEqual([{ repo: "/r", texts: expect.arrayContaining(TEXT_IDS) }, { repo: "/r", texts: ["idea-1"] }])
-})
-
-it("never shows a text of an older seq", async () => {
-  const reader = createReader()
-  await reader.read()
-  await reader.loadMissing()
-  slim.logs.idea.items[0].seq = 7
-
-  const changed = await reader.read()
-  await reader.loadMissing()
-  for (const brainstorm of [changed, await reader.read()]) {
-    expect(brainstorm.logs.idea.items[0]).not.toHaveProperty("text")
-    expect([...brainstorm.unloadedTextIds ?? []]).toEqual(["idea-1"])
-  }
-})
 
 it("holds everything of a plan's part beside the slim answer once it is loaded", async () => {
   const { part } = details.plans[PLAN_ID]
@@ -135,26 +97,14 @@ it("answers the same object while nothing changed", async () => {
   expect(shown).toBe(loaded)
 })
 
-it("asks a factory that does not know `slim` for the whole answer", async () => {
-  callFactory.mockReset()
-    .mockRejectedValueOnce(new Error("invalid: brainstorm.get: unknown field slim; valid fields: repo"))
-    .mockResolvedValue(WHOLE)
-  const reader = createReader()
-  const first = await reader.read()
-  await reader.loadMissing()
-  expect(first).toEqual(WHOLE)
-  expect(await reader.read()).toBe(first)
-  expect(callFactory.mock.calls.map(([, params]) => params)).toEqual([{ repo: "/r", slim: true }, { repo: "/r" }, { repo: "/r" }])
-})
-
 it("keeps the answer when a load fails and tries again", async () => {
   const reader = createReader()
   const first = await reader.read()
   callFactory.mockRejectedValueOnce(new Error("down"))
-  await expect(reader.loadMissing()).rejects.toThrow("down")
+  await expect(reader.loadPlan(PLAN_ID)).rejects.toThrow("down")
   expect(shown).toBeNull()
   expect(await reader.read()).toBe(first)
 
-  await reader.loadMissing()
-  expect(shown?.logs.idea).toEqual(WHOLE.logs.idea)
+  await reader.loadPlan(PLAN_ID)
+  expect(shown?.settledPlans).toEqual({})
 })

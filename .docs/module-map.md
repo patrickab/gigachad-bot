@@ -504,7 +504,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── views/                            Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
 │   │   │   │   ├── agent-view.ts                 Cleans paths and long ids out of text shown to agents and words factory errors with a way out.
 │   │   │   │   ├── brainstorm-answer.ts          Builds the brainstorm answer: its records, what each led to as a graph, and the state of its plans, waves and tasks.
-│   │   │   │   ├── brainstorm-settled.ts         Splits a `brainstorm.get` answer for a reader that shows it closed first: the slim answer, the part of each ended plan…
+│   │   │   │   ├── brainstorm-settled.ts         Splits a `brainstorm.get` answer for a reader that shows it closed first: the slim answer and the part of each ended…
 │   │   │   │   ├── cards.ts                      Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them.
 │   │   │   │   ├── plan-answer.ts                Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost.
 │   │   │   │   ├── plan-card.ts                  Builds the short card that tells the supervisor a plan has landed on its target branch.

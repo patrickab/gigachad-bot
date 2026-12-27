@@ -2,6 +2,21 @@
 
 # 2026-12-27
 
+## perf(factory): read a brainstorm's texts with its first answer
+
+*Interactive session*
+
+- Texts in the Plans view are there right away, without a "Loading…" first
+- Finished plans still load only when you open them, so the view stays much smaller than it once was (315 KB instead of 2,019 KB)
+
+<details><summary>What changed</summary>
+
+- `brainstorm.get` takes `foldEnded` instead of `slim` and answers all texts
+- `brainstorm.details` answers plans only (version 2)
+- The page no longer falls back for older factory versions: the Plans tab needs the factory release of this merge
+
+</details>
+
 ## feat(factory): one spawn_subagent tool for every agent that takes one task and returns one report
 
 *Brainstorm plan subagents*
