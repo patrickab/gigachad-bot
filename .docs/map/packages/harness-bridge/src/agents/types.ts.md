@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/agents/types.ts`
 
-Public types of contract `agent-definition`: an agent's data, where agents come from, the kinds of layer an agent may…
+Public types of agents: an agent's data, agent sources, kinds of layer and the registry.
+
+An agent is who a thread is (name, description, prompt, optional layers); how it runs stays in the base role.
+
+Consumes:
+- The thread deviations of `places/types.ts`, which a layer kind answers
+
+Provides:
+- The contract of agent sources, layer kinds and the registry, exported from the package entry
+
+Invariants:
+- A source and a layer kind are asked anew for every resolution and never see the base role or another layer's value
+- A kind's `apply` also runs to list agents, so it must stay read-only, fast and off the network
+- Nothing here names a harness
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `packages/harness-bridge/src/logins/logins.ts`
 
-Login kinds (contract `sign-in`): how one sign-in flow reaches everything that needs a login, whichever service it is…
+The types by which one sign-in flow reaches everything that needs a login.
+
+Provides:
+- What a login kind implements and what a sign-in flow offers it
+
+Invariants:
+- No `Login`, `SignInInfo` or `SignInRefused` message holds an answer, a key or a token, nor a service's raw reply
+- Listing uses no network and starts no sign-in
+
+Facts:
+- A question's `signal` withdraws only that question, so that a pasted address and a browser callback can be awaited at once
 
 ## Directory
 

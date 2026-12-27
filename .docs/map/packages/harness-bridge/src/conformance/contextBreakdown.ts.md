@@ -15,7 +15,6 @@ Invariants:
 - Rows of built-in tools and skills sum to at most the part they belong to; skills count within the system prompt
 
 Facts:
-- Usage may be recorded only after a turn ended, so the comparison test polls until it is above zero
 - The parts are only checked to fit the used tokens when the conversation part is above zero
 - The definition never lists `browser`, which would add an MCP server to the expected ones
 - Estimated rows must name exactly the definition's tools and skills; reported rows only have to exist, as the harness names them

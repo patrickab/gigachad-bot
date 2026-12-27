@@ -17,12 +17,13 @@ Provides:
 - Tabs, snapped views and passage comments follow renamed projects and moved files
 - Pi run notifications, click hints and the Alt+D project dashboard for the whole app
 - A Pi thread is marked read when its tab becomes the frontmost one while the page is visible
+- A handed-over draft whose project could not be looked up, because reading this host's projects failed, lands in a new chat that says so
 
 Invariants:
 - The callbacks passed to the tabs stay stable across renders unless the tab defaults change, because tab content and sidebar are memoized on them
 
 State:
-- The last chat reveal, the dashboard's project, the active tab and the open tab ids, in component state
+- The last chat reveal, the notice for a new chat, the dashboard's project, the active tab and the open tab ids, in component state
 - The last used tab of each project, in a ref
 
 Facts:

@@ -1,6 +1,18 @@
 # `packages/harness-bridge/src/tools/failedBrowserCommand.ts`
 
-What an agent reads after a browser command that failed on the page: the error and the page as it is now, so the next…
+Words what an agent reads after a browser command that failed on the page: the error and the page as it is now.
+
+Shared by the tools that run agent-browser commands; it runs none itself.
+
+Provides:
+- The entry `harness-bridge/failed-browser-command`
+
+Invariants:
+- It loads no other module: the factory loads it in the process of every tool call, which must not load the tool server
+
+Facts:
+- Only commands that look for or act on an element get the page: a failed navigation has none worth showing
+- A long page loses its middle, since dialogs and menus stand at its end
 
 ## Directory
 

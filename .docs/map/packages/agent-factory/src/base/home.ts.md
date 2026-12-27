@@ -29,6 +29,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](run-facts.ts.md)
+- [`packages/agent-factory/src/base/run.ts`](run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
 - [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
@@ -77,15 +78,16 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`factoryHome`](#interface-factoryHome) | function | ×47 | ×56 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
-| [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×13 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:50-52` |
-| [`registerRepo`](#interface-registerRepo) | function | ×5 | ×5 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:69-71` |
-| [`registeredRepos`](#interface-registeredRepos) | function | ×5 | ×8 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:74-79` |
-| [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:27-29` |
-| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:55-57` |
-| [`wavePath`](#interface-wavePath) | function | ×5 | ×10 | The wave's log, behind the link `&lt;wavesDir>/&lt;id>` to its home. | `packages/agent-factory/src/base/home.ts:37-39` |
-| [`wavesDir`](#interface-wavesDir) | function | ×4 | ×17 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/home.ts:32-34` |
-| [`messageMarksDir`](#interface-messageMarksDir) | function | ×3 | ×3 | Holds a marker file per session a message arrived for, rewritten at each and watched by the session's notifiers. | `packages/agent-factory/src/base/home.ts:42-44` |
-| [`messageMark`](#interface-messageMark) | constant | ×2 | ×2 | The name of the session's marker in `messageMarksDir`. | `packages/agent-factory/src/base/home.ts:47` |
+| [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×13 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
+| [`registerRepo`](#interface-registerRepo) | function | ×5 | ×5 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
+| [`registeredRepos`](#interface-registeredRepos) | function | ×5 | ×8 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:88-93` |
+| [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:41-43` |
+| [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
+| [`wavePath`](#interface-wavePath) | function | ×5 | ×10 | The wave's log, behind the link `&lt;wavesDir>/&lt;id>` to its home. | `packages/agent-factory/src/base/home.ts:51-53` |
+| [`wavesDir`](#interface-wavesDir) | function | ×4 | ×17 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/home.ts:46-48` |
+| [`messageMarksDir`](#interface-messageMarksDir) | function | ×3 | ×3 | Holds a marker file per session a message arrived for, rewritten at each and watched by the session's notifiers. | `packages/agent-factory/src/base/home.ts:56-58` |
+| [`messageMark`](#interface-messageMark) | constant | ×2 | ×2 | The name of the session's marker in `messageMarksDir`. | `packages/agent-factory/src/base/home.ts:61` |
+| [`withUserAgentDir`](#interface-withUserAgentDir) | function | ×1 | ×1 | `env` with the user's agent dir in place of a launched session's, which is removed with its launch folder: such a one… | `packages/agent-factory/src/base/home.ts:30-38` |
 
 <a id="interface-factoryHome"></a>
 
@@ -100,7 +102,7 @@ its own whose `factory` links to the user's, and below that long path a socket e
 
 <a id="interface-waveLockPath"></a>
 
-**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:50-52` · function · ×7 files · ×13 uses
+**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:64-66` · function · ×7 files · ×13 uses
 
 ```ts
 export function waveLockPath(id: string): string
@@ -110,7 +112,7 @@ The wave runner's lock: whoever holds it is the wave's one runner.
 
 <a id="interface-registerRepo"></a>
 
-**`registerRepo`** · `packages/agent-factory/src/base/home.ts:69-71` · function · ×5 files · ×5 uses
+**`registerRepo`** · `packages/agent-factory/src/base/home.ts:83-85` · function · ×5 files · ×5 uses
 
 ```ts
 export async function registerRepo(repo: string): Promise<void>
@@ -120,7 +122,7 @@ Registers `repo` (a primary checkout): its registration file, empty.
 
 <a id="interface-registeredRepos"></a>
 
-**`registeredRepos`** · `packages/agent-factory/src/base/home.ts:74-79` · function · ×5 files · ×8 uses
+**`registeredRepos`** · `packages/agent-factory/src/base/home.ts:88-93` · function · ×5 files · ×8 uses
 
 ```ts
 export async function registeredRepos(): Promise<string[]>
@@ -130,7 +132,7 @@ The registered repositories, sorted.
 
 <a id="interface-releasesDir"></a>
 
-**`releasesDir`** · `packages/agent-factory/src/base/home.ts:27-29` · function · ×5 files · ×19 uses
+**`releasesDir`** · `packages/agent-factory/src/base/home.ts:41-43` · function · ×5 files · ×19 uses
 
 ```ts
 export function releasesDir(): string
@@ -140,7 +142,7 @@ The factory's releases (`src/release.ts`): its link `current` names the commit e
 
 <a id="interface-repoDirName"></a>
 
-**`repoDirName`** · `packages/agent-factory/src/base/home.ts:55-57` · function · ×5 files · ×5 uses
+**`repoDirName`** · `packages/agent-factory/src/base/home.ts:69-71` · function · ×5 files · ×5 uses
 
 ```ts
 export function repoDirName(repo: string): string
@@ -150,7 +152,7 @@ Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per rep
 
 <a id="interface-wavePath"></a>
 
-**`wavePath`** · `packages/agent-factory/src/base/home.ts:37-39` · function · ×5 files · ×10 uses
+**`wavePath`** · `packages/agent-factory/src/base/home.ts:51-53` · function · ×5 files · ×10 uses
 
 ```ts
 export function wavePath(id: string): string
@@ -160,7 +162,7 @@ The wave's log, behind the link `<wavesDir>/<id>` to its home.
 
 <a id="interface-wavesDir"></a>
 
-**`wavesDir`** · `packages/agent-factory/src/base/home.ts:32-34` · function · ×4 files · ×17 uses
+**`wavesDir`** · `packages/agent-factory/src/base/home.ts:46-48` · function · ×4 files · ×17 uses
 
 ```ts
 export function wavesDir(): string
@@ -170,7 +172,7 @@ What runs of every wave: the links to the waves' homes, their runners' logs and 
 
 <a id="interface-messageMarksDir"></a>
 
-**`messageMarksDir`** · `packages/agent-factory/src/base/home.ts:42-44` · function · ×3 files · ×3 uses
+**`messageMarksDir`** · `packages/agent-factory/src/base/home.ts:56-58` · function · ×3 files · ×3 uses
 
 ```ts
 export function messageMarksDir(): string
@@ -180,10 +182,21 @@ Holds a marker file per session a message arrived for, rewritten at each and wat
 
 <a id="interface-messageMark"></a>
 
-**`messageMark`** · `packages/agent-factory/src/base/home.ts:47` · constant · ×2 files · ×2 uses
+**`messageMark`** · `packages/agent-factory/src/base/home.ts:61` · constant · ×2 files · ×2 uses
 
 ```ts
 export const messageMark
 ```
 
 The name of the session's marker in `messageMarksDir`.
+
+<a id="interface-withUserAgentDir"></a>
+
+**`withUserAgentDir`** · `packages/agent-factory/src/base/home.ts:30-38` · function · ×1 files · ×1 uses
+
+```ts
+export function withUserAgentDir(env: Record<string, string | undefined>): Record<string, string | undefined>
+```
+
+`env` with the user's agent dir in place of a launched session's, which is removed with its launch folder: such a
+one holds `factory` as a link into the user's. An agent dir without that link stays.
