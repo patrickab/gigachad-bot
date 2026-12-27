@@ -2,7 +2,7 @@
 
 Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
 
-A thread is one agent conversation; it runs in the agent engine behind genai-host, and this package is the backend's side of it. It records what the app adds to a thread, such as its owner, configuration, secrets and factory workspace, and carries on a requested review or merge by itself.
+A thread is one agent conversation; it runs in the agent engine behind genai-host, and this package is the backend's side of it. It records what the app adds to a thread, such as its owner, configuration, secrets, factory workspace and the reviews of that workspace, carries on a requested review or merge by itself, and runs scheduled tasks, which are prompts that go to a thread at set times. A user's message is sent with everything the app adds before its turn, and one that carries a key of the browser is taken only once, so it can be sent again after a lost answer.
 
 ## Parent
 
