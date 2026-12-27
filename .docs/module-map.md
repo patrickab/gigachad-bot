@@ -1011,7 +1011,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── recorder.ts                               Records what the app's TypeScript processes spend their time on, as JSON lines the perf reports read.
 │   ├── report.py                                 Answer where the app's time goes: `uv run python -m perf.report`, the worst bottlenecks in about 40 lines.
 │   ├── reports/                                  ?
-│   │   └── 2026-12-27-1332-analysis.md           First performance report: baseline figures of the app's key waits on dev and a comparison left for the next round.
+│   │   ├── 2026-12-27-1332-analysis.md           First performance report: baseline figures of the app's key waits on dev and a comparison left for the next round.
+│   │   ├── 2026-12-27-1523-analysis.md           ?
+│   │   └── 2026-12-27-1523-optimization.md       ?
 │   ├── store.py                                  Read performance records: the one way reports, compaction, benchmarks and own analyses get at them.
 │   └── tsconfig.json                             ?
 ├── pi-extensions/                                Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.

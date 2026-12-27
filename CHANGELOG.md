@@ -2,6 +2,13 @@
 
 # 2026-12-27
 
+## docs(perf): add reports of the performance round 2026-12-27 15:23
+
+*Interactive session*
+
+- Performance round 2026-12-27: the Plans view opens about 30 % faster (660 -> 463 ms)
+- The reports `perf/reports/2026-12-27-1523-analysis.md` and `-optimization.md` record the measurements, changes and what was rejected or held
+
 ## feat(ui): find bar on Ctrl+F searches everything the page shows
 
 *Interactive session*
