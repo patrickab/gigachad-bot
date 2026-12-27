@@ -54,7 +54,9 @@ How to read the figures:
 - `ms` of an event stream ends at its first byte, and it has no `bytes`
 - HTTP `bytes` are counted after compression, socket `bytes` before it
 - `(no route)` covers what no route matched: UI files, preflights, requests refused before routing
-- `session` `prompt_sent` contains `process_spawn` and `agent_ready`: never add the three up
+- `session` `prompt_sent` contains `process_spawn` and `agent_ready`, or their rest, only as far as the first message waited for the process: never add the three up
+  - A session without a spare starts its process behind the answer: usually under the start's trace, before or beside the first message
+  - The `engine.call` and `pi.call` of `commands` from that start last as long as the process start, though no user waits for them
 - A command of an extension that itself waits for a model stands in `pi.call`
 - `child.git` and `child.factory` time the command, not its success: `outcome` is `ok` also for a refusal or for a non-zero exit of a git run that allows it
 - `model.completion` of a streamed answer runs until its last part, including the time the reader takes between parts
