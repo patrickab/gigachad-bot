@@ -17,6 +17,7 @@
 
 ## Imports from
 
+- [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/threads/`](threads.md)
@@ -35,8 +36,8 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ScheduleViewer`](schedules/ScheduleViewer.tsx.md#interface-ScheduleViewer) | function | ×1 | ×1 |  | `src/frontend/features/schedules/ScheduleViewer.tsx:10-13` |
-| [`ScheduleViewerProvider`](schedules/ScheduleViewerContext.tsx.md#interface-ScheduleViewerProvider) | function | ×1 | ×2 | Owns whether the scheduled tasks' window is open. | `src/frontend/features/schedules/ScheduleViewerContext.tsx:18-22` |
-| [`useScheduleViewer`](schedules/ScheduleViewerContext.tsx.md#interface-useScheduleViewer) | function | ×1 | ×1 |  | `src/frontend/features/schedules/ScheduleViewerContext.tsx:13-15` |
+| [`ScheduleViewerProvider`](schedules/ScheduleViewerContext.tsx.md#interface-ScheduleViewerProvider) | function | ×1 | ×2 | Owns whether the scheduled tasks' window is open. | `src/frontend/features/schedules/ScheduleViewerContext.tsx:22-33` |
+| [`useScheduleViewer`](schedules/ScheduleViewerContext.tsx.md#interface-useScheduleViewer) | function | ×1 | ×1 |  | `src/frontend/features/schedules/ScheduleViewerContext.tsx:17-19` |
 
 **`ScheduleViewer`** · `src/frontend/features/schedules/ScheduleViewer.tsx:10-13` · function · ×1 files · ×1 uses
 
@@ -44,7 +45,7 @@
 export function ScheduleViewer({ onOpenItem }: { onOpenItem: (item: WorkspaceItem) => void })
 ```
 
-**`ScheduleViewerProvider`** · `src/frontend/features/schedules/ScheduleViewerContext.tsx:18-22` · function · ×1 files · ×2 uses
+**`ScheduleViewerProvider`** · `src/frontend/features/schedules/ScheduleViewerContext.tsx:22-33` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ScheduleViewerProvider({ children }: { children: ReactNode })
@@ -52,7 +53,7 @@ export function ScheduleViewerProvider({ children }: { children: ReactNode })
 
 Owns whether the scheduled tasks' window is open.
 
-**`useScheduleViewer`** · `src/frontend/features/schedules/ScheduleViewerContext.tsx:13-15` · function · ×1 files · ×1 uses
+**`useScheduleViewer`** · `src/frontend/features/schedules/ScheduleViewerContext.tsx:17-19` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useScheduleViewer(): ScheduleViewerContextState

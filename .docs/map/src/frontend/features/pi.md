@@ -148,7 +148,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`PiTab`](pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:139-178` |
 | [`PiThinkingSelector`](pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:72-75` |
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` |
-| [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:45-85` |
+| [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:79-119` |
 | [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work or… | `src/frontend/features/pi/SessionInbox.tsx:69-138` |
 | [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:68` |
 | [`ThreadPlot`](pi/ThreadPlot.tsx.md#interface-ThreadPlot) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPlot.tsx:18-28` |
@@ -161,7 +161,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`WaveSummaries`](pi/FactoryNoticeRows.tsx.md#interface-WaveSummaries) | function | ×1 | ×1 | The summaries among `notices`, for below their row. | `src/frontend/features/pi/FactoryNoticeRows.tsx:29-32` |
 | [`forkOf`](pi/ThreadAsk.tsx.md#interface-forkOf) | constant | ×1 | ×1 | Forks the chat `threadId` answers, which a document's may have to open first. | `src/frontend/features/pi/ThreadAsk.tsx:21` |
 | [`imagesAmong`](pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:82-84` |
-| [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:40-42` |
+| [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:46-48` |
 | [`legacySessionItem`](pi/LegacySessionTab.tsx.md#interface-legacySessionItem) | function | ×1 | ×1 | The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`. | `src/frontend/features/pi/LegacySessionTab.tsx:27-29` |
 | [`piModelFor`](pi/piModels.ts.md#interface-piModelFor) | function | ×1 | ×1 | The model of `models` a catalog selector names, the session's own provider before `gateway`; null when the session… | `src/frontend/features/pi/piModels.ts:22-26` |
 | [`piModelOf`](pi/piModels.ts.md#interface-piModelOf) | function | ×1 | ×1 | A harness model as the Pi model controls name it: Pi's slug `&lt;provider>/&lt;id>` split at its first slash. | `src/frontend/features/pi/piModels.ts:7-11` |
@@ -171,10 +171,10 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useLaunchHarness`](pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:100-119` |
 | [`usePiSidebar`](pi/usePiSidebar.tsx.md#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:84-169` |
 | [`usePiThreadUnread`](pi/usePiSidebar.tsx.md#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:58-60` |
-| [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:80-133` |
+| [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:88-145` |
 | [`useThreadWork`](pi/useThreadWork.ts.md#interface-useThreadWork) | function | ×1 | ×1 | The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. | `src/frontend/features/pi/useThreadWork.ts:75-91` |
 | [`useUnmergedConfirmation`](pi/useUnmergedConfirmation.tsx.md#interface-useUnmergedConfirmation) | function | ×1 | ×1 |  | `src/frontend/features/pi/useUnmergedConfirmation.tsx:12-45` |
-| [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:136-145` |
+| [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:148-157` |
 
 **`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:117-123` · interface · ×4 files · ×5 uses
 
@@ -321,7 +321,7 @@ Dropdown that picks the directory a Pi session starts in, `None` is a plain chat
 - Picks any listed folder, the caller refuses one Pi cannot start in (a mount outside `~/git`)
 - Hidden without host access, Pi needs it
 
-**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:45-85` · function · ×1 files · ×1 uses
+**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:79-119` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewBody({ preview, actions, reloadRound = 0 }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number })
@@ -444,7 +444,7 @@ Forks the chat `threadId` answers, which a document's may have to open first.
 export function imagesAmong(attachments: Attachment[]): Attachment[]
 ```
 
-**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:40-42` · function · ×1 files · ×1 uses
+**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:46-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function isFramed(preview: WorkspacePreview): boolean
@@ -538,7 +538,7 @@ export function usePiThreadUnread(threadId: string | null): boolean
 
 Whether thread `threadId` changed since the user last read it; false for null.
 
-**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:80-133` · function · ×1 files · ×1 uses
+**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:88-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreviewControl(threadId: string): PreviewControl
@@ -564,7 +564,7 @@ export function useUnmergedConfirmation(): {
 }
 ```
 
-**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:136-145` · function · ×1 files · ×1 uses
+**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:148-157` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null }

@@ -78,7 +78,7 @@ Facts:
 | [`RequestIdentity`](#interface-RequestIdentity) | class | ×13 | ×22 |  | `src/backend/identity.py:38-42` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:33` |
 | [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | The local dev login always acts as the host user, tailnet logins only with the granted capability. | `src/backend/identity.py:71-73` |
-| [`host_denied`](#interface-host_denied) | function | ×1 | ×1 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:102-104` |
+| [`host_denied`](#interface-host_denied) | function | ×1 | ×2 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:102-104` |
 | [`request_login`](#interface-request_login) | function | ×1 | ×1 | The Tailscale login, else the development login when the `Host` header names localhost. | `src/backend/identity.py:50-57` |
 | [`HOST_CAPABILITY`](#interface-HOST_CAPABILITY) | constant | ×0 | ×0 |  | `src/backend/identity.py:32` |
 | [`LOGIN_NOT_APPROVED`](#interface-LOGIN_NOT_APPROVED) | constant | ×0 | ×0 |  | `src/backend/identity.py:34` |
@@ -139,7 +139,7 @@ The local dev login always acts as the host user, tailnet logins only with the g
 
 <a id="interface-host_denied"></a>
 
-**`host_denied`** · `src/backend/identity.py:102-104` · function · ×1 files · ×1 uses
+**`host_denied`** · `src/backend/identity.py:102-104` · function · ×1 files · ×2 uses
 
 ```python
 def host_denied(feature: str) -> str

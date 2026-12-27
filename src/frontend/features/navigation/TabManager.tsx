@@ -16,6 +16,7 @@ import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
 import { announceFileClosed, liveThread, onFileRemoval } from "@/lib/client"
+import { sessionKey } from "@/lib/paths"
 import { parseFactoryPath } from "@/features/factory/items"
 import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { ITEM_KINDS } from "./itemKinds"
@@ -62,7 +63,7 @@ interface TabMode {
 const INITIAL_TAB: Tab = nextTab()
 
 /** sessionStorage key of the open tabs: a reload of the browser tab (or a dev full refresh) restores them. */
-const SAVED_TABS_KEY = "gigachad:tabs"
+const SAVED_TABS_KEY = sessionKey("gigachad:tabs")
 
 /** Corner radius inside the preview window's 1px border, the peeked tab is clipped to it. */
 const PEEK_RADIUS_PX = PICKER_PANEL_RADIUS_PX - 1

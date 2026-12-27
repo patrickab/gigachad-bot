@@ -37,6 +37,7 @@ function fakeSessions(port: number): BrowserStreamSessions & { holder?: string; 
     async setViewport(_session: SessionId, width: number, height: number) {
       sessions.viewports.push([width, height]);
     },
+    readPage: async (): Promise<{ url: string; session: Record<string, string> }> => ({ url: "http://app.test/a", session: { tabs: "[1]" } }),
     control: (): BrowserControl => ({ holder: sessions.holder ? "human" : "agent", isAgentActing: false, lastAgentActionAt: null }),
     controlHolder: () => sessions.holder,
     takeControl(session: SessionId, holderId: string) {
@@ -143,6 +144,20 @@ test("status on open, frames relayed unchanged, acks forwarded, input dropped un
   await until(() => upstream.received.length === 2);
 
   expect(upstream.received).toEqual([{ type: "ack", seq: 1 }, MOUSE]);
+  client.socket.close();
+});
+
+test("a client reads the shown page's address and state, null when it cannot be read", async () => {
+  const sessions = fakeSessions(fakeUpstream().port);
+  const client = await connect(serveRoute(sessions));
+  expect([await client.next(), await client.next()]).toEqual([lookingStatus, agentStatus]);
+
+  client.socket.send(JSON.stringify({ type: "gigachad.read_page" }));
+  expect(await client.next()).toEqual({ type: "gigachad.page", page: { url: "http://app.test/a", session: { tabs: "[1]" } } });
+
+  sessions.readPage = async () => Promise.reject(new Error("no browser runs"));
+  client.socket.send(JSON.stringify({ type: "gigachad.read_page" }));
+  expect(await client.next()).toEqual({ type: "gigachad.page", page: null });
   client.socket.close();
 });
 

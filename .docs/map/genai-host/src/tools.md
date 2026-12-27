@@ -80,16 +80,16 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | --- | --- | --- | --- | --- | --- |
 | [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×2 | ×3 | A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text… | `genai-host/src/tools/backend.ts:28-36` |
 | [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×2 | ×2 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
-| [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:26` |
-| [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:32-45` |
-| [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:48-67` |
+| [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:28` |
+| [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:34-48` |
+| [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:51-70` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:20` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:54` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:101-108` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:123-127` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:130-134` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:44-53` |
 | [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:55-69` |
-| [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:103-259` |
+| [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:106-275` |
 | [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
 | [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:130-132` |
 | [`reportLostNotes`](tools/zettelkasten.ts.md#interface-reportLostNotes) | function | ×1 | ×1 | `ZettelkastenTools.reportLostNotes` of the production tools; call it once the tool server runs. | `genai-host/src/tools/zettelkasten.ts:70-72` |
@@ -117,13 +117,13 @@ Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an 
 - `Answer` is the caller's word for what the route answers, unchecked
 - Any status but success rejects with `BackendError`
 
-**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:26` · constant · ×1 files · ×1 uses
+**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:28` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BROWSER_STREAM_PATH
 ```
 
-**`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:32-45` · type · ×1 files · ×1 uses
+**`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:34-48` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserStreamSessions
@@ -131,7 +131,7 @@ export type BrowserStreamSessions
 
 The part of contract session-browser's `BrowserSessions` the stream route uses.
 
-**`BrowserStreamSocketData`** · `genai-host/src/tools/browserStream.ts:48-67` · type · ×1 files · ×2 uses
+**`BrowserStreamSocketData`** · `genai-host/src/tools/browserStream.ts:51-70` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserStreamSocketData
@@ -159,7 +159,7 @@ The bound-token state file `startToolHost` uses by default.
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:123-127` · constant · ×1 files · ×2 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:130-134` · constant · ×1 files · ×2 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -181,7 +181,7 @@ The allowlisted environment a child gets. Pi's own update check is off.
 export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest
 ```
 
-**`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:103-259` · function · ×1 files · ×1 uses
+**`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:106-275` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream

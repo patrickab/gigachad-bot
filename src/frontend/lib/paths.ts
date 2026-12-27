@@ -32,6 +32,19 @@ export function appPath(path: string): string {
   return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`
 }
 
+/**
+ * The `sessionStorage` key of `name` for this app's data.
+ *
+ * - All previews share the preview gate's origin and reuse each other's ports, but each has a database of its own: without the
+ *   preview's id in the key one would restore the tabs of another, whose chats it does not have
+ * - The id stays the same when a preview starts again on a fresh database copy: tabs of chats made in the dropped copy are
+ *   still restored then
+ */
+export function sessionKey(name: string): string {
+  const previewId = process.env.NEXT_PUBLIC_PREVIEW_ID
+  return previewId ? `${name}@${previewId}` : name
+}
+
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif", "ico"])
 
 export type FileKind = "image" | "pdf" | "markdown" | "text"

@@ -177,7 +177,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×5 | ×5 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:39-41` |
 | [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×5 | ×7 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×12 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
-| [`Field`](ui/Field.tsx.md#interface-Field) | function | ×4 | ×34 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
+| [`Field`](ui/Field.tsx.md#interface-Field) | function | ×4 | ×32 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:199-467` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:537-546` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
@@ -652,7 +652,7 @@ export function ElevatedContainer({ hoverLift = false, className, children, ref,
 
 A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
 
-**`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×4 files · ×34 uses
+**`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×4 files · ×32 uses
 
 ```tsx
 export function Field({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean })

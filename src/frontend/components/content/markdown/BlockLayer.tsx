@@ -3,6 +3,7 @@
 // - Blocks are matched to the source by order (sourceBlocks.ts); where that is not certain, nothing is offered
 // - The source may change under an open block: saving replaces only whole blocks that still have the text last written
 // - Editing: a click on the text or the gutter's pencil opens it in the composers' markdown field (markdownDraft.ts), so formulas stay drawn except the one the cursor is in
+//   - A click below the last block opens it, one anywhere in a blank text starts it
 //   - Blur and Ctrl/Cmd+Enter save and close. Escape discards, but with `savesWhileTyping` it keeps what is written
 //   - With `savesWhileTyping` the text is also written while it is typed, for a host whose file others follow
 // - The host keeps the rendered text still while a block is open: a half-typed code fence would swallow what follows it
@@ -111,7 +112,8 @@ export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = f
   /** Opens the block at `target`, false where none is certain. */
   const open = useCallback((host: HTMLElement, target: EventTarget | null, click: MouseEvent | null) => {
     const source = readSource()
-    const block = blockAt(host, target, source)
+    const container = host.querySelector<HTMLElement>(":scope > div")
+    const block = source.trim() === "" ? container && { element: container, from: 0, text: source } : blockAt(host, target, source)
     if (!block) return
     written.current = { source, from: block.from, text: block.text, opened: block.text }
     setHovered(null)
@@ -135,7 +137,10 @@ export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = f
     const click = (event: MouseEvent) => {
       const target = event.target as Element
       if (event.defaultPrevented || target.closest(OWN_CLICK_SELECTOR) || window.getSelection()?.isCollapsed === false) return
-      open(host, target, event)
+      const last = blockElements(host).at(-1)
+      const isBelow = target === host && last !== undefined && event.clientY > last.getBoundingClientRect().bottom
+      if (isBelow) open(host, last, null)
+      else open(host, target, event)
     }
     host.addEventListener("pointerover", hover)
     host.addEventListener("pointerleave", leave)

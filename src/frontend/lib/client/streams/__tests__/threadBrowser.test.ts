@@ -203,6 +203,24 @@ describe("openThreadBrowser", () => {
     expect(FakeSocket.instances[1].messages).toEqual([])
   })
 
+  it("reads the shown page, and gives up when no answer comes or the socket closes", async () => {
+    const { session, socket } = open()
+    const page = { url: "http://app.test/a", session: { tabs: "[1]" } }
+
+    const answered = session.readPage()
+    expect(socket.messages).toEqual([{ type: "gigachad.read_page" }])
+    socket.receive({ type: "gigachad.page", page })
+    expect(await answered).toEqual(page)
+
+    const unanswered = session.readPage()
+    vi.advanceTimersByTime(5000)
+    expect(await unanswered).toBeNull()
+
+    const cutOff = session.readPage()
+    socket.drop(1012)
+    expect(await cutOff).toBeNull()
+  })
+
   it("sends the viewport as gigachad.viewport and again after a reconnect", () => {
     const { session, socket } = open()
 

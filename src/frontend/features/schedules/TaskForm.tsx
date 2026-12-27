@@ -3,6 +3,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Field } from "@/components/ui/Field"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { usePreviewModels } from "@/hooks/usePreviewModels"
@@ -14,7 +15,7 @@ import { browserTimezone, draftOf, MONTH_DAYS, newScheduleDraft, scheduleOf, typ
 import { INHERITED_MODEL, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { baseName } from "@/lib/paths"
 
-const INPUT_CLASS = "w-full min-w-0 rounded-lg border border-divider px-2.5 py-2 text-xs text-ink outline-none shadow-[var(--inner-highlight)] focus:border-divider-strong"
+const INPUT_CLASS = "h-[2.125rem] w-full min-w-0 rounded-lg border border-divider px-2.5 py-2 text-xs text-ink outline-none shadow-[var(--inner-highlight)] focus:border-divider-strong dark:[color-scheme:dark]"
 
 const FREQUENCIES: { value: Frequency; label: string }[] = [
   { value: "once", label: "Once" },
@@ -34,6 +35,7 @@ const NEW_SESSIONS = "new"
 const SESSIONS_OFFERED = 40
 const DEFAULT_MODEL = ""
 const NO_FOLDER = ""
+const PROMPT_PADDING_PX = 24
 
 const modelKey = (model: ModelRef) => `${model.harness} ${model.model}`
 
@@ -87,7 +89,7 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
   }
 
   return (
-    <form onSubmit={submit} aria-label={task ? "Scheduled task" : "New scheduled task"} className="flex flex-col gap-4 pt-2">
+    <form onSubmit={submit} aria-label={task ? "Scheduled task" : "New scheduled task"} className="flex flex-1 flex-col gap-4">
       <Field label="Title">
         <input autoFocus={!task} aria-label="Title" maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className={INPUT_CLASS} />
       </Field>
@@ -105,14 +107,28 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
           </Field>
         </>}
       </div>
-      <Field label="Prompt">
-        <textarea aria-label="Prompt" rows={9} value={prompt} onChange={(event) => setPrompt(event.target.value)} className={`${INPUT_CLASS} resize-y leading-relaxed`} />
-      </Field>
+      <PromptField prompt={prompt} onChange={setPrompt} />
       <button type="submit" disabled={!isComplete || isSaving}
         className="self-end rounded-md bg-surface-elevated px-3 py-1.5 text-xs text-ink transition-colors hover:bg-hover disabled:opacity-40">
         {task ? "Save" : "Create"}
       </button>
     </form>
+  )
+}
+
+/** The prompt as editable markdown, as tall as the window leaves room for. */
+function PromptField({ prompt, onChange }: { prompt: string; onChange: (prompt: string) => void }) {
+  return (
+    <div role="group" aria-label="Prompt" className="flex flex-1 flex-col gap-1">
+      <span className="text-[11px] text-ink-subtle">Prompt</span>
+      <div className="relative min-h-60 flex-1 overflow-hidden rounded-lg bg-surface">
+        {/* The markdown's own buttons (copying a table) must not submit the form */}
+        <div className="absolute inset-0 flex cursor-text flex-col overflow-y-auto"
+          onClick={(event) => { if ((event.target as Element).closest("button")) event.preventDefault() }}>
+          <LaTeXMarkdown content={prompt} onContentChange={onChange} savesWhileTyping padding={PROMPT_PADDING_PX} style={{ flex: "1 0 auto" }} />
+        </div>
+      </div>
+    </div>
   )
 }
 

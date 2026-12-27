@@ -10,7 +10,7 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
-import { threadWorkspaceResource } from "@/lib/client"
+import { threadWorkspaceResource, type BrowserPageCopy } from "@/lib/client"
 import { useThreadPreview } from "../useThreadPreview"
 import { KEEP_ALIVE_MS } from "../useWorkspacePreview"
 
@@ -30,6 +30,7 @@ let threadCount = 0
 let threadId = ""
 /** The page the agent's browser shows. */
 let agentPage = "about:blank"
+const readPage = vi.fn<() => Promise<BrowserPageCopy | null>>()
 
 function answer(state: ThreadWorkspaceState) {
   api.readThreadWorkspace.mockResolvedValue(state)
@@ -39,7 +40,7 @@ function answer(state: ThreadWorkspaceState) {
 
 function ThreadPreviewHarness({ id }: { id: string }) {
   const { panel, button, pageButton } = useThreadPreview(id)
-  return <>{button}{pageButton(agentPage)}{panel}</>
+  return <>{button}{pageButton(agentPage, readPage)}{panel}</>
 }
 
 function tabValue(isActive: boolean): TabContextValue {
@@ -71,6 +72,7 @@ beforeEach(() => {
   threadCount += 1
   threadId = `thread-${threadCount}`
   agentPage = "about:blank"
+  readPage.mockResolvedValue(null)
 })
 
 afterEach(() => {
@@ -86,11 +88,47 @@ describe("useThreadPreview", () => {
     renderThreadTab()
     const open = await screen.findByRole("button", { name: "Open this page" })
     fireEvent.click(open)
-    const frame = await screen.findByTitle("Workspace preview")
-    expect(frame).toHaveAttribute("src", "http://preview.test/app/notes?id=3#end")
+    await waitFor(() => expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes?id=3#end"))
+    const frame = screen.getByTitle("Workspace preview")
     await waitFor(() => expect(open).toBeEnabled())
     fireEvent.click(open)
-    expect(screen.getByTitle("Workspace preview")).not.toBe(frame)
+    await waitFor(() => expect(screen.getByTitle("Workspace preview")).not.toBe(frame))
+  })
+
+  it("opens a copy of the agent's page: the gate's copy page gets its state once, and only that page", async () => {
+    agentPage = "http://127.0.0.1:8150/app/notes"
+    readPage.mockResolvedValue({ url: agentPage, session: { "gigachad:tabs": "[1]" } })
+    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+    renderThreadTab()
+    fireEvent.click(await screen.findByRole("button", { name: "Open this page" }))
+    await waitFor(() => expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/preview-copy"))
+    const source = screen.getByTitle<HTMLIFrameElement>("Workspace preview").contentWindow!
+    const post = vi.spyOn(source, "postMessage").mockImplementation(() => {})
+    const ready = (origin: string) => window.dispatchEvent(new MessageEvent("message", { source, origin, data: { type: "gigachad.preview-copy-ready" } }))
+    ready("http://evil.test")
+    expect(post).not.toHaveBeenCalled()
+    ready("http://preview.test")
+    const copy = { type: "gigachad.preview-copy", url: "http://preview.test/app/notes", session: { "gigachad:tabs": "[1]" } }
+    expect(post).toHaveBeenCalledExactlyOnceWith(copy, "http://preview.test")
+    // A reload keeps what the user did since
+    fireEvent.click(screen.getByRole("button", { name: /reload/i }))
+    expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
+  })
+
+  it("opens the address alone when the gate's copy page does not answer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      agentPage = "http://127.0.0.1:8150/app/notes"
+      readPage.mockResolvedValue({ url: agentPage, session: { "gigachad:tabs": "[1]" } })
+      answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+      renderThreadTab()
+      fireEvent.click(await screen.findByRole("button", { name: "Open this page" }))
+      await waitFor(() => expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/preview-copy"))
+      act(() => vi.advanceTimersByTime(5_000))
+      expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("opens the agent's page of a preview whose own address says localhost", async () => {
@@ -111,7 +149,7 @@ describe("useThreadPreview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))
     expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
     const openPage = screen.getByRole("button", { name: "Open this page" })
-    fireEvent.click(openPage)
+    await act(async () => { fireEvent.click(openPage) })
     await act(async () => answerStop(running))
     await waitFor(() => expect(openPage).toBeEnabled())
     expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
@@ -137,7 +175,7 @@ describe("useThreadPreview", () => {
     answer({ workspace: OPEN_WORKSPACE, preview: preview() })
     renderThreadTab()
     const openPage = await screen.findByRole("button", { name: "Open this page" })
-    fireEvent.click(openPage)
+    await act(async () => { fireEvent.click(openPage) })
     await waitFor(() => expect(openPage).toBeEnabled())
     expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
     act(() => threadWorkspaceResource(threadId).set(FRESH_WORKSPACE))
@@ -150,7 +188,7 @@ describe("useThreadPreview", () => {
     answer(running)
     renderThreadTab()
     const openPage = await screen.findByRole("button", { name: "Open this page" })
-    fireEvent.click(openPage)
+    await act(async () => { fireEvent.click(openPage) })
     await waitFor(() => expect(openPage).toBeEnabled())
     expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
     act(() => threadWorkspaceResource(threadId).set({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) }))

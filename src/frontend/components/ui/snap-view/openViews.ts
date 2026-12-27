@@ -4,7 +4,7 @@
 // - The array is the stacking order, the last one lies on top
 // - Kept in `sessionStorage` like the open tabs: a reload brings them back, another browser tab has its own
 import { onFileMove, onFileRemoval } from "@/lib/client"
-import { isInside } from "@/lib/paths"
+import { isInside, sessionKey } from "@/lib/paths"
 import { createStore } from "@/lib/store"
 
 export interface SnapRect { x: number; y: number; width: number; height: number }
@@ -36,7 +36,7 @@ export const SIDEBAR_DOCK = "sidebar"
 /** `dockedIn` of a tab's own view that shows nowhere: closing it would lose what the tab holds in it, e.g. unsaved text. */
 export const PUT_AWAY = "away"
 
-const STORAGE_KEY = "gigachad:snap-views"
+const STORAGE_KEY = sessionKey("gigachad:snap-views")
 const DEFAULT_SIZE = { width: 560, height: 420 }
 export const MIN_VIEW_SIZE = { width: 320, height: 240 }
 const EDGE_GAP_PX = 24

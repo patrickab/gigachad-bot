@@ -10,6 +10,9 @@
   headers, a request sent straight to the loopback port keeps them
 - The login comes from the network, not a cookie, so any page the user opens carries it: only the gate's own pages may
   send requests or open sockets, other sites (the app's preview tab included) may only navigate here
+- `COPY_PATH` is the gate's own page, which lets the app open a preview as a copy of the agent's browser: framed by the app, it takes
+  the agent page's address and `sessionStorage` from a message, stores them in this origin and goes to that address. It listens
+  only to the app's origins, so no other site can plant state in a preview
 - An origin of its own, so preview code never shares one with the real backend API
 - The upstream sees its own loopback `Host` and `Origin` (Next's dev server and the backend's WebSocket routes refuse
   others) and no Tailnet identity headers. Streams both ways, WebSockets included (hot reload, terminals)
@@ -19,6 +22,7 @@ Run: `uvicorn backend.preview_gate:app --app-dir src --host 127.0.0.1 --port 301
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -26,7 +30,7 @@ import httpx
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.requests import HTTPConnection, Request
-from starlette.responses import PlainTextResponse, Response
+from starlette.responses import HTMLResponse, PlainTextResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocket
 from websockets.asyncio.client import connect
@@ -35,6 +39,7 @@ from websockets.exceptions import InvalidHandshake
 from backend.identity import CAPABILITIES_HEADER, has_host_access, host_denied, request_login
 from backend.reverse_proxy import LOGIN_HEADER, METHODS, relay_websocket, streaming_response
 from backend.websocket_origin import KnownHostMiddleware
+from config import APP_ORIGINS, CORS_ORIGINS
 from lib.foundation.addresses import PREVIEW_PORTS
 from lib.foundation.upstream import forwardable_headers
 
@@ -47,6 +52,38 @@ _WEBSOCKET_HANDSHAKE_HEADERS = frozenset(
 )
 _POLICY_VIOLATION = 1008
 _UPSTREAM_ERROR = 1011
+
+COPY_PATH = "/preview-copy"
+# The app's origin: a listed one, one on this gate's host name (production's own address is not in the gate's list), or any
+# loopback one while the list is the `*` default, as `websocket_origin.is_trusted_origin` has it.
+_COPY_PAGE = """<!doctype html>
+<meta charset="utf-8">
+<title>Opening the page</title>
+<script>
+const trustedOrigins = __TRUSTED_ORIGINS__
+const isLoopbackTrusted = trustedOrigins.includes("*")
+function isApp(origin) {
+  if (trustedOrigins.includes(origin)) return true
+  if (!URL.canParse(origin)) return false
+  const { hostname } = new URL(origin)
+  return hostname === location.hostname || (isLoopbackTrusted && ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
+}
+addEventListener("message", ({ source, origin, data }) => {
+  if (source !== parent || !isApp(origin) || data?.type !== "gigachad.preview-copy" || !URL.canParse(data.url)) return
+  const page = new URL(data.url)
+  if (page.origin !== location.origin || !page.pathname.startsWith("/preview/")) return
+  // Previews share this storage and mark their keys `<name>@<preview id>` (`sessionKey`): those of other previews stay
+  const previewOf = (key) => key.split("@")[1]
+  const copied = new Set(Object.keys(data.session).map(previewOf))
+  for (const key of Object.keys(sessionStorage)) {
+    if (!previewOf(key) || copied.has(previewOf(key))) sessionStorage.removeItem(key)
+  }
+  for (const [key, value] of Object.entries(data.session)) sessionStorage.setItem(key, value)
+  location.replace(page.href)
+})
+parent.postMessage({ type: "gigachad.preview-copy-ready" }, "*")
+</script>
+"""
 
 # Tests swap in an `httpx.MockTransport`, None is the real network.
 _transport: httpx.AsyncBaseTransport | None = None
@@ -98,6 +135,17 @@ def _upstream_headers(connection: HTTPConnection, authority: str, dropped: froze
     return headers
 
 
+async def copy_page(request: Request) -> Response:
+    """The page that turns a preview's frame into a copy of the agent's browser (`COPY_PATH`)."""
+    if not is_allowed(request):
+        return PlainTextResponse(f"{host_denied('Factory previews')}\n", status_code=403)
+    if not is_trusted_request(request):
+        return PlainTextResponse("Cross-site request refused\n", status_code=403)
+    # `<` escaped: a listed origin must not be able to end the script
+    origins = json.dumps([*APP_ORIGINS, *CORS_ORIGINS]).replace("<", "\\u003c")
+    return HTMLResponse(_COPY_PAGE.replace("__TRUSTED_ORIGINS__", origins), headers={"cache-control": "no-store"})
+
+
 async def proxy(request: Request) -> Response:
     if not is_allowed(request):
         return PlainTextResponse(f"{host_denied('Factory previews')}\n", status_code=403)
@@ -147,7 +195,11 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]:
 
 
 app = Starlette(
-    routes=[Route("/{path:path}", proxy, methods=METHODS), WebSocketRoute("/{path:path}", proxy_websocket)],
+    routes=[
+        Route(COPY_PATH, copy_page),
+        Route("/{path:path}", proxy, methods=METHODS),
+        WebSocketRoute("/{path:path}", proxy_websocket),
+    ],
     middleware=[Middleware(KnownHostMiddleware)],
     lifespan=lifespan,
 )

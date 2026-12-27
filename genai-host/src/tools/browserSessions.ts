@@ -37,6 +37,9 @@ export type BrowserControl = {
   lastAgentActionAt: string | null;
 };
 
+/** What another browser needs to open the same page in the same state. */
+export type BrowserPageCopy = { url: string; session: Record<string, string> };
+
 export type BrowserSessions = {
   /** Starts the session's browser when none runs; its stream port, read anew on every call (a restarted daemon has a new one). */
   streamPort(session: SessionId): Promise<number>;
@@ -53,6 +56,8 @@ export type BrowserSessions = {
   onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
   /** Resizes the session's page viewport (CSS pixels); without a running browser its next start applies it. */
   setViewport(session: SessionId, width: number, height: number): Promise<void>;
+  /** The address and `sessionStorage` of the page the session's browser shows; throws without a running browser. */
+  readPage(session: SessionId): Promise<BrowserPageCopy>;
   /** A Browser panel started or stopped watching the session: a watched browser is released only while the machine is scarce. */
   viewerOpened(session: SessionId): void;
   viewerClosed(session: SessionId): void;
@@ -115,6 +120,8 @@ const CHROME_ARGS = ["--force-prefers-reduced-motion"];
 /** Headless Chrome draws on the CPU unless told otherwise: an animated page then costs several cores and streams at a third of the frames. */
 const GPU_CHROME_ARGS = ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"];
 const GPU_DEVICE_DIRECTORY = "/dev/dri";
+
+const PAGE_COPY_SCRIPT = "({ url: location.href, session: { ...sessionStorage } })";
 
 type Viewport = { width: number; height: number };
 type ControlState = { humanHolderId: string | undefined; actingCount: number; lastAgentActionAt: string | null };
@@ -290,6 +297,11 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     if (await isRunning(session)) await applyViewport(session);
   }
 
+  async function readPage(session: SessionId): Promise<BrowserPageCopy> {
+    if (!(await isRunning(session))) throw new Error("no browser runs");
+    return (await runJson(session, ["eval", PAGE_COPY_SCRIPT])).result as BrowserPageCopy;
+  }
+
   function viewerOpened(session: SessionId): void {
     viewerCounts.set(session, (viewerCounts.get(session) ?? 0) + 1);
   }
@@ -366,6 +378,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
       return () => listeners.delete(listener);
     },
     setViewport,
+    readPage,
     viewerOpened,
     viewerClosed,
     release,

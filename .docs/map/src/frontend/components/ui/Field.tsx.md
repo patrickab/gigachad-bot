@@ -23,11 +23,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Field`](#interface-Field) | function | ×4 | ×34 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
+| [`Field`](#interface-Field) | function | ×4 | ×32 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 
 <a id="interface-Field"></a>
 
-**`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×4 files · ×34 uses
+**`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×4 files · ×32 uses
 
 ```tsx
 export function Field({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean })

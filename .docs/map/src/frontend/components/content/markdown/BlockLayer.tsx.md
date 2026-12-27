@@ -48,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BlockLayer`](#interface-BlockLayer) | function | ×0 | ×0 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` |
+| [`BlockLayer`](#interface-BlockLayer) | function | ×0 | ×0 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:101-189` |
 
 <a id="interface-BlockLayer"></a>
 
-**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` · function · ×0 files · ×0 uses
+**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:101-189` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = false, onEditingChange }: {

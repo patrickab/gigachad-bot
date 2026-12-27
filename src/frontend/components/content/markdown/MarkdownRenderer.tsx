@@ -34,7 +34,7 @@ import { Outline } from "@/components/content/markdown/Outline"
 import { copyAcrossTexts, selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
 import { withTask } from "@/components/content/markdown/sourceBlocks"
 import { useTableEditing } from "@/components/content/markdown/TableCellEditor"
-import { provideMarkdownRenderer, type FileLinks, type MarkdownProps } from "@/components/content/markdown/loadRenderer"
+import { paddedStyle, provideMarkdownRenderer, type FileLinks, type MarkdownProps } from "@/components/content/markdown/loadRenderer"
 import { FileImage } from "@/components/content/MissingFile"
 import { PictureFrame } from "@/components/diagram/PictureFrame"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
@@ -130,6 +130,7 @@ function MarkdownRenderer({
   onContentChange,
   savesWhileTyping,
   style,
+  padding,
   imageDirectory,
   fileLinks,
   outline,
@@ -234,7 +235,7 @@ function MarkdownRenderer({
       ref={rootRef}
       data-markdown-root
       className={rootClass}
-      style={style}
+      style={paddedStyle(style, padding)}
       onCopy={handleCopy}
       onClick={handleClick}
       onKeyDown={tablesEditable ? tableEditing.onKeyDown : undefined}

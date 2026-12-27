@@ -15,12 +15,20 @@ import type { ThreadWorkspace, WorkspacePreview } from "@/lib/domain/threads"
 /** Well below the backend's `IDLE_SECONDS`, so a preview in view never counts as idle. */
 export const KEEP_ALIVE_MS = 5 * 60_000
 
+/** The agent page's `sessionStorage`, which the preview's frame takes over once; every later load keeps what the user did since. */
+export interface PageCopy {
+  session: Record<string, string>
+  isTaken: boolean
+}
+
 export interface PreviewStart {
   /** Select the preview again, which starts it unless it runs. */
   start: () => void
   isStarting: boolean
   /** The last failed start, "" when none. */
   error: string
+  /** The state the page opened last starts with, null for its address alone. */
+  pageCopy: PageCopy | null
 }
 
 function isOpenWorkspace(workspace: ThreadWorkspace | null | undefined): boolean {
@@ -66,8 +74,8 @@ export interface PreviewControl extends PreviewStart {
   stop: () => void
   /** The user closed the preview and it has not stopped since: it runs on for the agent, or the stop is under way. */
   isClosed: boolean
-  /** Open the preview at `url`, one of its pages. */
-  openPage: (url: string) => void
+  /** Open the preview at `url`, one of its pages, with `session` as its `sessionStorage` when given. */
+  openPage: (url: string, session?: Record<string, string>) => void
   /** The page last opened with `openPage`, null for the preview's start page. */
   pageUrl: string | null
   /** How often a page was opened, so that opening the same one again loads it again. */
@@ -81,6 +89,7 @@ export function usePreviewControl(threadId: string): PreviewControl {
   const [openCount, setOpenCount] = useState(0)
   const [isClosed, setIsClosed] = useState(false)
   const [pageUrl, setPageUrl] = useState<string | null>(null)
+  const [pageCopy, setPageCopy] = useState<PageCopy | null>(null)
   const [pageRound, setPageRound] = useState(0)
   const { state } = useThreadWorkspaceState(threadId)
   // What the user closed or opened belongs to one workspace's preview; after a landing the thread goes on in a fresh one
@@ -113,8 +122,9 @@ export function usePreviewControl(threadId: string): PreviewControl {
     setOpenCount((count) => count + 1)
     void runSelection()
   }, [runSelection])
-  const openPage = useCallback((url: string) => {
+  const openPage = useCallback((url: string, session?: Record<string, string>) => {
     setPageUrl(url)
+    setPageCopy(session ? { session, isTaken: false } : null)
     setPageRound((round) => round + 1)
     start()
   }, [start])
@@ -126,9 +136,11 @@ export function usePreviewControl(threadId: string): PreviewControl {
     void runStop()
   }, [runStop, setStartError])
   const error = startError || stopError
+  // A copy belongs to its page: the start page opens without it
+  const shownCopy = pageUrl === null ? null : pageCopy
   return useMemo(
-    () => ({ start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, pageRound }),
-    [start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, pageRound],
+    () => ({ start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, pageCopy: shownCopy, pageRound }),
+    [start, stop, isStarting, error, openCount, isClosed, openPage, pageUrl, shownCopy, pageRound],
   )
 }
 

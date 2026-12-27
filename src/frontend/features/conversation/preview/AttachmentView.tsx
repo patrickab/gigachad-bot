@@ -50,10 +50,10 @@ export function RenderedAttachment({ attachment, markdown, onContentChange }: {
   const store = shown === markdown ? onContentChange : undefined
   const { run: save, error } = useAsyncAction(async (next: string) => store?.(next), "The edit was not saved")
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-      <div className="mx-auto max-w-3xl">
-        <ErrorText>{error}</ErrorText>
-        <LaTeXMarkdown content={shown} onContentChange={store && ((next) => { void save(next) })} />
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto max-w-[51rem]">
+        <ErrorText className="px-6 pt-4">{error}</ErrorText>
+        <LaTeXMarkdown content={shown} padding={24} onContentChange={store && ((next) => { void save(next) })} />
       </div>
     </div>
   )

@@ -40,7 +40,7 @@ function browserView(isHeldByYou: boolean, sendInput: BrowserView["sendInput"]):
     sendInput,
     setControl: () => {},
     setViewport: () => {},
-    start: () => {},
+    readPage: async () => null, start: () => {},
   }
 }
 
