@@ -44,7 +44,13 @@ export class McpAuthFile {
 
   async load(key: string): Promise<McpOAuthState | undefined> {
     if (!existsSync(this.path)) return undefined;
-    return this.withFileLock(() => this.readStates()[key]);
+    try {
+      return await this.withFileLock(() => this.readStates()[key]);
+    } catch (cause) {
+      const isFileSystemError = cause instanceof Error && "syscall" in cause;
+      if (!isFileSystemError) throw cause;
+      throw new EngineError("unavailable", `Pi's login file ${this.path} cannot be read: ${cause.message}`);
+    }
   }
 
   /** Hold the login's renewal lock, else a renewal under way writes the old login back. */

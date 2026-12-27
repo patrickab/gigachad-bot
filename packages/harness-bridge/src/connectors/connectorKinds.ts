@@ -1,16 +1,8 @@
-// What connectors add to agents and to the sign-in flow (contracts `connectors`, `wave-agent-library-specification-237`):
-// the layer kind `connectors`, which gives an agent the MCP servers it names, and the login kind `connector`.
-// - Of several sources the first that has a name wins, for the layer and for the login alike
-// - A login is that of a connector's current version; an older version with the same connection uses it too
-// - A login that cannot be read withholds its connector alone: an issue for the agent, a note in the list of logins
-// - A browser connector without a login is asked once whether it needs one, since outside bundles often give only an
-//   address. The answers live as long as the kinds: make them once per process
-// - Nothing here names a harness: it keeps the logins behind `ConnectorLogins`
-// Works with `connector.ts` (the definition), `serverSignIn.ts` (the question to a server) and `agents/layerKinds.ts`
-// (the kind `tools`, which limits a connector's tools without knowing this one).
+// Gives agents the MCP servers of the connectors they name (layer kind `connectors`) and lists those connectors for
+// sign-in (login kind `connector`). A connector that is unknown, signed out or has an unreadable login is left out.
 import { setTimeout as delay } from "node:timers/promises";
 import type { AgentIssue, LayerKind, LayerRef } from "../agents/types";
-import type { Json, McpServer } from "../contract";
+import { EngineError, type Json, type McpServer } from "../contract";
 import { loginId, SignInRefused, type Login, type LoginId, type LoginKind } from "../logins/logins";
 import { isFilledString, isPlainObject } from "../values";
 import { isSameConnectorName, sameConnection, type Connector, type ConnectorSource } from "./connector";
@@ -22,13 +14,12 @@ const LOGIN = "connector";
 const LONGEST_WAIT_MS = 2_000;
 const RETRY_AFTER_MS = 60_000;
 
-/** `open`: nothing is stored and the server needs no login. */
+/** `open`: the server needs no login. */
 type LoginState = Login["state"] | "open" | "unreadable";
 type ServerOrIssue = { server: McpServer } | { issue: AgentIssue };
-/** `isOpen` is false until the server has said otherwise. */
 type ServerQuestion = { isOpen: boolean; askAgainAt: number; answeredOrWaited: Promise<void> };
 
-/** Both kinds of one call share what they learned about servers that need no login. */
+/** Make them once per process: they remember which servers need no login. Of several sources, the first with a name wins. */
 export function connectorKinds(options: { sources: readonly ConnectorSource[]; logins: ConnectorLogins }): {
   layerKind: LayerKind;
   loginKind: LoginKind;
@@ -41,7 +32,7 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
     try {
       state = await logins.state(connector);
     } catch (error) {
-      // An `EngineError` of the logins is free of secrets; the rest of the agent and the other logins go on.
+      if (!(error instanceof EngineError)) throw error;
       console.error(`The login of the connector ${connector.name} could not be read:`, error);
       return "unreadable";
     }
@@ -67,7 +58,6 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
     return { issue: withheldIssue(connector, state, current) };
   }
 
-  /** The current connector of that name when it has a login. */
   async function connectorWithLogin(name: string): Promise<Connector | null> {
     const connector = await findConnector({ name }, sources);
     return connector !== null && hasLogin(connector) ? connector : null;
@@ -131,7 +121,6 @@ async function findConnector(ref: LayerRef, sources: readonly ConnectorSource[])
   return null;
 }
 
-/** The current connectors of all sources, each name once. */
 async function currentConnectors(sources: readonly ConnectorSource[]): Promise<Connector[]> {
   const connectors = (await Promise.all(sources.map((source) => source.listConnectors()))).flat();
   const firstOfName = (name: string) => connectors.find((connector) => isSameConnectorName(connector.name, name));
@@ -157,7 +146,7 @@ function missingIssue({ name }: Connector, text: string): AgentIssue {
   return { kind: "missing", layer: LAYER, name, text };
 }
 
-/** `current`: the connector the owner can sign in to, null when the name has none any more. */
+/** `current`: today's connector of that name, null when there is none. */
 function withheldIssue(connector: Connector, state: "signed_out" | "expired", current: Connector | null): AgentIssue {
   const { label } = connector;
   const helpsToSignIn = current !== null && hasLogin(current) && sameConnection(current, connector);
@@ -194,7 +183,7 @@ function connectorLoginId({ name }: Connector): LoginId {
   return loginId(LOGIN, name);
 }
 
-/** Says whether a browser connector's server needs no login. All callers share one question and its answer. */
+/** Whether a browser connector's server needs no login; a server is asked once, whoever asks. */
 function openServerMemory(): (connector: Connector) => Promise<boolean> {
   const questions = new Map<string, ServerQuestion>();
 
@@ -203,7 +192,7 @@ function openServerMemory(): (connector: Connector) => Promise<boolean> {
     const server = JSON.stringify([connection.url, connection.headers ?? {}]);
     let question = questions.get(server);
     if (question === undefined || Date.now() >= question.askAgainAt) {
-      question = askServer(connection);
+      question = questionServer(connection);
       questions.set(server, question);
     }
     await question.answeredOrWaited;
@@ -212,7 +201,7 @@ function openServerMemory(): (connector: Connector) => Promise<boolean> {
 }
 
 /** An answer later than the longest wait still counts for whoever asks then. */
-function askServer(server: { url: string; headers?: Record<string, string> }): ServerQuestion {
+function questionServer(server: { url: string; headers?: Record<string, string> }): ServerQuestion {
   const answered = needsSignIn(server).then(
     (isLoginNeeded) => {
       question.isOpen = !isLoginNeeded;

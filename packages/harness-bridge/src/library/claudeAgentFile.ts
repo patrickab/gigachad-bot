@@ -1,11 +1,5 @@
-// Claude's agent file (`*.md` with frontmatter) as a general agent (contract `agent-library`), and the reading of
-// Claude's frontmatter and tool names that a bundle shares with it.
-// - Whatever has no effect here becomes an `unapplied` entry with a sentence for the owner; nothing is dropped silently
-// - Claude reads frontmatter leniently: an unquoted one-line value holding `: ` or going on behind a list (`[a] [b]`) is no
-//   YAML, so it is quoted and read again
-// - A field written without a value counts as absent, as in the owner's agent files
-// Works with `types.ts` (`AgentFormat`), `../places/layerFile.ts` (the frontmatter split, the thinking levels),
-// `claudeBundle.ts`, which reads the files of a bundle through it, and `library.ts`, which reads a lone skill's.
+// Reads Claude's agent file (`*.md` with frontmatter) as a general agent. Frontmatter is read as leniently as Claude
+// does, and whatever has no effect here becomes an `unapplied` entry for the owner.
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import type { AgentLayers } from "../agents/types";
@@ -67,7 +61,10 @@ export async function readClaudeAgentFile(path: string): Promise<AgentFormatResu
   return { agent: { name, description, prompt: file.body, layers }, skills: [], connectors: [], unapplied };
 }
 
-/** null: the text has no frontmatter. `EngineError` `invalid_input` when it has one that cannot be read. */
+/**
+ * null: no frontmatter. Throws `EngineError` `invalid_input` for one that cannot be read. A field without a value counts
+ * as absent.
+ */
 export function parseClaudeFile(text: string, path: string): ClaudeFile | null {
   if (!FRONTMATTER.test(text)) return null;
   const { frontmatter, body } = splitLeniently(text, path);
@@ -75,10 +72,7 @@ export function parseClaudeFile(text: string, path: string): ClaudeFile | null {
   return { fields: Object.fromEntries(writtenFields), body: body.trim() };
 }
 
-/**
- * The layers an agent file's fields give, and an entry for each other field but `name` and `description`.
- * `connectors`: the names of those that come with the agent.
- */
+/** `connectors`: the names of those that come with the agent. */
 export function claudeLayers(
   fields: ClaudeFile["fields"],
   connectors: readonly string[] = [],

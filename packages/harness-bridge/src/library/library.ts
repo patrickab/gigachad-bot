@@ -1,18 +1,5 @@
-// `openLibrary` (contract `agent-library`): installs, previews, updates, lists and removes agents, skills and connectors,
-// and is itself a source of agents (id `library`), skills and connectors.
-// - Every install records a new library version; superseded and removed ones stay, so a ref that names one keeps working
-// - An installed agent names what its bundle brought by the name it got here and with `version`; what it names beyond
-//   that stays as written
-// - Names: a taken one gets a number. Connectors of one name and connection are one: a newcomer takes the existing
-//   definition, an update brings its own and the latest install is the one listed
-// - An update keeps the item's name, and the names of what the bundle brought before while nobody else has them: a
-//   connector's login hangs on its name. An installed connector keeps its name even when its connection changes while a
-//   bundle still holds the old one under that name; the lists then show the latest install
-// - A preview reads the content where it lies and writes nothing
-// Works with `storage.ts` (index, copied content, lock), `claudeFormats.ts` (the outside formats read by default),
-// `claudeAgentFile.ts` (the lenient frontmatter reading of a skill),
-// `../agents/layerKinds.ts` (the check of an agent) and `../connectors/connector.ts` (the check of a connector, when two
-// are the same).
+// Installs, updates, lists and removes agents, skills and connectors, and is a source of all three. Superseded and
+// removed versions stay readable by a ref that names them.
 import { randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -41,10 +28,10 @@ const SKILL_FILE = "SKILL.md";
 /** For their check of a value alone, which depends on no option. */
 const CHECKED_KINDS = builtinLayerKinds({ harnesses: [] });
 
-/** `directory`: by default the machine's library; `formats` (default: Claude's): the first that knows a path reads it. */
+/** `directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it. */
 export type LibraryOptions = { directory?: string; formats?: readonly AgentFormat[] };
 
-/** Content as read and checked, under the names it has outside the library. */
+/** Checked content, under its names outside the library. */
 type ReadContent = Pick<InstalledVersion, "description" | "agent" | "unapplied"> & {
   name: string;
   skills: { name: string; path: string }[];
@@ -66,7 +53,7 @@ export function openLibrary(options: LibraryOptions = {}): Library {
     async preview(content, origin) {
       await checkInput(content, origin);
       const index = await storage.readIndex();
-      const current = itemInVersion(index, content.kind, origin);
+      const current = installedAtOrigin(index, content.kind, origin);
       const item = current ?? itemAfterInstall(index, content.kind, origin, await readContent(content, formats));
       const { id: _, ...previewed } = libraryItem(item);
       return previewed;
@@ -75,7 +62,7 @@ export function openLibrary(options: LibraryOptions = {}): Library {
     async install(content, origin) {
       await checkInput(content, origin);
       return storage.changeIndex(async (index, copyContent) => {
-        const current = itemInVersion(index, content.kind, origin);
+        const current = installedAtOrigin(index, content.kind, origin);
         if (current !== undefined) return { index, result: libraryItem(current) };
 
         const ownContent =
@@ -137,13 +124,11 @@ export function openLibrary(options: LibraryOptions = {}): Library {
   };
 }
 
-// What the index holds
-
 function installedItems(index: LibraryIndex): InstalledItem[] {
   return index.items.filter(({ isRemoved }) => !isRemoved);
 }
 
-/** For a ref without a version the current ones, else every version ever installed. */
+/** The current versions; for a ref with a version, every version ever installed. */
 function searchedVersions(index: LibraryIndex, ref: LayerRef): InstalledVersion[] {
   if (ref.version === undefined) return installedItems(index).map(({ versions }) => versions.at(-1)!);
   return index.items.flatMap(({ versions }) => versions);
@@ -153,7 +138,7 @@ function isAskedVersion(version: string, ref: LayerRef): boolean {
   return ref.version === undefined || ref.version === version;
 }
 
-/** One per name: of several holders the one installed last. */
+/** One per name: of several holders the one installed last wins. */
 function listedConnectors(index: LibraryIndex): Connector[] {
   const held = installedItems(index).flatMap(({ versions }) => versions.at(-1)!.connectors);
   const connectors = held.map(({ connector }) => connector);
@@ -162,17 +147,17 @@ function listedConnectors(index: LibraryIndex): Connector[] {
   );
 }
 
-/** Also a removed one: installed again, it is the same item. */
-function itemOf(index: LibraryIndex, kind: LibraryItemKind, origin: LibraryOrigin): InstalledItem | undefined {
+/** Removed items too: installed again, one is the same item. */
+function itemOfOrigin(index: LibraryIndex, kind: LibraryItemKind, origin: LibraryOrigin): InstalledItem | undefined {
   return index.items.find((item) => {
     const { catalogue, entry } = item.versions.at(-1)!.origin;
     return item.kind === kind && catalogue === origin.catalogue && entry === origin.entry;
   });
 }
 
-/** The item when it is installed in exactly the version of `origin`. */
-function itemInVersion(index: LibraryIndex, kind: LibraryItemKind, origin: LibraryOrigin): InstalledItem | undefined {
-  const item = itemOf(index, kind, origin);
+/** The item only when it is installed in exactly this version of `origin`. */
+function installedAtOrigin(index: LibraryIndex, kind: LibraryItemKind, origin: LibraryOrigin): InstalledItem | undefined {
+  const item = itemOfOrigin(index, kind, origin);
   const isInstalledVersion = item?.isRemoved === false && item.versions.at(-1)!.origin.version === origin.version;
   return isInstalledVersion ? item : undefined;
 }
@@ -201,16 +186,14 @@ function unappliedIssues(unapplied: InstalledVersion["unapplied"]): AgentIssue[]
   return unapplied.map(({ field, text }) => ({ kind: "unapplied", field, text }));
 }
 
-// What an install records
-
-/** The item with `content` as its new current version, under the names it gets beside everything else installed. */
+/** The item with `content` as its current version; names taken by other items get a number. */
 function itemAfterInstall(
   index: LibraryIndex,
   kind: LibraryItemKind,
   origin: LibraryOrigin,
   content: ReadContent,
 ): InstalledItem {
-  const previous = itemOf(index, kind, origin);
+  const previous = itemOfOrigin(index, kind, origin);
   const version = randomUUID();
   const others = installedItems(index).filter((item) => item !== previous).map(({ versions }) => versions.at(-1)!);
   const skills = namedSkills(content.skills, version, previous, others);
@@ -284,7 +267,7 @@ function namedConnectors(
   });
 }
 
-/** What the item held for `sourceName` in its latest version; a skill or connector item holds only itself. */
+/** What the item's latest version held for `sourceName`; a skill or connector item holds only itself. */
 function keptEntry<Held extends { sourceName: string }>(
   previous: InstalledItem | undefined,
   sourceName: string,
@@ -304,14 +287,14 @@ function freeName(wanted: [string | undefined, string], isFree: (name: string) =
   return `${wanted[1]}-${number}`;
 }
 
-/** Of no agent ever installed, as refs of removed ones stay readable. */
+/** Unused by any agent ever installed, as refs of removed ones stay readable. */
 function newAgentId(index: LibraryIndex, name: string): AgentId {
   const namePart = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "agent";
   const isFree = (id: string) => index.items.every(({ agentId }) => agentId !== id);
   return freeName([undefined, `${SOURCE_ID}:${namePart}`], isFree) as AgentId;
 }
 
-/** `layers` with everything the bundle brought under the name it got, fixed to its version. */
+/** `layers` naming what the bundle brought by its new name and version. */
 function fixedLayers(layers: AgentLayers, skills: HeldSkill[], connectors: HeldConnector[]): AgentLayers {
   const connectorNamed = (name: string) =>
     connectors.find(({ sourceName }) => sourceName === name) ??
@@ -338,8 +321,6 @@ function fixedLayers(layers: AgentLayers, skills: HeldSkill[], connectors: HeldC
     ...(layers.tools && { tools: layers.tools.map(fixedTool) }),
   };
 }
-
-// Reading content
 
 async function checkInput(content: InstallContent, origin: LibraryOrigin): Promise<void> {
   const isIdentified = [origin.catalogue, origin.entry, origin.version].every((part) => part !== "");
@@ -387,7 +368,6 @@ function refuseRepeatedName(kind: string, brought: { name: string }[]): void {
   if (repeated !== undefined) throw invalidInput(`Invalid agent: it brings two ${kind} named "${repeated}"`);
 }
 
-/** A skill without a name is called like its folder. */
 async function readSkillContent(path: string): Promise<ReadContent> {
   const skillFile = join(path, SKILL_FILE);
   if (!(await pathExists(skillFile))) throw invalidInput(`${basename(path)} holds no ${SKILL_FILE}`);

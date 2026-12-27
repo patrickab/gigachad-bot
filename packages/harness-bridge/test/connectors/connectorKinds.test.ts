@@ -1,8 +1,7 @@
-// `connectorKinds` over sources and logins held in memory and a local MCP server: what an agent gets for the connectors it
-// names, which logins are listed, and how a server is asked whether it needs one.
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import {
   connectorKinds,
+  EngineError,
   isSameConnectorName,
   SignInRefused,
   type AgentId,
@@ -36,7 +35,7 @@ function connector(name: string, fields: Partial<Connector> = {}): Connector {
   };
 }
 
-/** `earlier` maps a version to a connector that is no longer the current one. */
+/** `earlier`: superseded connectors by version. */
 function memorySource(current: Connector[], earlier: Record<string, Connector> = {}): ConnectorSource {
   return {
     listConnectors: async () => current,
@@ -47,7 +46,7 @@ function memorySource(current: Connector[], earlier: Record<string, Connector> =
   };
 }
 
-/** Logins by address or command, everything else signed out; `calls` records what was signed in and out. */
+/** `states`: by address or command, everything else signed out. */
 function memoryLogins(states: Record<string, "signed_in" | "expired"> = {}): ConnectorLogins & { calls: string[] } {
   const calls: string[] = [];
   const addressOf = ({ connection }: Connector) => (connection.type === "http" ? connection.url : connection.command);
@@ -61,7 +60,6 @@ function memoryLogins(states: Record<string, "signed_in" | "expired"> = {}): Con
 
 type ServerKind = "open" | "login for everything" | "login for tools" | "broken" | "silent";
 
-/** A local MCP server; `connects()` counts how often a client introduced itself. */
 function startServer(kind: ServerKind): { url: string; connects(): number } {
   let connects = 0;
   const unauthorized = () => new Response("private refusal", { status: 401 });
@@ -123,15 +121,17 @@ test("an unknown, a signed out and an expired connector are issues and leave the
   ]);
 });
 
-test("a login that cannot be read withholds its connector alone", async () => {
+test("a login that fails with an EngineError withholds its connector alone and is logged", async () => {
   const readable = connector("fine", { connection: { type: "http", url: "https://fine.test" } });
   const damaged = connector("damaged", { connection: { type: "http", url: "https://damaged.test" } });
   const logins = memoryLogins({ "https://fine.test": "signed_in" });
   const readState = logins.state;
   logins.state = async (asked) => {
-    if (asked.name === "damaged") throw new Error("mcp-auth.json is damaged");
+    if (asked.name === "damaged") throw new EngineError("unavailable", "mcp-auth.json is damaged");
     return readState(asked);
   };
+  const logged = spyOn(console, "error").mockImplementation(() => {});
+  stops.push(() => logged.mockRestore());
   const { layerKind, loginKind } = connectorKinds({ sources: [memorySource([readable, damaged])], logins });
 
   const { layer, issues } = await layerKind.apply([{ name: "fine" }, { name: "damaged" }], CONTEXT);
@@ -139,6 +139,18 @@ test("a login that cannot be read withholds its connector alone", async () => {
   expect(layer.mcpServers).toMatchObject([{ name: "fine" }]);
   expect(issues).toMatchObject([{ kind: "missing", name: "damaged" }]);
   expect(await loginKind.list()).toMatchObject([{ state: "signed_in" }, { state: "signed_out", canSignOut: false }]);
+  expect(logged).toHaveBeenCalled();
+});
+
+test("any other error of a login is thrown", async () => {
+  const logins = memoryLogins();
+  logins.state = async () => {
+    throw new TypeError("a programming error");
+  };
+  const { layerKind, loginKind } = connectorKinds({ sources: [memorySource([connector("wiki")])], logins });
+
+  await expect(layerKind.apply([{ name: "wiki" }], CONTEXT)).rejects.toBeInstanceOf(TypeError);
+  await expect(loginKind.list()).rejects.toBeInstanceOf(TypeError);
 });
 
 test("the first source that has a name wins for the layer and the login", async () => {
