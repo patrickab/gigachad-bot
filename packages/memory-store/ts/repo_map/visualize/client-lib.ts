@@ -130,7 +130,7 @@ export function documentTitle(target: FragmentTarget): string {
 
 /** What the start page shows of an available repository, derived from its graph; `/api/summary` answers it. */
 export interface RepositorySummary {
-  /** The summary of the root directory node: the first line of the root overview, null without one. */
+  /** The summary of the root directory node, null without an overview. */
   overviewLine: string | null;
   /** The number of file nodes per state; directories are not counted. */
   fileCountByState: Record<FileState, number>;

@@ -284,7 +284,7 @@ function diskSource(root: string): FileSource {
 }
 
 /** The bytes of a regular file, whole or its first `byteLimit`; null when it is missing or no regular file (lstat: a symlink is none). */
-async function readDiskFile(root: string, path: string, byteLimit: number | undefined): Promise<Uint8Array | null> {
+async function readDiskFile(root: string, path: string, byteLimit?: number): Promise<Uint8Array | null> {
   const filePath = join(root, path);
   try {
     if (!(await lstat(filePath)).isFile()) return null;
@@ -335,12 +335,21 @@ async function loadHeads(read: TreeRead, paths: Iterable<string>): Promise<void>
   for (const [path, bytes] of await read.readBytes(unread, HEADER_READ_BYTES)) read.heads.set(path, bytes);
 }
 
-/** The sha256 hex of a file read whole; null without content. */
+/** The content hash of the file `path` on disk under `root` as it is now; null when it is missing or no regular file. */
+export async function contentHashOnDisk(root: string, path: string): Promise<ContentHash | null> {
+  return hashOfContent(await readDiskFile(root, path));
+}
+
+/** The sha256 hex of a file's bytes; null without content. */
+function hashOfContent(bytes: Uint8Array | null): ContentHash | null {
+  return bytes === null ? null : createHash("sha256").update(bytes).digest("hex");
+}
+
+/** The content hash of a file read whole. */
 function contentHashOf(read: TreeRead, path: string): ContentHash | null {
   if (!read.contents.has(path)) throw new Error(`${path} is hashed but was not read whole`);
   if (!read.contentHashes.has(path)) {
-    const bytes = read.contents.get(path) ?? null;
-    read.contentHashes.set(path, bytes === null ? null : createHash("sha256").update(bytes).digest("hex"));
+    read.contentHashes.set(path, hashOfContent(read.contents.get(path) ?? null));
   }
   return read.contentHashes.get(path) as ContentHash | null;
 }

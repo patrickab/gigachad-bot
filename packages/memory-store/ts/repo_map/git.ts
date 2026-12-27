@@ -29,6 +29,9 @@ interface GitInput {
   env?: Record<string, string>;
 }
 
+/** A git call that exited with an error. */
+export class GitCommandError extends Error {}
+
 /** Run git with `args` in `directory` and return its raw stdout bytes; throw on a non-zero exit. */
 async function runGitBytes(directory: string, args: string[], input: GitInput = {}): Promise<Uint8Array> {
   const gitProcess = Bun.spawn(["git", ...args], {
@@ -44,7 +47,7 @@ async function runGitBytes(directory: string, args: string[], input: GitInput = 
     gitProcess.exited,
   ]);
   if (exitCode !== 0) {
-    throw new Error(`git ${args.join(" ")} failed in ${directory} (exit ${exitCode}): ${stderr.trim()}`);
+    throw new GitCommandError(`git ${args.join(" ")} failed in ${directory} (exit ${exitCode}): ${stderr.trim()}`);
   }
   return new Uint8Array(stdout);
 }

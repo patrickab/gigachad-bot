@@ -1,63 +1,62 @@
 /**
- * Where a repository's repo-map store lives, and the checked read every reader of a store log goes through.
- *
- * - `resolveStore`: the store under the memory-store root (`options.root` or memory-store's default), named
- *   `options.store` or the primary checkout's directory name; no file of the checkout is looked at
- *   - Leaves the checkout record `.repo-map-checkout.json` (primary checkout's path) in the store directory, creating
- *     that directory when missing: the only thing a read creates. Never rewrites an unchanged record; every failure
- *     of recording is ignored, so it never changes the answer
- *   - The dot keeps the record out of memory-store's listings, and it is no memory-store store marker
- * - `listRepositories`: the stores directly under the root holding a parsable record; reads only
- * - `prepareStoreForAppend`: every writer calls it before its first append; creates the memory-store store when it is
- *   missing, and takes the lock all stores of the root share only then
- * - `readStoreLog`: the one read of a store log; memory-store's strict read checks every terminated line and throws
- *   `corrupt` for a damaged one (git conflict markers included), which this read turns into `store_malformed`
- *   naming the file and the line; any other error passes unchanged, and the read never writes the file
- *   - The unterminated last line (an append in flight or torn by a crash) is ignored by memory-store's read
- * - Consumes memory-store (`Log`, `MemoryStoreError`, `createMemoryStore`, `defaultRoot`, `ifMissing`,
- *   `isMemoryStore`, `writeAtomic`) and ts/git.ts
- *   (repository name, primary checkout); used by ts/pages/overviews.ts, the notes logs and the viewer
+ * Finds the store that keeps a repository's notes and overviews outside its checkout, lists the repositories that have
+ * one, and reads and appends to the logs in it.
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, MemoryStoreError, writeAtomic, type Field, type Item, type Log } from "../plugin-kit.ts";
-import { primaryCheckoutDir, repoStoreName } from "./git.ts";
+import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, MemoryStoreError, writeAtomic, type Action, type Field, type Item, type Log } from "../plugin-kit.ts";
+import { GitCommandError, primaryCheckoutDir, repoStoreName } from "./git.ts";
 import { RepoMapError, type StoreOptions } from "./types.ts";
 
-/** The file in a store directory naming its repository's primary checkout. */
+// The leading dot keeps the record out of memory-store's listings
 const CHECKOUT_RECORD_FILE = ".repo-map-checkout.json";
 const STORE_DIRECTORY_MODE = 0o700;
 const CHECKOUT_RECORD_MODE = 0o600;
 
 export interface ResolvedStore extends StoreOptions {
-  /** Absolute directory holding the store's files: join(root ?? memory-store defaultRoot(), store). */
+  /** Absolute. */
   directory: string;
+  /** Why the repository's checkout could not be recorded in the store; absent when it is recorded. */
+  recordFailure?: Error;
 }
 
-/** A repository repo-map was used for: a store under the memory-store root that holds a checkout record. */
+/** A repository whose checkout is recorded in a store. */
 export interface KnownRepository {
-  /** The store's name: the name of the directory directly under the root that holds the record. */
+  /** The store's name. */
   name: string;
-  /** The recorded absolute path of the primary checkout. */
+  /** Absolute path of the primary checkout, as recorded. */
   checkoutDir: string;
   /** Whether `checkoutDir` still is the primary checkout of a git repository. */
   isAvailable: boolean;
 }
 
-/** The store of the repository `repositoryDir` is in; creates nothing but the checkout record and its directory. */
+/** The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout in it. */
 export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore> {
   const store = options.store ?? (await repoStoreName(repositoryDir));
   const directory = join(options.root ?? defaultRoot(), store);
-  // Expected failures: no git checkout, mkdir/write refused; recording never changes the answer
-  await recordCheckout(repositoryDir, directory).catch(() => undefined);
-  return { store, root: options.root, directory };
+  const recordFailure = await recordCheckout(repositoryDir, directory);
+  return { store, root: options.root, directory, recordFailure };
 }
 
-/** Leave the primary checkout of `repositoryDir` in the store `directory`, unless already recorded there. */
-async function recordCheckout(repositoryDir: string, directory: string): Promise<void> {
+/** Record the primary checkout of `repositoryDir` in the store `directory`; answers why when git or the file system refuses. */
+async function recordCheckout(repositoryDir: string, directory: string): Promise<Error | undefined> {
+  try {
+    await writeCheckoutRecord(repositoryDir, directory);
+    return undefined;
+  } catch (error) {
+    if (error instanceof GitCommandError || isFileSystemError(error)) return error;
+    throw error;
+  }
+}
+
+function isFileSystemError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && typeof (error as NodeJS.ErrnoException).errno === "number";
+}
+
+async function writeCheckoutRecord(repositoryDir: string, directory: string): Promise<void> {
   const checkoutDir = await primaryCheckoutDir(repositoryDir);
   const recordFile = join(directory, CHECKOUT_RECORD_FILE);
-  const recordedCheckoutDir = await readRecordedCheckoutDir(recordFile).catch(() => null);
+  const recordedCheckoutDir = await readRecordedCheckoutDir(recordFile);
   if (recordedCheckoutDir === checkoutDir) return;
   await mkdir(directory, { recursive: true, mode: STORE_DIRECTORY_MODE });
   await writeAtomic(recordFile, `${JSON.stringify({ checkoutDir })}\n`, CHECKOUT_RECORD_MODE);
@@ -75,7 +74,7 @@ async function readRecordedCheckoutDir(recordFile: string): Promise<string | nul
   }
 }
 
-/** Every known repository under the root (default memory-store's), sorted by name by code unit. */
+/** Every known repository under the root (default memory-store's), sorted by name. */
 export async function listRepositories(options: { root?: string } = {}): Promise<KnownRepository[]> {
   const root = options.root ?? defaultRoot();
   const entries = await ifMissing(readdir(root, { withFileTypes: true }), []);
@@ -100,20 +99,35 @@ async function isPrimaryCheckout(checkoutDir: string): Promise<boolean> {
   }
 }
 
-/** Make `store` ready for its first append. */
+/** Create the memory-store store of `store` when it is missing. */
 export async function prepareStoreForAppend(store: ResolvedStore): Promise<void> {
   if (await isMemoryStore(store.directory)) return;
   await createMemoryStore(store.store, [], { root: store.root });
 }
 
-/** The items of a store log after memory-store's check of every line; a missing file has none. */
-export async function readStoreLog<F extends Record<string, Field>>(log: Log<F>): Promise<Item<F>[]> {
+/** The items of a store log, none for a missing file; throws `store_malformed` naming file and line for a damaged one. */
+export function readStoreLog<F extends Record<string, Field>>(log: Log<F>): Promise<Item<F>[]> {
+  return refusingDamage(() => log.state());
+}
+
+/** `log.appendWith` on a log of `store`; throws `store_malformed` naming file and line for a damaged log and leaves it as it is. */
+export async function appendToStoreLog<F extends Record<string, Field>>(
+  store: ResolvedStore,
+  log: Log<F>,
+  decide: Parameters<Log<F>["appendWith"]>[0],
+  by: string,
+): Promise<Action[] | null> {
+  await prepareStoreForAppend(store);
+  return refusingDamage(() => log.appendWith(decide, by));
+}
+
+async function refusingDamage<T>(accessLog: () => Promise<T>): Promise<T> {
   try {
-    return await log.state();
+    return await accessLog();
   } catch (error) {
     const isDamagedLog = error instanceof MemoryStoreError && error.code === "corrupt";
     if (!isDamagedLog) throw error;
-    throw new RepoMapError("store_malformed", error.message); // names the file and the line
+    throw new RepoMapError("store_malformed", error.message);
   }
 }
 

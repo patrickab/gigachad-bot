@@ -41,8 +41,9 @@ export async function resolveRepositoryArgument(repositoryArgument: string): Pro
 
 /** The store of the repository in `directory`; fails when its checkout record could not be written. */
 async function resolveRecordedStore(directory: string): Promise<string> {
-  const { store } = await resolveStore(directory);
-  const isRecorded = (await listRepositories()).some((known) => known.name === store);
-  if (!isRecorded) throw new Error(`could not record the repository in "${directory}" in store "${store}"`);
+  const { store, recordFailure } = await resolveStore(directory);
+  if (recordFailure !== undefined) {
+    throw new Error(`could not record the repository in "${directory}" in store "${store}": ${recordFailure.message}`, { cause: recordFailure });
+  }
   return store;
 }

@@ -52,7 +52,7 @@ The contract `repo-map-repositories` (memory-store `run/contract/repo-map-reposi
   - The leading dot keeps it out of memory-store's listings; it is no memory-store store marker, so a directory holding only the record is no store until a write creates one
 - Written by `resolveStore` only, whatever the store's name, when the file is missing or names another checkout; an unchanged record is not touched
   - Replaced atomically (temporary file and rename); a directory it creates gets mode 0700, the file 0600
-  - Every failure of recording (no git checkout, a directory or file that cannot be created, read or written) is ignored and leaves no record; `resolveStore` answers as without it
+  - Every failure of recording (no git checkout, a directory or file that cannot be created, read or written) leaves no record and does not fail `resolveStore`: its answer then names the reason in `recordFailure`
 - To make a repository disappear from the viewer's start page, remove its `.repo-map-checkout.json`; it is listed again the next time repo-map reads or writes it
 
 ```ts
@@ -545,7 +545,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 `repo-map` without a repository argument opens a start page listing every known repository (see Checkout record); `repo-map <name>` or `repo-map <path>` opens one repository in the explorer. One server serves all repositories. Contracts (memory-store): `repo-map-viewer` owns the command, the graph document and the base routes; `explorer-api` the node page and search index; `explorer-client` the page's modules and keys; `explorer-page-embedding` what a shell loading the page (e.g. a Tauri app) may rely on.
 
 - Start page: one entry per listed repository, in the listing's order
-  - Available: its name, the first line of its root overview when it has one, and its number of files per state (unexplored, stale, check, current), linking to its graph
+  - Available: its name, the summary of its root directory when it has an overview, and its number of files per state (unexplored, stale, check, current), linking to its graph
     - Line and counts are the repository's summary, derived from its graph by the server (`/api/summary`) and by the static copy's page; each entry fills as soon as its own summary arrived, a failed load shows its message in that entry
   - Not available: its name, that it is not available and its last path; no link, never left out
   - The list and the summaries are loaded again each time the start page is shown
@@ -995,7 +995,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 - The viewer's repository argument, at most one:
   - None: the start page
   - The name of a known repository (`listRepositories`): that repository, from any working directory; a name wins over a directory of the same name, `./<dir>` names the directory
-  - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
+  - Else an existing directory: the repository it lies in, recorded by `resolveStore`; fails with the reason when it cannot be recorded, outside a git checkout with the git error
   - Else a failure naming the argument and every known name
   - A known repository that is not available fails, naming its last path
 - The viewer and `guidance` read only; they write nothing but the checkout record and the viewer the parse cache (see Where things are stored); `render` writes its output files, the checkout record and the parse cache; `affected-tests` writes the checkout record and the parse cache

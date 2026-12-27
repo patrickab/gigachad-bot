@@ -1,9 +1,9 @@
 /**
  * The stored versions of file notes: one add-only memory-store Log per file, `notes/<path>.jsonl` under the resolved store.
  *
- * - Consumes memory-store (`Log`), the checked read and `prepareStoreForAppend` of ts/store.ts and the shapes of ts/notes/types.ts; knows nothing of git
- * - Every read goes through `readStoreLog`: a malformed log fails (`store_malformed`)
- * - A read creates nothing; an append prepares the store through `prepareStoreForAppend` and touches the file's own log only
+ * - Consumes memory-store (`Log`), the reads and appends of ts/store.ts and the shapes of ts/notes/types.ts; knows nothing of git
+ * - A malformed log fails the read and the append (`store_malformed`)
+ * - A read creates nothing; an append creates a missing store and touches the file's own log only
  * - A version's id is its item id (unique within the file's log), its time the item's `at`
  * - A version stores the note's text only when it differs from the text in force; a confirmation stores null in
  *   all eight text fields and keeps its baseline, author and time
@@ -26,7 +26,7 @@
 import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { Log, ifMissing, line, lines, record, text, type Action, type Item } from "../../plugin-kit.ts";
-import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
+import { appendToStoreLog, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import type { ContentHash, FileNote } from "./types.ts";
 
@@ -200,12 +200,8 @@ export async function orphanNotes(store: ResolvedStore, files: ReadonlySet<strin
  */
 export async function appendNote(store: ResolvedStore, next: NoteAppend): Promise<StoredNote> {
   const log = noteLog(store, next.path);
-  // A checked read first: a malformed log fails before anything is written.
-  await readStoreLog(log);
-  await prepareStoreForAppend(store);
-
   let itemsBefore: NoteItem[] = [];
-  const appended = await log.appendWith((view) => {
+  const appended = await appendToStoreLog(store, log, (view) => {
     itemsBefore = view.items;
     const latest = storedVersions(next.path, log.file, itemsBefore).at(-1);
     const isConfirmation = latest !== undefined && isSameText(noteContentOf(latest), next.content);

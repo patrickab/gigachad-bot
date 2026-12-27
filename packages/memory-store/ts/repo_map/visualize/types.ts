@@ -17,7 +17,7 @@ interface NodeBase {
   path: string;
   /** A directory is never `check`. */
   state: FileState;
-  /** A file: FileView.summary. A directory: the first line of its overview's text, null without an overview. */
+  /** A file: FileView.summary. A directory: IndexDirectory.summary. */
   summary: string | null;
 }
 

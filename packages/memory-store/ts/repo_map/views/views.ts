@@ -211,14 +211,14 @@ function outsideDirectoriesOf(paths: readonly string[], directory: DirectoryPath
   return [...new Set(outsidePaths.map(parentDirectoryOf))].sort();
 }
 
-/** The one home of a directory's summary: the structured summary, else the first paragraph of the free prose. */
-function summaryOf(overview: Overview | null): string | null {
+/** The summary of a directory with `overview`: the structured one, else the first paragraph of the free prose as one line, cut when long. */
+export function directorySummaryOf(overview: Overview | null): string | null {
   if (overview === null) return null;
   return overview.parts.summary ?? paragraphLine(overview.text);
 }
 
 function indexDirectoryOf(path: DirectoryPath, overview: Overview | null): IndexDirectory {
-  return { path, state: directoryStateOf(overview), summary: summaryOf(overview) };
+  return { path, state: directoryStateOf(overview), summary: directorySummaryOf(overview) };
 }
 
 function indexFileOf(entry: FileEntry): IndexFile {

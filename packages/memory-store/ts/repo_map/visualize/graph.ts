@@ -18,17 +18,17 @@
  * - A repository's summary is `summarizeGraph` of client-lib.ts over its graph, without file sizes; it shares the
  *   graph's revision
  * - Used by server.ts and export.ts; imports repo-map through ts/index.ts, except the projections of ts/views/views.ts
- *   (a directory's state, a directory's view, a file's views and interface rows), their one home, the snapshot keeper
- *   and the missing-file check; the shapes live in types.ts
+ *   (a directory's state, summary and view, a file's views and interface rows), their one home, the snapshot keeper
+ *   and the content hash of ts/notes/read.ts; the shapes live in types.ts
  */
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { listRepositories, readMapViews, readRepository, repoStoreName } from "../index.ts";
-import type { ContentHash, DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, RepositorySnapshot, StoreOptions } from "../index.ts";
-import { isMissingFileError } from "../module-map/module-lines.ts";
+import type { DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, Overview, RepositorySnapshot, StoreOptions } from "../index.ts";
 import { createSnapshotKeeper } from "../notes/kept-snapshot.ts";
-import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
+import { contentHashOnDisk } from "../notes/read.ts";
+import { directoryMapViewOf, directoryStateOf, directorySummaryOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
 import { type RepositorySummary, summarizeGraph } from "./client-lib.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
 
@@ -57,20 +57,16 @@ function parentDirectoryId(path: string): string {
   return lastSlash === -1 ? ROOT_DIRECTORY_ID : directoryId(path.slice(0, lastSlash));
 }
 
-function firstLine(text: string): string {
-  const lineEnd = text.indexOf("\n");
-  return lineEnd === -1 ? text : text.slice(0, lineEnd);
-}
-
-/** The text after the first line, which is the directory node's summary. */
-function afterFirstLine(text: string): string {
-  const lineEnd = text.indexOf("\n");
-  return lineEnd === -1 ? "" : text.slice(lineEnd + 1).trim();
+/** An overview's text after its summary; the whole text when the summary joins or cuts its lines. */
+function overviewTextBeyondSummary(overview: Overview | null): string {
+  const text = overview?.text ?? "";
+  const summary = directorySummaryOf(overview) ?? "";
+  return text.startsWith(summary) ? text.slice(summary.length).trim() : text;
 }
 
 function directoryNode(directory: DirectoryView): DirectoryNode {
-  const summary = directory.overview === null ? null : firstLine(directory.overview.text);
-  return { id: directoryId(directory.path), path: directory.path, state: directoryStateOf(directory.overview), summary, kind: "directory" };
+  const { path, overview } = directory;
+  return { id: directoryId(path), path, state: directoryStateOf(overview), summary: directorySummaryOf(overview), kind: "directory" };
 }
 
 function compareEdges(left: MapEdge, right: MapEdge): number {
@@ -119,7 +115,7 @@ function fileSearchText(file: FileView, snapshot: RepositorySnapshot): string {
 export function searchIndexOf(snapshot: RepositorySnapshot, repository: string): SearchIndex {
   const textById = new Map([
     ...snapshot.files.map((file) => [file.path, fileSearchText(file, snapshot)] as const),
-    ...snapshot.directories.map((directory) => [directoryId(directory.path), afterFirstLine(directory.overview?.text ?? "")] as const),
+    ...snapshot.directories.map((directory) => [directoryId(directory.path), overviewTextBeyondSummary(directory.overview)] as const),
   ]);
   const { nodes } = graphOf(snapshot, repository);
   return { repository, entries: nodes.map(({ id, summary }) => ({ id, summary, text: textById.get(id)! })) };
@@ -308,17 +304,6 @@ async function snapshotPageOf(snapshot: RepositorySnapshot, checkoutDir: string,
   const path = request.files[0]!;
   const file = snapshot.files.find((candidate) => candidate.path === path);
   if (file === undefined) return pageOf(unknownEntry(path), nodeId);
-  const noteRead = { ...file, contentHash: await contentHashOfFile(join(checkoutDir, path)) };
+  const noteRead = { ...file, contentHash: await contentHashOnDisk(checkoutDir, path) };
   return fullFileMapViewOf(noteRead, snapshot.interfaces);
-}
-
-/** The sha256 of a regular file's bytes, as ts/notes/read.ts hashes them; null when it is missing or no regular file. */
-async function contentHashOfFile(filePath: string): Promise<ContentHash | null> {
-  try {
-    if (!(await lstat(filePath)).isFile()) return null;
-    return createHash("sha256").update(await readFile(filePath)).digest("hex");
-  } catch (error) {
-    if (isMissingFileError(error)) return null;
-    throw error;
-  }
 }

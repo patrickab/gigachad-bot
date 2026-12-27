@@ -12,19 +12,17 @@
  *   read: parents digest it) and `parts` as JSON or null; a line stored before `parts` existed reads as null
  * - The two records have different names, so a new id (`directory-overview-<n>`) never equals a legacy id (`overview-<n>`)
  * - A read opens the logs of the directories asked for and the legacy log once, never every log of the store
- * - Every read goes through `readStoreLog`: a malformed log fails the read and the append, and is never rewritten
- *   - An append reads the directory's own log before `appendWith`: `appendWith` reads strictly before its callback,
- *     so a damaged log would otherwise surface as memory-store's `corrupt` instead of `store_malformed`
+ * - A malformed log fails the read and the append with `store_malformed`, and is never rewritten
  * - An append compares `base` with the version chosen for its own baseline, under the directory log's own lock
- *   (`appendWith`). The version it stores is the newest for that baseline, so of concurrent appends from one tree on
- *   the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
+ *   (`appendToStoreLog`). The version it stores is the newest for that baseline, so of concurrent appends from one tree on
+ *   the same base exactly one is stored
  * - Consumes memory-store (`Log`), ts/store.ts, `staleReasons` of ts/pages/staleness.ts and the shapes of ts/types.ts; knows nothing of git
  * - Provides `overviewVersions`, `versionForBaseline` and `appendOverview` to ts/pages/page.ts, the first also to
  *   ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts, `overviewLogFiles` to ts/notes/kept-snapshot.ts
  */
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
-import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
+import { appendToStoreLog, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
 import { staleReasons } from "./staleness.ts";
 
@@ -164,18 +162,15 @@ function checkAppendable(current: StoredOverview | undefined, next: OverviewAppe
   }
 }
 
-/** The item a single `add` of `appendWith` stands for. */
+/** The item a single appended `add` stands for. */
 const itemOf = (action: Action): OverviewItem =>
   ({ ...action.data, id: action.id, seq: action.seq, at: action.at, by: action.by }) as OverviewItem;
 
 /** Appends a version to the directory's own log when `base` is the version chosen for `baseline` (legacy included), else answers that version and writes nothing. */
 export async function appendOverview(store: ResolvedStore, next: OverviewAppend): Promise<AppendResult> {
   const log = directoryLog(store, next.directory);
-  // A checked read first: a malformed log fails before anything is written.
-  await readStoreLog(log);
-  await prepareStoreForAppend(store);
   let current: StoredOverview | undefined;
-  const appended = await log.appendWith(async () => {
+  const appended = await appendToStoreLog(store, log, async () => {
     const versions = (await overviewVersions(store, [next.directory])).get(next.directory) ?? [];
     current = versionForBaseline(versions, next.baseline);
     checkAppendable(current, next);
