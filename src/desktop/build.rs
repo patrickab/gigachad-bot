@@ -1,5 +1,4 @@
-// Tauri build step: embeds tauri.conf.json, the capabilities and the icons into the binary.
-// The app manifest puts the app's own commands under the ACL: a command is callable only where a capability grants it.
+// Tauri's build step. The app's own commands are listed so that each is callable only where a capability grants it.
 fn main() {
     let app_commands = tauri_build::AppManifest::new().commands(&[
         "desktop_update_check",
