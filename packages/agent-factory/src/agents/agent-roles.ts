@@ -223,6 +223,7 @@ export const ROLES = {
     firstMessages: {
       planner: [
         MAP_INDEX,
+        MAP_READ_LINE,
         { input: "openGraph", heading: "## The graph of open plans" },
         { input: "goalTexts", heading: "## The goals of the asked plans" },
         { input: "messages", heading: "## The messages to you" },

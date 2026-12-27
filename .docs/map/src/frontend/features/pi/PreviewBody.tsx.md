@@ -38,7 +38,7 @@ Facts:
 | [`isFramed`](#interface-isFramed) | function | ×2 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:40-42` |
 | [`Centered`](#interface-Centered) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:32-34` |
 | [`PreviewActions`](#interface-PreviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:18-25` |
-| [`PreviewProps`](#interface-PreviewProps) | interface | ×1 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:27-30` |
+| [`PreviewProps`](#interface-PreviewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:27-30` |
 
 <a id="interface-PreviewBody"></a>
 
@@ -76,7 +76,7 @@ export interface PreviewActions extends PreviewStart
 
 <a id="interface-PreviewProps"></a>
 
-**`PreviewProps`** · `src/frontend/features/pi/PreviewBody.tsx:27-30` · interface · ×1 files · ×2 uses
+**`PreviewProps`** · `src/frontend/features/pi/PreviewBody.tsx:27-30` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PreviewProps

@@ -2,7 +2,7 @@
  * The views on the computed map: the repository index and the views of directories and files by detail level.
  *
  * - Provides `readRepositoryIndex` and `readMapViews` of the contract repo-map-map-views, and the pure projections
- *   `repositoryIndexOf`, `directoryMapViewOf` and `directoryStateOf` over one RepositorySnapshot (ts/notes/snapshot.ts),
+ *   `repositoryIndexOf`, `subtreeIndexOf`, `directoryMapViewOf` and `directoryStateOf` over one RepositorySnapshot (ts/notes/snapshot.ts),
  *   and `fullFileMapViewOf`, a file's full view from its whole read and the interface rows (the viewer's kept snapshot)
  * - Everything a view computes (a directory's state, summary, subdirectories, files, entry points, importsFrom and
  *   importedBy) is computed here only: the file render and the viewer's graph (ts/visualize/graph.ts) call these projections
@@ -120,6 +120,12 @@ export function repositoryIndexOf(read: DirectoriesOnly, options: { files: boole
     return { ...indexDirectory, files: ownFilesOf(read as RepositorySnapshot, directory.path).map(indexFileOf) };
   });
   return { directories };
+}
+
+/** `index` cut down to `directory` and the directories below it; unknown when it is no directory of the index. */
+export function subtreeIndexOf(index: RepositoryIndex, directory: DirectoryPath): RepositoryIndex | UnknownMapPath {
+  const directories = index.directories.filter((entry) => entry.path === directory || isInSubtree(entry.path, directory));
+  return directories.length === 0 ? unknownPath(directory) : { directories };
 }
 
 /** The view of `directory` at `detail`, full only from the whole snapshot; unknown when it is no directory of the read. */

@@ -15,7 +15,8 @@
   (`lib.foundation.machine_settings`) and always the selected one; a selection, once its own preview started, stops the least
   recently selected others of its repository that were selected before it
 - Only the user (`select`) and the agent (`open_for_agent`, its browser opening `agent_url`) start a preview: `prepare`
-  gives a new workspace its `agent_url` and runs nothing. One the user stopped (`stop`) stays so until one of the two
+  gives a new workspace its `agent_url` and runs nothing. One the user stopped (`stop`) stays so until one of the two.
+  `stop` leaves one an agent's browser has open running; `stop_idle` ends it later
 - Idle: `stop_idle` stops a running preview nobody selected or kept (`keep`) for `IDLE_SECONDS`, unless an agent's
   browser holds a connection to its own gate; the browser keeps it every few minutes while its tab is in view
 - HTTP probes run while a preview starts. Once ready it reads `ready` while its processes live, also when one reloads
@@ -211,12 +212,14 @@ def keep(workspace_id: str) -> WorkspacePreview | None:
 
 
 def stop(workspace_id: str) -> WorkspacePreview | None:
-    """Stop the workspace's preview until it is selected again; its status."""
+    """Stop the workspace's preview until it is selected again, unless an agent's browser has it open; its status."""
     key = _key(workspace_id)
     with preview_lock(key):
         reap_children()
         state = _read(key)
-        if state is not None and not state.is_stopped:
+        # The agent's browser gets in only once the preview is ready: before, a connection is the readiness probe's
+        is_spared = state is not None and state.was_ready and _is_open_in_agent_browser(state)
+        if state is not None and not state.is_stopped and not is_spared:
             state.is_failed = False
             state.error = None
             _stop(state)

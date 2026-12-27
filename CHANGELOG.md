@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat(preview): open the agent's page in the user's own preview
+
+*Interactive session*
+
+- **Open this page**: a button in the agent's browser panel opens your own preview at the page the agent is on
+- Closing the preview no longer stops the app while the agent has it open; it stops after 15 idle minutes once the agent is done
+- Agents finish on the page that shows their change, with sample data saved
+- Factory agents can list everything below one directory of the repository map
+
+<details><summary>What changed</summary>
+
+- A preview closed while it is still starting stops at once
+- An opened page is forgotten once the preview stops or the thread gets a new workspace
+- The browser panel follows page changes that happen without an agent command
+- Architect and planner start with the map's directories only
+
+</details>
+
 ## feat(factory): no shell guard, and a test app with ready examples
 
 *Brainstorm plan factory-lean*
