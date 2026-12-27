@@ -21,6 +21,7 @@ Provides:
 - [`src/frontend/components/content/passages/PassageCards.tsx`](../content/passages/PassageCards.tsx.md)
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../diagram/DiagramSurface.tsx.md)
+- [`src/frontend/components/ui/FindBar.tsx`](FindBar.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](PillTabs.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](PopoverSelector.tsx.md)
@@ -55,11 +56,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×34 | ×67 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
+| [`IconButton`](#interface-IconButton) | function | ×35 | ×70 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×34 files · ×67 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×35 files · ×70 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

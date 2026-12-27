@@ -99,7 +99,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:629-682` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:629-683` |
 | [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above… | `src/frontend/features/pi/ThreadTranscript.tsx:96` |
 | [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | What a settled turn offers besides reading it; an absent action shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:88-93` |
 | [`Transcript`](../../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:78` |
@@ -107,7 +107,7 @@ Facts:
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:629-682` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:629-683` · function · ×4 files · ×5 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {

@@ -1,17 +1,21 @@
 // How a hand moves the camera of a pannable, zoomable surface: the drawing canvas and the diagrams in messages.
 // - Wheel, trackpad and two fingers are handled here; a drag is fed by its host, which knows what may start one
 // - A wheel zoom glides to its target and a flicked drag coasts to a stop, both instant with reduced motion
+// - The find bar's hit outside the view is glided to
 // - Any new gesture takes over from a glide or coast still running
 // - The camera itself stays with the host: `read` it, `move` it. Offsets are screen px of the world origin in the box
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react"
+import { useEventListener } from "@/hooks/useEventListener"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { cameraToOffset, offsetToCamera, zoomCamera, type ZoomAnchor } from "@/lib/domain/viewport"
+import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
 
 const ZOOM_GLIDE_MS = 60 // time constant of the glide to a wheel zoom's target
+const REVEAL_GLIDE_MS = 100 // time constant of the glide to a hit of the find bar
 const COAST_MS = 260 // time constant of a released drag slowing down
 const COAST_MIN_SPEED = 0.03 // px per ms, a slower drag stops
 const COAST_FLICK_MS = 80 // a drag released later than this after its last move was held still: no coasting
@@ -36,12 +40,13 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
   const optionsRef = useRef(options)
   useLayoutEffect(() => { optionsRef.current = options })
 
-  // Camera motion that outlives its gesture: a wheel zoom gliding to `zoom.target` around the point `zoom.at`, a released drag coasting at `coast` px per ms
-  const motion = useRef<{ frame: number; last: number; zoom: { target: number; at: Point } | null; coast: Point | null }>({ frame: 0, last: 0, zoom: null, coast: null })
+  // Camera motion that outlives its gesture: a wheel zoom gliding to `zoom.target` around the point `zoom.at`, a released drag coasting at `coast` px per ms,
+  // a reveal with `reveal` px left to go
+  const motion = useRef<{ frame: number; last: number; zoom: { target: number; at: Point } | null; coast: Point | null; reveal: Point | null }>({ frame: 0, last: 0, zoom: null, coast: null, reveal: null })
 
   const stop = useCallback(() => {
     cancelAnimationFrame(motion.current.frame)
-    motion.current = { frame: 0, last: 0, zoom: null, coast: null }
+    motion.current = { frame: 0, last: 0, zoom: null, coast: null, reveal: null }
   }, [])
   useEffect(() => stop, [stop])
 
@@ -67,6 +72,13 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
       state.coast = { x: state.coast.x * slowed, y: state.coast.y * slowed }
       if (Math.hypot(state.coast.x, state.coast.y) < COAST_MIN_SPEED) state.coast = null
     }
+    if (state.reveal) {
+      const { x, y } = state.reveal
+      const { offset, scale } = read()
+      const share = Math.hypot(x, y) < 0.5 ? 1 : 1 - Math.exp(-elapsedMs / REVEAL_GLIDE_MS)
+      move({ x: offset.x + x * share, y: offset.y + y * share }, scale)
+      state.reveal = share === 1 ? null : { x: x * (1 - share), y: y * (1 - share) }
+    }
   }, [boxRef])
 
   const run = useCallback(() => {
@@ -76,7 +88,7 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
       const now = performance.now()
       step(Math.min(Math.max(now - state.last, 1), 3 * FRAME_MS))
       state.last = now
-      state.frame = state.zoom || state.coast ? requestAnimationFrame(frame) : 0
+      state.frame = state.zoom || state.coast || state.reveal ? requestAnimationFrame(frame) : 0
     }
     state.last = performance.now()
     state.frame = requestAnimationFrame(frame)
@@ -93,6 +105,7 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
     const { read, clampScale } = optionsRef.current
     // Steps of one spin add up on the target, the camera glides after it
     motion.current.coast = null
+    motion.current.reveal = null
     motion.current.zoom = { target: clampScale((motion.current.zoom?.target ?? read().scale) * factor), at }
     if (prefersReducedMotion()) {
       step(Infinity)
@@ -103,6 +116,19 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
     run()
   }, [step, run])
   useWheelGestures(boxRef, { ignoreTarget, isZoomOnly: options.isWheelZoomOnly, onPan: wheelPan, onZoom: wheelZoom })
+
+  useEventListener(boxRef, CAMERA_REVEAL_EVENT, (event) => {
+    event.preventDefault()
+    const { x, y } = event.detail
+    if (x === 0 && y === 0) {
+      motion.current.reveal = null
+      return
+    }
+    stop()
+    motion.current.reveal = { x, y }
+    if (prefersReducedMotion()) step(Infinity)
+    else run()
+  })
 
   // Fingers that land in something nested belong to its pinch, not to this one
   useTwoFingerGesture(boxRef, {
@@ -148,9 +174,11 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
     run()
   }, [run])
 
-  /** Lets a zoom still gliding end `factor` further, for a host that rescaled the camera under it. */
+  /** Lets a glide still running end `factor` further, for a host that rescaled the camera under it. */
   const rescaleGlide = useCallback((factor: number) => {
     if (motion.current.zoom) motion.current.zoom.target *= factor
+    const { reveal } = motion.current
+    if (reveal) motion.current.reveal = { x: reveal.x * factor, y: reveal.y * factor }
   }, [])
 
   return { stop, rescaleGlide, startDrag, drag, endDrag }

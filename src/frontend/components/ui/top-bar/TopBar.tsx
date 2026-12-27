@@ -159,12 +159,14 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
  * 3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
  *    The surface below starts under the bar and the column clips its cards there with an edge rounded like their corners, so nothing scrolls under the controls.
  */
-export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
+export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
   center?: ReactNode
   right?: ReactNode
   raised?: boolean
   adaptive?: boolean
+  /** Whether its tab is the one on screen: that bar is the CSS anchor `--top-bar`, which the find bar hangs below. */
+  isShown?: boolean
   onFit?: (fit: TopBarFit) => void
 }) {
   const headerRef = useRef<HTMLElement>(null)
@@ -174,7 +176,7 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   const fit = useContext(TopBarFitContext) ?? NO_TOP_BAR_FIT
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
   // The bar ignores pointer events so clicks between controls reach the content beneath.
-  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center px-3`
+  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center px-3 ${isShown ? "[anchor-name:--top-bar]" : ""}`
   if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between gap-3`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div ref={rightRef} className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>

@@ -489,6 +489,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       right={surface.right}
       raised={surface.raised}
       adaptive={conversation}
+      isShown={isActive}
       onFit={setBarFit}
     />
     <div

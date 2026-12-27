@@ -61,6 +61,8 @@ interface ConversationTurnCardProps {
   live?: boolean
   /** Keyboard focus is on this turn. */
   focused?: boolean
+  /** Opens and collapses at once, without easing in: for the find bar, which does not find text that is still transparent. */
+  instant?: boolean
   /** The preview when collapsed, the card content when open. */
   content: ReactNode
   /** The collapsed preview's text for screen readers until it renders. */
@@ -73,7 +75,7 @@ interface ConversationTurnCardProps {
  * One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only.
  * Open or collapsed, it is the same card element: a toggled card on screen stays rendered, so the column measures its real size.
  */
-export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey, label, icon, open, atEnd = false, live = false, focused = false, content, pendingText, onExpand, onResizeStart }: ConversationTurnCardProps) {
+export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey, label, icon, open, atEnd = false, live = false, focused = false, instant = false, content, pendingText, onExpand, onResizeStart }: ConversationTurnCardProps) {
   // Focus inside the card (its header by Tab) loads the preview, so the next Tab reaches it
   const [woken, setWoken] = useState(false)
   const [arrives] = useState(live)
@@ -100,7 +102,7 @@ export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey
         <ResizeEdges onResizeStart={onResizeStart} />
         <motion.div
           key={open ? "open" : "closed"}
-          initial={toggledByUser && !reduceMotion ? { opacity: 0, y: open ? 6 : -4 } : false}
+          initial={toggledByUser && !instant && !reduceMotion ? { opacity: 0, y: open ? 6 : -4 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
         >
@@ -114,5 +116,5 @@ export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey
       </TurnCard>
     </motion.div>
   )
-}, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.atEnd === next.atEnd && prev.focused === next.focused
+}, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.atEnd === next.atEnd && prev.focused === next.focused && prev.instant === next.instant
   && prev.pendingText === next.pendingText && prev.onExpand === next.onExpand && prev.onResizeStart === next.onResizeStart && sameNode(prev.icon, next.icon) && sameNode(prev.content, next.content))

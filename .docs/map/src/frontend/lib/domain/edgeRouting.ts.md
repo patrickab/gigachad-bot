@@ -77,7 +77,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×22 | ×77 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×22 | ×78 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`EdgeStyle`](#interface-EdgeStyle) | type | ×8 | ×11 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
 | [`Rect`](edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`RouteCard`](#interface-RouteCard) | interface | ×5 | ×15 |  | `src/frontend/lib/domain/edgeRouting.ts:19-24` |
@@ -109,7 +109,7 @@ Facts:
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×22 files · ×77 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×22 files · ×78 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-Point)
 

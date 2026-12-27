@@ -6,6 +6,7 @@
 "use client"
 
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { flushSync } from "react-dom"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import "@gigachad/chat-ui/turn.css"
 import { useColumnWidth } from "@/components/ui/columnResize"
@@ -14,6 +15,7 @@ import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
+import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
 import { isModKey, isTerminalKeyEvent } from "@/lib/utils"
 import { ConversationTurnCard } from "./ConversationTurnCard"
 import { TurnRail } from "./TurnRail"
@@ -60,6 +62,8 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   renderPreview: (turn: T, index: number) => ReactNode
   /** A collapsed turn's text for screen readers while its preview waits to render. */
   previewText?: (turn: T, index: number) => string | undefined
+  /** All an open turn shows as text, in markdown: what the find bar searches while the turn is collapsed or not mounted. */
+  searchText?: (turn: T, index: number) => string
   /** An open turn's card content (its regions); `collapse` is unset for a live turn. */
   renderBody: (turn: T, index: number, collapse: (() => void) | undefined) => ReactNode
   /** A row after a turn, e.g. a separator. */
@@ -169,10 +173,12 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
  *   A key from inside a column's surface (its composer too) reaches that column only, one from elsewhere in the active tab the
  *   first column that takes it, a text field outside every column keeps its keys. A `readOnly` column takes none
  * - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
+ * - The find bar searches collapsed and unmounted turns by their `searchText` and opens one while it shows a hit there. A turn the
+ *   reader clicks into meanwhile stays open
  * - `TurnRail` beside it stands in for the hidden scrollbar
  * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
  */
-export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
+export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, searchText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [pageCount, setPageCount] = useState(TURN_PAGE_SIZE)
   /** First mounted turn while the reader is away from the end, null while following the end. */
@@ -266,6 +272,11 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   useEventListener(scrollRef, "touchstart", interact, { passive: true })
   useEventListener(scrollRef, "pointerdown", interact)
   useEventListener(scrollRef, "keydown", interact)
+  // The find bar shows a hit: held there like a reveal of its own
+  useEventListener(scrollRef, REVEAL_EVENT, () => {
+    interact()
+    pinnedRef.current = false
+  })
 
   // The clip-path above also clips hit-testing: a wheel beside the cards lands on the parent, so it is passed on
   useEffect(() => {
@@ -391,6 +402,58 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     // Held where it lands: a scroll to the end would undo the jump
     if (reveal.scroll ? reveal.scroll(root) : scrollToTurn(root, reveal.key)) pinnedRef.current = false
   }, [reveal, revealedSeq])
+
+  /** The turn the find bar opened, and what `toggled` said of it before. */
+  const unfoldedRef = useRef<{ key: string; before: boolean | undefined } | null>(null)
+  /** The turn the find bar opened last. */
+  const [instantKey, setInstantKey] = useState<string | null>(null)
+  const foldedTurns = useEffectEvent(() => turns.flatMap((turn, index) => {
+    const isMounted = index >= start
+    return isMounted && isOpen(turn, index) ? [] : [{ key: turn.key, text: searchText?.(turn, index) ?? turn.label, isMounted }]
+  }))
+  const unfold = useEffectEvent((key: string | null) => {
+    const former = unfoldedRef.current
+    const index = turns.findIndex((turn) => turn.key === key)
+    if (former ? former.key === key && index >= start && isOpen(turns[index], index) : index < 0) return
+    unfoldedRef.current = index < 0 || isOpen(turns[index], index) ? null : { key: turns[index].key, before: toggled[turns[index].key] }
+    if (index >= 0) {
+      interact()
+      pinnedRef.current = false
+    }
+    const root = scrollRef.current
+    // Only a reader who is at the former turn goes with it as it collapses
+    const formerBox = root && former ? turnElement(root, former.key)?.getBoundingClientRect() : undefined
+    const view = root?.getBoundingClientRect()
+    const isAtFormer = !!formerBox && !!view && formerBox.bottom > view.top && formerBox.top < view.bottom
+    flushSync(() => {
+      if (index >= 0 && index < start) setAnchor(index)
+      if (index >= 0) setInstantKey(turns[index].key)
+      setToggled((current) => {
+        const next = { ...current }
+        if (former && former.before === undefined) delete next[former.key]
+        else if (former) next[former.key] = former.before ?? false
+        if (index >= 0) next[turns[index].key] = true
+        return next
+      })
+    })
+    // After the collapse, which is instant too: from here on the reader's own toggles ease again
+    if (!unfoldedRef.current) setInstantKey(null)
+    if (!root) return
+    if (index >= 0) scrollToTurn(root, turns[index].key)
+    else if (former && isAtFormer) turnElement(root, former.key)?.scrollIntoView?.({ block: "nearest", behavior: "instant" })
+  })
+  useEffect(() => {
+    const column = columnRef.current
+    return column ? registerFoldingColumn(column, { foldedTurns: () => foldedTurns(), unfold: (key) => unfold(key) }) : undefined
+  }, [])
+  useEventListener(scrollRef, "pointerdown", (event) => {
+    const root = scrollRef.current
+    const unfolded = unfoldedRef.current
+    if (root && unfolded && event.target instanceof Node && turnElement(root, unfolded.key)?.contains(event.target)) {
+      unfoldedRef.current = null
+      setInstantKey(null)
+    }
+  })
 
   // A rail jump mounts and opens its turn first, then the effect glides to it
   const [jump, setJump] = useState<{ key: string } | null>(null)
@@ -529,6 +592,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
                 atEnd={turn.live || index === turns.length - 1}
                 live={turn.live}
                 focused={turn.key === focusedKey}
+                instant={turn.key === instantKey}
                 content={open ? renderBody(turn, index, turn.live ? undefined : collapse) : renderPreview(turn, index)}
                 pendingText={open ? undefined : previewText?.(turn, index)}
                 onExpand={expand}

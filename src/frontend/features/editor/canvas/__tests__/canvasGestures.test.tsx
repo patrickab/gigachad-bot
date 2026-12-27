@@ -28,6 +28,7 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 
 import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
 import { INK_MARGIN } from "@/features/editor/canvas/camera/useCanvasCamera"
+import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
 
 /** Pan and zoom the ink is laid out for; its layer starts `INK_MARGIN` before the view. */
 function laidOutCamera(container: Element): { panX: number; panY: number; scale: number } {
@@ -220,6 +221,28 @@ describe("moving the camera", () => {
     act(() => { vi.advanceTimersByTime(1000) })
     expect(Number(/scale\(([^)]+)\)/.exec(laidOut(container)!)![1])).toBeCloseTo(0.5 * Math.exp(0.12), 5)
     expect(zoomShown(container)).toBe("56%")
+  })
+
+  it("glides to a hit of the find bar, and from where it is to the next one", () => {
+    const { container } = renderCanvas({ texts: [note] })
+    const surface = container.querySelector<HTMLElement>("div.origin-top-left")!.parentElement!
+    const before = laidOutCamera(container)
+    const reveal = (x: number, y: number) => act(() => { surface.dispatchEvent(new CustomEvent(CAMERA_REVEAL_EVENT, { detail: { x, y }, cancelable: true })) })
+    reveal(-3000, 600)
+    act(() => { vi.advanceTimersByTime(100) })
+    const shownX = () => Number(/translate\(([^p]+)px/.exec(inkLayer(container).style.transform)?.[1] ?? 0) + laidOutCamera(container).panX
+    expect(shownX()).toBeLessThan(before.panX)
+    expect(shownX()).toBeGreaterThan(before.panX - 3000)
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(laidOutCamera(container).panX).toBeCloseTo(before.panX - 3000, 3)
+    expect(laidOutCamera(container).panY).toBeCloseTo(before.panY + 600, 3)
+
+    // A next hit that is in view already ends the glide
+    reveal(3000, 0)
+    act(() => { vi.advanceTimersByTime(100) })
+    reveal(0, 0)
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(laidOutCamera(container).panX).toBeLessThan(before.panX - 100)
   })
 
   const nestedCanvas = { id: "window", kind: "canvas" as const, canvas: emptyCanvasDoc(), x: 0, y: 0, width: 720, height: 480 }
