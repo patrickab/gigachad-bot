@@ -3,7 +3,8 @@
 "use client"
 
 import type { ModelsResponse } from "@/lib/domain/types"
-import { displayName, modelGroups } from "@/lib/models"
+import { usePreviewModels } from "@/hooks/usePreviewModels"
+import { displayName, modelGroups, selectorIdOf } from "@/lib/models"
 import { ModelSheet, type ModelGroup } from "../ModelSheet"
 
 function sheetGroups(catalog: ModelsResponse): ModelGroup[] {
@@ -22,5 +23,9 @@ export function ChatModelPicker({ catalog, current, onChange }: {
   current: string | null
   onChange: (model: string) => void
 }) {
-  return <ModelSheet groups={catalog ? sheetGroups(catalog) : []} value={current ?? ""} label={current ? displayName(current) : "Pick a model"} disabled={!catalog} onChange={onChange} />
+  const preview = usePreviewModels()
+  const running = current ? preview.runs(current) : current
+  const shown = catalog && running && running !== current ? selectorIdOf(catalog, running) : current
+  return <ModelSheet groups={catalog ? sheetGroups(catalog) : []} value={shown ?? ""} label={shown ? displayName(shown) : "Pick a model"} disabled={!catalog}
+    onChange={(model) => preview.pick(model, () => onChange(model))} />
 }

@@ -302,6 +302,7 @@ Facts:
 - [`src/frontend/hooks/useFollowFiles.ts`](../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/hooks/useLatexBuild.ts`](../../hooks/useLatexBuild.ts.md)
 - [`src/frontend/hooks/useOpenAsks.ts`](../../hooks/useOpenAsks.ts.md)
+- [`src/frontend/hooks/usePreviewModels.ts`](../../hooks/usePreviewModels.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/hooks/useSpeechInput.ts`](../../hooks/useSpeechInput.ts.md)
@@ -640,9 +641,11 @@ Facts:
 | [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pastePiVideo`](api/pi.ts.md#interface-pastePiVideo) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
+| [`pickPreviewModel`](api/system.ts.md#interface-pickPreviewModel) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pluginsResource`](state/resources.ts.md#interface-pluginsResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`postTaskQuestion`](api/factory.ts.md#interface-postTaskQuestion) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
+| [`previewModelsResource`](state/resources.ts.md#interface-previewModelsResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`promoteToTexProject`](api/latex.ts.md#interface-promoteToTexProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`providerUsageResource`](state/resources.ts.md#interface-providerUsageResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`putThreadModel`](api/threads.ts.md#interface-putThreadModel) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -2652,6 +2655,12 @@ Defined in [`src/frontend/lib/client/api/decisions.ts`](api/decisions.ts.md#inte
 
 Defined in [`src/frontend/lib/client/api/pi.ts`](api/pi.ts.md#interface-pastePiVideo)
 
+<a id="interface-pickPreviewModel"></a>
+
+**`pickPreviewModel`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-pickPreviewModel)
+
 <a id="interface-pinThread"></a>
 
 **`pinThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
@@ -2669,6 +2678,12 @@ Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#
 **`postTaskQuestion`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interface-postTaskQuestion)
+
+<a id="interface-previewModelsResource"></a>
+
+**`previewModelsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-previewModelsResource)
 
 <a id="interface-promoteToTexProject"></a>
 

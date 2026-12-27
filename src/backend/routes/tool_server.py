@@ -462,14 +462,16 @@ class PlotImageRequest(ContractModel):
 class PlotImage(ContractModel):
     # Base64 PNG.
     data: str
+    # What a reader could not read in it, a sentence each.
+    notes: list[str]
 
 
 @router.post("/plots/image")
 async def post_plot_image(body: PlotImageRequest) -> PlotImage:
     """The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here."""
     with http_errors((FigureNotDrawable, 422, None), (PlotImageFailed, 503, None)):
-        image = await plot_image.render(body.figure, "png")
-    return PlotImage(data=base64.b64encode(image).decode())
+        image, notes = await plot_image.draft(body.figure)
+    return PlotImage(data=base64.b64encode(image).decode(), notes=notes)
 
 
 @router.post("/runners")

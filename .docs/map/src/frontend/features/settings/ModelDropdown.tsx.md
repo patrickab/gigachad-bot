@@ -32,6 +32,7 @@ Facts:
 - [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
 - [`src/frontend/features/settings/LazySettings.ts`](LazySettings.ts.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](useModelSettings.tsx.md)
+- [`src/frontend/hooks/usePreviewModels.ts`](../../hooks/usePreviewModels.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/models.ts`](../../lib/models.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
@@ -46,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:18-22` |
-| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:54-101` |
+| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:19-23` |
+| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:55-108` |
 
 <a id="interface-HarnessChoice"></a>
 
-**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:18-22` · interface · ×3 files · ×10 uses
+**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:19-23` · interface · ×3 files · ×10 uses
 
 ```tsx
 export interface HarnessChoice
@@ -61,8 +62,8 @@ An agent thread's harness and the harnesses it may switch to.
 
 <a id="interface-ModelDropdown"></a>
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:54-101` · function · ×2 files · ×5 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:55-108` · function · ×2 files · ×5 uses
 
 ```tsx
-export function ModelDropdown({ models, pickModels, loadError, selectedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps)
+export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps)
 ```

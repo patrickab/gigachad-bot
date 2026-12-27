@@ -35,6 +35,7 @@
  */
 import type { AgentRegistry, Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
 import type { BoundGrant, RunningToolServer } from "harness-bridge/tools";
+import type { PreviewPin } from "../gateway/previewModel.ts";
 import { isRecord, jsonFileRecord } from "../json.ts";
 import { BackendError, threadPath, type BackendRequest } from "../tools/backend.ts";
 import { recordedAgent } from "./agents.ts";
@@ -100,8 +101,8 @@ export type ThreadSetupOptions = {
   places: PlaceOptions;
   agents: AgentRegistry;
   factoryGrants: FactoryGrants;
-  /** The preview model pin: the model every model change names instead of the resolved one. */
-  pinnedModel?: string;
+  /** The preview model pin, which decides the model a model change names in place of the resolved one. */
+  previewPin?: PreviewPin;
 };
 
 export type ThreadSetup = {
@@ -163,7 +164,7 @@ async function refreshThread(engine: Engine, session: SessionId, options: Thread
   if (place.version === (await options.versions.get(session))) return;
   if (place.harness === summary.harness) {
     await applyDefinition(engine, thread, config.role, place, options);
-    await applyModel(engine, summary, place, options.pinnedModel);
+    await applyModel(engine, summary, place, options.previewPin);
   } else {
     console.warn(`genai-host: thread ${session} runs on ${summary.harness}, its place now on ${place.harness}: its setup stays`);
   }
@@ -234,9 +235,9 @@ async function applyDefinition(
 }
 
 /** Switch the thread to `place`'s model and thinking where they differ from its own. */
-async function applyModel(engine: Engine, summary: SessionSummary, place: ResolvedPlace, pinnedModel: string | undefined): Promise<void> {
-  const model = (pinnedModel as ModelId | undefined) ?? place.model;
-  const thinking = await runnableThinking(engine, pinnedModel, place.thinking);
+async function applyModel(engine: Engine, summary: SessionSummary, place: ResolvedPlace, pin: PreviewPin | undefined): Promise<void> {
+  const model = pin ? ((await pin.runs(place.model)) as ModelId) : place.model;
+  const thinking = pin ? await runnableThinking(engine, model, place.thinking) : place.thinking;
   const isModelChanged = model !== summary.model;
   const isThinkingChanged = thinking !== undefined && thinking !== summary.thinking;
   if (!isModelChanged && !isThinkingChanged) return;
@@ -244,19 +245,19 @@ async function applyModel(engine: Engine, summary: SessionSummary, place: Resolv
 }
 
 /**
- * The thinking level to ask of the engine in place of `thinking` while `pinnedModel` is set.
+ * The thinking level to ask of the engine in place of `thinking` for a thread on `modelId` under the preview model pin.
  *
- * - A level the pinned model lacks becomes its nearest one, the lower of two equally near; undefined when it has none
- * - Without a pin, or for a model or level the engine does not know, `thinking` stays: the engine judges it
+ * - A level the model lacks becomes its nearest one, the lower of two equally near; undefined when it has none
+ * - For a model or level the engine does not know, `thinking` stays: the engine judges it
  */
 export async function runnableThinking(
   engine: Engine,
-  pinnedModel: string | undefined,
+  modelId: string,
   thinking: ThinkingLevel | undefined,
 ): Promise<ThinkingLevel | undefined> {
-  if (pinnedModel === undefined || thinking === undefined || !THINKING_LEVELS_ASCENDING.includes(thinking)) return thinking;
+  if (thinking === undefined || !THINKING_LEVELS_ASCENDING.includes(thinking)) return thinking;
   const models = (await engine.harnesses()).flatMap((harness) => harness.models);
-  const model = models.find((candidate) => candidate.id === pinnedModel);
+  const model = models.find((candidate) => candidate.id === modelId);
   if (model === undefined) return thinking;
 
   const requestedRank = THINKING_LEVELS_ASCENDING.indexOf(thinking);

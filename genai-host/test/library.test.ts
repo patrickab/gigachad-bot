@@ -115,7 +115,7 @@ function store(...catalogues: Catalogue[]) {
     skillLibrary: join(folder, "skills"),
     installed: library,
     globalPlaceFile: null,
-    pinnedModel: undefined,
+    previewPin: null,
   });
   const libraryRoutes = createLibraryRoutes({ library, catalogues, ownAgents: ownAgentSource({ directory: agentsDirectory }) });
   const health = { ok: true, piVersion: "0" } as const;

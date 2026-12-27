@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from backend.identity import get_request_identity
+from backend.routes import models
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners, get_thread_secrets
 from backend.routes.pi import router
 from lib.foundation import upstream
@@ -221,3 +222,22 @@ async def test_a_refusal_keeps_its_status_and_body(monkeypatch):
         await genai_host.memory_topic("work")
 
     assert (refused.value.status, str(refused.value), refused.value.body) == (409, "locked", {"error": "locked"})
+
+
+def _models_client() -> TestClient:
+    return route_client(models.router, overrides={get_request_identity: request_identity(False)})
+
+
+def test_a_preview_answers_its_models_and_takes_a_pick_as_gateway_id(monkeypatch):
+    unpicked, picked = {"model": "mistral/cheap", "picked": []}, {"model": "mistral/cheap", "picked": ["anthropic/opus"]}
+    host = _serve(monkeypatch, {"GET /preview/models": (200, unpicked), "POST /preview/models": (200, picked)})
+
+    assert _models_client().get("/api/preview-models").json() == unpicked
+    assert _models_client().post("/api/preview-models", json={"model": "litellm_proxy/anthropic/opus"}).json() == picked
+    assert json.loads(host.requests[-1].content) == {"model": "anthropic/opus"}
+
+
+def test_outside_a_preview_there_are_no_preview_models(monkeypatch):
+    _serve(monkeypatch, {"GET /preview/models": (404, {"error": "not found"})})
+    response = _models_client().get("/api/preview-models")
+    assert (response.status_code, response.json()) == (200, None)

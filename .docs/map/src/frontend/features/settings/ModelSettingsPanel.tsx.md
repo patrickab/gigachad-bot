@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../sign-in/SignInDialog.tsx.md)
 - [`src/frontend/features/sign-in/loginsResource.ts`](../sign-in/loginsResource.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/usePreviewModels.ts`](../../hooks/usePreviewModels.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -51,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelSettingsPanel`](#interface-ModelSettingsPanel) | function | ×0 | ×0 | Provider/model admin view of the model dropdown: providers, Pi picks and default models. | `src/frontend/features/settings/ModelSettingsPanel.tsx:23-38` |
+| [`ModelSettingsPanel`](#interface-ModelSettingsPanel) | function | ×0 | ×0 | Provider/model admin view of the model dropdown: providers, Pi picks and default models. | `src/frontend/features/settings/ModelSettingsPanel.tsx:24-39` |
 
 <a id="interface-ModelSettingsPanel"></a>
 
-**`ModelSettingsPanel`** · `src/frontend/features/settings/ModelSettingsPanel.tsx:23-38` · function · ×0 files · ×0 uses
+**`ModelSettingsPanel`** · `src/frontend/features/settings/ModelSettingsPanel.tsx:24-39` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ModelSettingsPanel({ settings, models, choices }: { settings: ModelSettings; models: ModelsResponse; choices: string[] })

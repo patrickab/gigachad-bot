@@ -39,7 +39,7 @@ function world() {
       return { id: "thread-1", harness: HARNESS, model: input.model, workspace } as unknown as SessionSummary;
     },
   } as unknown as Engine;
-  const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, pinnedModel: undefined });
+  const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, previewPin: null });
 
   async function post(path: string, body: unknown): Promise<Response> {
     const url = new URL(`http://genai-host${path}`);

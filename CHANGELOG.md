@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat(previews): run picked models and show more in plot drafts
+
+*Interactive session*
+
+- Previews start on the cheap DeepSeek model, and any other model runs once you pick it in a model menu
+- Every preview offers Haiku, Sonnet, Opus and DeepSeek, and its menus show the model that really runs
+- Plot drafts show the model other slider positions too, so it can check what it could not see before
+- The plot tool names overlapping and cut-off texts, so models can fix them before you see the plot
+
+<details><summary>What changed</summary>
+
+- Picks are kept per preview by genai-host (`/preview/models`) and hold after a restart; copied chats, roles and requests that merely name a model are no pick
+- All model menus use one hook, `usePreviewModels`: chats, agent sessions, scheduled tasks, default models and the phone
+- In a preview the model list includes the models of `settings.models` in `factory.yaml`
+- `show_plot` states its drawing size, and the error for a too large figure names its size and the limit
+
+</details>
+
 ## fix(ui): closing the find bar leaves the view where it is
 
 *Interactive session*
