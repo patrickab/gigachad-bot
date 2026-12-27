@@ -82,6 +82,11 @@ committed_sources() {
 }
 [[ "${GENAI_HOST_FOLLOW_COMMITS:-0}" == 1 ]] && started_sources="$(committed_sources)"
 
+# Which instance's performance records genai-host writes. As a unit (GIGACHAD_ENV_FILE set) it is production's.
+perf_instance=dev
+[[ -z ${GIGACHAD_ENV_FILE+x} ]] || perf_instance=production
+export GIGACHAD_PERF_INSTANCE="${GIGACHAD_PERF_INSTANCE:-$perf_instance}"
+
 printf 'Starting genai-host on %s\n' "$bind"
 # Plain `bun`, not `bun run`: that puts node_modules/.bin first on PATH, so /health would report the npm
 # package's `pi` (cli.js) instead of the installed binary, and the tool server's shells would see genai-host's tools

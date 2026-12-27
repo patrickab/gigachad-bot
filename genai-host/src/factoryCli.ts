@@ -8,6 +8,8 @@
  *   factory's own sentence, which callers may show to the user
  *
  * Trap: error messages reach logs and callers, so they never quote stdout, which can hold a token.
+ * Trap: the CLI gets `process.env`, without which Bun would pass on the perf instance the recording removed there, and the
+ * factory would hand it to agents and tests (contract perf-records).
  */
 import { isRecord } from "./json.ts";
 
@@ -31,6 +33,7 @@ export async function runFactoryCli(action: string, params: Record<string, unkno
   let child: Bun.Subprocess<"ignore", "pipe", "pipe">;
   try {
     child = Bun.spawn([command, action, JSON.stringify(params), "--call"], {
+      env: process.env,
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",

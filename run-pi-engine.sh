@@ -26,6 +26,10 @@ fi
 install_workspace_deps
 export_zk_root
 export_pi_gateway_environment
+# Which instance's performance records the service writes. As a unit (GIGACHAD_ENV_FILE set) it is production's.
+perf_instance=dev
+[[ -z ${GIGACHAD_ENV_FILE+x} ]] || perf_instance=production
+export GIGACHAD_PERF_INSTANCE="${GIGACHAD_PERF_INSTANCE:-$perf_instance}"
 cd -- "$root_dir/genai-host"
 # Plain `bun`, not `bun run`: that would put node_modules/.bin first on PATH, which Pi's processes inherit.
 exec bun src/engine/piService.ts

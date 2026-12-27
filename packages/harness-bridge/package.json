@@ -25,6 +25,7 @@
     "@earendil-works/pi-mcp": "*",
     "@earendil-works/pi-schema": "*",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "perf": "workspace:*",
     "proper-lockfile": "^4.1.2"
   }
 }

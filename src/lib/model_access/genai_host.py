@@ -3,6 +3,8 @@
 - The only module that knows genai-host (D6): its URL, its shared bearer token and its HTTP plumbing (`send_request`, `_request`)
 - Provides `send_request`: one authenticated request to any route, which `lib.threads.engine` reuses for the engine's routes
 - Consumes the token file genai-host creates on start
+- Provides `request_headers` for every HTTP request to genai-host, also made elsewhere: the bearer token and the current
+  trace in `X-Trace-Id` (contract perf-records)
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
@@ -41,6 +43,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 from config import state_dir
+from lib.foundation import perf
 from lib.foundation.addresses import address
 from lib.foundation.upstream import (
     TIMEOUT_SECONDS,
@@ -203,6 +206,17 @@ def _auth_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {token()}"}
 
 
+def trace_headers() -> dict[str, str]:
+    """The header that hands genai-host the current trace, none outside an action."""
+    trace = perf.current_trace()
+    return {} if trace is None else {"X-Trace-Id": trace}
+
+
+def request_headers() -> dict[str, str]:
+    """The headers of one HTTP request to genai-host."""
+    return _auth_headers() | trace_headers()
+
+
 def _body(response: httpx.Response) -> object:
     try:
         return response.json()
@@ -220,7 +234,7 @@ async def send_request(
 ) -> httpx.Response:
     """One authenticated request, `GenaiHostRejected` for an error status. A failure and a slow answer are logged with
     the call, its duration and the exception type."""
-    headers = _auth_headers()
+    headers = request_headers()
     started = time.monotonic()
     try:
         _client.transport = _transport
