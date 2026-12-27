@@ -102,7 +102,7 @@ Then `import { ... } from "memory-store"`.
 - Types: `Field`, `Item`, `RecordType`, `RecordWrite`, `Op`, `Action`, `Fold`, `Change`, `LogView`, `SchemaOp`, `Schema`, `RecordTool`
 
 **Rendering and syncing**
-- `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`, `depth?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); `under` and `depth` only hide lines; pure; `invalid` for a bad node or `depth`, `not_found` for an unknown `under`
+- `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`, `depth?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); a node with path `""` and a label is the root, the others are indented below it; `under` and `depth` only hide lines; pure; `invalid` for a bad node or `depth`, `not_found` for an unknown `under`
 - `syncPages`, `SyncOptions` (`owned?`), `SyncResult` (`files`, `written`, `removed`): make a folder hold exactly a map of relative path -> text; writes only pages whose bytes differ, removes owned files that are no page and then the owned folders left empty, never `dir` itself; `owned` (entries ending in `/` are folders) limits what it may touch, default all of `dir`; `invalid` before any write for a page path that is empty, absolute, holds `..` or an empty segment, or lies outside `owned`
 
 **Locks and files**

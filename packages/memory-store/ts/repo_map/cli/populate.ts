@@ -1,20 +1,10 @@
 /**
- * `repo-map populate <name or path>`: fills the map through factory scouts, has other scouts check it against the source and,
- * with `--explore`, search the code for findings.
+ * `repo-map populate`: has factory scouts write the map, check it against the source and, with `--explore <name>`,
+ * search the code for findings. Exits 0 when complete (skipped files and uncheckable pages allowed), 1 when something
+ * is left over or a run fails, 2 on usage and preflight errors.
  *
- * - The argument selects the repository by the rule of ./repository.ts: a known name first, else the whole repository a
- *   directory lies in; paths of --path and --page are relative to its root
- * - Parses the arguments, runs populate of ../populate/populate.ts, maps the outcome to the exit code
- * - `--only <pass>` runs one pass; `--target` and `--overview-target` size the groups of notes and of overviews, written or
- *   checked; `--rewrite` writes both anew and is refused with an `--only` that writes no page
- * - `--explore <name>` starts or continues the exploration of that name: the exploring passes of ../explore/index.ts
- *   need it, `--only notes|overviews` refuse it
- * - `--path` (repeatable) limits every pass to files and directories, each with everything below; `--page` (repeatable, `.` is
- *   the root) limits `--only check` to exactly these pages and excludes `--path`
- * - Loaded only by ../cli.ts through dynamic import()
- * - Exit codes: 0 complete (files Repomix skipped and pages no scout can check do not fail a run); 1 a file or directory
- *   missed, a page left unchecked, or an exploring pass with something left over after its retry, or a failure underway;
- *   2 usage and preflight errors
+ * - `--only <pass>` runs one pass; `--target` and `--overview-target` size the groups of notes and of overviews
+ * - `--path` limits every pass to paths and everything below, `--page` (`.` = root) limits `--only check` to exact pages
  */
 import { parseArgs } from "node:util";
 import { EXPLORING_PASSES } from "../explore/index.ts";
@@ -114,7 +104,7 @@ function parseOnly(only: string | undefined): PassName | null {
   return passName;
 }
 
-/** The top level of the repository the argument selects; one that selects none is a preflight problem. */
+/** An argument that selects no repository is a preflight problem. */
 async function findRepositoryDir(repositoryArgument: string): Promise<string> {
   try {
     const repository = await resolveRepositoryArgument(repositoryArgument);
