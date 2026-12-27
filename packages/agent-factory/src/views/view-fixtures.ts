@@ -107,6 +107,7 @@ export function wave(over: Partial<WaveView> = {}): WaveView {
     detail: null,
     running: true,
     interrupted: false,
+    standstill: null,
     stuck: false,
     unreachable: [],
     attention: false,
@@ -283,6 +284,17 @@ export function planView(over: Partial<PlanView> = {}): PlanView {
 
 const LISTED = [waveLook({ view: wave({ plan: PLAN }) }), waveLook({ view: wave({ id: "77b0c2e1-0000-4000-8000-000000000000", tag: "factory/w0", stage: "merged" }), agents: [], ended: "2025-01-02T10:30:00.000Z" })];
 
+/** A wave that stands still, in the wave list alone: the tree and the plan of the samples hold waves that go on or ended. */
+const STANDING_WAVE = wave({
+  id: "5c1d7e42-0000-4000-8000-000000000000",
+  tag: "factory/w2",
+  tasks: [waveTask("record", "blocked"), waveTask("docs", "pending", ["record"])],
+  counts: { total: 2, done: 0 },
+  standstill: { cause: "task_blocked", tasks: ["record"], since: "2025-01-02T10:20:00.000Z", reason: "task record is blocked (gates)", next: "tasks.retry, tasks.cancel, or waves.add with a task that replaces it", waiting: [{ id: "8e90ab13-0000-4000-8000-000000000000", tag: "factory/w3" }] },
+  stuck: true,
+  attention: true,
+});
+
 const PLAN_NAME = planNameOf(PLAN);
 const LISTED_INPUT: TreeInput = { waves: LISTED, plans: [planView()], maps: {}, planIdentities: { [PLAN]: { key: PLAN, name: PLAN_NAME } }, others: [], ended: [], unknown: [], brainstorm: null, workspaces: [], window: LISTED_WINDOW, at: NOW };
 const SPECIFICATION: PlanSpecification = {
@@ -373,7 +385,7 @@ function detailsSample(answer: BrainstormAnswer): BrainstormDetails {
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
   // The tree holds no workspace row: the committed shapes of `tree.now[]` come from wave rows.
   const input: TreeInput = { ...LISTED_INPUT, brainstorm: look };
-  return { version: ANSWER_VERSIONS["waves.list"], waves: LISTED.map((listed) => listed.view), orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
+  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), STANDING_WAVE], orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
 }
 
 function planSample(): PlanAnswer {
