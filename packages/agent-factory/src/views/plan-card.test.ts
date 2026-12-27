@@ -38,7 +38,7 @@ test("a second landing's card counts only the waves it covers first and lists no
     const closing = { kind: "orchestrated", summary: "s", goal: "g", deviations: items.deviations, follow_ups: [items.ownerNote], owner_notes: [{ section: "open", text: items.ownerNote }] };
     await appendWaveEvent(id, closing as Parameters<typeof appendWaveEvent>[1]);
     await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
-    const decisionsFact = { op: "add", path: "decisions", description: "d", text: decisionsFactText(items.decisions.map((decision) => ({ decision, reason: "why" }))) };
+    const decisionsFact = { op: "add", path: "decisions", description: "d", text: decisionsFactText(items.decisions.map((decision, index) => ({ key: `d${index + 1}`, decision, reason: "why" }))) };
     await writePlanContract(store, waveContractName(tag), decisionsFact);
     await appendPoints(store, [{ id: `point-${tag}`, kind: "risk", state: "open", text: items.openPoint, file: null, line: null, waveId: id, wave: tag, task: null, why: null }]);
   };

@@ -4,7 +4,8 @@
  * - Holds the wave's lock for its life (one runner per wave) and loops: clear the poke marker, read the log, act on the
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
- * - Never rests while a background job (an orchestrator turn, a task review) runs, and awaits them before it ends
+ * - A review that has its tip starts the wave's map update beside it (`wave-map-update.ts`); a failure is only logged
+ * - Never rests while a background job (an orchestrator turn, a task review, the start of the map update) runs, and awaits them before it ends
  * - A ruling that only the unreachable message pools hold back is noted to the supervisor once per block, whose notice
  *   waits for that ruling; the stage's detail cannot say it, as a new stage event would start the block anew
  * - A started wave not yet final reports a move of its repository's target or of its own central branch through
@@ -22,7 +23,7 @@
 import { existsSync } from "node:fs";
 import { standingChanged } from "../agents/message-client.ts";
 import { postAddress } from "../agents/messages.ts";
-import { waveUpstreams } from "./wave-links.ts";
+import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, isBusy } from "../base/util.ts";
@@ -32,13 +33,14 @@ import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePo
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { targetMoved } from "../central-worktree/central.ts";
-import { MARKER_POLL_MS, type Next, runner, stopped, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
+import { MARKER_POLL_MS, type Next, runner, stopped, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, runInBackground, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
 import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
+import { updateWaveMap } from "./wave-map-update.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
 import { syncedTips, type SyncedTips } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
@@ -136,7 +138,10 @@ async function step(id: string, reported: Reported): Promise<Next> {
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, surroundingsText);
   if (fold.stage === "merging") await recordChangelog(fold, events);
-  const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, upstreams, closingMinorsTask)) : await merge(fold, upstreams, recordWavePoints);
+  const choose =
+    fold.stage === "reviewing"
+      ? await whileAt(id, "reviewing", () => review(fold, upstreams, closingMinorsTask, () => startMapUpdate(fold, upstreams)))
+      : await merge(fold, upstreams, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") {
     await rewritePlanReport(id);
@@ -145,6 +150,14 @@ async function step(id: string, reported: Reported): Promise<Next> {
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";
+}
+
+/** Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it. */
+function startMapUpdate(fold: WaveFold, upstreams: readonly WaveUpstream[]): void {
+  runInBackground(fold.id, "map-update", async () => {
+    await updateWaveMap(fold, upstreams, (text) => log(fold.id, text), process.env);
+    return false;
+  });
 }
 
 const RULING_WAITS_NOTE = "the orchestrator's ruling on this wave waits for the message pools, which cannot be reached";

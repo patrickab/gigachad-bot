@@ -1,6 +1,6 @@
 # `factory/preview_seed.py`
 
-Fills a claimed app before its processes start, so that a UI check finds a repository, a document and an agent thread.
+Fills a claimed app before its processes start, so that a UI check finds one example of each kind of content.
 
 ## Directory
 
@@ -8,10 +8,12 @@ Fills a claimed app before its processes start, so that a UI check finds a repos
 
 ## Imports
 
+- [`factory/preview_sample_plan.py`](preview_sample_plan.py.md)
+- [`src/config.py`](../src/config.py.md)
 - [`src/lib/content/chat_store.py`](../src/lib/content/chat_store.py.md)
-- [`src/lib/content/document_service.py`](../src/lib/content/document_service.py.md)
 - [`src/lib/content/project_rename.py`](../src/lib/content/project_rename.py.md)
 - [`src/lib/content/project_store.py`](../src/lib/content/project_store.py.md)
+- [`src/lib/content/workbench.py`](../src/lib/content/workbench.py.md)
 - [`src/lib/foundation/git.py`](../src/lib/foundation/git.py.md)
 - [`src/lib/host_files/file_roots.py`](../src/lib/host_files/file_roots.py.md)
 - [`src/lib/host_files/file_roots_repository.py`](../src/lib/host_files/file_roots_repository.py.md)
@@ -27,31 +29,53 @@ Fills a claimed app before its processes start, so that a UI check finds a repos
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`COMMITTED_FILES`](#interface-COMMITTED_FILES) | constant | ×0 | ×0 |  | `factory/preview_seed.py:67` |
-| [`CONVERTER`](#interface-CONVERTER) | constant | ×0 | ×0 |  | `factory/preview_seed.py:50-52` |
-| [`CONVERTER_TEST`](#interface-CONVERTER_TEST) | constant | ×0 | ×0 |  | `factory/preview_seed.py:58-66` |
-| [`DOCUMENT`](#interface-DOCUMENT) | constant | ×0 | ×0 |  | `factory/preview_seed.py:70-81` |
-| [`DOCUMENT_NAME`](#interface-DOCUMENT_NAME) | constant | ×0 | ×0 |  | `factory/preview_seed.py:69` |
-| [`GIT_WITHOUT_OWNER_SETTINGS`](#interface-GIT_WITHOUT_OWNER_SETTINGS) | constant | ×0 | ×0 |  | `factory/preview_seed.py:91-98` |
-| [`KELVIN_FUNCTION`](#interface-KELVIN_FUNCTION) | constant | ×0 | ×0 |  | `factory/preview_seed.py:53-57` |
-| [`MODEL`](#interface-MODEL) | constant | ×0 | ×0 |  | `factory/preview_seed.py:84` |
-| [`NO_USAGE`](#interface-NO_USAGE) | constant | ×0 | ×0 |  | `factory/preview_seed.py:85-88` |
-| [`PreviewTarget`](#interface-PreviewTarget) | class | ×0 | ×0 | What the preview's environment names: where to write, and for which login. | `factory/preview_seed.py:102-108` |
-| [`README`](#interface-README) | constant | ×0 | ×0 |  | `factory/preview_seed.py:46-49` |
-| [`REPOSITORY_NAME`](#interface-REPOSITORY_NAME) | constant | ×0 | ×0 |  | `factory/preview_seed.py:45` |
-| [`SessionFile`](#interface-SessionFile) | class | ×0 | ×0 | A Pi session under construction: every entry follows the one before it, a second later. | `factory/preview_seed.py:112-157` |
-| [`THREAD_TITLE`](#interface-THREAD_TITLE) | constant | ×0 | ×0 |  | `factory/preview_seed.py:83` |
-| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Store the Markdown document in the project linked to *repository*. | `factory/preview_seed.py:199-205` |
-| [`add_thread`](#interface-add_thread) | function | ×0 | ×0 | Store a thread of the user that worked in *repository*, and the change it made there. | `factory/preview_seed.py:237-242` |
-| [`build_session`](#interface-build_session) | function | ×0 | ×0 | A finished conversation about *repository*, whose edit `add_thread` leaves uncommitted there. | `factory/preview_seed.py:208-234` |
-| [`create_repository`](#interface-create_repository) | function | ×0 | ×0 | Create a git repository with one commit in *folder*. | `factory/preview_seed.py:182-189` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `factory/preview_seed.py:245-254` |
-| [`mount_repository`](#interface-mount_repository) | function | ×0 | ×0 | Mount *folder* as the app's mount route does, returning its resolved path. | `factory/preview_seed.py:192-196` |
-| [`read_target`](#interface-read_target) | function | ×0 | ×0 | The preview named by the environment; exits with a message when a variable is missing. | `factory/preview_seed.py:168-179` |
+| [`AppLink`](#interface-AppLink) | class | ×0 | ×0 | One entry of `links.json`: what it shows, and what to append to the app's URL. | `factory/preview_seed.py:213-217` |
+| [`COMMITTED_FILES`](#interface-COMMITTED_FILES) | constant | ×0 | ×0 |  | `factory/preview_seed.py:77-84` |
+| [`CONVERTER`](#interface-CONVERTER) | constant | ×0 | ×0 |  | `factory/preview_seed.py:60-62` |
+| [`CONVERTER_TEST`](#interface-CONVERTER_TEST) | constant | ×0 | ×0 |  | `factory/preview_seed.py:68-76` |
+| [`DOCUMENT`](#interface-DOCUMENT) | constant | ×0 | ×0 |  | `factory/preview_seed.py:98-109` |
+| [`DOCUMENT_NAME`](#interface-DOCUMENT_NAME) | constant | ×0 | ×0 |  | `factory/preview_seed.py:97` |
+| [`FILE_LINKS`](#interface-FILE_LINKS) | constant | ×0 | ×0 |  | `factory/preview_seed.py:89-95` |
+| [`GIT_WITHOUT_OWNER_SETTINGS`](#interface-GIT_WITHOUT_OWNER_SETTINGS) | constant | ×0 | ×0 |  | `factory/preview_seed.py:121-128` |
+| [`KELVIN_FUNCTION`](#interface-KELVIN_FUNCTION) | constant | ×0 | ×0 |  | `factory/preview_seed.py:63-67` |
+| [`LONG_THREAD_TURNS`](#interface-LONG_THREAD_TURNS) | constant | ×0 | ×0 |  | `factory/preview_seed.py:112` |
+| [`MODEL`](#interface-MODEL) | constant | ×0 | ×0 |  | `factory/preview_seed.py:114` |
+| [`NO_USAGE`](#interface-NO_USAGE) | constant | ×0 | ×0 |  | `factory/preview_seed.py:115-118` |
+| [`PreviewTarget`](#interface-PreviewTarget) | class | ×0 | ×0 | What the preview's environment names: where to write, and for which login. | `factory/preview_seed.py:132-139` |
+| [`ProjectDocument`](#interface-ProjectDocument) | class | ×0 | ×0 |  | `factory/preview_seed.py:207-209` |
+| [`README`](#interface-README) | constant | ×0 | ×0 |  | `factory/preview_seed.py:56-59` |
+| [`REPOSITORY_NAME`](#interface-REPOSITORY_NAME) | constant | ×0 | ×0 |  | `factory/preview_seed.py:55` |
+| [`SAMPLE_FILES`](#interface-SAMPLE_FILES) | constant | ×0 | ×0 |  | `factory/preview_seed.py:85` |
+| [`SAMPLE_FOLDER`](#interface-SAMPLE_FOLDER) | constant | ×0 | ×0 |  | `factory/preview_seed.py:87` |
+| [`SampleThreads`](#interface-SampleThreads) | class | ×0 | ×0 |  | `factory/preview_seed.py:200-203` |
+| [`SessionFile`](#interface-SessionFile) | class | ×0 | ×0 | A Pi session under construction: every entry follows the one before it, a second later. | `factory/preview_seed.py:143-196` |
+| [`TURNS_PER_TOOL_CALL`](#interface-TURNS_PER_TOOL_CALL) | constant | ×0 | ×0 |  | `factory/preview_seed.py:113` |
+| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Write the Markdown document into the workbench folder of the project linked to *repository*. | `factory/preview_seed.py:260-269` |
+| [`add_threads`](#interface-add_threads) | function | ×0 | ×0 | Store threads of the user that worked in *repository*, and the change the finished one made there. | `factory/preview_seed.py:332-345` |
+| [`build_failed_session`](#interface-build_failed_session) | function | ×0 | ×0 | A conversation whose last turn has a failed tool call and ends in a failed model call. | `factory/preview_seed.py:307-315` |
+| [`build_finished_session`](#interface-build_finished_session) | function | ×0 | ×0 | A finished conversation, whose edit `add_threads` leaves uncommitted in *repository*. | `factory/preview_seed.py:281-304` |
+| [`build_links`](#interface-build_links) | function | ×0 | ×0 | A link to every sample, in the order shown: the document, agent chat, repository and factory board first. | `factory/preview_seed.py:354-375` |
+| [`build_long_session`](#interface-build_long_session) | function | ×0 | ×0 | A conversation of `LONG_THREAD_TURNS` turns, for checking how the app copes with a long history. | `factory/preview_seed.py:318-329` |
+| [`create_repository`](#interface-create_repository) | function | ×0 | ×0 | Create a git repository with one commit in *folder*. | `factory/preview_seed.py:243-250` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `factory/preview_seed.py:378-390` |
+| [`mount_repository`](#interface-mount_repository) | function | ×0 | ×0 | Mount *folder* as the app's mount route does, returning its resolved path. | `factory/preview_seed.py:253-257` |
+| [`open_link`](#interface-open_link) | function | ×0 | ×0 | The link that opens what *payload* names. | `factory/preview_seed.py:348-351` |
+| [`read_target`](#interface-read_target) | function | ×0 | ×0 | The preview named by the environment; exits with a message when a variable is missing. | `factory/preview_seed.py:228-240` |
+| [`start_session`](#interface-start_session) | function | ×0 | ×0 | An empty conversation about *repository* that began *age* ago. | `factory/preview_seed.py:272-278` |
+
+<a id="interface-AppLink"></a>
+
+**`AppLink`** · `factory/preview_seed.py:213-217` · class · ×0 files · ×0 uses
+
+```python
+class AppLink
+```
+
+One entry of `links.json`: what it shows, and what to append to the app's URL.
 
 <a id="interface-COMMITTED_FILES"></a>
 
-**`COMMITTED_FILES`** · `factory/preview_seed.py:67` · constant · ×0 files · ×0 uses
+**`COMMITTED_FILES`** · `factory/preview_seed.py:77-84` · constant · ×0 files · ×0 uses
 
 ```python
 COMMITTED_FILES
@@ -59,7 +83,7 @@ COMMITTED_FILES
 
 <a id="interface-CONVERTER"></a>
 
-**`CONVERTER`** · `factory/preview_seed.py:50-52` · constant · ×0 files · ×0 uses
+**`CONVERTER`** · `factory/preview_seed.py:60-62` · constant · ×0 files · ×0 uses
 
 ```python
 CONVERTER
@@ -67,7 +91,7 @@ CONVERTER
 
 <a id="interface-CONVERTER_TEST"></a>
 
-**`CONVERTER_TEST`** · `factory/preview_seed.py:58-66` · constant · ×0 files · ×0 uses
+**`CONVERTER_TEST`** · `factory/preview_seed.py:68-76` · constant · ×0 files · ×0 uses
 
 ```python
 CONVERTER_TEST
@@ -75,7 +99,7 @@ CONVERTER_TEST
 
 <a id="interface-DOCUMENT"></a>
 
-**`DOCUMENT`** · `factory/preview_seed.py:70-81` · constant · ×0 files · ×0 uses
+**`DOCUMENT`** · `factory/preview_seed.py:98-109` · constant · ×0 files · ×0 uses
 
 ```python
 DOCUMENT
@@ -83,15 +107,23 @@ DOCUMENT
 
 <a id="interface-DOCUMENT_NAME"></a>
 
-**`DOCUMENT_NAME`** · `factory/preview_seed.py:69` · constant · ×0 files · ×0 uses
+**`DOCUMENT_NAME`** · `factory/preview_seed.py:97` · constant · ×0 files · ×0 uses
 
 ```python
 DOCUMENT_NAME
 ```
 
+<a id="interface-FILE_LINKS"></a>
+
+**`FILE_LINKS`** · `factory/preview_seed.py:89-95` · constant · ×0 files · ×0 uses
+
+```python
+FILE_LINKS
+```
+
 <a id="interface-GIT_WITHOUT_OWNER_SETTINGS"></a>
 
-**`GIT_WITHOUT_OWNER_SETTINGS`** · `factory/preview_seed.py:91-98` · constant · ×0 files · ×0 uses
+**`GIT_WITHOUT_OWNER_SETTINGS`** · `factory/preview_seed.py:121-128` · constant · ×0 files · ×0 uses
 
 ```python
 GIT_WITHOUT_OWNER_SETTINGS
@@ -99,15 +131,23 @@ GIT_WITHOUT_OWNER_SETTINGS
 
 <a id="interface-KELVIN_FUNCTION"></a>
 
-**`KELVIN_FUNCTION`** · `factory/preview_seed.py:53-57` · constant · ×0 files · ×0 uses
+**`KELVIN_FUNCTION`** · `factory/preview_seed.py:63-67` · constant · ×0 files · ×0 uses
 
 ```python
 KELVIN_FUNCTION
 ```
 
+<a id="interface-LONG_THREAD_TURNS"></a>
+
+**`LONG_THREAD_TURNS`** · `factory/preview_seed.py:112` · constant · ×0 files · ×0 uses
+
+```python
+LONG_THREAD_TURNS
+```
+
 <a id="interface-MODEL"></a>
 
-**`MODEL`** · `factory/preview_seed.py:84` · constant · ×0 files · ×0 uses
+**`MODEL`** · `factory/preview_seed.py:114` · constant · ×0 files · ×0 uses
 
 ```python
 MODEL
@@ -115,7 +155,7 @@ MODEL
 
 <a id="interface-NO_USAGE"></a>
 
-**`NO_USAGE`** · `factory/preview_seed.py:85-88` · constant · ×0 files · ×0 uses
+**`NO_USAGE`** · `factory/preview_seed.py:115-118` · constant · ×0 files · ×0 uses
 
 ```python
 NO_USAGE
@@ -123,7 +163,7 @@ NO_USAGE
 
 <a id="interface-PreviewTarget"></a>
 
-**`PreviewTarget`** · `factory/preview_seed.py:102-108` · class · ×0 files · ×0 uses
+**`PreviewTarget`** · `factory/preview_seed.py:132-139` · class · ×0 files · ×0 uses
 
 ```python
 class PreviewTarget
@@ -131,9 +171,17 @@ class PreviewTarget
 
 What the preview's environment names: where to write, and for which login.
 
+<a id="interface-ProjectDocument"></a>
+
+**`ProjectDocument`** · `factory/preview_seed.py:207-209` · class · ×0 files · ×0 uses
+
+```python
+class ProjectDocument
+```
+
 <a id="interface-README"></a>
 
-**`README`** · `factory/preview_seed.py:46-49` · constant · ×0 files · ×0 uses
+**`README`** · `factory/preview_seed.py:56-59` · constant · ×0 files · ×0 uses
 
 ```python
 README
@@ -141,15 +189,39 @@ README
 
 <a id="interface-REPOSITORY_NAME"></a>
 
-**`REPOSITORY_NAME`** · `factory/preview_seed.py:45` · constant · ×0 files · ×0 uses
+**`REPOSITORY_NAME`** · `factory/preview_seed.py:55` · constant · ×0 files · ×0 uses
 
 ```python
 REPOSITORY_NAME
 ```
 
+<a id="interface-SAMPLE_FILES"></a>
+
+**`SAMPLE_FILES`** · `factory/preview_seed.py:85` · constant · ×0 files · ×0 uses
+
+```python
+SAMPLE_FILES
+```
+
+<a id="interface-SAMPLE_FOLDER"></a>
+
+**`SAMPLE_FOLDER`** · `factory/preview_seed.py:87` · constant · ×0 files · ×0 uses
+
+```python
+SAMPLE_FOLDER
+```
+
+<a id="interface-SampleThreads"></a>
+
+**`SampleThreads`** · `factory/preview_seed.py:200-203` · class · ×0 files · ×0 uses
+
+```python
+class SampleThreads
+```
+
 <a id="interface-SessionFile"></a>
 
-**`SessionFile`** · `factory/preview_seed.py:112-157` · class · ×0 files · ×0 uses
+**`SessionFile`** · `factory/preview_seed.py:143-196` · class · ×0 files · ×0 uses
 
 ```python
 class SessionFile
@@ -157,47 +229,77 @@ class SessionFile
 
 A Pi session under construction: every entry follows the one before it, a second later.
 
-<a id="interface-THREAD_TITLE"></a>
+<a id="interface-TURNS_PER_TOOL_CALL"></a>
 
-**`THREAD_TITLE`** · `factory/preview_seed.py:83` · constant · ×0 files · ×0 uses
+**`TURNS_PER_TOOL_CALL`** · `factory/preview_seed.py:113` · constant · ×0 files · ×0 uses
 
 ```python
-THREAD_TITLE
+TURNS_PER_TOOL_CALL
 ```
 
 <a id="interface-add_document"></a>
 
-**`add_document`** · `factory/preview_seed.py:199-205` · function · ×0 files · ×0 uses
+**`add_document`** · `factory/preview_seed.py:260-269` · function · ×0 files · ×0 uses
 
 ```python
-def add_document(scope: UserScope, repository: Path) -> None
+def add_document(scope: UserScope, repository: Path) -> ProjectDocument
 ```
 
-Store the Markdown document in the project linked to *repository*.
+Write the Markdown document into the workbench folder of the project linked to *repository*.
 
-<a id="interface-add_thread"></a>
+<a id="interface-add_threads"></a>
 
-**`add_thread`** · `factory/preview_seed.py:237-242` · function · ×0 files · ×0 uses
+**`add_threads`** · `factory/preview_seed.py:332-345` · function · ×0 files · ×0 uses
 
 ```python
-def add_thread(pool: ConnectionPool, scope: UserScope, repository: Path, sessions_folder: Path) -> None
+def add_threads(pool: ConnectionPool, scope: UserScope, repository: Path, sessions_folder: Path) -> SampleThreads
 ```
 
-Store a thread of the user that worked in *repository*, and the change it made there.
+Store threads of the user that worked in *repository*, and the change the finished one made there.
 
-<a id="interface-build_session"></a>
+<a id="interface-build_failed_session"></a>
 
-**`build_session`** · `factory/preview_seed.py:208-234` · function · ×0 files · ×0 uses
+**`build_failed_session`** · `factory/preview_seed.py:307-315` · function · ×0 files · ×0 uses
 
 ```python
-def build_session(repository: Path) -> SessionFile
+def build_failed_session(repository: Path) -> SessionFile
 ```
 
-A finished conversation about *repository*, whose edit `add_thread` leaves uncommitted there.
+A conversation whose last turn has a failed tool call and ends in a failed model call.
+
+<a id="interface-build_finished_session"></a>
+
+**`build_finished_session`** · `factory/preview_seed.py:281-304` · function · ×0 files · ×0 uses
+
+```python
+def build_finished_session(repository: Path) -> SessionFile
+```
+
+A finished conversation, whose edit `add_threads` leaves uncommitted in *repository*.
+
+<a id="interface-build_links"></a>
+
+**`build_links`** · `factory/preview_seed.py:354-375` · function · ×0 files · ×0 uses
+
+```python
+def build_links(repository: Path, document: ProjectDocument, threads: SampleThreads) -> list[AppLink]
+```
+
+A link to every sample, in the order shown: the document, agent chat, repository and factory board first.
+
+<a id="interface-build_long_session"></a>
+
+**`build_long_session`** · `factory/preview_seed.py:318-329` · function · ×0 files · ×0 uses
+
+```python
+def build_long_session(repository: Path) -> SessionFile
+```
+
+A conversation of `LONG_THREAD_TURNS` turns, for checking how the app copes with a long history.
 
 <a id="interface-create_repository"></a>
 
-**`create_repository`** · `factory/preview_seed.py:182-189` · function · ×0 files · ×0 uses
+**`create_repository`** · `factory/preview_seed.py:243-250` · function · ×0 files · ×0 uses
 
 ```python
 def create_repository(folder: Path) -> None
@@ -207,7 +309,7 @@ Create a git repository with one commit in *folder*.
 
 <a id="interface-main"></a>
 
-**`main`** · `factory/preview_seed.py:245-254` · function · ×0 files · ×0 uses
+**`main`** · `factory/preview_seed.py:378-390` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None
@@ -215,7 +317,7 @@ def main() -> None
 
 <a id="interface-mount_repository"></a>
 
-**`mount_repository`** · `factory/preview_seed.py:192-196` · function · ×0 files · ×0 uses
+**`mount_repository`** · `factory/preview_seed.py:253-257` · function · ×0 files · ×0 uses
 
 ```python
 def mount_repository(scope: UserScope, folder: Path) -> Path
@@ -223,12 +325,32 @@ def mount_repository(scope: UserScope, folder: Path) -> Path
 
 Mount *folder* as the app's mount route does, returning its resolved path.
 
+<a id="interface-open_link"></a>
+
+**`open_link`** · `factory/preview_seed.py:348-351` · function · ×0 files · ×0 uses
+
+```python
+def open_link(name: str, **payload: str) -> AppLink
+```
+
+The link that opens what *payload* names.
+
 <a id="interface-read_target"></a>
 
-**`read_target`** · `factory/preview_seed.py:168-179` · function · ×0 files · ×0 uses
+**`read_target`** · `factory/preview_seed.py:228-240` · function · ×0 files · ×0 uses
 
 ```python
 def read_target() -> PreviewTarget
 ```
 
 The preview named by the environment; exits with a message when a variable is missing.
+
+<a id="interface-start_session"></a>
+
+**`start_session`** · `factory/preview_seed.py:272-278` · function · ×0 files · ×0 uses
+
+```python
+def start_session(repository: Path, title: str, age: timedelta) -> SessionFile
+```
+
+An empty conversation about *repository* that began *age* ago.

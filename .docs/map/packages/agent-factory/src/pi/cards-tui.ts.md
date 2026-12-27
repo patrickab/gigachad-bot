@@ -23,6 +23,7 @@ Facts:
 - Notices have two renderers: one for today's transcript entries, one for old notices in stored sessions that were shown messages
 - For a notice, the switch shows the brief, which is what the model received, not the whole notice text
 - Setting the status on a toggle is what makes Pi redraw the cards
+- A merged wave's summary (a string) is drawn whole also on a collapsed card, while a plan card's summary sections show only when expanded
 
 ## Directory
 
@@ -45,24 +46,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NOTICE_TYPE`](#interface-NOTICE_TYPE) | constant | ×2 | ×6 | The custom type of a factory notice: its hidden message to the model and its entry in the transcript. | `packages/agent-factory/src/pi/cards-tui.ts:264` |
-| [`CardSwitch`](#interface-CardSwitch) | interface | ×1 | ×1 | The session's switch: `agentText` shows the agent's text in place of every card. | `packages/agent-factory/src/pi/cards-tui.ts:27-29` |
-| [`factoryToolRenderers`](#interface-factoryToolRenderers) | function | ×1 | ×1 | The `factory` tool's `renderCall` and `renderResult`. | `packages/agent-factory/src/pi/cards-tui.ts:243-261` |
-| [`registerCardRenderers`](#interface-registerCardRenderers) | function | ×1 | ×1 | The notice and `brainstorm-diff` renderers and the Alt+V switch; answers the switch the `factory` tool's renderers… | `packages/agent-factory/src/pi/cards-tui.ts:273-297` |
-| [`CARD_SWITCH_KEY`](#interface-CARD_SWITCH_KEY) | constant | ×0 | ×0 | The key that toggles every card between readable and the agent's text. | `packages/agent-factory/src/pi/cards-tui.ts:17` |
-| [`CardComponent`](#interface-CardComponent) | class | ×0 | ×0 | One card, readable or the agent's text as the switch says at render time; `pad` columns on both sides. | `packages/agent-factory/src/pi/cards-tui.ts:214-240` |
-| [`CardRenderOptions`](#interface-CardRenderOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/cards-tui.ts:31-35` |
-| [`CardTheme`](#interface-CardTheme) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/cards-tui.ts:24` |
-| [`FACTORY_ICON`](#interface-FACTORY_ICON) | constant | ×0 | ×0 | The factory's icon, on every card and every `factory` tool call. | `packages/agent-factory/src/pi/cards-tui.ts:15` |
-| [`agentTextLines`](#interface-agentTextLines) | function | ×0 | ×0 | The agent's text of a card, as the agent has it in context. | `packages/agent-factory/src/pi/cards-tui.ts:208-211` |
-| [`asCard`](#interface-asCard) | function | ×0 | ×0 | A `FactoryCard` of version 1 in `value`, else undefined: a renderer ignores what it does not know. | `packages/agent-factory/src/pi/cards-tui.ts:38-42` |
-| [`cardLines`](#interface-cardLines) | function | ×0 | ×0 | The readable card as lines, none wider than `width`. | `packages/agent-factory/src/pi/cards-tui.ts:108-205` |
-| [`contentText`](#interface-contentText) | function | ×0 | ×0 | The text of a message's or tool result's content. | `packages/agent-factory/src/pi/cards-tui.ts:50-57` |
-| [`detailsCard`](#interface-detailsCard) | function | ×0 | ×0 | The card of a message's or tool result's `details` (`{key, card}` or `{result, card}`). | `packages/agent-factory/src/pi/cards-tui.ts:45-47` |
+| [`NOTICE_TYPE`](#interface-NOTICE_TYPE) | constant | ×2 | ×6 | The custom type of a factory notice: its hidden message to the model and its entry in the transcript. | `packages/agent-factory/src/pi/cards-tui.ts:266` |
+| [`CardSwitch`](#interface-CardSwitch) | interface | ×1 | ×1 | The session's switch: `agentText` shows the agent's text in place of every card. | `packages/agent-factory/src/pi/cards-tui.ts:28-30` |
+| [`factoryToolRenderers`](#interface-factoryToolRenderers) | function | ×1 | ×1 | The `factory` tool's `renderCall` and `renderResult`. | `packages/agent-factory/src/pi/cards-tui.ts:245-263` |
+| [`registerCardRenderers`](#interface-registerCardRenderers) | function | ×1 | ×1 | The notice and `brainstorm-diff` renderers and the Alt+V switch; answers the switch the `factory` tool's renderers… | `packages/agent-factory/src/pi/cards-tui.ts:275-299` |
+| [`CARD_SWITCH_KEY`](#interface-CARD_SWITCH_KEY) | constant | ×0 | ×0 | The key that toggles every card between readable and the agent's text. | `packages/agent-factory/src/pi/cards-tui.ts:18` |
+| [`CardComponent`](#interface-CardComponent) | class | ×0 | ×0 | One card, readable or the agent's text as the switch says at render time; `pad` columns on both sides. | `packages/agent-factory/src/pi/cards-tui.ts:216-242` |
+| [`CardRenderOptions`](#interface-CardRenderOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/cards-tui.ts:32-36` |
+| [`CardTheme`](#interface-CardTheme) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/cards-tui.ts:25` |
+| [`FACTORY_ICON`](#interface-FACTORY_ICON) | constant | ×0 | ×0 | The factory's icon, on every card and every `factory` tool call. | `packages/agent-factory/src/pi/cards-tui.ts:16` |
+| [`agentTextLines`](#interface-agentTextLines) | function | ×0 | ×0 | The agent's text of a card, as the agent has it in context. | `packages/agent-factory/src/pi/cards-tui.ts:210-213` |
+| [`asCard`](#interface-asCard) | function | ×0 | ×0 | A `FactoryCard` of version 1 in `value`, else undefined: a renderer ignores what it does not know. | `packages/agent-factory/src/pi/cards-tui.ts:39-43` |
+| [`cardLines`](#interface-cardLines) | function | ×0 | ×0 | The readable card as lines, none wider than `width`. | `packages/agent-factory/src/pi/cards-tui.ts:109-207` |
+| [`contentText`](#interface-contentText) | function | ×0 | ×0 | The text of a message's or tool result's content. | `packages/agent-factory/src/pi/cards-tui.ts:51-58` |
+| [`detailsCard`](#interface-detailsCard) | function | ×0 | ×0 | The card of a message's or tool result's `details` (`{key, card}` or `{result, card}`). | `packages/agent-factory/src/pi/cards-tui.ts:46-48` |
 
 <a id="interface-NOTICE_TYPE"></a>
 
-**`NOTICE_TYPE`** · `packages/agent-factory/src/pi/cards-tui.ts:264` · constant · ×2 files · ×6 uses
+**`NOTICE_TYPE`** · `packages/agent-factory/src/pi/cards-tui.ts:266` · constant · ×2 files · ×6 uses
 
 ```ts
 export const NOTICE_TYPE
@@ -72,7 +73,7 @@ The custom type of a factory notice: its hidden message to the model and its ent
 
 <a id="interface-CardSwitch"></a>
 
-**`CardSwitch`** · `packages/agent-factory/src/pi/cards-tui.ts:27-29` · interface · ×1 files · ×1 uses
+**`CardSwitch`** · `packages/agent-factory/src/pi/cards-tui.ts:28-30` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CardSwitch
@@ -82,7 +83,7 @@ The session's switch: `agentText` shows the agent's text in place of every card.
 
 <a id="interface-factoryToolRenderers"></a>
 
-**`factoryToolRenderers`** · `packages/agent-factory/src/pi/cards-tui.ts:243-261` · function · ×1 files · ×1 uses
+**`factoryToolRenderers`** · `packages/agent-factory/src/pi/cards-tui.ts:245-263` · function · ×1 files · ×1 uses
 
 ```ts
 export function factoryToolRenderers(view: CardSwitch)
@@ -92,7 +93,7 @@ The `factory` tool's `renderCall` and `renderResult`.
 
 <a id="interface-registerCardRenderers"></a>
 
-**`registerCardRenderers`** · `packages/agent-factory/src/pi/cards-tui.ts:273-297` · function · ×1 files · ×1 uses
+**`registerCardRenderers`** · `packages/agent-factory/src/pi/cards-tui.ts:275-299` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCardRenderers(pi: ExtensionAPI, view: CardSwitch = { agentText: false }): CardSwitch
@@ -103,7 +104,7 @@ A notice's message renderer draws the notices from before their entries, which w
 
 <a id="interface-CARD_SWITCH_KEY"></a>
 
-**`CARD_SWITCH_KEY`** · `packages/agent-factory/src/pi/cards-tui.ts:17` · constant · ×0 files · ×0 uses
+**`CARD_SWITCH_KEY`** · `packages/agent-factory/src/pi/cards-tui.ts:18` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CARD_SWITCH_KEY
@@ -113,7 +114,7 @@ The key that toggles every card between readable and the agent's text.
 
 <a id="interface-CardComponent"></a>
 
-**`CardComponent`** · `packages/agent-factory/src/pi/cards-tui.ts:214-240` · class · ×0 files · ×0 uses
+**`CardComponent`** · `packages/agent-factory/src/pi/cards-tui.ts:216-242` · class · ×0 files · ×0 uses
 
 ```ts
 export class CardComponent implements Component
@@ -123,7 +124,7 @@ One card, readable or the agent's text as the switch says at render time; `pad` 
 
 <a id="interface-CardRenderOptions"></a>
 
-**`CardRenderOptions`** · `packages/agent-factory/src/pi/cards-tui.ts:31-35` · interface · ×0 files · ×0 uses
+**`CardRenderOptions`** · `packages/agent-factory/src/pi/cards-tui.ts:32-36` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CardRenderOptions
@@ -131,7 +132,7 @@ export interface CardRenderOptions
 
 <a id="interface-CardTheme"></a>
 
-**`CardTheme`** · `packages/agent-factory/src/pi/cards-tui.ts:24` · type · ×0 files · ×0 uses
+**`CardTheme`** · `packages/agent-factory/src/pi/cards-tui.ts:25` · type · ×0 files · ×0 uses
 
 ```ts
 export type CardTheme
@@ -139,7 +140,7 @@ export type CardTheme
 
 <a id="interface-FACTORY_ICON"></a>
 
-**`FACTORY_ICON`** · `packages/agent-factory/src/pi/cards-tui.ts:15` · constant · ×0 files · ×0 uses
+**`FACTORY_ICON`** · `packages/agent-factory/src/pi/cards-tui.ts:16` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FACTORY_ICON
@@ -149,7 +150,7 @@ The factory's icon, on every card and every `factory` tool call.
 
 <a id="interface-agentTextLines"></a>
 
-**`agentTextLines`** · `packages/agent-factory/src/pi/cards-tui.ts:208-211` · function · ×0 files · ×0 uses
+**`agentTextLines`** · `packages/agent-factory/src/pi/cards-tui.ts:210-213` · function · ×0 files · ×0 uses
 
 ```ts
 export function agentTextLines(text: string, theme: CardTheme, width: number): string[]
@@ -159,7 +160,7 @@ The agent's text of a card, as the agent has it in context.
 
 <a id="interface-asCard"></a>
 
-**`asCard`** · `packages/agent-factory/src/pi/cards-tui.ts:38-42` · function · ×0 files · ×0 uses
+**`asCard`** · `packages/agent-factory/src/pi/cards-tui.ts:39-43` · function · ×0 files · ×0 uses
 
 ```ts
 export function asCard(value: unknown): FactoryCard | undefined
@@ -169,7 +170,7 @@ A `FactoryCard` of version 1 in `value`, else undefined: a renderer ignores what
 
 <a id="interface-cardLines"></a>
 
-**`cardLines`** · `packages/agent-factory/src/pi/cards-tui.ts:108-205` · function · ×0 files · ×0 uses
+**`cardLines`** · `packages/agent-factory/src/pi/cards-tui.ts:109-207` · function · ×0 files · ×0 uses
 
 ```ts
 export function cardLines(card: FactoryCard, options: CardRenderOptions, theme: CardTheme, width: number): string[]
@@ -179,7 +180,7 @@ The readable card as lines, none wider than `width`.
 
 <a id="interface-contentText"></a>
 
-**`contentText`** · `packages/agent-factory/src/pi/cards-tui.ts:50-57` · function · ×0 files · ×0 uses
+**`contentText`** · `packages/agent-factory/src/pi/cards-tui.ts:51-58` · function · ×0 files · ×0 uses
 
 ```ts
 export function contentText(content: unknown): string
@@ -189,7 +190,7 @@ The text of a message's or tool result's content.
 
 <a id="interface-detailsCard"></a>
 
-**`detailsCard`** · `packages/agent-factory/src/pi/cards-tui.ts:45-47` · function · ×0 files · ×0 uses
+**`detailsCard`** · `packages/agent-factory/src/pi/cards-tui.ts:46-48` · function · ×0 files · ×0 uses
 
 ```ts
 export function detailsCard(details: unknown): FactoryCard | undefined

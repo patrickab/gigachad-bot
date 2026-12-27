@@ -104,11 +104,12 @@ def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
     return run.stdout
 
 
-def run_own_tests(repository: Path, changed_tests: list[str], **variables: str) -> subprocess.CompletedProcess[str]:
-    """A finished run as at the merge of a wave's task that changed *changed_tests*: it repeats what fails."""
+def run_own_tests(repository: Path, changed: list[str], *options: str, **variables: str) -> subprocess.CompletedProcess[str]:
+    """A finished run as at the merge of a wave's task that changed the paths *changed*: it repeats what fails."""
     changed_list = repository.parent / "changed"
-    changed_list.write_text("".join(f"{path}\n" for path in changed_tests))
-    return gates_result(repository, "--affected", FACTORY_OWN_TESTS="1", FACTORY_CHANGED=str(changed_list), **variables)
+    changed_list.write_text("".join(f"{path}\n" for path in changed))
+    own_tests = {"FACTORY_OWN_TESTS": "1", "FACTORY_CHANGED": str(changed_list)}
+    return gates_result(repository, "--affected", *options, **own_tests, **variables)
 
 
 def run_events(repository: Path) -> list[str]:

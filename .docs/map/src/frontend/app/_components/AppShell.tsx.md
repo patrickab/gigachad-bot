@@ -26,9 +26,9 @@ State:
 - The last used tab of each project, in a ref
 
 Facts:
+- The open link is handled one timer tick after mounting: right after the first commit the tab manager's handle still holds the placeholder tab, not the tabs restored from session storage, and the link would open nothing
 - The chrome is an inline render function, so every render of the tab manager renders the chrome component again
 - The dashboard is mounted only while open and its code loads on first use
-- The open link is handled once, after the first commit
 - Closing a tab deletes the draft of its unsent new chat and closes its views
 
 ## Directory
@@ -90,11 +90,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:58-302` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:58-305` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:58-302` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:58-305` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

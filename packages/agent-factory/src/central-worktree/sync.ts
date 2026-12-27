@@ -9,7 +9,8 @@
  *   once and after all it builds on, under one lock per start branch. Announcements during a run end in one further run
  * - `syncCentral`: merges target and sources into one branch, where `rules.syncMergesIn` says. Each is tried on its own;
  *   a conflict is answered, never thrown
- * - `ownChangeBase`: the commit from which a branch's diff is its own change, without what target and sources brought
+ * - `ownChangeBase`: the commit from which a branch's diff is its own change, without what target and sources brought;
+ *   `ownChangeBaseSince`: the same for its change after one of its commits
  * - `syncWorktree`: the merge into a checkout someone works in, also a coder's (`task/worktree-sync.ts`)
  * - `affectedFiles`, `syncMessage`: which of the commits that came in matter to a branch's work, and what its agent reads
  *   of them. Affected: the changed files it touched, plus those a touched file imports directly (repo-map)
@@ -29,7 +30,7 @@ import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
-import { errorText, FactoryError, isBusy, outputTail } from "../base/util.ts";
+import { errorText, FactoryError, isBusy, outputTail, shellWord } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
 import { type Task } from "../task/state.ts";
 import type { CentralBranch, CentralSync, SyncConflict } from "./central.ts";
@@ -231,12 +232,37 @@ export async function ownChangeBase({ repo, branch, target, sources, startedOn }
   const started = { mainBranch: target, baseSha: startedOn ?? "" };
   if (sources.length === 0) return taskBase(runCommand, repo, started, tip);
   let base = (await stackBase(runCommand, repo, started, tip)) ?? (await heldFirstParentCommit(repo, target, tip));
-  // All merge bases: a source that reached the target too leaves the branch with more than one.
-  for (const ref of [`refs/heads/${target}`, ...sources.map((source) => source.ref)]) {
-    const held = await git(runCommand, repo, ["merge-base", "--all", tip, ref]);
-    for (const commit of held.split("\n")) base = await withCommit(repo, base, commit);
+  for (const commit of await heldCommits({ repo, branch, target, sources })) base = await withCommit(repo, base, commit);
+  return base;
+}
+
+/**
+ * A commit whose diff to the branch's tip is only what the branch itself changed after `since`, a commit of its history:
+ * `since` with the commits of the target and the sources the branch holds merged in.
+ * - Conflict markers stay where those conflict with `since`, so every resolution of the branch is in the diff
+ * - Null when such a conflict leaves a file without markers (one side deleted it, or it is binary): no base shows how the
+ *   branch resolved it
+ * - Creates commits without a ref, moves nothing
+ */
+export async function ownChangeBaseSince(central: CentralBranch, since: string): Promise<string | null> {
+  let base = since;
+  for (const commit of await heldCommits(central)) {
+    const merged = await withMarkedCommit(central.repo, base, commit);
+    if (merged === null) return null;
+    base = merged;
   }
   return base;
+}
+
+/** The latest commits of the target and the sources the branch holds, the target's first. */
+async function heldCommits({ repo, branch, target, sources }: Pick<CentralBranch, "repo" | "branch" | "target" | "sources">): Promise<string[]> {
+  const held: string[] = [];
+  for (const ref of [`refs/heads/${target}`, ...sources.map((source) => source.ref)]) {
+    // All merge bases: a source that reached the target too leaves the branch with more than one.
+    const mergeBases = await git(runCommand, repo, ["merge-base", "--all", `refs/heads/${branch}`, ref]);
+    held.push(...mergeBases.split("\n"));
+  }
+  return held;
 }
 
 /** The newest commit of the target's first-parent history that `tip` holds. */
@@ -253,6 +279,21 @@ async function withCommit(repo: string, base: string, commit: string): Promise<s
   const merged = await mergeTrees(runCommand, repo, mergeBase, base, commit, { prefersOurs: true });
   // Preferring lines settles no file that one side deleted: those are taken from `base` whole.
   const tree = merged.conflicts.length === 0 ? merged.tree : await treeWithPathsOf(runCommand, repo, merged.tree, base, merged.conflicts);
+  return commitMerged(repo, tree, base, commit);
+}
+
+/** `base` with `commit` merged in, conflict markers left; `base` itself when it holds `commit`, null when a conflict leaves no markers. */
+async function withMarkedCommit(repo: string, base: string, commit: string): Promise<string | null> {
+  if (await isAncestor(runCommand, repo, commit, base)) return base;
+  // The merge bases git finds, as for the branch's own merges: one alone shows conflicts those did not have.
+  const merged = await mergeTrees(runCommand, repo, null, base, commit);
+  const marked = merged.conflicts.length === 0 ? [] : await conflictMarkerFiles(runCommand, repo, base, merged.tree);
+  const isEveryConflictMarked = merged.conflicts.every((path) => marked.includes(path));
+  return isEveryConflictMarked ? commitMerged(repo, merged.tree, base, commit) : null;
+}
+
+/** A commit of `tree` without a ref: `commit` merged into `base`. */
+function commitMerged(repo: string, tree: string, base: string, commit: string): Promise<string> {
   return git(runCommand, repo, ["commit-tree", "--no-gpg-sign", tree, "-p", base, "-p", commit, "-m", "factory: what a central branch builds on"]);
 }
 
@@ -521,14 +562,17 @@ export interface SyncMessageInput {
   to: string;
   files: string[];
   conflicts: string[];
+  /** False: in place of the diff, the command that shows it. */
+  isDiffIncluded?: boolean;
 }
 
 /**
  * The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged
  * in `from..to` with the specifications they served, the subjects of the commits touching `files`, then each file's
  * diff, cut at `SYNC_DIFF_LINES` in total; a file cut or left out is named with the `git diff` that shows it.
+ * Without `isDiffIncluded`, one `git diff` of all `files` stands in place of the diffs.
  */
-export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessageInput, { servedSpecifications }: Pick<SyncRecords, "servedSpecifications">): Promise<string> {
+export async function syncMessage({ cwd, from, to, files, conflicts, isDiffIncluded = true }: SyncMessageInput, { servedSpecifications }: Pick<SyncRecords, "servedSpecifications">): Promise<string> {
   const range = `${from.slice(0, 8)}..${to.slice(0, 8)}`;
   const sections = [`The commits ${range} of your source branch were merged into your branch; they change files your work touches or imports.`];
   if (conflicts.length > 0) {
@@ -538,7 +582,7 @@ export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessa
   if (served.length > 0) sections.push(`Specifications the merged waves served:\n${bulletList(served)}`);
   sections.push(`Changed files that matter to your work:\n${bulletList(files)}`);
   sections.push(`Commits on them:\n${await commitSubjects(runCommand, cwd, from, to, files)}`);
-  sections.push(await cappedDiffs(cwd, from, to, files));
+  sections.push(isDiffIncluded ? await cappedDiffs(cwd, from, to, files) : `Their diff:\ngit diff ${from} ${to} -- ${files.map(shellWord).join(" ")}`);
   return sections.join("\n\n");
 }
 

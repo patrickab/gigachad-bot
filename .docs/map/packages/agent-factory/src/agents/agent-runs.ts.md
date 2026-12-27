@@ -81,7 +81,7 @@ Facts:
 | [`sessionEntries`](#interface-sessionEntries) | function | ×9 | ×12 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/agents/agent-runs.ts:91-96` |
 | [`readAgentRecords`](#interface-readAgentRecords) | function | ×6 | ×8 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:43-45` |
 | [`agentSessions`](#interface-agentSessions) | function | ×5 | ×5 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:58-60` |
-| [`sessionThread`](#interface-sessionThread) | function | ×5 | ×8 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:111-113` |
+| [`sessionThread`](#interface-sessionThread) | function | ×5 | ×9 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:111-113` |
 | [`AgentRecord`](#interface-AgentRecord) | type | ×3 | ×6 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:26` |
 | [`agentSessionIds`](#interface-agentSessionIds) | function | ×3 | ×3 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:63-65` |
 | [`callerKey`](#interface-callerKey) | function | ×3 | ×4 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:29-31` |
@@ -145,7 +145,7 @@ The distinct sessions the records of `handle` name, in order of their first laun
 
 <a id="interface-sessionThread"></a>
 
-**`sessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:111-113` · function · ×5 files · ×8 uses
+**`sessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:111-113` · function · ×5 files · ×9 uses
 
 ```ts
 export async function sessionThread(session: AgentSession): Promise<SessionId | null>

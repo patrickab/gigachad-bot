@@ -49,15 +49,15 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Notice`](notify/notify.ts.md#interface-Notice) | type | ×9 | ×15 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:37` |
+| [`Notice`](notify/notify.ts.md#interface-Notice) | type | ×9 | ×16 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:39` |
 | [`Cause`](notify/decisions.ts.md#interface-Cause) | type | ×2 | ×4 | What a decision answers: the notice key it settles, absent when it settles nothing open. | `packages/agent-factory/src/notify/decisions.ts:28` |
 | [`ClaimedNotice`](notify/notice-look.ts.md#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:58` |
 | [`appendDecision`](notify/decisions.ts.md#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:108-110` |
 | [`claimNotices`](notify/notified.ts.md#interface-claimNotices) | function | ×2 | ×2 | `claimSendings` for a caller that never undoes its claim: the claimed notices alone. | `packages/agent-factory/src/notify/notified.ts:65-67` |
-| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:352-354` |
+| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:362-364` |
 | [`waveCause`](notify/decisions.ts.md#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:72-77` |
-| [`LookedItems`](notify/notify.ts.md#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:46` |
-| [`NamespaceNotices`](notify/notify.ts.md#interface-NamespaceNotices) | type | ×1 | ×1 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:49` |
+| [`LookedItems`](notify/notify.ts.md#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:48` |
+| [`NamespaceNotices`](notify/notify.ts.md#interface-NamespaceNotices) | type | ×1 | ×1 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:51` |
 | [`OnBehalf`](notify/decisions.ts.md#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:31` |
 | [`contractCause`](notify/decisions.ts.md#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:86-97` |
 | [`isBeingDeliveredTo`](notify/supervisor-inbox.ts.md#interface-isBeingDeliveredTo) | function | ×1 | ×1 | Whether a live process is delivering a message to `session`, from whichever post. | `packages/agent-factory/src/notify/supervisor-inbox.ts:59-62` |
@@ -76,7 +76,7 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 | [`taskCause`](notify/decisions.ts.md#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:63-69` |
 | [`waitingPosts`](notify/supervisor-inbox.ts.md#interface-waitingPosts) | function | ×1 | ×2 | The posts of known form with undelivered messages. | `packages/agent-factory/src/notify/supervisor-inbox.ts:78-83` |
 
-**`Notice`** · `packages/agent-factory/src/notify/notify.ts:37` · type · ×9 files · ×15 uses
+**`Notice`** · `packages/agent-factory/src/notify/notify.ts:39` · type · ×9 files · ×16 uses
 
 ```ts
 export type Notice
@@ -118,7 +118,7 @@ export async function claimNotices<N extends Claimable>(notices: readonly N[]): 
 
 `claimSendings` for a caller that never undoes its claim: the claimed notices alone.
 
-**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:352-354` · function · ×2 files · ×2 uses
+**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:362-364` · function · ×2 files · ×2 uses
 
 ```ts
 export function scoutNoticeKey(id: string): string
@@ -134,7 +134,7 @@ export async function waveCause(id: string, stages?: readonly WaveStage[]): Prom
 
 The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision).
 
-**`LookedItems`** · `packages/agent-factory/src/notify/notify.ts:46` · type · ×1 files · ×1 uses
+**`LookedItems`** · `packages/agent-factory/src/notify/notify.ts:48` · type · ×1 files · ×1 uses
 
 ```ts
 export type LookedItems
@@ -142,7 +142,7 @@ export type LookedItems
 
 Items a look read, by the name of the namespace (or other reader) they are for.
 
-**`NamespaceNotices`** · `packages/agent-factory/src/notify/notify.ts:49` · type · ×1 files · ×1 uses
+**`NamespaceNotices`** · `packages/agent-factory/src/notify/notify.ts:51` · type · ×1 files · ×1 uses
 
 ```ts
 export type NamespaceNotices

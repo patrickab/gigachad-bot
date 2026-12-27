@@ -40,7 +40,6 @@ Facts:
 - A hook that does not start is only logged by the runner, also when the record knows its thread
 - A thread idle for over 30 minutes is not asked for the message: its whole context would be paid in full, the committer reads only the diff
 - On the default branch with `changelog: true`, a missing entry has the message written anew even when one was agreed; the agreed message still wins
-- Stale map notes never refuse a workspace landing, because outside agents have no map tools
 - An unexpected error keeps the recorded conflict, since the markers were not necessarily checked
 - The question to the thread for the commit message starts no turn, so it works although no turn may begin while landing
 - When the release fails after the landing, the record stays `landed` and only the runner's log says why

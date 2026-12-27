@@ -12,6 +12,7 @@ Provides:
 - A message the screen's send handler rejects is put back, text and files, in front of what was typed since
 - What the stop handler hands back is put in front of the draft
 - Places for the screen's own controls and for content above the field, which can add to the draft
+- Records a send into an idle conversation as `send` where the screen passes `sendRecord`; the screen showing the conversation marks its steps
 
 Invariants:
 - A session that does not allow sending into a run cannot send until the run ends
@@ -25,6 +26,7 @@ Facts:
 - "Take back" on a stuck message runs the same handler as Stop, and is off while a queued message is being sent
 - Files can be attached only where the caller names accepted types, and dictation shows only where the browser offers the page media devices
 - Picked files are copied before the file input is cleared, since clearing it empties its list
+- Sends while a run is in progress (steer, follow-up) are not recorded; Stop cancels a running `send` record
 
 ## Directory
 

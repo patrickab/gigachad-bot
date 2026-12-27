@@ -1,9 +1,9 @@
-/** `ownChangeBase` over real git repos: the diff from it to a branch's tip is the branch's own change. */
+/** `ownChangeBase` and `ownChangeBaseSince` over real git repos: the diff from them to a branch's tip is the branch's own change. */
 import { describe, expect, test } from "bun:test";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { commit } from "../wave/wave-test-kit.ts";
-import { ownChangeBase, RULES, type CentralBranch } from "./central.ts";
+import { ownChangeBase, ownChangeBaseSince, RULES, type CentralBranch } from "./central.ts";
 
 useCoreFixture();
 
@@ -35,6 +35,57 @@ function merge(repo: string, into: string, from: string): void {
 async function ownFiles(central: CentralBranch): Promise<string[]> {
   return git(central.repo, "diff", "--name-only", await ownChangeBase(central), central.branch).split("\n");
 }
+
+describe("ownChangeBaseSince", () => {
+  async function ownDiffSince(central: CentralBranch, since: string): Promise<string | null> {
+    const base = await ownChangeBaseSince(central, since);
+    return base === null ? null : git(central.repo, "diff", base, central.branch);
+  }
+
+  test("what the target and a source brought in after the commit is not in the diff, a fix is", async () => {
+    const { repo, central } = makeBranches();
+    commitOn(repo, "up", "shared.txt", "up\n");
+    merge(repo, "work", "up");
+    const since = git(repo, "rev-parse", "work");
+    // The source reaches the target too and moves on: two merge bases, neither of which holds the other's lines.
+    merge(repo, "main", "up");
+    commitOn(repo, "main", "main.txt", "main\n");
+    commitOn(repo, "up", "shared.txt", "up again\n");
+    merge(repo, "work", "main");
+    merge(repo, "work", "up");
+    const withSource = { ...central, sources: [UPSTREAM] };
+    expect(await ownDiffSince(withSource, since)).toBe("");
+
+    commit(repo, "fix.txt", "fix\n", "fix: own");
+    const fixDiff = git(repo, "diff", "work^", "work");
+    expect(await ownDiffSince(withSource, since)).toBe(fixDiff);
+  });
+
+  test("a resolution of a text conflict is in the diff, also one that kept the branch's lines", async () => {
+    const { repo, central } = makeBranches();
+    const since = commit(repo, "shared.txt", "work\n", "feat: change shared");
+    commitOn(repo, "main", "shared.txt", "main\n");
+    git(repo, "merge", "--quiet", "--no-edit", "-X", "ours", "main");
+
+    const diff = await ownDiffSince(central, since);
+    expect(diff).toContain("-main");
+    expect(diff).not.toContain("own.txt");
+  });
+
+  test("a conflict on a file the target deleted leaves no markers: null", async () => {
+    const { repo, central } = makeBranches();
+    const since = commit(repo, "shared.txt", "work\n", "feat: change shared");
+    git(repo, "switch", "--quiet", "main");
+    git(repo, "rm", "--quiet", "shared.txt");
+    git(repo, "commit", "--quiet", "-m", "feat: drop shared");
+    git(repo, "switch", "--quiet", "work");
+    expect(() => git(repo, "merge", "--quiet", "--no-edit", "main")).toThrow();
+    git(repo, "rm", "--quiet", "shared.txt");
+    git(repo, "commit", "--quiet", "--no-edit");
+
+    expect(await ownDiffSince(central, since)).toBeNull();
+  });
+});
 
 describe("ownChangeBase", () => {
   test("without a source, what the target gained is not the branch's change", async () => {

@@ -18,6 +18,7 @@ Invariants:
 
 Facts:
 - The data layer setup is an import side effect; making it lazy or moving it into an effect lets requests run first
+- A tap on the nav's Factory link from another screen starts `open_board`, which the factory home ends
 
 ## Directory
 

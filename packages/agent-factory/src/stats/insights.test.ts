@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { AgentType, CoderFigures, SessionFigures, WaveTableRow } from "../answers.ts";
-import type { LaunchFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
+import { recordRunFact, type LaunchFact, type RunFacts, type RuntimeSpan } from "../base/run-facts.ts";
 import { callAction } from "../core.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
 import { appendWaveEvent, readWave } from "../wave/wave-store.ts";
@@ -17,7 +17,7 @@ import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-01-01T12:00:00.000Z";
 const BEGAN = "2025-01-01T10:00:00.000Z";
-const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
 const WINDOW = { from: BEGAN, to: AT };
 const NO_FACTS = { facts: EMPTY_FACTS, window: WINDOW, failures: null };
 
@@ -43,7 +43,7 @@ function run(id: string, type: AgentType, task: string | null, cost: number | nu
 }
 
 function wave(id: string, parts: Partial<InsightWave> = {}): InsightWave {
-  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], ...parts };
+  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], ...parts };
 }
 
 function withRows(id: string, rows: WaveTableRow[], parts: Partial<InsightWave> = {}): InsightWave {
@@ -205,8 +205,47 @@ describe("insightsOf", () => {
   });
 });
 
+const testWithWave = useWaveFixture();
+
+describe("split", () => {
+  const FIRST_RELEASE = "ab12000000000000000000000000000000000000";
+  const SECOND_RELEASE = "ab34000000000000000000000000000000000000";
+  const recordLaunch = (at: string, release: string) =>
+    recordRunFact({ fact: "launch", at, agent: "coder:a", role: "coder", wave: "w1", plan: null, session: `s-${release}`, model: null, provider: null, tier: null, thinking: null, release, parts: [] });
+
+  testWithWave("takes a unique release prefix or a time; without it the comparison is null", async () => {
+    await recordLaunch(BEGAN, FIRST_RELEASE);
+    await recordLaunch(AT, SECOND_RELEASE);
+    expect((await callAction("insights", { split: "ab3" })).comparison!.split).toEqual({ at: AT, release: SECOND_RELEASE });
+    expect((await callAction("insights", { split: "2026-01-08T00:00:00Z" })).comparison!.split).toEqual({ at: "2026-01-08T00:00:00.000Z", release: null });
+    expect((await callAction("insights", {})).comparison).toBeNull();
+  });
+
+  testWithWave("is refused with wave, for an unknown value and for an ambiguous release prefix", async () => {
+    await recordLaunch(BEGAN, FIRST_RELEASE);
+    await recordLaunch(AT, SECOND_RELEASE);
+    for (const params of [{ split: BEGAN, wave: "w1" }, { split: "yesterday" }, { split: "2026-13-45" }, { split: "ab" }]) {
+      await expect(callAction("insights", params)).rejects.toMatchObject({ code: "invalid" });
+    }
+  });
+});
+
+testWithWave("a wave's measures read its merge, its waits and its reviews from its log", async () => {
+  await waveRepo();
+  const { createdAt } = (await readWave(WAVE())).fold;
+  const at = (minute: number) => new Date(Date.parse(createdAt) + minute * 60_000).toISOString();
+  await appendWaveEvent(WAVE(), { at: at(10), kind: "stage", stage: "building", reason: null, built: true });
+  await appendWaveEvent(WAVE(), { at: at(40), kind: "stage", stage: "reviewing", reason: null });
+  const review = { round: 1, sessionId: null, agent: { tier: "big" as const, model: "p/big", thinking: null }, verdict: "approved" as const, status: "ok", findings: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 2 }, wallMs: 60_000 };
+  await appendWaveEvent(WAVE(), { at: at(41), kind: "review", scope: "whole", ...review });
+  await appendWaveEvent(WAVE(), { at: at(50), kind: "merge", from: "a", to: "b" });
+  await appendWaveEvent(WAVE(), { at: at(50), kind: "stage", stage: "merged", reason: null });
+
+  const [measures] = (await callAction("insights", { wave: WAVE() })).measures!;
+  expect(measures).toMatchObject({ mergedAt: at(50), queuedMs: 0, mergeHoldMs: 30 * 60_000, reviews: [{ scope: "whole", count: 1, cost: 2, ms: 60_000 }] });
+});
+
 describe("the machine section's window", () => {
-  const testWithWave = useWaveFixture();
   const windowOf = async (params: { wave?: string; from?: string; to?: string }) => {
     const { at, machine } = await callAction("insights", params);
     return { at, window: { from: machine.from, to: machine.to } };

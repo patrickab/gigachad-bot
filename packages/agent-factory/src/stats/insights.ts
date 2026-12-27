@@ -6,10 +6,11 @@
  * - Scope all reads only waves with a kept record: no session file is read, which keeps it fast over the whole history
  * - The shell reads the run facts once and the tool-failure logs scoped (contract insights-sections); each section is
  *   one pure function of an `insights-*.ts` file
+ * - `split` compares the merged waves before and after a time or a release, over all waves alone
  * - `from` and `to` bound the `machine` section alone; the shell reads the machine samples of exactly that window
  * - Dollars and ms, unrounded; null means unknown, never 0
  */
-import { ANSWER_VERSIONS, type AgentRun, type AgentType, type FiveNumbers, type InputTokens, type InsightLane, type InsightOutlier, type Insights, type InsightTask, type OutputTokens, type RoleInsight, type TrendPoint, type WaveTable, type WaveTableRow } from "../answers.ts";
+import { ANSWER_VERSIONS, type AgentRun, type AgentType, type FiveNumbers, type InputTokens, type InsightLane, type InsightOutlier, type Insights, type InsightTask, type OutputTokens, type RoleInsight, type TrendPoint, type WaveReview, type WaveTable, type WaveTableRow } from "../answers.ts";
 import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
 import { cost, fiveNumbers, known, sumKnown, type TaskFact } from "../agents/metrics.ts";
 import { sumFigures } from "../agents/session-figures.ts";
@@ -20,6 +21,7 @@ import type { WaveFold } from "../wave/wave-record.ts";
 import { findWave, listWaves } from "../wave/wave-store.ts";
 import { computeWaveTable } from "../wave/wave-table.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
+import { comparisonOf, measuresOf } from "./insights-comparison.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
 import { machineInsightOf } from "./insights-machine.ts";
 import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
@@ -48,14 +50,22 @@ export type InsightWave = {
   tasks: readonly Pick<TaskFact, "key" | "id" | "state" | "time">[];
   titles: Readonly<Record<string, string>>;
   specifications: readonly string[];
+  /** ISO; null unless merged. */
+  mergedAt: string | null;
+  /** Its waits for earlier waves, before its start and before its merge: `ms` the ended ones, `since` the start of an open one. */
+  queued: WaveFold["mergeHold"];
+  mergeHold: WaveFold["mergeHold"];
+  /** Of its tasks and of the wave itself. */
+  reviews: readonly Pick<WaveReview, "scope" | "usage" | "wallMs">[];
 };
 /** A landed plan store and when it landed (ISO). */
 export type PlanLanding = { plan: string; landedAt: string };
 /**
  * `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's
- * tool-failure entries, null when no log covers the scope; `window`: of the `machine` section, its samples in `facts`.
+ * tool-failure entries, null when no log covers the scope; `window`: of the `machine` section, its samples in `facts`;
+ * `split`: the time or release (`comparisonOf`) that divides the waves; `facts` then holds the launches of all waves.
  */
-export type InsightsInput = { at: string; facts: RunFacts; window: TimeWindow; failures: readonly ToolFailure[] | null } & ({ scope: "all"; waves: readonly InsightWave[]; landings: readonly PlanLanding[] } | { scope: "wave"; wave: InsightWave });
+export type InsightsInput = { at: string; facts: RunFacts; window: TimeWindow; failures: readonly ToolFailure[] | null } & ({ scope: "all"; waves: readonly InsightWave[]; landings: readonly PlanLanding[]; split?: string } | { scope: "wave"; wave: InsightWave });
 
 /** A table row with the wave it belongs to. */
 type ScopedRow = { row: WaveTableRow; wave: string; tag: string };
@@ -71,6 +81,8 @@ export function insightsOf(input: InsightsInput): Insights {
   const waveTasks = waves.map(tasksOf);
   const tasks = waveTasks.flatMap((part) => part.tasks);
   const taskTimes = taskTimesOf(tasks, waves, facts);
+  const measures = measuresOf(waves, facts, at);
+  const split = input.scope === "all" ? input.split : undefined;
   return {
     version: ANSWER_VERSIONS.insights,
     scope: input.scope === "wave" ? { kind: "wave", wave: input.wave.id, tag: input.wave.tag, plan: input.wave.plan } : { kind: "all" },
@@ -98,14 +110,17 @@ export function insightsOf(input: InsightsInput): Insights {
     machine: machineInsightOf(waves, facts, input.window),
     taskTimes,
     summary: input.scope === "all" ? summaryOf(waves, tasks, taskTimes, input.failures ?? [], at) : null,
+    measures,
+    comparison: split === undefined ? null : comparisonOf(measures, facts, split),
   };
 }
 
 /**
  * The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when
- * none). `from` and `to` as `machineWindow` takes them.
+ * none). `from` and `to` as `machineWindow` takes them, `split` as `comparisonOf` does, never with `wave`.
  */
-export async function insights({ wave, ...asked }: { wave?: string } & Partial<TimeWindow>): Promise<Insights> {
+export async function insights({ wave, split, ...asked }: { wave?: string; split?: string } & Partial<TimeWindow>): Promise<Insights> {
+  if (wave !== undefined && split !== undefined) throw new FactoryError("invalid", "insights: split compares all waves, it does not go together with wave");
   const at = new Date().toISOString();
   if (wave !== undefined) {
     const { fold } = await findWave(wave);
@@ -119,7 +134,7 @@ export async function insights({ wave, ...asked }: { wave?: string } & Partial<T
   const keptFolds = files.map(({ fold }) => fold).filter((fold) => fold.kept !== undefined);
   const waves = await Promise.all(keptFolds.map((fold) => insightWaveOf(fold)));
   const [landings, facts, failures] = await Promise.all([landingsOf(waves), readRunFacts("all", { samples: window }), plansFailures(waves)]);
-  return insightsOf({ scope: "all", waves, landings, at, facts, window, failures });
+  return insightsOf({ scope: "all", waves, landings, split, at, facts, window, failures });
 }
 
 /** The asked window; by default a wave's start to its end or now, over all waves (`wave` null) the 7 days up to now. */
@@ -158,7 +173,22 @@ async function plansFailures(waves: readonly InsightWave[]): Promise<ToolFailure
 export async function insightWaveOf(fold: WaveFold, look?: WaveLook): Promise<InsightWave> {
   const { began, ended, table, runs, tasks } = fold.kept ?? (await liveFigures(look ?? (await lookWave(fold.id))));
   const titles = Object.fromEntries(fold.tasks.map((task) => [task.key, task.title]));
-  return { id: fold.id, tag: fold.tag, plan: fold.plan ?? "", began, ended, table, runs, tasks, titles, specifications: fold.specifications ?? [] };
+  return {
+    id: fold.id,
+    tag: fold.tag,
+    plan: fold.plan ?? "",
+    began,
+    ended,
+    table,
+    runs,
+    tasks,
+    titles,
+    specifications: fold.specifications ?? [],
+    mergedAt: fold.stage === "merged" ? (fold.merge?.at ?? null) : null,
+    queued: { ms: fold.spent.ms.queued ?? 0, since: fold.stage === "queued" ? fold.spent.since : null },
+    mergeHold: fold.mergeHold,
+    reviews: [...fold.taskReviews, ...fold.reviews],
+  };
 }
 
 /** What a kept record would hold, computed now; the start of a wave not yet started is its declaration. */

@@ -102,6 +102,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | --- | --- | --- | --- | --- | --- |
 | [`useAgentWindow`](factory/panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/agentWindow.ts:12-14` |
 | [`useFactoryTasks`](factory/useFactoryTasks.ts.md#interface-useFactoryTasks) | function | ×3 | ×3 | Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves. | `src/frontend/features/factory/useFactoryTasks.ts:37-51` |
+| [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×2 | ×2 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
 | [`taskStatusLine`](factory/states.ts.md#interface-taskStatusLine) | function | ×2 | ×2 | One-line status of a task: the shown state, and the round once the first one started. | `src/frontend/features/factory/states.ts:47-51` |
 | [`taskTone`](factory/states.ts.md#interface-taskTone) | function | ×2 | ×2 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:64-68` |
 | [`waveName`](factory/waveTree.ts.md#interface-waveName) | function | ×2 | ×2 | The last segment of a wave's tag: its name on its tasks' cards. | `src/frontend/features/factory/waveTree.ts:44-46` |
@@ -116,7 +117,6 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`PlanDiscussion`](factory/panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` |
 | [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
 | [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:34` |
-| [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
 | [`knownState`](factory/states.ts.md#interface-knownState) | function | ×1 | ×1 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:21-23` |
 | [`parseFactoryPath`](factory/items.ts.md#interface-parseFactoryPath) | function | ×1 | ×1 | Repo path and task a factory item's path names. | `src/frontend/features/factory/items.ts:12-15` |
 | [`shownState`](factory/states.ts.md#interface-shownState) | function | ×1 | ×3 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:15-18` |
@@ -154,6 +154,14 @@ Tasks of the repo at path `repo`, newest first (started here or from the CLI), a
 - A running task whose wave is not listed yet is left out until the wave list has it, or failed to be read
 - `refresh` reads both again, for a change this page made itself
 - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
+
+**`factoryItem`** · `src/frontend/features/factory/items.ts:7-9` · function · ×2 files · ×2 uses
+
+```ts
+export function factoryItem(repo: string, taskId?: string): WorkspaceItem
+```
+
+Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given.
 
 **`taskStatusLine`** · `src/frontend/features/factory/states.ts:47-51` · function · ×2 files · ×2 uses
 
@@ -256,14 +264,6 @@ export const WAITING_STATES: readonly FactoryShownState[]
 ```
 
 States that wait on the supervisor or the user: the Waiting block at the top of Working.
-
-**`factoryItem`** · `src/frontend/features/factory/items.ts:7-9` · function · ×1 files · ×1 uses
-
-```ts
-export function factoryItem(repo: string, taskId?: string): WorkspaceItem
-```
-
-Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given.
 
 **`knownState`** · `src/frontend/features/factory/states.ts:21-23` · function · ×1 files · ×1 uses
 

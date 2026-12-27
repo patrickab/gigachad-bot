@@ -13,6 +13,7 @@ Provides:
 - Hands the picked path to the caller; picking a folder opens it instead
 - A preview that draws plots and renders Markdown, and shows any other text, HTML included, as source
 - Room for a status line, a control per row, own row names and an action for the left arrow at the top folder
+- Recorded as a `files` or `documents` picker; its preview counts once the text is read or the image or a page is drawn
 
 Invariants:
 - A changed file list goes back to its top folder, so callers must keep the list's identity stable between renders

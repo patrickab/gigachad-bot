@@ -15,6 +15,7 @@ Invariants:
 
 Facts:
 - Empty fields are stripped at the top level and one level down in specifications only; other nested objects must be built clean by the caller
+- `summary` has two forms told apart by value: a string is a merged wave's Markdown for the user, to be shown whole and unfolded, an array the sections of a plan card
 
 ## Directory
 
@@ -58,8 +59,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×23 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
-| [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×59 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-64` |
+| [`card`](#interface-card) | function | ×23 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:77-82` |
+| [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×61 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-67` |
 | [`CardRow`](#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:9` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:10` |
 | [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:14` |
@@ -71,7 +72,7 @@ Facts:
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×23 files · ×79 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:77-82` · function · ×23 files · ×79 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -81,7 +82,7 @@ The card with no undefined field, no empty list and no empty text, inside its sp
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `packages/agent-factory/src/base/card.ts:32-64` · interface · ×13 files · ×59 uses
+**`FactoryCard`** · `packages/agent-factory/src/base/card.ts:32-67` · interface · ×13 files · ×61 uses
 
 ```ts
 export interface FactoryCard

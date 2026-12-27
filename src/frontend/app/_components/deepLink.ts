@@ -1,4 +1,9 @@
-import type { WorkspaceItem } from "@/contexts/TabContext"
+// The `?open=` address parameter: which chat or workspace item a link asks the app to show at startup.
+// - The payload is base64url JSON; who writes links to a claimed app builds it (`factory/preview_seed.py`)
+// - A missing, empty or non-string required field opens nothing
+// - AppShell opens the target once and drops the parameter from the address
+import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
+import { factoryItem } from "@/features/factory/items"
 
 /** What `?open=` asks the shell to show at startup. */
 type DeepLinkTarget =
@@ -7,7 +12,8 @@ type DeepLinkTarget =
 
 const OPEN_PARAM = "open"
 
-const ITEM_KINDS = ["canvas", "document", "architecture"] as const
+/** Kinds whose item is the file at the payload's `path`, in the payload's project. */
+const FILE_KINDS = ["canvas", "document", "architecture", "workbench"] as const
 
 function decodeBase64Url(value: string): string {
   // URLSearchParams turns a literal "+" of plain base64 into a space, so accept both alphabets.
@@ -16,14 +22,29 @@ function decodeBase64Url(value: string): string {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
 }
 
+function isFilledString(value: unknown): value is string {
+  return typeof value === "string" && value !== ""
+}
+
+function itemOfPayload(payload: Record<string, unknown>): WorkspaceItem | null {
+  const { kind, path, cwd, thread_id: threadId, project_slug: projectSlug = null } = payload
+  if (projectSlug !== null && typeof projectSlug !== "string") return null
+  if (kind === "thread") return isFilledString(threadId) && isFilledString(cwd) ? threadItem({ threadId, cwd }, projectSlug) : null
+  if (!isFilledString(path)) return null
+  if (kind === "diff") return { kind, path, projectSlug: null }
+  if (kind === "factory") return factoryItem(path)
+  const fileKind = FILE_KINDS.find((candidate) => candidate === kind)
+  return fileKind ? { kind: fileKind, path, projectSlug } : null
+}
+
 function targetOf(payload: unknown): DeepLinkTarget | null {
   if (typeof payload !== "object" || payload === null) return null
-  const { kind, history_file: historyFile, path, project_slug: projectSlug } = payload as Record<string, unknown>
-  if (kind === "chat") return typeof historyFile === "string" && historyFile !== "" ? { kind: "chat", historyFile } : null
-  const itemKind = ITEM_KINDS.find((candidate) => candidate === kind)
-  if (!itemKind || typeof path !== "string" || path === "") return null
-  if (projectSlug != null && typeof projectSlug !== "string") return null
-  return { kind: "item", item: { kind: itemKind, path, projectSlug: projectSlug ?? null } }
+  const fields = payload as Record<string, unknown>
+  if (fields.kind === "chat") {
+    return isFilledString(fields.history_file) ? { kind: "chat", historyFile: fields.history_file } : null
+  }
+  const item = itemOfPayload(fields)
+  return item && { kind: "item", item }
 }
 
 /** Parse the `open` query parameter (base64url JSON); null when absent or malformed. */
