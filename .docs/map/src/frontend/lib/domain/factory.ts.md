@@ -103,7 +103,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:264-266` |
 | [`formatDuration`](#interface-formatDuration) | function | ×15 | ×32 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:277-284` |
-| [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×39 | A task as a list shows it: a row of `tasks.list`, all its parser checks. The whole tasks an older factory lists are… | `src/frontend/lib/domain/factory.ts:116` |
+| [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×40 | A task as a list shows it: a row of `tasks.list`, all its parser checks. The whole tasks an older factory lists are… | `src/frontend/lib/domain/factory.ts:116` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:269-274` |
 | [`FactoryBoardWave`](#interface-FactoryBoardWave) | type | ×5 | ×16 | A row of the board's waves, with the fields the row of an older factory lacks. | `src/frontend/lib/domain/factory.ts:205` |
 | [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:195` |
@@ -185,7 +185,7 @@ export function formatDuration(ms: MaybeKnown): string
 
 <a id="interface-FactoryTask"></a>
 
-**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:116` · type · ×12 files · ×39 uses
+**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:116` · type · ×12 files · ×40 uses
 
 ```ts
 export type FactoryTask

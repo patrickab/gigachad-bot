@@ -31,6 +31,7 @@ Facts:
 
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 
 ## Imported by
 
@@ -50,20 +51,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`shownState`](#interface-shownState) | function | ×6 | ×11 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:16-19` |
-| [`FINISHED_STATES`](#interface-FINISHED_STATES) | constant | ×4 | ×5 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:45` |
-| [`taskStatusLine`](#interface-taskStatusLine) | function | ×4 | ×4 | One-line status of a task: the shown state, and the round once the first one started. | `src/frontend/features/factory/states.ts:48-52` |
-| [`statusTone`](#interface-statusTone) | function | ×3 | ×3 | Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. | `src/frontend/features/factory/states.ts:55-62` |
-| [`taskTone`](#interface-taskTone) | function | ×3 | ×3 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:65-69` |
-| [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:35` |
-| [`knownState`](#interface-knownState) | function | ×2 | ×3 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:22-24` |
-| [`taskRevision`](#interface-taskRevision) | function | ×2 | ×3 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/states.ts:72-75` |
-| [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its… | `src/frontend/features/factory/states.ts:38-42` |
-| [`waveRevision`](#interface-waveRevision) | function | ×1 | ×2 | What moves when a wave's work does: its stage, its runner, what it waits for, its tasks' states, its last review or… | `src/frontend/features/factory/states.ts:78-81` |
+| [`shownState`](#interface-shownState) | function | ×6 | ×11 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:17-20` |
+| [`FINISHED_STATES`](#interface-FINISHED_STATES) | constant | ×4 | ×5 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:46` |
+| [`taskStatusLine`](#interface-taskStatusLine) | function | ×4 | ×4 | One-line status of a task: the shown state, the round once the first one started, and until when it waits for a rate… | `src/frontend/features/factory/states.ts:49-55` |
+| [`statusTone`](#interface-statusTone) | function | ×3 | ×3 | Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. | `src/frontend/features/factory/states.ts:58-65` |
+| [`taskTone`](#interface-taskTone) | function | ×3 | ×3 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:68-72` |
+| [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:36` |
+| [`knownState`](#interface-knownState) | function | ×2 | ×3 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:23-25` |
+| [`taskRevision`](#interface-taskRevision) | function | ×2 | ×3 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/states.ts:75-78` |
+| [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its… | `src/frontend/features/factory/states.ts:39-43` |
+| [`waveRevision`](#interface-waveRevision) | function | ×1 | ×2 | What moves when a wave's work does: its stage, its runner, what it waits for, its tasks' states, its last review or… | `src/frontend/features/factory/states.ts:81-84` |
 
 <a id="interface-shownState"></a>
 
-**`shownState`** · `src/frontend/features/factory/states.ts:16-19` · function · ×6 files · ×11 uses
+**`shownState`** · `src/frontend/features/factory/states.ts:17-20` · function · ×6 files · ×11 uses
 
 ```ts
 export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): FactoryShownState
@@ -76,7 +77,7 @@ The state the screens show for `task`.
 
 <a id="interface-FINISHED_STATES"></a>
 
-**`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:45` · constant · ×4 files · ×5 uses
+**`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:46` · constant · ×4 files · ×5 uses
 
 ```ts
 export const FINISHED_STATES: readonly FactoryShownState[]
@@ -86,17 +87,17 @@ States of a finished task: its diff no longer moves.
 
 <a id="interface-taskStatusLine"></a>
 
-**`taskStatusLine`** · `src/frontend/features/factory/states.ts:48-52` · function · ×4 files · ×4 uses
+**`taskStatusLine`** · `src/frontend/features/factory/states.ts:49-55` · function · ×4 files · ×4 uses
 
 ```ts
-export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round">): string
+export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round"> & Partial<Pick<FactoryTask, "reason">>): string
 ```
 
-One-line status of a task: the shown state, and the round once the first one started.
+One-line status of a task: the shown state, the round once the first one started, and until when it waits for a rate limit.
 
 <a id="interface-statusTone"></a>
 
-**`statusTone`** · `src/frontend/features/factory/states.ts:55-62` · function · ×3 files · ×3 uses
+**`statusTone`** · `src/frontend/features/factory/states.ts:58-65` · function · ×3 files · ×3 uses
 
 ```ts
 export function statusTone(state: FactoryShownState): StatusTone
@@ -106,7 +107,7 @@ Visual weight of a state: what is running, what is reviewed or merged, what wait
 
 <a id="interface-taskTone"></a>
 
-**`taskTone`** · `src/frontend/features/factory/states.ts:65-69` · function · ×3 files · ×3 uses
+**`taskTone`** · `src/frontend/features/factory/states.ts:68-72` · function · ×3 files · ×3 uses
 
 ```ts
 export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "running">): StatusTone
@@ -116,7 +117,7 @@ Tone of a task's dot: its state's, pulsing only while a runner holds the task.
 
 <a id="interface-WAITING_STATES"></a>
 
-**`WAITING_STATES`** · `src/frontend/features/factory/states.ts:35` · constant · ×2 files · ×2 uses
+**`WAITING_STATES`** · `src/frontend/features/factory/states.ts:36` · constant · ×2 files · ×2 uses
 
 ```ts
 export const WAITING_STATES: readonly FactoryShownState[]
@@ -126,7 +127,7 @@ States that wait on the supervisor or the user: the Waiting block at the top of 
 
 <a id="interface-knownState"></a>
 
-**`knownState`** · `src/frontend/features/factory/states.ts:22-24` · function · ×2 files · ×3 uses
+**`knownState`** · `src/frontend/features/factory/states.ts:23-25` · function · ×2 files · ×3 uses
 
 ```ts
 export function knownState(state: FactoryTaskState): FactoryShownState
@@ -136,7 +137,7 @@ export function knownState(state: FactoryTaskState): FactoryShownState
 
 <a id="interface-taskRevision"></a>
 
-**`taskRevision`** · `src/frontend/features/factory/states.ts:72-75` · function · ×2 files · ×3 uses
+**`taskRevision`** · `src/frontend/features/factory/states.ts:75-78` · function · ×2 files · ×3 uses
 
 ```ts
 export function taskRevision(task: FactoryTask | undefined): string
@@ -146,7 +147,7 @@ What moves when the task's session grows: its state, its runner and its usage.
 
 <a id="interface-BOARD_COLUMNS"></a>
 
-**`BOARD_COLUMNS`** · `src/frontend/features/factory/states.ts:38-42` · constant · ×1 files · ×1 uses
+**`BOARD_COLUMNS`** · `src/frontend/features/factory/states.ts:39-43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BOARD_COLUMNS: readonly BoardColumn[]
@@ -156,7 +157,7 @@ Board columns in display order, every shown state belongs to exactly one. Workin
 
 <a id="interface-waveRevision"></a>
 
-**`waveRevision`** · `src/frontend/features/factory/states.ts:78-81` · function · ×1 files · ×2 uses
+**`waveRevision`** · `src/frontend/features/factory/states.ts:81-84` · function · ×1 files · ×2 uses
 
 ```ts
 export function waveRevision(wave: FactoryBoardWave): string

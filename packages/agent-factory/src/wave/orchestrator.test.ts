@@ -6,7 +6,7 @@ import { beforeEach, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation, type WaveTexts } from "./orchestrator.ts";
-import { caseTests, commitSettings, git, noted } from "../base/base-test-kit.ts";
+import { caseTests, commitSettings, git, noted, playQuota } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
@@ -436,6 +436,24 @@ test("the changelog question holds the reviews' reports beside the untold handof
     const question = asked.mock.calls[0]![2];
     for (const part of ["REPORT-OF-ROUND-1", "REPORT-OF-ROUND-3", "HANDOFF-TEXT"]) expect(question).toContain(part);
   } finally {
+    asked.mockRestore();
+  }
+}, 30_000);
+
+test("a used-up limit gives an empty entry at once instead of holding the merge until its reset", async () => {
+  const { id } = await orchestrateableWave("GOAL", []);
+  const { planned, asked } = await askedWave(id, null);
+  process.env.FAKE_RATE_LIMIT = "1";
+  const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+  // A goal that names no path runs on another tier than the role's: every provider in use is used up.
+  const providers = new Set(Object.values(resolveSettings([]).models).map((model) => model.split("/", 1)[0]!));
+  const quota = playQuota({ reports: [...providers].map((provider) => ({ provider, limits: [{ window: "5h", usedPercent: 100, resetsAt }] })) });
+  try {
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "" });
+    expect(await lastLaunchedTurn(id)).toBe("changelog");
+    expect(quota.mock.calls.some(([input]) => String(input).endsWith("/usage"))).toBe(true);
+  } finally {
+    quota.mockRestore();
     asked.mockRestore();
   }
 }, 30_000);

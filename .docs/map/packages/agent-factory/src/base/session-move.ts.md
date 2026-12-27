@@ -41,8 +41,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`lastSlotDir`](#interface-lastSlotDir) | constant | ×2 | ×3 | The slot folder the session ran in last, null before its first run. | `packages/agent-factory/src/base/session-move.ts:17` |
-| [`moveSession`](#interface-moveSession) | function | ×2 | ×2 | Points the session's folder at `slotDir`. Its file (null before its first run) is rewritten, atomically, only where it… | `packages/agent-factory/src/base/session-move.ts:29-40` |
+| [`moveSession`](#interface-moveSession) | function | ×2 | ×2 | Points the session's folder at `slotDir`. Its file (null before its first run) is rewritten, atomically, only where it… | `packages/agent-factory/src/base/session-move.ts:32-43` |
 | [`sessionFolder`](#interface-sessionFolder) | constant | ×2 | ×3 | The folder the session works in: its header's cwd. | `packages/agent-factory/src/base/session-move.ts:14` |
+| [`leaveSlot`](#interface-leaveSlot) | constant | ×1 | ×1 | Leaves the session's folder pointing nowhere: what still runs in it fails instead of reaching the slot's next holder. | `packages/agent-factory/src/base/session-move.ts:26` |
 | [`rewriteSessionPaths`](#interface-rewriteSessionPaths) | function | ×0 | ×0 | Replaces `fromDir` by `toDir` wherever `fromDir` stands as a whole path prefix. | `packages/agent-factory/src/base/session-move.ts:20-23` |
 
 <a id="interface-lastSlotDir"></a>
@@ -57,7 +58,7 @@ The slot folder the session ran in last, null before its first run.
 
 <a id="interface-moveSession"></a>
 
-**`moveSession`** · `packages/agent-factory/src/base/session-move.ts:29-40` · function · ×2 files · ×2 uses
+**`moveSession`** · `packages/agent-factory/src/base/session-move.ts:32-43` · function · ×2 files · ×2 uses
 
 ```ts
 export async function moveSession(session: Session, sessionFile: string | null, slotDir: string): Promise<void>
@@ -75,6 +76,16 @@ export const sessionFolder
 ```
 
 The folder the session works in: its header's cwd.
+
+<a id="interface-leaveSlot"></a>
+
+**`leaveSlot`** · `packages/agent-factory/src/base/session-move.ts:26` · constant · ×1 files · ×1 uses
+
+```ts
+export const leaveSlot
+```
+
+Leaves the session's folder pointing nowhere: what still runs in it fails instead of reaching the slot's next holder.
 
 <a id="interface-rewriteSessionPaths"></a>
 

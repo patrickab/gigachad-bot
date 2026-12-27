@@ -84,8 +84,8 @@ Facts:
 | [`SlotOwner`](#interface-SlotOwner) | interface | ×8 | ×11 |  | `packages/agent-factory/src/pool/pi-slots.ts:48-51` |
 | [`lookPiSlots`](#interface-lookPiSlots) | function | ×8 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:358-360` |
 | [`PiSlot`](#interface-PiSlot) | interface | ×7 | ×9 |  | `packages/agent-factory/src/pool/pi-slots.ts:42-46` |
+| [`SlotLease`](#interface-SlotLease) | interface | ×3 | ×4 |  | `packages/agent-factory/src/pool/pi-slots.ts:53-62` |
 | [`acquireSlot`](#interface-acquireSlot) | function | ×3 | ×3 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:164-166` |
-| [`SlotLease`](#interface-SlotLease) | interface | ×2 | ×2 |  | `packages/agent-factory/src/pool/pi-slots.ts:53-62` |
 | [`pinnedSlot`](#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:198-201` |
 | [`FolderPool`](#interface-FolderPool) | interface | ×1 | ×1 | What one pool of leased worktree folders has of its own. | `packages/agent-factory/src/pool/pi-slots.ts:84-93` |
 | [`PiSlotsLook`](#interface-PiSlotsLook) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots.ts:67-71` |
@@ -122,6 +122,14 @@ The pool as it is, read without a lock.
 export interface PiSlot
 ```
 
+<a id="interface-SlotLease"></a>
+
+**`SlotLease`** · `packages/agent-factory/src/pool/pi-slots.ts:53-62` · interface · ×3 files · ×4 uses
+
+```ts
+export interface SlotLease
+```
+
 <a id="interface-acquireSlot"></a>
 
 **`acquireSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:164-166` · function · ×3 files · ×3 uses
@@ -134,14 +142,6 @@ A lease on a slot of `repo` whose folder is at exactly `checkout`, once this own
 `stop()` turned true while queued. A `child` never queues, so it never gets null. `prefer`: the folder of the slot
 to take while free. `saveDeadHolderWork` runs on every slot whose holder died, also on one evicted for this lease.
 `dependencies`: the links the folder's `.deps/` holds (absent: none).
-
-<a id="interface-SlotLease"></a>
-
-**`SlotLease`** · `packages/agent-factory/src/pool/pi-slots.ts:53-62` · interface · ×2 files · ×2 uses
-
-```ts
-export interface SlotLease
-```
 
 <a id="interface-pinnedSlot"></a>
 

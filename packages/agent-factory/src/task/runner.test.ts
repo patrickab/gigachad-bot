@@ -2,12 +2,12 @@
  * The task's runner (`runner.ts`) with a thread coder of the fake Pi engine. Most tests run its command in this process;
  * what only a process of its own shows (a real signal, the detached start) starts one.
  */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, stateOf, TASK_AGENTS, useCoreFixture } from "./core-test-kit.ts";
-import { busyUntilAborted, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { git, playQuota, until } from "../base/base-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, setMachine, stateOf, TASK_AGENTS, useCoreFixture } from "./core-test-kit.ts";
+import { busyUntilAborted, failingTurn, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { pendingMessages } from "../agents/message-client.ts";
 import { transcriptItems } from "../agents/thread-transcript.ts";
@@ -18,6 +18,8 @@ import { sendCommand } from "./launch.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "./prepare-branch.ts";
 import { runTaskCommand, taskLaunch } from "./runner.ts";
+import { RATE_LIMIT_WAIT_REASON } from "../answers.ts";
+import { lastFactoryState } from "./session-inbox.ts";
 import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord, requestCancel, isCancelRequested } from "./tasks.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
 import { useInProcessAgents, useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
@@ -213,6 +215,98 @@ describe("runner with a thread coder", () => {
     },
     THREAD_TEST_TIMEOUT_MS,
   );
+
+  describe("a coder that hit a used-up limit", () => {
+    const MINUTE_MS = 60_000;
+    let quota: ReturnType<typeof playQuota>;
+    afterEach(() => {
+      quota.mockRestore();
+      setSystemTime();
+    });
+
+    /** Runs a coder that writes `file` and hits a limit that resets in `resetMinutes`, until it waits. */
+    async function waitingCoder(file: string, resetMinutes: number) {
+      const resetsAt = new Date(Date.now() + resetMinutes * MINUTE_MS).toISOString();
+      quota = playQuota({ reports: [{ provider: "fake", limits: [{ window: "5h", usedPercent: 100, resetsAt }] }] });
+      const c = await threadTask(fakePiPrompt(writeFileToolCall(file, "b\n"), failingTurn("429 rate_limit_error")));
+      const running = run(c);
+      await until(async () => (await lastFactoryState(c.sessionDir, c.sessionId))?.reason.startsWith(`${RATE_LIMIT_WAIT_REASON} until 2`) === true);
+      return { c, running };
+    }
+    const cancel = (c: { inbox: string }) => appendFileSync(c.inbox, `${JSON.stringify({ text: "/factory cancel" })}\n`);
+
+    test(
+      "waits without its slot, which another holder may use, and lands its work after the reset",
+      async () => {
+        const { c, running } = await waitingCoder("b.txt", 60);
+        await until(isEverySlotFree);
+        expect(existsSync(sessionFolder(sessionOf(c)))).toBe(false);
+        const { dir } = (await lookPiSlots()).slots[0]!.slot;
+        const other = (await acquireSlot({ repo: c.repo, checkout: { commit: "main" }, owner: { kind: "wave", id: "w1" }, prefer: dir, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
+        expect(other.slot.dir).toBe(dir);
+
+        setSystemTime(new Date(Date.now() + 70 * MINUTE_MS));
+        expect(await running).toBe(0);
+        expect(await stateOf(c)).toBe("done");
+        expect(git(c.repo, "show", "main:b.txt")).toBe("b");
+        expect((await userMessages(c)).filter((text) => text.includes(".factory-scratch` may be gone"))).toHaveLength(1);
+        await other.release();
+        expect(await isEverySlotFree()).toBe(true);
+      },
+      THREAD_TEST_TIMEOUT_MS,
+    );
+
+    test(
+      "a cancel ends the wait without a slot",
+      async () => {
+        const { c, running } = await waitingCoder("b.txt", 60);
+        await until(isEverySlotFree);
+        cancel(c);
+        expect(await running).toBe(0);
+        expect(await stateOf(c)).toBe("cancelled");
+        expect(git(c.repo, "show", `refs/heads/${c.branch}:b.txt`)).toBe("b");
+      },
+      THREAD_TEST_TIMEOUT_MS,
+    );
+
+    test(
+      "a cancel after the reset ends its queue for a slot",
+      async () => {
+        setMachine({ agentSlots: 1 });
+        const { c, running } = await waitingCoder("b.txt", 60);
+        await until(isEverySlotFree);
+        const other = (await acquireSlot({ repo: c.repo, checkout: { commit: "main" }, owner: { kind: "wave", id: "w1" }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
+        setSystemTime(new Date(Date.now() + 70 * MINUTE_MS));
+        await until(async () => (await lookPiSlots()).waiting.some((owner) => owner.id === c.id));
+        cancel(c);
+        expect(await running).toBe(0);
+        expect(await stateOf(c)).toBe("cancelled");
+        await other.release();
+      },
+      THREAD_TEST_TIMEOUT_MS,
+    );
+
+    const kept: [name: string, file: string, resetMinutes: number][] = [
+      ["for a short wait", "b.txt", 5],
+      ["while a protected file stays uncommitted", ".factory/b.txt", 60],
+    ];
+    for (const [name, file, resetMinutes] of kept) {
+      test(
+        `keeps its slot ${name}, until it is cancelled`,
+        async () => {
+          const { c, running } = await waitingCoder(file, resetMinutes);
+          // Longer than giving the slot up takes.
+          await Bun.sleep(2000);
+          expect(await isEverySlotFree()).toBe(false);
+          expect(readFileSync(workFile(c, file), "utf8")).toBe("b\n");
+          cancel(c);
+          expect(await running).toBe(0);
+          expect([await stateOf(c), await isEverySlotFree()]).toEqual(["cancelled", true]);
+        },
+        THREAD_TEST_TIMEOUT_MS,
+      );
+    }
+  });
 
   for (const start of ["a run's end", "the reviewer's verdict"]) {
     test(

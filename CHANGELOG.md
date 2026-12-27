@@ -2,6 +2,25 @@
 
 # 2026-12-27
 
+## feat(factory): agents resume when the rate limit resets
+
+*Interactive session*
+
+- Factory agents that hit a used-up subscription limit now wait until it resets and then continue by themselves, instead of failing after about 31 minutes
+- A waiting coder shows in the factory panel until when it waits, and you can cancel it meanwhile
+- During a long wait a coder gives up its place, so other agents can work
+- Merging never waits for a limit's reset: the commit message or changelog entry then falls back to a simpler text
+- After a reboot a waiting task stays interrupted and has to be restarted by hand
+
+<details><summary>What changed</summary>
+
+- `packages/agent-factory/src/agents/rate-limit-wait.ts` reads the quota from genai-host's `GET /usage` and waits for the latest reset of the used-up limits that apply to the agent's model, plus up to a minute
+- A wait for a known reset uses up no retry; without a readable or used-up limit the five growing retries stay
+- The pi-slot is released only for waits of 10 minutes or more and only when all work is committed
+- A reviewer waiting for a limit is no longer reported as silent
+
+</details>
+
 ## feat(factory): reviewers judge if an improvement is worth its complexity
 
 *Interactive session*

@@ -14,7 +14,6 @@
  *   it without a time limit. Listing the thread instead would show it to the owner, failing would lose the run
  * - Before a later run is sent to a thread, `endLeftRun` ends what a dead launcher left on it and `attachAsCreated`
  *   attaches its hooks
- * - The rerun after a rate limit: how often and after which wait; `rateLimitError` (`base/pi-events.ts`) recognises one
  */
 import { EngineError, runRole, type Engine, type Role, type RoleRun, type RoleRunInput, type RunHooks, type SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
@@ -28,33 +27,16 @@ import { recordContext, type AgentSession, type ContextPartRecord } from "./agen
 import { ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
 import { recordAgentLaunch, recordSessionThread, type AgentCaller } from "./agent-runs.ts";
 import { factParts } from "./context-launcher.ts";
+import { waitUnlessCancelled } from "./rate-limit-wait.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
 import { readThreadRecord, threadRecordPath, TOOL_SERVER_NAME, toolServerFor, type ThreadRecord } from "./tool-server.ts";
 
-/** Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. */
-export const RATE_LIMIT_RETRIES = 5;
-const FIRST_RATE_LIMIT_WAIT_MS = 60_000;
 const OUTDATED_ENGINE_RETRY_MS = 10_000;
 const OUTDATED_ENGINE_WAIT =
   "the running engine service is an older version, which cannot start this agent. It is replaced once no session runs a turn; the agent then starts by itself";
-/** How often a wait looks for a cancel. */
-export const CANCEL_POLL_MS = 1000;
-
-/** The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. */
-export const rateLimitWaitMs = (retry: number): number => (Number(process.env.FACTORY_RATE_LIMIT_WAIT_MS) || FIRST_RATE_LIMIT_WAIT_MS) * 2 ** retry;
 
 /** The wait before a start is tried again on an outdated engine service; `FACTORY_OUTDATED_ENGINE_RETRY_MS` sets it. */
 const outdatedEngineRetryMs = (): number => Number(process.env.FACTORY_OUTDATED_ENGINE_RETRY_MS) || OUTDATED_ENGINE_RETRY_MS;
-
-/** Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. */
-export async function waitUnlessCancelled(ms: number, cancelled: () => boolean): Promise<boolean> {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (cancelled()) return false;
-    await Bun.sleep(Math.min(CANCEL_POLL_MS, end - Date.now()));
-  }
-  return !cancelled();
-}
 
 /** One launch as its records tell it. */
 export interface ThreadLaunch {
@@ -140,7 +122,7 @@ export async function startThread(engine: Engine, start: ThreadStart): Promise<R
     }
     if (!isWaitTold) start.onEngineWait(OUTDATED_ENGINE_WAIT);
     isWaitTold = true;
-    if (!(await waitUnlessCancelled(outdatedEngineRetryMs(), start.cancelled))) return null;
+    if (!(await waitUnlessCancelled(new Date(Date.now() + outdatedEngineRetryMs()), start.cancelled))) return null;
   }
 }
 

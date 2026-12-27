@@ -105,25 +105,25 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useAgentWindow`](factory/panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/agentWindow.ts:12-14` |
 | [`useFactoryTasks`](factory/useFactoryTasks.ts.md#interface-useFactoryTasks) | function | ×3 | ×3 | Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves, as rows; null reads… | `src/frontend/features/factory/useFactoryTasks.ts:57-70` |
 | [`factoryItem`](factory/items.ts.md#interface-factoryItem) | function | ×2 | ×2 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
-| [`taskStatusLine`](factory/states.ts.md#interface-taskStatusLine) | function | ×2 | ×2 | One-line status of a task: the shown state, and the round once the first one started. | `src/frontend/features/factory/states.ts:48-52` |
-| [`taskTone`](factory/states.ts.md#interface-taskTone) | function | ×2 | ×2 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:65-69` |
+| [`taskStatusLine`](factory/states.ts.md#interface-taskStatusLine) | function | ×2 | ×2 | One-line status of a task: the shown state, the round once the first one started, and until when it waits for a rate… | `src/frontend/features/factory/states.ts:49-55` |
+| [`taskTone`](factory/states.ts.md#interface-taskTone) | function | ×2 | ×2 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:68-72` |
 | [`waveName`](factory/waveTree.ts.md#interface-waveName) | function | ×2 | ×2 | The last segment of a wave's tag: its name on its tasks' cards. | `src/frontend/features/factory/waveTree.ts:44-46` |
 | [`AgentLine`](factory/panel/AgentLine.tsx.md#interface-AgentLine) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/AgentLine.tsx:19-31` |
 | [`AgentWindowContext`](factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`FACTORY_TAB_ID`](factory/panel/factoryTab.ts.md#interface-FACTORY_TAB_ID) | constant | ×1 | ×2 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
-| [`FINISHED_STATES`](factory/states.ts.md#interface-FINISHED_STATES) | constant | ×1 | ×2 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:45` |
+| [`FINISHED_STATES`](factory/states.ts.md#interface-FINISHED_STATES) | constant | ×1 | ×2 | States of a finished task: its diff no longer moves. | `src/frontend/features/factory/states.ts:46` |
 | [`LazyAgentWindow`](factory/LazyFactory.ts.md#interface-LazyAgentWindow) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
 | [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:19-22` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's… | `src/frontend/features/factory/LazyFactory.ts:9-12` |
 | [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/agentWindow.ts:8` |
 | [`PlanDiscussion`](factory/panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` |
 | [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
-| [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:35` |
-| [`knownState`](factory/states.ts.md#interface-knownState) | function | ×1 | ×1 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:22-24` |
+| [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:36` |
+| [`knownState`](factory/states.ts.md#interface-knownState) | function | ×1 | ×1 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:23-25` |
 | [`sessionPlaceholder`](factory/useTaskSession.ts.md#interface-sessionPlaceholder) | function | ×1 | ×1 | What stands in the place of the transcript, null when there are messages to draw. | `src/frontend/features/factory/useTaskSession.ts:23-27` |
-| [`shownState`](factory/states.ts.md#interface-shownState) | function | ×1 | ×3 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:16-19` |
+| [`shownState`](factory/states.ts.md#interface-shownState) | function | ×1 | ×3 | The state the screens show for `task`. | `src/frontend/features/factory/states.ts:17-20` |
 | [`startTask`](factory/useFactoryTasks.ts.md#interface-startTask) | function | ×1 | ×1 | Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it… | `src/frontend/features/factory/useFactoryTasks.ts:203-206` |
-| [`statusTone`](factory/states.ts.md#interface-statusTone) | function | ×1 | ×1 | Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. | `src/frontend/features/factory/states.ts:55-62` |
+| [`statusTone`](factory/states.ts.md#interface-statusTone) | function | ×1 | ×1 | Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. | `src/frontend/features/factory/states.ts:58-65` |
 | [`taskBrief`](factory/taskBrief.ts.md#interface-taskBrief) | function | ×1 | ×1 | `task` as markdown; `lastMessage` is the core's, shown as the final message once the task is finished. | `src/frontend/features/factory/taskBrief.ts:9-16` |
 | [`useFactoryRepos`](factory/useFactoryRepos.ts.md#interface-useFactoryRepos) | function | ×1 | ×1 | Paths of the repos registered with the factory, loaded once while `enabled`; empty while the backend is down. | `src/frontend/features/factory/useFactoryRepos.ts:16-29` |
 | [`useOlderTasks`](factory/useFactoryTasks.ts.md#interface-useOlderTasks) | function | ×1 | ×1 | The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the… | `src/frontend/features/factory/useFactoryTasks.ts:73-82` |
@@ -172,15 +172,15 @@ export function factoryItem(repo: string, taskId?: string): WorkspaceItem
 
 Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given.
 
-**`taskStatusLine`** · `src/frontend/features/factory/states.ts:48-52` · function · ×2 files · ×2 uses
+**`taskStatusLine`** · `src/frontend/features/factory/states.ts:49-55` · function · ×2 files · ×2 uses
 
 ```ts
-export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round">): string
+export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round"> & Partial<Pick<FactoryTask, "reason">>): string
 ```
 
-One-line status of a task: the shown state, and the round once the first one started.
+One-line status of a task: the shown state, the round once the first one started, and until when it waits for a rate limit.
 
-**`taskTone`** · `src/frontend/features/factory/states.ts:65-69` · function · ×2 files · ×2 uses
+**`taskTone`** · `src/frontend/features/factory/states.ts:68-72` · function · ×2 files · ×2 uses
 
 ```ts
 export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "running">): StatusTone
@@ -216,7 +216,7 @@ export const FACTORY_TAB_ID
 
 The panel's pinned tab in the file panel.
 
-**`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:45` · constant · ×1 files · ×2 uses
+**`FINISHED_STATES`** · `src/frontend/features/factory/states.ts:46` · constant · ×1 files · ×2 uses
 
 ```ts
 export const FINISHED_STATES: readonly FactoryShownState[]
@@ -266,7 +266,7 @@ export interface SessionFactory
 
 The factory's part of a session's panel.
 
-**`WAITING_STATES`** · `src/frontend/features/factory/states.ts:35` · constant · ×1 files · ×1 uses
+**`WAITING_STATES`** · `src/frontend/features/factory/states.ts:36` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAITING_STATES: readonly FactoryShownState[]
@@ -274,7 +274,7 @@ export const WAITING_STATES: readonly FactoryShownState[]
 
 States that wait on the supervisor or the user: the Waiting block at the top of Working.
 
-**`knownState`** · `src/frontend/features/factory/states.ts:22-24` · function · ×1 files · ×1 uses
+**`knownState`** · `src/frontend/features/factory/states.ts:23-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function knownState(state: FactoryTaskState): FactoryShownState
@@ -290,7 +290,7 @@ export function sessionPlaceholder({ transcript, error }: TaskSessionRead): stri
 
 What stands in the place of the transcript, null when there are messages to draw.
 
-**`shownState`** · `src/frontend/features/factory/states.ts:16-19` · function · ×1 files · ×3 uses
+**`shownState`** · `src/frontend/features/factory/states.ts:17-20` · function · ×1 files · ×3 uses
 
 ```ts
 export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): FactoryShownState
@@ -309,7 +309,7 @@ export async function startTask(body: FactoryTaskStart): Promise<void>
 
 Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it can be read.
 
-**`statusTone`** · `src/frontend/features/factory/states.ts:55-62` · function · ×1 files · ×1 uses
+**`statusTone`** · `src/frontend/features/factory/states.ts:58-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function statusTone(state: FactoryShownState): StatusTone

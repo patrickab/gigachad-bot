@@ -1,5 +1,6 @@
 /** The wave as clients see it: lookWave (`wave-views.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
+import { noteWait } from "../agents/rate-limit-wait.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
@@ -396,6 +397,13 @@ describe("waves", () => {
         expect((await getWave(id)).silentSince).toBeNull();
         const finalReviewLast = await launchHangingReviewer("final-review");
         expect((await getWave(id)).silentSince).toBe(finalReviewLast);
+
+        const finalReview = { dir: waveReviewsDir(id), id: "final-review" };
+        await noteWait(finalReview, new Date(Date.now() + 3_600_000));
+        expect((await getWave(id)).silentSince).toBeNull();
+        const waitEnd = new Date();
+        await noteWait(finalReview, waitEnd);
+        expect((await getWave(id)).silentSince).toBe(waitEnd.toISOString());
       } finally {
         writeFileSync(runnerEnd, "");
         await runner.exited;

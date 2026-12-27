@@ -84,6 +84,7 @@ Facts:
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
 - [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
+- [`packages/agent-factory/src/agents/rate-limit-wait.ts`](../agents/rate-limit-wait.ts.md)
 - [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
 - [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
@@ -122,17 +123,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FETCH_INTERVAL_MS`](#interface-FETCH_INTERVAL_MS) | constant | ×1 | ×2 | How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of… | `packages/agent-factory/src/task/thread-task.ts:136` |
-| [`MESSAGES_COMMAND`](#interface-MESSAGES_COMMAND) | constant | ×1 | ×1 | Asks a runner to do what the coder's waiting messages ask for, which it does after every command. | `packages/agent-factory/src/task/thread-task.ts:155` |
-| [`NEWS_POLL_MS`](#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:132` |
-| [`cancelWithoutRunner`](#interface-cancelWithoutRunner) | function | ×1 | ×1 | Ends the task `cancelled` in its log, or `done` when its merge landed (`cancelLeftTask`), then the turn a dead runner… | `packages/agent-factory/src/task/thread-task.ts:901-919` |
-| [`engineReason`](#interface-engineReason) | constant | ×1 | ×1 | The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. | `packages/agent-factory/src/task/thread-task.ts:148` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:202-278` |
-| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:163-191` |
+| [`FETCH_INTERVAL_MS`](#interface-FETCH_INTERVAL_MS) | constant | ×1 | ×2 | How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of… | `packages/agent-factory/src/task/thread-task.ts:139` |
+| [`MESSAGES_COMMAND`](#interface-MESSAGES_COMMAND) | constant | ×1 | ×1 | Asks a runner to do what the coder's waiting messages ask for, which it does after every command. | `packages/agent-factory/src/task/thread-task.ts:158` |
+| [`NEWS_POLL_MS`](#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:135` |
+| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:169-202` |
+| [`cancelWithoutRunner`](#interface-cancelWithoutRunner) | function | ×1 | ×1 | Ends the task `cancelled` in its log, or `done` when its merge landed (`cancelLeftTask`), then the turn a dead runner… | `packages/agent-factory/src/task/thread-task.ts:929-947` |
+| [`engineReason`](#interface-engineReason) | constant | ×1 | ×1 | The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. | `packages/agent-factory/src/task/thread-task.ts:151` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:213-289` |
 
 <a id="interface-FETCH_INTERVAL_MS"></a>
 
-**`FETCH_INTERVAL_MS`** · `packages/agent-factory/src/task/thread-task.ts:136` · constant · ×1 files · ×2 uses
+**`FETCH_INTERVAL_MS`** · `packages/agent-factory/src/task/thread-task.ts:139` · constant · ×1 files · ×2 uses
 
 ```ts
 export const FETCH_INTERVAL_MS
@@ -142,7 +143,7 @@ How often a runner fetches the coder's messages without any news: the safety net
 
 <a id="interface-MESSAGES_COMMAND"></a>
 
-**`MESSAGES_COMMAND`** · `packages/agent-factory/src/task/thread-task.ts:155` · constant · ×1 files · ×1 uses
+**`MESSAGES_COMMAND`** · `packages/agent-factory/src/task/thread-task.ts:158` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MESSAGES_COMMAND
@@ -152,7 +153,7 @@ Asks a runner to do what the coder's waiting messages ask for, which it does aft
 
 <a id="interface-NEWS_POLL_MS"></a>
 
-**`NEWS_POLL_MS`** · `packages/agent-factory/src/task/thread-task.ts:132` · constant · ×1 files · ×1 uses
+**`NEWS_POLL_MS`** · `packages/agent-factory/src/task/thread-task.ts:135` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NEWS_POLL_MS
@@ -160,9 +161,17 @@ export const NEWS_POLL_MS
 
 How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log.
 
+<a id="interface-ThreadTaskInput"></a>
+
+**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:169-202` · interface · ×1 files · ×2 uses
+
+```ts
+export interface ThreadTaskInput
+```
+
 <a id="interface-cancelWithoutRunner"></a>
 
-**`cancelWithoutRunner`** · `packages/agent-factory/src/task/thread-task.ts:901-919` · function · ×1 files · ×1 uses
+**`cancelWithoutRunner`** · `packages/agent-factory/src/task/thread-task.ts:929-947` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelWithoutRunner(taskRecord: TaskRecord): Promise<void>
@@ -173,7 +182,7 @@ on its thread. The caller holds the task's lock and no runner of it lives.
 
 <a id="interface-engineReason"></a>
 
-**`engineReason`** · `packages/agent-factory/src/task/thread-task.ts:148` · constant · ×1 files · ×1 uses
+**`engineReason`** · `packages/agent-factory/src/task/thread-task.ts:151` · constant · ×1 files · ×1 uses
 
 ```ts
 export const engineReason
@@ -183,7 +192,7 @@ The reason of a task blocked because it lost the engine, or the message pools wi
 
 <a id="interface-runThreadTask"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:202-278` · function · ×1 files · ×1 uses
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:213-289` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runThreadTask(input: ThreadTaskInput, argument: string): Promise<number>
@@ -191,11 +200,3 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
 
 Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
 left its rest, giving the coder's messages and the inbox's lines meanwhile; resolves with the runner's exit code.
-
-<a id="interface-ThreadTaskInput"></a>
-
-**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:163-191` · interface · ×0 files · ×0 uses
-
-```ts
-export interface ThreadTaskInput
-```

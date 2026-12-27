@@ -150,6 +150,8 @@ export interface StateData {
   round: number;
   reason: string;
 }
+/** Starts the reason of a `running` task whose coder waits for the provider's rate limit; the time it goes on follows. */
+export const RATE_LIMIT_WAIT_REASON = "waiting for the rate limit";
 /** What the coder asked its partner, the wave's orchestrator or its supervisor, with `factory_message`. */
 export interface QuestionData {
   /** The free text, or the structured ask rendered (`renderDecisionAsk`). */
